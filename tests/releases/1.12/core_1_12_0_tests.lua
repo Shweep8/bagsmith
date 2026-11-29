@@ -60,7 +60,7 @@ do
 	-- someone updating from 1.11.0
 	local n = boot("1.11.0", "1.12.0")
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
+	local e = WN.ENTRIES[2]   -- (by design since 1.12.1-beta1: one more place down, after the 1.12.1 update)
 	check(e.v == "1.12.0" and e.heading == "BagSmith 1.12" and #e.items == 4, "the 1.12 card leads What's New, four bullets (Shweep, 28 Nov, asked if it reads right: \"yes\")")
 	check(plain(e.items[1]):find("^A Pawn Column: ") and plain(e.items[2]):find("^Swap Bags With a Right%-Click: ") and plain(e.items[3]):find("^Columns From Other Addons: ") and plain(e.items[4]):find("^Bag Icons on By Bag Sections: "),
 		"its four bullets, in the order he read them")

@@ -1,3 +1,15 @@
+## 1.12.1
+
+Fixed:
+- Global Inventory borrowed your bags' sort even when it has no such column. With your bags sorted by Pawn it said
+  Sort: Pawn and listed everything by name; sorted by Favorite, Age, Junk or Currency, it was sorted that way with no
+  heading to show it. It now uses its own sort, and your bags are sorted as you left them when you switch back.
+- The same the other way round: sorting Global Inventory by Who put Sort: Who on your bags' Sort button.
+
+Changed:
+- Untick a column you had sorted by (Settings > Bag Columns, Bank Columns or Global Inv Columns) and the list goes
+  back to your usual sort, with the Sort button saying so. Tick the column again and its sort returns.
+
 ## 1.12.0
 
 New:

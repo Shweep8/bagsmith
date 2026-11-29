@@ -50,7 +50,7 @@ end
 do
 	local n = boot({ whatsNewSeen = "1.11.0" })
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
+	local e = WN.ENTRIES[2]   -- (by design since 1.12.1-beta1: one more place down, after the 1.12.1 update)
 	check(e.v == "1.12.0" and e.heading == "BagSmith 1.12" and #e.items == 4, "the 1.12 card leads What's New, four bullets")
 	check(plain(e.items[1]) == "A Pawn Column: in List view, see how much of an upgrade Pawn says each item is, beside a green arrow, and sort by it. Tick Pawn in Settings > Bag Columns or Bank Columns.", "the Pawn column, and where to tick it")
 	check(plain(e.items[2]) == "Swap Bags With a Right-Click: right-click a bag when every bag slot is full, and pick which of the bags you're wearing it should replace.", "the bag menu")
@@ -62,7 +62,7 @@ do
 		if item:find("\226\128\148") or item:find("\226\128\147") then dash = true end
 	end
 	check(lead and not dash, "each bullet leads with what you get, in the accent; no dashes")
-	check(WN.ENTRIES[2].v == "1.11.0" and #WN.ENTRIES[2].items == 8, "1.11's card is under it, its eight bullets as they were")
+	check(WN.ENTRIES[3].v == "1.11.0" and #WN.ENTRIES[3].items == 8, "1.11's card is under it, its eight bullets as they were")   -- (by design since 1.12.1-beta1: one more place down, after the 1.12.1 update)
 	check(WN:Pending() and WN:UnseenReleases()[1].v == "1.12.0", "someone updating from 1.11 has the 1.12 card waiting")
 	-- someone who has seen it has nothing waiting
 	local n2 = boot({ whatsNewSeen = "1.12.0" })
@@ -77,7 +77,7 @@ end
 -- 3. The changelog and the version
 ------------------------------------------------------------------------
 do
-	local top = slurp("BagSmith/CHANGELOG.md"):match("^## 1%.12%.0\n(.-)\n## 1%.11%.0\n")
+	local top = ("\n" .. slurp("BagSmith/CHANGELOG.md")):match("\n## 1%.12%.0\n(.-)\n## 1%.11%.0\n")   -- (by design since 1.12.1-beta1: 1.12.1's section now leads the file, so 1.12.0's is looked for under it)
 	top = (top or ""):gsub("\n  ", " ")
 	check(top:find("\n\nFixed:\n- The Disenchant Helper's Results had an empty band above its tabs. Results now starts right under the title.", 1, true) ~= nil, "the changelog's 1.12.0 has the fix, under Fixed")
 	local a, b = top:find("\nNew:\n", 1, true), top:find("\n\nFixed:\n", 1, true)
@@ -85,6 +85,6 @@ do
 	for _ in ("\n" .. top):gmatch("\n%- ") do entries = entries + 1 end
 	check(a and b and a < b and entries == 5, "New, then Fixed: four new, one fixed")
 	check(not top:find("\226\128\148") and not top:find("\226\128\147"), "no dashes")
-	check(slurp("BagSmith/BagSmith.toc"):find("\n## Version: 1%.12%.0"), "the TOC version is 1.12.0's (the exact one is pinned in tests/run.lua)")
+	check((function(t) local a, b = t:match("\n## Version: (%d+)%.(%d+)%."); a, b = tonumber(a) or 0, tonumber(b) or 0; return a > 1 or (a == 1 and b >= 12) end)(slurp("BagSmith/BagSmith.toc")), "the TOC version is 1.12.0's or later (the exact one is pinned in tests/run.lua)")   -- (by design since 1.12.1-beta1: the TOC has moved on to 1.12.1; this set's builds were 1.12.0's, so it now asks for 1.12.0 or later)
 	check(not slurp("BagSmith/BagSmith.toc"):find("X%-BagSmith%-Dev"), "no development marker in the TOC")
 end

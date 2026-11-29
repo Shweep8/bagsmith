@@ -559,15 +559,28 @@ local colValue = {
 -- its configured sort while the column is away and says so. The choice itself (st.colSort) is kept, not cleared: when
 -- the column comes back (Pawn's advisor switched on again) its sort comes back with it. Everything that asks "is
 -- this window sorted by a header?" asks here.
-function ns:ActiveColSort(st)
+-- (1.12.1-beta1, the beta7 re-audit's advisory and what was found beside it) Nor a column the asking window does
+-- not have as it is set up now. The bags and Global Inventory are one window with one colSort, so a sort chosen on
+-- one side used to follow to the other whether or not that side had the column: the bags sorted by Pawn's heading
+-- gave Global Inventory "Sort: Pawn" and a list in name order (Pawn answers nothing there); by Favorite, Age, Junk
+-- or Currency, or a column unticked in Global Columns, a sort with no heading to show for it; and Global Inventory
+-- sorted by Who put "Sort: Who" on the bags. Now a header sort counts only in a window that has its column
+-- (View:OffersColumn: ticked and able to show, or one of Global Inventory's own), and the window otherwise uses its
+-- configured sort and says so. As before, the choice is kept: back on the side that has the column, or with the
+-- column ticked again, its sort is as it was. A column a narrow window has set aside for room is still the
+-- window's and keeps its sort; so does Icons view, which draws no columns. `view`: the window asking; without one
+-- only the first rule applies.
+function ns:ActiveColSort(st, view)
 	st = st or ns.ui
 	local cs = st.colSort
-	if cs and ns.Columns and ns.Columns:Get(cs.key) and not ns.Columns:Usable(cs.key) then return nil end
+	if not cs then return nil end
+	if ns.Columns and ns.Columns:Get(cs.key) and not ns.Columns:Usable(cs.key) then return nil end
+	if view and view.OffersColumn and not view:OffersColumn(cs.key) then return nil end
 	return cs
 end
-function ns:CurrentSorter(st, sortMode)
+function ns:CurrentSorter(st, sortMode, view)
 	st = st or ns.ui
-	local cs = ns:ActiveColSort(st)
+	local cs = ns:ActiveColSort(st, view)
 	-- (1.12.0-beta1) a registered column (Core/Columns.lua) sorts by the number it gives for an item
 	local get = cs and colValue[cs.key]
 	-- (1.12.0-beta6, the beta5 re-audit's B5-2) Each record is asked once for the life of this comparator, and that

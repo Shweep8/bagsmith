@@ -524,15 +524,15 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 1%.12%.0\n(.-)\n## 1%.11%.0\n")
-	check(top ~= nil, "the changelog opens with 1.12.0, above 1.11.0")
+	local top = ("\n" .. log):match("\n## 1%.12%.0\n(.-)\n## 1%.11%.0\n")   -- (by design since 1.12.1-beta1: 1.12.1's section now leads the file, so 1.12.0's is looked for under it)
+	check(top ~= nil, "the changelog has 1.12.0, above 1.11.0")
 	top = (top or ""):gsub("\n  ", " ")
 	check(top:find("\nNew:\n- A Pawn column for List view (Settings > Bag Columns or Bank Columns, with Pawn installed). Beside a green arrow it shows how much of an upgrade Pawn says each item is for you, such as +15%, or the arrow alone when Pawn gives no number. Click its heading to sort by it. It starts unticked, right after Item in the list, so your columns stay as they are until you tick it.", 1, true) ~= nil,
 		"New: the Pawn column, where it is and what it shows")
 	check(top:find("\n- With Sections: By Bag, each bag's section shows that bag's icon beside its name.", 1, true) ~= nil, "New: the bag's icon on By Bag sections")
 	check(not top:find("\226\128\148") and not top:find("\226\128\147"), "no em or en dashes")
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 1%.12%.0"), "the TOC version is 1.12.0's (the exact one is pinned in tests/run.lua)")
+	check((function(t) local a, b = t:match("\n## Version: (%d+)%.(%d+)%."); a, b = tonumber(a) or 0, tonumber(b) or 0; return a > 1 or (a == 1 and b >= 12) end)(toc), "the TOC version is 1.12.0's or later (the exact one is pinned in tests/run.lua)")   -- (by design since 1.12.1-beta1: the TOC has moved on to 1.12.1; this set's builds were 1.12.0's, so it now asks for 1.12.0 or later)
 	local a, b, c = toc:find("\nCore\\Settings.lua\n", 1, true), toc:find("\nCore\\Columns.lua\n", 1, true), toc:find("\nCore\\Pawn.lua\n", 1, true)
 	check(a and b and c and a < b and b < c, "Core/Columns.lua loads after the settings and before Pawn's module, which registers the first column")
 	-- (by design since 1.12.0-beta3: columns from other addons are offered now, as API 1.2; in beta1 this read 1.1)

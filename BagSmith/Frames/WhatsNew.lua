@@ -24,6 +24,12 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
+	-- (1.12.1-beta1) drafted with the beta for Shweep to keep, change or strike. An update under 1.12's tab: it never
+	-- opens the card by itself.
+	{ v = "1.12.1", heading = "BagSmith 1.12.1", items = {
+		"|cfffac775Sorting Stays Where You Chose It:|r Global Inventory no longer borrows a sort from your bags for a column it doesn't have, such as Pawn or Favorite, and your bags no longer borrow one from it. Each uses its own sort, and yours is still there when you switch back.",
+		"|cfffac775Unticked Columns:|r untick a column you had sorted by and the list goes back to your usual sort. Tick it again and its sort returns.",
+	} },
 	-- (1.12.0-beta4) the 1.12 card, drafted with the candidate for Shweep to keep, change or strike. Four bullets, each
 	-- leading with what the player gets, as 1.11's.
 	{ v = "1.12.0", heading = "BagSmith 1.12", items = {

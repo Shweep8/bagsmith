@@ -170,6 +170,6 @@ do
 	check(n:ActiveColSort(V.st) == V.st.colSort and label(V) == "Sort: Qty", "a sort by one of BagSmith's own columns is in use as always: " .. label(V))
 	local unk = { colSort = { key = "nothing-registered", dir = "asc" } }
 	check(n:ActiveColSort(unk) == unk.colSort, "(a key that is no registered column is passed through as before)")
-	check(slurp("BagSmith/BagSmith.toc"):find("\n## Version: 1%.12%.0"), "the TOC version is 1.12.0's (the exact one is pinned in tests/run.lua)")
+	check((function(t) local a, b = t:match("\n## Version: (%d+)%.(%d+)%."); a, b = tonumber(a) or 0, tonumber(b) or 0; return a > 1 or (a == 1 and b >= 12) end)(slurp("BagSmith/BagSmith.toc")), "the TOC version is 1.12.0's or later (the exact one is pinned in tests/run.lua)")   -- (by design since 1.12.1-beta1: the TOC has moved on to 1.12.1; this set's builds were 1.12.0's, so it now asks for 1.12.0 or later)
 	check((n.errors or 0) == 0, "no errors")
 end

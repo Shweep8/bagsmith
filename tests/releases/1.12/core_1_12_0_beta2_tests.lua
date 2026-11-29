@@ -169,10 +169,10 @@ end
 -- 4. The changelog and the version
 ------------------------------------------------------------------------
 do
-	local top = slurp("BagSmith/CHANGELOG.md"):match("^## 1%.12%.0\n(.-)\n## 1%.11%.0\n")
+	local top = ("\n" .. slurp("BagSmith/CHANGELOG.md")):match("\n## 1%.12%.0\n(.-)\n## 1%.11%.0\n")   -- (by design since 1.12.1-beta1: 1.12.1's section now leads the file, so 1.12.0's is looked for under it)
 	top = (top or ""):gsub("\n  ", " ")
 	check(top:find("\nNew:\n- A Pawn column for List view (Settings > Bag Columns or Bank Columns, with Pawn installed). Beside a green arrow it shows how much of an upgrade Pawn says each item is for you, such as +15%, or the arrow alone when Pawn gives no number. Click its heading to sort by it. It starts unticked, right after Item in the list, so your columns stay as they are until you tick it.", 1, true) ~= nil,
 		"the changelog's Pawn entry: the arrow, and where the column starts")
 	check(not top:find("or Upgrade when", 1, true) and not top:find("\226\128\148") and not top:find("\226\128\147"), "beta1's wording is gone; no dashes")
-	check(slurp("BagSmith/BagSmith.toc"):find("\n## Version: 1%.12%.0"), "the TOC version is 1.12.0's (the exact one is pinned in tests/run.lua)")
+	check((function(t) local a, b = t:match("\n## Version: (%d+)%.(%d+)%."); a, b = tonumber(a) or 0, tonumber(b) or 0; return a > 1 or (a == 1 and b >= 12) end)(slurp("BagSmith/BagSmith.toc")), "the TOC version is 1.12.0's or later (the exact one is pinned in tests/run.lua)")   -- (by design since 1.12.1-beta1: the TOC has moved on to 1.12.1; this set's builds were 1.12.0's, so it now asks for 1.12.0 or later)
 end
