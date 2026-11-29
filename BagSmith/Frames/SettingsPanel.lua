@@ -34,6 +34,10 @@ local PAGES = {
 	-- (2.0.0-beta1, the Settings redesign Shweep settled on 26 Nov) in the order of the list's four groups (GROUPS,
 	-- below): Look, Organize, Helpers, System. Loot Helper and Disenchant Helper are pages of their own now (they were
 	-- listed under Automations while it was open).
+	-- (2.0.0-beta3, Shweep on beta2: "General under System.. I feel like that belongs at the top above Look as a
+	-- dedicated spot") General leads the list, above the Look heading, with no heading of its own. It was the first
+	-- page under System.
+	{ "general", "General" },
 	{ "look", "Style" }, { "icons", "Item Icons" }, { "window", "Windows" },
 	{ "sections", "Sections" }, { "dynamic", "Dynamic Sections", "sections" }, { "custom", "Custom Sections", "sections" }, { "globalsections", "Global Inv Sections", "sections" },
 	{ "columns", "Columns" }, { "bagcols", "Bag Columns", "columns" }, { "bankcols", "Bank Columns", "columns" }, { "globalcols", "Global Inv Columns", "columns" },
@@ -42,11 +46,12 @@ local PAGES = {
 	{ "automation", "Automations" }, { "loothelper", "Loot Helper" }, { "dehelper", "Disenchant Helper" },
 	-- (1.10.0-beta9, Shweep: "own page") the page for what BagSmith does with other addons
 	-- (1.10.0-beta10, Shweep: "can we call it Addon Sources"; "let's move plugins above advanced")
-	{ "general", "General" }, { "keys", "Keybindings" }, { "addons", "Addon Sources" }, { "profile", "Profile" }, { "plugins", "Plugins" }, { "advanced", "Advanced" },
+	{ "keys", "Keybindings" }, { "addons", "Addon Sources" }, { "profile", "Profile" }, { "plugins", "Plugins" }, { "advanced", "Advanced" },
 }
 -- (2.0.0-beta1) The list's groups: a plain heading above the first page of each. Names and what goes where are the
 -- mockup's, which Shweep took as the start (26 Nov: "This looks great!").
-local GROUPS = { { "Look", "look" }, { "Organize", "sections" }, { "Helpers", "automation" }, { "System", "general" } }
+-- (2.0.0-beta3) System starts at Keybindings now that General sits at the top of the list, above every heading.
+local GROUPS = { { "Look", "look" }, { "Organize", "sections" }, { "Helpers", "automation" }, { "System", "keys" } }
 local GROUP_AT = {}
 for _, g in ipairs(GROUPS) do GROUP_AT[g[2]] = g[1] end
 Panel.GROUPS = GROUPS
@@ -448,7 +453,9 @@ function Panel:Create()
 	f.headShade = shade
 	scroll:HookScript("OnVerticalScroll", function() Panel:SyncHeadShade() end)
 	self.pools = { more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {} }   -- (1.6.0) sub: sub-headings inside a card
-	self.page = self.page or "look"   -- (2.0.0-beta1) the first page of the list (it was General, the first then)
+	-- (2.0.0-beta1) the first page of the list: Style then. (2.0.0-beta3, Shweep: "yes open on General") General leads
+	-- the list again, so a Settings with no page opened before opens on General.
+	self.page = self.page or "general"
 	table.insert(UISpecialFrames, "BagSmithSettings")
 	ns:CombatWindow(f)   -- (1.5.6) fades in combat like the bags window
 	-- The Settings icon follows the window itself, however it opens or closes
@@ -1020,6 +1027,7 @@ end
 -- itself, which is what made the round mark an oval: now one scale serves both ways, so every drawing keeps its
 -- proportions, and the Classic one is redone to the sketch he chose (the second: a gold frame, a round portrait ring
 -- over its corner, a title strip, a close box, rows on a darker inset, and tabs hanging below).
+-- (2.0.0-beta3) That sketch keeps its shape and loses its gold: it is drawn in the tones every other drawing uses.
 local PIC_W, PIC_H = 120, 56
 local function grid(out, x0, y0, cols, rows, size, gap, tone)
 	for r = 0, rows - 1 do for c = 0, cols - 1 do out[#out + 1] = { x0 + c * (size + gap), y0 + r * (size + gap), size, size, tone or "block" } end end
@@ -1045,21 +1053,25 @@ local function windowOf() local o = { { 2, 2, 116, 52, "panel" } }; return frame
 local PICTURES = {
 	skin = {
 		modern = function() local o = windowOf(); o[#o + 1] = { 8, 7, 30, 4, "bar" }; o[#o + 1] = { 74, 7, 38, 4, "dim" }; return listRows(o, 8, 17, 104, 4, 9) end,
+		-- (2.0.0-beta3, Shweep on beta2: "I think classic skeleton needs to be toned down to fit better alongside the
+		-- skeletons") The quiet version he chose: the same tones as every other drawing, no gold and no dark fill of its
+		-- own. What says Classic is its shape: the portrait ring over the corner, the title strip, the tabs hanging below.
 		classic = function()
 			-- (a seventh value: how far up a piece is drawn, where pieces overlap)
 			local function up(o, from, level) for i = from, #o do o[i][7] = level end end
-			local o = { { 8, 5, 110, 44, "goldfill" } }
-			frameOf(o, 8, 5, 110, 44, "gold", 2); o[#o + 1] = { 10, 7, 106, 9, "goldstrip" }; o[#o + 1] = { 12, 19, 102, 26, "inset" }
-			-- the tabs hanging below, the first one the open one
-			o[#o + 1] = { 14, 49, 22, 6, "gold" }; o[#o + 1] = { 38, 49, 22, 5, "goldtab" }; o[#o + 1] = { 62, 49, 22, 5, "goldtab" }
+			local o = { { 8, 5, 110, 44, "panel" } }
+			-- the window's frame, two pixels thick, and its title strip
+			frameOf(o, 8, 5, 110, 44, "edge", 2); o[#o + 1] = { 10, 7, 106, 9, "faint" }
+			-- the tabs hanging below: the open one an outline, the other two quiet blocks
+			frameOf(o, 14, 48, 22, 7, "edge"); o[#o + 1] = { 38, 49, 22, 5, "dim" }; o[#o + 1] = { 62, 49, 22, 5, "dim" }
 			up(o, 2, 1)
 			local n = #o + 1
-			o[#o + 1] = { 30, 10, 46, 3, "goldlight" }; o[#o + 1] = { 107, 8, 7, 7, "gold" }; o[#o + 1] = { 16, 49, 18, 4, "goldfill" }
-			listRows(o, 16, 22, 94, 3, 7, "goldblock", "goldtext", "golddim")
+			-- the title's bar, the close box, and three rows as any other drawing has them
+			o[#o + 1] = { 30, 10, 46, 3, "bar" }; o[#o + 1] = { 107, 9, 6, 5, "dim" }
+			listRows(o, 16, 22, 94, 3, 7)
 			up(o, n, 2)
-			o[#o + 1] = { 109, 10, 3, 3, "golddark", nil, 3 }
-			-- the round portrait over the corner: a gold ring, its dark middle, a light dot (the first is "circle")
-			o[#o + 1] = { 1, 0, 22, 22, "circle", true, 4 }; o[#o + 1] = { 4, 3, 16, 16, "portrait", true, 5 }; o[#o + 1] = { 8, 7, 8, 8, "goldlight", true, 6 }
+			-- the round portrait over the top left corner: a solid ring (the first is "circle"), its middle, a dot
+			o[#o + 1] = { 1, 0, 22, 22, "circle", true, 4 }; o[#o + 1] = { 4, 3, 16, 16, "hole", true, 5 }; o[#o + 1] = { 8, 7, 8, 8, "bar", true, 6 }
 			return o
 		end,
 	},
@@ -1093,27 +1105,36 @@ local PICTURES = {
 			for i = 1, 5 do local x = 8 + i * 17; frameOf(o, x, 38, 14, 12, "edge"); o[#o + 1] = { x + 4, 41, 6, 6, "block" } end
 			return o end,
 	},
+	-- (2.0.0-beta3) where the tabs stand: a window with its tabs along the bottom, or down its left or right edge
+	tabPosition = {
+		bottom = function() local o = { { 22, 2, 76, 36, "panel" } }; frameOf(o, 22, 2, 76, 36, "edge"); grid(o, 28, 8, 6, 2, 7, 3)
+			o[#o + 1] = { 24, 40, 12, 10, "accentfill" }; frameOf(o, 24, 40, 12, 10, "accent")
+			for i = 1, 4 do frameOf(o, 24 + i * 14, 40, 12, 10, "edge") end
+			return o end,
+		left = function() local o = { { 30, 2, 76, 52, "panel" } }; frameOf(o, 30, 2, 76, 52, "edge"); grid(o, 36, 8, 6, 3, 7, 3)
+			o[#o + 1] = { 16, 8, 12, 10, "accentfill" }; frameOf(o, 16, 8, 12, 10, "accent")
+			for i = 1, 3 do frameOf(o, 16, 8 + i * 12, 12, 10, "edge") end
+			return o end,
+		right = function() local o = { { 14, 2, 76, 52, "panel" } }; frameOf(o, 14, 2, 76, 52, "edge"); grid(o, 20, 8, 6, 3, 7, 3)
+			o[#o + 1] = { 92, 8, 12, 10, "accentfill" }; frameOf(o, 92, 8, 12, 10, "accent")
+			for i = 1, 3 do frameOf(o, 92, 8 + i * 12, 12, 10, "edge") end
+			return o end,
+	},
 }
 Panel.PICTURES = PICTURES
 local function toneColor(tone)
 	if tone == "accent" then local r, g, b = Skins:Accent(); return r, g, b, 0.9 end
 	if tone == "accentfill" then local r, g, b = Skins:Accent(); return r, g, b, 0.14 end
-	if tone == "gold" or tone == "circle" then return 0.80, 0.62, 0.22, 0.95 end   -- (the Classic drawing's own colors, in either look)
-	if tone == "goldtab" then return 0.80, 0.62, 0.22, 0.40 end
-	if tone == "goldstrip" then return 0.47, 0.34, 0.12, 0.55 end
-	if tone == "goldlight" then return 0.91, 0.77, 0.43, 0.75 end
-	if tone == "goldfill" then return 0.20, 0.14, 0.06, 0.85 end
-	if tone == "golddark" then return 0.16, 0.10, 0.04, 1 end
-	if tone == "portrait" then return 0.13, 0.10, 0.07, 1 end
-	if tone == "inset" then return 0, 0, 0, 0.28 end
-	if tone == "goldblock" then return 0.84, 0.70, 0.43, 0.45 end
-	if tone == "goldtext" then return 0.92, 0.84, 0.67, 0.55 end
-	if tone == "golddim" then return 0.92, 0.84, 0.67, 0.22 end
 	if tone == "edge" then local r, g, b = Skins:Color("line"); return r, g, b, 0.9 end
+	-- (2.0.0-beta3) the Classic drawing's portrait, in the look's own colors (its gold tones are gone). The ring is the
+	-- line color and its middle the window's background, both solid, so the frame under them does not show through.
+	if tone == "circle" then local r, g, b = Skins:Color("line"); return r, g, b, 1 end
+	if tone == "hole" then local c = Skins:Current().bg; return c[1], c[2], c[3], 1 end
 	if tone == "panel" then return 1, 1, 1, 0.045 end
 	local r, g, b = Skins:Color("text")
-	return r, g, b, (tone == "bar" and 0.38) or (tone == "dim" and 0.16) or 0.24   -- (block: 0.24)
+	return r, g, b, (tone == "bar" and 0.38) or (tone == "dim" and 0.16) or (tone == "faint" and 0.09) or 0.24   -- (block: 0.24)
 end
+Panel.ToneColor = toneColor   -- (2.0.0-beta3, for the tests: the color a drawing's tone is given)
 Panel.PICK_CANVAS_H, Panel.PICK_MAX_W = 62, 132
 local function drawPicture(card, spec, w, h)
 	card.px = card.px or {}
@@ -1572,11 +1593,32 @@ end
 -- cols (1.7.0-beta4, Shweep: one table instead of three lists): optional checkbox columns on every row, left of the
 -- arrows: { key, tip, get = function(id) -> true/false, or nil for no box on that row, set = function(id, on),
 -- keywords (searched) }. Panel:ListHeader(cols) puts their headings over them.
+-- (2.0.0-beta3) an item can also carry a small picture, shown before its label (a tab's icon on the Sheets pages):
+-- icon (the game's file number or a path), onIcon(id) for a click on it, iconTip for what pointing at it says. A list
+-- whose items carry none is drawn exactly as before.
 local LIST_COL_W = 52
+local LIST_ICON, LIST_ICON_GAP = 18, 6
+Panel.LIST_ICON = LIST_ICON
+local function listIcon(row)
+	local b = CreateFrame("Button", nil, row); b:SetSize(LIST_ICON, LIST_ICON)
+	b.tex = b:CreateTexture(nil, "ARTWORK"); b.tex:SetAllPoints()
+	b.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- (the game's icons carry their own thin border, as on the tabs)
+	b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")   -- (it lights up under the pointer: it can be clicked)
+	b:SetScript("OnClick", function(btn) local r = btn:GetParent(); if r.onIcon then r.onIcon(r.id) end end)
+	b:SetScript("OnEnter", function(btn)
+		btn:GetParent().hover:Show()   -- (the icon counts as its row, like the tick and the arrows)
+		if btn.tip and ns.TooltipsOK() then GameTooltip:SetOwner(btn, "ANCHOR_RIGHT"); ns.TipText(GameTooltip, btn.tip, 1, 1, 1, 1, true); GameTooltip:Show() end
+	end)
+	b:SetScript("OnLeave", function(btn) local r = btn:GetParent(); r.hover:SetShown(r:IsMouseOver() and true or false); GameTooltip:Hide() end)
+	return b
+end
 function Panel:List(items, onCheck, onMove, cols)
 	local l = acquire(self, "list", function(p) local w = CreateFrame("Frame", nil, p); w:SetSize(ROW_W, 1); w.rows = {}; return w end)
 	l:SetWidth(rowW)
 	local ncols = cols and #cols or 0
+	-- (2.0.0-beta3) the icons stand in one column: clear of the ticks when any row of the list has one
+	local iconX = 4
+	for _, it in ipairs(items) do if it.checked ~= nil then iconX = 24 end end
 	for i, it in ipairs(items) do
 		local r = l.rows[i]
 		if not r then
@@ -1640,7 +1682,22 @@ function Panel:List(items, onCheck, onMove, cols)
 		r.box:SetChecked(it.checked and true or false)
 		-- Greyed out: shown, can't be ticked.
 		if it.disabled then r.box:Disable(); r.box:SetAlpha(0.5) else r.box:Enable(); r.box:SetAlpha(1) end
-		r.text:ClearAllPoints(); r.text:SetPoint("LEFT", it.checked ~= nil and 24 or 4, 0); r.text:SetPoint("RIGHT", -54 - ncols * LIST_COL_W, 0)
+		local textX = it.checked ~= nil and 24 or 4
+		-- (2.0.0-beta3) its icon, when it has one; a row used again for an item without one puts its icon away
+		if it.icon then
+			local b = r.iconBtn
+			if not b then b = listIcon(r); r.iconBtn = b end
+			b.icon, b.tip, r.onIcon = it.icon, it.iconTip, it.onIcon
+			b.tex:SetTexture(it.icon)
+			b:EnableMouse(it.onIcon ~= nil or it.iconTip ~= nil)
+			b:ClearAllPoints(); b:SetPoint("LEFT", iconX, 0)
+			b:Show()
+			textX = iconX + LIST_ICON + LIST_ICON_GAP
+		elseif r.iconBtn then
+			r.iconBtn:Hide()
+			r.iconBtn.icon, r.iconBtn.tip, r.onIcon = nil, nil, nil
+		end
+		r.text:ClearAllPoints(); r.text:SetPoint("LEFT", textX, 0); r.text:SetPoint("RIGHT", -54 - ncols * LIST_COL_W, 0)
 		r.up:SetShown(i > 1 and not it.noUp); r.down:SetShown(i < #items and not it.noDown)   -- (1.6.0-beta6) a row can keep its place
 		r:ClearAllPoints(); r:SetPoint("TOPLEFT", l, "TOPLEFT", 0, -(i - 1) * 26); r:SetWidth(rowW); r:Show()
 	end
@@ -2260,9 +2317,16 @@ pages.look = function(self, db)
 		self:Check("rtext", "Color Item Names by Rarity")
 	end)
 	-- (2.0.0-beta2, Shweep's icon tabs: "This should live inside style") what a tab shows; names stay the default
-	self:More("Tabs", db.tabStyle == "icons" and "Icons on your tabs" or "Names on your tabs", function()
+	-- (2.0.0-beta3, settled with Shweep on 29 Nov, after beta2 in the game) the card is named Sheet Tabs. It was Tabs,
+	-- and a search or a link that names the old heading still lands on it.
+	-- (2.0.0-beta3) and where they stand (Shweep, 29 Nov: "choose where their tabs are (bottom - default, left or
+	-- right)"). The card's line says both: what the tabs show now (icons whenever they stand on a side) and where.
+	local tabsWhere = (db.tabPosition == "left" and "on the left") or (db.tabPosition == "right" and "on the right") or "along the bottom"
+	self:More("Sheet Tabs", (Panel.IconTabsOn() and "Icons" or "Names") .. ", " .. tabsWhere, function()
 		self:Pick("tabStyle", "Tabs Show", { { "text", "Names" }, { "icons", "Icons" } }, "With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon.")
-	end)
+		self:Pick("tabPosition", "Tab Position", { { "bottom", "Bottom" }, { "left", "Left" }, { "right", "Right" } },
+			"On the left or right, tabs always show icons, and the Currency Drawer opens on the other side.")
+	end, { "Tabs" })
 	self:More("Icons View Extras", db.emptySlots and "Empty slots shown" or "Empty slots hidden", function()
 		self:Check("emptySlots", "Show Empty Slots", "Shows your free bag spaces as empty squares in Icons view. Not shown in By Section.")
 		-- greyed (not hidden) while Full Width leaves Recent nothing to span
@@ -2860,25 +2924,53 @@ pages.bagcols = function(self, db) columnsPage(self, db, false) end
 pages.bankcols = function(self, db) columnsPage(self, db, true) end
 
 
+-- (2.0.0-beta3) whether the windows' tabs show icons right now (Core/TabIcons.lua answers when it can)
+local function iconTabsOn()
+	local T = ns.TabIcons
+	if not T then return false end
+	if T.On then return T:On() and true or false end
+	return ns.db.tabStyle == "icons"
+end
+Panel.IconTabsOn = iconTabsOn   -- (2.0.0-beta3, for the tests)
+
 pages.sheets = function(self, db)
 	self:Head("Sheets")
 	self:Check("sheetViews", "Sheets Remember Their View", "Each tab keeps its own view, sort and sections. The All tab uses the window's.")
 	self:Text("Choose and order each window's tabs in Bag Sheets and Bank Sheets.")
+	-- (2.0.0-beta3) icons on tabs, said where the tabs are set up: how to change one when they show, and where to turn
+	-- them on when they don't
+	if iconTabsOn() then
+		self:Text("Your tabs show icons. To change one, click its icon in Bag Sheets or Bank Sheets, or right-click the tab itself.")
+	else
+		self:Text("Want icons instead of names? Settings > Style > Sheet Tabs.")
+	end
 end
 -- Each window's tabs and saved sheets: one list, like Columns.
+-- (2.0.0-beta3) While the tabs show icons, each row of the list shows its tab's icon before its name, and a click on
+-- the icon opens the chooser for that tab, as right-clicking the tab does. With names on the tabs the page is as it was.
 local function sheetsPage(self, db, bank)
 	self:PageHead(bank and "Bank Sheets" or "Bag Sheets", bank and "banksheets" or "bagsheets")
-	self:Text((bank and "Your bank window's tabs." or "Your bags window's tabs.") .. " Tick a sheet to show its tab. All is always shown, but you can move it. Save your own sheets from the Filter panel.")
+	local icons = iconTabsOn()
+	self:Text((bank and "Your bank window's tabs." or "Your bags window's tabs.") .. " Tick a sheet to show its tab. All is always shown, but you can move it. Save your own sheets from the Filter panel."
+		.. (icons and " Click a tab's icon to change it." or ""))
 	local orderKey, hiddenKey = bank and "bankTabOrder" or "tabOrder", bank and "bankHiddenTabs" or "hiddenTabs"
 	local order, hiddenList = db[orderKey], db[hiddenKey]
 	local ui = bank and ns.uiBank or ns.ui
 	local hidden = {}
 	for _, t in ipairs(hiddenList) do hidden[t] = true end
+	-- the window whose tabs these are (a sheet of the bank's and a sheet of the bags' with one name are two sheets);
+	-- should it not be there, a stand-in that says which of the two it is
+	local view
+	if bank then view = ns.Window and ns.Window.bank else view = ns.Window and ns.Window.main end
+	view = view or { isBank = bank }
+	local function chooseIcon(id) if ns.IconPicker then ns.IconPicker:Open(id, view) end end
 	local items = {}
 	for _, id in ipairs(order) do
 		local checked
 		if id ~= "All" then checked = not hidden[id] end
-		items[#items + 1] = { id = id, label = ns.TAB_LABEL[id] or id, checked = checked }
+		local it = { id = id, label = ns.TAB_LABEL[id] or id, checked = checked }
+		if icons then it.icon, it.onIcon, it.iconTip = ns.TabIcons:For(id, view), chooseIcon, "Choose this tab's icon" end
+		items[#items + 1] = it
 	end
 	self:List(items,
 		function(id, on)
@@ -2947,6 +3039,8 @@ end
 pages.globalsheets = function(self, db)
 	self:GlobalHead("Global Inv Sheets", "globalsheets")
 	self:Text("Tick a tab to show it in Global Inventory. All is always shown, but you can move it. Only these built-in tabs show there: your own sheets belong to your profile. Bank shows what's in your characters' banks.")
+	-- (2.0.0-beta3) its tabs have no icons of their own to choose: they show the ones chosen for the bags' tabs
+	if iconTabsOn() then self:Text("Global Inventory's tabs wear the same icons as your bags' tabs.") end
 	local G = ns.Inventory:Settings()
 	local hidden = {}
 	for _, t in ipairs(G.hiddenTabs) do hidden[t] = true end
@@ -3021,7 +3115,8 @@ Panel.ABOUT_ME = {
 -- (2.0.0-beta2, Shweep on beta1: "Jeor's name should have a distinct color and the hyphen before it looks oddd") each a
 -- name and a sentence; the name in Panel.NAME_COLOR, nothing before it.
 Panel.CONTRIBUTORS = {
-	{ "Jeor", "thank you for the code you've contributed, including the Unusable Item Overlay and Compact View." },
+	-- (2.0.0-beta3, Shweep: "can we shorten the contrib line for Jeor and keep it simple")
+	{ "Jeor", "thank you for the code you've contributed." },
 }
 local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" }
 -- "Version 0.13.2, released October 14, 2026" (the date is set in the TOC at each release).

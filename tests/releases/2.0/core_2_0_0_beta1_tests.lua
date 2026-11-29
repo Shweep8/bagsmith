@@ -42,11 +42,16 @@ local function card(P, key, value) local r = row(P, "pick", key); for _, c in ip
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	local f = P.frame
-	check(f:GetHeight() == 656 and P.page == "look", skin .. ": Settings is 656 tall and opens on Style, the first page of its list")
+	-- (by design since 2.0.0-beta3, Shweep: "yes open on General": Settings opens on General, which leads the list
+	-- again; in this beta and the next it opened on Style, the first page of the list then)
+	check(f:GetHeight() == 656 and P.page == "general", skin .. ": Settings is 656 tall and opens on General, the first page of its list")
 	local rows = {}
 	for _, b in ipairs(P.navRows) do if b:IsShown() then rows[#rows + 1] = b.group and ("[" .. b.group .. "]") or b.text.text end end
-	check(table.concat(rows, "|") == "[Look]|Style|Item Icons|Windows|[Organize]|Sections|Columns|Sheets|Sorting & Filters|[Helpers]|Automations|Loot Helper|Disenchant Helper|[System]|General|Keybindings|Addon Sources|Profile|Plugins|Advanced",
-		skin .. ": the list, in its four groups: " .. table.concat(rows, "|"))
+	-- (by design since 2.0.0-beta3, Shweep: "General under System.. I feel like that belongs at the top above Look as a
+	-- dedicated spot": General is the first row, above the Look heading, with no heading of its own, and System starts
+	-- at Keybindings; General was the first page under System)
+	check(table.concat(rows, "|") == "General|[Look]|Style|Item Icons|Windows|[Organize]|Sections|Columns|Sheets|Sorting & Filters|[Helpers]|Automations|Loot Helper|Disenchant Helper|[System]|Keybindings|Addon Sources|Profile|Plugins|Advanced",
+		skin .. ": the list: General, then its four groups: " .. table.concat(rows, "|"))
 	local by, tops = {}, {}
 	for _, b in ipairs(P.navButtons) do by[b.page] = b end
 	check(by.loothelper and by.dehelper and by.loothelper:IsShown() and by.dehelper:IsShown() and not by.loothelper.parent and not by.automation.arrow, skin .. ": Loot Helper and Disenchant Helper are pages of their own, always listed; Automations has nothing under it")
@@ -84,7 +89,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local a = shown(P, "about")[1]
 	-- (by design since 2.0.0-beta2, Shweep on this beta: "Jeor's name should have a distinct color and the hyphen before it
 	-- looks oddd": the name in the soft blue of BagSmith's links, nothing before it; it began "- Jeor:")
-	check(a and a.contribHead.text == "Contributors" and a.contribs[1] and plain(a.contribs[1].text) == "Jeor: thank you for the code you've contributed, including the Unusable Item Overlay and Compact View."
+	-- (by design since 2.0.0-beta3, Shweep: "can we shorten the contrib line for Jeor and keep it simple": the sentence
+	-- ends at "contributed"; it went on to name the Unusable Item Overlay and Compact View)
+	check(a and a.contribHead.text == "Contributors" and a.contribs[1] and plain(a.contribs[1].text) == "Jeor: thank you for the code you've contributed."
 		and a.contribs[1].text:find("^|cff8cc8ffJeor|r: "), skin .. ": About thanks Jeor, one line under Contributors")
 	-- the page and the list end above the footer
 	check(P.nav.points[2][1] == "BOTTOMLEFT" and P.nav.points[2][5] == 46 and P.scroll.points[2][1] == "BOTTOMRIGHT" and P.scroll.points[2][5] == 46 and f.foot:GetHeight() == 30, skin .. ": the list and the page end 46 px up, above the footer")
@@ -149,7 +156,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- the More cards: closed, each saying what it holds
 	check(shown(P, "caption")[1] and shown(P, "caption")[1].label == "More", skin .. ": a quiet More above them")
 	-- (by design since 2.0.0-beta2: a fourth More card, Tabs, for what a tab shows)
-	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Tabs = Names on your tabs | Icons View Extras = Empty slots shown", skin .. ": four More cards and what each holds: " .. mores(P))
+	-- (by design since 2.0.0-beta3, settled with Shweep on 29 Nov, with no words of his to quote: that card is named
+	-- Sheet Tabs; it was Tabs)
+	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Sheet Tabs = Names, along the bottom | Icons View Extras = Empty slots shown", skin .. ": four More cards and what each holds: " .. mores(P))   -- (by design since 2.0.0-beta3: the Sheet Tabs card holds Tab Position too, and its line says what the tabs show and where; it read "Names on your tabs")
 	local k = keysShown(P)
 	check(not k.scale and not k.rowHeight and not k.emptySlots and not k.fontName and k.skin and k.accent and k.iconLayout, skin .. ": closed, their settings are not on the page")
 	click(M, more(P, "List View Rows"))
@@ -289,13 +298,16 @@ do
 	check(top ~= nil, "the changelog opens with 2.0.0, above 1.12.1")
 	top = top or ""
 	local flat = top:gsub("\n  ", " ")
-	check(flat:find("\n- Settings has a new look. Its pages are grouped under Look, Organize, Helpers and System, and a bar along the bottom shows your version with What's New and About & Support.\n", 1, true), "New: the new look")
+	-- (by design since 2.0.0-beta3, Shweep: General "belongs at the top above Look as a dedicated spot": the entry says so)
+	check(flat:find("\n- Settings has a new look. General sits at the top of its list, the other pages are grouped under Look, Organize, Helpers and System, and a bar along the bottom shows your version with What's New and About & Support.\n", 1, true), "New: the new look")
 	-- (by design since 2.0.0-beta2: Icon Layout is named Icons View Layout, and opening a More card folds the one open
 	-- before it; both asked for by Shweep on this beta, and the two entries say so)
 	check(flat:find("\n- Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size, show a small drawing of each option instead of a written button.\n", 1, true), "New: picture cards")
 	check(flat:find("\n- Calmer pages: Style and Windows show what most players change, and the rest sits in folded More cards that say in a line what they hold. Click one to open it, and the one you had open folds away. Search still finds every setting.\n", 1, true), "New: calmer pages, naming the two that are done")
 	check(flat:find("\n- Loot Helper and Disenchant Helper are pages of their own in Settings, under Helpers. They were listed under Automations.\n", 1, true)
-		and flat:find("\n- Settings is a little taller, to fit the grouped list, and opens on Style, the first page of the list.\n", 1, true)
+		-- (by design since 2.0.0-beta3, Shweep: "yes open on General": Settings opens on General again, as in 1.12.1, so
+		-- the entry no longer speaks of the first page; it ended ", and opens on Style, the first page of the list.")
+		and flat:find("\n- Settings is a little taller, to fit the grouped list.\n", 1, true)
 		and (flat .. "\n"):find("\n- About & Support thanks Jeor for the code contributed to BagSmith.\n", 1, true), "Changed: the Helpers' pages, the height and first page, the thank-you")
 	local entries, long, dash = 0, false, false
 	for _ in ("\n" .. top):gmatch("\n%- ") do entries = entries + 1 end
@@ -305,7 +317,9 @@ do
 	end
 	-- (by design since 2.0.0-beta2: this beta adds two New entries, icons on tabs and their chooser, and two Changed,
 	-- the new name and Reload Interface's place; they are read in core_2_0_0_beta2_tests.lua. It was three and three.)
-	check(entries == 10 and not long and not dash, "five new, five changed; no long line, no dashes")
+	-- (by design since 2.0.0-beta3: one more New, tabs on the left or right, and one more Changed, the Currency
+	-- Drawer's side; they are read in core_2_0_0_beta3_tests.lua's neighbors. It was five and five.)
+	check(entries == 12 and not long and not dash, "six new, six changed; no long line, no dashes")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
 	check(WN.ENTRIES[1].v == "1.12.1", "What's New has no 2.0 card yet: it comes with the candidate")

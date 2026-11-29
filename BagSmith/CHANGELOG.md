@@ -1,24 +1,29 @@
 ## 2.0.0
 
 New:
-- Settings has a new look. Its pages are grouped under Look, Organize, Helpers and System, and a bar along the bottom
-  shows your version with What's New and About & Support.
+- Settings has a new look. General sits at the top of its list, the other pages are grouped under Look, Organize,
+  Helpers and System, and a bar along the bottom shows your version with What's New and About & Support.
 - Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size,
   show a small drawing of each option instead of a written button.
 - Calmer pages: Style and Windows show what most players change, and the rest sits in folded More cards that say in
   a line what they hold. Click one to open it, and the one you had open folds away. Search still finds every setting.
-- Icons on your tabs: in Settings > Style > Tabs, choose Icons and each tab shows a small icon in place of its name.
-  Point at a tab to see its name. Tabs show names until you choose otherwise.
-- Right-click any tab to choose its icon. The chooser suggests icons from the items on that tab, lets you browse by
-  kind of item, searches by the name of an item or spell, and lists every icon the game offers for macros. You can
-  also type an icon's number or paste a link to it.
+- Icons on your tabs: in Settings > Style > Sheet Tabs, choose Icons and each tab shows an icon in place of its
+  name. Point at a tab to see its name. Tabs show names until you choose otherwise.
+- Tabs on the left or right: Settings > Style > Sheet Tabs > Tab Position moves the tabs of your bags, bank and
+  Global Inventory to the window's left or right edge, where they show icons. In the Classic skin they look like
+  the Professions window's tabs.
+- Right-click any tab to choose its icon, or click its icon in Settings > Sheets > Bag Sheets or Bank Sheets. The
+  chooser suggests icons from the items on that tab, lets you browse by kind of item, searches by the name of an
+  item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a
+  Wowhead link.
 
 Changed:
 - Loot Helper and Disenchant Helper are pages of their own in Settings, under Helpers. They were listed under
   Automations.
-- Settings is a little taller, to fit the grouped list, and opens on Style, the first page of the list.
+- Settings is a little taller, to fit the grouped list.
 - Icon Layout is named Icons View Layout, since it changes Icons view only.
 - Reload Interface sits beside the Skin choice it belongs to.
+- The Currency Drawer opens on the other side of the window while your tabs stand on its side.
 - About & Support thanks Jeor for the code contributed to BagSmith.
 
 ## 1.12.1

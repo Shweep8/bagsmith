@@ -1842,11 +1842,14 @@ View.TAB_MORE_W = 30
 -- (1.8.0-beta14, Shweep: "the tabs look terrible, regardless of width") Off again: the copied art overlapping its
 -- neighbor crowded the labels. Kept at 0 (beta12's layout) while the shading is examined (Classic.TabArtReport).
 View.CLASSIC_TAB_EXTRA = 0
-function View:TabPlan(widths, avail, current, endRoom, pencilRoom)
+function View:TabPlan(widths, avail, current, endRoom, pencilRoom, step, moreLen)
 	-- widths: { id, w } in order; endRoom: what the + and the pencil need after the tabs; pencilRoom: the pencil alone
 	-- (it stays while folding, for the current custom sheet). Returns the ids shown and the ids folded, each in order.
 	-- step: the distance between one tab's right edge and the next one's left (Classic's overlap a little).
-	local step = self.classicApplied and -2 or 2
+	-- (2.0.0-beta3) step and moreLen can be given: icon tabs have their own gap and a smaller "more" button, and on a
+	-- side "w" is a tab's height and avail the strip's length.
+	step = step or (self.classicApplied and -2 or 2)
+	moreLen = moreLen or View.TAB_MORE_W
 	local total = 0
 	for _, t in ipairs(widths) do total = total + t.w + step end
 	if total + endRoom <= avail then
@@ -1854,7 +1857,7 @@ function View:TabPlan(widths, avail, current, endRoom, pencilRoom)
 		return all, {}
 	end
 	-- Folding: the "»" tab and the pencil (for the current custom sheet) stay; the + goes into the menu.
-	local room = avail - (View.TAB_MORE_W + step) - (pencilRoom or 0)
+	local room = avail - (moreLen + step) - (pencilRoom or 0)
 	local shown, folded, x = {}, {}, 0
 	for _, t in ipairs(widths) do
 		if #folded == 0 and x + t.w + step <= room then shown[#shown + 1] = t; x = x + t.w + step
@@ -1898,15 +1901,19 @@ function View:UpdateTabs()
 	self.tabMeasure = self.tabMeasure or self.tabs:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	local pad = self.classicApplied and 12 or 16
 	-- (2.0.0-beta2, Shweep's icon tabs; a choice in Settings > Style, text the default) each tab its icon in place of its
-	-- name, every one the same width; the name is its tooltip
-	local iconTabs = db.tabStyle == "icons" and ns.TabIcons ~= nil
+	-- name, every one the same size; the name is its tooltip
+	-- (2.0.0-beta3) icon tabs have a shape of their own (View:LayoutIconTabs), and the tabs can stand on the window's
+	-- left or right (db.tabPosition), where they are always icons
+	local side = View.TabSide()
+	local iconTabs = ns.TabIcons ~= nil and (side ~= nil or db.tabStyle == "icons")
+	self:PlaceTabs(iconTabs and side or nil)
 	local widths, labels = {}, {}
 	for _, id in ipairs(order) do
 		if not hidden[id] then
 			local label = ns.TAB_LABEL[id] or id
 			labels[id] = label
 			self.tabMeasure:SetText(label)
-			widths[#widths + 1] = { id = id, w = iconTabs and View.TAB_ICON_W or math.min(160, math.max(40, (self.tabMeasure:GetStringWidth() or 0) + pad)) }
+			widths[#widths + 1] = { id = id, w = math.min(160, math.max(40, (self.tabMeasure:GetStringWidth() or 0) + pad)) }
 		end
 	end
 	self.tabMeasure:SetText("")
@@ -1934,6 +1941,9 @@ function View:UpdateTabs()
 		self.tabMore.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
 		self.tabMore.tipSub = "The tabs that don't fit, and New Sheet..."
 	end
+	-- (2.0.0-beta3) icon tabs are laid out by themselves, along the bottom or down a side
+	if iconTabs then return self:LayoutIconTabs(widths, labels, side, G, gbl) end
+	self:IconTabsOff()
 	local addBtn, editBtn = self.tabAdd, self.tabEdit
 	if self.classicApplied then
 		if not self.tabAddTab then
@@ -1985,25 +1995,9 @@ function View:UpdateTabs()
 	local x, i, row = 0, 0, 0   -- one row (row stays 0: the offsets are written as before, so layouts compare unchanged)
 	for _, id in ipairs(shown) do
 		i = i + 1
-		local b = self.tabButtons[i]
-		if not b then
-			b = textButton(self.tabs, "", 60, function(btn) self:SetSheet(btn.sheet) end)
-			b.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
-			b:SetHeight(TAB_H - 2)
-			if self.classicApplied then b:SetClassic(true, ns.Classic.TabTemplate()) end
-			b:RegisterForDrag("LeftButton")
-			-- (1.9.0-beta6) not in Global Inventory: its tab order is set in Settings > Sheets > Global Sheets
-			b:SetScript("OnDragStart", function(btn) if self.isMain and ns.ui.global then return end ns.dragTab = btn.sheet; btn:SetAlpha(0.5) end)
-			b:SetScript("OnDragStop", function(btn)
-				btn:SetAlpha(1)
-				local target = ns.FrameUnderCursor("sheet")
-				if ns.dragTab and target and target ~= ns.dragTab then ns:ReorderTab(ns.dragTab, target, self) end
-				ns.dragTab = nil
-			end)
-			-- (2.0.0-beta2) a right-click on a tab: its icon (any tab), and for a sheet of your own, its editor
-			b:HookScript("OnMouseUp", function(btn, mouse) if mouse == "RightButton" then self:TabMenu(btn) end end)
-			self.tabButtons[i] = b
-		end
+		local b = self:TabButton(i)
+		-- (2.0.0-beta3) a tab that wore the icon tabs' art in Classic gets the game's tab art for words back
+		if self.classicApplied and not b.classicOn then b:SetClassic(true, ns.Classic.TabTemplate()) end
 		b:SetHeight(rowH - 2)
 		if b.classicOn and ns.Classic and ns.Classic.FitTabArt then ns.Classic.FitTabArt(b) end   -- (1.5.0-beta6)
 		local w = wOf[id]
@@ -2012,7 +2006,7 @@ function View:UpdateTabs()
 		b.label:ClearAllPoints(); b.label:SetPoint("CENTER"); b.label:SetWordWrap(false)
 		b.label:SetWidth(w - 12)
 		b:SetWidth(w + extra)
-		self:TabIcon(b, iconTabs and id or nil, labels[id])   -- (2.0.0-beta2)
+		self:TabIcon(b, nil, labels[id])   -- (2.0.0-beta2; beta3: a tab with a name wears no icon)
 		if b.classicOn and ns.Classic and ns.Classic.FitTabEnds then ns.Classic.FitTabEnds(b) end   -- (1.8.0-beta15)
 		b:ClearAllPoints(); b:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", x - half, -row * rowH)
 		b:SetActive(self.st.sheet == id)
@@ -2351,33 +2345,321 @@ function View:SetGlobal(on)
 	self:UpdateTitle()
 end
 
--- (2.0.0-beta2) A tab's icon, in place of its name. In the Classic look the game's tab art is a frame of its own over
--- the button, so the icon is drawn on that; in Modern on the button. id nil: a text tab again.
-View.TAB_ICON_W, View.TAB_ICON_SIZE = 32, 16
-function View:TabIcon(b, id, name)
-	local holder = (b.classicOn and b.classic) or b
-	if b.tabIcon and b.tabIconOn ~= holder then b.tabIcon:Hide(); b.tabIcon = b.tabIconOf and b.tabIconOf[holder] or nil end
+-- (2.0.0-beta3) Where the tabs stand: nil along the bottom (as always), or "left" / "right" (Settings > Style >
+-- Sheet Tabs; one choice for the bags, the bank and Global Inventory). On a side the tabs are always icons.
+function View.TabSide()
+	local p = ns.db and ns.db.tabPosition
+	return (p == "left" or p == "right") and p or nil
+end
+-- whether the windows' tabs show icons right now: chosen in Style, or because they stand on a side
+if ns.TabIcons then
+	function ns.TabIcons:On() return ns.db ~= nil and (ns.db.tabStyle == "icons" or View.TabSide() ~= nil) end
+end
+-- Icon tabs' shapes. Modern: BagSmith's own chip, slightly wide (Shweep, 29 Nov: "slightly wide"), the icon filling
+-- it; pad is the margin of the shelf they stand in on a side. Classic: the game's Professions side tab (the atlases
+-- below) at four fifths: out is how far a tab stands out from the window, along its length along the window's edge.
+-- At the bottom that art is turned a quarter turn so its flat edge meets the window; on the left it is mirrored.
+-- The art's measures are the game's own, read on Shweep's client (29 Nov, ProfessionsFrame.Professions3Tab): every
+-- piece 55 by 60 and centered on the tab (the art, its mask, its selected and hover pieces), the icon 50 by 50 and
+-- 4 px toward the window, cut to the mask's shape; the tab's button 55 by 55, one every 57 (so the art, 5 px longer
+-- than its button, laps its neighbors a little, as the game's does). iconBare: the icon's size on a client without
+-- masks, small enough to stay inside the art's rim.
+View.TAB_ICON = { w = 44, h = 36, gap = 4, pad = 4 }
+View.TAB_ART = { out = 44, along = 44, gap = 2, scale = 0.8, icon = 50, iconShift = 4, iconBare = 40,
+	bg = "common-sidetab", mask = "common-sidetab-mask", sel = "common-sidetab-selected", hov = "common-sidetab-hover" }
+View.TAB_TOOL = 20                                   -- the small plus, pencil and "more" after icon tabs
+View.TAB_SIDE_TOP = { modern = 42, classic = 72 }    -- a side strip starts under the title (in Classic, under the portrait)
+View.TAB_SIDE_BOTTOM = 12
+View.TAB_LAP = { modern = 1, classic = 2 }           -- how far a side strip tucks over the window's edge
+
+-- The tab bar's place. Along the bottom it is where it always was: inside the window above the footer in Modern,
+-- hanging below the window in Classic. On a side it stands outside the window's edge, from under the title down.
+function View:PlaceTabs(side)
+	local tabs, f = self.tabs, self.frame
+	local classic = self.classicApplied and true or false
+	tabs:ClearAllPoints()
+	-- (on a side the bar is given a width; along the bottom its two anchors give it one, and the width it had is put
+	-- back so nothing reads the side's)
+	if side and not self.tabsSide then self.tabsBottomW = tabs:GetWidth()
+	elseif not side and self.tabsSide and self.tabsBottomW then tabs:SetWidth(self.tabsBottomW) end
+	if side then
+		local top, lap = View.TAB_SIDE_TOP[classic and "classic" or "modern"], View.TAB_LAP[classic and "classic" or "modern"]
+		if side == "left" then
+			tabs:SetPoint("TOPRIGHT", f, "TOPLEFT", lap, -top); tabs:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", lap, View.TAB_SIDE_BOTTOM)
+		else
+			tabs:SetPoint("TOPLEFT", f, "TOPRIGHT", -lap, -top); tabs:SetPoint("BOTTOMLEFT", f, "BOTTOMRIGHT", -lap, View.TAB_SIDE_BOTTOM)
+		end
+		tabs:SetWidth(classic and View.TAB_ART.out or (View.TAB_ICON.w + 2 * View.TAB_ICON.pad))
+	elseif classic then
+		tabs:SetPoint("TOPLEFT", f, "BOTTOMLEFT", PAD, 3); tabs:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -PAD, 3)
+	else
+		local h = ns.Fonts and ns.Fonts:FooterGrow(FOOTER_H) or FOOTER_H
+		tabs:SetPoint("BOTTOMLEFT", PAD, PAD + h + 2); tabs:SetPoint("BOTTOMRIGHT", -PAD, PAD + h + 2)
+	end
+	-- the list ends at the tabs only when they are inside the window under it (Modern, along the bottom)
+	local was = self.tabsSide
+	self.tabsSide = side
+	if was ~= side then self:PlaceScroll() end
+	-- a strip outside the window has to stay on the screen with it
+	local out = side and ((classic and View.TAB_ART.out or (View.TAB_ICON.w + 2 * View.TAB_ICON.pad)) - View.TAB_LAP[classic and "classic" or "modern"]) or 0
+	local key = (side or "") .. out
+	if f.SetClampRectInsets and self.tabsClamp ~= key and (side or self.tabsClamp) then
+		self.tabsClamp = side and key or nil
+		f:SetClampRectInsets(side == "left" and -out or 0, side == "right" and out or 0, 0, 0)
+	end
+end
+-- One tab's button, made the first time it is needed (both layouts).
+function View:TabButton(i)
+	local b = self.tabButtons[i]
+	if b then return b end
+	b = textButton(self.tabs, "", 60, function(btn) self:SetSheet(btn.sheet) end)
+	b.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
+	b:SetHeight(TAB_H - 2)
+	if self.classicApplied then b:SetClassic(true, ns.Classic.TabTemplate()) end
+	b:RegisterForDrag("LeftButton")
+	-- (1.9.0-beta6) not in Global Inventory: its tab order is set in Settings > Sheets > Global Sheets
+	b:SetScript("OnDragStart", function(btn) if self.isMain and ns.ui.global then return end ns.dragTab = btn.sheet; btn:SetAlpha(0.5) end)
+	b:SetScript("OnDragStop", function(btn)
+		btn:SetAlpha(1)
+		local target = ns.FrameUnderCursor("sheet")
+		if ns.dragTab and target and target ~= ns.dragTab then ns:ReorderTab(ns.dragTab, target, self) end
+		ns.dragTab = nil
+	end)
+	-- (2.0.0-beta2) a right-click on a tab: its icon (any tab), and for a sheet of your own, its editor
+	b:HookScript("OnMouseUp", function(btn, mouse) if mouse == "RightButton" then self:TabMenu(btn) end end)
+	self.tabButtons[i] = b
+	return b
+end
+
+-- (2.0.0-beta3) Icon tabs, along the bottom or down a side. widths: the tabs to lay out, in order.
+function View:LayoutIconTabs(widths, labels, side, G, gbl)
+	local classic = self.classicApplied and true or false
+	local A, I, TOOL = View.TAB_ART, View.TAB_ICON, View.TAB_TOOL
+	-- len: a tab's size along the strip; thick: across it
+	local len, thick, gap
+	if classic then len, thick, gap = A.along, A.out, A.gap
+	elseif side then len, thick, gap = I.h, I.w, I.gap
+	else len, thick, gap = I.w, I.h, I.gap end
+	local pad = (side and not classic) and I.pad or 0   -- Modern's shelf has a margin around its tabs
+	-- the tools: the small plus and pencil, and a small "more" for the tabs that do not fit; the tabs for words keep
+	-- their own, put away here
+	if self.tabAddTab then self.tabAddTab:Hide(); self.tabEditTab:Hide() end
+	self.tabMore:Hide()
+	if not self.tabMoreI then
+		self.tabMoreI = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-chev-right.tga", "More Sheets", function(b) self.tabMore:GetScript("OnClick")(b) end)
+		self.tabMoreI.tipSub = "The tabs that don't fit, and New Sheet..."
+	end
+	local add, edit, more = self.tabAdd, self.tabEdit, self.tabMoreI
+	add:SetSize(TOOL, TOOL); edit:SetSize(TOOL, TOOL); more:SetSize(TOOL, TOOL)
+	more.tex:SetTexture("Interface\\AddOns\\BagSmith\\Media\\" .. (side and "ui-chev-down.tga" or "ui-chev-right.tga"))
+	local isCustom = not ns.TAB_LABEL[self.st.sheet]
+	-- the room along the strip: the bar's own width along the bottom; on a side, the window's height under the title
+	local avail
+	if side then avail = (self.frame:GetHeight() or 0) - View.TAB_SIDE_TOP[classic and "classic" or "modern"] - View.TAB_SIDE_BOTTOM - 2 * pad
+	else avail = self.tabs:GetWidth() end
+	for _, t in ipairs(widths) do t.w = len end
+	-- on a side the tools share one row under the tabs; along the bottom they follow the last tab
+	local pencil = (not side and isCustom) and (TOOL + 2) or 0
+	local toolsLen = side and (TOOL + gap) or ((TOOL + 4) + pencil)
+	local shown, folded
+	if avail and avail > 50 then
+		shown, folded = self:TabPlan(widths, avail, self.st.sheet, toolsLen, pencil, gap, TOOL)
+	else
+		shown, folded = {}, {}
+		for _, t in ipairs(widths) do shown[#shown + 1] = t.id end
+	end
+	self.tabFolded = folded
+	local bw, bh = side and thick or len, side and len or thick
+	local pos, i = 0, 0
+	for _, id in ipairs(shown) do
+		i = i + 1
+		local b = self:TabButton(i)
+		if b.classicOn then b:SetClassic(false) end   -- the game's bottom tab art is made for a word
+		b.sheet = id
+		b.label:SetText("")
+		b:SetSize(bw, bh)
+		b:ClearAllPoints()
+		if side then b:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", pad, -(pad + pos)) else b:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", pos, 0) end
+		self:TabIcon(b, id, labels[id], side)
+		b:SetActive(self.st.sheet == id)   -- (paints the tab in its look: View.TabLook)
+		View.GlobalOff(b, gbl and id == "GearSets", "Gear Sets", View.GLOBAL_WHY.gearSets)
+		b:Show()
+		pos = pos + len + gap
+	end
+	for j = i + 1, #self.tabButtons do self.tabButtons[j]:Hide() end
+	-- the tools
+	local first = (#folded > 0) and more or ((not G) and add or nil)
+	more:SetShown(#folded > 0); add:SetShown(#folded == 0 and not G); edit:SetShown(isCustom)
+	local function put(btn, along, across)
+		btn:ClearAllPoints()
+		if side then btn:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", pad + across, -(pad + along)) else btn:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", along, -across) end
+	end
+	if side then
+		-- under the last tab, side by side, in the middle of the strip
+		local n = (first and 1 or 0) + (isCustom and 1 or 0)
+		local x = math.floor((thick - (n * TOOL + math.max(0, n - 1) * 4)) / 2)
+		if first then put(first, pos, x); x = x + TOOL + 4 end
+		if isCustom then put(edit, pos, x) end
+		if n > 0 then pos = pos + TOOL + gap end
+	else
+		local at, down = pos + 2, math.floor((thick - TOOL) / 2)
+		if first then put(first, at, down); at = at + TOOL + 4 end
+		if isCustom then put(edit, at, down) end
+		if self.tabs:GetHeight() ~= thick + 2 then self.tabs:SetHeight(thick + 2) end
+	end
+	-- Modern on a side: the shelf the tabs stand in, as long as what it holds
+	self:TabShelf(side and not classic, math.max(0, pos - gap) + 2 * pad)
+end
+-- Tabs with names again: the icon tabs' own pieces are put away.
+function View:IconTabsOff()
+	if self.tabMoreI then self.tabMoreI:Hide() end
+	self:TabShelf(false)
+end
+-- Modern's shelf for tabs on a side: a slim panel on the window's edge, in the window's own colors.
+function View:TabShelf(on, length)
+	local sh = self.tabShelf
+	if not on then if sh then sh:Hide() end return end
+	if not sh then
+		sh = CreateFrame("Frame", nil, self.tabs, "BackdropTemplate")
+		if sh.SetFrameLevel and self.tabs.GetFrameLevel then sh:SetFrameLevel(self.tabs:GetFrameLevel()) end   -- under its tabs
+		self.tabShelf = sh
+	end
+	sh:ClearAllPoints()
+	sh:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", 0, 0); sh:SetPoint("TOPRIGHT", self.tabs, "TOPRIGHT", 0, 0)
+	sh:SetHeight(length)
+	Skins:ApplyBackdrop(sh)
+	local s = Skins:Current()
+	local alpha = 1
+	if self.frame.GetBackdropColor then local _, _, _, a = self.frame:GetBackdropColor(); if type(a) == "number" then alpha = a end end
+	sh:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], alpha)
+	sh:Show()
+end
+
+-- (2.0.0-beta2) A tab's icon, in place of its name; its name is then its tooltip (Shweep: "tooltips should still show
+-- contextual names for a sheet's tab"). id nil: a tab with a name again.
+-- (2.0.0-beta3) The icon fills the tab. Modern: on BagSmith's own chip. Classic: inside the game's Professions tab art
+-- (View.TabArt). side: where the strip stands (nil along the bottom).
+View.TAB_ICON_W, View.TAB_ICON_SIZE = View.TAB_ICON.w, View.TAB_ICON.h   -- (the names beta2 gave them)
+function View:TabIcon(b, id, name, side)
+	-- once: after the button paints itself, an icon tab paints its own look over that
+	if not b.tabWrapped then
+		b.tabWrapped = true
+		local raw = b.SetActive
+		b.SetActive = function(btn, on) raw(btn, on); if btn.tabLook then View.TabLook(btn) end end
+		-- (the button repaints itself on pointing only in the Modern look; an icon tab answers in both)
+		b:HookScript("OnEnter", function(btn) if btn.tabLook then View.TabLook(btn) end end)
+		b:HookScript("OnLeave", function(btn) if btn.tabLook then View.TabLook(btn) end end)
+	end
+	-- b.tabIcon: the texture showing the icon now (Modern's own, b.tabChip, or the one inside Classic's art), nil on a
+	-- tab with a name
 	if not id then
-		if b.tabIcon then b.tabIcon:Hide() end
+		if b.tabChip then b.tabChip:Hide() end
+		if b.tabArt then b.tabArt:Hide() end
 		if b.tabIconTip then b.tip, b.tabIconTip = nil, nil end
-		b.tabIconID = nil
+		b.tabIcon, b.tabIconID, b.tabLook, b.tabSide = nil, nil, nil, nil
 		return
 	end
-	if not b.tabIcon then
-		b.tabIconOf = b.tabIconOf or {}
-		b.tabIcon = holder:CreateTexture(nil, "OVERLAY")
-		b.tabIconOf[holder] = b.tabIcon
-	end
-	b.tabIconOn = holder
-	local t = b.tabIcon
-	t:SetSize(View.TAB_ICON_SIZE, View.TAB_ICON_SIZE)
-	t:ClearAllPoints(); t:SetPoint("CENTER", holder, "CENTER", 0, b.classicOn and -1 or 0)
+	local classic = self.classicApplied and true or false
 	b.tabIconID = ns.TabIcons:For(id, self)
-	t:SetTexture(b.tabIconID)
-	if t.SetTexCoord then t:SetTexCoord(0.07, 0.93, 0.07, 0.93) end   -- (the game's icons carry their own thin border)
-	t:Show()
-	-- Shweep: "tooltips should still show contextual names for a sheet's tab"
+	b.tabLook, b.tabSide = classic and "art" or "chip", side
 	b.tip, b.tabIconTip = name, true
+	if classic then
+		if b.tabChip then b.tabChip:Hide() end
+		View.TabArt(b, side)
+		b.tabIcon = b.tabArt.icon
+		b.tabIcon:SetTexture(b.tabIconID)
+		return
+	end
+	if b.tabArt then b.tabArt:Hide() end
+	local t = b.tabChip
+	if not t then
+		t = b:CreateTexture(nil, "ARTWORK")
+		b.tabChip = t
+	end
+	b.tabIcon = t
+	t:ClearAllPoints(); t:SetPoint("TOPLEFT", b, "TOPLEFT", 2, -2); t:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
+	t:SetTexture(b.tabIconID)
+	-- the icon is square and the tab is not: a sliver is trimmed off the longer way (and the game's own thin border all round)
+	local w, h = View.TAB_ICON.w - 4, View.TAB_ICON.h - 4
+	local u, v = 0.43 * math.min(1, w / h), 0.43 * math.min(1, h / w)
+	if t.SetTexCoord then t:SetTexCoord(0.5 - u, 0.5 + u, 0.5 - v, 0.5 + v) end
+	t:Show()
+end
+-- An icon tab's look for the state it is in (open, pointed at, or neither).
+function View.TabLook(b)
+	local lit = (b.active or b.hover) and true or false
+	if b.tabLook == "art" then
+		b:SetBackdropColor(0, 0, 0, 0); b:SetBackdropBorderColor(0, 0, 0, 0)
+		local a = b.tabArt
+		if not a then return end
+		a.sel:SetShown(b.active and true or false)
+		a.hov:SetShown((b.hover and not b.active) and true or false)
+		local c = lit and 1 or 0.9
+		a.icon:SetVertexColor(c, c, c)
+	elseif b.tabChip then
+		local c = lit and 1 or 0.82   -- (the ones not open a touch quieter, not dimmed as in beta2)
+		b.tabChip:SetVertexColor(c, c, c)
+	end
+end
+-- One piece of the game's side tab art on a texture: the atlas's own size at our scale, mirrored for the left, turned
+-- for the bottom. Every call is guarded: a client without a piece leaves it out.
+local function sidePiece(tex, atlas, flip, turn, scale, isMask)
+	local info
+	if C_Texture and C_Texture.GetAtlasInfo then local ok, v = pcall(C_Texture.GetAtlasInfo, atlas); info = ok and type(v) == "table" and v or nil end
+	local w, h = (info and info.width or 55) * scale, (info and info.height or 60) * scale
+	local placed = false
+	if info and info.file and info.leftTexCoord and not isMask and tex.SetTexCoord then
+		local l, r = info.leftTexCoord, info.rightTexCoord
+		if flip then l, r = r, l end
+		placed = pcall(function() tex:SetTexture(info.file); tex:SetTexCoord(l, r, info.topTexCoord, info.bottomTexCoord) end)
+	end
+	if not placed and tex.SetAtlas then pcall(tex.SetAtlas, tex, atlas) end
+	tex:SetSize(w, h)
+	if tex.SetRotation then pcall(tex.SetRotation, tex, turn) end
+	return w, h
+end
+-- Classic's icon tab: the game's Professions tab art around the icon. side: "right" as the art is drawn, "left"
+-- mirrored, nil (the bottom) turned a quarter turn clockwise so its flat edge meets the window; the icon stays upright.
+function View.TabArt(b, side)
+	local A = View.TAB_ART
+	local a = b.tabArt
+	if not a then
+		a = CreateFrame("Frame", nil, b)
+		a:SetAllPoints(b)
+		a.bg = a:CreateTexture(nil, "BACKGROUND")
+		a.icon = a:CreateTexture(nil, "ARTWORK")
+		a.sel = a:CreateTexture(nil, "OVERLAY")
+		a.hov = a:CreateTexture(nil, "OVERLAY")
+		if a.hov.SetBlendMode then a.hov:SetBlendMode("ADD") end
+		if a.CreateMaskTexture and a.icon.AddMaskTexture then
+			local ok, mk = pcall(a.CreateMaskTexture, a)
+			if ok and mk then a.mask = mk; pcall(a.icon.AddMaskTexture, a.icon, mk) end
+		end
+		b.tabArt = a
+	end
+	local turn, flip = (side == nil) and -math.pi / 2 or 0, side == "left"
+	if a.side ~= (side or "bottom") then
+		a.side = side or "bottom"
+		for _, key in ipairs({ "bg", "sel", "hov" }) do
+			sidePiece(a[key], A[key], flip, turn, A.scale)
+			a[key]:ClearAllPoints(); a[key]:SetPoint("CENTER", a, "CENTER", 0, 0)
+		end
+		local size = A.iconBare * A.scale
+		if a.mask then
+			-- the icon is cut to the mask's shape, as the game's is
+			sidePiece(a.mask, A.mask, flip, turn, A.scale, true)
+			a.mask:ClearAllPoints(); a.mask:SetPoint("CENTER", a, "CENTER", 0, 0)
+			size = A.icon * A.scale
+		end
+		-- the icon sits a little toward the window: left of center on a right-hand tab, right on a left-hand one, up
+		-- on one along the bottom
+		local shift = math.floor(A.iconShift * A.scale + 0.5)
+		local ix, iy = (side == "right" and -shift) or (side == "left" and shift) or 0, (side == nil) and shift or 0
+		a.icon:ClearAllPoints(); a.icon:SetPoint("CENTER", a, "CENTER", ix, iy)
+		a.icon:SetSize(size, size)
+		if a.icon.SetTexCoord then a.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
+	end
+	a:Show()
 end
 -- A right-clicked tab's menu.
 function View:TabMenu(btn)
@@ -2658,7 +2940,8 @@ function View:PlaceScroll(classic)
 		-- (1.9.0-beta8) Global Inventory's Total row takes the list's last line, pinned above the tabs
 		local below = (self.totalRow and self.totalRow.on) and (self.totalRow:GetHeight() + 2) or 0
 		local base, y = self.tabs or self.footer, 4
-		if classic and self.tabs then base, y = self.footer, 6 end
+		if classic and self.tabs then base, y = self.footer, 6
+		elseif self.tabs and self.tabsSide then base, y = self.footer, 4 end   -- (2.0.0-beta3) tabs on a side: outside the window
 		sc:SetPoint("BOTTOMRIGHT", base, "TOPRIGHT", room, y + below + (self.placeNudge or 0))   -- (beta15) see EnsureListPlaced
 		if self.totalRow then
 			self.totalRow:ClearAllPoints()

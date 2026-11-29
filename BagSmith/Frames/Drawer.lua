@@ -364,9 +364,18 @@ function Drawer:Position()
 	local left = main:GetLeft() or 0
 	local right = main:GetRight() or 0
 	local screenW = UIParent:GetWidth() / ns.db.scale
+	-- (2.0.0-beta3) The window's tabs can stand on its left or right edge: the drawer then opens on the other side.
+	-- If that side has no room on the screen it keeps its own, beyond the tabs.
+	local strip = ns.Window.main.tabsSide
+	if strip and strip == side then
+		local other = side == "left" and "right" or "left"
+		if (other == "left" and left - WIDTH >= 0) or (other == "right" and right + WIDTH <= screenW) then side = other end
+	end
 	if side == "left" and left - WIDTH < 0 then side = "right" end
 	if side == "right" and right + WIDTH > screenW then side = "left" end
-	if side == "left" then f:SetPoint("TOPRIGHT", main, "TOPLEFT", -4, 0) else f:SetPoint("TOPLEFT", main, "TOPRIGHT", 4, 0) end
+	local beyond = (strip and strip == side) and (ns.Window.main.tabs and ns.Window.main.tabs:GetWidth() or 0) or 0
+	self.side, self.beyond = side, beyond
+	if side == "left" then f:SetPoint("TOPRIGHT", main, "TOPLEFT", -4 - beyond, 0) else f:SetPoint("TOPLEFT", main, "TOPRIGHT", 4 + beyond, 0) end
 end
 
 -- (1.9.0-beta18) the list starts below the note, however many lines it takes

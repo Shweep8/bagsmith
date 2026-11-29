@@ -210,6 +210,7 @@ local DEFAULTS = {
 	-- shows its default (Core/TabIcons.lua). A sheet of the player's own keeps its icon on its own record (i).
 	tabStyle = "text",
 	tabIcons = {},
+	tabPosition = "bottom",    -- (2.0.0-beta3) where the tabs stand: "bottom", "left" or "right" (on a side they are icons)
 	sheets = {},               -- { { n = name, f = filters, i = icon (optional, 2.0.0-beta2) } }
 	bankSheets = {},           -- the bank window's own saved sheets
 	bankTabOrder = {},
@@ -458,6 +459,7 @@ local validators = {
 	deOfferDeclined = function(v) return v == true or false end,
 	bankSheets = sheetsValidator,
 	tabStyle = oneOf("text", "icons"), tabIcons = tabIconsValidator,   -- (2.0.0-beta2)
+	tabPosition = oneOf("bottom", "left", "right"),   -- (2.0.0-beta3)
 	skin = oneOf("modern", "classic"), border = oneOf("all", "unc", "off"), borderWeight = oneOf("normal", "bold"),
 	accent = function(v) v = type(v) == "string" and v:lower():gsub("^#", "") or ""; return v:match("^%x%x%x%x%x%x$") and v or nil end,
 	iconItemLevelColor = function(v) v = type(v) == "string" and v:lower():gsub("^#", "") or ""; return v:match("^%x%x%x%x%x%x$") and v or nil end,

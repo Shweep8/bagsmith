@@ -12,7 +12,8 @@
 	  Suggested   the icons of the items that sheet shows now, the ones picked lately, BagSmith's own tabs' icons
 	  By Kind     the game's own item table read live: every item's icon and kind come at once, with no name
 	  Search      spell names (every spell's name and icon come at once), the names of items BagSmith has seen on
-	              any character, an icon's number, a pasted icon name or Wowhead link
+	              any character, an icon's number, a pasted icon name or Wowhead link (2.0.0-beta3: a link to an
+	              item's or a spell's page too, which gives that item's or that spell's icon)
 	  All Icons   the whole library the macro window offers
 	The item and spell tables are read a slice a frame, the first time they are wanted, and kept for the session.
 	Every call into the game here is guarded: a function this client lacks leaves that part empty, never an error.
@@ -219,13 +220,46 @@ end
 ------------------------------------------------------------------------
 -- Search
 ------------------------------------------------------------------------
+-- (2.0.0-beta3, Shweep on 2.0.0-beta2: Search should say where a link comes from, and how) What he approved with it: a
+-- link to an item's page or a spell's gives that item's or that spell's icon. These two give an item's and a spell's
+-- icon by its number, or nil. Each asks the game two ways, the newer function first, and every call is guarded: a
+-- function this client lacks, or one that errors, is passed over.
+local function itemIcon(id)
+	if C_Item and C_Item.GetItemIconByID then
+		local ok, icon = pcall(C_Item.GetItemIconByID, id)
+		if ok and ns.IconOK(icon) then return icon end
+	end
+	local get = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+	if get then
+		local ok, _, _, _, _, icon = pcall(get, id)   -- (the icon is its fifth answer)
+		if ok and ns.IconOK(icon) then return icon end
+	end
+	return nil
+end
+local function spellIcon(id)
+	if C_Spell and C_Spell.GetSpellTexture then
+		local ok, icon = pcall(C_Spell.GetSpellTexture, id)
+		if ok and ns.IconOK(icon) then return icon end
+	end
+	if GetSpellTexture then
+		local ok, icon = pcall(GetSpellTexture, id)
+		if ok and ns.IconOK(icon) then return icon end
+	end
+	return nil
+end
 -- An icon's number from what was typed or pasted: a number, a Wowhead link ("...icon=134400/..."), or an icon's file
 -- name ("inv_misc_questionmark", with or without its folder).
+-- (2.0.0-beta3) Also a Wowhead link to an item's page ("...item=2589/linen-cloth") or a spell's ("...spell=133/..."):
+-- that item's or that spell's icon, when the game knows it. Whatever gives no sound icon gives nil.
 function T:Typed(text)
 	text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
 	if text == "" then return nil end
 	local n = tonumber(text) or tonumber(text:match("icon=(%d+)"))
 	if n then return ns.IconOK(n) and n or nil end
+	local item = tonumber(text:match("item=(%d+)"))
+	if item then return itemIcon(item) end
+	local spell = tonumber(text:match("spell=(%d+)"))
+	if spell then return spellIcon(spell) end
 	if GetFileIDFromPath and not text:find("%s") then
 		local name = text:gsub("/", "\\")
 		if not name:lower():find("^interface\\") then name = "Interface\\Icons\\" .. name end

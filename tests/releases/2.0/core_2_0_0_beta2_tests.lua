@@ -216,22 +216,29 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(tip0.All == nil and tip0.Cloth == nil, skin .. ": a named tab has no tooltip of its own, as before")
 	n:Set("tabStyle", "icons"); settle(M)
 	check(tabs(V) == "All=/133652 Gear=/132686 Consumables=/3615514 TradeGoods=/4624660 Quest=/134331 Junk=/133788 Bank=/901746 Cloth=/132889 Plain=/134400", skin .. ": icons: each tab its icon, and no words: " .. tabs(V))
-	local same, tips, placed, sized = true, true, true, true
+	-- (by design since 2.0.0-beta3, Shweep on this beta: "why don't our icon-based tabs look like the nice ones from
+	-- profession window?", and for Modern "slightly wide": an icon tab has a shape of its own that the icon fills. It was
+	-- 32 wide with a 16 px icon in its middle, on the tab made for a word. Modern: BagSmith's own tab, 44 by 36, the
+	-- icon 2 px inside its edge. Classic: the game's Professions tab art, 44 by 44, the icon inside the art. The shapes
+	-- themselves are tested in core_2_0_0_beta3_tests.lua. The comparison with a name's width is gone: an icon tab is
+	-- meant to be as wide as a short name.)
+	local same, tips, placed = true, true, true
 	local first = tab(V, "All"):GetWidth()
 	for _, b in ipairs(V.tabButtons) do
 		if b:IsShown() then
 			if b:GetWidth() ~= first then same = false end
 			if b.tip ~= (n.TAB_LABEL[b.sheet] or b.sheet) or not b.tabIconTip then tips = false end
 			local t = b.tabIcon
-			local holder = (skin == "classic" and b.classic) or b
-			if not (t.texture == b.tabIconID and t.points[1][1] == "CENTER" and t.points[1][2] == holder and t:GetWidth() == 16 and t:GetHeight() == 16) then placed = false end
-			if b:GetWidth() >= w0[b.sheet] and b.sheet ~= "All" then sized = false end
+			if skin == "classic" then
+				if not (t and t.texture == b.tabIconID and t == b.tabArt.icon and b.tabArt:IsShown() and not b.classicOn) then placed = false end
+			else
+				if not (t and t.texture == b.tabIconID and t == b.tabChip and t.points[1][2] == b and t.points[2][2] == b and t:IsShown()) then placed = false end
+			end
 		end
 	end
-	check(same and first >= 32 and V.TAB_ICON_W == 32 and V.TAB_ICON_SIZE == 16, skin .. ": every icon tab is the same width, " .. tostring(first))
-	check(sized, skin .. ": and narrower than its name was")
+	check(same and first == 44 and V.TAB_ICON_W == 44 and V.TAB_ICON_SIZE == 36, skin .. ": every icon tab is the same width, " .. tostring(first))
 	check(tips, skin .. ": a tab's name is its tooltip (Trade Goods for Trade Goods, the sheet's own name for a sheet)")
-	check(placed, skin .. ": a 16 px icon in the middle of its tab" .. (skin == "classic" and ", on the game's tab art" or ""))
+	check(placed, skin .. ": the icon fills its tab" .. (skin == "classic" and ", inside the game's Professions tab art, the tab art made for a word put away" or ""))
 	check(tab(V, "TradeGoods").tip == "Trade Goods" and tab(V, "Bank").tip == "Bank" and tab(V, "Cloth").tip == "Cloth", skin .. ": the names, as they read on a named tab")
 	-- a tab still opens its sheet, and the open one is still marked
 	click(M, tab(V, "Cloth"))
@@ -263,7 +270,9 @@ do
 	check(modernTex and modernTex:IsShown() and modernTex.points[1][2] == b, "Modern: the icon is on the tab itself")
 	n:Set("skin", "classic"); settle(M)
 	b = tab(V, "All")
-	check(b.classicOn and b.tabIcon ~= modernTex and b.tabIcon:IsShown() and b.tabIcon.points[1][2] == b.classic and not modernTex:IsShown() and b.tabIconID == 133652, "Classic: it is drawn on the game's tab art, and the Modern one is put away")
+	-- (by design since 2.0.0-beta3: in Classic the icon sits inside the Professions tab art, a frame of its own on the
+	-- tab; it was drawn on the game's tab art for a word, which an icon tab no longer wears)
+	check(not b.classicOn and b.tabIcon ~= modernTex and b.tabIcon == b.tabArt.icon and b.tabArt:IsShown() and b.tabIcon.points[1][2] == b.tabArt and not modernTex:IsShown() and b.tabIconID == 133652, "Classic: it is drawn inside the Professions tab art, and the Modern one is put away")
 	n:Set("skin", "modern"); settle(M)
 	b = tab(V, "All")
 	check(b.tabIcon == modernTex and modernTex:IsShown() and tabs(V):find("All=/133652", 1, true), "Modern again: the first one is back, not a third")
@@ -331,7 +340,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- and the belt, whose kind is Cloth; not the potion), the ones picked lately, BagSmith's own tabs', the question mark
 	check(icons(K.list) == "132889,132500,132905,133652,132686,3615514,4624660,134331,133788,1398087,901746,134400", skin .. ": Suggested: " .. icons(K.list))
 	check(names(K.list[1]) == "Cloth+Linen Cloth" and names(K.list[2]) == "Old Belt" and names(K.list[3]) == "Silk Cloth" and names(K.list[4]) == "All", skin .. ": each with what it is: the sheet's name and the item sharing its icon, two items, a tab")
-	check(f.hint.text == "From the items on this sheet, your recent picks and BagSmith's own tabs." and f.status.text == "12 icons" and not f.kindBtn:IsShown() and not f.edit:IsShown() and not f.bar:IsShown() and not f.empty:IsShown(), skin .. ": its line, its count, and no control of another page")
+	-- (by design since 2.0.0-beta3, Shweep on 2.0.0-beta2: "text cut off in the Classic look": every page's line is
+	-- reworded to fit one line of the window's full width, 60 characters at most; this one read "From the items on this
+	-- sheet, your recent picks and BagSmith's own tabs.")
+	check(f.hint.text == "This tab's items, your recent picks and BagSmith's own tabs." and f.status.text == "12 icons" and not f.kindBtn:IsShown() and not f.edit:IsShown() and not f.bar:IsShown() and not f.empty:IsShown(), skin .. ": its line, its count, and no control of another page")
 	check(f.cells[1]:IsShown() and f.cells[1].entry == K.list[1] and f.cells[1].tex.texture == 132889 and f.cells[1].picked and not f.cells[2].picked and f.cells[12]:IsShown() and not f.cells[13]:IsShown(), skin .. ": twelve cells drawn, the tab's own marked as picked")
 	check(f.pickTex.texture == 132889 and f.pickText.text == "Icon 132889", skin .. ": the one picked, with its number")
 	T.recent = { 136001 }
@@ -382,7 +394,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 
 	-- Search
 	click(M, f.modes[3])
-	check(K.mode == "search" and f.edit:IsShown() and not f.kindBtn:IsShown() and #K.list == 0 and f.hint.text == "A spell, an item you've had, a number, or a pasted name or link." and f.empty.text == "", skin .. ": Search: a box, and what can be typed in it")
+	-- (by design since 2.0.0-beta3, Shweep on 2.0.0-beta2: "text cut off in the Classic look", and "Search: say where a
+	-- link comes from, and how": the line under the box is reworded to fit, it read "A spell, an item you've had, a
+	-- number, or a pasted name or link."; and the empty grid, which said nothing, now says how to find an icon)
+	local HOW = "Know its name? Type a spell, or an item you've had.\n\nFound it on Wowhead? Copy the page's address from your browser, click the box above and paste it with Ctrl+V. An icon's number works too."
+	check(K.mode == "search" and f.edit:IsShown() and not f.kindBtn:IsShown() and #K.list == 0 and f.hint.text == "A spell or item name, an icon's number, or a Wowhead link." and f.empty.text == HOW, skin .. ": Search: a box, and what can be typed in it")
 	local function type_(text) f.edit:SetText(text); K:Typing(text); settle(M, 40) end
 	type_("fire")
 	check(icons(K.list) == "135812,135807" and names(K.list[1]) == "fireball" and names(K.list[2]) == "fire blast" and f.status.text == "2 icons", skin .. ": a word finds the spells with it in their names: " .. icons(K.list))
@@ -406,7 +422,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	type_("0")
 	check(#K.list == 0, skin .. ": a number that is no icon finds nothing")
 	type_("")
-	check(#K.list == 0 and f.empty.text == "", skin .. ": an empty box: an empty grid, and no complaint")
+	-- (by design since 2.0.0-beta3, Shweep on 2.0.0-beta2: "Search: say where a link comes from, and how": a box
+	-- emptied again shows the same words as a box never typed in; it showed nothing. Still no complaint.)
+	check(#K.list == 0 and f.empty.text == HOW and not f.empty.text:find("Nothing found", 1, true), skin .. ": an empty box: an empty grid, and no complaint")
 
 	-- a long page scrolled down, then another page: that one starts at its top
 	for i = 1, 100 do T.spellIcons[#T.spellIcons + 1] = 210000 + i; T.spellNames[210000 + i] = "zap " .. i end
@@ -537,11 +555,19 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local V = open(n, M)
 	local P = n.SettingsPanel
 	P:Show(); M.runTimers()
-	local m = more(P, "Tabs")
-	check(P.page == "look" and m and not m.open and m.summary == "Names on your tabs" and not row(P, "pick", "tabStyle"), skin .. ": Style has a folded Tabs card: Names on your tabs")
+	-- (by design since 2.0.0-beta3, Shweep: "yes open on General": Settings opens on General, the first page of its
+	-- list again, so this goes to Style itself; in this beta Settings opened there)
+	P:ShowPage("look"); M.runTimers()
+	-- (by design since 2.0.0-beta3, settled with Shweep on 29 Nov, with no words of his to quote: the card is named
+	-- Sheet Tabs, in this check and the three after it; it was Tabs. Its place, its line and what it holds are as
+	-- they were.)
+	local m = more(P, "Sheet Tabs")
+	-- (by design since 2.0.0-beta3: the card holds Tab Position too, so its line says what the tabs show and where:
+	-- "Names, along the bottom", "Icons, along the bottom"; it read "Names on your tabs", "Icons on your tabs")
+	check(P.page == "look" and m and not m.open and m.summary == "Names, along the bottom" and not row(P, "pick", "tabStyle"), skin .. ": Style has a folded Sheet Tabs card: Names, along the bottom")
 	local order = {}
 	for _, w in ipairs(shown(P, "more")) do order[#order + 1] = w.title end
-	check(table.concat(order, "|") == "Size and Text|List View Rows|Tabs|Icons View Extras", skin .. ": between List View Rows and Icons View Extras: " .. table.concat(order, "|"))
+	check(table.concat(order, "|") == "Size and Text|List View Rows|Sheet Tabs|Icons View Extras", skin .. ": between List View Rows and Icons View Extras: " .. table.concat(order, "|"))
 	click(M, m)
 	local r = row(P, "pick", "tabStyle")
 	local cards = {}
@@ -549,9 +575,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(r and r.text.text == "Tabs Show" and table.concat(cards, "|") == "Names*:true|Icons:true", skin .. ": Tabs Show, two picture cards, each with a drawing: " .. table.concat(cards, "|"))
 	check(r.help.text == "With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon." and not (r.extraBtn and r.extraBtn:IsShown()), skin .. ": its help line, and no button of Skin's on it")
 	click(M, card(P, "tabStyle", "icons"))
-	check(n.db.tabStyle == "icons" and more(P, "Tabs").summary == "Icons on your tabs" and card(P, "tabStyle", "icons").active and tab(V, "All").tabIconID == 133652 and tab(V, "All").label.text == "", skin .. ": Icons: saved, the card says so, and the open window's tabs change at once")
+	check(n.db.tabStyle == "icons" and more(P, "Sheet Tabs").summary == "Icons, along the bottom" and card(P, "tabStyle", "icons").active and tab(V, "All").tabIconID == 133652 and tab(V, "All").label.text == "", skin .. ": Icons: saved, the card says so, and the open window's tabs change at once")
 	click(M, card(P, "tabStyle", "text"))
-	check(n.db.tabStyle == "text" and more(P, "Tabs").summary == "Names on your tabs" and tab(V, "All").label.text == "All", skin .. ": Names: back again")
+	check(n.db.tabStyle == "text" and more(P, "Sheet Tabs").summary == "Names, along the bottom" and tab(V, "All").label.text == "All", skin .. ": Names: back again")
 	-- found by search, from any page
 	P:ShowPage("general"); M.runTimers()
 	P:SetQuery("tabs show"); M.runTimers()
@@ -568,6 +594,9 @@ do
 	local n, M = boot("modern")
 	local P = n.SettingsPanel
 	P:Show(); M.runTimers()
+	-- (by design since 2.0.0-beta3, Shweep: "yes open on General": Settings opens on General now; the Skin cards
+	-- this block reads are on Style, so it goes there itself)
+	P:ShowPage("look"); M.runTimers()
 	local pics = P.PICTURES
 	local count, inside = 0, true
 	for key, values in pairs(pics) do
@@ -576,7 +605,8 @@ do
 			for _, r in ipairs(fn()) do if r[1] < 0 or r[2] < 0 or r[1] + r[3] > 120 or r[2] + r[4] > 56 then inside = false end end
 		end
 	end
-	check(count == 13 and inside and pics.tabStyle and pics.tabStyle.text and pics.tabStyle.icons, "thirteen drawings (the two for tabs are new), every piece inside the 120 by 56 field")
+	-- (by design since 2.0.0-beta3: three more drawings, Tab Position's; it was thirteen)
+	check(count == 16 and inside and pics.tabStyle and pics.tabStyle.text and pics.tabStyle.icons, "sixteen drawings (the two for tabs were new in this beta), every piece inside the 120 by 56 field")
 	local spec = pics.skin.classic()
 	local rounds, square, circle = 0, true, false
 	for _, r in ipairs(spec) do if r[6] then rounds = rounds + 1; if r[3] ~= r[4] then square = false end; if r[5] == "circle" then circle = true end end end
@@ -604,19 +634,28 @@ do
 		local fake = { canvas = CreateFrame("Frame") }
 		P.DrawPicture(fake, spec, w, h)
 		local good = fake.drawn == #spec
+		-- (by design since 2.0.0-beta3, Shweep: "I think classic skeleton needs to be toned down to fit better alongside the
+		-- skeletons": the toned-down drawing has lines one unit thick, the open tab's outline, where the gold one had
+		-- none under two. No piece is ever drawn thinner than a pixel (so in every drawing since beta1), so below full
+		-- size those four lines stay 1 px thick and every other measure scales as before.)
+		local held = 0
 		for i, r in ipairs(spec) do
 			local t = fake.px[i]
-			if math.abs(t:GetWidth() - r[3] * kk) > 0.001 or math.abs(t:GetHeight() - r[4] * kk) > 0.001 then good = false end
+			if r[3] * kk < 1 or r[4] * kk < 1 then held = held + 1 end
+			if math.abs(t:GetWidth() - math.max(1, r[3] * kk)) > 0.001 or math.abs(t:GetHeight() - math.max(1, r[4] * kk)) > 0.001 then good = false end
 			if math.abs(t.points[1][4] - (ox + r[1] * kk)) > 0.001 or math.abs(-t.points[1][5] - (oy + r[2] * kk)) > 0.001 then good = false end
 			if t.round and math.abs(t:GetWidth() - t:GetHeight()) > 0.001 then good = false end
 		end
-		check(good, ("in %d by %d of room: one scale, %s, both ways, the drawing in the middle, the round pieces round"):format(w, h, tostring(kk)))
+		check(good and held == (kk < 1 and 4 or 0), ("in %d by %d of room: one scale, %s, both ways, the drawing in the middle, the round pieces round"):format(w, h, tostring(kk)))
 	end
 end
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M = boot(skin)
 	local P = n.SettingsPanel
 	P:Show(); M.runTimers()
+	-- (by design since 2.0.0-beta3, Shweep: "yes open on General": Settings opens on General now; these points are
+	-- about Style, so this goes there itself)
+	P:ShowPage("look"); M.runTimers()
 	local f = P.frame
 	-- Reload Interface: at the right end of Skin's help line
 	local s = row(P, "pick", "skin")
@@ -648,9 +687,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(opened(P) == "Size and Text", skin .. ": one opened")
 	click(M, more(P, "List View Rows"))
 	check(opened(P) == "List View Rows" and not row(P, "step", "scale") and row(P, "check", "dense") ~= nil, skin .. ": opening another folds the one open before it: " .. opened(P))
-	click(M, more(P, "Tabs"))
-	check(opened(P) == "Tabs", skin .. ": and again: " .. opened(P))
-	click(M, more(P, "Tabs"))
+	-- (by design since 2.0.0-beta3, settled with Shweep on 29 Nov, with no words of his to quote: the Tabs card is
+	-- named Sheet Tabs, here and in the link below, which still names the old heading and still lands on it)
+	click(M, more(P, "Sheet Tabs"))
+	check(opened(P) == "Sheet Tabs", skin .. ": and again: " .. opened(P))
+	click(M, more(P, "Sheet Tabs"))
 	check(opened(P) == "", skin .. ": a click on the open one folds it")
 	-- a page's open card is its own: another page's stays as it was left
 	click(M, more(P, "List View Rows"))
@@ -663,8 +704,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(opened(P) == "List View Rows", skin .. ": Style's open card is still open on coming back")
 	-- a link to a setting inside a folded card opens that card, and folds the other
 	P:Open("look", "Tabs"); M.runTimers()
-	check(opened(P) == "Tabs" and row(P, "pick", "tabStyle") ~= nil, skin .. ": going to a heading inside a folded card opens it and folds the one that was open: " .. opened(P))
-	click(M, more(P, "Tabs"))
+	check(opened(P) == "Sheet Tabs" and row(P, "pick", "tabStyle") ~= nil, skin .. ": going to a heading inside a folded card opens it and folds the one that was open: " .. opened(P))
+	click(M, more(P, "Sheet Tabs"))
 	-- the list: silver headings, in both looks; 4 px above Quick Setup
 	local heads, silver = 0, true
 	for _, b in ipairs(P.navRows) do
@@ -691,7 +732,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:ShowPage("about"); M.runTimers()
 	local a = P.pools.about and P.pools.about[1]
 	local line = a and a.contribs[1] and a.contribs[1].text or ""
-	check(line == "|cff8cc8ffJeor|r: thank you for the code you've contributed, including the Unusable Item Overlay and Compact View." and P.NAME_COLOR == "|cff8cc8ff", skin .. ": Jeor's name in soft blue, and no hyphen before it")
+	-- (by design since 2.0.0-beta3, Shweep: "can we shorten the contrib line for Jeor and keep it simple")
+	check(line == "|cff8cc8ffJeor|r: thank you for the code you've contributed." and P.NAME_COLOR == "|cff8cc8ff", skin .. ": Jeor's name in soft blue, and no hyphen before it")
 	check(not line:find("^%-") and not line:find("\226\128\148", 1, true) and not line:find("\226\128\147", 1, true), skin .. ": no dash of any kind in it")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
@@ -708,8 +750,10 @@ do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.1\n") or ""
 	local flat = top:gsub("\n  ", " ")
-	check(flat:find("\n- Icons on your tabs: in Settings > Style > Tabs, choose Icons and each tab shows a small icon in place of its name. Point at a tab to see its name. Tabs show names until you choose otherwise.\n", 1, true), "New: icons on your tabs")
-	check(flat:find("\n- Right-click any tab to choose its icon. The chooser suggests icons from the items on that tab, lets you browse by kind of item, searches by the name of an item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a link to it.\n", 1, true), "New: the chooser")
+	-- (by design since 2.0.0-beta3: the card is named Sheet Tabs, an icon fills its tab and is no longer small, an icon
+	-- can also be chosen from the Sheets pages, and the link the chooser reads is said to be a Wowhead link)
+	check(flat:find("\n- Icons on your tabs: in Settings > Style > Sheet Tabs, choose Icons and each tab shows an icon in place of its name. Point at a tab to see its name. Tabs show names until you choose otherwise.\n", 1, true), "New: icons on your tabs")
+	check(flat:find("\n- Right-click any tab to choose its icon, or click its icon in Settings > Sheets > Bag Sheets or Bank Sheets. The chooser suggests icons from the items on that tab, lets you browse by kind of item, searches by the name of an item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a Wowhead link.\n", 1, true), "New: the chooser")
 	check(flat:find("\n- Icon Layout is named Icons View Layout, since it changes Icons view only.\n", 1, true) and flat:find("\n- Reload Interface sits beside the Skin choice it belongs to.\n", 1, true), "Changed: the new name, and Reload Interface's place")
 	local long, dash = false, false
 	for line in (top .. "\n"):gmatch("(.-)\n") do

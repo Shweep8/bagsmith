@@ -4584,8 +4584,11 @@ end)()
 	-- Sources after Keybindings, and Plugins between Profile and Advanced (Profile was just before Advanced since 1.5.0)
 	-- (by design since 2.0.0-beta1: the list is in its four groups' order, Look, Organize, Helpers, System. Style leads
 	-- it and General leads the last group; Loot Helper and Disenchant Helper are pages of their own after Automations)
-	check(table.concat(order, "|") == "Style|Item Icons|Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns|Bag Columns|Bank Columns|Global Inv Columns|Sheets|Bag Sheets|Bank Sheets|Global Inv Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|General|Keybindings|Addon Sources|Profile|Plugins|Advanced",
-		"Settings pages: Style first, Item Icons right after it (1.5.0), the two Helpers after Automations, General first of the last group, Plugins just above Advanced")
+	-- (by design since 2.0.0-beta3, Shweep: "General under System.. I feel like that belongs at the top above Look as a
+	-- dedicated spot": General is the first page of the list, above the Look heading; Style follows it, and the last
+	-- group starts at Keybindings)
+	check(table.concat(order, "|") == "General|Style|Item Icons|Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns|Bag Columns|Bank Columns|Global Inv Columns|Sheets|Bag Sheets|Bank Sheets|Global Inv Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced",
+		"Settings pages: General first, then Style with Item Icons right after it (1.5.0), the two Helpers after Automations, Keybindings first of the last group, Plugins just above Advanced")
 	local stray = false
 	for _, it in ipairs(items) do if it.kind == "text" and it.label:find("^Taller bags") then stray = true end end
 	check(not stray, "\"Taller bags scroll\" is the Max Height setting's help, not a stray line")
@@ -6567,7 +6570,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta2\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta2, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta3\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta3, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -8989,7 +8992,9 @@ end)()
 	local order = {}
 	for _, h in ipairs(heads) do order[#order + 1] = h.title end
 	-- (by design since 2.0.0-beta2: a fourth More card, Tabs, for whether a tab shows its name or an icon)
-	check(table.concat(order, " > ") == "Size and Text > List View Rows > Tabs > Icons View Extras", "Style is grouped as a plain card and Size and Text, List View Rows, Tabs, Icons View Extras (1.5.0: the item-picture settings moved to Item Icons) (" .. table.concat(order, " > ") .. ")")
+	-- (by design since 2.0.0-beta3, settled with Shweep on 29 Nov, with no words of his to quote: that card is named
+	-- Sheet Tabs; it was Tabs)
+	check(table.concat(order, " > ") == "Size and Text > List View Rows > Sheet Tabs > Icons View Extras", "Style is grouped as a plain card and Size and Text, List View Rows, Sheet Tabs, Icons View Extras (1.5.0: the item-picture settings moved to Item Icons) (" .. table.concat(order, " > ") .. ")")
 	check(#cards == #heads + 1, "every sub-section sits on a card (" .. #cards .. " cards for the plain one and " .. #heads .. " More cards)")
 	-- Each More card's settings start under its line and end before the next line, with a small gap.
 	table.sort(cards, function(a, b) return a.points[1][5] > b.points[1][5] end)
@@ -10354,7 +10359,10 @@ end)()
 	-- (by design since 1.10.0-beta9, Shweep: "own page": Other Addons, here and in the search's folded list further down)
 	-- (by design since 1.10.0-beta10: it is Addon Sources, and Plugins sits just above Advanced)
 	-- (by design since 2.0.0-beta1: the groups' order; Loot Helper and Disenchant Helper are pages of their own, always listed)
-	check(list == "Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|General|Keybindings|Addon Sources|Profile|Plugins|Advanced" and not gap,
+	-- (by design since 2.0.0-beta3, Shweep: "General under System.. I feel like that belongs at the top above Look as a
+	-- dedicated spot": General is the first row of the list, here and in the search's folded list further down; it was
+	-- the first page of the last group)
+	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced" and not gap,
 		"the list is folded: sub-pages hidden, no gaps: " .. list)
 	local function nav(label) for _, b in ipairs(P.navButtons) do if b.text.text == label then return b end end end
 	check(nav("Sections").arrow:IsShown() and nav("Sections").arrow.texture:find("chev%-right") and not nav("General").arrow, "pages with sub-pages show a folded arrow")
@@ -10418,7 +10426,9 @@ end)()
 		"explanations show only with their whole card (no stray Custom Sections note): " .. text)
 	list = visible()
 	-- (by design since 1.9.0-beta22, Shweep: "rename to Automations"; was "Automations & Actions")
-	check(list == "Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|General|Keybindings|Addon Sources|Profile|Plugins|Advanced", "while searching the list is folded")   -- (by design since 2.0.0-beta1: as above)
+	-- (by design since 2.0.0-beta3, Shweep: "General under System.. I feel like that belongs at the top above Look as a
+	-- dedicated spot": General first, as in the folded list above)
+	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced", "while searching the list is folded")   -- (by design since 2.0.0-beta1: as above)
 	box:SetText(""); box:GetScript("OnTextChanged")(box, true)
 	P:Hide()
 end)()
