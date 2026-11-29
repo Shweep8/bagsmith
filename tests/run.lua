@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- 1.3.0: the Loot Helper acts through one button on the row you choose (the rows no longer carry their own
 -- Combine or Destroy buttons). MRact picks the row and presses that button; MRwaiting counts the waiting rows.
 function MRact(r) r:GetScript("OnClick")(r); local f = _G.BagSmithMakeRoom; f.act:GetScript("OnClick")(f.act) end
@@ -28,6 +32,7 @@ M.newItems = { ["1:1"] = true }
 -- own slots in container -1 and has no keyring; Forever's real layout (-1 is the keyring) is core_1_7_5_beta1_tests.lua.
 _G.BagSmithCharDB = { version = 1, firstSeen = {} }
 local ns = M.loadAddon("BagSmith")
+if ns.SettingsPanel then ns.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 check(ns.KEYRING == nil and ns.BANK == -1, "no keyring in this harness; the bank's own slots are container -1")
 check(ns.NUM_BANK_BAGS == 8, "bank bag count falls back to Constants: " .. tostring(ns.NUM_BANK_BAGS))
 M.fire("ADDON_LOADED", "BagSmith")
@@ -1820,6 +1825,9 @@ check(sst and sst.on and sst.chrome:IsShown() and sst.title.text == "BagSmith Se
 check(sst.close and sst.close:IsShown() and not sf.title:IsShown(), "Settings: Blizzard's close button, BagSmith's title hidden")
 check(ns.SettingsPanel.nav.points[1][2] == sf and ns.SettingsPanel.nav.points[1][5] == -66, "Settings: the category list starts under the portrait")
 local segBtn
+-- (by design since 2.0.0-beta1: Settings opens on Style, whose choices are picture cards now; Item Icons still has
+-- written buttons to look at)
+ns.SettingsPanel:ShowPage("icons")
 for _, w in ipairs(ns.SettingsPanel.pools.seg) do if w:IsShown() and w.btns and w.btns[1] then segBtn = w.btns[1] end end
 check(segBtn and segBtn.classicOn, "Settings: choice buttons are Blizzard red buttons")
 ns.SettingsPanel:ShowPage("advanced")
@@ -1915,6 +1923,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { skin = "classic" } }, chars = {}, cache = {} }
 	local ns2 = M2.loadAddon("BagSmith")
+	if ns2.SettingsPanel then ns2.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M2.fire("ADDON_LOADED", "BagSmith"); M2.fire("PLAYER_ENTERING_WORLD"); M2.runTimers(); M2.runTimers()
 	ToggleAllBags()
 	ns2.Popups:OpenFilters(ns2.Window.main, "browse")
@@ -1948,6 +1957,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { skin = "classic" } }, chars = {}, cache = {} }
 	local n3 = M3.loadAddon("BagSmith")
+	if n3.SettingsPanel then n3.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M3.fire("ADDON_LOADED", "BagSmith"); M3.fire("PLAYER_ENTERING_WORLD"); M3.runTimers(); M3.runTimers()
 	ToggleAllBags()
 	M3.fire("BANKFRAME_OPENED"); M3.runTimers()
@@ -2014,6 +2024,7 @@ end)()
 	local M4 = require("mock")
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n4 = M4.loadAddon("BagSmith")
+	if n4.SettingsPanel then n4.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M4.fire("ADDON_LOADED", "BagSmith"); M4.fire("PLAYER_ENTERING_WORLD"); M4.runTimers(); M4.runTimers()
 	ToggleAllBags()
 	M4.fire("BANKFRAME_OPENED"); M4.runTimers()
@@ -2054,6 +2065,7 @@ end)()
 	local M5 = require("mock")
 	_G.BagSmithDB, _G.BagSmithCharDB = saved.db, saved.cdb
 	local n5 = M5.loadAddon("BagSmith")
+	if n5.SettingsPanel then n5.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M5.fire("ADDON_LOADED", "BagSmith"); M5.fire("PLAYER_ENTERING_WORLD"); M5.runTimers(); M5.runTimers()
 	check(n5.ready and (n5.errors or 0) == 0, "upgrade from 0.9.19: loads with no errors")
 	local db = n5.db
@@ -2091,6 +2103,7 @@ end)()
 	end
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n6 = M6.loadAddon("BagSmith")
+	if n6.SettingsPanel then n6.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M6.fire("ADDON_LOADED", "BagSmith"); M6.fire("PLAYER_ENTERING_WORLD"); M6.runTimers(); M6.runTimers()
 	ToggleAllBags()
 	M6.fire("BANKFRAME_OPENED"); M6.runTimers()
@@ -2241,6 +2254,7 @@ end)()
 	local M7 = require("mock")
 	_G.BagSmithDB, _G.BagSmithCharDB = saved.db, saved.cdb
 	local n7 = M7.loadAddon("BagSmith")
+	if n7.SettingsPanel then n7.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M7.fire("ADDON_LOADED", "BagSmith"); M7.fire("PLAYER_ENTERING_WORLD"); M7.runTimers(); M7.runTimers()
 	check(n7.ready and (n7.errors or 0) == 0, "upgrade from 0.11.2: loads with no errors")
 	local db = n7.db
@@ -2269,6 +2283,7 @@ end)()
 	M8.put(0, 1, { id = 4001, name = "Gem", q = 3, class = 7, subclass = 0, price = 100 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n8 = M8.loadAddon("BagSmith")
+	if n8.SettingsPanel then n8.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M8.fire("ADDON_LOADED", "BagSmith"); M8.fire("PLAYER_ENTERING_WORLD"); M8.runTimers(); M8.runTimers()
 	ToggleAllBags()
 	M8.fire("BANKFRAME_OPENED"); M8.runTimers()
@@ -2339,6 +2354,7 @@ end)()
 	M9.put(0, 1, { id = 5001, name = "Gem", q = 3, class = 7, subclass = 0, price = 100 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n9 = M9.loadAddon("BagSmith")
+	if n9.SettingsPanel then n9.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M9.fire("ADDON_LOADED", "BagSmith"); M9.fire("PLAYER_ENTERING_WORLD"); M9.runTimers(); M9.runTimers()
 	ToggleAllBags()
 	n9:Set("view", "list"); n9:RefreshViews(true)
@@ -2411,6 +2427,7 @@ end)()
 	MA.put(0, 1, { id = 6001, name = "Gem", q = 3, class = 7, subclass = 0, price = 100 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nA = MA.loadAddon("BagSmith")
+	if nA.SettingsPanel then nA.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MA.fire("ADDON_LOADED", "BagSmith"); MA.fire("PLAYER_ENTERING_WORLD"); MA.runTimers(); MA.runTimers()
 	ToggleAllBags()
 	MA.fire("BANKFRAME_OPENED"); MA.runTimers()
@@ -2500,6 +2517,7 @@ end)()
 	MB.put(0, 1, { id = 6101, name = "Gem", q = 3, class = 7, subclass = 0, price = 100 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nB = MB.loadAddon("BagSmith")
+	if nB.SettingsPanel then nB.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MB.fire("ADDON_LOADED", "BagSmith"); MB.fire("PLAYER_ENTERING_WORLD"); MB.runTimers(); MB.runTimers()
 	ToggleAllBags()
 	MB.fire("BANKFRAME_OPENED"); MB.runTimers()
@@ -2565,6 +2583,7 @@ end)()
 	MC.put(1, 2, { id = 7003, name = "Linen Cloth", q = 1, class = 7, subclass = 0, price = 1 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nC = MC.loadAddon("BagSmith")
+	if nC.SettingsPanel then nC.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MC.fire("ADDON_LOADED", "BagSmith"); MC.fire("PLAYER_ENTERING_WORLD"); MC.runTimers(); MC.runTimers()
 	ToggleAllBags()
 	MC.fire("BANKFRAME_OPENED"); MC.runTimers()
@@ -2752,6 +2771,7 @@ end)()
 	local MD = require("mock")
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nD = MD.loadAddon("BagSmith")
+	if nD.SettingsPanel then nD.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MD.fire("ADDON_LOADED", "BagSmith"); MD.fire("PLAYER_ENTERING_WORLD"); MD.runTimers(); MD.runTimers()
 	ToggleAllBags()
 	local main = nD.Window.main
@@ -2791,6 +2811,7 @@ end)()
 	ME.put(0, 1, { id = 8001, name = "Gem", q = 3, class = 7, subclass = 0, price = 100 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nE = ME.loadAddon("BagSmith")
+	if nE.SettingsPanel then nE.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	ME.fire("ADDON_LOADED", "BagSmith"); ME.fire("PLAYER_ENTERING_WORLD"); ME.runTimers(); ME.runTimers()
 	local W = nE.Window
 	local function shown() return W:IsShown() and true or false end
@@ -2867,6 +2888,7 @@ end)()
 	MF.put(0, 5, { id = 9005, name = "Junk Rock", q = 0, class = 15, subclass = 0, price = 3 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nF = MF.loadAddon("BagSmith")
+	if nF.SettingsPanel then nF.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MF.fire("ADDON_LOADED", "BagSmith"); MF.fire("PLAYER_ENTERING_WORLD"); MF.runTimers(); MF.runTimers()
 	ToggleAllBags()
 	local main = nF.Window.main
@@ -3050,6 +3072,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { recentSection = true } }, chars = {}, cache = {} }
 	local nG = MG.loadAddon("BagSmith")
+	if nG.SettingsPanel then nG.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MG.fire("ADDON_LOADED", "BagSmith"); MG.fire("PLAYER_ENTERING_WORLD", true, false); MG.runTimers(); MG.runTimers()
 	ToggleAllBags()
 	local recentShown = false
@@ -3072,6 +3095,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = {} }, chars = {}, cache = {} }
 	local nH = MH.loadAddon("BagSmith")
+	if nH.SettingsPanel then nH.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	nH.version = "0.11.0-beta2"
 	MH.fire("ADDON_LOADED", "BagSmith"); MH.fire("PLAYER_ENTERING_WORLD"); MH.runTimers(); MH.runTimers()
 	local WN = nH.WhatsNew
@@ -3163,6 +3187,7 @@ end)()
 	local MI = require("mock")
 	_G.BagSmithCharDB = nil; _G.BagSmithDB = nil
 	local nI = MI.loadAddon("BagSmith")
+	if nI.SettingsPanel then nI.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	nI.version = "0.11.0"
 	MI.fire("ADDON_LOADED", "BagSmith"); MI.fire("PLAYER_ENTERING_WORLD"); MI.runTimers(); MI.runTimers()
 	ToggleAllBags()
@@ -3177,6 +3202,7 @@ end)()
 	-- A beta tester who had Icon Columns set to two columns.
 	_G.BagSmithDB = { version = 2, profiles = { Default = { iconColumns = 2, skin = "modern" } }, chars = {}, cache = {} }
 	local nJ = MJ.loadAddon("BagSmith")
+	if nJ.SettingsPanel then nJ.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	nJ.version = "0.11.0-beta4"
 	MJ.fire("ADDON_LOADED", "BagSmith"); MJ.fire("PLAYER_ENTERING_WORLD"); MJ.runTimers(); MJ.runTimers()
 	check(nJ.db.splitView == true, "Icon Columns set to two columns carries over as Split View on")
@@ -3218,6 +3244,7 @@ end)()
 	local MK = require("mock")
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nK = MK.loadAddon("BagSmith")
+	if nK.SettingsPanel then nK.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MK.fire("ADDON_LOADED", "BagSmith"); MK.fire("PLAYER_ENTERING_WORLD"); MK.runTimers(); MK.runTimers()
 	local P = nK.SettingsPanel
 	P:Show(); P:ShowPage("sections")
@@ -3281,6 +3308,7 @@ end)()
 	-- An updating player's saved order, from before Recent existed.
 	_G.BagSmithDB = { version = 2, profiles = { Default = { laneOrder = { "Junk", "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Other", "~ky", "~rb" } } }, chars = {}, cache = {} }
 	local nL = ML.loadAddon("BagSmith")
+	if nL.SettingsPanel then nL.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	ML.fire("ADDON_LOADED", "BagSmith"); ML.fire("PLAYER_ENTERING_WORLD"); ML.runTimers(); ML.runTimers()
 	ToggleAllBags()
 	local main = nL.Window.main
@@ -3378,6 +3406,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { skin = "classic" } }, chars = {}, cache = {} }
 	local nN = MN.loadAddon("BagSmith")
+	if nN.SettingsPanel then nN.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	nN.version = "0.11.0-beta7"
 	MN.fire("ADDON_LOADED", "BagSmith"); MN.fire("PLAYER_ENTERING_WORLD"); MN.runTimers(); MN.runTimers()
 	ToggleAllBags()
@@ -3414,6 +3443,7 @@ end)()
 	MO.put(0, 1, { id = 9301, name = "Shiny Gem", q = 3, class = 7, subclass = 0, price = 100 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nO = MO.loadAddon("BagSmith")
+	if nO.SettingsPanel then nO.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MO.fire("ADDON_LOADED", "BagSmith"); MO.fire("PLAYER_ENTERING_WORLD"); MO.runTimers(); MO.runTimers()
 	ToggleAllBags()
 	nO.cdb.recentSince = MO.now - 100
@@ -3452,6 +3482,7 @@ end)()
 	MP.put(0, 4, { id = 9404, name = "Letter", q = 1, class = 12, subclass = 0, price = 0 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nP = MP.loadAddon("BagSmith")
+	if nP.SettingsPanel then nP.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MP.fire("ADDON_LOADED", "BagSmith"); MP.fire("PLAYER_ENTERING_WORLD"); MP.runTimers(); MP.runTimers()
 	ToggleAllBags()
 	local main = nP.Window.main
@@ -3549,6 +3580,7 @@ end)()
 	_G.BagSmithDB = { version = 2, profiles = { Default = {} }, chars = {}, cache = {
 		["Alt - Realm"] = { name = "Alt", realm = "Realm", class = "MAGE", level = 10, money = 0, items = {}, bankItems = {} } } }
 	local nQ = MQ.loadAddon("BagSmith")
+	if nQ.SettingsPanel then nQ.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MQ.fire("ADDON_LOADED", "BagSmith"); MQ.fire("PLAYER_ENTERING_WORLD"); MQ.runTimers(); MQ.runTimers()
 	ToggleAllBags()
 	local main = nQ.Window.main
@@ -3601,6 +3633,7 @@ end)()
 	for slot = 1, 6 do MR.put(0, slot, { id = 9600 + slot, name = "Thing " .. slot, q = 1, class = (slot % 2 == 0) and 7 or 0, subclass = 0, price = 10 }) end
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nR = MR.loadAddon("BagSmith")
+	if nR.SettingsPanel then nR.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MR.fire("ADDON_LOADED", "BagSmith"); MR.fire("PLAYER_ENTERING_WORLD"); MR.runTimers(); MR.runTimers()
 	ToggleAllBags()
 	local main = nR.Window.main
@@ -3647,6 +3680,7 @@ end)()
 	for slot = 1, 5 do MS.put(0, slot, { id = 9700 + slot, name = "Item " .. slot, q = 1, class = (slot % 2 == 0) and 7 or 0, subclass = 0, price = 10 }) end
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nS = MS.loadAddon("BagSmith")
+	if nS.SettingsPanel then nS.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MS.fire("ADDON_LOADED", "BagSmith"); MS.fire("PLAYER_ENTERING_WORLD"); MS.runTimers(); MS.runTimers()
 	ToggleAllBags()
 	local main = nS.Window.main
@@ -3709,6 +3743,7 @@ end)()
 	MT.put(0, 1, { id = 9801, name = "Gem", q = 2, class = 7, subclass = 0, price = 10 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nT = MT.loadAddon("BagSmith")
+	if nT.SettingsPanel then nT.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MT.fire("ADDON_LOADED", "BagSmith"); MT.fire("PLAYER_ENTERING_WORLD"); MT.runTimers(); MT.runTimers()
 	ToggleAllBags()
 	local main, W = nT.Window.main, nT.Window
@@ -3762,6 +3797,7 @@ end)()
 		if profile.skin == nil then profile.skin = "modern" end
 		_G.BagSmithDB = { version = 2, profiles = { Default = profile }, chars = {}, cache = {} }
 		local n = MU.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MU.fire("ADDON_LOADED", "BagSmith"); MU.fire("PLAYER_ENTERING_WORLD"); MU.runTimers(); MU.runTimers()
 		return n, MU
 	end
@@ -3824,6 +3860,7 @@ end)()
 	MV.put(0, 2, { id = 9902, name = "Linen Cloth", q = 1, count = 4, class = 7, subclass = 5, price = 1 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nV = MV.loadAddon("BagSmith")
+	if nV.SettingsPanel then nV.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MV.fire("ADDON_LOADED", "BagSmith"); MV.fire("PLAYER_ENTERING_WORLD"); MV.runTimers(); MV.runTimers()
 	ToggleAllBags()
 	local main = nV.Window.main
@@ -3894,6 +3931,7 @@ end)()
 		_G.BagSmithDB = { version = 2, profiles = { Default = {} }, chars = {}, cache = {
 			[key] = { name = "Aldren", realm = "Forever", bank = cacheBank, bags = { ["0"] = { size = 16, free = 4 } } } } }
 		local n = MW.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MW.fire("ADDON_LOADED", "BagSmith"); MW.fire("PLAYER_ENTERING_WORLD"); MW.runTimers(); MW.runTimers()
 		return n, MW
 	end
@@ -3949,6 +3987,7 @@ end)()
 	MX.put(0, 5, { id = 9602, name = "Linen Cloth", q = 1, count = 4, class = 7, subclass = 5, price = 1 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nX = MX.loadAddon("BagSmith")
+	if nX.SettingsPanel then nX.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MX.fire("ADDON_LOADED", "BagSmith"); MX.fire("PLAYER_ENTERING_WORLD"); MX.runTimers(); MX.runTimers()
 	ToggleAllBags()
 	local main = nX.Window.main
@@ -4006,6 +4045,7 @@ end)()
 		if profile.skin == nil then profile.skin = "modern" end
 		_G.BagSmithDB = { version = 2, profiles = { Default = profile }, chars = {}, cache = {} }
 		local n = MY.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		n.version = "0.12.0-beta1"
 		MY.fire("ADDON_LOADED", "BagSmith"); MY.fire("PLAYER_ENTERING_WORLD"); MY.runTimers(); MY.runTimers()
 		ToggleAllBags(); MY.runTimers()
@@ -4135,6 +4175,7 @@ end)()
 		return realInfo(name)
 	end
 	local nZ = MZ.loadAddon("BagSmith")
+	if nZ.SettingsPanel then nZ.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MZ.fire("ADDON_LOADED", "BagSmith"); MZ.fire("PLAYER_ENTERING_WORLD"); MZ.runTimers(); MZ.runTimers()
 	ToggleAllBags()
 	nZ:Set("skin", "classic")
@@ -4161,6 +4202,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = {} }, chars = {}, cache = {} }
 	local nA = MA.loadAddon("BagSmith")
+	if nA.SettingsPanel then nA.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	nA.version = "0.12.0-beta5"
 	MA.fire("ADDON_LOADED", "BagSmith"); MA.fire("PLAYER_ENTERING_WORLD"); MA.runTimers(); MA.runTimers()
 	nA.WhatsNew:ShowLatest()
@@ -4196,6 +4238,7 @@ end)()
 		if profile.skin == nil then profile.skin = "modern" end
 		_G.BagSmithDB = { version = 2, profiles = { Default = profile }, chars = {}, cache = {} }
 		local n = MB.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MB.fire("ADDON_LOADED", "BagSmith"); MB.fire("PLAYER_ENTERING_WORLD"); MB.runTimers(); MB.runTimers()
 		ToggleAllBags(); MB.runTimers()
 		return n, MB
@@ -4278,6 +4321,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = db
 		local n = MC.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MC.fire("ADDON_LOADED", "BagSmith"); MC.fire("PLAYER_ENTERING_WORLD"); MC.runTimers(); MC.runTimers()
 		ToggleAllBags(); MC.runTimers()
 		return n, MC
@@ -4424,6 +4468,7 @@ end)()
 			end
 		end
 		local n = MD.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MD.fire("ADDON_LOADED", "BagSmith"); MD.fire("PLAYER_ENTERING_WORLD"); MD.runTimers(); MD.runTimers()
 		ToggleAllBags(); MD.runTimers()
 		n:Set("skin", "classic"); MD.runTimers()
@@ -4460,6 +4505,7 @@ end)()
 	local ME = require("mock")
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nE = ME.loadAddon("BagSmith")
+	if nE.SettingsPanel then nE.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	ME.fire("ADDON_LOADED", "BagSmith"); ME.fire("PLAYER_ENTERING_WORLD"); ME.runTimers(); ME.runTimers()
 	local P = nE.SettingsPanel; P:Show()
 	-- Every visible widget on a page, top to bottom, labelled.
@@ -4471,6 +4517,10 @@ end)()
 		for _, w in ipairs(P.pools.head) do add("head", w, w.text.text) end
 		for _, w in ipairs(P.pools.check) do add("check", w, w.key) end
 		for _, w in ipairs(P.pools.seg) do add("seg", w, w.key) end
+		-- (by design since 2.0.0-beta1: a folded More card's name heads the settings in it, and a row of picture cards is a
+		-- choice like a row of written buttons)
+		for _, w in ipairs(P.pools.more or {}) do add("head", w, w.title) end
+		for _, w in ipairs(P.pools.pick or {}) do add("seg", w, w.key) end
 		for _, w in ipairs(P.pools.step) do add("step", w, w.text and w.text.text) end
 		for _, w in ipairs(P.pools.text) do add("text", w, (w.text.text or ""):sub(1, 30)) end
 		table.sort(items, function(a, b) return a.y < b.y end)
@@ -4506,9 +4556,13 @@ end)()
 	-- (1.6.0, by design) Opacity on Windows (Background Opacity, Fade While Moving, Opacity While Moving)
 	-- (1.8.0-beta5, by design, Shweep) "Main Window" and "Individual Bag Windows" (were "Bag Window" and "Bag Windows"); the
 	-- click setting has its own Combat heading, out of Opacity
-	grouped("window", "Main Window | Opacity | Combat | Individual Bag Windows | Currency Drawer", {   -- (1.6.0-beta3) Combat joins the Opacity card
+	-- (by design since 2.0.0-beta1: Windows redone to the settled pattern. Its essentials sit on a plain card with no
+	-- heading, and the rest in five More cards: Size Limits, Opacity and Fading (Opacity's settings, and Combat's one,
+	-- beside the fade it goes with), Individual Bag Windows, Currency Drawer and Free Slot Count. It had five headed
+	-- cards: Main Window | Opacity | Combat | Individual Bag Windows | Currency Drawer.)
+	grouped("window", "Size Limits | Opacity and Fading | Individual Bag Windows | Currency Drawer | Free Slot Count", {
 		__openWindows = "Individual Bag Windows", ["Icons per Row in Individual Bag Windows"] = "Individual Bag Windows", ["Individual Bag Window Scale"] = "Individual Bag Windows", ["Individual Bag Window Max Height"] = "Individual Bag Windows",
-		side = "Currency Drawer", combatFade = "Opacity", fadeMoving = "Opacity", combatLock = "Combat",
+		side = "Currency Drawer", combatFade = "Opacity and Fading", fadeMoving = "Opacity and Fading", combatLock = "Opacity and Fading", bagSlotCount = "Free Slot Count",
 	})
 	-- (1.6.0, by design) Auction Prices (Price Source, moved from Columns) and Tips (Show Help Tips) on General
 	-- (1.9.0-beta2, by design) the heading reads Tooltips (Shweep), with Show Inventory in Item Tooltips first
@@ -4528,8 +4582,10 @@ end)()
 	-- (1.10.0-beta9, by design: Shweep, "own page") Other Addons, between Plugins and Profile
 	-- (1.10.0-beta10, by design: Shweep, "can we call it Addon Sources"; "let's move plugins above advanced") Addon
 	-- Sources after Keybindings, and Plugins between Profile and Advanced (Profile was just before Advanced since 1.5.0)
-	check(table.concat(order, "|") == "General|Style|Item Icons|Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns|Bag Columns|Bank Columns|Global Inv Columns|Sheets|Bag Sheets|Bank Sheets|Global Inv Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced",
-		"Settings pages: General first, Item Icons right after Style (1.5.0), Plugins just above Advanced (Automations has its two helper sub-pages since 1.2.0)")
+	-- (by design since 2.0.0-beta1: the list is in its four groups' order, Look, Organize, Helpers, System. Style leads
+	-- it and General leads the last group; Loot Helper and Disenchant Helper are pages of their own after Automations)
+	check(table.concat(order, "|") == "Style|Item Icons|Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns|Bag Columns|Bank Columns|Global Inv Columns|Sheets|Bag Sheets|Bank Sheets|Global Inv Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|General|Keybindings|Addon Sources|Profile|Plugins|Advanced",
+		"Settings pages: Style first, Item Icons right after it (1.5.0), the two Helpers after Automations, General first of the last group, Plugins just above Advanced")
 	local stray = false
 	for _, it in ipairs(items) do if it.kind == "text" and it.label:find("^Taller bags") then stray = true end end
 	check(not stray, "\"Taller bags scroll\" is the Max Height setting's help, not a stray line")
@@ -4551,6 +4607,7 @@ end)()
 		if profile.skin == nil then profile.skin = "modern" end
 		_G.BagSmithDB = { version = 2, profiles = { Default = profile }, chars = {}, cache = {} }
 		local n = MJ.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MJ.fire("ADDON_LOADED", "BagSmith"); MJ.fire("PLAYER_ENTERING_WORLD"); MJ.runTimers(); MJ.runTimers()
 		ToggleAllBags(); MJ.runTimers()
 		return n, MJ
@@ -4684,6 +4741,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { travelMode = true } }, chars = {}, cache = {} }
 	local n = MK.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MK.fire("ADDON_LOADED", "BagSmith"); MK.fire("PLAYER_ENTERING_WORLD"); MK.runTimers(); MK.runTimers()
 	ToggleAllBags(); MK.runTimers()
 	local main = n.Window.main
@@ -4757,6 +4815,7 @@ end)()
 	local MW = require("mock")
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nW = MW.loadAddon("BagSmith")
+	if nW.SettingsPanel then nW.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MW.fire("ADDON_LOADED", "BagSmith"); MW.fire("PLAYER_ENTERING_WORLD"); MW.runTimers(); MW.runTimers()
 	local P = nW.SettingsPanel; P:Show(); P:ShowPage("window")
 	local sc = P.scroll
@@ -4786,6 +4845,7 @@ end)()
 	MB.put(0, 1, { id = 9601, name = "Linen Belt", q = 1, class = 4, subclass = 1, price = 22, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = MB.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MB.fire("ADDON_LOADED", "BagSmith"); MB.fire("PLAYER_ENTERING_WORLD"); MB.runTimers(); MB.runTimers()
 	ToggleAllBags(); MB.runTimers()
 	check(BINDING_CATEGORY_BAGSMITH == "BagSmith" and BINDING_NAME_BAGSMITH_MARKJUNK == "Mark as Junk" and BINDING_NAME_BAGSMITH_TRAVEL == "Toggle Travel Mode" and BINDING_NAME_BAGSMITH_CURRENCY == "Toggle Currency Drawer",
@@ -4872,6 +4932,7 @@ end)()
 		stock(MR)
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 		local n = MR.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MR.fire("ADDON_LOADED", "BagSmith"); MR.fire("PLAYER_ENTERING_WORLD"); MR.runTimers(); MR.runTimers()
 		n.db.makeRoomAsk = true   -- (1.5.1-beta2) these checks test the asking path; Ask Before Destroying is off by default now
 		ToggleAllBags(); MR.runTimers()
@@ -5024,6 +5085,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = skin and { version = 2, profiles = { Default = { skin = skin } }, chars = {}, cache = {} } or nil
 		local n = MC.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MC.fire("ADDON_LOADED", "BagSmith"); MC.fire("PLAYER_ENTERING_WORLD"); MC.runTimers(); MC.runTimers()
 		ToggleAllBags(); MC.runTimers()
 		return n, MC
@@ -5102,6 +5164,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = db
 		local n = MP.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MP.fire("ADDON_LOADED", "BagSmith"); MP.fire("PLAYER_ENTERING_WORLD"); MP.runTimers(); MP.runTimers()
 		return n, MP
 	end
@@ -5162,6 +5225,7 @@ end)()
 	MD.put(0, 2, { id = 9921, name = "Belt", q = 1, class = 4, subclass = 1, price = 2, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nD = MD.loadAddon("BagSmith")
+	if nD.SettingsPanel then nD.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MD.fire("ADDON_LOADED", "BagSmith"); MD.fire("PLAYER_ENTERING_WORLD"); MD.runTimers(); MD.runTimers()
 	local realInfo = C_Item.GetItemInfo
 	C_Item.GetItemInfo = function(id) if id >= 9910 and id <= 9912 then return "Prize", nil, 2, nil, nil, nil, nil, 1, nil, nil, 500 end return realInfo(id) end
@@ -5209,12 +5273,14 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { makeRoomPos = { "TOPLEFT", "UIParent", "TOPLEFT", 120, -80 } } }, chars = {}, cache = {} }
 	local nE = ME.loadAddon("BagSmith")
+	if nE.SettingsPanel then nE.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	ME.fire("ADDON_LOADED", "BagSmith"); ME.fire("PLAYER_ENTERING_WORLD"); ME.runTimers()
 	local p = nE.db.makeRoomPos
 	check(type(p) == "table" and p[1] == "TOPLEFT" and p[4] == 120 and p[5] == -80, "the Make Room spot is kept across a reload")
 	_G.BagSmithDB = { version = 2, profiles = { Default = { makeRoomPos = "bad" } }, chars = {}, cache = {} }
 	package.loaded.mock = nil; ME = require("mock")
 	nE = ME.loadAddon("BagSmith"); ME.fire("ADDON_LOADED", "BagSmith")
+	if nE.SettingsPanel then nE.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	check(nE.db.makeRoomPos == false, "a damaged spot falls back to beside the loot window")
 end)()
 
@@ -5227,6 +5293,7 @@ end)()
 	MA.put(0, 3, { id = 9603, name = "Silk Cloth", q = 1, count = 5, class = 7, subclass = 5, price = 15 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {}, junkMarks = { [9602] = true } }; _G.BagSmithDB = nil
 	local n = MA.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MA.fire("ADDON_LOADED", "BagSmith"); MA.fire("PLAYER_ENTERING_WORLD"); MA.runTimers(); MA.runTimers()
 	_G.MerchantFrame = MerchantFrame or CreateFrame("Frame", "MerchantFrame", UIParent)
 	local used = {}
@@ -5295,6 +5362,7 @@ end)()
 	MT.put(0, 2, { id = 9702, name = "Broken Fang", q = 0, class = 15, subclass = 0, price = 3 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = MT.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MT.fire("ADDON_LOADED", "BagSmith"); MT.fire("PLAYER_ENTERING_WORLD"); MT.runTimers(); MT.runTimers()
 	ToggleAllBags(); MT.runTimers()
 	local KB = n.KeyBinds
@@ -5337,6 +5405,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {}, junkMarks = { [9801] = true } }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { autoSellJunk = true, debug = true } }, chars = {}, cache = {} }
 	local n = MS.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MS.fire("ADDON_LOADED", "BagSmith"); MS.fire("PLAYER_ENTERING_WORLD"); MS.runTimers(); MS.runTimers()
 	n.db.debug = true
 	_G.MerchantFrame = MerchantFrame or CreateFrame("Frame", "MerchantFrame", UIParent)
@@ -5397,6 +5466,7 @@ end)()
 		if profile.skin == nil then profile.skin = "modern" end
 		_G.BagSmithDB = { version = 2, profiles = { Default = profile }, chars = {}, cache = {} }
 		local n = MF.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MF.fire("ADDON_LOADED", "BagSmith"); MF.fire("PLAYER_ENTERING_WORLD"); MF.runTimers(); MF.runTimers()
 		ToggleAllBags(); MF.runTimers()
 		n:Set("view", "list"); n:Set("grp", "type"); n:RefreshViews(true)
@@ -5512,6 +5582,7 @@ end)()
 	upgrades[9803] = true
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = MP.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MP.fire("ADDON_LOADED", "BagSmith"); MP.fire("PLAYER_ENTERING_WORLD"); MP.runTimers(); MP.runTimers()
 	ToggleAllBags(); MP.runTimers()
 	local main = n.Window.main
@@ -5551,6 +5622,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { favItems = { 9602 }, customCurrencies = { 9602 } } }, chars = {}, cache = {} }
 	local n = MI.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MI.fire("ADDON_LOADED", "BagSmith"); MI.fire("PLAYER_ENTERING_WORLD"); MI.runTimers(); MI.runTimers()
 	ToggleAllBags(); MI.runTimers(); n:Set("view", "list"); n:RefreshViews(true)
 	local main = n.Window.main
@@ -5593,6 +5665,7 @@ end)()
 	MH.put(0, 1, { id = 9602, name = "Linen Belt", q = 1, class = 4, subclass = 1, price = 22, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = MH.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MH.fire("ADDON_LOADED", "BagSmith"); MH.fire("PLAYER_ENTERING_WORLD"); MH.runTimers(); MH.runTimers()
 	ToggleAllBags(); MH.runTimers(); n:Set("view", "list"); n:RefreshViews(true)
 	local main = n.Window.main
@@ -5629,6 +5702,7 @@ end)()
 	ML.put(0, 3, { id = 9703, name = "Linen Belt", q = 1, class = 4, subclass = 1, price = 22, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = ML.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	ML.fire("ADDON_LOADED", "BagSmith"); ML.fire("PLAYER_ENTERING_WORLD"); ML.runTimers(); ML.runTimers()
 	C_Container.PickupContainerItem = function(bag, slot) local it = ML.bags[bag] and ML.bags[bag][slot]; ML.cursorItem = it and it.id; ML.cursorFrom = { bag, slot } end
 	_G.ClearCursor = function() ML.cursorItem = nil end
@@ -5733,6 +5807,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { debug = true } }, chars = {}, cache = {} }
 	local n = MP.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MP.fire("ADDON_LOADED", "BagSmith"); MP.fire("PLAYER_ENTERING_WORLD"); MP.runTimers(); MP.runTimers()
 	ToggleAllBags(); MP.runTimers()
 	n.db.debug = true
@@ -5780,6 +5855,7 @@ end)()
 		stock(M)
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.db.makeRoomAsk = true   -- (1.5.1-beta2) these checks test the asking path; Ask Before Destroying is off by default now
 		C_Container.PickupContainerItem = function(bag, slot) local it = M.bags[bag] and M.bags[bag][slot]; M.cursorItem = it and it.id; M.cursorFrom = { bag, slot } end
@@ -5955,6 +6031,7 @@ end)()
 	MM.put(0, 4, { id = 6002, name = "Linen Cloth", q = 1, count = 7, stack = 20, class = 7, subclass = 5, price = 1 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = MM.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MM.fire("ADDON_LOADED", "BagSmith"); MM.fire("PLAYER_ENTERING_WORLD"); MM.runTimers(); MM.runTimers()
 	local realInfo = C_Item.GetItemInfo
 	C_Item.GetItemInfo = function(x)
@@ -5993,6 +6070,7 @@ end)()
 	MP.put(0, 1, { id = 9851, name = "Belt", q = 2, class = 4, subclass = 1, price = 50, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = MP.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MP.fire("ADDON_LOADED", "BagSmith"); MP.fire("PLAYER_ENTERING_WORLD"); MP.runTimers(); MP.runTimers()
 	check(registered == "BagSmith", "BagSmith registers with Pawn as a bag addon")
 	check(calls[1] == true or #calls == 0, "Pawn is asked with its player-level check on")
@@ -6033,6 +6111,7 @@ end)()
 	MP.put(0, 1, { id = 9861, name = "Belt", q = 2, class = 4, subclass = 1, price = 50, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = MP.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MP.fire("ADDON_LOADED", "BagSmith"); MP.fire("PLAYER_ENTERING_WORLD"); MP.runTimers(); MP.runTimers()
 	ToggleAllBags(); MP.runTimers()
 	n.Window.bagViews[0]:Show(); MP.runTimers()
@@ -6059,6 +6138,7 @@ end)()
 			settingsPoint = { "TOPLEFT", "UIParent", "TOPLEFT", 50, -50 }, bagPoints = { ["0"] = { "TOPLEFT", "UIParent", "TOPLEFT", 800, -10 } }, accent = "0000ff" },
 	} }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -6096,6 +6176,7 @@ end)()
 	M.put(0, 3, { id = 7201, name = "Silk", q = 1, count = 19, class = 7, subclass = 5, price = 1 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local base = C_Item.GetItemInfo
 	C_Item.GetItemInfo = function(x) local id = tonumber(x) or tonumber(tostring(x):match("item:(%d+)")); if id == 7201 or id == 7210 then return "Silk", nil, 1, nil, nil, nil, nil, 20, nil, nil, 1 end; return base(x) end
@@ -6135,6 +6216,7 @@ end)()
 	M.put(0, 1, { id = 7301, name = "Thing", q = 1, class = 4, subclass = 1, price = 5, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	M.fire("BANKFRAME_OPENED"); M.runTimers(); M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
@@ -6159,6 +6241,7 @@ end)()
 	M.put(0, 2, { id = 7401, name = "Herb", q = 1, count = 5, class = 7, subclass = 9, price = 1 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local a
 	for _, r in ipairs(n.items) do if r.slot == 1 then a = r end end
@@ -6175,6 +6258,7 @@ end)()
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {
 		point = { "NOT_AN_ANCHOR", "UIParent", "ALSO_BAD", 0, 0 }, sheets = { { n = "Bank", f = {} }, { n = "Mine", f = {} } } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	check(n.ANCHORS == nil and n.db.point[1] ~= "NOT_AN_ANCHOR", "an invalid saved anchor falls back to the default spot")
 	check(BagSmithCharDB.firstSeen.good == 1700000000 and BagSmithCharDB.firstSeen.bad == nil, "damaged history entries are dropped, good ones kept")
@@ -6220,6 +6304,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = profile and { version = 2, chars = {}, cache = {}, profiles = { Default = profile } } or nil
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.db.makeRoomAsk = true   -- (1.5.1-beta2) these checks test the asking path; Ask Before Destroying is off by default now
 		C_Container.PickupContainerItem = function(bag, slot) local it = M.bags[bag] and M.bags[bag][slot]; M.cursorItem = it and it.id; M.cursorFrom = { bag, slot } end
@@ -6314,6 +6399,7 @@ end)()
 	package.loaded.mock = nil
 	local M2 = require("mock")
 	local n2 = M2.loadAddon("BagSmith"); M2.fire("ADDON_LOADED", "BagSmith")
+	if n2.SettingsPanel then n2.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	local kept = false
 	for _, sh in ipairs(n2.db.sheets) do if sh.n == long then kept = true end end
 	check(kept, "a 46-character sheet saved in the window is still there after a reload")
@@ -6326,6 +6412,7 @@ end)()
 	MU.put(0, 2, { id = 6001, name = "Boots of the Eagle", q = 2, class = 4, subclass = 2, price = 140, equip = "INVTYPE_FEET" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nu = MU.loadAddon("BagSmith")
+	if nu.SettingsPanel then nu.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MU.fire("ADDON_LOADED", "BagSmith"); MU.fire("PLAYER_ENTERING_WORLD"); MU.runTimers(); MU.runTimers()
 	for _, r in ipairs(nu.items) do r.isNew = true; r.maxStack = 1 end
 	local a, b
@@ -6354,6 +6441,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, profiles = {}, cache = { ["Alt - Realm"] = { name = "Alt", realm = "Realm", items = { 5, { itemID = 1, bag = 0, slot = 1, name = "Ok" } }, bank = "bad" } } }
 	local nh = MH.loadAddon("BagSmith"); MH.fire("ADDON_LOADED", "BagSmith")
+	if nh.SettingsPanel then nh.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	local alt = BagSmithDB.cache["Alt - Realm"]
 	check(alt and #alt.items == 1 and alt.items[1].name == "Ok" and alt.bank == nil, "a damaged saved snapshot keeps its good items and drops the rest")
 	check(pcall(function() return nh:CachedRecords("Alt - Realm", false), nh:CachedRecords("Alt - Realm", true) end), "and browsing that character works")
@@ -6367,6 +6455,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { customCurrencies = { 123 } }, Blue = { customCurrencies = { 456 } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	n.Drawer:Show()
@@ -6390,6 +6479,7 @@ end)()
 	local M = require("mock")
 	_G.BagSmithCharDB = { version = 1, firstSeen = {}, makeRoomNever = {} }; _G.BagSmithDB = nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local MR = n.MakeRoom
 	local P = n.SettingsPanel; P:Show(); P:ShowPage("loothelper")
@@ -6451,6 +6541,7 @@ end)()
 	_G.BagSmithDB = { version = 2, chars = {}, profiles = { Default = { skin = "classic", travelMode = true } },
 		cache = { ["Alt - Realm"] = { name = "Alt", realm = "Realm", items = {}, bags = {} } } }
 	local nc = MC.loadAddon("BagSmith")
+	if nc.SettingsPanel then nc.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MC.fire("ADDON_LOADED", "BagSmith"); MC.fire("PLAYER_ENTERING_WORLD"); MC.runTimers(); MC.runTimers()
 	local main = nc.Window.main
 	ToggleAllBags(); MC.runTimers()
@@ -6470,12 +6561,13 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = {}, whatsNewSeen = "0.12.0" }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local WN = n.WhatsNew
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 1%.12%.1\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 1.12.1, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta1\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta1, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -6507,11 +6599,13 @@ end)()
 	local M = require("mock")
 	_G.BagSmithCharDB = nil; _G.BagSmithDB = nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	check(n.db.sizeMode == "fixed" and n.db.fixW == 620 and n.db.fixH == 560, "a new player starts Scalable at 620 x 560 (the supported minimum width)")
 	local P = n.SettingsPanel; P:Show(); P:ShowPage("window")
 	local seg
-	for _, w in ipairs(P.pools.seg) do if w:IsShown() and w.key == "sizeMode" then seg = w end end
+	-- (by design since 2.0.0-beta1: two picture cards in place of the written buttons; a card answers as a button did)
+	for _, w in ipairs(P.pools.pick) do if w:IsShown() and w.key == "sizeMode" then seg = w end end
 	local labels = {}
 	for _, b in ipairs(seg and seg.btns or {}) do if b:IsShown() then labels[#labels + 1] = b.label.text end end
 	check(table.concat(labels, "|") == "Fit to Items|Scalable", "Window Size offers Fit to Items or Scalable")
@@ -6527,6 +6621,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { sizeMode = "auto", maxW = 680 } } }
 	local n2 = M2.loadAddon("BagSmith"); M2.fire("ADDON_LOADED", "BagSmith")
+	if n2.SettingsPanel then n2.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	check(n2.db.sizeMode == "auto", "an existing player who uses Fit to Items keeps it")
 end)()
 
@@ -6537,6 +6632,7 @@ end)()
 	M.put(0, 1, { id = 9901, name = "Belt", q = 1, class = 4, subclass = 1, price = 5, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = nil; _G.BagSmithDB = nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	check(n.db.skin == "classic" and n.db.sizeMode == "fixed", "a new player starts in Classic, Scalable")
 	ToggleAllBags(); M.runTimers()
@@ -6621,6 +6717,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -6685,6 +6782,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", sizeMode = "fixed", fixW = 900, fixH = 700, view = "icons" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -6736,6 +6834,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -6775,6 +6874,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local ks = n.Window.main.bagBar.keySlot
@@ -6796,6 +6896,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local slot = n.Window.main.bagBar.slots[1]
@@ -6820,6 +6921,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true, bagWindows = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -6904,6 +7006,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true, view = "icons", emptySlots = true, grp = "none" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -6944,6 +7047,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = profile } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		return n, M
 	end
@@ -6986,6 +7090,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "classic", view = "icons" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local b = n.Buttons:Get(0, 1)
@@ -7000,6 +7105,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", minimapAngle = 140 } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local LDBIcon = LibStub and LibStub("LibDBIcon-1.0", true)
 	local mb = n.MinimapButton
@@ -7026,11 +7132,13 @@ end)()
 	check(fade and fade.text.text == "Fade Minimap Button", "General has Fade Minimap Button")
 	P:ShowPage("look")
 	local skinRow, reload
-	for _, w in ipairs(P.pools.seg) do if w:IsShown() and w.key == "skin" then skinRow = w end end
-	reload = skinRow and skinRow.extraBtn
+	-- (by design since 2.0.0-beta1: Skin is two picture cards with its help line under them, and Reload Interface is a
+	-- button on the row below, at the left; it was a small button at the right, under the two written buttons)
+	for _, w in ipairs(P.pools.pick) do if w:IsShown() and w.key == "skin" then skinRow = w end end
+	for _, w in ipairs(P.pools.btn) do if w:IsShown() and w.label.text == "Reload Interface" then reload = w end end
 	check(reload and reload:IsShown() and reload.label.text == "Reload Interface" and skinRow.help.text == "If anything looks off after switching skins, reload the interface.",
 		"Style: the Skin row's help line, with Reload Interface under the choices")
-	check(reload.points[1][1] == "TOPRIGHT" and reload.points[1][2] == skinRow, "Reload Interface sits on the right, under Modern and Classic")
+	check(reload.points[1][1] == "TOPLEFT" and reload.points[1][5] < skinRow.points[1][5], "Reload Interface sits on its own row, under Modern and Classic")
 	-- Pooled rows: another choice row on another page doesn't show the button.
 	P:ShowPage("window")
 	local stray = false
@@ -7055,11 +7163,14 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.version = "0.13.2"
 	local P = n.SettingsPanel; P:Show()
 	local f = P.frame
-	check(f.about and f.about.points[1][2] == f.whatsNew and f.about.points[1][1] == "BOTTOMLEFT", "Settings: an About & Support button just above What's New")
+	-- (by design since 2.0.0-beta1, Shweep: "footer in 2.0") both buttons are in the footer: About & Support at its right
+	-- end, What's New before it; they were stacked at the bottom left, About & Support just above What's New
+	check(f.about and f.about:GetParent() == f.foot and f.about.points[1][1] == "RIGHT" and f.whatsNew.points[1][2] == f.about, "Settings: an About & Support button in the footer, What's New beside it")
 	check(f.about.label.text == "About & Support" and f.about.label:GetStringWidth() < f.about:GetWidth() - 8, "it reads About & Support, and the label fits the button")
 	f.about:GetScript("OnClick")(f.about)
 	check(P.page == "about" and f.about.active, "clicking it opens the About page (and the button shows it's selected)")
@@ -7133,6 +7244,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -7264,6 +7376,7 @@ end)()
 		sectionHide = { Gear = { vendor = true }, ["~fav"] = { ah = true, vendor = "yes" } },
 		laneOrder = { "~recent", "c3", "Gear" } } } }
 	local n2 = M2.loadAddon("BagSmith"); M2.fire("ADDON_LOADED", "BagSmith")
+	if n2.SettingsPanel then n2.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	local d = n2.db
 	check(#d.customSections == 1 and d.customSections[1].id == "c3" and d.sectionMoves[7001] == "c3" and d.sectionMoves[7002] == nil and d.sectionMoves[7003] == nil
 		and d.sectionHide.Gear.vendor and d.sectionHide["~fav"].ah and not d.sectionHide["~fav"].vendor and n2.IndexOf(d.laneOrder, "c3"),
@@ -7281,6 +7394,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S = n.Sections
@@ -7435,6 +7549,7 @@ end)()
 		sheets = { { n = "Heals", f = { text = "", q = {}, cat = { c1 = true }, t = {}, bd = {}, w = {} } } } } },
 		cache = {} }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -7507,6 +7622,7 @@ end)()
 		customSections = { { id = "c1", name = longName } },
 		sheets = { { n = longName, f = { text = longName, q = {}, cat = {}, t = {}, bd = {}, w = {} } } } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -7563,6 +7679,7 @@ end)()
 		sheets = { { n = "Overview", f = { text = "", q = {}, cat = {}, t = {}, bd = {}, w = {} } } },
 		sheetPrefs = { bags = { Overview = { collapsed = { "c1" } } }, bank = { Vault = { collapsed = { "c4" } } } } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -7608,6 +7725,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local J, S = n.Junk, n.Sections
 	local function rec(id) for _, r in ipairs(n.items) do if r.itemID == id then return r end end end
@@ -7668,6 +7786,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -7745,6 +7864,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "icons" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S = n.Sections
@@ -7805,6 +7925,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -7891,6 +8012,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list", reagent = "lane" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -8003,6 +8125,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list", mergeStacks = true, remember = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main, D = n.Sections, n.Window.main, n.Drop
@@ -8199,6 +8322,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list", mergeStacks = true, remember = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main, D = n.Window.main, n.Drop
@@ -8343,6 +8467,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list", mergeStacks = true, remember = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main, D = n.Window.main, n.Drop
@@ -8481,6 +8606,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main, P = n.Sections, n.Window.main, n.Popups
@@ -8542,6 +8668,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -8632,6 +8759,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list", autoSellJunk = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local J, main, P = n.Junk, n.Window.main, n.Popups
@@ -8694,6 +8822,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local J, main, P, S = n.Junk, n.Window.main, n.Popups, n.Sections
@@ -8777,13 +8906,15 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local S, P = n.Sections, n.SettingsPanel
 	P:Show()
 	local function checksOn(page)
 		P:ShowPage(page)
 		local t = {}
-		for _, pool in ipairs({P.pools.check, P.pools.seg or {}}) do for _, w in ipairs(pool) do if w:IsShown() then t[w.key] = true end end end
+		-- (by design since 2.0.0-beta1: a row of picture cards is a choice too, Icon Layout among them)
+		for _, pool in ipairs({P.pools.check, P.pools.seg or {}, P.pools.pick or {}}) do for _, w in ipairs(pool) do if w:IsShown() then t[w.key] = true end end end
 		return t
 	end
 	local function headsOn(page)
@@ -8838,28 +8969,33 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("look")
 	local function shown(kind) local t = {}; for _, w in ipairs(P.pools[kind] or {}) do if w:IsShown() then t[#t + 1] = w end end; return t end
-	local heads, cards, seps = shown("head"), shown("card"), shown("sep")
-	local names = {}
-	for _, h in ipairs(heads) do names[#names + 1] = h.text.text end
+	-- (by design since 2.0.0-beta1: Style redone to the settled pattern. Its sub-sections are a plain card with no heading
+	-- and three More cards, each a line with its name and, open as they are here, a card of settings hanging from it. It
+	-- had four headings, Skin > Colors > Size > Layout, each over a card. What this block is about holds for the new
+	-- pieces: every sub-section sits on a card, a small gap before the next one, a faint fill, rows inset, hairlines
+	-- between rows.)
+	local heads, cards, seps = shown("more"), shown("card"), shown("sep")
 	table.sort(heads, function(a, b) return a.points[1][5] > b.points[1][5] end)
 	local order = {}
-	for _, h in ipairs(heads) do order[#order + 1] = h.text.text end
-	check(table.concat(order, " > ") == "Skin > Colors > Size > Layout", "Style is grouped as Skin, Colors, Size, Layout (1.5.0: the item-picture settings moved to Item Icons) (" .. table.concat(order, " > ") .. ")")
-	check(#cards == #heads, "every sub-section sits on a card (" .. #cards .. " cards for " .. #heads .. " headings)")
-	-- Each card starts under its heading and ends before the next heading, with a small gap.
+	for _, h in ipairs(heads) do order[#order + 1] = h.title end
+	check(table.concat(order, " > ") == "Size and Text > List View Rows > Icons View Extras", "Style is grouped as a plain card and Size and Text, List View Rows, Icons View Extras (1.5.0: the item-picture settings moved to Item Icons) (" .. table.concat(order, " > ") .. ")")
+	check(#cards == #heads + 1, "every sub-section sits on a card (" .. #cards .. " cards for the plain one and " .. #heads .. " More cards)")
+	-- Each More card's settings start under its line and end before the next line, with a small gap.
 	table.sort(cards, function(a, b) return a.points[1][5] > b.points[1][5] end)
 	local ok = true
-	for i, c in ipairs(cards) do
-		local top, h = -c.points[1][5], c:GetHeight()
-		local headTop = -heads[i].points[1][5]
+	for i, h in ipairs(heads) do
+		local c = cards[i + 1]   -- (the first card is the plain one, above them)
+		local top, ch = -c.points[1][5], c:GetHeight()
+		local headTop = -h.points[1][5]
 		if not (top > headTop) then ok = false end
 		local nextHead = heads[i + 1] and -heads[i + 1].points[1][5]
 		if nextHead then
-			local gap = nextHead - (top + h)
+			local gap = nextHead - (top + ch)
 			if gap < 6 or gap > 14 then ok = false; print("DBGGAP", i, gap) end
 		end
 		if c:GetWidth() ~= c:GetWidth() or c.fill.color[4] > 0.05 then ok = false end
@@ -8870,12 +9006,13 @@ end)()
 	local byKey = {}
 	for _, w in ipairs(checks) do byKey[w.key] = w end
 	check(byKey.dense and byKey.dense.points[1][4] == 10, "rows sit inside the card (inset)")
-	local layouts = shown("seg"); for _, w in ipairs(layouts) do byKey[w.key] = w end
+	local layouts = shown("pick"); for _, w in ipairs(layouts) do byKey[w.key] = w end
 	check(byKey.dense and byKey.iconLayout and byKey.emptySlots, "Compact Rows, Split View and Show Empty Slots are on the Style page")
 	local rowsInCards = 0
 	for kind, pool in pairs(P.pools) do
 		-- (1.9.0-beta10, by design) a main page's title sits above its cards, like a heading
-		if kind ~= "head" and kind ~= "card" and kind ~= "sep" and kind ~= "pagetitle" then for _, w in ipairs(pool) do if w:IsShown() then rowsInCards = rowsInCards + 1 end end end
+		-- (2.0.0-beta1) so do a More card's line, the quiet More above them, and the page's opening line of text
+		if kind ~= "head" and kind ~= "card" and kind ~= "sep" and kind ~= "pagetitle" and kind ~= "more" and kind ~= "caption" and kind ~= "text" then for _, w in ipairs(pool) do if w:IsShown() then rowsInCards = rowsInCards + 1 end end end
 	end
 	check(#seps == rowsInCards - #cards, "a hairline between every two rows inside a card (" .. #seps .. " for " .. rowsInCards .. " rows in " .. #cards .. " cards)")
 	for _, t in ipairs(seps) do if t.color and t.color[4] > 0.6 then ok = false end end
@@ -8901,6 +9038,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local P, main = n.Popups, n.Window.main
@@ -8927,9 +9065,12 @@ end)()
 		local cardW = nil
 		for _, c in ipairs(S.pools.card) do if c:IsShown() then cardW = c:GetWidth() end end
 		for kind, pool in pairs(S.pools) do
-			if kind ~= "card" and kind ~= "sep" and kind ~= "head" and kind ~= "pagetitle" then   -- (1.9.0-beta10, by design: the title is above the cards)
+			-- (by design since 2.0.0-beta1: a More card's line and the quiet More above them are not rows inside a card, nor is
+			-- the one line of text a redone page opens with, above its first card)
+			if kind ~= "card" and kind ~= "sep" and kind ~= "head" and kind ~= "pagetitle" and kind ~= "more" and kind ~= "caption" then   -- (1.9.0-beta10, by design: the title is above the cards)
 				for _, w in ipairs(pool) do
-					if w:IsShown() and w.points[1] and w.points[1][2] == S.frame.child then
+					local opening = kind == "text" and w.points[1] and w.points[1][4] == 0 and -(w.points[1][5] or 0) < 40
+					if w:IsShown() and not opening and w.points[1] and w.points[1][2] == S.frame.child then
 						local x, wdt = w.points[1][4], w:GetWidth()
 						if x < 10 or (cardW and x + wdt > cardW - 10 + 0.5) then bad[#bad + 1] = page .. "/" .. kind .. " x=" .. tostring(x) .. " w=" .. tostring(wdt) end
 					end
@@ -8956,6 +9097,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local WN = n.WhatsNew
 	n.version = "0.14.0"   -- (the mock's own version is older than every entry)
@@ -8993,6 +9135,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	n.Popups:OpenFilters(n.Window.main, "browse")
@@ -9045,6 +9188,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	M.fire("BANKFRAME_OPENED"); M.runTimers()
 	local slots = n.Window.bank.bankBar.slots
@@ -9100,6 +9244,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local before = #M.log
 	SlashCmdList.BAGSMITH("check")
@@ -9160,6 +9305,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local GS = n.GearSets
@@ -9266,6 +9412,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local J = n.Junk
 	local function rec(slot) for _, r in ipairs(n.items) do if r.bag == 0 and r.slot == slot then return r end end end
@@ -9307,6 +9454,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local GS, P = n.GearSets, n.SettingsPanel
 	P:Show(); P:ShowPage("sections")
@@ -9392,6 +9540,7 @@ end)()
 				{ bag = 0, slot = 2, itemID = 9403, name = "Wand", quality = 2, count = 1, cat = "Gear", ownCat = "Gear", gearSets = "bad" },
 				{ bag = 0, slot = 3, itemID = 9404, name = "Hood", quality = 2, count = 1, cat = "Gear", ownCat = "Gear", gearSets = { 5, "" } } } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local order = n.db.laneOrder
 	check(order[#order] == "~gs", "an older profile gets Gear Sets at the bottom of Section Order")
@@ -9429,6 +9578,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	check(not n.GearSets:Available() and n.errors == nil or n.errors == 0, "no equipment sets: no errors")
@@ -9452,6 +9602,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "classic" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	n.Window.main.frame:Hide()
@@ -9477,6 +9628,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -9563,6 +9715,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", recentSection = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local since = n.cdb.recentSince
 	local function rec(bag, slot) for _, list in ipairs({ n.items, n.bankItems or {} }) do for _, r in ipairs(list) do if r.bag == bag and r.slot == slot then return r end end end end
@@ -9626,6 +9779,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -9666,6 +9820,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", keys = false, recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -9709,6 +9864,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -9762,6 +9918,7 @@ end)()
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = true,
 		tabOrder = { "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "Bank" } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local order = n.db.tabOrder
@@ -9820,6 +9977,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local has = false
@@ -9846,6 +10004,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -9897,6 +10056,7 @@ end)()
 		Old = { skin = "modern", laneOrder = { "~recent", "~fav", "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Other", "Junk", "~ky", "~rb" },
 			tabOrder = { "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "Bank" } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = BagSmithDB.profiles
 	local function lastIs(o, id) return o[#o] == id end
@@ -9921,6 +10081,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = again } }
 	local n2 = M2.loadAddon("BagSmith")
+	if n2.SettingsPanel then n2.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M2.fire("ADDON_LOADED", "BagSmith"); M2.fire("PLAYER_ENTERING_WORLD"); M2.runTimers(); M2.runTimers()
 	local o2 = n2.db.laneOrder
 	check(n2.db.gearSetsPlaced == true and o2[n2.IndexOf(o2, "~fav") + 1] == "~gs", "after the one-time move, putting Gear Sets back after Favorites sticks across a reload")
@@ -9934,6 +10095,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Sections:Create("Professions")
 	local P = n.SettingsPanel
@@ -9942,8 +10104,10 @@ end)()
 	for _, b in ipairs(P.navButtons) do nav[#nav + 1] = b.text.text end
 	check(table.concat(nav, "|"):find("Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns", 1, true), "(1.9.0-beta6, by design: and Global Inv Sections) the list shows Standard, Dynamic and Custom Sections: " .. table.concat(nav, "|"))
 	local lastNav = P.navButtons[#P.navButtons]
-	local navBottom = -(lastNav.points[1][5] or lastNav.points[1][3] or 0) + 26
-	check(navBottom + 66 < 560 - 2 * 24 - 6 - 14, "the longer list still clears About & Support and What's New (bottom at " .. navBottom .. ")")
+	-- (by design since 2.0.0-beta1: the list ends above the footer, 46 px from the bottom of a window 656 tall, where
+	-- About & Support and What's New now sit; its rows are 22 tall)
+	local navBottom = -(lastNav.points[1][5] or lastNav.points[1][3] or 0) + 22
+	check(navBottom + 66 < 656 - 46, "the longer list still clears the footer, with About & Support and What's New (bottom at " .. navBottom .. ")")
 	local function heads() local t = {}; for _, w in ipairs(P.pools.head) do if w:IsShown() then t[#t + 1] = w.text.text end end; return table.concat(t, "|") end
 	local function shown(pool, key) for _, w in ipairs(P.pools[pool]) do if w:IsShown() and w.key == key then return w end end end
 	P:ShowPage("sections")
@@ -9977,6 +10141,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", recentSection = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("general")
@@ -10059,9 +10224,12 @@ end)()
 	check(n.db.favSection == not before and P.query == "favorites", "a setting changed from the results takes effect, and the results stay")
 	-- clearing returns to the page; opening a page clears the search
 	box:SetText(""); box:GetScript("OnTextChanged")(box, true)
-	check(not P.query and P.page == "look" and P.navButtons[2].bar:IsShown(), "clearing the search returns to the page you were on")
+	-- (by design since 2.0.0-beta1: the list is in its groups' order, so Style and General are found by page here, not by
+	-- their old places, second and first)
+	local function navOf(page) for _, b in ipairs(P.navButtons) do if b.page == page then return b end end end
+	check(not P.query and P.page == "look" and navOf("look").bar:IsShown(), "clearing the search returns to the page you were on")
 	box:SetText("scale"); box:GetScript("OnTextChanged")(box, true)
-	P.navButtons[1]:GetScript("OnClick")(P.navButtons[1])
+	navOf("general"):GetScript("OnClick")(navOf("general"))
 	check(not P.query and box.text == "" and P.page == "general", "opening a page from the list ends the search")
 	box:SetText("x"); box:GetScript("OnTextChanged")(box, true)
 	check(not P.query, "one letter doesn't start a search")
@@ -10085,6 +10253,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -10128,6 +10297,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); tick(); tick()
 	ToggleAllBags(); tick()
 	for _ = 1, 25 do tick() end
@@ -10154,16 +10324,19 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", recentSection = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("general")
 	local function visible()
-		local t, gap, y = {}, false, 0
-		for _, b in ipairs(P.navButtons) do
+		-- (by design since 2.0.0-beta1: every row of the list is read, the four groups' headings among them (a heading is a
+		-- row, 22 apart like the rest, from 32 down under Quick Setup); only the pages are named in the result)
+		local t, gap, y = {}, false, 32
+		for _, b in ipairs(P.navRows) do
 			if b:IsShown() then
-				t[#t + 1] = b.text.text
+				if not b.group then t[#t + 1] = b.text.text end
 				if -(b.points[1][3] or 0) ~= y and -(b.points[1][5] or 0) ~= y then gap = true end
-				y = y + 28
+				y = y + 22
 			end
 		end
 		return table.concat(t, "|"), gap
@@ -10172,7 +10345,8 @@ end)()
 	-- (by design since 1.9.0-beta22, Shweep: "rename to Automations"; was "Automations & Actions")
 	-- (by design since 1.10.0-beta9, Shweep: "own page": Other Addons, here and in the search's folded list further down)
 	-- (by design since 1.10.0-beta10: it is Addon Sources, and Plugins sits just above Advanced)
-	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Keybindings|Addon Sources|Profile|Plugins|Advanced" and not gap,
+	-- (by design since 2.0.0-beta1: the groups' order; Loot Helper and Disenchant Helper are pages of their own, always listed)
+	check(list == "Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|General|Keybindings|Addon Sources|Profile|Plugins|Advanced" and not gap,
 		"the list is folded: sub-pages hidden, no gaps: " .. list)
 	local function nav(label) for _, b in ipairs(P.navButtons) do if b.text.text == label then return b end end end
 	check(nav("Sections").arrow:IsShown() and nav("Sections").arrow.texture:find("chev%-right") and not nav("General").arrow, "pages with sub-pages show a folded arrow")
@@ -10236,7 +10410,7 @@ end)()
 		"explanations show only with their whole card (no stray Custom Sections note): " .. text)
 	list = visible()
 	-- (by design since 1.9.0-beta22, Shweep: "rename to Automations"; was "Automations & Actions")
-	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Keybindings|Addon Sources|Profile|Plugins|Advanced", "while searching the list is folded")
+	check(list == "Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|General|Keybindings|Addon Sources|Profile|Plugins|Advanced", "while searching the list is folded")   -- (by design since 2.0.0-beta1: as above)
 	box:SetText(""); box:GetScript("OnTextChanged")(box, true)
 	P:Hide()
 end)()
@@ -10262,6 +10436,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false, debug = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	for _ = 1, 10 do M.runTimers() end
@@ -10302,6 +10477,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
 	P:Show()
@@ -10324,6 +10500,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } }, whatsNewSeen = "0.14.0" }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.version = "0.15.0-beta9"   -- (the mock reports 0.1.0 for every build)
 	local WN = n.WhatsNew
@@ -10378,6 +10555,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } }, whatsNewSeen = "0.14.0" }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.version = "0.15.0-beta10"
 	local WN = n.WhatsNew
@@ -10423,6 +10601,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } }, whatsNewSeen = "0.14.0" }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local WN = n.WhatsNew
 	-- (1.6.0, by design) the 1.6 entry leads (Blackthornes prices, Quest Starters, see-through windows, fewer tips); the
@@ -10513,6 +10692,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = legacy(false), Clash = legacy(true) } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local function find(list, name) for _, s in ipairs(list or {}) do if s.n == name then return s end end end
 	local function check4(p, label, renamed)
@@ -10556,6 +10736,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = combo[1], view = combo[2], bankView = combo[2], recentSection = false, mergeStacks = false, bankMerge = false } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		ToggleAllBags(); M.fire("BANKFRAME_OPENED"); M.runTimers()
 		local main, bank = n.Window.main, n.Window.bank
@@ -10606,6 +10787,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", recentSection = false, mergeStacks = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -10637,6 +10819,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {}, junkMarks = { [301] = true } }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.cdb.junkMarks[301] = true
 	_G.MerchantFrame = MerchantFrame or CreateFrame("Frame", "MerchantFrame", UIParent); MerchantFrame:Show()
@@ -10674,6 +10857,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", replaceBlizzardBags = replace } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		ToggleAllBags(); M.runTimers()
 		local main = n.Window.main
@@ -10700,6 +10884,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -10725,6 +10910,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type" } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		M.now = M.now + 120
 		ToggleAllBags(); M.fire("BANKFRAME_OPENED"); M.runTimers(); M.runTimers()
@@ -10785,6 +10971,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } }, whatsNewSeen = "0.14.0" }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.version = "0.15.0-rc2"
 	n.WhatsNew:ShowLatest()
@@ -10808,6 +10995,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", newdot = true, newdotClearRecent = opts.clearDots ~= false } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		M.now = M.now + 120
 		ToggleAllBags(); M.fire("BANKFRAME_OPENED"); M.runTimers(); M.runTimers()
@@ -10950,7 +11138,7 @@ end)()
 ;(function()
 	-- 0.15.0 (prod): one clean 0.15.0 changelog section; the sword-and-shield replaces the helmet everywhere.
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
-	check(log:find("^## 1%.12%.1\n") and log:find("\n## 1%.12%.0\n") and log:find("\n## 1%.11%.0\n") and log:find("\n## 1%.10%.1\n") and log:find("\n## 1%.10%.0\n") and log:find("\n## 1%.9%.8\n") and log:find("\n## 1%.9%.7\n") and log:find("\n## 1%.9%.6\n") and log:find("\n## 1%.9%.5\n") and log:find("\n## 1%.9%.4\n") and log:find("\n## 1%.9%.3\n") and log:find("\n## 1%.9%.2\n") and log:find("\n## 1%.9%.1\n") and log:find("\n## 1%.9%.0\n") and log:find("\n## 1%.8%.0\n") and log:find("\n## 1%.7%.5\n") and log:find("\n## 1%.7%.4\n") and log:find("\n## 1%.7%.3\n") and log:find("\n## 1%.7%.2\n") and log:find("\n## 1%.7%.1\n") and log:find("\n## 1%.7%.0\n") and log:find("\n## 1%.6%.3\n") and log:find("\n## 1%.6%.2\n") and log:find("\n## 1%.6%.1\n") and log:find("\n## 1%.6%.0\n") and log:find("\n## 1%.5%.8\n") and log:find("\n## 1%.5%.7\n") and log:find("\n## 1%.5%.6\n") and log:find("\n## 1%.5%.5\n") and log:find("\n## 1%.5%.4\n") and log:find("\n## 1%.5%.3\n") and log:find("\n## 1%.5%.2\n") and log:find("\n## 1%.5%.1\n") and log:find("\n## 1%.5%.0\n") and log:find("\n## 1%.4%.2\n") and log:find("\n## 1%.4%.1\n") and log:find("\n## 1%.4%.0\n") and log:find("\n## 1%.3%.1\n") and log:find("\n## 1%.3%.0\n") and log:find("\n## 1%.2%.0\n") and log:find("\n## 1%.1%.0\n") and log:find("\n## 1%.0%.1\n") and log:find("\n## 1%.0%.0\n") and log:find("\n## 0%.15%.0\n") and not log:find("## 0%.15%.0%-beta") and not log:find("## 0%.15%.0%-rc"), "the changelog leads with 1.12.1 (the release in progress, by design since 1.12.1-beta1), then 1.12.0, 1.11.0, 1.10.1, 1.10.0, 1.9.8, 1.9.7, 1.9.6, 1.9.5, 1.9.4, 1.9.3, 1.9.2, 1.9.1, 1.9.0, 1.8.0, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.3, 1.6.2, 1.6.1, 1.6.0, 1.5.8, 1.5.7, 1.5.6, 1.5.5, 1.5.4, 1.5.3, 1.5.2, 1.5.1, 1.5.0, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.0, 1.1.0, 1.0.1 and 1.0.0, then one 0.15.0 section (the beta and rc entries folded in)")
+	check(log:find("^## 2%.0%.0\n") and log:find("\n## 1%.12%.1\n") and log:find("\n## 1%.12%.0\n") and log:find("\n## 1%.11%.0\n") and log:find("\n## 1%.10%.1\n") and log:find("\n## 1%.10%.0\n") and log:find("\n## 1%.9%.8\n") and log:find("\n## 1%.9%.7\n") and log:find("\n## 1%.9%.6\n") and log:find("\n## 1%.9%.5\n") and log:find("\n## 1%.9%.4\n") and log:find("\n## 1%.9%.3\n") and log:find("\n## 1%.9%.2\n") and log:find("\n## 1%.9%.1\n") and log:find("\n## 1%.9%.0\n") and log:find("\n## 1%.8%.0\n") and log:find("\n## 1%.7%.5\n") and log:find("\n## 1%.7%.4\n") and log:find("\n## 1%.7%.3\n") and log:find("\n## 1%.7%.2\n") and log:find("\n## 1%.7%.1\n") and log:find("\n## 1%.7%.0\n") and log:find("\n## 1%.6%.3\n") and log:find("\n## 1%.6%.2\n") and log:find("\n## 1%.6%.1\n") and log:find("\n## 1%.6%.0\n") and log:find("\n## 1%.5%.8\n") and log:find("\n## 1%.5%.7\n") and log:find("\n## 1%.5%.6\n") and log:find("\n## 1%.5%.5\n") and log:find("\n## 1%.5%.4\n") and log:find("\n## 1%.5%.3\n") and log:find("\n## 1%.5%.2\n") and log:find("\n## 1%.5%.1\n") and log:find("\n## 1%.5%.0\n") and log:find("\n## 1%.4%.2\n") and log:find("\n## 1%.4%.1\n") and log:find("\n## 1%.4%.0\n") and log:find("\n## 1%.3%.1\n") and log:find("\n## 1%.3%.0\n") and log:find("\n## 1%.2%.0\n") and log:find("\n## 1%.1%.0\n") and log:find("\n## 1%.0%.1\n") and log:find("\n## 1%.0%.0\n") and log:find("\n## 0%.15%.0\n") and not log:find("## 0%.15%.0%-beta") and not log:find("## 0%.15%.0%-rc"), "the changelog leads with 2.0.0 (the release in progress, by design since 2.0.0-beta1), then 1.12.1, 1.12.0, 1.11.0, 1.10.1, 1.10.0, 1.9.8, 1.9.7, 1.9.6, 1.9.5, 1.9.4, 1.9.3, 1.9.2, 1.9.1, 1.9.0, 1.8.0, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.3, 1.6.2, 1.6.1, 1.6.0, 1.5.8, 1.5.7, 1.5.6, 1.5.5, 1.5.4, 1.5.3, 1.5.2, 1.5.1, 1.5.0, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.0, 1.1.0, 1.0.1 and 1.0.0, then one 0.15.0 section (the beta and rc entries folded in)")
 	local section = log:match("(## 0%.15%.0\n.-)\n## ") or ""
 	local bad = false
 	for _, w in ipairs({ "colour", "favourite", "behaviour", "cancelled", "helmet", "\226\128\148" }) do if section:find(w) then bad = true end end
@@ -10972,6 +11160,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -10995,6 +11184,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "all", view = "icons", mergeStacks = true, debug = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -11040,6 +11230,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	local run, elapse = M.runTimers, M.elapse
 	local function tick() budget = 3; run() end
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); tick(); tick()

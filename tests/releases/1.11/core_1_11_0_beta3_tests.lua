@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- ======== 1.11.0-beta3 (Shweep, 26 Nov: "1, and yes to the Special Bag plan, build beta3") ========
 -- 1.11's third beta:
 --   1. When I Leave at the mailbox. His in-game check of beta2: "Never close doesn't seem to work at a mailbox, worked
@@ -73,6 +77,7 @@ local function boot(opt)
 	-- the game's mail window, there from the start unless the test says it loads later
 	if not opt.lateMail then G.mail = CreateFrame("Frame", "MailFrame", UIParent); G.mail:Hide() end
 	local n = M.loadAddon("BagSmith"); n.version = "1.11.0-beta3"
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	for _ = 1, 20 do M.runTimers() end
 	if opt.lateMail then G.mail = CreateFrame("Frame", "MailFrame", UIParent); G.mail:Hide() end
@@ -361,6 +366,7 @@ local function deBoot(opt)
 		} } }
 	end
 	local n = M.loadAddon("BagSmith"); n.version = "1.11.0-beta3"
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	for _ = 1, 10 do M.runTimers() end
 	local DE = n.Disenchant
@@ -595,5 +601,5 @@ do
 	check(top and top:find("\n%- Always Close now also closes bags you already had open when you finish a trade or leave the guild bank") and top:find("\n%- Special Bag Slot Indicators %(Settings > Item Icons%): pick a kind of bag from a list"), "under Changed: Always Close at trades and the guild bank, and the Special Bag list")
 	check(top and top:find("\nFixed:\n%- Leaving the mailbox closed bags you had opened yourself even with Auto%-Close Bags I Opened turned off %(1%.10%.1%)%."), "under Fixed: the mailbox")
 	check(top and not top:find("\226\128\148"), "no dashes")
-	check(slurp("BagSmith/BagSmith.toc"):find("## Version: 1%.1[1-9]%.%d"), "the TOC version is 1.11.0's or later (by design since 1.12.0-beta1; the exact one is pinned in tests/run.lua)")
+	check((function(t) local a, b = t:match("## Version: (%d+)%.(%d+)%."); a, b = tonumber(a) or 0, tonumber(b) or 0; return a > 1 or (a == 1 and b >= 11) end)(slurp("BagSmith/BagSmith.toc")), "the TOC version is 1.11.0's or later (by design since 1.12.0-beta1; the exact one is pinned in tests/run.lua)")   -- (by design since 2.0.0-beta1: the pattern stopped at 1.x; 1.11.0 or later is now worked out from the numbers)
 end

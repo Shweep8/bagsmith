@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- ======== 1.11.0-beta2 (Shweep, 25 Nov: "ready for beta 2 now") ========
 -- 1.11's second beta, as scoped with him on 24 Nov:
 --   1. Auto-Open and Auto-Close (Settings > Automations). His idea after 1.10.1: "wouldn't it make more sense for the
@@ -69,6 +73,7 @@ local function boot(opt)
 	_G.BagSmithWhatsNew = nil
 	_G.GuildBankFrame = nil
 	local n = M.loadAddon("BagSmith"); n.version = "1.11.0-beta2"
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	for _ = 1, 20 do M.runTimers() end
 	return M, n, G
@@ -449,5 +454,5 @@ do
 		"the changelog's 1.11.0 has Auto-Open and Auto-Close, and Sections on a Sheet")
 	check(top and top:find("\nChanged:\n%- Auto%-Close Bags I Opened, from 1%.10%.1, is now the When I Leave choice on Automations%."), "and says where 1.10.1's switch went")
 	check(top and not top:find("\226\128\148"), "no dashes")
-	check(slurp("BagSmith/BagSmith.toc"):find("## Version: 1%.1[1-9]%.%d"), "the TOC version is 1.11.0's or later (by design since 1.12.0-beta1; the exact one is pinned in tests/run.lua)")
+	check((function(t) local a, b = t:match("## Version: (%d+)%.(%d+)%."); a, b = tonumber(a) or 0, tonumber(b) or 0; return a > 1 or (a == 1 and b >= 11) end)(slurp("BagSmith/BagSmith.toc")), "the TOC version is 1.11.0's or later (by design since 1.12.0-beta1; the exact one is pinned in tests/run.lua)")   -- (by design since 2.0.0-beta1: the pattern stopped at 1.x; 1.11.0 or later is now worked out from the numbers)
 end

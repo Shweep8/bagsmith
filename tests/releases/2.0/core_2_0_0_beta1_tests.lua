@@ -1,0 +1,302 @@
+-- ======== 2.0.0-beta1 (Shweep, 29 Nov: "build") ========
+-- The first beta of 2.0: the Settings redesign he settled with the mockup on 26 Nov, started.
+--   The frame: the page list grouped under Look, Organize, Helpers and System, Quick Setup above it (dimmed until the
+--   setup is built, by his word), and a fixed footer with the version, What's New and About & Support.
+--   Three new pieces: picture cards for a choice whose options look different, folded More cards that say in a line
+--   what they hold, and a setting's help behind an (i).
+--   Two pages redone with them: Style and Windows. Every setting keeps its key, name and help.
+--   About & Support thanks Jeor.
+-- Nothing saved changes, and no page but those two is laid out differently.
+
+local function plain(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+local function slurp(p) local f = assert(io.open(p, "r")); local s = f:read("*a"); f:close(); return s end
+local function boot(skin, version)
+	package.loaded.mock = nil
+	local M = require("mock")
+	M.put(0, 1, { id = 2589, name = "Linen Cloth", q = 1, count = 5, class = 7, subclass = 5, price = 13 })
+	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
+	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin or "modern" } }, whatsNewSeen = "1.12.0" }
+	_G.BagSmithWhatsNew = nil
+	local n = M.loadAddon("BagSmith")
+	n.version = version or "2.0.0-beta1"
+	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
+	local P = n.SettingsPanel
+	P:Show(); M.runTimers()
+	return n, M, P
+end
+local function shown(P, pool) local t = {}; for _, w in ipairs(P.pools[pool] or {}) do if w:IsShown() then t[#t + 1] = w end end; return t end
+local function row(P, pool, key) for _, w in ipairs(P.pools[pool] or {}) do if w:IsShown() and w.key == key then return w end end end
+local function more(P, title) for _, w in ipairs(P.pools.more or {}) do if w:IsShown() and w.title == title then return w end end end
+local function mores(P) local t = {}; for _, w in ipairs(shown(P, "more")) do t[#t + 1] = w.title .. " = " .. tostring(w.summary) end; return table.concat(t, " | ") end
+local function click(M, w) w:GetScript("OnClick")(w); M.runTimers() end
+local function keysShown(P)
+	local t = {}
+	for _, pool in ipairs({ "check", "seg", "pick", "step", "color", "dropdown" }) do for _, w in ipairs(shown(P, pool)) do t[w.key] = pool end end
+	return t
+end
+local function card(P, key, value) local r = row(P, "pick", key); for _, c in ipairs(r and r.cards or {}) do if c:IsShown() and c.value == value then return c end end end
+
+------------------------------------------------------------------------
+-- 1. The frame: the grouped list, Quick Setup, the footer
+------------------------------------------------------------------------
+for _, skin in ipairs({ "modern", "classic" }) do
+	local n, M, P = boot(skin)
+	local f = P.frame
+	check(f:GetHeight() == 656 and P.page == "look", skin .. ": Settings is 656 tall and opens on Style, the first page of its list")
+	local rows = {}
+	for _, b in ipairs(P.navRows) do if b:IsShown() then rows[#rows + 1] = b.group and ("[" .. b.group .. "]") or b.text.text end end
+	check(table.concat(rows, "|") == "[Look]|Style|Item Icons|Windows|[Organize]|Sections|Columns|Sheets|Sorting & Filters|[Helpers]|Automations|Loot Helper|Disenchant Helper|[System]|General|Keybindings|Addon Sources|Profile|Plugins|Advanced",
+		skin .. ": the list, in its four groups: " .. table.concat(rows, "|"))
+	local by, tops = {}, {}
+	for _, b in ipairs(P.navButtons) do by[b.page] = b end
+	check(by.loothelper and by.dehelper and by.loothelper:IsShown() and by.dehelper:IsShown() and not by.loothelper.parent and not by.automation.arrow, skin .. ": Loot Helper and Disenchant Helper are pages of their own, always listed; Automations has nothing under it")
+	check(by.look.icon and by.loothelper.icon and by.general.icon, skin .. ": the pages keep their icons")
+	-- a heading is a row of the list, not a button: nothing to press, and not one of the pages' buttons
+	local heads = 0
+	for _, b in ipairs(P.navRows) do if b.group then heads = heads + 1; if b.GetScript and b:GetScript("OnClick") then heads = -99 end end end
+	check(heads == 4 and #P.navButtons == #P.navRows - 4, skin .. ": four headings, rows of the list and not buttons")
+	-- every row at full spacing, 22 apart, under Quick Setup and above the footer, with a page's three sub-pages open
+	for _, page in ipairs({ "sections", "columns", "sheets" }) do
+		P:ShowPage(page); M.runTimers()
+		local ys, count = {}, 0
+		for _, b in ipairs(P.navRows) do if b:IsShown() then count = count + 1; ys[#ys + 1] = -(b.points[1][3] or b.points[1][5]) end end
+		table.sort(ys)
+		local even = true
+		for i = 2, #ys do if ys[i] - ys[i - 1] ~= 22 then even = false end end
+		check(count == 23 and even and ys[1] == 32 and P:NavRoom() >= 22 * 22 + 22 and not P.nav.moreUp:IsShown() and not P.nav.moreDown:IsShown(),
+			skin .. ": " .. page .. " open: 23 rows, 22 apart from 32 down, all in view (" .. P:NavRoom() .. " of room)")
+	end
+	P:ShowPage("look"); M.runTimers()
+	-- Quick Setup: there, dimmed, says why, and does nothing yet
+	local q = f.quick
+	check(q and q:IsShown() and q.label.text == "Quick Setup" and q.tip == "Quick Setup is coming in a later 2.0 beta." and q:GetAlpha() == 0.5 and not P.QuickSetup, skin .. ": Quick Setup above the list, dimmed, saying it is coming")
+	local before = P.page
+	click(M, q)
+	check(P.page == before and (n.errors or 0) == 0, skin .. ": pressing it does nothing")
+	-- the footer
+	check(f.version.text == "BagSmith 2.0.0-beta1" and f.sub.text == "Profile: Default", skin .. ": the footer has the version, the header's line the profile: " .. tostring(f.version.text))
+	check(f.whatsNew:GetParent() == f.foot and f.about:GetParent() == f.foot and f.about.label.text == "About & Support" and f.whatsNew.label.text == "What's New", skin .. ": What's New and About & Support are in the footer")
+	check(f.about.points[1][1] == "RIGHT" and f.whatsNew.points[1][1] == "RIGHT" and f.whatsNew.points[1][2] == f.about, skin .. ": About & Support at the right end, What's New before it")
+	click(M, f.about)
+	check(P.page == "about" and f.about.active, skin .. ": About & Support opens its page")
+	local a = shown(P, "about")[1]
+	check(a and a.contribHead.text == "Contributors" and a.contribs[1] and a.contribs[1].text == "- Jeor: thank you for the code you've contributed, including the Unusable Item Overlay and Compact View.", skin .. ": About thanks Jeor, one line under Contributors")
+	-- the page and the list end above the footer
+	check(P.nav.points[2][1] == "BOTTOMLEFT" and P.nav.points[2][5] == 46 and P.scroll.points[2][1] == "BOTTOMRIGHT" and P.scroll.points[2][5] == 46 and f.foot:GetHeight() == 30, skin .. ": the list and the page end 46 px up, above the footer")
+	check((n.errors or 0) == 0, skin .. ": no errors")
+end
+do
+	-- What's New's NEW tag: the button widens to hold it after its words
+	local n, M, P = boot("modern")
+	local b = P.frame.whatsNew
+	local base = b.baseW
+	local old = n.WhatsNew.ButtonNew
+	n.WhatsNew.ButtonNew = function() return true end
+	P:SyncWhatsNewTag()
+	check(b.newTag and b.newTag:IsShown() and b:GetWidth() > base and b.label.points[1][1] == "LEFT", "What's New with a NEW tag: wider, its words at the left and the tag after them")
+	n.WhatsNew.ButtonNew = function() return false end
+	P:SyncWhatsNewTag()
+	check(not b.newTag:IsShown() and b:GetWidth() == base and b.label.points[1][1] == "CENTER", "without it: as wide as its words again")
+	n.WhatsNew.ButtonNew = old
+	-- an older What's New note's "Settings > Automations > Loot Helper" still opens the Loot Helper page
+	local t = n.WhatsNew.Linkify("Turn it on in Settings > Automations > Loot Helper. Then")
+	check(t:find("|Hbagsmith:settings:loothelper:|hSettings > Automations > Loot Helper|h|r. Then", 1, true) ~= nil, "an older note's Settings > Automations > Loot Helper still links to the Loot Helper page")
+	P:ShowPage("loothelper"); M.runTimers()
+	local heads = shown(P, "head")
+	check(#shown(P, "pagetitle") == 0 and heads[1] and heads[1].text.text == "Loot Helper" and heads[1].icon and heads[1].icon:IsShown(), "the Loot Helper page still leads with its name and icon once, on its first heading")
+	check((n.errors or 0) == 0, "no errors")
+end
+
+------------------------------------------------------------------------
+-- 2. Style: picture cards, the (i), three More cards
+------------------------------------------------------------------------
+for _, skin in ipairs({ "modern", "classic" }) do
+	local n, M, P = boot(skin)
+	P:ShowPage("look"); M.runTimers()
+	check(#shown(P, "head") == 0 and shown(P, "text")[1].text.text == "The look of your bags, bank and helpers.", skin .. ": Style opens with a line saying what the page is for, and no headed card")
+	local s = row(P, "pick", "skin")
+	local names = {}
+	for _, c in ipairs(s.cards) do if c:IsShown() then names[#names + 1] = c.label.text .. (c.active and "*" or "") end end
+	check(table.concat(names, "|") == (skin == "modern" and "Modern*|Classic" or "Modern|Classic*") and s.text.text == "Skin" and s.help.text == "If anything looks off after switching skins, reload the interface.",
+		skin .. ": Skin is two picture cards, the one in use marked: " .. table.concat(names, "|"))
+	check(card(P, "skin", "modern").drawn > 5 and card(P, "skin", "classic").drawn > 5, skin .. ": each with a drawing")
+	local round = false
+	for _, t in ipairs(card(P, "skin", "classic").px) do if t:IsShown() and t.tone == "circle" then round = true end end
+	check(round, skin .. ": the Classic drawing has its round mark at the top left (Shweep, 26 Nov)")
+	local l = row(P, "pick", "iconLayout")
+	names = {}
+	for _, c in ipairs(l.cards) do if c:IsShown() then names[#names + 1] = c.label.text .. (c.active and "*" or "") end end
+	check(table.concat(names, "|") == "Full Width*|Split View|Compact View" and l.help.text == "Each section spans the full width of the window.", skin .. ": Icon Layout is three picture cards: " .. table.concat(names, "|"))
+	click(M, card(P, "iconLayout", "split"))
+	check(n.db.splitView and not n.db.compactCategories and card(P, "iconLayout", "split").active and not card(P, "iconLayout", "full").active, skin .. ": pressing Split View sets it, and the accent moves to it")
+	check(row(P, "pick", "iconLayout").help.text:find("^Sections side by side"), skin .. ": its one help line follows the choice")
+	click(M, card(P, "iconLayout", "full"))
+	-- the cards sit side by side under the name, each no wider than 132
+	local c1, c2 = l.cards[1], l.cards[2]
+	check(c1:GetWidth() <= 132 and c2.points[1][4] == c1:GetWidth() + 8 and c1.points[1][5] == c2.points[1][5], skin .. ": the cards sit side by side under the name")
+	-- Accent Color: its help behind an (i)
+	local a = row(P, "color", "accent")
+	check(a and a.info and a.info:IsShown() and a.info.lines[1] == "Highlights, selected buttons and section titles" and a.info.title == "Accent Color" and not a.help:IsShown(), skin .. ": Accent Color's help is behind an (i), not a line under it")
+	check(#shown(P, "btn") == 1 and shown(P, "btn")[1].label.text == "Reload Interface", skin .. ": Reload Interface is still there, under Skin")
+	-- the More cards: closed, each saying what it holds
+	check(shown(P, "caption")[1] and shown(P, "caption")[1].label == "More", skin .. ": a quiet More above them")
+	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Icons View Extras = Empty slots shown", skin .. ": three More cards and what each holds: " .. mores(P))
+	local k = keysShown(P)
+	check(not k.scale and not k.rowHeight and not k.emptySlots and not k.fontName and k.skin and k.accent and k.iconLayout, skin .. ": closed, their settings are not on the page")
+	click(M, more(P, "List View Rows"))
+	k = keysShown(P)
+	check(more(P, "List View Rows").open and k.rowHeight == "step" and k.dense == "check" and k.rtext == "check" and not k.scale, skin .. ": List View Rows opens to its three settings; the others stay closed")
+	n:Set("dense", true); n:Set("rtext", false); M.runTimers()
+	check(more(P, "List View Rows").summary == "Compact rows, plain names" and more(P, "List View Rows").open, skin .. ": its line follows the settings, and it stays open")
+	n:Set("emptySlots", false); n:Set("scale", 1.1); M.runTimers()
+	check(more(P, "Icons View Extras").summary == "Empty slots hidden" and more(P, "Size and Text").summary == "Scale 110%, text 100%, Default Font", skin .. ": so do the closed ones': " .. mores(P))
+	P:ShowPage("window"); P:ShowPage("look"); M.runTimers()
+	check(more(P, "List View Rows").open and not more(P, "Size and Text").open, skin .. ": coming back to the page, it is as it was left")
+	click(M, more(P, "List View Rows"))
+	check(not more(P, "List View Rows").open and not keysShown(P).rowHeight, skin .. ": pressed again, it folds")
+	-- every setting Style had is still there, under the same key
+	for _, m in ipairs(shown(P, "more")) do click(M, more(P, m.title)) end
+	k = keysShown(P)
+	local all = true
+	for _, key in ipairs({ "skin", "accent", "rtext", "scale", "rowHeight", "dense", "textScale", "footerTextScale", "fontName", "iconLayout", "splitViewRecentWide", "splitViewPinnedWide", "emptySlots" }) do if not k[key] then all = false end end
+	check(all, skin .. ": with every card open, each of Style's thirteen settings is there under its key")
+	local r = row(P, "check", "splitViewRecentWide")
+	check(r and not r.box:IsEnabled(), skin .. ": Full-Width Recent is greyed under Full Width, as before")
+	check((n.errors or 0) == 0, skin .. ": no errors")
+end
+
+------------------------------------------------------------------------
+-- 3. Windows: picture cards, Lock Windows' (i), five More cards
+------------------------------------------------------------------------
+for _, skin in ipairs({ "modern", "classic" }) do
+	local n, M, P = boot(skin)
+	n:Set("sizeMode", "auto"); n:Set("maxW", 720); n:Set("maxH", 600); n:Set("combatFade", false); n:Set("fadeMoving", false); n:Set("bgOpacity", 1); n:Set("side", "left"); M.runTimers()
+	P:ShowPage("window"); M.runTimers()
+	check(#shown(P, "head") == 0 and shown(P, "text")[1].text.text == "How your bags open and sit on your screen.", skin .. ": Windows opens with its line, and no headed card")
+	local v, z = row(P, "pick", "view"), row(P, "pick", "sizeMode")
+	check(v and v.text.text == "Start In" and card(P, "view", "list") and card(P, "view", "icons") and card(P, "view", n.db.view).active, skin .. ": Start In is two picture cards")
+	check(z and z.text.text == "Window Size" and card(P, "sizeMode", "auto").active and card(P, "sizeMode", "auto").label.text == "Fit to Items" and card(P, "sizeMode", "fixed").label.text == "Scalable"
+		and z.help.text == "Shrinks to fit your items, up to the max size under Size Limits. Dragging the corner sets the max size.", skin .. ": Window Size is two picture cards, its help saying where the max size is now")
+	local lock = row(P, "check", "lockWindows")
+	check(lock and lock.info and lock.info:IsShown() and lock.info.lines[1] == "Your bags, bank and individual bag windows and the Loot and Disenchant Helpers can't be moved or resized." and not lock.help:IsShown(), skin .. ": Lock Windows' help is behind an (i)")
+	check(mores(P) == "Size Limits = Up to 720 wide and 600 tall | Opacity and Fading = Solid, and no fading | Individual Bag Windows = Open Main Window Only | Currency Drawer = Opens to the left | Free Slot Count = Exclude Special Bags",
+		skin .. ": five More cards and what each holds: " .. mores(P))
+	click(M, card(P, "sizeMode", "fixed"))
+	check(n.db.sizeMode == "fixed" and more(P, "Size Limits").summary == ("%d wide and %d tall"):format(n.db.fixW, n.db.fixH) and row(P, "pick", "sizeMode").help.text == "Stays the size you set. Drag the corner to resize it.", skin .. ": Scalable: the card, the help and Size Limits' line follow")
+	n:Set("bgOpacity", 0.85); n:Set("fadeMoving", true); M.runTimers()
+	check(more(P, "Opacity and Fading").summary == "Background 85%, fades while moving", skin .. ": Opacity and Fading's line: " .. tostring(more(P, "Opacity and Fading").summary))
+	n:Set("combatFade", true); M.runTimers()
+	check(more(P, "Opacity and Fading").summary == "Background 85%, fades while moving and in combat", skin .. ": and with both fades")
+	n:Set("bgOpacity", 1); n:Set("fadeMoving", false); M.runTimers()
+	check(more(P, "Opacity and Fading").summary == "Solid, fades in combat", skin .. ": and solid with one")
+	n:Set("__openWindows", "reagent"); n:Set("bagSlotCount", "all"); M.runTimers()
+	check(more(P, "Individual Bag Windows").summary == "Auto-Open Reagent Bag" and more(P, "Free Slot Count").summary == "All Free Slots", skin .. ": the other lines follow their settings")
+	-- the drawer's side: picture cards inside its More card
+	click(M, more(P, "Currency Drawer"))
+	check(card(P, "side", "left").active and card(P, "side", "left").label.text == "Left" and row(P, "pick", "side").text.text == "Opens to the", skin .. ": Currency Drawer opens to its two picture cards")
+	click(M, card(P, "side", "right"))
+	check(n.db.side == "right" and more(P, "Currency Drawer").summary == "Opens to the right", skin .. ": pressing Right sets it")
+	-- every setting Windows had is still there, under the same key
+	for _, m in ipairs(shown(P, "more")) do if not m.open then click(M, more(P, m.title)) end end
+	local k = keysShown(P)
+	local all, missing = true, {}
+	for _, key in ipairs({ "view", "sizeMode", "fixW", "fixH", "globalResize", "__globalW", "__globalH", "bagSlotCount", "lockWindows", "bgOpacity", "bgWhole", "fadeMoving", "movingAlpha", "combatFade", "combatAlpha", "combatLock", "__openWindows", "bagCols", "bagScale", "bagMaxH", "side" }) do
+		if not k[key] then all = false; missing[#missing + 1] = key end
+	end
+	check(all, skin .. ": with every card open, each of Windows' settings is there under its key " .. table.concat(missing, ","))
+	local subs = {}
+	for _, w in ipairs(shown(P, "sub")) do subs[#subs + 1] = w.label end
+	check(table.concat(subs, "|") == "Always|While Moving|In Combat", skin .. ": Opacity and Fading keeps its three parts")
+	check((n.errors or 0) == 0, skin .. ": no errors")
+end
+
+------------------------------------------------------------------------
+-- 4. Search and links see through the fold
+------------------------------------------------------------------------
+do
+	local n, M, P = boot("modern")
+	P:ShowPage("look"); M.runTimers()
+	check(not keysShown(P).rowHeight, "(Row Height is in a closed More card)")
+	P:SetQuery("row height"); M.runTimers()
+	local heads = {}
+	for _, h in ipairs(shown(P, "head")) do heads[#heads + 1] = h.text.text end
+	check(keysShown(P).rowHeight == "step" and table.concat(heads, "|"):find("List View Rows", 1, true) and #shown(P, "more") == 0, "searching finds it, under its card's name as a heading: " .. table.concat(heads, "|"))
+	P:SetQuery("moved or resized"); M.runTimers()
+	check(keysShown(P).lockWindows == "check", "a setting is still found by its help, though the help is behind an (i)")
+	P:SetQuery("split view"); M.runTimers()
+	heads = {}
+	for _, h in ipairs(shown(P, "head")) do heads[#heads + 1] = h.text.text end
+	check(keysShown(P).iconLayout == "pick" and table.concat(heads, "|"):find("Skin", 1, true), "picture cards are found by their options' names, under the plain card's name: " .. table.concat(heads, "|"))
+	P:SetQuery(""); M.runTimers()
+	-- links: a card answers to its name and to the headings it took over
+	local ok, y = P:Open("window", "Opacity and Fading")
+	check(ok and y and more(P, "Opacity and Fading").open, "a link to Windows > Opacity and Fading opens that card and scrolls to it")
+	P.moreOpen = {}
+	ok, y = P:Open("window", "Opacity")
+	check(ok and y and more(P, "Opacity and Fading").open, "so does a link to the heading it replaced, Opacity")
+	ok, y = P:Open("look", "Size")
+	check(ok and y and more(P, "Size and Text").open and not more(P, "List View Rows").open, "Style > Size opens Size and Text, and only that")
+	local ok2, y2 = P:Open("look", "Layout")
+	local ok3, y3 = P:Open("window", "Main Window")
+	check(ok2 and y2 and ok3 and y3, "Style > Layout and Windows > Main Window land on the plain card")
+	local ok4, y4 = P:Open("look", "No Such Heading")
+	check(ok4 and y4 == nil, "(a heading no page has leaves it at the top, as before)")
+	check((n.errors or 0) == 0, "no errors")
+end
+
+------------------------------------------------------------------------
+-- 5. Every picture card has a drawing; the other pages are as they were
+------------------------------------------------------------------------
+do
+	local n, M, P = boot("modern")
+	local pics = P.PICTURES
+	local ok = true
+	for key, values in pairs({ skin = { "modern", "classic" }, view = { "list", "icons" }, iconLayout = { "full", "split", "compact" }, sizeMode = { "auto", "fixed" }, side = { "left", "right" } }) do
+		for _, v in ipairs(values) do
+			local spec = pics[key] and pics[key][v] and pics[key][v]()
+			if not (spec and #spec >= 6) then ok = false end
+			for _, r in ipairs(spec or {}) do if r[1] < 0 or r[2] < 0 or r[1] + r[3] > 100 or r[2] + r[4] > 56 then ok = false end end
+		end
+	end
+	check(ok, "twelve drawings, each made of rectangles inside its 100 by 56 field")
+	-- a page not yet redone: headed cards, written buttons, no More cards
+	P:ShowPage("icons"); M.runTimers()
+	check(#shown(P, "head") >= 3 and #shown(P, "more") == 0 and #shown(P, "pick") == 0 and #shown(P, "seg") >= 2, "Item Icons is laid out as it was (its turn comes in a later beta)")
+	P:ShowPage("general"); M.runTimers()
+	check(#shown(P, "head") >= 3 and #shown(P, "more") == 0 and #shown(P, "pagetitle") == 1, "so is General")
+	check((n.errors or 0) == 0, "no errors")
+end
+
+------------------------------------------------------------------------
+-- 6. The changelog, What's New and the version
+------------------------------------------------------------------------
+do
+	local log = slurp("BagSmith/CHANGELOG.md")
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.1\n")
+	check(top ~= nil, "the changelog opens with 2.0.0, above 1.12.1")
+	top = top or ""
+	local flat = top:gsub("\n  ", " ")
+	check(flat:find("\n- Settings has a new look. Its pages are grouped under Look, Organize, Helpers and System, and a bar along the bottom shows your version with What's New and About & Support.\n", 1, true), "New: the new look")
+	check(flat:find("\n- Picture cards: choices that change how things look, such as Skin, Icon Layout, Start In and Window Size, show a small drawing of each option instead of a written button.\n", 1, true), "New: picture cards")
+	check(flat:find("\n- Calmer pages: Style and Windows show what most players change, and the rest sits in folded More cards that say in a line what they hold. Click one to open it. Search still finds every setting.\n", 1, true), "New: calmer pages, naming the two that are done")
+	check(flat:find("\n- Loot Helper and Disenchant Helper are pages of their own in Settings, under Helpers. They were listed under Automations.\n", 1, true)
+		and flat:find("\n- Settings is a little taller, to fit the grouped list, and opens on Style, the first page of the list.\n", 1, true)
+		and (flat .. "\n"):find("\n- About & Support thanks Jeor for the code contributed to BagSmith.\n", 1, true), "Changed: the Helpers' pages, the height and first page, the thank-you")
+	local entries, long, dash = 0, false, false
+	for _ in ("\n" .. top):gmatch("\n%- ") do entries = entries + 1 end
+	for line in (top .. "\n"):gmatch("(.-)\n") do
+		if #line > 120 then long = true end
+		if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
+	end
+	check(entries == 6 and not long and not dash, "three new, three changed; no long line, no dashes")
+	local n, M, P = boot("modern")
+	local WN = n.WhatsNew
+	check(WN.ENTRIES[1].v == "1.12.1", "What's New has no 2.0 card yet: it comes with the candidate")
+	check(#WN:UnseenReleases() == 0 and not WN:Pending(), "so nothing opens by itself for this beta")
+	check(P.NEW.release == "1.11", "and Settings tags nothing NEW yet")
+	local toc = slurp("BagSmith/BagSmith.toc")
+	check(toc:find("\n## Version: 2%.0%.0"), "the TOC version is 2.0.0's (the exact one is pinned in tests/run.lua)")
+	check(not toc:find("X%-BagSmith%-Dev"), "no development marker in the TOC")
+	check(slurp("BagSmith/Core/API.lua"):find("VERSION = { major = 1, minor = 2 }", 1, true), "BagSmith.API is still 1.2: BagSmith 2.0 is not API 2.0")
+	check((n.errors or 0) == 0, "no errors")
+end

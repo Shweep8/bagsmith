@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- (by design since 1.10.0-beta12: the 1.10 card leads What's New, so every older entry is one place further down)
 -- ======== 1.9.0-beta9 (Shweep, 16 Nov) ========
 -- The Total row at small widths ("can the new pinned total fit somehow at smaller widths?") and its backing ("too
@@ -11,6 +15,7 @@ local function boot(skin)
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin or "modern", view = "list" } }, whatsNewSeen = "1.8.0" }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	n.version = "1.9.0-beta9"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
@@ -137,6 +142,10 @@ end)()
 			P:Show(); P:ShowPage(key)
 			local ok = heading == ""
 			for _, h in ipairs(P.pools.head) do if h:IsShown() and h.text.text == heading then ok = true end end
+			-- (by design since 2.0.0-beta1: Style and Windows no longer have every one of these headings (Size, Layout, Main
+			-- Window); the card that took a heading's settings over answers to its name, so the link still lands: opening
+			-- Settings there finds a place to scroll to)
+			if not ok then local opened, y = P:Open(key, heading); ok = opened and y ~= nil end
 			check(ok, "the link to " .. key .. " > " .. heading .. " lands on that heading")
 		end
 	end

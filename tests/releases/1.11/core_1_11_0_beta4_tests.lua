@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- ======== 1.11.0-beta4 (Shweep, 26 Nov: "build") ========
 -- 1.11's fourth beta: his beta3 check, and the wrap-up before the audit candidate.
 --   1. The mailbox, again. beta3 in game: "at mailbox and leaving bags closing still, maybe not doable?" His /bs debug
@@ -79,6 +83,7 @@ local function boot(opt)
 		end)
 	end
 	local n = M.loadAddon("BagSmith"); n.version = "1.11.0-beta4"
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	for _ = 1, 20 do M.runTimers() end
 	if opt.lateMail then G.mail = CreateFrame("Frame", "MailFrame", UIParent); G.mail:Hide() end
@@ -202,6 +207,7 @@ local function deBoot(opt)
 		} } }
 	end
 	local n = M.loadAddon("BagSmith"); n.version = "1.11.0-beta4"
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	for _ = 1, 10 do M.runTimers() end
 	local DE = n.Disenchant
@@ -329,9 +335,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local M, n = boot({ profile = { skin = skin } })
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("general"); M.runTimers()
-	check(P.frame.sub:IsShown() and P.frame.sub.text == "1.11.0-beta4   Profile: Default", skin .. ": the header's muted line reads the version as the TOC has it, then the profile: " .. tostring(P.frame.sub.text))
+	-- (by design since 2.0.0-beta1, Shweep on 26 Nov: "Header is fine for 1.11, footer in 2.0") the version is in the
+	-- footer now, as the TOC has it, after the addon's name; the header's muted line keeps the profile
+	check(P.frame.sub:IsShown() and P.frame.sub.text == "Profile: Default" and P.frame.version.text == "BagSmith 1.11.0-beta4", skin .. ": the footer reads the version as the TOC has it, and the header's muted line the profile: " .. tostring(P.frame.version.text) .. " / " .. tostring(P.frame.sub.text))
 	n.version = "1.11.0"; P:Refresh()
-	check(P.frame.sub.text == "1.11.0   Profile: Default", skin .. ": a release shows its plain number")
+	check(P.frame.version.text == "BagSmith 1.11.0" and P.frame.sub.text == "Profile: Default", skin .. ": a release shows its plain number")
 	n.version = "1.11.0-beta4"
 	check(P.frame.title.text == "BagSmith Settings" and (n.errors or 0) == 0, skin .. ": the title is as it was")
 end
@@ -399,5 +407,5 @@ do
 	check(top and top:find("The Helper's own count now says how many you disenchanted just now and how many this session%.") and top:find("\n%- Settings shows BagSmith's version number beside its title%."), "the changelog's 1.11.0 has the Helper's two counts and the version in Settings")
 	check(top and top:find("\nFixed:\n%- Leaving the mailbox closed bags you had opened yourself") and not top:find("\226\128\148"), "its mailbox fix stands, and no dashes")
 	check(slurp("README.md"):find("a Disenchant Helper for enchanters with Results for what your disenchants\n  gave you", 1, true), "the README's Helpers line names Results")
-	check(slurp("BagSmith/BagSmith.toc"):find("## Version: 1%.1[1-9]%.%d"), "the TOC version is 1.11.0's or later (by design since 1.12.0-beta1; the exact one is pinned in tests/run.lua)")
+	check((function(t) local a, b = t:match("## Version: (%d+)%.(%d+)%."); a, b = tonumber(a) or 0, tonumber(b) or 0; return a > 1 or (a == 1 and b >= 11) end)(slurp("BagSmith/BagSmith.toc")), "the TOC version is 1.11.0's or later (by design since 1.12.0-beta1; the exact one is pinned in tests/run.lua)")   -- (by design since 2.0.0-beta1: the pattern stopped at 1.x; 1.11.0 or later is now worked out from the numbers)
 end

@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- (by design since 1.10.0-beta12) this set tests the NEW tags with 1.9's list, which the panel's own list (each
 -- release's) replaced: 1.9's, as it stood at 1.9.8, is put back after the addon loads
 local function NEW19()
@@ -40,6 +44,7 @@ local function boot(skin, prof)
 	for k, v in pairs(prof or {}) do pr[k] = v end
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = pr } }
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW19()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	return n, M, n.Window.main

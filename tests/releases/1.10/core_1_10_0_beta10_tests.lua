@@ -286,7 +286,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- the page list: Addon Sources, and Plugins just above Advanced
 	local names = {}
 	for i, b in ipairs(P.navButtons) do if not b.parent then names[#names + 1] = b.text.text end end
-	check(table.concat(names, "|") == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Keybindings|Addon Sources|Profile|Plugins|Advanced",
+	-- (by design since 2.0.0-beta1: the list is in its four groups' order, Look, Organize, Helpers, System, so General now
+	-- leads the last group, and Loot Helper and Disenchant Helper are pages of their own after Automations. What this
+	-- check is about holds: Addon Sources after Keybindings, Plugins just above Advanced)
+	check(table.concat(names, "|") == "Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|General|Keybindings|Addon Sources|Profile|Plugins|Advanced",
 		S0 .. "Settings' pages: Addon Sources after Keybindings, Plugins just above Advanced (" .. table.concat(names, "|") .. ")")
 	P:Show(); P:ShowPage("addons"); M.runTimers()
 	txt = {}

@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 ;(function()
 	-- 1.5.0-beta2 (Shweep's feedback): a top-level Item Icons page directly below Style, holding everything about an
 	-- item's picture and its marks; Style keeps the window. Settings move without changing; one set of words:
@@ -8,6 +12,7 @@
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin, border = "unc", iconSize = 40, dimJunk = false, iconItemLevel = true } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local P = n.SettingsPanel
 		P:Show()
@@ -25,7 +30,8 @@
 			for kind, pool in pairs(P.pools) do
 				for _, w in ipairs(pool) do
 					if w:IsShown() then
-						if kind == "head" then heads[#heads + 1] = { y = -(w.points[1] and w.points[1][5] or 0), t = w.text.text } end
+						-- (by design since 2.0.0-beta1: a folded More card's name counts as a heading here)
+						if kind == "head" or kind == "more" then heads[#heads + 1] = { y = -(w.points[1] and w.points[1][5] or 0), t = kind == "more" and w.title or w.text.text } end
 						if w.key then keys[w.key] = w end
 						for _, f in ipairs({ w.text, w.help, w.label }) do if f and f.text then texts[#texts + 1] = f.text end end
 					end
@@ -36,7 +42,9 @@
 			return table.concat(h, " > "), keys, table.concat(texts, " || ")
 		end
 		local styleHeads, styleKeys, styleText = page("look")
-		check(styleHeads == "Skin > Colors > Size > Layout", skin .. ": Style keeps the window: " .. styleHeads)
+		-- (by design since 2.0.0-beta1: Style's essentials sit on a plain card and the rest in three More cards; it had four
+		-- headed cards, Skin > Colors > Size > Layout)
+		check(styleHeads == "Size and Text > List View Rows > Icons View Extras", skin .. ": Style keeps the window: " .. styleHeads)
 		check(not styleKeys.border and not styleKeys.iconSize and not styleKeys.dimJunk and not styleKeys.newdot and not styleKeys.iconItemLevel and styleKeys.scale and styleKeys.rowHeight and styleKeys.iconLayout, skin .. ": the item-picture settings left Style; scale, rows and layout stayed")
 		local iconHeads, iconKeys, iconText = page("icons")
 		-- (1.8.0-beta5, by design) Special Bag Slot Indicators (the glow per kind of bag; beta7: renamed) joins before Icon Corners

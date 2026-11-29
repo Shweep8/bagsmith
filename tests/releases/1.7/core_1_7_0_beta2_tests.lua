@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 ;(function()
 	-- ======== 1.7.0-beta2 ========
 	-- ---- A Clean Up scans and redraws a few times a second, not every frame (a player's report: heavy lag on opening
@@ -14,6 +18,7 @@
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin, view = view } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.Window:Show(); M.runTimers(); M.runTimers()
 		n.Window.main.frame.IsMouseOver = function() return false end
@@ -104,6 +109,7 @@
 		for k, v in pairs(prof or {}) do pr[k] = v end
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = pr } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.Window:Show(); M.runTimers(); M.runTimers()
 		return n, M
@@ -176,7 +182,8 @@
 		local P = n.SettingsPanel; P:Show(); P:ShowPage("window"); M.runTimers()
 		local found
 		for _, w in ipairs(P.pools.check or {}) do if w:IsShown() and w.key == "lockWindows" then found = w end end
-		check(found and found.text.text == "Lock Windows" and (found.help.text or ""):find("can't be moved or resized", 1, true), S .. "Settings > Window: Lock Windows, with its help")
+		-- (by design since 2.0.0-beta1: its help is behind an (i) after its name, no longer a line under it; the same words)
+		check(found and found.text.text == "Lock Windows" and found.info and found.info:IsShown() and (found.info.lines[1] or ""):find("can't be moved or resized", 1, true), S .. "Settings > Window: Lock Windows, with its help")
 		P:Hide()
 	end
 

@@ -1,3 +1,19 @@
+## 2.0.0
+
+New:
+- Settings has a new look. Its pages are grouped under Look, Organize, Helpers and System, and a bar along the bottom
+  shows your version with What's New and About & Support.
+- Picture cards: choices that change how things look, such as Skin, Icon Layout, Start In and Window Size, show a
+  small drawing of each option instead of a written button.
+- Calmer pages: Style and Windows show what most players change, and the rest sits in folded More cards that say in
+  a line what they hold. Click one to open it. Search still finds every setting.
+
+Changed:
+- Loot Helper and Disenchant Helper are pages of their own in Settings, under Helpers. They were listed under
+  Automations.
+- Settings is a little taller, to fit the grouped list, and opens on Style, the first page of the list.
+- About & Support thanks Jeor for the code contributed to BagSmith.
+
 ## 1.12.1
 
 Fixed:

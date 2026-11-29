@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- ======== 1.9.0-beta22 (Shweep, 17 Nov) ========
 -- Settings' side list: "can we pull in the carrots closer to the words so the new fits better beside them", and
 -- "automations & actions does not have room for a new tag": "rename to Automations".
@@ -9,6 +13,7 @@ local function boot(skin)
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin or "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	return n, M
 end
@@ -23,7 +28,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- the name
 	check(by.automation.text.text == "Automations", S .. "the page reads Automations")
 	-- the arrows: just after the page's name
-	for _, page in ipairs({ "sections", "columns", "sheets", "automation" }) do
+	-- (by design since 2.0.0-beta1: Automations has no pages under it any more, so no arrow: Loot Helper and Disenchant
+	-- Helper are pages of their own)
+	for _, page in ipairs({ "sections", "columns", "sheets" }) do
 		local b = by[page]
 		local p = b.arrow and b.arrow.points and b.arrow.points[1]
 		check(p and p[1] == "LEFT" and p[2] == b.text and p[3] == "RIGHT" and p[4] == P.NAV_ARROW_GAP and P.NAV_ARROW_GAP == 4,

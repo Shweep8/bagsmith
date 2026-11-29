@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- (by design since 1.10.0-beta12) this set tests the NEW tags with 1.9's list, which the panel's own list (each
 -- release's) replaced: 1.9's, as it stood at 1.9.8, is put back after the addon loads
 local function NEW19()
@@ -24,6 +28,7 @@ local function boot(newSeen, version)
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {} }, whatsNewSeen = "1.9.0", newSeen = newSeen }
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW19()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.version = version or "1.9.1-beta3"
 	return n, M, n.SettingsPanel
@@ -32,6 +37,8 @@ local function navTag(P, page) for _, b in ipairs(P.navButtons) do if b.page == 
 local function rowTag(P, key)
 	for _, w in ipairs(P.pools.check or {}) do if w:IsShown() and w.key == key then return w.newTag and w.newTag:IsShown() or false end end
 	for _, w in ipairs(P.pools.seg or {}) do if w:IsShown() and w.key == key then return w.newTag and w.newTag:IsShown() or false end end
+	-- (by design since 2.0.0-beta1: Icon Layout is a row of picture cards now; it wears its NEW tag the same way)
+	for _, w in ipairs(P.pools.pick or {}) do if w:IsShown() and w.key == key then return w.newTag and w.newTag:IsShown() or false end end
 	for _, w in ipairs(P.pools.step or {}) do if w:IsShown() and w.key == key then return w.newTag and w.newTag:IsShown() or false end end
 end
 local ALL19 = { general = true, window = true, icons = true, look = true, sections = true, columns = true, sheets = true,

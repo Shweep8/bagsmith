@@ -76,6 +76,7 @@
 # 1.9.0-beta22 (Shweep: "pull in the carrots closer to the words"): the side list's four arrows (settings.3.5, .6, .7 and .9, r3) sit 4 px after their page's name (LEFT of the arrow on the name's RIGHT), not at the row's right edge. Both scenarios checked to differ only there, Modern unchanged, then re-recorded
 # 1.9.1-beta1 (Shweep: the bank window's gold has the bags' gold tooltip): the bank footer's first child is its gold's hover button (bank.9.1, over the gold text), so the bag-slots button is bank.9.2, unchanged. Both scenarios checked to differ only by its insertion, then re-recorded
 # 1.10.0-beta4: the Filters window is rebuilt (chips, rules, a count, Save as Section); only its own lines differ, in both scenarios.
+# 2.0.0-beta1 (the Settings redesign Shweep settled on 26 Nov): the Settings list is grouped under four headings with Quick Setup above it, in its groups' order, and ends above a new footer with the version, What's New and About & Support; Settings is 656 tall (was 612). Only Settings' own lines differ, in both scenarios (checked: none of another window's).
 == classic
 look main bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=620 h=560 at=BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-80,140
 look main.1 w=nil h=54 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
@@ -260,73 +261,91 @@ look drawer.4 w=nil h=nil at= level=1
 look drawer.4.r3 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/2
 look drawer.4.r4 color=0.07,0.07,0.06,0.35 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/4
 look drawer.5 w=nil h=nil at=TOPRIGHT,drawer,TOPRIGHT,-4,-4 level=11
-look settings bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=757 h=612 at=CENTER,UIParent,CENTER,0,40
+look settings bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=757 h=656 at=CENTER,UIParent,CENTER,0,40
 look settings.1 w=nil h=46 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
 look settings.2 w=nil h=28 at=TOPLEFT,settings,TOPLEFT,66,-26;TOPRIGHT,settings,TOPRIGHT,-12,-26 level=3
 look settings.2.r3 text=0.60,0.55,0.45,1.00
 look settings.2.1 w=200 h=20 at=RIGHT,settings.2,RIGHT,-30,0
-look settings.3 w=170 h=nil at=TOPLEFT,settings,TOPLEFT,12,-66;BOTTOMLEFT,settings,BOTTOMLEFT,12,14
+look settings.3 w=170 h=nil at=TOPLEFT,settings,TOPLEFT,12,-66;BOTTOMLEFT,settings,BOTTOMLEFT,12,46
 look settings.3.r1 color=0.32,0.25,0.12,1.00 w=nil h=nil at=TOPRIGHT,parent,TOPRIGHT,0,0;BOTTOMRIGHT,parent,BOTTOMRIGHT,0,0 layer=ARTWORK/nil
-look settings.3.1 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-0;TOPRIGHT,parent,TOPRIGHT,-10,-0
-look settings.3.1.r1 text=0.60,0.55,0.45,1.00
-look settings.3.1.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.2 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-28;TOPRIGHT,parent,TOPRIGHT,-10,-28
-look settings.3.2.r1 text=0.98,0.78,0.46,1.00
-look settings.3.2.r2 color=0.98,0.78,0.46,1.00 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.2.r3 color=0.98,0.78,0.46,1.00 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,0,-4;BOTTOMLEFT,parent,BOTTOMLEFT,0,4 layer=ARTWORK/nil
-look settings.3.3 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-56;TOPRIGHT,parent,TOPRIGHT,-10,-56
-look settings.3.3.r1 text=0.60,0.55,0.45,1.00
-look settings.3.3.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.4 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-84;TOPRIGHT,parent,TOPRIGHT,-10,-84
+look settings.3.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 alpha=0.50 w=160 h=22 at=TOPLEFT,parent,TOPLEFT,0,0
+look settings.3.1.1 w=nil h=nil at=
+look settings.3.2 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-32;TOPRIGHT,parent,TOPRIGHT,-10,-32
+look settings.3.2.r1 text=0.60,0.55,0.45,0.80
+look settings.3.3 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-54;TOPRIGHT,parent,TOPRIGHT,-10,-54
+look settings.3.3.r1 text=0.98,0.78,0.46,1.00
+look settings.3.3.r2 color=0.98,0.78,0.46,1.00 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
+look settings.3.3.r3 color=0.98,0.78,0.46,1.00 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,0,-4;BOTTOMLEFT,parent,BOTTOMLEFT,0,4 layer=ARTWORK/nil
+look settings.3.4 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-76;TOPRIGHT,parent,TOPRIGHT,-10,-76
 look settings.3.4.r1 text=0.60,0.55,0.45,1.00
 look settings.3.4.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.5 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-112;TOPRIGHT,parent,TOPRIGHT,-10,-112
+look settings.3.5 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-98;TOPRIGHT,parent,TOPRIGHT,-10,-98
 look settings.3.5.r1 text=0.60,0.55,0.45,1.00
 look settings.3.5.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.5.r3 color=0.60,0.55,0.45,1.00 w=10 h=10 at=LEFT,frame,RIGHT,4,0 layer=ARTWORK/nil
-look settings.3.6 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-140;TOPRIGHT,parent,TOPRIGHT,-10,-140
-look settings.3.6.r1 text=0.60,0.55,0.45,1.00
-look settings.3.6.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.6.r3 color=0.60,0.55,0.45,1.00 w=10 h=10 at=LEFT,frame,RIGHT,4,0 layer=ARTWORK/nil
-look settings.3.7 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-168;TOPRIGHT,parent,TOPRIGHT,-10,-168
+look settings.3.6 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-120;TOPRIGHT,parent,TOPRIGHT,-10,-120
+look settings.3.6.r1 text=0.60,0.55,0.45,0.80
+look settings.3.7 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-142;TOPRIGHT,parent,TOPRIGHT,-10,-142
 look settings.3.7.r1 text=0.60,0.55,0.45,1.00
 look settings.3.7.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
 look settings.3.7.r3 color=0.60,0.55,0.45,1.00 w=10 h=10 at=LEFT,frame,RIGHT,4,0 layer=ARTWORK/nil
-look settings.3.8 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-196;TOPRIGHT,parent,TOPRIGHT,-10,-196
+look settings.3.8 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-164;TOPRIGHT,parent,TOPRIGHT,-10,-164
 look settings.3.8.r1 text=0.60,0.55,0.45,1.00
 look settings.3.8.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.9 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-224;TOPRIGHT,parent,TOPRIGHT,-10,-224
+look settings.3.8.r3 color=0.60,0.55,0.45,1.00 w=10 h=10 at=LEFT,frame,RIGHT,4,0 layer=ARTWORK/nil
+look settings.3.9 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-186;TOPRIGHT,parent,TOPRIGHT,-10,-186
 look settings.3.9.r1 text=0.60,0.55,0.45,1.00
 look settings.3.9.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
 look settings.3.9.r3 color=0.60,0.55,0.45,1.00 w=10 h=10 at=LEFT,frame,RIGHT,4,0 layer=ARTWORK/nil
-look settings.3.10 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-252;TOPRIGHT,parent,TOPRIGHT,-10,-252
+look settings.3.10 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-208;TOPRIGHT,parent,TOPRIGHT,-10,-208
 look settings.3.10.r1 text=0.60,0.55,0.45,1.00
 look settings.3.10.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.11 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-280;TOPRIGHT,parent,TOPRIGHT,-10,-280
-look settings.3.11.r1 text=0.60,0.55,0.45,1.00
-look settings.3.11.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.12 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-308;TOPRIGHT,parent,TOPRIGHT,-10,-308
+look settings.3.11 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-230;TOPRIGHT,parent,TOPRIGHT,-10,-230
+look settings.3.11.r1 text=0.60,0.55,0.45,0.80
+look settings.3.12 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-252;TOPRIGHT,parent,TOPRIGHT,-10,-252
 look settings.3.12.r1 text=0.60,0.55,0.45,1.00
 look settings.3.12.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.13 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-336;TOPRIGHT,parent,TOPRIGHT,-10,-336
+look settings.3.13 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-274;TOPRIGHT,parent,TOPRIGHT,-10,-274
 look settings.3.13.r1 text=0.60,0.55,0.45,1.00
 look settings.3.13.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.14 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-364;TOPRIGHT,parent,TOPRIGHT,-10,-364
+look settings.3.14 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-296;TOPRIGHT,parent,TOPRIGHT,-10,-296
 look settings.3.14.r1 text=0.60,0.55,0.45,1.00
 look settings.3.14.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=160 h=22 at=BOTTOMLEFT,settings,BOTTOMLEFT,12,14
-look settings.4.1 w=nil h=nil at=
-look settings.5 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=160 h=22 at=BOTTOMLEFT,settings.4,TOPLEFT,0,6
-look settings.5.1 w=nil h=nil at=
-look settings.6 w=nil h=nil at=TOPLEFT,settings.3,TOPRIGHT,16,0;BOTTOMRIGHT,settings,BOTTOMRIGHT,-34,14
-look settings.7 w=nil h=11 at=TOPLEFT,settings.3,TOPLEFT,0,1;TOPRIGHT,settings.6,TOPRIGHT,22,1 level=51
-look settings.7.r1 color=0.32,0.25,0.12,1.00 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0 layer=ARTWORK/nil
-look settings.7.r2 color=0.00,0.00,0.00,0.55 alpha=0.00 w=nil h=nil at=TOPLEFT,settings.3,TOPRIGHT,1,0;TOPRIGHT,settings.6,TOPRIGHT,0,0 layer=ARTWORK/nil
-look settings.8 w=nil h=nil at= level=1
-look settings.8.r1 w=58 h=58 at=TOPLEFT,parent,TOPLEFT,-5,7 layer=OVERLAY/nil
-look settings.8.r4 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/2
-look settings.8.r5 color=0.07,0.07,0.06,0.35 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/4
-look settings.9 w=nil h=nil at=TOPRIGHT,settings,TOPRIGHT,-4,-4 level=11
+look settings.3.15 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-318;TOPRIGHT,parent,TOPRIGHT,-10,-318
+look settings.3.15.r1 text=0.60,0.55,0.45,0.80
+look settings.3.16 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-340;TOPRIGHT,parent,TOPRIGHT,-10,-340
+look settings.3.16.r1 text=0.60,0.55,0.45,1.00
+look settings.3.16.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
+look settings.3.17 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-362;TOPRIGHT,parent,TOPRIGHT,-10,-362
+look settings.3.17.r1 text=0.60,0.55,0.45,1.00
+look settings.3.17.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
+look settings.3.18 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-384;TOPRIGHT,parent,TOPRIGHT,-10,-384
+look settings.3.18.r1 text=0.60,0.55,0.45,1.00
+look settings.3.18.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
+look settings.3.19 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-406;TOPRIGHT,parent,TOPRIGHT,-10,-406
+look settings.3.19.r1 text=0.60,0.55,0.45,1.00
+look settings.3.19.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
+look settings.3.20 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-428;TOPRIGHT,parent,TOPRIGHT,-10,-428
+look settings.3.20.r1 text=0.60,0.55,0.45,1.00
+look settings.3.20.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
+look settings.3.21 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-450;TOPRIGHT,parent,TOPRIGHT,-10,-450
+look settings.3.21.r1 text=0.60,0.55,0.45,1.00
+look settings.3.21.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
+look settings.4 w=nil h=30 at=BOTTOMLEFT,settings,BOTTOMLEFT,12,8;BOTTOMRIGHT,settings,BOTTOMRIGHT,-12,8
+look settings.4.r1 color=0.32,0.25,0.12,1.00 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0 layer=ARTWORK/nil
+look settings.4.r2 text=0.60,0.55,0.45,1.00
+look settings.4.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=110 h=22 at=RIGHT,settings.4,RIGHT,0,-1
+look settings.4.1.1 w=nil h=nil at=
+look settings.4.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=80 h=22 at=RIGHT,settings.4.1,LEFT,-6,0
+look settings.4.2.1 w=nil h=nil at=
+look settings.5 w=nil h=nil at=TOPLEFT,settings.3,TOPRIGHT,16,0;BOTTOMRIGHT,settings,BOTTOMRIGHT,-34,46
+look settings.6 w=nil h=11 at=TOPLEFT,settings.3,TOPLEFT,0,1;TOPRIGHT,settings.5,TOPRIGHT,22,1 level=51
+look settings.6.r1 color=0.32,0.25,0.12,1.00 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0 layer=ARTWORK/nil
+look settings.6.r2 color=0.00,0.00,0.00,0.55 alpha=0.00 w=nil h=nil at=TOPLEFT,settings.3,TOPRIGHT,1,0;TOPRIGHT,settings.5,TOPRIGHT,0,0 layer=ARTWORK/nil
+look settings.7 w=nil h=nil at= level=1
+look settings.7.r1 w=58 h=58 at=TOPLEFT,parent,TOPLEFT,-5,7 layer=OVERLAY/nil
+look settings.7.r4 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/2
+look settings.7.r5 color=0.07,0.07,0.06,0.35 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/4
+look settings.8 w=nil h=nil at=TOPRIGHT,settings,TOPRIGHT,-4,-4 level=11
 look filter bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=480 h=440 at=TOPLEFT,BagSmithFrameSearch,BOTTOMLEFT,-4,-2
 look filter.r2 text=0.60,0.55,0.45,1.00
 look filter.r3 text=0.60,0.55,0.45,1.00
@@ -709,73 +728,91 @@ look drawer.4 w=nil h=nil at= level=1
 look drawer.4.r3 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/2
 look drawer.4.r4 color=0.07,0.07,0.06,0.35 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/4
 look drawer.5 w=nil h=nil at=TOPRIGHT,drawer,TOPRIGHT,-4,-4 level=11
-look settings bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=757 h=612 at=CENTER,UIParent,CENTER,0,40
+look settings bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=757 h=656 at=CENTER,UIParent,CENTER,0,40
 look settings.1 w=nil h=46 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
 look settings.2 w=nil h=28 at=TOPLEFT,settings,TOPLEFT,66,-26;TOPRIGHT,settings,TOPRIGHT,-12,-26 level=3
 look settings.2.r3 text=0.60,0.55,0.45,1.00
 look settings.2.1 w=200 h=20 at=RIGHT,settings.2,RIGHT,-30,0
-look settings.3 w=170 h=nil at=TOPLEFT,settings,TOPLEFT,12,-66;BOTTOMLEFT,settings,BOTTOMLEFT,12,14
+look settings.3 w=170 h=nil at=TOPLEFT,settings,TOPLEFT,12,-66;BOTTOMLEFT,settings,BOTTOMLEFT,12,46
 look settings.3.r1 color=0.32,0.25,0.12,1.00 w=nil h=nil at=TOPRIGHT,parent,TOPRIGHT,0,0;BOTTOMRIGHT,parent,BOTTOMRIGHT,0,0 layer=ARTWORK/nil
-look settings.3.1 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-0;TOPRIGHT,parent,TOPRIGHT,-10,-0
-look settings.3.1.r1 text=0.60,0.55,0.45,1.00
-look settings.3.1.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.2 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-28;TOPRIGHT,parent,TOPRIGHT,-10,-28
-look settings.3.2.r1 text=0.98,0.78,0.46,1.00
-look settings.3.2.r2 color=0.98,0.78,0.46,1.00 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.2.r3 color=0.98,0.78,0.46,1.00 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,0,-4;BOTTOMLEFT,parent,BOTTOMLEFT,0,4 layer=ARTWORK/nil
-look settings.3.3 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-56;TOPRIGHT,parent,TOPRIGHT,-10,-56
-look settings.3.3.r1 text=0.60,0.55,0.45,1.00
-look settings.3.3.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.4 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-84;TOPRIGHT,parent,TOPRIGHT,-10,-84
+look settings.3.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 alpha=0.50 w=160 h=22 at=TOPLEFT,parent,TOPLEFT,0,0
+look settings.3.1.1 w=nil h=nil at=
+look settings.3.2 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-32;TOPRIGHT,parent,TOPRIGHT,-10,-32
+look settings.3.2.r1 text=0.60,0.55,0.45,0.80
+look settings.3.3 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-54;TOPRIGHT,parent,TOPRIGHT,-10,-54
+look settings.3.3.r1 text=0.98,0.78,0.46,1.00
+look settings.3.3.r2 color=0.98,0.78,0.46,1.00 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
+look settings.3.3.r3 color=0.98,0.78,0.46,1.00 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,0,-4;BOTTOMLEFT,parent,BOTTOMLEFT,0,4 layer=ARTWORK/nil
+look settings.3.4 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-76;TOPRIGHT,parent,TOPRIGHT,-10,-76
 look settings.3.4.r1 text=0.60,0.55,0.45,1.00
 look settings.3.4.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.5 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-112;TOPRIGHT,parent,TOPRIGHT,-10,-112
+look settings.3.5 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-98;TOPRIGHT,parent,TOPRIGHT,-10,-98
 look settings.3.5.r1 text=0.60,0.55,0.45,1.00
 look settings.3.5.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.5.r3 color=0.60,0.55,0.45,1.00 w=10 h=10 at=LEFT,frame,RIGHT,4,0 layer=ARTWORK/nil
-look settings.3.6 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-140;TOPRIGHT,parent,TOPRIGHT,-10,-140
-look settings.3.6.r1 text=0.60,0.55,0.45,1.00
-look settings.3.6.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.6.r3 color=0.60,0.55,0.45,1.00 w=10 h=10 at=LEFT,frame,RIGHT,4,0 layer=ARTWORK/nil
-look settings.3.7 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-168;TOPRIGHT,parent,TOPRIGHT,-10,-168
+look settings.3.6 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-120;TOPRIGHT,parent,TOPRIGHT,-10,-120
+look settings.3.6.r1 text=0.60,0.55,0.45,0.80
+look settings.3.7 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-142;TOPRIGHT,parent,TOPRIGHT,-10,-142
 look settings.3.7.r1 text=0.60,0.55,0.45,1.00
 look settings.3.7.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
 look settings.3.7.r3 color=0.60,0.55,0.45,1.00 w=10 h=10 at=LEFT,frame,RIGHT,4,0 layer=ARTWORK/nil
-look settings.3.8 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-196;TOPRIGHT,parent,TOPRIGHT,-10,-196
+look settings.3.8 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-164;TOPRIGHT,parent,TOPRIGHT,-10,-164
 look settings.3.8.r1 text=0.60,0.55,0.45,1.00
 look settings.3.8.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.9 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-224;TOPRIGHT,parent,TOPRIGHT,-10,-224
+look settings.3.8.r3 color=0.60,0.55,0.45,1.00 w=10 h=10 at=LEFT,frame,RIGHT,4,0 layer=ARTWORK/nil
+look settings.3.9 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-186;TOPRIGHT,parent,TOPRIGHT,-10,-186
 look settings.3.9.r1 text=0.60,0.55,0.45,1.00
 look settings.3.9.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
 look settings.3.9.r3 color=0.60,0.55,0.45,1.00 w=10 h=10 at=LEFT,frame,RIGHT,4,0 layer=ARTWORK/nil
-look settings.3.10 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-252;TOPRIGHT,parent,TOPRIGHT,-10,-252
+look settings.3.10 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-208;TOPRIGHT,parent,TOPRIGHT,-10,-208
 look settings.3.10.r1 text=0.60,0.55,0.45,1.00
 look settings.3.10.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.11 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-280;TOPRIGHT,parent,TOPRIGHT,-10,-280
-look settings.3.11.r1 text=0.60,0.55,0.45,1.00
-look settings.3.11.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.12 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-308;TOPRIGHT,parent,TOPRIGHT,-10,-308
+look settings.3.11 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-230;TOPRIGHT,parent,TOPRIGHT,-10,-230
+look settings.3.11.r1 text=0.60,0.55,0.45,0.80
+look settings.3.12 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-252;TOPRIGHT,parent,TOPRIGHT,-10,-252
 look settings.3.12.r1 text=0.60,0.55,0.45,1.00
 look settings.3.12.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.13 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-336;TOPRIGHT,parent,TOPRIGHT,-10,-336
+look settings.3.13 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-274;TOPRIGHT,parent,TOPRIGHT,-10,-274
 look settings.3.13.r1 text=0.60,0.55,0.45,1.00
 look settings.3.13.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.3.14 w=nil h=26 at=TOPLEFT,parent,TOPLEFT,0,-364;TOPRIGHT,parent,TOPRIGHT,-10,-364
+look settings.3.14 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-296;TOPRIGHT,parent,TOPRIGHT,-10,-296
 look settings.3.14.r1 text=0.60,0.55,0.45,1.00
 look settings.3.14.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
-look settings.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=160 h=22 at=BOTTOMLEFT,settings,BOTTOMLEFT,12,14
-look settings.4.1 w=nil h=nil at=
-look settings.5 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=160 h=22 at=BOTTOMLEFT,settings.4,TOPLEFT,0,6
-look settings.5.1 w=nil h=nil at=
-look settings.6 w=nil h=nil at=TOPLEFT,settings.3,TOPRIGHT,16,0;BOTTOMRIGHT,settings,BOTTOMRIGHT,-34,14
-look settings.7 w=nil h=11 at=TOPLEFT,settings.3,TOPLEFT,0,1;TOPRIGHT,settings.6,TOPRIGHT,22,1 level=51
-look settings.7.r1 color=0.32,0.25,0.12,1.00 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0 layer=ARTWORK/nil
-look settings.7.r2 color=0.00,0.00,0.00,0.55 alpha=0.00 w=nil h=nil at=TOPLEFT,settings.3,TOPRIGHT,1,0;TOPRIGHT,settings.6,TOPRIGHT,0,0 layer=ARTWORK/nil
-look settings.8 w=nil h=nil at= level=1
-look settings.8.r1 w=58 h=58 at=TOPLEFT,parent,TOPLEFT,-5,7 layer=OVERLAY/nil
-look settings.8.r4 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/2
-look settings.8.r5 color=0.07,0.07,0.06,0.35 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/4
-look settings.9 w=nil h=nil at=TOPRIGHT,settings,TOPRIGHT,-4,-4 level=11
+look settings.3.15 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-318;TOPRIGHT,parent,TOPRIGHT,-10,-318
+look settings.3.15.r1 text=0.60,0.55,0.45,0.80
+look settings.3.16 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-340;TOPRIGHT,parent,TOPRIGHT,-10,-340
+look settings.3.16.r1 text=0.60,0.55,0.45,1.00
+look settings.3.16.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
+look settings.3.17 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-362;TOPRIGHT,parent,TOPRIGHT,-10,-362
+look settings.3.17.r1 text=0.60,0.55,0.45,1.00
+look settings.3.17.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
+look settings.3.18 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-384;TOPRIGHT,parent,TOPRIGHT,-10,-384
+look settings.3.18.r1 text=0.60,0.55,0.45,1.00
+look settings.3.18.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
+look settings.3.19 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-406;TOPRIGHT,parent,TOPRIGHT,-10,-406
+look settings.3.19.r1 text=0.60,0.55,0.45,1.00
+look settings.3.19.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
+look settings.3.20 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-428;TOPRIGHT,parent,TOPRIGHT,-10,-428
+look settings.3.20.r1 text=0.60,0.55,0.45,1.00
+look settings.3.20.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
+look settings.3.21 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-450;TOPRIGHT,parent,TOPRIGHT,-10,-450
+look settings.3.21.r1 text=0.60,0.55,0.45,1.00
+look settings.3.21.r2 color=0.98,0.78,0.46,0.65 w=14 h=14 at=LEFT,parent,LEFT,8,0 layer=ARTWORK/nil
+look settings.4 w=nil h=30 at=BOTTOMLEFT,settings,BOTTOMLEFT,12,8;BOTTOMRIGHT,settings,BOTTOMRIGHT,-12,8
+look settings.4.r1 color=0.32,0.25,0.12,1.00 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0 layer=ARTWORK/nil
+look settings.4.r2 text=0.60,0.55,0.45,1.00
+look settings.4.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=110 h=22 at=RIGHT,settings.4,RIGHT,0,-1
+look settings.4.1.1 w=nil h=nil at=
+look settings.4.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=80 h=22 at=RIGHT,settings.4.1,LEFT,-6,0
+look settings.4.2.1 w=nil h=nil at=
+look settings.5 w=nil h=nil at=TOPLEFT,settings.3,TOPRIGHT,16,0;BOTTOMRIGHT,settings,BOTTOMRIGHT,-34,46
+look settings.6 w=nil h=11 at=TOPLEFT,settings.3,TOPLEFT,0,1;TOPRIGHT,settings.5,TOPRIGHT,22,1 level=51
+look settings.6.r1 color=0.32,0.25,0.12,1.00 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0 layer=ARTWORK/nil
+look settings.6.r2 color=0.00,0.00,0.00,0.55 alpha=0.00 w=nil h=nil at=TOPLEFT,settings.3,TOPRIGHT,1,0;TOPRIGHT,settings.5,TOPRIGHT,0,0 layer=ARTWORK/nil
+look settings.7 w=nil h=nil at= level=1
+look settings.7.r1 w=58 h=58 at=TOPLEFT,parent,TOPLEFT,-5,7 layer=OVERLAY/nil
+look settings.7.r4 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/2
+look settings.7.r5 color=0.07,0.07,0.06,0.35 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/4
+look settings.8 w=nil h=nil at=TOPRIGHT,settings,TOPRIGHT,-4,-4 level=11
 look filter bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=480 h=440 at=TOPLEFT,BagSmithFrameSearch,BOTTOMLEFT,-4,-2
 look filter.r2 text=0.60,0.55,0.45,1.00
 look filter.r3 text=0.60,0.55,0.45,1.00
