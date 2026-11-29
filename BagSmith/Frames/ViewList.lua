@@ -687,6 +687,21 @@ local function writeHeaderValues(infos)
 	for _, i in ipairs(infos) do if not i.recent and not i.emptyCustom and not i.emptySet then chosen(i) end end
 end
 
+-- (2.0.0-beta2) The items a sheet would show from this window's own live items, whichever sheet is open now: for the
+-- icon picker's Suggested page. A sheet of the player's own is asked through its saved filters, as when it is opened.
+function View:SheetItems(id)
+	local live = (self.isBank and ns.bankItems or ns.items) or {}
+	local pred, fp = sheetPred(id), nil
+	for _, s in ipairs(self.isBank and ns.db.bankSheets or ns.db.sheets) do
+		if s.n == id then fp = ns:FilterPredicate(ns.CleanFilters(s.f), id) end
+	end
+	local out = {}
+	for _, r in ipairs(live) do
+		if not r.empty and r.itemID and pred(r) and (not fp or fp(r)) then out[#out + 1] = r end
+	end
+	return out
+end
+
 -- Refill the rows already on screen without moving anything. With
 -- blankGone, a row whose item has left becomes an empty gap.
 function View:RefreshInPlace(bank, blankGone)

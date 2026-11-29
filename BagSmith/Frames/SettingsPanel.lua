@@ -119,6 +119,11 @@ Panel.NEW = {
 }
 local NEW_KINDS = { "heads", "keys", "buttons" }   -- what a page holds besides itself
 Panel.NEW_COLOR = { 0.55, 0.78, 1 }   -- the soft blue of What's New's links
+-- (2.0.0-beta2, Shweep on beta1: "Can we give these maybe a Silver color or something to help them standout a little?")
+-- the list's four headings, in both looks (they were the muted color)
+Panel.GROUP_COLOR = { 0.78, 0.80, 0.84, 1 }
+-- (2.0.0-beta2) a contributor's name on About: the soft blue of BagSmith's links (Shweep: "perfect I like that color choice")
+Panel.NAME_COLOR = "|cff8cc8ff"
 -- (2.0.0-beta1) what the Quick Setup button says while the setup is not built yet
 Panel.QUICK_SOON = "Quick Setup is coming in a later 2.0 beta."
 local function release() return tostring(ns.version or ""):match("^(%d+%.%d+)") end
@@ -258,7 +263,7 @@ local NAV_STEP = 22
 -- (2.0.0-beta1) The list now ends above the footer (NAV_RESERVE: the footer and a gap; it was the two stacked buttons),
 -- and starts under the Quick Setup button (NAV_TOP).
 local NAV_BTN_H, NAV_MIN_STEP, NAV_RESERVE = 22, 20, FOOT_H + 12
-local NAV_TOP = 32
+local NAV_TOP = 36   -- (2.0.0-beta2) 36 (was 32): 4 px above Quick Setup
 
 function Panel:Create()
 	if self.frame then return end
@@ -329,7 +334,7 @@ function Panel:Create()
 	-- (2.0.0-beta1) Quick Setup, above the list. The setup itself comes last in 2.0's betas (Shweep, 29 Nov: "the setup
 	-- button can be there and do nothing"), so until then it is dimmed, does nothing, and says so when pointed at.
 	f.quick = ns.TextButton(nav, "Quick Setup", NAV_W - 10, function() if Panel.QuickSetup then Panel:QuickSetup() end end)
-	f.quick:SetHeight(22); f.quick:SetPoint("TOPLEFT", 0, 0)
+	f.quick:SetHeight(22); f.quick:SetPoint("TOPLEFT", 0, -4)   -- (2.0.0-beta2, Shweep on beta1: "some space above it, maybe 3-5px")
 	f.quick.ready = Panel.QuickSetup ~= nil
 	f.quick.tip = f.quick.ready and "Set up the basics in a few quick picks" or Panel.QUICK_SOON
 	if not f.quick.ready then f.quick:SetAlpha(0.5) end
@@ -538,7 +543,7 @@ function Panel:SyncNav()
 	if b.group then
 		-- (2.0.0-beta1) a group's heading: always in the list, quiet
 		list[#list + 1] = b
-		b.text:SetTextColor(s.muted[1], s.muted[2], s.muted[3], 0.8)
+		b.text:SetTextColor(unpack(Panel.GROUP_COLOR))
 	else
 		if not b.parent or b.parent == open then
 			list[#list + 1] = b
@@ -1009,19 +1014,24 @@ end
 -- Picture cards. Each option is a small card with a drawing of what it looks like, made of plain rectangles (no image
 -- files), its name under it, and the accent around the one in use. Same key, options and searched words as the
 -- written buttons it replaces (Panel:Seg), so nothing saved changes.
--- A drawing is a list of { x, y, w, h, tone } on a 100 by 56 field; tones are named in PICTURE_TONE.
-local PIC_W, PIC_H = 100, 56
+-- A drawing is a list of { x, y, w, h, tone } on a 120 by 56 field, the card's own shape; a sixth value, true, makes
+-- the piece round (a disc of the game's round mask). (2.0.0-beta2, Shweep on beta1: "The skeleton for Classic needs
+-- some TLC - especially the oval in the top left") The field was 100 wide and stretched to the card each way by
+-- itself, which is what made the round mark an oval: now one scale serves both ways, so every drawing keeps its
+-- proportions, and the Classic one is redone to the sketch he chose (the second: a gold frame, a round portrait ring
+-- over its corner, a title strip, a close box, rows on a darker inset, and tabs hanging below).
+local PIC_W, PIC_H = 120, 56
 local function grid(out, x0, y0, cols, rows, size, gap, tone)
 	for r = 0, rows - 1 do for c = 0, cols - 1 do out[#out + 1] = { x0 + c * (size + gap), y0 + r * (size + gap), size, size, tone or "block" } end end
 	return out
 end
-local function listRows(out, x0, y0, w, n, step)
+local function listRows(out, x0, y0, w, n, step, block, bar, dim)
 	for i = 0, n - 1 do
 		local y = y0 + i * step
-		out[#out + 1] = { x0, y, 5, 5, "block" }
-		out[#out + 1] = { x0 + 8, y + 1, w * 0.42, 3, "bar" }
-		out[#out + 1] = { x0 + w - 26, y + 1, 10, 3, "dim" }
-		out[#out + 1] = { x0 + w - 12, y + 1, 12, 3, "dim" }
+		out[#out + 1] = { x0, y, 5, 5, block or "block" }
+		out[#out + 1] = { x0 + 9, y + 1, w * 0.40, 3, bar or "bar" }
+		out[#out + 1] = { x0 + w - 30, y + 1, 12, 3, dim or "dim" }
+		out[#out + 1] = { x0 + w - 14, y + 1, 14, 3, dim or "dim" }
 	end
 	return out
 end
@@ -1031,39 +1041,74 @@ local function frameOf(out, x, y, w, h, tone, t)
 	out[#out + 1] = { x, y, t, h, tone }; out[#out + 1] = { x + w - t, y, t, h, tone }
 	return out
 end
+local function windowOf() local o = { { 2, 2, 116, 52, "panel" } }; return frameOf(o, 2, 2, 116, 52, "edge") end
 local PICTURES = {
 	skin = {
-		modern = function() local o = { { 2, 2, 96, 52, "panel" } }; frameOf(o, 2, 2, 96, 52, "edge"); o[#o + 1] = { 7, 7, 26, 4, "bar" }; o[#o + 1] = { 62, 7, 31, 4, "dim" }; return listRows(o, 7, 17, 86, 4, 9) end,
-		-- (Shweep, 26 Nov: "the classic style skeleton needs to show the top left icon circle")
-		classic = function() local o = { { 4, 4, 94, 50, "goldfill" } }; frameOf(o, 4, 4, 94, 50, "gold", 2); o[#o + 1] = { 0, 0, 17, 17, "circle" }; o[#o + 1] = { 20, 7, 72, 5, "goldbar" }; return listRows(o, 10, 20, 82, 3, 10) end,
+		modern = function() local o = windowOf(); o[#o + 1] = { 8, 7, 30, 4, "bar" }; o[#o + 1] = { 74, 7, 38, 4, "dim" }; return listRows(o, 8, 17, 104, 4, 9) end,
+		classic = function()
+			-- (a seventh value: how far up a piece is drawn, where pieces overlap)
+			local function up(o, from, level) for i = from, #o do o[i][7] = level end end
+			local o = { { 8, 5, 110, 44, "goldfill" } }
+			frameOf(o, 8, 5, 110, 44, "gold", 2); o[#o + 1] = { 10, 7, 106, 9, "goldstrip" }; o[#o + 1] = { 12, 19, 102, 26, "inset" }
+			-- the tabs hanging below, the first one the open one
+			o[#o + 1] = { 14, 49, 22, 6, "gold" }; o[#o + 1] = { 38, 49, 22, 5, "goldtab" }; o[#o + 1] = { 62, 49, 22, 5, "goldtab" }
+			up(o, 2, 1)
+			local n = #o + 1
+			o[#o + 1] = { 30, 10, 46, 3, "goldlight" }; o[#o + 1] = { 107, 8, 7, 7, "gold" }; o[#o + 1] = { 16, 49, 18, 4, "goldfill" }
+			listRows(o, 16, 22, 94, 3, 7, "goldblock", "goldtext", "golddim")
+			up(o, n, 2)
+			o[#o + 1] = { 109, 10, 3, 3, "golddark", nil, 3 }
+			-- the round portrait over the corner: a gold ring, its dark middle, a light dot (the first is "circle")
+			o[#o + 1] = { 1, 0, 22, 22, "circle", true, 4 }; o[#o + 1] = { 4, 3, 16, 16, "portrait", true, 5 }; o[#o + 1] = { 8, 7, 8, 8, "goldlight", true, 6 }
+			return o
+		end,
 	},
 	view = {
-		list = function() local o = { { 2, 2, 96, 52, "panel" } }; return listRows(o, 7, 8, 86, 5, 9) end,
-		icons = function() local o = { { 2, 2, 96, 52, "panel" } }; return grid(o, 8, 8, 8, 4, 8, 3) end,
+		list = function() return listRows(windowOf(), 8, 8, 104, 5, 9) end,
+		icons = function() return grid(windowOf(), 7, 8, 10, 4, 8, 3) end,
 	},
 	iconLayout = {
-		full = function() local o = { { 2, 2, 96, 52, "panel" }, { 7, 7, 22, 3, "bar" }, { 7, 30, 22, 3, "bar" } }; grid(o, 7, 13, 9, 1, 7, 3); return grid(o, 7, 36, 6, 1, 7, 3) end,
-		split = function() local o = { { 2, 2, 96, 52, "panel" }, { 7, 7, 18, 3, "bar" }, { 54, 7, 18, 3, "bar" } }; grid(o, 7, 13, 4, 2, 7, 3); return grid(o, 54, 13, 4, 2, 7, 3) end,
-		compact = function() local o = { { 2, 2, 96, 52, "panel" }, { 7, 7, 14, 3, "bar" }, { 40, 7, 14, 3, "bar" }, { 73, 7, 14, 3, "bar" }, { 7, 30, 14, 3, "bar" }, { 50, 30, 14, 3, "bar" } }
-			grid(o, 7, 13, 3, 1, 7, 3); grid(o, 40, 13, 3, 1, 7, 3); grid(o, 73, 13, 2, 1, 7, 3); grid(o, 7, 36, 4, 1, 7, 3); return grid(o, 50, 36, 4, 1, 7, 3) end,
+		full = function() local o = windowOf(); o[#o + 1] = { 8, 7, 26, 3, "bar" }; o[#o + 1] = { 8, 30, 26, 3, "bar" }; grid(o, 8, 13, 11, 1, 7, 3); return grid(o, 8, 36, 7, 1, 7, 3) end,
+		split = function() local o = windowOf(); o[#o + 1] = { 8, 7, 20, 3, "bar" }; o[#o + 1] = { 64, 7, 20, 3, "bar" }; grid(o, 8, 13, 5, 2, 7, 3); return grid(o, 64, 13, 5, 2, 7, 3) end,
+		compact = function() local o = windowOf()
+			o[#o + 1] = { 8, 7, 16, 3, "bar" }; o[#o + 1] = { 48, 7, 16, 3, "bar" }; o[#o + 1] = { 88, 7, 16, 3, "bar" }; o[#o + 1] = { 8, 30, 16, 3, "bar" }; o[#o + 1] = { 58, 30, 16, 3, "bar" }
+			grid(o, 8, 13, 3, 1, 7, 3); grid(o, 48, 13, 3, 1, 7, 3); grid(o, 88, 13, 2, 1, 7, 3); grid(o, 8, 36, 4, 1, 7, 3); return grid(o, 58, 36, 5, 1, 7, 3) end,
 	},
 	sizeMode = {
-		auto = function() local o = { { 22, 12, 56, 32, "panel" } }; frameOf(o, 22, 12, 56, 32, "edge"); return grid(o, 27, 18, 5, 2, 7, 3) end,
-		fixed = function() local o = { { 2, 2, 96, 52, "panel" } }; frameOf(o, 2, 2, 96, 52, "edge"); grid(o, 8, 8, 5, 2, 7, 3); o[#o + 1] = { 90, 46, 4, 4, "accent" }; o[#o + 1] = { 84, 46, 4, 4, "accent" }; o[#o + 1] = { 90, 40, 4, 4, "accent" }; return o end,
+		auto = function() local o = { { 27, 12, 66, 32, "panel" } }; frameOf(o, 27, 12, 66, 32, "edge"); return grid(o, 33, 18, 6, 2, 7, 3) end,
+		fixed = function() local o = windowOf(); grid(o, 8, 8, 6, 2, 7, 3); o[#o + 1] = { 110, 46, 4, 4, "accent" }; o[#o + 1] = { 104, 46, 4, 4, "accent" }; o[#o + 1] = { 110, 40, 4, 4, "accent" }; return o end,
 	},
 	side = {
-		left = function() local o = { { 36, 4, 60, 48, "panel" }, { 8, 12, 26, 32, "accentfill" } }; frameOf(o, 8, 12, 26, 32, "accent"); o[#o + 1] = { 12, 18, 16, 3, "bar" }; o[#o + 1] = { 12, 25, 16, 3, "bar" }; return grid(o, 42, 10, 5, 3, 7, 3) end,
-		right = function() local o = { { 4, 4, 60, 48, "panel" }, { 66, 12, 26, 32, "accentfill" } }; frameOf(o, 66, 12, 26, 32, "accent"); o[#o + 1] = { 71, 18, 16, 3, "bar" }; o[#o + 1] = { 71, 25, 16, 3, "bar" }; return grid(o, 10, 10, 5, 3, 7, 3) end,
+		left = function() local o = { { 40, 4, 76, 48, "panel" }, { 8, 12, 28, 32, "accentfill" } }; frameOf(o, 8, 12, 28, 32, "accent"); o[#o + 1] = { 13, 18, 18, 3, "bar" }; o[#o + 1] = { 13, 25, 18, 3, "bar" }; return grid(o, 46, 10, 6, 3, 7, 3) end,
+		right = function() local o = { { 4, 4, 76, 48, "panel" }, { 84, 12, 28, 32, "accentfill" } }; frameOf(o, 84, 12, 28, 32, "accent"); o[#o + 1] = { 89, 18, 18, 3, "bar" }; o[#o + 1] = { 89, 25, 18, 3, "bar" }; return grid(o, 10, 10, 6, 3, 7, 3) end,
+	},
+	-- (2.0.0-beta2) what a tab shows: a window's bottom edge with its tabs, as names or as icons
+	tabStyle = {
+		text = function() local o = { { 2, 2, 116, 34, "panel" } }; frameOf(o, 2, 2, 116, 34, "edge"); grid(o, 8, 8, 9, 2, 7, 3)
+			o[#o + 1] = { 8, 38, 30, 10, "accentfill" }; frameOf(o, 8, 38, 30, 10, "accent"); o[#o + 1] = { 13, 42, 20, 3, "bar" }
+			frameOf(o, 41, 38, 34, 10, "edge"); o[#o + 1] = { 46, 42, 24, 3, "dim" }; frameOf(o, 78, 38, 26, 10, "edge"); o[#o + 1] = { 83, 42, 16, 3, "dim" }
+			return o end,
+		icons = function() local o = { { 2, 2, 116, 34, "panel" } }; frameOf(o, 2, 2, 116, 34, "edge"); grid(o, 8, 8, 9, 2, 7, 3)
+			o[#o + 1] = { 8, 38, 14, 12, "accentfill" }; frameOf(o, 8, 38, 14, 12, "accent"); o[#o + 1] = { 12, 41, 6, 6, "bar" }
+			for i = 1, 5 do local x = 8 + i * 17; frameOf(o, x, 38, 14, 12, "edge"); o[#o + 1] = { x + 4, 41, 6, 6, "block" } end
+			return o end,
 	},
 }
 Panel.PICTURES = PICTURES
 local function toneColor(tone)
 	if tone == "accent" then local r, g, b = Skins:Accent(); return r, g, b, 0.9 end
 	if tone == "accentfill" then local r, g, b = Skins:Accent(); return r, g, b, 0.14 end
-	if tone == "gold" then return 0.80, 0.62, 0.22, 0.9 end
-	if tone == "goldbar" then return 0.80, 0.62, 0.22, 0.35 end
-	if tone == "goldfill" then return 0.30, 0.20, 0.08, 0.55 end
-	if tone == "circle" then return 0.80, 0.62, 0.22, 1 end
+	if tone == "gold" or tone == "circle" then return 0.80, 0.62, 0.22, 0.95 end   -- (the Classic drawing's own colors, in either look)
+	if tone == "goldtab" then return 0.80, 0.62, 0.22, 0.40 end
+	if tone == "goldstrip" then return 0.47, 0.34, 0.12, 0.55 end
+	if tone == "goldlight" then return 0.91, 0.77, 0.43, 0.75 end
+	if tone == "goldfill" then return 0.20, 0.14, 0.06, 0.85 end
+	if tone == "golddark" then return 0.16, 0.10, 0.04, 1 end
+	if tone == "portrait" then return 0.13, 0.10, 0.07, 1 end
+	if tone == "inset" then return 0, 0, 0, 0.28 end
+	if tone == "goldblock" then return 0.84, 0.70, 0.43, 0.45 end
+	if tone == "goldtext" then return 0.92, 0.84, 0.67, 0.55 end
+	if tone == "golddim" then return 0.92, 0.84, 0.67, 0.22 end
 	if tone == "edge" then local r, g, b = Skins:Color("line"); return r, g, b, 0.9 end
 	if tone == "panel" then return 1, 1, 1, 0.045 end
 	local r, g, b = Skins:Color("text")
@@ -1072,30 +1117,36 @@ end
 Panel.PICK_CANVAS_H, Panel.PICK_MAX_W = 62, 132
 local function drawPicture(card, spec, w, h)
 	card.px = card.px or {}
-	local sx, sy = w / PIC_W, h / PIC_H
+	-- one scale for both directions, and the drawing in the middle of whatever room is left over
+	local k = math.min(w / PIC_W, h / PIC_H)
+	local ox, oy = (w - PIC_W * k) / 2, (h - PIC_H * k) / 2
 	local n = 0
 	for _, r in ipairs(spec or {}) do
 		n = n + 1
 		local t = card.px[n]
 		if not t then t = card.canvas:CreateTexture(nil, "ARTWORK"); card.px[n] = t end
-		-- a round mark (the Classic look's portrait): the game's round mask as a filled circle
-		t:SetTexture(r[5] == "circle" and "Interface\\CharacterFrame\\TempPortraitAlphaMask" or "Interface\\Buttons\\WHITE8X8")
+		-- a round piece (the Classic look's portrait): the game's round mask as a filled disc
+		t:SetTexture(r[6] and "Interface\\CharacterFrame\\TempPortraitAlphaMask" or "Interface\\Buttons\\WHITE8X8")
 		t:SetVertexColor(toneColor(r[5]))
-		t:ClearAllPoints(); t:SetPoint("TOPLEFT", card.canvas, "TOPLEFT", r[1] * sx, -r[2] * sy)
-		t:SetSize(math.max(1, r[3] * sx), math.max(1, r[4] * sy))
-		t.tone = r[5]
+		if t.SetDrawLayer then t:SetDrawLayer("ARTWORK", r[7] or 0) end   -- where pieces overlap, the higher one is on top
+		t:ClearAllPoints(); t:SetPoint("TOPLEFT", card.canvas, "TOPLEFT", ox + r[1] * k, -(oy + r[2] * k))
+		t:SetSize(math.max(1, r[3] * k), math.max(1, r[4] * k))
+		t.tone, t.round = r[5], r[6] and true or nil
 		t:Show()
 	end
 	for i = n + 1, #card.px do card.px[i]:Hide() end
 	card.drawn = n
 end
+Panel.DrawPicture = drawPicture   -- (for the tests: a drawing on a card of any shape)
 local function pickCurrent(key)
 	if key == "__openWindows" then return ns.db.bagWindows and "all" or (ns.db.reagentWindow and "reagent" or "main") end
 	if key == "iconLayout" then return Panel.IconLayout() end
 	if key == "__globalGrp" then return ns.Inventory and ns.Inventory:Settings().grp or "type" end
 	return ns.db[key]
 end
-function Panel:Pick(key, label, options, help)
+-- extra (optional, 2.0.0-beta2): { label, onClick }, a small button at the right end of the help line (Shweep on
+-- beta1: Reload Interface "just after the instructions explaining to use it - but aligned right").
+function Panel:Pick(key, label, options, help, extra)
 	local s = acquire(self, "pick", function(p)
 		local w = CreateFrame("Frame", nil, p); w:SetSize(ROW_W, LINE)
 		w.text = fs(w); w.help = fs(w); w.cards = {}
@@ -1149,13 +1200,30 @@ function Panel:Pick(key, label, options, help)
 	end
 	for j = n + 1, #s.cards do s.cards[j]:Hide() end
 	local y = top + ch
+	local extraW = 0
+	if extra then
+		if not s.extraBtn then
+			s.extraBtn = ns.TextButton(s, "", 60, function(btn) if btn.onExtra then btn.onExtra(btn) end end)
+			s.extraBtn:SetHeight(22)
+		end
+		local e = s.extraBtn
+		e.onExtra = extra.onClick
+		e.label:SetText(extra.label)
+		e:SetWidth(math.max(44, math.ceil(e.label:GetStringWidth() or 0) + 16))
+		e:ClearAllPoints(); e:SetPoint("TOPRIGHT", s, "TOPRIGHT", 0, -(y + 4))
+		e:Show()
+		extraW = e:GetWidth() + 10
+	elseif s.extraBtn then
+		s.extraBtn:Hide()
+	end
 	if help and help ~= "" then
-		s.help:ClearAllPoints(); s.help:SetPoint("TOPLEFT", 2, -(y + 6))
+		s.help:ClearAllPoints(); s.help:SetPoint("TOPLEFT", 2, -(y + 6 + (extra and 3 or 0)))
 		s.help:SetText(help); s.help:SetTextColor(Skins:Color("muted"))
-		y = y + 6 + wrapText(s.help, rowW - 4)
+		y = y + 6 + math.max(wrapText(s.help, rowW - 4 - extraW) + (extra and 3 or 0), extra and 22 or 0)
 		s.help:Show()
 	else
 		s.help:SetText(""); s.help:Hide()
+		if extra then y = y + 6 + 22 end
 	end
 	s:SetHeight(y + 10)
 	self.y = self.y + s:GetHeight()
@@ -1165,8 +1233,15 @@ end
 -- to its settings, and stays as left until the interface is reloaded (nothing is saved). While searching the fold
 -- does not count: its settings are found like any other card's, under its name. A link that opens Settings at its
 -- name (Panel:Open) opens it.
+-- (2.0.0-beta2, Shweep on beta1: "when you open something under the 'More areas' can it collapse anything you had
+-- opened previously?") One open at a time on a page: opening one folds the other.
 Panel.moreOpen = {}
 Panel.MORE_H = 30
+function Panel:OpenMore(key, on)
+	local page = tostring(key):match("^(.-/)") or ""
+	for k in pairs(self.moreOpen) do if k:sub(1, #page) == page then self.moreOpen[k] = nil end end
+	if on then self.moreOpen[key] = true end
+end
 function Panel:More(title, summary, fn, also)
 	if self.filter then
 		self:Head(title)
@@ -1174,7 +1249,7 @@ function Panel:More(title, summary, fn, also)
 	end
 	self:CloseCard()
 	local key = tostring(self.page) .. "/" .. title
-	if sought(self, title, also) then self.moreOpen[key] = true; self.seekY = self.y end
+	if sought(self, title, also) then self:OpenMore(key, true); self.seekY = self.y; self.moreSought = true end
 	local open = self.moreOpen[key] and true or false
 	local m = acquire(self, "more", function(p)
 		local w = CreateFrame("Button", nil, p); w:SetSize(ROW_W, Panel.MORE_H)
@@ -1189,7 +1264,7 @@ function Panel:More(title, summary, fn, also)
 		w.text = fs(w, "GameFontNormal"); w.text:SetPoint("LEFT", w.arrow, "RIGHT", 8, 0)
 		w.sum = fs(w, nil, "RIGHT"); w.sum:SetPoint("RIGHT", -10, 0)
 		ns.HoverWash(w, 0.04)
-		w:SetScript("OnClick", function(btn) Panel.moreOpen[btn.key] = not Panel.moreOpen[btn.key] or nil; Panel:Refresh() end)
+		w:SetScript("OnClick", function(btn) Panel:OpenMore(btn.key, not Panel.moreOpen[btn.key]); Panel:Refresh() end)
 		return w
 	end)
 	m:SetWidth(ROW_W)
@@ -2151,11 +2226,11 @@ pages.look = function(self, db)
 	self:Text("The look of your bags, bank and helpers.")
 	self:Card("Skin", { "Colors", "Layout" })   -- (the headings it took over: links to them land here)
 	-- Switching skins is live (no reload needed); Reload Interface is only a safety valve.
-	self:Pick("skin", "Skin", { { "modern", "Modern" }, { "classic", "Classic" } }, "If anything looks off after switching skins, reload the interface.")
-	self:Button("Reload Interface", function()
+	-- (2.0.0-beta2, Shweep on beta1) Reload Interface at the right end of that line; it had a row of its own under it
+	self:Pick("skin", "Skin", { { "modern", "Modern" }, { "classic", "Classic" } }, "If anything looks off after switching skins, reload the interface.", { label = "Reload Interface", onClick = function()
 		if InCombatLockdown() then ns:Print("You can reload the interface once combat ends.") return end
 		ReloadUI()
-	end)
+	end })
 	self:Color("accent", "Accent Color", "Highlights, selected buttons and section titles", { info = true })
 	-- (1.9.0-beta5, Jeor's compact layout; Shweep: "a 3-way button with Full Width, Split View and Compact View") two
 	-- stored switches (splitView, compactCategories) behind one choice, like When the Main Window Opens
@@ -2163,7 +2238,9 @@ pages.look = function(self, db)
 		split = "Sections side by side in two columns. Works with By Section or By Bag when the window is wide enough.",
 		compact = "Sections share rows, each as wide as its items need. Works with By Section." }
 	local layout = Panel.IconLayout()
-	self:Pick("iconLayout", "Icon Layout", { { "full", "Full Width" }, { "split", "Split View" }, { "compact", "Compact View" } }, help[layout])
+	-- (2.0.0-beta2, Shweep on beta1: "Icon Layout should be renamed ... (does not impact list view)") Icons View Layout,
+	-- as the view is called everywhere else; the key is unchanged
+	self:Pick("iconLayout", "Icons View Layout", { { "full", "Full Width" }, { "split", "Split View" }, { "compact", "Compact View" } }, help[layout])
 	self:Caption("More")
 	self:More("Size and Text", ("Scale %d%%, text %d%%, %s"):format(pct(db.scale), pct(db.textScale), fontLabel(db)), function()
 		self:Step("scale", "Scale", 0.05, "%d%%", "The size of your bags, bank and helpers. Settings keeps its own size.")
@@ -2181,6 +2258,10 @@ pages.look = function(self, db)
 		self:Step("rowHeight", "Row Height (List View)", 2, "%d")
 		self:Check("dense", "Compact Rows", "Shorter rows in List view")
 		self:Check("rtext", "Color Item Names by Rarity")
+	end)
+	-- (2.0.0-beta2, Shweep's icon tabs: "This should live inside style") what a tab shows; names stay the default
+	self:More("Tabs", db.tabStyle == "icons" and "Icons on your tabs" or "Names on your tabs", function()
+		self:Pick("tabStyle", "Tabs Show", { { "text", "Names" }, { "icons", "Icons" } }, "With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon.")
 	end)
 	self:More("Icons View Extras", db.emptySlots and "Empty slots shown" or "Empty slots hidden", function()
 		self:Check("emptySlots", "Show Empty Slots", "Shows your free bag spaces as empty squares in Icons view. Not shown in By Section.")
@@ -2937,8 +3018,10 @@ Panel.ABOUT_ME = {
 }
 -- (2.0.0-beta1, Shweep, 29 Nov: "want 2.0.0 to add to about a Contrib ty to Jeor - can be a small bullet point kinda
 -- line") One line each, under their own small heading at the end of the page.
+-- (2.0.0-beta2, Shweep on beta1: "Jeor's name should have a distinct color and the hyphen before it looks oddd") each a
+-- name and a sentence; the name in Panel.NAME_COLOR, nothing before it.
 Panel.CONTRIBUTORS = {
-	"Jeor: thank you for the code you've contributed, including the Unusable Item Overlay and Compact View.",
+	{ "Jeor", "thank you for the code you've contributed, including the Unusable Item Overlay and Compact View." },
 }
 local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" }
 -- "Version 0.13.2, released October 14, 2026" (the date is set in the TOC at each release).
@@ -3048,7 +3131,7 @@ function Panel:About()
 	y = y + FONT_H + 8
 	for i, line in ipairs(w.contribs) do
 		line:ClearAllPoints(); line:SetPoint("TOPLEFT", 2, -y)
-		line:SetText("- " .. Panel.CONTRIBUTORS[i]); line:SetTextColor(Skins:Color("text"))
+		line:SetText(Panel.NAME_COLOR .. Panel.CONTRIBUTORS[i][1] .. "|r: " .. Panel.CONTRIBUTORS[i][2]); line:SetTextColor(Skins:Color("text"))
 		y = y + wrapText(line, textW) + 6
 	end
 	y = y + 4
@@ -3292,7 +3375,11 @@ function Panel:Open(page, heading)
 	if not (self.frame and self.frame:IsShown()) then self:Show() end
 	if self.frame.Raise then self.frame:Raise() end
 	self.seek, self.seekY = heading and heading:lower() or nil, nil
+	self.moreSought = nil
 	self:ShowPage(page)
+	-- (2.0.0-beta2) the heading was a folded More card: opening it folded the card that was open, which this pass had
+	-- already drawn open above it. Drawn once more, so the page and the place scrolled to are as they now stand.
+	if self.moreSought then self.moreSought = nil; self.seekY = nil; self:Refresh() end
 	local y = self.seekY
 	self.seek, self.seekY = nil, nil
 	if y and self.scroll then
@@ -3417,10 +3504,10 @@ local SEARCHED = {
 		for _, o in ipairs(type(options) == "table" and options or {}) do t[#t + 1] = o[2] end
 		return label, help, table.concat(t, " ")
 	end,
-	Pick = function(_, label, options, help)   -- (2.0.0-beta1) as Seg
+	Pick = function(_, label, options, help, extra)   -- (2.0.0-beta1) as Seg; (beta2) and its small button's name
 		local t = {}
 		for _, o in ipairs(type(options) == "table" and options or {}) do t[#t + 1] = o[2] end
-		return label, help, table.concat(t, " ")
+		return label, help, table.concat(t, " ") .. (type(extra) == "table" and (" " .. tostring(extra.label)) or "")
 	end,
 	Step = function(_, label, _, _, help, info)
 		local extra = help or ""

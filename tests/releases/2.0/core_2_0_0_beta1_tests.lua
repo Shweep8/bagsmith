@@ -63,8 +63,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		table.sort(ys)
 		local even = true
 		for i = 2, #ys do if ys[i] - ys[i - 1] ~= 22 then even = false end end
-		check(count == 23 and even and ys[1] == 32 and P:NavRoom() >= 22 * 22 + 22 and not P.nav.moreUp:IsShown() and not P.nav.moreDown:IsShown(),
-			skin .. ": " .. page .. " open: 23 rows, 22 apart from 32 down, all in view (" .. P:NavRoom() .. " of room)")
+		-- (by design since 2.0.0-beta2, Shweep on this beta: "Quick Setup button could use some space above it, maybe 3-5px":
+		-- 4 px, so the list starts 36 down; it was 32)
+		check(count == 23 and even and ys[1] == 36 and P:NavRoom() >= 22 * 22 + 22 and not P.nav.moreUp:IsShown() and not P.nav.moreDown:IsShown(),
+			skin .. ": " .. page .. " open: 23 rows, 22 apart from 36 down, all in view (" .. P:NavRoom() .. " of room)")
 	end
 	P:ShowPage("look"); M.runTimers()
 	-- Quick Setup: there, dimmed, says why, and does nothing yet
@@ -80,7 +82,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, f.about)
 	check(P.page == "about" and f.about.active, skin .. ": About & Support opens its page")
 	local a = shown(P, "about")[1]
-	check(a and a.contribHead.text == "Contributors" and a.contribs[1] and a.contribs[1].text == "- Jeor: thank you for the code you've contributed, including the Unusable Item Overlay and Compact View.", skin .. ": About thanks Jeor, one line under Contributors")
+	-- (by design since 2.0.0-beta2, Shweep on this beta: "Jeor's name should have a distinct color and the hyphen before it
+	-- looks oddd": the name in the soft blue of BagSmith's links, nothing before it; it began "- Jeor:")
+	check(a and a.contribHead.text == "Contributors" and a.contribs[1] and plain(a.contribs[1].text) == "Jeor: thank you for the code you've contributed, including the Unusable Item Overlay and Compact View."
+		and a.contribs[1].text:find("^|cff8cc8ffJeor|r: "), skin .. ": About thanks Jeor, one line under Contributors")
 	-- the page and the list end above the footer
 	check(P.nav.points[2][1] == "BOTTOMLEFT" and P.nav.points[2][5] == 46 and P.scroll.points[2][1] == "BOTTOMRIGHT" and P.scroll.points[2][5] == 46 and f.foot:GetHeight() == 30, skin .. ": the list and the page end 46 px up, above the footer")
 	check((n.errors or 0) == 0, skin .. ": no errors")
@@ -137,10 +142,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- Accent Color: its help behind an (i)
 	local a = row(P, "color", "accent")
 	check(a and a.info and a.info:IsShown() and a.info.lines[1] == "Highlights, selected buttons and section titles" and a.info.title == "Accent Color" and not a.help:IsShown(), skin .. ": Accent Color's help is behind an (i), not a line under it")
-	check(#shown(P, "btn") == 1 and shown(P, "btn")[1].label.text == "Reload Interface", skin .. ": Reload Interface is still there, under Skin")
+	-- (by design since 2.0.0-beta2, Shweep on this beta: Reload Interface "just after the instructions explaining to use
+	-- it - but aligned right": a small button at the right end of Skin's help line; it had a row of its own)
+	local rl = row(P, "pick", "skin").extraBtn
+	check(#shown(P, "btn") == 0 and rl and rl:IsShown() and rl.label.text == "Reload Interface" and rl.points[1][1] == "TOPRIGHT", skin .. ": Reload Interface is still there, under Skin")
 	-- the More cards: closed, each saying what it holds
 	check(shown(P, "caption")[1] and shown(P, "caption")[1].label == "More", skin .. ": a quiet More above them")
-	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Icons View Extras = Empty slots shown", skin .. ": three More cards and what each holds: " .. mores(P))
+	-- (by design since 2.0.0-beta2: a fourth More card, Tabs, for what a tab shows)
+	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Tabs = Names on your tabs | Icons View Extras = Empty slots shown", skin .. ": four More cards and what each holds: " .. mores(P))
 	local k = keysShown(P)
 	check(not k.scale and not k.rowHeight and not k.emptySlots and not k.fontName and k.skin and k.accent and k.iconLayout, skin .. ": closed, their settings are not on the page")
 	click(M, more(P, "List View Rows"))
@@ -155,7 +164,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, more(P, "List View Rows"))
 	check(not more(P, "List View Rows").open and not keysShown(P).rowHeight, skin .. ": pressed again, it folds")
 	-- every setting Style had is still there, under the same key
-	for _, m in ipairs(shown(P, "more")) do click(M, more(P, m.title)) end
+	-- (by design since 2.0.0-beta2, Shweep on this beta: opening a More card folds the one open before it. To read the
+	-- page with every card open, as this check does, they are all held open at once.)
+	P.moreOpen = setmetatable({}, { __index = function() return true end }); P:Refresh(); M.runTimers()
 	k = keysShown(P)
 	local all = true
 	for _, key in ipairs({ "skin", "accent", "rtext", "scale", "rowHeight", "dense", "textScale", "footerTextScale", "fontName", "iconLayout", "splitViewRecentWide", "splitViewPinnedWide", "emptySlots" }) do if not k[key] then all = false end end
@@ -197,7 +208,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, card(P, "side", "right"))
 	check(n.db.side == "right" and more(P, "Currency Drawer").summary == "Opens to the right", skin .. ": pressing Right sets it")
 	-- every setting Windows had is still there, under the same key
-	for _, m in ipairs(shown(P, "more")) do if not m.open then click(M, more(P, m.title)) end end
+	P.moreOpen = setmetatable({}, { __index = function() return true end }); P:Refresh(); M.runTimers()   -- (by design since 2.0.0-beta2: as on Style, above)
 	local k = keysShown(P)
 	local all, missing = true, {}
 	for _, key in ipairs({ "view", "sizeMode", "fixW", "fixH", "globalResize", "__globalW", "__globalH", "bagSlotCount", "lockWindows", "bgOpacity", "bgWhole", "fadeMoving", "movingAlpha", "combatFade", "combatAlpha", "combatLock", "__openWindows", "bagCols", "bagScale", "bagMaxH", "side" }) do
@@ -251,14 +262,16 @@ do
 	local n, M, P = boot("modern")
 	local pics = P.PICTURES
 	local ok = true
+	-- (by design since 2.0.0-beta2, Shweep on this beta: the Classic drawing's oval. The field is the card's own 120 by 56
+	-- now, drawn at one scale both ways; it was 100 by 56, stretched to the card)
 	for key, values in pairs({ skin = { "modern", "classic" }, view = { "list", "icons" }, iconLayout = { "full", "split", "compact" }, sizeMode = { "auto", "fixed" }, side = { "left", "right" } }) do
 		for _, v in ipairs(values) do
 			local spec = pics[key] and pics[key][v] and pics[key][v]()
 			if not (spec and #spec >= 6) then ok = false end
-			for _, r in ipairs(spec or {}) do if r[1] < 0 or r[2] < 0 or r[1] + r[3] > 100 or r[2] + r[4] > 56 then ok = false end end
+			for _, r in ipairs(spec or {}) do if r[1] < 0 or r[2] < 0 or r[1] + r[3] > 120 or r[2] + r[4] > 56 then ok = false end end
 		end
 	end
-	check(ok, "twelve drawings, each made of rectangles inside its 100 by 56 field")
+	check(ok, "eleven drawings, each made of rectangles inside its 120 by 56 field")
 	-- a page not yet redone: headed cards, written buttons, no More cards
 	P:ShowPage("icons"); M.runTimers()
 	check(#shown(P, "head") >= 3 and #shown(P, "more") == 0 and #shown(P, "pick") == 0 and #shown(P, "seg") >= 2, "Item Icons is laid out as it was (its turn comes in a later beta)")
@@ -277,8 +290,10 @@ do
 	top = top or ""
 	local flat = top:gsub("\n  ", " ")
 	check(flat:find("\n- Settings has a new look. Its pages are grouped under Look, Organize, Helpers and System, and a bar along the bottom shows your version with What's New and About & Support.\n", 1, true), "New: the new look")
-	check(flat:find("\n- Picture cards: choices that change how things look, such as Skin, Icon Layout, Start In and Window Size, show a small drawing of each option instead of a written button.\n", 1, true), "New: picture cards")
-	check(flat:find("\n- Calmer pages: Style and Windows show what most players change, and the rest sits in folded More cards that say in a line what they hold. Click one to open it. Search still finds every setting.\n", 1, true), "New: calmer pages, naming the two that are done")
+	-- (by design since 2.0.0-beta2: Icon Layout is named Icons View Layout, and opening a More card folds the one open
+	-- before it; both asked for by Shweep on this beta, and the two entries say so)
+	check(flat:find("\n- Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size, show a small drawing of each option instead of a written button.\n", 1, true), "New: picture cards")
+	check(flat:find("\n- Calmer pages: Style and Windows show what most players change, and the rest sits in folded More cards that say in a line what they hold. Click one to open it, and the one you had open folds away. Search still finds every setting.\n", 1, true), "New: calmer pages, naming the two that are done")
 	check(flat:find("\n- Loot Helper and Disenchant Helper are pages of their own in Settings, under Helpers. They were listed under Automations.\n", 1, true)
 		and flat:find("\n- Settings is a little taller, to fit the grouped list, and opens on Style, the first page of the list.\n", 1, true)
 		and (flat .. "\n"):find("\n- About & Support thanks Jeor for the code contributed to BagSmith.\n", 1, true), "Changed: the Helpers' pages, the height and first page, the thank-you")
@@ -288,7 +303,9 @@ do
 		if #line > 120 then long = true end
 		if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
 	end
-	check(entries == 6 and not long and not dash, "three new, three changed; no long line, no dashes")
+	-- (by design since 2.0.0-beta2: this beta adds two New entries, icons on tabs and their chooser, and two Changed,
+	-- the new name and Reload Interface's place; they are read in core_2_0_0_beta2_tests.lua. It was three and three.)
+	check(entries == 10 and not long and not dash, "five new, five changed; no long line, no dashes")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
 	check(WN.ENTRIES[1].v == "1.12.1", "What's New has no 2.0 card yet: it comes with the candidate")

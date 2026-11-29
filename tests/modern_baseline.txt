@@ -56,6 +56,7 @@
 # 1.10.0-beta4: the Filters window is rebuilt (search, Quality and Quick picks chips, rules, a count, Save as Sheet and Save as Section); only its own lines (filter.search, look filter...) differ: its search box sits 14 px lower, under a line that says which window and tab the filters are for.
 # 1.10.0-beta9 (Shweep: "own page"): the Settings list gains Other Addons between Plugins and Profile: one more entry (settings.3.14.r1, its text, and settings.3.14.r2, its icon); all three scenarios checked to differ only by those two lines, then re-recorded
 # 2.0.0-beta1 (the Settings redesign Shweep settled on 26 Nov): the Settings list is grouped under four headings with Quick Setup above it, in its groups' order (Style first; Loot Helper and Disenchant Helper always listed), and ends above a new footer that holds the version, What's New and About & Support (they were two buttons under the list, and the version was in the header); the list (settings.nav) and the page (settings.scroll) end 46 px up (was 14). Only Settings' own lines differ, in all three scenarios (51 lines; checked: none of another window's).
+# 2.0.0-beta2 (Shweep on 2.0.0-beta1: "Can we give these maybe a Silver color or something to help them standout a little?"): the Settings list's four group headings (settings.3.2, .6, .11 and .15, r1) are silver, 0.78,0.80,0.84 at full strength (were the skin's muted color at 0.80). Nothing else differs, in all three scenarios.
 title | w=nil h=26 shown=true | TOPLEFT,window,TOPLEFT,12,-12 ; TOPRIGHT,window,TOPRIGHT,-12,-12
 scroll | w=nil h=nil shown=true | TOPLEFT,header,BOTTOMLEFT,0,-2 ; BOTTOMRIGHT,tabs,TOPRIGHT,0,4
 tabs | w=nil h=22 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,40 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,40
@@ -221,7 +222,7 @@ look settings.2.1.r1 color=0.62,0.60,0.55,1.00
 look settings.3.r1 color=0.23,0.22,0.20,1.00
 look settings.3.1 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00 alpha=0.50
 look settings.3.1.r1 text=0.56,0.55,0.51,1.00
-look settings.3.2.r1 text=0.56,0.55,0.51,0.80
+look settings.3.2.r1 text=0.78,0.80,0.84,1.00
 look settings.3.3.r1 text=0.93,0.91,0.88,1.00
 look settings.3.3.r2 color=0.98,0.78,0.46,1.00
 look settings.3.3.r3 color=0.98,0.78,0.46,1.00
@@ -229,7 +230,7 @@ look settings.3.4.r1 text=0.56,0.55,0.51,1.00
 look settings.3.4.r2 color=0.98,0.78,0.46,0.65
 look settings.3.5.r1 text=0.56,0.55,0.51,1.00
 look settings.3.5.r2 color=0.98,0.78,0.46,0.65
-look settings.3.6.r1 text=0.56,0.55,0.51,0.80
+look settings.3.6.r1 text=0.78,0.80,0.84,1.00
 look settings.3.7.r1 text=0.56,0.55,0.51,1.00
 look settings.3.7.r2 color=0.98,0.78,0.46,0.65
 look settings.3.7.r3 color=0.56,0.55,0.51,1.00
@@ -241,14 +242,14 @@ look settings.3.9.r2 color=0.98,0.78,0.46,0.65
 look settings.3.9.r3 color=0.56,0.55,0.51,1.00
 look settings.3.10.r1 text=0.56,0.55,0.51,1.00
 look settings.3.10.r2 color=0.98,0.78,0.46,0.65
-look settings.3.11.r1 text=0.56,0.55,0.51,0.80
+look settings.3.11.r1 text=0.78,0.80,0.84,1.00
 look settings.3.12.r1 text=0.56,0.55,0.51,1.00
 look settings.3.12.r2 color=0.98,0.78,0.46,0.65
 look settings.3.13.r1 text=0.56,0.55,0.51,1.00
 look settings.3.13.r2 color=0.98,0.78,0.46,0.65
 look settings.3.14.r1 text=0.56,0.55,0.51,1.00
 look settings.3.14.r2 color=0.98,0.78,0.46,0.65
-look settings.3.15.r1 text=0.56,0.55,0.51,0.80
+look settings.3.15.r1 text=0.78,0.80,0.84,1.00
 look settings.3.16.r1 text=0.56,0.55,0.51,1.00
 look settings.3.16.r2 color=0.98,0.78,0.46,0.65
 look settings.3.17.r1 text=0.56,0.55,0.51,1.00

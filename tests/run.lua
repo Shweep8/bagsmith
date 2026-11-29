@@ -6567,7 +6567,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta1\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta1, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta2\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta2, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -7134,16 +7134,21 @@ end)()
 	local skinRow, reload
 	-- (by design since 2.0.0-beta1: Skin is two picture cards with its help line under them, and Reload Interface is a
 	-- button on the row below, at the left; it was a small button at the right, under the two written buttons)
+	-- (by design since 2.0.0-beta2, Shweep on 2.0.0-beta1: Reload Interface "just after the instructions explaining to use
+	-- it - but aligned right": it is a small button at the right end of the Skin row's help line again, as before 2.0)
 	for _, w in ipairs(P.pools.pick) do if w:IsShown() and w.key == "skin" then skinRow = w end end
-	for _, w in ipairs(P.pools.btn) do if w:IsShown() and w.label.text == "Reload Interface" then reload = w end end
+	reload = skinRow and skinRow.extraBtn
 	check(reload and reload:IsShown() and reload.label.text == "Reload Interface" and skinRow.help.text == "If anything looks off after switching skins, reload the interface.",
-		"Style: the Skin row's help line, with Reload Interface under the choices")
-	check(reload.points[1][1] == "TOPLEFT" and reload.points[1][5] < skinRow.points[1][5], "Reload Interface sits on its own row, under Modern and Classic")
+		"Style: the Skin row's help line, with Reload Interface beside it")
+	check(reload.points[1][1] == "TOPRIGHT" and reload.points[1][2] == skinRow, "Reload Interface sits at the right end of the Skin row, on its help line")
 	-- Pooled rows: another choice row on another page doesn't show the button.
 	P:ShowPage("window")
 	local stray = false
 	for _, w in ipairs(P.pools.seg) do if w:IsShown() and w.extraBtn and w.extraBtn:IsShown() then stray = true end end
-	check(not stray, "other choice rows (reused) don't show the Reload button")
+	-- (2.0.0-beta2) the button lives on a picture row now, so the reused picture rows are read as well
+	local picks = 0
+	for _, w in ipairs(P.pools.pick) do if w:IsShown() then picks = picks + 1; if w.extraBtn and w.extraBtn:IsShown() then stray = true end end end
+	check(not stray and picks >= 2, "other choice rows (reused) don't show the Reload button")
 	P:ShowPage("look")
 	local reloaded = 0
 	_G.ReloadUI = function() reloaded = reloaded + 1 end
@@ -8983,7 +8988,8 @@ end)()
 	table.sort(heads, function(a, b) return a.points[1][5] > b.points[1][5] end)
 	local order = {}
 	for _, h in ipairs(heads) do order[#order + 1] = h.title end
-	check(table.concat(order, " > ") == "Size and Text > List View Rows > Icons View Extras", "Style is grouped as a plain card and Size and Text, List View Rows, Icons View Extras (1.5.0: the item-picture settings moved to Item Icons) (" .. table.concat(order, " > ") .. ")")
+	-- (by design since 2.0.0-beta2: a fourth More card, Tabs, for whether a tab shows its name or an icon)
+	check(table.concat(order, " > ") == "Size and Text > List View Rows > Tabs > Icons View Extras", "Style is grouped as a plain card and Size and Text, List View Rows, Tabs, Icons View Extras (1.5.0: the item-picture settings moved to Item Icons) (" .. table.concat(order, " > ") .. ")")
 	check(#cards == #heads + 1, "every sub-section sits on a card (" .. #cards .. " cards for the plain one and " .. #heads .. " More cards)")
 	-- Each More card's settings start under its line and end before the next line, with a small gap.
 	table.sort(cards, function(a, b) return a.points[1][5] > b.points[1][5] end)
@@ -10331,7 +10337,9 @@ end)()
 	local function visible()
 		-- (by design since 2.0.0-beta1: every row of the list is read, the four groups' headings among them (a heading is a
 		-- row, 22 apart like the rest, from 32 down under Quick Setup); only the pages are named in the result)
-		local t, gap, y = {}, false, 32
+		-- (by design since 2.0.0-beta2, Shweep: "Quick Setup button could use some space above it, maybe 3-5px": 4 px,
+		-- so the list starts 36 down)
+		local t, gap, y = {}, false, 36
 		for _, b in ipairs(P.navRows) do
 			if b:IsShown() then
 				if not b.group then t[#t + 1] = b.text.text end

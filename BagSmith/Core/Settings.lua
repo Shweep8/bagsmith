@@ -205,7 +205,12 @@ local DEFAULTS = {
 	laneOrder = { "~recent", "~fav", "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Other", "Junk", "~all", "~ky", "~rb", "~gs" },
 	tabOrder = { "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "GearSets", "Bank" },
 	hiddenTabs = {},
-	sheets = {},               -- { { n = name, f = filters } }
+	-- (2.0.0-beta2, Shweep's icon tabs) text | icons: what a tab shows. Text stays the default, so an update changes
+	-- nobody's bags. tabIcons: the icons chosen for BagSmith's own tabs, by tab (a file number each); a tab not in it
+	-- shows its default (Core/TabIcons.lua). A sheet of the player's own keeps its icon on its own record (i).
+	tabStyle = "text",
+	tabIcons = {},
+	sheets = {},               -- { { n = name, f = filters, i = icon (optional, 2.0.0-beta2) } }
 	bankSheets = {},           -- the bank window's own saved sheets
 	bankTabOrder = {},
 	bankHiddenTabs = {},
@@ -307,15 +312,24 @@ for _, k in ipairs(ns.GEAR_KINDS) do LANE_SET[ns.GEAR_ID[k]] = true end   -- (1.
 function ns.SheetNameOK(name)
 	return type(name) == "string" and name:match("%S") ~= nil and not (ns.TAB_LABEL and ns.TAB_LABEL[name])
 end
+-- (2.0.0-beta2) An icon is saved as the game's file number for it: a whole number above zero. Anything else is no icon.
+function ns.IconOK(v) return type(v) == "number" and v == v and v >= 1 and v <= 2147483647 and v == math.floor(v) end
 local function sheetsValidator(v)
 	if type(v) ~= "table" then return nil end
 	local out, seen = {}, {}
 	for _, s in ipairs(v) do
 		if type(s) == "table" and ns.SheetNameOK(s.n) and not seen[s.n] and type(s.f) == "table" then
 			seen[s.n] = true
-			out[#out + 1] = { n = s.n, f = ns.CleanFilters and ns.CleanFilters(s.f) or s.f }
+			out[#out + 1] = { n = s.n, f = ns.CleanFilters and ns.CleanFilters(s.f) or s.f, i = ns.IconOK(s.i) and s.i or nil }
 		end
 	end
+	return out
+end
+-- (2.0.0-beta2) The icons chosen for BagSmith's own tabs: only its tabs' names, each with a sound icon.
+local function tabIconsValidator(v)
+	if type(v) ~= "table" then return nil end
+	local out = {}
+	for _, id in ipairs(ns.BASE_TABS) do if ns.IconOK(v[id]) then out[id] = v[id] end end
 	return out
 end
 
@@ -443,6 +457,7 @@ local validators = {
 	deResultsVersion = function(v) return finite(v) and v or nil end,
 	deOfferDeclined = function(v) return v == true or false end,
 	bankSheets = sheetsValidator,
+	tabStyle = oneOf("text", "icons"), tabIcons = tabIconsValidator,   -- (2.0.0-beta2)
 	skin = oneOf("modern", "classic"), border = oneOf("all", "unc", "off"), borderWeight = oneOf("normal", "bold"),
 	accent = function(v) v = type(v) == "string" and v:lower():gsub("^#", "") or ""; return v:match("^%x%x%x%x%x%x$") and v or nil end,
 	iconItemLevelColor = function(v) v = type(v) == "string" and v:lower():gsub("^#", "") or ""; return v:match("^%x%x%x%x%x%x$") and v or nil end,
@@ -601,7 +616,7 @@ local validators = {
 		for _, s in ipairs(v) do
 			if type(s) == "table" and ns.SheetNameOK(s.n) and not seen[s.n] and type(s.f) == "table" then
 				seen[s.n] = true
-				out[#out + 1] = { n = s.n, f = ns.CleanFilters and ns.CleanFilters(s.f) or s.f }
+				out[#out + 1] = { n = s.n, f = ns.CleanFilters and ns.CleanFilters(s.f) or s.f, i = ns.IconOK(s.i) and s.i or nil }   -- (2.0.0-beta2) i: its icon
 			end
 		end
 		return out
@@ -631,7 +646,7 @@ ns.PROFILE_PARTS = {
 	{ key = "SectionOrder", label = "Section Order and Hidden Sections", help = "The order of your sections, and the ones you've hidden.", keys = { "laneOrder", "sectionHide" } },
 	{ key = "Currencies", label = "Custom Currencies", help = "The items you track as currencies.", keys = { "customCurrencies" }, shared = false },
 	{ key = "PinnedCurrencies", label = "Pinned Currencies", help = "The currencies pinned to the footer, and the ones you've unpinned.", keys = { "fav", "blizzUnpinned" }, shared = false },
-	{ key = "Sheets", label = "Custom Sheets", help = "Your saved sheets for the bags and the bank, and the order of the tabs.", keys = { "sheets", "bankSheets", "tabOrder", "hiddenTabs", "bankTabOrder", "bankHiddenTabs" } },
+	{ key = "Sheets", label = "Custom Sheets", help = "Your saved sheets for the bags and the bank, and the order of the tabs.", keys = { "sheets", "bankSheets", "tabOrder", "hiddenTabs", "bankTabOrder", "bankHiddenTabs", "tabIcons" } },   -- (2.0.0-beta2) tabIcons: the icons of BagSmith's own tabs go with the sheets
 }
 -- (beta8, Shweep) Favorites, Pinned Sections, Custom Currencies and Pinned Currencies are each character's own unless
 -- the profile shares them; the rest are shared. A profile saved before 1.8 has no choice saved, so it takes these: on

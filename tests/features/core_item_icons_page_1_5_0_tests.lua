@@ -44,7 +44,8 @@
 		local styleHeads, styleKeys, styleText = page("look")
 		-- (by design since 2.0.0-beta1: Style's essentials sit on a plain card and the rest in three More cards; it had four
 		-- headed cards, Skin > Colors > Size > Layout)
-		check(styleHeads == "Size and Text > List View Rows > Icons View Extras", skin .. ": Style keeps the window: " .. styleHeads)
+		-- (by design since 2.0.0-beta2: a fourth More card, Tabs, for whether a tab shows its name or an icon)
+		check(styleHeads == "Size and Text > List View Rows > Tabs > Icons View Extras", skin .. ": Style keeps the window: " .. styleHeads)
 		check(not styleKeys.border and not styleKeys.iconSize and not styleKeys.dimJunk and not styleKeys.newdot and not styleKeys.iconItemLevel and styleKeys.scale and styleKeys.rowHeight and styleKeys.iconLayout, skin .. ": the item-picture settings left Style; scale, rows and layout stayed")
 		local iconHeads, iconKeys, iconText = page("icons")
 		-- (1.8.0-beta5, by design) Special Bag Slot Indicators (the glow per kind of bag; beta7: renamed) joins before Icon Corners
@@ -54,7 +55,8 @@
 		-- the words
 		local all = styleText .. " || " .. iconText
 		check(not all:find("Icon View", 1, true) and not all:find("icon view", 1, true) and not all:find("Icon view", 1, true), skin .. ": no \"Icon View\" or \"icon view\" left: it's Icons view")
-		check(all:find("Icon Layout", 1, true) and all:find("Icon Size (Icons View)", 1, true) and all:find("Rarity Borders", 1, true) and all:find("Item Level (ilvl)", 1, true) and all:find("Green Dot on New Items", 1, true), skin .. ": the new labels")
+		-- (by design since 2.0.0-beta2, Shweep's choice: Icon Layout is named Icons View Layout, since it changes Icons view only)
+		check(all:find("Icons View Layout", 1, true) and all:find("Icon Size (Icons View)", 1, true) and all:find("Rarity Borders", 1, true) and all:find("Item Level (ilvl)", 1, true) and all:find("Green Dot on New Items", 1, true), skin .. ": the new labels")
 		check(not all:find("on Icons", 1, true), skin .. ": no \"on Icons\" in labels: the page says it")
 		-- (1.6.0-beta4, by design) the approved wording for Show Empty Slots
 		check(all:find("Not shown in By Section.", 1, true) and not all:find("grouping by type", 1, true), skin .. ": Show Empty Slots no longer says \"grouping by type\" (By Section since 1.4.0)")

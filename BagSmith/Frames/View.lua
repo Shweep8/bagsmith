@@ -1897,13 +1897,16 @@ function View:UpdateTabs()
 	-- Each tab's width: its label plus padding (Classic's art needs less than it had: 12 px, not 16).
 	self.tabMeasure = self.tabMeasure or self.tabs:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	local pad = self.classicApplied and 12 or 16
+	-- (2.0.0-beta2, Shweep's icon tabs; a choice in Settings > Style, text the default) each tab its icon in place of its
+	-- name, every one the same width; the name is its tooltip
+	local iconTabs = db.tabStyle == "icons" and ns.TabIcons ~= nil
 	local widths, labels = {}, {}
 	for _, id in ipairs(order) do
 		if not hidden[id] then
 			local label = ns.TAB_LABEL[id] or id
 			labels[id] = label
 			self.tabMeasure:SetText(label)
-			widths[#widths + 1] = { id = id, w = math.min(160, math.max(40, (self.tabMeasure:GetStringWidth() or 0) + pad)) }
+			widths[#widths + 1] = { id = id, w = iconTabs and View.TAB_ICON_W or math.min(160, math.max(40, (self.tabMeasure:GetStringWidth() or 0) + pad)) }
 		end
 	end
 	self.tabMeasure:SetText("")
@@ -1997,16 +2000,19 @@ function View:UpdateTabs()
 				if ns.dragTab and target and target ~= ns.dragTab then ns:ReorderTab(ns.dragTab, target, self) end
 				ns.dragTab = nil
 			end)
+			-- (2.0.0-beta2) a right-click on a tab: its icon (any tab), and for a sheet of your own, its editor
+			b:HookScript("OnMouseUp", function(btn, mouse) if mouse == "RightButton" then self:TabMenu(btn) end end)
 			self.tabButtons[i] = b
 		end
 		b:SetHeight(rowH - 2)
 		if b.classicOn and ns.Classic and ns.Classic.FitTabArt then ns.Classic.FitTabArt(b) end   -- (1.5.0-beta6)
 		local w = wOf[id]
 		b.sheet = id
-		b.label:SetText(labels[id])
+		b.label:SetText(iconTabs and "" or labels[id])
 		b.label:ClearAllPoints(); b.label:SetPoint("CENTER"); b.label:SetWordWrap(false)
 		b.label:SetWidth(w - 12)
 		b:SetWidth(w + extra)
+		self:TabIcon(b, iconTabs and id or nil, labels[id])   -- (2.0.0-beta2)
 		if b.classicOn and ns.Classic and ns.Classic.FitTabEnds then ns.Classic.FitTabEnds(b) end   -- (1.8.0-beta15)
 		b:ClearAllPoints(); b:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", x - half, -row * rowH)
 		b:SetActive(self.st.sheet == id)
@@ -2343,6 +2349,50 @@ function View:SetGlobal(on)
 	end
 	if self.btnGlobal and self.btnGlobal.SetActive then self.btnGlobal:SetActive(ns.ui.global == true) end
 	self:UpdateTitle()
+end
+
+-- (2.0.0-beta2) A tab's icon, in place of its name. In the Classic look the game's tab art is a frame of its own over
+-- the button, so the icon is drawn on that; in Modern on the button. id nil: a text tab again.
+View.TAB_ICON_W, View.TAB_ICON_SIZE = 32, 16
+function View:TabIcon(b, id, name)
+	local holder = (b.classicOn and b.classic) or b
+	if b.tabIcon and b.tabIconOn ~= holder then b.tabIcon:Hide(); b.tabIcon = b.tabIconOf and b.tabIconOf[holder] or nil end
+	if not id then
+		if b.tabIcon then b.tabIcon:Hide() end
+		if b.tabIconTip then b.tip, b.tabIconTip = nil, nil end
+		b.tabIconID = nil
+		return
+	end
+	if not b.tabIcon then
+		b.tabIconOf = b.tabIconOf or {}
+		b.tabIcon = holder:CreateTexture(nil, "OVERLAY")
+		b.tabIconOf[holder] = b.tabIcon
+	end
+	b.tabIconOn = holder
+	local t = b.tabIcon
+	t:SetSize(View.TAB_ICON_SIZE, View.TAB_ICON_SIZE)
+	t:ClearAllPoints(); t:SetPoint("CENTER", holder, "CENTER", 0, b.classicOn and -1 or 0)
+	b.tabIconID = ns.TabIcons:For(id, self)
+	t:SetTexture(b.tabIconID)
+	if t.SetTexCoord then t:SetTexCoord(0.07, 0.93, 0.07, 0.93) end   -- (the game's icons carry their own thin border)
+	t:Show()
+	-- Shweep: "tooltips should still show contextual names for a sheet's tab"
+	b.tip, b.tabIconTip = name, true
+end
+-- A right-clicked tab's menu.
+function View:TabMenu(btn)
+	local id = btn and btn.sheet
+	if not id or not ns.TabIcons then return end
+	if self.isMain and ns.ui.global and not ns.TAB_LABEL[id] then return end
+	local items = { { text = ns.TAB_LABEL[id] or id, title = true } }
+	items[#items + 1] = { text = "Choose Icon...", onClick = function() if ns.IconPicker then ns.IconPicker:Open(id, self) end end }
+	if ns.TabIcons:Chosen(id, self) then
+		items[#items + 1] = { text = "Use Default Icon", onClick = function() ns.TabIcons:Set(id, nil, self) end }
+	end
+	if not ns.TAB_LABEL[id] then
+		items[#items + 1] = { text = "Edit Sheet...", gap = true, onClick = function() self:SetSheet(id); ns.Popups:OpenFilters(self, "edit", id) end }
+	end
+	ns.ShowMenu(items, btn)
 end
 
 function View:SetSheet(id)
