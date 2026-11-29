@@ -489,12 +489,12 @@ end
 -- The changelog and the version
 ------------------------------------------------------------------------
 do
-	local top = slurp("BagSmith/CHANGELOG.md"):match("^## 1%.12%.0\n(.-)\n## 1%.11%.0\n")
+	local top = ("\n" .. slurp("BagSmith/CHANGELOG.md")):match("\n## 1%.12%.0\n(.-)\n## 1%.11%.0\n")   -- (by design since 1.12.1-beta1: 1.12.1's section now leads the file, so 1.12.0's is looked for under it)
 	top = (top or ""):gsub("\n  ", " ")
 	check(top:find("\n- Other addons can add columns to List view. One that does shows up in Settings > Bag Columns and Bank Columns, unticked, for you to tick, move, resize and sort by like any other. (For addon authors: BagSmith.API 1.2.)", 1, true) ~= nil,
 		"the changelog: columns from other addons")
 	check(top:find("\n- Right-click a bag in your bags when every bag slot is full, and BagSmith offers a menu of the bags you are wearing, smallest first, to swap it in for. Before, the game only said there was no slot.", 1, true) ~= nil,
 		"the changelog: the menu for a right-clicked bag")
 	check(not top:find("\226\128\148") and not top:find("\226\128\147"), "no dashes")
-	check(slurp("BagSmith/BagSmith.toc"):find("\n## Version: 1%.12%.0"), "the TOC version is 1.12.0's (the exact one is pinned in tests/run.lua)")
+	check((function(t) local a, b = t:match("\n## Version: (%d+)%.(%d+)%."); a, b = tonumber(a) or 0, tonumber(b) or 0; return a > 1 or (a == 1 and b >= 12) end)(slurp("BagSmith/BagSmith.toc")), "the TOC version is 1.12.0's or later (the exact one is pinned in tests/run.lua)")   -- (by design since 1.12.1-beta1: the TOC has moved on to 1.12.1; this set's builds were 1.12.0's, so it now asks for 1.12.0 or later)
 end

@@ -774,7 +774,13 @@ function View:Build()
 		self.btnSort = textButton(tools, "Sort: quality", 96, function()
 			local modes, cur = { "quality", "name", "ilvl", "newest", "oldest", "off" }, self:Pref("sort")
 			local i = ns.IndexOf(modes, cur) or 1
-			self.st.colSort = nil
+			-- A header sort is let go of, as always. (1.12.1-beta1) With one exception: a choice made on the other side
+			-- of the globe that isn't in use on this one (the bags' sort by Pawn while Global Inventory shows, Global
+			-- Inventory's by Who while the bags do). That one is the other side's to keep, and this button changes
+			-- this side's own sort only.
+			local cs = self.st.colSort
+			local otherSide = cs and self.isMain and ((cs.global and true or false) ~= (ns.ui.global and true or false))
+			if not (otherSide and not ns:ActiveColSort(self.st, self)) then self.st.colSort = nil end
 			self:SetPref("sort", modes[i % #modes + 1])
 			self:SyncTools(); ns:RefreshViews(true)
 		end)
@@ -855,6 +861,9 @@ function View:Build()
 		b.key = key
 		b:SetScript("OnClick", function()
 			ns:SortByColumn(self.st, key)
+			-- (1.12.1-beta1) which side of the globe chose it, the bags or Global Inventory: the Sort button leaves
+			-- alone a choice of the other side's that isn't in use on this one
+			if self.st.colSort then self.st.colSort.global = (self.isMain and ns.ui.global) and true or nil end
 			if self.SyncTools then self:SyncTools() end
 			ns:RefreshViews(true)
 		end)
@@ -1206,7 +1215,7 @@ end
 -- (1.6.0) The toolbar's narrowest step: the Sort button without "Sort:", the Sections button naming the choice.
 local SORT_NAME = { quality = "Quality", name = "Name", ilvl = "iLvl", newest = "Newest", oldest = "Oldest", off = "Off" }
 function View:SyncSortLabel()
-	local cs = ns:ActiveColSort(self.st)   -- (1.12.0-beta7, B6-A1: not a column that has left the row)
+	local cs = ns:ActiveColSort(self.st, self)   -- (1.12.0-beta7, B6-A1: not a column that has left the row; 1.12.1-beta1: nor one this window doesn't have)
 	local name = cs and (ns.COL_LABEL[cs.key] or "Item") or (SORT_NAME[self:Pref("sort")] or self:Pref("sort"))
 	self.btnSort.label:SetText(((self.toolsLevel or 0) >= 4) and name or ("Sort: " .. name))
 end
@@ -1805,7 +1814,7 @@ function View:SyncTools()
 	if self.btnReagent then self.btnReagent:SetActive(sr and true or false) end
 	self:SyncSortLabel()
 	if self.btnGrpMenu then self:SyncGrpMenu() end
-	self.btnSort:SetActive(ns:ActiveColSort(self.st) ~= nil)   -- (1.12.0-beta7, B6-A1)
+	self.btnSort:SetActive(ns:ActiveColSort(self.st, self) ~= nil)   -- (1.12.0-beta7, B6-A1)
 	local ids, collapsedSet = self.laneIds or {}, {}
 	for _, id in ipairs(self:CollapsedList()) do collapsedSet[id] = true end
 	local all = #ids > 0

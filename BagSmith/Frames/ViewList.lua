@@ -265,15 +265,14 @@ local function squeeze(order, widths, room)
 	return true
 end
 
--- Column plan, left to right. Item ("n") can sit anywhere in the order and
--- takes whatever width the fixed columns leave; every other column uses its
--- saved pixel width or a default fraction of the row, squeezed to fit when
--- the window is too narrow for them.
-function View:ColumnPlan()
-	local width = self:RowWidth()
-	local narrow = not self.big and width < 360
-	local order = {}
-	if narrow then order = { "n", "c" } else
+-- (1.12.1-beta1) The columns this window has as it is set up now, left to right: the ticked ones that can show, and
+-- in Global Inventory its own set. This is the first half of View:ColumnPlan, moved out as it was, so that the
+-- question "is the list sorted by one of this window's columns?" (ns:ActiveColSort) gets the plan's own answer. It
+-- is the list before a narrow window sets columns aside for room: one set aside that way is still the window's.
+-- `order`: a list to start from instead of the ticked ones (a small window's two columns).
+function View:OfferedColumns(order)
+	if not order then
+		order = {}
 		local cols = self:Pref("cols")
 		for _, key in ipairs(self:Pref("colOrder")) do
 			-- AH Price only while Auctionator is installed (the tick is kept). (1.12.0-beta1) And a registered column
@@ -283,8 +282,7 @@ function View:ColumnPlan()
 		if not ns.IndexOf(order, "n") then table.insert(order, 1, "n") end
 	end
 	-- (1.9.0-beta2, Shweep) Global Inventory: Who and Where always, right after the item
-	local global = self.isMain and ns.ui.global
-	if global then
+	if self.isMain and ns.ui.global then
 		for _, k in ipairs({ "who", "w" }) do local at = ns.IndexOf(order, k); if at then table.remove(order, at) end end
 		-- (1.9.0-beta6) only the columns that mean something there (ns.GLOBAL_COLS), from Global Columns
 		for i = #order, 1, -1 do if order[i] ~= "n" and not ns.IndexOf(ns.GLOBAL_COLS, order[i]) then table.remove(order, i) end end
@@ -295,6 +293,19 @@ function View:ColumnPlan()
 		if vat then table.remove(order, vat) end
 		table.insert(order, at + 3, "v")
 	end
+	return order
+end
+function View:OffersColumn(key) return ns.IndexOf(self:OfferedColumns(), key) ~= nil end
+
+-- Column plan, left to right. Item ("n") can sit anywhere in the order and
+-- takes whatever width the fixed columns leave; every other column uses its
+-- saved pixel width or a default fraction of the row, squeezed to fit when
+-- the window is too narrow for them.
+function View:ColumnPlan()
+	local width = self:RowWidth()
+	local narrow = not self.big and width < 360
+	local order = self:OfferedColumns(narrow and { "n", "c" } or nil)
+	local global = self.isMain and ns.ui.global
 	local widths, fixed = {}, 0
 	for _, key in ipairs(order) do
 		if key ~= "n" then
@@ -1127,7 +1138,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 				rest[#rest + 1] = r
 			end
 		end
-		local sorter = ns:CurrentSorter(self.st, self:Pref("sort"))
+		local sorter = ns:CurrentSorter(self.st, self:Pref("sort"), self)
 		local function bySlot(a, b)
 			if (a.setSlot or 99) ~= (b.setSlot or 99) then return (a.setSlot or 99) < (b.setSlot or 99) end
 			return (a.name or "") < (b.name or "")
@@ -1196,7 +1207,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			if not r.empty and r.itemID and r.cat ~= "Junk" and ns.Marks:IsFavorite(r.itemID) then favs[#favs + 1] = r else rest[#rest + 1] = r end
 		end
 		if #favs > 0 then
-			table.sort(favs, ns:CurrentSorter(self.st, self:Pref("sort")))
+			table.sort(favs, ns:CurrentSorter(self.st, self:Pref("sort"), self))
 			favLane = { id = "~fav", label = "Favorites", items = favs, favorites = true }
 			shown = rest
 		end
@@ -1213,7 +1224,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		end
 		if next(byPin) then
 			pinLanes = {}
-			local sorter = ns:CurrentSorter(self.st, self:Pref("sort"))
+			local sorter = ns:CurrentSorter(self.st, self:Pref("sort"), self)
 			for id, items in pairs(byPin) do
 				table.sort(items, sorter)
 				pinLanes[#pinLanes + 1] = { id = id, label = ns.Sections:Label(id) or id, items = items, pinnedSection = true }
@@ -1221,7 +1232,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			shown = rest
 		end
 	end
-	local lanes = ns:BuildLanes(shown, grp, { reagentLane = reagentLane, reagentName = reagentName, sorter = ns:CurrentSorter(self.st, self:Pref("sort")),
+	local lanes = ns:BuildLanes(shown, grp, { reagentLane = reagentLane, reagentName = reagentName, sorter = ns:CurrentSorter(self.st, self:Pref("sort"), self),
 		sheet = self.st.sheet })   -- (1.10.0-beta5) sections as this tab shows them
 	local function insertByOrder(lane)
 		local order = {}
@@ -1304,7 +1315,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		for _, lane in ipairs(lanes) do byLane[lane.id] = lane end
 		-- Sort: Off (1.4.0-beta4): the grid follows the bags as they are, so empty slots go where they really are
 		-- (into the main list even when it carries its "All Items" title), instead of after the items.
-		local offOrder = self:Pref("sort") == "off" and not ns:ActiveColSort(self.st)   -- (1.12.0-beta7, B6-A1)
+		local offOrder = self:Pref("sort") == "off" and not ns:ActiveColSort(self.st, self)   -- (1.12.0-beta7, B6-A1)
 		local touched = {}
 		for index, bag in ipairs(bags) do
 			local size = ns.bagInfo[bag] and ns.bagInfo[bag].size or 0
