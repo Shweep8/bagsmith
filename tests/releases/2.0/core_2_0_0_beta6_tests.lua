@@ -71,7 +71,9 @@ local SHARD_HELP = "|cff8788eeWarlocks|r only."
 local SHARD_INFO = "Soul Shards are only cleared when you click Clear Shards (on their section in your bags) or use the Loot Helper, and you always keep this many. Shards in your soul bag count toward it and are never cleared."
 -- the row's help as it was through 1.12.1 and beta5, one text under the row
 local SHARD_WAS = "|cff8788eeWarlocks|r only. Soul Shards are only cleared when you click Clear Shards (on their section in your bags) or use the Loot Helper, and you always keep this many. Shards in your soul bag count toward it and are never cleared."
-local QUEST_HELP = "Quest items get a gold frame, whatever Rarity Borders is set to."
+-- (by design since 2.0.0-beta7, Shweep on "Quest items get a gold frame, whatever Rarity Borders is set to.": "the
+-- second half of that is so confusing"; the line he chose)
+local QUEST_HELP = "Shows a gold frame on quest items."
 
 ------------------------------------------------------------------------
 -- 1. Soul Shards to Keep: the third row of Automations' plain card
@@ -167,7 +169,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local b, q, w = row(P, "pick", "border"), row(P, "pick", "questFrame"), row(P, "pick", "borderWeight")
 	check(b and q and w and #shown(P, "pick") == 3 and #shown(P, "check") == 0 and #shown(P, "card") == 1, skin .. ": the plain card holds three picture rows, and no switch")
 	check(top(b) < top(q) and top(q) < top(w) and top(q) == top(b) + b:GetHeight() and left(q) == left(b) and top(w) == top(q) + q:GetHeight(), skin .. ": Gold Frame for Quest Items right under Rarity Borders, Icon Border Weight under it")
-	check(q.text.text == "Gold Frame for Quest Items" and q.help:IsShown() and q.help.text == QUEST_HELP, skin .. ": with the name and the help it always had")
+	check(q.text.text == "Gold Frame for Quest Items" and q.help:IsShown() and q.help.text == QUEST_HELP, skin .. ": with the name it always had, and its help")
 	check(cardNames(q) == "Gold Frame*|Off" and #q.cards == 2 and q.cards[1].value == true and q.cards[2].value == false, skin .. ": two cards, Gold Frame and Off, whose values are the setting's own true and false: " .. cardNames(q))
 	check(q.cards[1]:GetWidth() == 132 and q.cards[2].points[1][4] == 140 and q.cards[1].canvas:GetWidth() == 120 and q.cards[1].canvas:GetHeight() == 56 and q.cards[1].points[1][5] == q.cards[2].points[1][5],
 		skin .. ": the cards side by side, the size Rarity Borders' are")
@@ -606,6 +608,8 @@ do
 	check(n.db.shardKeep == 0 and n.db.questFrame == true, "Soul Shards to Keep starts at none and the gold frame on, as before")
 	local toc = io.open("BagSmith/BagSmith.toc", "r")
 	local text = toc:read("*a"); toc:close()
-	check(text:find("## Version: 2.0.0-beta6", 1, true) ~= nil, "the TOC says 2.0.0-beta6")
+	-- (by design since 2.0.0-beta7: the version moves on; what this set checks is in beta6 and every build after it)
+	local beta = tonumber(text:match("## Version: 2%.0%.0%-beta(%d+)\n"))
+	check((beta ~= nil and beta >= 6) or (beta == nil and text:find("## Version: %d+%.%d+%.%d+\n") ~= nil), "the TOC says 2.0.0-beta6 or a later build")
 	check((n.errors or 0) == 0, "no errors")
 end

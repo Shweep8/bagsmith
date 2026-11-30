@@ -14,6 +14,10 @@
 -- Gold Frame for Quest Items is back on the plain card, right under Rarity Borders, as two picture cards (beta5 had
 -- moved it into Marks as a switch), so the plain card holds three rows and Marks' line no longer names the gold
 -- frame. And a border in a drawing is its rarity's color made quieter, not the game's full color.
+-- (by design since 2.0.0-beta7, Shweep: "we use the term borders and frames interchangeably - let's use the word
+-- frame"; of Gold Frame's help, "the second half of that is so confusing") The page's words say frame: its opening
+-- line, Rarity Frames (it was Rarity Borders), Icon Frame Weight (Icon Border Weight) and its help, and Gold Frame for
+-- Quest Items' help is the line he chose. The keys are as they were. The constants and names below carry the new words.
 
 local function boot(skin, version)
 	package.loaded.mock = nil
@@ -73,7 +77,8 @@ end
 local KINDS = { "ammo", "cooking", "enchanting", "engineering", "herb", "leatherworking", "mining", "quiver", "reagent", "soul", "fishing", "trinket" }
 local TITLES = { "Special Bag Slot Indicators", "Size and Dimming", "Marks", "Icon Corners" }
 local CORNERS_LINE = "Choose what shows in each corner of an icon"
-local WEIGHT_HELP = "Bold brightens Classic borders without changing thickness or opacity, and thickens Modern borders."
+local WEIGHT_HELP = "Bold makes frames brighter in the Classic skin and thicker in the Modern skin."   -- (by design since 2.0.0-beta7: the note at the top)
+local QUEST_HELP = "Shows a gold frame on quest items."   -- (by design since 2.0.0-beta7: the note at the top)
 local FILLED_HELP = "Frame Color shows this color instead of the item's rarity color."
 
 ------------------------------------------------------------------------
@@ -84,7 +89,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	P:ShowPage("icons"); M.runTimers()
 	local texts = shown(P, "text")
-	check(#shown(P, "head") == 0 and #texts == 1 and texts[1].text.text == "Borders, marks and corners on your item icons.",
+	check(#shown(P, "head") == 0 and #texts == 1 and texts[1].text.text == "Frames, marks and corners on your item icons.",
 		skin .. ": Item Icons opens with a line saying what the page is for, and no headed card: " .. tostring(texts[1] and texts[1].text.text))
 	local title = shown(P, "pagetitle")
 	check(#title == 1 and title[1].text.text == "Item Icons" and top(texts[1]) > top(title[1]), skin .. ": under the page's name")
@@ -94,10 +99,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		skin .. ": the plain card holds Rarity Borders, Gold Frame for Quest Items and Icon Border Weight, as picture rows, and nothing else: " .. keyList(P))
 	local b, w = row(P, "pick", "border"), row(P, "pick", "borderWeight")
 	local qf = row(P, "pick", "questFrame")
-	check(qf and qf.text.text == "Gold Frame for Quest Items" and cardNames(qf) == "Gold Frame*|Off" and qf.help:IsShown() and qf.help.text == "Quest items get a gold frame, whatever Rarity Borders is set to."
+	check(qf and qf.text.text == "Gold Frame for Quest Items" and cardNames(qf) == "Gold Frame*|Off" and qf.help:IsShown() and qf.help.text == QUEST_HELP
 		and top(b) < top(qf) and top(qf) < top(w) and left(qf) == 10, skin .. ": Gold Frame for Quest Items is two picture cards right under Rarity Borders, with its help: " .. cardNames(qf))
-	check(b.text.text == "Rarity Borders" and cardNames(b) == "All*|Green and Up|Off" and not b.help:IsShown(), skin .. ": Rarity Borders is three picture cards, the one in use marked: " .. cardNames(b))
-	check(w.text.text == "Icon Border Weight" and cardNames(w) == "Normal*|Bold" and w.help:IsShown() and w.help.text == WEIGHT_HELP, skin .. ": Icon Border Weight is two, and keeps its help line: " .. cardNames(w))
+	check(b.text.text == "Rarity Frames" and cardNames(b) == "All*|Green and Up|Off" and not b.help:IsShown(), skin .. ": Rarity Borders is three picture cards, the one in use marked: " .. cardNames(b))
+	check(w.text.text == "Icon Frame Weight" and cardNames(w) == "Normal*|Bold" and w.help:IsShown() and w.help.text == WEIGHT_HELP, skin .. ": Icon Border Weight is two, and keeps its help line: " .. cardNames(w))
 	check(top(b) < top(w) and left(b) == 10 and left(w) == 10 and top(b) > top(texts[1]), skin .. ": Rarity Borders first, both on the card under the opening line")
 	-- a picture row's cards answer as written buttons did
 	check(b.btns == b.cards and w.btns == w.cards and b.btns[2].value == "unc" and b.btns[2].label.text == "Green and Up", skin .. ": a picture row's cards answer as its written buttons did")
@@ -346,7 +351,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	P:ShowPage("icons"); M.runTimers()
 	local g = row(P, "pick", "questFrame")
-	check(g and #shown(P, "check") == 0 and g.text.text == "Gold Frame for Quest Items" and g.help.text == "Quest items get a gold frame, whatever Rarity Borders is set to." and card(P, "questFrame", true).active,
+	check(g and #shown(P, "check") == 0 and g.text.text == "Gold Frame for Quest Items" and g.help.text == QUEST_HELP and card(P, "questFrame", true).active,
 		skin .. ": Gold Frame for Quest Items is at the top of the page, with its name and help, and on")
 	click(M, more(P, "Size and Dimming"))
 	check(row(P, "check", "questFrame") == nil, skin .. ": not under Size and Dimming, with the rest of what Appearance held")
@@ -425,9 +430,9 @@ end
 ------------------------------------------------------------------------
 -- what Item Icons held before this beta, row by row (the Herb Bag picked, its indicator on)
 local WAS = {
-	{ "border", "Rarity Borders" },
-	{ "questFrame", "Gold Frame for Quest Items", "Quest items get a gold frame, whatever Rarity Borders is set to." },
-	{ "borderWeight", "Icon Border Weight", WEIGHT_HELP },
+	{ "border", "Rarity Frames" },   -- (by design since 2.0.0-beta7: the note at the top)
+	{ "questFrame", "Gold Frame for Quest Items", QUEST_HELP },
+	{ "borderWeight", "Icon Frame Weight", WEIGHT_HELP },
 	{ "iconSize", "Icon Size (Icons View)" },
 	{ "dimJunk", "Dim Junk", "Greys out junk so the rest of your items stand out." },
 	{ "unusableOverlay", "Unusable Item Overlay", "Marks equipment, recipes and consumables whose requirements your current character does not meet with a translucent red overlay." },
@@ -519,8 +524,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(k.border == "pick" and under(P, row(P, "pick", "border")) == "Appearance", skin .. ": Rarity Borders under Appearance, the plain card's name: " .. heads(P))
 	k = search("green and up")
 	check(k.border == "pick" and not k.borderWeight, skin .. ": found by an option's name")
-	k = search("thickens modern")
-	check(k.borderWeight == "pick" and not k.border, skin .. ": Icon Border Weight by its help")
+	-- (by design since 2.0.0-beta7: its help's new words; it was found by "thickens modern")
+	k = search("thicker in the modern")
+	check(k.borderWeight == "pick" and not k.border, skin .. ": Icon Frame Weight by its help")
 	k = search("appearance")
 	check(k.border == "pick" and k.borderWeight == "pick" and not k.iconSize and k.questFrame == "pick", skin .. ": the card's name finds its three rows (by design since 2.0.0-beta6: the gold frame is one of them)")
 	-- a card's name finds the whole card

@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 -- (by design since 1.10.0-beta12: the 1.10 card leads What's New, so every older entry is one place further down)
 ;(function()
 	-- ======== 1.7.0-beta6: Split Gear by Binding (Shweep) ========
@@ -18,6 +20,7 @@
 		_G.BagSmithCharDB = cdb or { version = 1, firstSeen = {} }
 		_G.BagSmithDB = db or { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin or "modern", grp = "type", view = "list" } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		return n, M
 	end
@@ -92,11 +95,27 @@
 		local P = n.SettingsPanel; P:Show(); P:ShowPage("sections"); M.runTimers()
 		local heads = {}
 		for _, w in ipairs(P.pools.head) do if w:IsShown() then heads[#heads + 1] = w.text.text end end
-		check(table.concat(heads, "|") == "Sections|Which Section an Item Goes To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and Hide Sections", S .. "a Gear card after Consumables: " .. table.concat(heads, "|"))
+		-- (by design since 2.0.0-beta7: the page has no headed cards. Its name is the page's title over a plain card, and
+		-- the five cards under it are More cards with the names their headings had, so those are read. It was six
+		-- headings, the first of them Sections.)
+		local cards, title = {}, nil
+		for _, w in ipairs(P.pools.more or {}) do if w:IsShown() then cards[#cards + 1] = w.title end end
+		for _, w in ipairs(P.pools.pagetitle or {}) do if w:IsShown() then title = w.text.text end end
+		check(#heads == 0 and title == "Sections" and table.concat(cards, "|") == "Which Section an Item Goes To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and Hide Sections", S .. "a Gear card after Consumables: " .. table.concat(cards, "|") .. " (headings: " .. table.concat(heads, "|") .. ")")
 		local function box(key) for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == key then return w end end end
-		check(box("splitGear") and box("splitGear").text.text == "Split Gear by Binding" and box("splitGear_Soulbound") and box("splitGear_Soulbound").text.text == "Gear: Soulbound" and box("splitGear_BoE"), S .. "Split Gear by Binding, with a tick for each")
-		local t = box("splitGear_BoE"); t.box:SetChecked(false); t.box:GetScript("OnClick")(t.box); M.runTimers()
-		check(n.db.splitGearTypes.BoE == false and cat(n, 5002) == "Gear", S .. "unticking Gear: BoE in Settings keeps it in Gear")
+		-- (by design since 2.0.0-beta7: each kind is a round toggle, a pill, on the row named Split Out under the switch,
+		-- keyed splitGearTypes:<Kind>, with the name its tick box had; it was a tick box on a line of its own, keyed
+		-- splitGear_<Kind>, which is gone)
+		local function pill(key)
+			for _, r in ipairs(P.pools.toggles or {}) do
+				if r:IsShown() and r.label == "Split Out" then for _, b in ipairs(r.pills) do if b:IsShown() and b.key == key then return b end end end
+			end
+		end
+		check(box("splitGear") and box("splitGear").text.text == "Split Gear by Binding" and pill("splitGearTypes:Soulbound") and pill("splitGearTypes:Soulbound").label.text == "Gear: Soulbound" and pill("splitGearTypes:Soulbound").on == true
+			and pill("splitGearTypes:BoE") and pill("splitGearTypes:BoE").on == true and not box("splitGear_Soulbound") and not box("splitGear_BoE"), S .. "Split Gear by Binding, with a round toggle for each (by design since 2.0.0-beta7: it was a tick for each)")
+		-- (by design since 2.0.0-beta7: a click on the pill turns the kind off, as unticking its box did)
+		local t = pill("splitGearTypes:BoE"); t:GetScript("OnClick")(t); M.runTimers()
+		check(n.db.splitGearTypes.BoE == false and cat(n, 5002) == "Gear" and pill("splitGearTypes:BoE").on == false, S .. "turning Gear: BoE off in Settings keeps it in Gear")
 		local rows = {}
 		for _, l in ipairs(P.pools.list) do if l:IsShown() then for _, r in ipairs(l.rows) do if r:IsShown() then rows[r.id] = r end end end end
 		check(rows.GearSoulbound and not rows.GearBoE, S .. "the table lists only the split sections in use")
@@ -113,6 +132,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {} } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers()
 	local WN = n.WhatsNew
 	-- (1.8.0-beta2, by design) the 1.8 card leads now; every older card one place down (each check kept)
@@ -151,6 +171,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list", splitGear = true, recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); n:RefreshViews(true); M.runTimers()
 	local V = n.Window.main
@@ -169,6 +190,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { splitGear = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local function rec(id) for _, r in ipairs(n.items) do if r.itemID == id then return r end end end
 	local ring, charm = rec(5011), rec(5012)

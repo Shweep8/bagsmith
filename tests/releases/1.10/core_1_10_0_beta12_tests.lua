@@ -142,9 +142,17 @@ end)()
 	P:ShowPage("sections"); M.runTimers()
 	check(table.concat(shownTags(), ","):find("custom", 1, true), "with Sections open, Custom Sections under it wears the tag too (" .. table.concat(shownTags(), ",") .. ")")
 	P:ShowPage("custom"); M.runTimers()
+	-- (by design since 2.0.0-beta7: on the redone page the card is a More card with the name its heading had, and a More
+	-- card has no NEW tag. Its name is a heading only in search results now, and there it wears the tag as it did. It
+	-- was a heading on the page, tagged there.)
+	local card, headed = nil, 0
+	for _, m in ipairs(P.pools.more or {}) do if m:IsShown() and m.title == "How an Item Finds Its Section" then card = m end end
+	for _, h in ipairs(P.pools.head or {}) do if h:IsShown() then headed = headed + 1 end end
+	P:SetQuery("how an item finds its section"); M.runTimers()
 	local headTag
 	for _, h in ipairs(P.pools.head or {}) do if h:IsShown() and h.text.text == "How an Item Finds Its Section" then headTag = h.newTag and h.newTag:IsShown() end end
-	check(headTag, "How an Item Finds Its Section wears the tag")
+	P:SetQuery(""); M.runTimers()
+	check(card and headed == 0 and P.page == "custom" and P:IsNew("heads", "How an Item Finds Its Section") and headTag, "How an Item Finds Its Section wears the tag (by design since 2.0.0-beta7: where it is a heading, in search results)")
 	-- seen once, the tags go the next time Settings opens
 	P:Hide(); P.page = "about"; P:Show()
 	tags = shownTags()

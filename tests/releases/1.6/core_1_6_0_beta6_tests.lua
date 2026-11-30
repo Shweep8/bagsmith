@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Columns pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 ;(function()
 	-- 1.6.0-beta6: the 1.6.0-beta5 audit's findings, past what its own probes check (they're in the suite too:
 	-- core_audit_1_6_0_beta5_*_tests.lua), and Shweep's Narrow Windows choice.
@@ -47,6 +49,7 @@
 		_G.ClearCursor = function() M.cursorItem = nil; M.cursorFrom = nil end
 		_G.DeleteCursorItem = function() if M.cursorFrom then M.bags[M.cursorFrom[1]][M.cursorFrom[2]] = nil end; M.cursorItem = nil; M.deleted = (M.deleted or 0) + 1 end
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.Disenchant:Show(); M.runTimers()
 		M.fire("LOOT_OPENED"); M.runTimers(); M.runTimers()
@@ -154,6 +157,7 @@
 		_G.RegisterStateDriver = function() end
 		_G.UnregisterStateDriver = function() end
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local DE = n.Disenchant
 		DE:Show(); M.runTimers()
@@ -268,6 +272,7 @@
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = p } }
 		_G.Auctionator = nil; _G.BlackthornesTS_API = nil
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.Window:Show(); M.runTimers(); M.runTimers()
 		return n, M, n.Window.main
@@ -333,8 +338,10 @@
 		end
 	end
 	local l = narrowList()
+	-- (by design since 2.0.0-beta7: Narrow Windows is a folded More card on Bag Columns, read by its title in
+	-- P.pools.more; it was a headed card, read from P.pools.head. Every More card is open here: the top of this file.)
 	local heads = {}
-	for _, w in ipairs(P.pools.head or {}) do if w:IsShown() then heads[#heads + 1] = w.text and w.text.text or w.label end end
+	for _, w in ipairs(P.pools.more or {}) do if w:IsShown() then heads[#heads + 1] = w.title end end
 	check(table.concat(heads, "|"):find("Narrow Windows", 1, true) ~= nil and l ~= nil, "Settings > Bag Columns has a Narrow Windows card with its list")
 	local function rowsOf(list)
 		local out = {}
@@ -353,8 +360,9 @@
 	local t = row(l, "t"); t.box:SetChecked(false); t.box:GetScript("OnClick")(t.box); M.runTimers()
 	check(not n.IndexOf(n.db.colAside, "t"), "unticking Type: never set aside")
 	P:ShowPage("bankcols"); M.runTimers()
+	-- (by design since 2.0.0-beta7: Bank Columns' Narrow Windows too is a More card's title, P.pools.more; it was a heading)
 	heads = {}
-	for _, w in ipairs(P.pools.head or {}) do if w:IsShown() then heads[#heads + 1] = w.text and w.text.text or w.label end end
+	for _, w in ipairs(P.pools.more or {}) do if w:IsShown() then heads[#heads + 1] = w.title end end
 	check(table.concat(heads, "|"):find("Narrow Windows", 1, true) ~= nil and table.concat(n.db.bankColAside, ",") == "t,age,v,ah,w,sl,rq,il,bd,pawn,fv,cc,jk", "Bank Columns has its own card, its own list untouched")   -- (by design since 1.12.0-beta1: the default has the Pawn column)
 	P:Hide()
 end)()

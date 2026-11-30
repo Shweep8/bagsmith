@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 ;(function()
 	-- 1.4.0: Sort: Off (bag order), "By Section", and pinned sections
 	local function boot(profile)
@@ -12,6 +14,7 @@
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = profile or { skin = "modern" } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.Window:Show(); M.runTimers(); M.runTimers()
 		return n, M

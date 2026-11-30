@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 ;(function()
 	-- ======== 1.7.0-beta4 ========
 	-- ---- Settings > Sections (Shweep: "extremely long scrollable lists"): one table, each section once in Section Order,
@@ -15,6 +17,7 @@
 		for k, v in pairs(prof or {}) do pr[k] = v end
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = pr } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		return n, M
 	end
@@ -34,7 +37,13 @@
 		local heads = {}
 		for _, w in ipairs(P.pools.head) do if w:IsShown() then heads[#heads + 1] = w.text.text end end
 		-- (1.7.0-beta5, by design) the card's name: Move, Pin and Hide Sections
-		check(table.concat(heads, "|") == "Sections|Which Section an Item Goes To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and Hide Sections", S .. "no Pinned Sections or Vendors & Auction House lists: " .. table.concat(heads, "|"))   -- (1.7.0-beta6, by design: the Gear card)
+		-- (by design since 2.0.0-beta7: the page has no headed cards. Its name is the page's title over a plain card, and
+		-- the five cards under it are More cards with the names their headings had, so those are read. It was six
+		-- headings, the first of them Sections.)
+		local cards, title = {}, nil
+		for _, w in ipairs(P.pools.more or {}) do if w:IsShown() then cards[#cards + 1] = w.title end end
+		for _, w in ipairs(P.pools.pagetitle or {}) do if w:IsShown() then title = w.text.text end end
+		check(#heads == 0 and title == "Sections" and table.concat(cards, "|") == "Which Section an Item Goes To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and Hide Sections", S .. "no Pinned Sections or Vendors & Auction House lists: " .. tostring(title) .. "|" .. table.concat(cards, "|") .. " (headings: " .. table.concat(heads, "|") .. ")")   -- (1.7.0-beta6, by design: the Gear card)
 		local lists = table_(P)
 		check(#lists == 1, S .. "one list of sections on the page (" .. #lists .. ")")
 		local rows, order = rowsOf(lists[1])
@@ -130,6 +139,7 @@
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", makeRoom = true, makeRoomValue = basis } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local realInfo = C_Item.GetItemInfo
 		C_Item.GetItemInfo = function(id) local num = tonumber(tostring(id):match("item:(%d+)")) or id; if num == 9740 then return "Rough Gem", nil, 1, nil, nil, nil, nil, 1, nil, nil, 50 end return realInfo(id) end

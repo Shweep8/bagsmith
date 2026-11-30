@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 -- ======== 1.10.0-beta11 (Shweep, 22 Nov: "build beta 11"; in scope by his "I think 5 and 6 should be done too") ========
 -- (1) Five more kinds of rule, from the mockup's Add a Rule list: Name (its name contains a word you type), Food,
 -- Drink and Potions (BagSmith's kinds of consumable), Quest Item, Crafting Material and Usable by Me. + Add a Rule
@@ -59,6 +61,7 @@ local function boot(opts)
 	for k, v in pairs(opts.prof or {}) do prof[k] = v end
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = prof } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta11"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
@@ -338,9 +341,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(E.frame.cancel)
 	-- how an item finds its section
 	P:Show(); P:ShowPage("custom"); M.runTimers()
-	local head
-	for _, w in ipairs(P.pools.head or {}) do if w:IsShown() and w.text.text == "How an Item Finds Its Section" then head = w end end
-	check(head ~= nil and texts():find("Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section", 1, true)
+	-- (by design since 2.0.0-beta7: How an Item Finds Its Section is a More card on the redone page, with the name its
+	-- heading had, so the More cards are read; it was a heading, and the page has none now)
+	local head, headed = nil, 0
+	for _, w in ipairs(P.pools.more or {}) do if w:IsShown() and w.title == "How an Item Finds Its Section" then head = w end end
+	for _, w in ipairs(P.pools.head or {}) do if w:IsShown() then headed = headed + 1 end end
+	check(head ~= nil and head.text.text == "How an Item Finds Its Section" and headed == 0 and texts():find("Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section", 1, true)
 		and texts():find("The first one that fits wins, so an item is only ever in one section.", 1, true), S0 .. "How an Item Finds Its Section: the order, and that the first one wins")
 	n:Set("favSection", false); pump(M)
 	check(texts():find("Junk  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section", 1, true) and not texts():find("Favorites  >", 1, true), S0 .. "with Favorites off as a section, it isn't in the order")
@@ -362,6 +368,7 @@ end
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { gearSetSections = true, favSection = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("custom"); M.runTimers()

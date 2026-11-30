@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Columns pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 -- ======== 1.12.0-beta1 (Shweep, 27 Nov: "let's begin 1.12.0 first beta") ========
 -- The first of 1.12's scope as he settled it on 26 Nov: columns in List view that show another addon's answer about
 -- an item, with Pawn's as the first, and a By Bag section's heading showing its bag's icon.
@@ -61,6 +63,7 @@ local function boot(o)
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = o.db and { version = 2, chars = {}, cache = {}, profiles = { Default = o.db } } or nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local main
 	if not o.closed then

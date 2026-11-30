@@ -5,11 +5,12 @@ New:
   Helpers and System, and a bar along the bottom shows your version with What's New and About & Support.
 - Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size,
   show a small drawing of each option instead of a written button.
-- Calmer pages: Style, Item Icons, Windows and Automations show what most players change, and the rest sits in
-  folded More cards that say in a line what they hold. Click one to open it, and the one you had open folds away.
-  Search still finds every setting.
-- Round toggles: on Automations, the places BagSmith opens your bags at, and the places Travel Mode steps aside
-  for, are rows of round toggles you switch on and off.
+- Calmer pages: Style, Item Icons, Windows, Sections, Columns, Sheets, Sorting & Filters and Automations show what
+  most players change, and the rest sits in folded More cards that say in a line what they hold. Click one to
+  open it, and the one you had open folds away. Search still finds every setting.
+- Round toggles: switches that belong together are rows of round toggles you switch on and off. On Automations,
+  the places BagSmith opens your bags at and the places Travel Mode steps aside for. On Sections, the types that
+  Split Consumables and Split Gear split out.
 - Icons on your tabs: in Settings > Style > Sheet Tabs, set Tab Type to Icons and each tab shows an icon in place
   of its name. Point at a tab to see its name. Tabs show names until you choose otherwise.
 - Tabs on the left or right: with icons on your tabs, Settings > Style > Sheet Tabs > Tab Position moves the tabs
@@ -30,6 +31,14 @@ Changed:
 - Reload Interface sits beside the Skin choice it belongs to.
 - The Currency Drawer opens just past your tabs when they stand on its side of the window.
 - About & Support thanks Jeor for the code contributed to BagSmith.
+- BagSmith says "frame" for the edge around an item icon everywhere now. Rarity Borders is named Rarity Frames, and
+  Icon Border Weight is named Icon Frame Weight. What you chose carries over, and searching Settings for "border"
+  still finds them.
+
+Fixed:
+- Classic skin: the red tint on items you can't use no longer shows past the cut corners of the icon's frame.
+- Settings search: a result that sits under another setting lines up under it, with the page's name and the card's
+  heading at the left edge. Custom Sections' example buttons no longer show up in unrelated results.
 
 ## 1.12.1
 

@@ -85,15 +85,28 @@ end)()
 	local n, M = boot()
 	local P = n.SettingsPanel
 	P:Show()
+	-- (by design since 2.0.0-beta7: these three pages' name and icon are their page title, as on every page, and they have
+	-- no heading. The title puts the icon at the left of its row and the name right after it, on the row's middle line.
+	-- The BagSmith mark on Bag Columns is one pixel lower there, as it was on the heading, and its name stays on the
+	-- middle line: what this set is about holds on the title. It was the page's first heading that carried the icon,
+	-- hung from the heading's text.)
 	for page, nudge in pairs({ bagcols = -1, bankcols = 0, dynamic = 0 }) do
 		P:ShowPage(page)
-		local first
-		for _, h in ipairs(P.pools.head) do if h:IsShown() and h.icon and h.icon:IsShown() then first = h end end
+		local first, headed = nil, 0
+		for _, t in ipairs(P.pools.pagetitle) do if t:IsShown() and t.icon and t.icon:IsShown() then first = t end end
+		for _, h in ipairs(P.pools.head) do if h:IsShown() then headed = headed + 1 end end
 		local p = first and { first.icon:GetPoint(1) }
-		check(p and p[1] == "RIGHT" and p[2] == first.text and p[3] == "LEFT" and p[5] == nudge, page .. ": the icon centered on the heading's text (" .. tostring(p and p[5]) .. ")")
+		local tp = first and { first.text:GetPoint(1) }
+		check(p and headed == 0 and first.page == page and first.icon.texture == P.PAGE_ICON[page] and p[1] == "LEFT" and p[2] == 2 and p[3] == nudge
+			and tp[1] == "LEFT" and tp[2] == first.icon and tp[3] == "RIGHT" and tp[4] == 7 and tp[5] == -nudge,
+			page .. ": the icon on the page's title, a pixel lower for the mark, its name on the row's middle line (" .. tostring(p and p[3]) .. ")")
 	end
 	local by = {}
 	for _, b in ipairs(P.navButtons) do by[b.page] = b end
+	-- (by design since 2.0.0-beta7: the mark a touch lower is so in the list on the left too, read here; no page's
+	-- heading shows the mark now)
+	check(P.ICON_NUDGE[P.PAGE_ICON.bagcols] == -1 and by.bagcols.icon.texture == P.PAGE_ICON.bagcols and by.bagcols.icon.points[1][3] == -1 and by.bagcols.text.points[1][5] == 1
+		and by.bankcols.icon.points[1][3] == 0, "the BagSmith mark sits a pixel lower in the list, its name where it was; the bank's icon is not moved")
 	check(by.bagcols.icon.points[1][2] == 18, "sub-pages: a little less indent (18)")
 	-- a sub-page with NEW: its tag may sit where a page's arrow would
 	P:ShowPage("columns")

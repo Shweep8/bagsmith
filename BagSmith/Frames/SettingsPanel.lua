@@ -639,6 +639,14 @@ local ROW_W = WIN_W - 12 - NAV_W - 16 - 34 - 12   -- content width inside the pa
 local INDENT = 18
 local LIST_STRIPE, LIST_HOVER = 0.035, 0.07   -- reorder list rows: every other row, and the hovered row
 local rowW, rowX = ROW_W, 0
+-- (2.0.0-beta7, Shweep: "fix those two search oddities in this beta too") How far the rows being added are indented
+-- under the setting they belong to (Panel:Indented), kept apart from where their card's rows start. rowX and rowW
+-- always include it. It used to live only in rowX, which a heading sets outright: in search results a page's name
+-- and a card's heading are drawn late, just before the first row that matches, and when that row was an indented one
+-- they were drawn indented, the row itself lost its indent, the setting it belongs to was drawn outside the card, and
+-- the card's later rows too. inset() is how a card says where its rows start; the indent in force is added to it.
+local indent = 0
+local function inset(x, w) rowX, rowW = x + indent, w - indent end
 -- Every sub-section (each heading) sits on a card: the rows under a heading
 -- are inset by CARD_PAD on a faint panel with a 1 px border, closed at the
 -- next heading or the end of the page, with a small gap (CARD_GAP) before
@@ -681,7 +689,7 @@ function Panel:CloseCard()
 	local c = self.card
 	if not c then return end
 	self.card = nil
-	rowX, rowW = 0, ROW_W
+	inset(0, ROW_W)
 	if c.rows == 0 then return end
 	local pool = self.pools.card
 	self.counts.card = (self.counts.card or 0) + 1
@@ -712,13 +720,16 @@ end
 
 -- Rows added inside fn are indented under the setting they belong to.
 function Panel:Indented(fn)
-	local x0, w0 = rowX, rowW
 	-- Searching: the setting these belong to, if it didn't match itself.
 	local f = self.filter
-	if f then f.indentParent, f.indentX0, f.indentW0, f.lastSkipped = f.lastSkipped, x0, w0, nil end
-	rowX, rowW = x0 + INDENT, w0 - INDENT
+	if f then f.indentParent, f.lastSkipped = f.lastSkipped, nil end
+	-- (2.0.0-beta7) a step in and, after, the same step out: not back to where the rows stood before, which is wrong
+	-- once a heading has been drawn inside (search results), since the rows after it belong to that heading's card
+	indent = indent + INDENT
+	rowX, rowW = rowX + INDENT, rowW - INDENT
 	local ok, err = pcall(fn)
-	rowX, rowW = x0, w0
+	indent = indent - INDENT
+	rowX, rowW = rowX - INDENT, rowW + INDENT
 	if f then f.indentParent = nil end
 	if not ok then error(err, 0) end
 end
@@ -776,7 +787,7 @@ function Panel:Head(text, info)
 	self.y = self.y + 40
 	-- The card for this sub-section starts just under the heading's line.
 	self.card = { top = self.y - 6, rows = 0 }
-	rowX, rowW = CARD_PAD, ROW_W - CARD_PAD * 2
+	inset(CARD_PAD, ROW_W - CARD_PAD * 2)
 	self.y = self.y + 2
 end
 
@@ -895,6 +906,8 @@ end
 -- items: { { key = the setting, label = the short name on the pill, tip = what pointing at it says (a title: the name
 -- the setting had as a row of its own), tipHelp = a second tooltip line (optional), disabled = true, checked = what a
 -- disabled pill shows } }. A click flips the setting through ns:Set. A disabled pill is faint and does nothing.
+-- (2.0.0-beta7) A pill can also stand for something that is not a setting of its own, one type in a saved list of
+-- types: value = whether it shows on, onSet = function(on) for a click. Its key then only names it.
 -- A pill follows either look's colors. It is drawn from two shapes: a white disc for its two ends and its dot, and
 -- plain rectangles between. An edge is a shape in the edge color with the same shape, a little smaller, over it in the
 -- fill color. So every color here is solid: a see-through piece would let the one under it show.
@@ -977,7 +990,11 @@ local function makePill(row)
 	b.dotHole = piece("ARTWORK", 1, Panel.PILL_DISC_SMALL)
 	sizePill(b)
 	b.label = fs(b); b.label:SetPoint("LEFT", b.dot, "RIGHT", 8, 0)
-	b:SetScript("OnClick", function(btn) if btn.disabled then return end ns:Set(btn.key, not ns.db[btn.key]) end)
+	b:SetScript("OnClick", function(btn)
+		if btn.disabled then return end
+		-- (2.0.0-beta7) a pill that is not a setting of its own (one type in a saved list of types) is told how to set it
+		if btn.onSet then btn.onSet(not btn.on) else ns:Set(btn.key, not ns.db[btn.key]) end
+	end)
 	-- pointing at a pill says its full name and, where it has one, its help. Settings' own help, like an (i): it shows
 	-- with Show Help Tooltips off too.
 	b:SetScript("OnEnter", function(btn)
@@ -1008,9 +1025,13 @@ function Panel:Toggles(label, items, help)
 		local b = s.pills[i]
 		if not b then b = makePill(s); s.pills[i] = b end
 		b.key, b.tip, b.tipHelp = it.key, it.tip, it.tipHelp
+		b.onSet = it.onSet   -- (2.0.0-beta7) optional: what a click does, in place of flipping the setting named by key
 		b.disabled = it.disabled and true or nil
-		-- a disabled pill shows what it was given (the saved value of a switch that is overridden), not the setting
-		if b.disabled then b.on = it.checked and true or false else b.on = ns.db[it.key] and true or false end
+		-- a disabled pill shows what it was given (the saved value of a switch that is overridden), not the setting;
+		-- (2.0.0-beta7) and so does a pill given a value of its own
+		if b.disabled then b.on = it.checked and true or false
+		elseif it.value ~= nil then b.on = it.value and true or false
+		else b.on = ns.db[it.key] and true or false end
 		b.label:SetText(it.label)
 		sizePill(b)   -- (2.0.0-beta6) whole screen pixels at the scale it is shown at now
 		local w = b.pixels.whole(Panel.PILL_PAD + Panel.PILL_DOT + 8 + math.ceil(b.label:GetStringWidth() or 0) + Panel.PILL_PAD)
@@ -1152,7 +1173,7 @@ function Panel:Card(name, also)
 	self:CloseCard()
 	if sought(self, name, also) then self.seekY = self.y end
 	self.card = { top = self.y, rows = 0 }
-	rowX, rowW = CARD_PAD, ROW_W - CARD_PAD * 2
+	inset(CARD_PAD, ROW_W - CARD_PAD * 2)
 	self.y = self.y + 6
 end
 
@@ -1359,6 +1380,43 @@ do
 	}
 end
 Panel.TONE_SOFT = { text = 0.25, back = 0.2 }   -- (2.0.0-beta6) how far a rarity color goes toward the text's, then the window's
+-- (2.0.0-beta7) The Organize pages' drawings. Open with Sections: a window of items all together, in sections, or in
+-- sections that are your bags (a bag's icon before each heading, as By Bag's headings have had since 1.12). Reagent
+-- Bag: its items, in the accent, among the others or in a section of their own.
+do
+	-- a window whose items are in sections: a heading over one row of icons for each count; bags: a bag before each heading
+	local function sectioned(counts, bags)
+		local o = windowOf()
+		for i, n in ipairs(counts) do
+			local y = 7 + (i - 1) * 16
+			if bags then o[#o + 1] = { 8, y - 1, 5, 5, "accent" } end
+			o[#o + 1] = { bags and 16 or 8, y, 26, 3, "bar" }
+			grid(o, 8, y + 6, n, 1, 7, 3)
+		end
+		return o
+	end
+	PICTURES.grp = {
+		none = function() local o = windowOf(); grid(o, 8, 8, 11, 3, 7, 3); return grid(o, 8, 38, 6, 1, 7, 3) end,
+		type = function() return sectioned({ 11, 7, 9 }) end,
+		bag = function() return sectioned({ 11, 8, 5 }, true) end,
+	}
+	-- Global Inventory's own choice has the first two (its key is not a setting's: pickCurrent)
+	PICTURES.__globalGrp = { none = PICTURES.grp.none, type = PICTURES.grp.type }
+	local REAGENT = { [2] = true, [5] = true, [9] = true, [14] = true, [18] = true }   -- which of the mixed icons are reagents
+	PICTURES.reagent = {
+		inline = function()
+			local o = windowOf(); o[#o + 1] = { 8, 7, 26, 3, "bar" }
+			for i = 0, 21 do o[#o + 1] = { 8 + (i % 11) * 10, 13 + math.floor(i / 11) * 10, 7, 7, REAGENT[i] and "accent" or "block" } end
+			return o
+		end,
+		lane = function()
+			local o = windowOf(); o[#o + 1] = { 8, 7, 26, 3, "bar" }
+			grid(o, 8, 13, 11, 1, 7, 3); grid(o, 8, 23, 6, 1, 7, 3)
+			o[#o + 1] = { 8, 37, 26, 3, "accent" }
+			return grid(o, 8, 43, 5, 1, 7, 3, "accent")
+		end,
+	}
+end
 local function toneColor(tone)
 	if tone == "accent" then local r, g, b = Skins:Accent(); return r, g, b, 0.9 end
 	if tone == "accentfill" then local r, g, b = Skins:Accent(); return r, g, b, 0.14 end
@@ -1531,9 +1589,11 @@ function Panel:OpenMore(key, on)
 	for k in pairs(self.moreOpen) do if k:sub(1, #page) == page then self.moreOpen[k] = nil end end
 	if on then self.moreOpen[key] = true end
 end
-function Panel:More(title, summary, fn, also)
+-- head (optional, 2.0.0-beta7): the heading's own extras where the card is a heading, in search results: { noIcon =
+-- true, keywords = "..." }, as Panel:Head takes them (the card a More replaced may have been found by such words).
+function Panel:More(title, summary, fn, also, head)
 	if self.filter then
-		self:Head(title)
+		self:Head(title, head)
 		return fn()
 	end
 	self:CloseCard()
@@ -1571,7 +1631,7 @@ function Panel:More(title, summary, fn, also)
 	if open then
 		-- its settings on a card that hangs from the line: the card's top edge is the line's bottom edge
 		self.card = { top = self.y - 1, rows = 0 }
-		rowX, rowW = CARD_PAD, ROW_W - CARD_PAD * 2
+		inset(CARD_PAD, ROW_W - CARD_PAD * 2)
 		self.y = self.y + 6
 		fn()
 		self:CloseCard()
@@ -2625,11 +2685,16 @@ end
 -- Items, which beta5 had moved into Marks as a switch, is back on the plain card it came from, right under Rarity
 -- Borders, as picture cards: the same key, true or false as before.
 pages.icons = function(self, db)
-	self:Text("Borders, marks and corners on your item icons.")
+	-- (2.0.0-beta7, Shweep: "we use the term borders and frames interchangeably - let's use the word frame") The edge
+	-- around an item icon is a frame wherever a player reads: this line, the two rows' names, and their help. The saved
+	-- keys stay border and borderWeight, so nothing saved changes. A search for border still finds them (matches).
+	self:Text("Frames, marks and corners on your item icons.")
 	self:Card("Appearance")   -- (the heading these sat under: a search or a link that names it still lands here)
-	self:Pick("border", "Rarity Borders", { { "all", "All" }, { "unc", "Green and Up" }, { "off", "Off" } })
-	self:Pick("questFrame", "Gold Frame for Quest Items", { { true, "Gold Frame" }, { false, "Off" } }, "Quest items get a gold frame, whatever Rarity Borders is set to.")   -- (1.8.0-beta11)
-	self:Pick("borderWeight", "Icon Border Weight", { { "normal", "Normal" }, { "bold", "Bold" } }, "Bold brightens Classic borders without changing thickness or opacity, and thickens Modern borders.")
+	self:Pick("border", "Rarity Frames", { { "all", "All" }, { "unc", "Green and Up" }, { "off", "Off" } })
+	-- (2.0.0-beta7, Shweep on "Quest items get a gold frame, whatever Rarity Borders is set to.": "the second half of
+	-- that is so confusing"; of three offered: "Go with 2")
+	self:Pick("questFrame", "Gold Frame for Quest Items", { { true, "Gold Frame" }, { false, "Off" } }, "Shows a gold frame on quest items.")   -- (1.8.0-beta11)
+	self:Pick("borderWeight", "Icon Frame Weight", { { "normal", "Normal" }, { "bold", "Bold" } }, "Bold makes frames brighter in the Classic skin and thicker in the Modern skin.")
 	self:Caption("More")
 	-- (1.8.0-beta5) Special bags: an inner glow per kind of bag, each off until turned on, in a color of your choice
 	-- (beta7 feedback, Shweep) "Special Bag Slot Indicators"; it was "Special Bags"
@@ -2979,73 +3044,71 @@ pages.window = function(self, db)
 	end)
 end
 
+-- (2.0.0-beta7) Sections, redone to the settled pattern, as the Look pages and Automations were: what most players
+-- set on a plain card (how the bags open, as picture cards, and two switches), and each of the other cards the page
+-- had as a folded card of the same name that says in a line what it holds. Every setting keeps its key and what it
+-- saves. (It had six headed cards: Sections, Which Section an Item Goes To, Keys & Reagent Bag, Consumables, Gear,
+-- Move, Pin and Hide Sections.) The types Split Consumables and Split Gear split out are round toggles, a pill each
+-- where they were a line each.
+-- A split's types as pills: on unless its type is marked false in the saved table (missing means split).
+local function splitPills(self, db, kinds, labels, tableKey, helps)
+	local items = {}
+	for _, k in ipairs(kinds) do
+		-- (pointing at a pill says something only where its type has a word of help: its name is on the pill already)
+		items[#items + 1] = { key = tableKey .. ":" .. k, label = labels[k], tip = helps and helps[k] and labels[k] or nil, tipHelp = helps and helps[k] or nil,
+			value = (db[tableKey] or {})[k] ~= false,
+			onSet = function(on)
+				local t = {}
+				for kk, v in pairs(db[tableKey] or {}) do t[kk] = v end
+				if on then t[k] = nil else t[k] = false end   -- (missing means split)
+				ns:Set(tableKey, t)
+			end }
+	end
+	self:Indented(function() self:Toggles("Split Out", items) end)
+end
+local function splitCount(db, kinds, tableKey)
+	local n = 0
+	for _, k in ipairs(kinds) do if (db[tableKey] or {})[k] ~= false then n = n + 1 end end
+	return n
+end
 pages.sections = function(self, db)
-	self:Head("Sections")
 	self:Text("Group your items into sections. Click a header to collapse it, and drag headers to reorder them.")
-	self:Seg("grp", "Open with Sections", { { "none", "None" }, { "type", "By Section" }, { "bag", "By Bag" } })
+	self:Card("Sections")   -- (the heading these sat under: a search or a link that names it still lands here)
+	self:Pick("grp", "Open with Sections", { { "none", "None" }, { "type", "By Section" }, { "bag", "By Bag" } })
 	self:Check("remember", "Remember Which Sections Are Collapsed")
 	-- (1.9.4-beta2, Shweep: "let's make that a setting to turn showing V and AH in section headers")
 	-- (1.9.4, Shweep: "add one sentence to end ... At smaller widths this is displayed as a coin (show coin icon)") the
 	-- coin drawn inline, the header coin's own texture at the text's height
-	self:Check("sectionValues", "Show Section Values", "Each section's header shows what its items are worth: V for vendor, and AH while the AH Price column is on. Turn it off to keep headers clean; you can still hover a section's name to see them. At smaller widths this is displayed as a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t.")
-	self:Head("Which Section an Item Goes To")
+	self:Check("sectionValues", "Show Section Values", "Each section's header shows what its items are worth: V for vendor, and AH while the AH Price column is on. Turn it off to keep headers clean; you can still hover a section's name to see them. At smaller widths this is displayed as a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t.", { info = true })
+	self:Caption("More")
 	-- (1.10.0-beta11) your own sections' rules have their place in it (they have since 1.10.0-beta1)
-	self:Text("An item goes to the first of these that fits: its gear set, Junk if you marked it, Favorites if starred, the section you moved it to, one of your sections whose rules it fits, or its usual section.")
-	self:Head("Keys & Reagent Bag")
-	self:Check("keys", "Keys in Their Own Section (All and By Bag)", "By Section always gives keys their own section.")
-	self:Seg("reagent", "Reagent Bag (Sections: All)", { { "inline", "Mixed In" }, { "lane", "Own Section" } },
-		"By Section sorts reagent-bag items by type; By Bag shows each bag as a section.")
+	self:More("Which Section an Item Goes To", "The first one that fits", function()
+		self:Text("An item goes to the first of these that fits: its gear set, Junk if you marked it, Favorites if starred, the section you moved it to, one of your sections whose rules it fits, or its usual section.")
+	end)
+	self:More("Keys & Reagent Bag", (db.keys and "Keys on their own" or "Keys mixed in") .. ", " .. (db.reagent == "lane" and "reagent bag on its own" or "reagent bag mixed in"), function()
+		self:Check("keys", "Keys in Their Own Section (All and By Bag)", "By Section always gives keys their own section.")
+		self:Pick("reagent", "Reagent Bag (Sections: All)", { { "inline", "Mixed In" }, { "lane", "Own Section" } },
+			"By Section sorts reagent-bag items by type; By Bag shows each bag as a section.")
+	end)
 	-- (1.5.0-beta9) Split Consumables
-	self:Head("Consumables")
-	self:Check("splitCons", "Split Consumables by Type", "Splits Consumables into Food, Drink, Potions and more. Untick a type to keep it in Consumables.")
-	if db.splitCons then
-		self:Indented(function()
-			for _, k in ipairs(ns.CONS_KINDS) do
-				self:Check("splitCons_" .. k, ns.CONS_LABEL[k], k == "Food" and "Includes items that are both food and drink." or nil)
-				local c = self.pools.check[self.counts.check]
-				if c and c.key == "splitCons_" .. k then
-					c.box:SetChecked((db.splitConsTypes or {})[k] ~= false)
-					c.onSet = function(on)
-						local t = {}
-						for kk, v in pairs(db.splitConsTypes or {}) do t[kk] = v end
-						if on then t[k] = nil else t[k] = false end   -- (missing means split)
-						ns:Set("splitConsTypes", t)
-					end
-				end
-			end
-		end)
-	end
+	local consN = db.splitCons and splitCount(db, ns.CONS_KINDS, "splitConsTypes") or 0
+	self:More("Consumables", consN == 0 and "Not split" or (consN == 1 and "Split into 1 type" or ("Split into %d types"):format(consN)), function()
+		self:Check("splitCons", "Split Consumables by Type", "Splits Consumables into Food, Drink, Potions and more. Turn a type off to keep it in Consumables.")
+		if db.splitCons then splitPills(self, db, ns.CONS_KINDS, ns.CONS_LABEL, "splitConsTypes", { Food = "Includes items that are both food and drink." }) end
+	end)
 	-- (1.7.0-beta6, Shweep) Split Gear by Binding
-	self:Head("Gear")
-	self:Check("splitGear", "Split Gear by Binding", "Splits Gear into Gear: Soulbound and Gear: BoE. Gear that binds when used, or doesn't bind, stays in Gear: Other, and so does a kind you untick.",
-		{ keywords = "bind binding bound soulbound boe bop bou equip pickup" })
-	if db.splitGear then
-		self:Indented(function()
-			local GEAR_HELP = { Soulbound = "Bind on pickup, and bind on equip once it's bound to you.", BoE = "Bind on equip, not yet bound: you can still trade it or sell it on the AH." }
-			for _, k in ipairs(ns.GEAR_KINDS) do
-				self:Check("splitGear_" .. k, ns.GEAR_LABEL[k], GEAR_HELP[k])
-				local c = self.pools.check[self.counts.check]
-				if c and c.key == "splitGear_" .. k then
-					c.box:SetChecked((db.splitGearTypes or {})[k] ~= false)
-					c.onSet = function(on)
-						local t = {}
-						for kk, v in pairs(db.splitGearTypes or {}) do t[kk] = v end
-						if on then t[k] = nil else t[k] = false end   -- (missing means split)
-						ns:Set("splitGearTypes", t)
-					end
-				end
-			end
-		end)
-	end
+	local gearN = db.splitGear and splitCount(db, ns.GEAR_KINDS, "splitGearTypes") or 0
+	self:More("Gear", gearN == 0 and "Not split" or "Split by binding", function()
+		self:Check("splitGear", "Split Gear by Binding", "Splits Gear into Gear: Soulbound and Gear: BoE. Gear that binds when used, or doesn't bind, stays in Gear: Other, and so does a kind you turn off.",
+			{ keywords = "bind binding bound soulbound boe bop bou equip pickup" })
+		if db.splitGear then
+			splitPills(self, db, ns.GEAR_KINDS, ns.GEAR_LABEL, "splitGearTypes",
+				{ Soulbound = "Bind on pickup, and bind on equip once it's bound to you.", BoE = "Bind on equip, not yet bound: you can still trade it or sell it on the AH." })
+		end
+	end)
 	-- (1.7.0-beta4, Shweep: "extremely long scrollable lists") one table: each section once, in Section Order, with its
 	-- pin and its vendor and auction house hiding on the same row (before: three lists of every section)
 	-- (1.7.0-beta5, Shweep) named for what the card does: "Section Order" before
-	self:Head("Move, Pin and Hide Sections", { noIcon = true, keywords = "order section order sort arrange pin pinned top hide hidden show vendor vendors auction house ah" })
-	self:Text("Your sections show in this order, dynamic and custom ones included. Use the arrows to move one.")
-	-- (1.10.0-beta10) pins and All Items: "at the top" no longer says it
-	self:Text("Pin shows a section ahead of your other sections, just under Recent. You can also pin one by right-clicking its title. By Bag ignores pins.")
-	self:Text("All Items is the list you see with Sections: All. There, a pinned or dynamic section shows above it or below it by its place in this list.")
-	self:Text("Untick Vendor or AH to hide a section while you're at a vendor or the auction house. It comes back when you leave. Hiding doesn't stop Blizzard's Sell All Junk button from selling them.")
 	-- Recent Items, Keys and Reagent Bag stay listed (so their place can be set
 	-- in advance) but are dimmed with "(off)" when inactive, and say how to turn
 	-- them on.
@@ -3091,68 +3154,84 @@ pages.sections = function(self, db)
 			get = function(id) if hides(id) then return ns.Sections:Shown(id, "ah") end end,
 			set = function(id, on) ns.Sections:SetShown(id, "ah", on); Panel:Refresh() end },
 	}
-	self:ListHeader(cols)
-	self:List(orderItems,
-		nil, function(id, delta) local i = ns.IndexOf(db.laneOrder, id); if ns.Move(db.laneOrder, i, i + delta) then ns:Fire("SETTINGS_CHANGED", "laneOrder") end end, cols)
-	-- (1.7.0-beta2, Shweep) the pins' highlight
-	self:Check("pinnedHighlight", "Highlight Pinned Sections", "A light background in your accent color behind each pinned section.")
-	if db.pinnedHighlight then
-		self:Indented(function() self:Step("pinnedHighlightAlpha", "Highlight Opacity", 0.05, "%d%%") end)
+	-- (2.0.0-beta7) the card's line: how many are pinned, and how many are hidden at a vendor or the auction house
+	local pinned, hidden = 0, 0
+	for _, it in ipairs(orderItems) do
+		if cols[1].get(it.id) then pinned = pinned + 1 end
+		if cols[2].get(it.id) == false or cols[3].get(it.id) == false then hidden = hidden + 1 end
 	end
+	local orderLine = (pinned > 0 and hidden > 0 and ("%d pinned, %d hidden at a vendor or the AH"):format(pinned, hidden)) or (pinned > 0 and ("%d pinned"):format(pinned))
+		or (hidden > 0 and ("%d hidden at a vendor or the AH"):format(hidden)) or "None pinned or hidden"
+	self:More("Move, Pin and Hide Sections", orderLine, function()
+		self:Text("Your sections show in this order, dynamic and custom ones included. Use the arrows to move one.")
+		-- (1.10.0-beta10) pins and All Items: "at the top" no longer says it
+		self:Text("Pin shows a section ahead of your other sections, just under Recent. You can also pin one by right-clicking its title. By Bag ignores pins.")
+		self:Text("All Items is the list you see with Sections: All. There, a pinned or dynamic section shows above it or below it by its place in this list.")
+		self:Text("Untick Vendor or AH to hide a section while you're at a vendor or the auction house. It comes back when you leave. Hiding doesn't stop Blizzard's Sell All Junk button from selling them.")
+		self:ListHeader(cols)
+		self:List(orderItems,
+			nil, function(id, delta) local i = ns.IndexOf(db.laneOrder, id); if ns.Move(db.laneOrder, i, i + delta) then ns:Fire("SETTINGS_CHANGED", "laneOrder") end end, cols)
+		-- (1.7.0-beta2, Shweep) the pins' highlight
+		self:Check("pinnedHighlight", "Highlight Pinned Sections", "A light background in your accent color behind each pinned section.")
+		if db.pinnedHighlight then
+			self:Indented(function() self:Step("pinnedHighlightAlpha", "Highlight Opacity", 0.05, "%d%%") end)
+		end
+	end, nil, { noIcon = true, keywords = "order section order sort arrange pin pinned top hide hidden show vendor vendors auction house ah" })
 end
 
 
 -- Sections that fill themselves: Recent Items, Favorites and your gear sets.
+-- (2.0.0-beta7) Redone to the settled pattern: the two sections you switch on and off on a plain card, their help
+-- behind an (i); Recent Items' two choices in a folded card that is there while Recent Items is on, as its rows were;
+-- Gear Sets in a folded card.
+local RECENT_FROM = { session = "Since login", ["1h"] = "Last hour", ["15m"] = "Last 15 min" }
 pages.dynamic = function(self, db)
-	self:PageHead("Dynamic Sections", "dynamic")
 	self:Text("Sections that fill themselves: what you just picked up, what you starred, and your gear sets.")
-	self:Check("recentSection", "Recent Items", "What you've picked up since logging in, newest first. The items stay in their usual sections too, and Clear Recent empties the list.")
+	self:Card("Dynamic Sections")
+	self:Check("recentSection", "Recent Items", "What you've picked up since logging in, newest first. The items stay in their usual sections too, and Clear Recent empties the list.", { info = true })
+	self:Check("favSection", "Favorites", "Starred items get their own section at the top. Grey favorites can still be sold as junk.", { info = true })
+	self:Caption("More")
 	if db.recentSection then
-		self:Indented(function()
+		local shown = tonumber(db.recentMax) or 0
+		self:More("Recent Items Options", (RECENT_FROM[db.recentWindow] or "Since login") .. ", " .. (shown > 0 and ("up to %d shown"):format(shown) or "all shown"), function()
 			self:Seg("recentWindow", "Recent Items From", { { "session", "Since Login" }, { "1h", "Last Hour" }, { "15m", "Last 15 Min" } },
 				"Since Login: everything you've picked up since you logged in on this character. A /reload doesn't reset it. Use Clear Recent in the section's header to start it over.")
 			self:Seg("recentMax", "Recent Items Shown", { { 0, "All" }, { 8, "8" }, { 16, "16" }, { 32, "32" } })
 		end)
 	end
-	self:Check("favSection", "Favorites", "Starred items get their own section at the top. Grey favorites can still be sold as junk.")
 	-- The game's own equipment sets, shown as sections.
-	self:Head("Gear Sets")
 	local GS = ns.GearSets
-	if not (GS and GS:Available()) then
-		self:Text("This game client doesn't have equipment sets.")
-	else
-		self:Text("Each of your equipment sets gets its own section, with an Equip button. Items in a set can't be marked as junk and are never suggested for selling or destroying.")
-		self:Check("gearSetSections", "Show Gear Sets as Sections", "When off, set items stay in their usual sections and are still kept safe.")
-		self:Button("New Gear Set...", function() GS:PromptNew() end)
-		local sets = GS:Rebuild()
-		if #sets == 0 then
-			self:Text("No gear sets yet. New Gear Set... saves what you're wearing now (shirt and tabard left out).")
+	local have = GS and GS:Available()
+	local sets = have and GS:Rebuild() or {}
+	local setsLine = not have and "Not in this game client"
+		or ((db.gearSetSections and "Shown as sections" or "Not shown as sections") .. ", " .. (#sets == 0 and "no sets yet" or (#sets == 1 and "1 set" or ("%d sets"):format(#sets))))
+	self:More("Gear Sets", setsLine, function()
+		if not have then
+			self:Text("This game client doesn't have equipment sets.")
 		else
-			for _, set in ipairs(sets) do self:GearSetRow(set) end
-			self:Text("Gear Sets are managed in Blizzard's Equipment Manager.")
+			self:Text("Each of your equipment sets gets its own section, with an Equip button. Items in a set can't be marked as junk and are never suggested for selling or destroying.")
+			self:Check("gearSetSections", "Show Gear Sets as Sections", "When off, set items stay in their usual sections and are still kept safe.")
+			self:Button("New Gear Set...", function() GS:PromptNew() end)
+			if #sets == 0 then
+				self:Text("No gear sets yet. New Gear Set... saves what you're wearing now (shirt and tabard left out).")
+			else
+				for _, set in ipairs(sets) do self:GearSetRow(set) end
+				self:Text("Gear Sets are managed in Blizzard's Equipment Manager.")
+			end
 		end
-	end
+	end)
 end
 
 -- Your own sections, and moving items between sections.
+-- (2.0.0-beta7) Redone to the settled pattern: making and ordering your sections on a plain card; the two ways a
+-- section can fill itself, and how an item finds its section, in folded cards.
 pages.custom = function(self, db)
-	self:PageHead("Custom Sections", "custom")
 	self:Text("Make your own sections. Drag an item onto a section's title, or Alt+Left-click it, to move it there. Every copy of the item moves with it.")
+	self:Card("Custom Sections")
 	-- (1.10.0-beta3) New Section... opens the editor: a name, and rules if you want them
 	self:Button("New Section...", function() ns.Sections:EditSection() end)
 	-- (1.11.0-beta2) several sections to a sheet at once
 	self:Button("Sections on a Sheet...", function() ns.Sections:OpenSheetSections() end)
-	-- (1.10.0-beta1) sections that fill themselves
-	self:Text("A section can also fill itself. Give it rules with the pencil beside it, or Alt+Left-click an item and pick New Section From This Item.")
-	-- (1.10.0-beta11, the mockup's "or start from an example") each opens the editor filled in, to look over and create
-	self:Text("Or start from an example. It opens filled in for you to look over, and nothing is made until you create it:")
-	do
-		local list = {}
-		for _, ex in ipairs(ns.Sections.EXAMPLES or {}) do
-			list[#list + 1] = { ex.name, function() ns.Sections:EditSection(nil, { name = ex.name, rules = ex.rules }) end }
-		end
-		self:Buttons(list)
-	end
 	self:Check("showEmptySections", "Show Empty Custom Sections", "Shows your sections even when they're empty, so you can drag items onto them.")
 	local customs = ns.Sections:Customs()
 	if #customs == 0 then
@@ -3163,10 +3242,22 @@ pages.custom = function(self, db)
 		for _, c in ipairs(customs) do self:CustomSectionRow(c) end
 	end
 	self:MovedRow()
+	self:Caption("More")
+	-- (1.10.0-beta1) sections that fill themselves
+	local examples = ns.Sections.EXAMPLES or {}
+	self:More("Sections That Fill Themselves", #examples == 1 and "Rules, and 1 example to start from" or ("Rules, and %d examples to start from"):format(#examples), function()
+		self:Text("A section can also fill itself. Give it rules with the pencil beside it, or Alt+Left-click an item and pick New Section From This Item.")
+		-- (1.10.0-beta11, the mockup's "or start from an example") each opens the editor filled in, to look over and create
+		self:Text("Or start from an example. It opens filled in for you to look over, and nothing is made until you create it:")
+		local list = {}
+		for _, ex in ipairs(examples) do
+			list[#list + 1] = { ex.name, function() ns.Sections:EditSection(nil, { name = ex.name, rules = ex.rules }) end }
+		end
+		self:Buttons(list)
+	end)
 	-- (1.10.0-beta11, the mockup's "How an item finds its section") the order an item is looked at, as it is on this
 	-- character: a gear set and Favorites only while they show as sections
-	self:Head("How an Item Finds Its Section", { noIcon = true, keywords = "priority order first wins rules junk favorites moved by hand" })
-	do
+	self:More("How an Item Finds Its Section", "The first one that fits wins", function()
 		local steps = {}
 		local GS = ns.GearSets
 		if GS and GS:Available() and GS:Showing() then steps[#steps + 1] = "Its gear set" end
@@ -3177,19 +3268,22 @@ pages.custom = function(self, db)
 		steps[#steps + 1] = "Its usual section"
 		self:Text(table.concat(steps, "  >  "), "text")
 		self:Text("The first one that fits wins, so an item is only ever in one section.")
-	end
+	end, nil, { noIcon = true, keywords = "priority order first wins rules junk favorites moved by hand" })
 end
 
+-- (2.0.0-beta7) The Columns pages, redone to the settled pattern: a line saying what the page is for, then its card.
 pages.columns = function(self, db)
-	self:Head("Columns")
-	self:Check("itemMenuButton", "Item Menu Button", "Adds three dots to each List view row that open the item menu, like Alt+Left-click.")
 	self:Text("Choose and order each window's columns in Bag Columns and Bank Columns.")
+	self:Card("Columns")
+	self:Check("itemMenuButton", "Item Menu Button", "Adds three dots to each List view row that open the item menu, like Alt+Left-click.")
 end
 -- Each window's columns: one list, ticked to show, arrows to reorder.
 local function columnsPage(self, db, bank)
-	self:PageHead(bank and "Bank Columns" or "Bag Columns", bank and "bankcols" or "bagcols")
+	-- (2.0.0-beta7) the list of columns on a plain card under one line; how to resize them, with the button that puts
+	-- their widths back, in a folded card; Narrow Windows in another
 	self:Text((bank and "Your bank window's columns." or "Your bags window's columns (its Bank tab uses them too).")
-		.. " Tick a column to show it. Item is always shown, but you can move it. To resize columns, drag the line between two headers: the two columns beside it trade width, and Item fills the rest of the row. Double-click a line to reset both.")
+		.. " Tick a column to show it. Item is always shown, but you can move it.")
+	self:Card(bank and "Bank Columns" or "Bag Columns")
 	local colsKey, orderKey, widthsKey = bank and "bankCols" or "cols", bank and "bankColOrder" or "colOrder", bank and "bankColWidths" or "colWidths"
 	local cols, order = db[colsKey], db[orderKey]
 	local colItems = {}
@@ -3215,17 +3309,15 @@ local function columnsPage(self, db, bank)
 			ns:Fire("SETTINGS_CHANGED", colsKey)
 		end,
 		function(id, delta) local i = ns.IndexOf(order, id); if ns.Move(order, i, i + delta) then ns:Fire("SETTINGS_CHANGED", orderKey) end end)
-	self:Button(bank and "Reset Bank Column Widths" or "Reset Bags Column Widths", function() db[widthsKey] = {}; ns:Fire("SETTINGS_CHANGED", widthsKey) end)
+	self:Caption("More")
+	self:More("Column Widths", next(db[widthsKey] or {}) ~= nil and "Changed by you" or "Usual widths", function()
+		self:Text("To resize columns, drag the line between two headers: the two columns beside it trade width, and Item fills the rest of the row. Double-click a line to reset both.")
+		self:Button(bank and "Reset Bank Column Widths" or "Reset Bags Column Widths", function() db[widthsKey] = {}; ns:Fire("SETTINGS_CHANGED", widthsKey) end)
+	end)
 	-- (1.6.0-beta6, Shweep) Narrow Windows: which shown columns a narrow window may set aside, and which goes first. The
 	-- ticked ones, in their order, come first; the rest (never set aside: they shrink) follow in the columns' order.
 	local asideKey = bank and "bankColAside" or "colAside"
 	local aside = db[asideKey]
-	self:Head("Narrow Windows")
-	self:Text("When the window is too narrow for every column, the ticked ones are set aside first, top to bottom. The rest shrink to fit.")
-	self:Text("Item and Qty are always shown.")   -- (1.6.0-beta8, Shweep)
-	-- (1.6.0-beta7, the beta6 audit's R3; Shweep's wording) when the kept columns make the window's narrowest width wider
-	local need, base = ns.View.MinWidthFor(bank)
-	if need > base then self:Text(("With these columns kept, the %s window can't be narrower than %d pixels."):format(bank and "bank" or "bags", need)) end
 	local shown = {}
 	for _, id in ipairs(order) do if id ~= "n" and id ~= "c" and ns.IndexOf(cols, id) and ns.COL_LABEL[id] and ns.Columns:Usable(id) then shown[#shown + 1] = id end end
 	local ticked = {}
@@ -3235,24 +3327,31 @@ local function columnsPage(self, db, bank)
 	for _, id in ipairs(shown) do
 		if not ns.IndexOf(ticked, id) then asideItems[#asideItems + 1] = { id = id, label = ns.COL_LABEL[id], checked = false, noUp = true, noDown = true } end
 	end
-	if #asideItems > 0 then
-		self:List(asideItems,
-			function(id, on)
-				local i = ns.IndexOf(aside, id)
-				if on and not i then table.insert(aside, id) elseif not on and i then table.remove(aside, i) end
-				ns:Fire("SETTINGS_CHANGED", asideKey)
-			end,
-			function(id, delta)
-				-- among the ticked columns shown here (the list may also hold columns that are turned off above)
-				local vis = {}
-				for _, x in ipairs(aside) do if ns.IndexOf(shown, x) then vis[#vis + 1] = x end end
-				local i = ns.IndexOf(vis, id); local j = i and i + delta
-				if not (j and vis[j]) then return end
-				local a, b = ns.IndexOf(aside, vis[i]), ns.IndexOf(aside, vis[j])
-				aside[a], aside[b] = aside[b], aside[a]
-				ns:Fire("SETTINGS_CHANGED", asideKey)
-			end)
-	end
+	self:More("Narrow Windows", #ticked == 0 and "Every column shrinks to fit" or (#ticked == 1 and "1 column set aside first" or ("%d columns set aside first"):format(#ticked)), function()
+		self:Text("When the window is too narrow for every column, the ticked ones are set aside first, top to bottom. The rest shrink to fit.")
+		self:Text("Item and Qty are always shown.")   -- (1.6.0-beta8, Shweep)
+		-- (1.6.0-beta7, the beta6 audit's R3; Shweep's wording) when the kept columns make the window's narrowest width wider
+		local need, base = ns.View.MinWidthFor(bank)
+		if need > base then self:Text(("With these columns kept, the %s window can't be narrower than %d pixels."):format(bank and "bank" or "bags", need)) end
+		if #asideItems > 0 then
+			self:List(asideItems,
+				function(id, on)
+					local i = ns.IndexOf(aside, id)
+					if on and not i then table.insert(aside, id) elseif not on and i then table.remove(aside, i) end
+					ns:Fire("SETTINGS_CHANGED", asideKey)
+				end,
+				function(id, delta)
+					-- among the ticked columns shown here (the list may also hold columns that are turned off above)
+					local vis = {}
+					for _, x in ipairs(aside) do if ns.IndexOf(shown, x) then vis[#vis + 1] = x end end
+					local i = ns.IndexOf(vis, id); local j = i and i + delta
+					if not (j and vis[j]) then return end
+					local a, b = ns.IndexOf(aside, vis[i]), ns.IndexOf(aside, vis[j])
+					aside[a], aside[b] = aside[b], aside[a]
+					ns:Fire("SETTINGS_CHANGED", asideKey)
+				end)
+		end
+	end)
 end
 pages.bagcols = function(self, db) columnsPage(self, db, false) end
 pages.bankcols = function(self, db) columnsPage(self, db, true) end
@@ -3267,10 +3366,11 @@ local function iconTabsOn()
 end
 Panel.IconTabsOn = iconTabsOn   -- (2.0.0-beta3, for the tests)
 
+-- (2.0.0-beta7) The Sheets pages, redone to the settled pattern: a line saying what the page is for, then its card.
 pages.sheets = function(self, db)
-	self:Head("Sheets")
-	self:Check("sheetViews", "Sheets Remember Their View", "Each tab keeps its own view, sort and sections. The All tab uses the window's.")
 	self:Text("Choose and order each window's tabs in Bag Sheets and Bank Sheets.")
+	self:Card("Sheets")
+	self:Check("sheetViews", "Sheets Remember Their View", "Each tab keeps its own view, sort and sections. The All tab uses the window's.")
 	-- (2.0.0-beta3) icons on tabs, said where the tabs are set up: how to change one when they show, and where to turn
 	-- them on when they don't
 	if iconTabsOn() then
@@ -3283,10 +3383,10 @@ end
 -- (2.0.0-beta3) While the tabs show icons, each row of the list shows its tab's icon before its name, and a click on
 -- the icon opens the chooser for that tab, as right-clicking the tab does. With names on the tabs the page is as it was.
 local function sheetsPage(self, db, bank)
-	self:PageHead(bank and "Bank Sheets" or "Bag Sheets", bank and "banksheets" or "bagsheets")
 	local icons = iconTabsOn()
 	self:Text((bank and "Your bank window's tabs." or "Your bags window's tabs.") .. " Tick a sheet to show its tab. All is always shown, but you can move it. Save your own sheets from the Filter panel."
 		.. (icons and " Click a tab's icon to change it." or ""))
+	self:Card(bank and "Bank Sheets" or "Bag Sheets")
 	local orderKey, hiddenKey = bank and "bankTabOrder" or "tabOrder", bank and "bankHiddenTabs" or "hiddenTabs"
 	local order, hiddenList = db[orderKey], db[hiddenKey]
 	local ui = bank and ns.uiBank or ns.ui
@@ -3322,14 +3422,22 @@ pages.bagsheets = function(self, db) sheetsPage(self, db, false) end
 -- (1.9.0-beta6, Shweep: "adding a page to each for Global ... only add what we absolutely must ... each needs a header
 -- (with the global icon to make it stand out) explaining that these setting live outside the profile and are
 -- universal") Global Inventory's own settings, saved for the account (BagSmithDB.globalInv).
-function Panel:GlobalHead(title, page)
-	self:PageHead(title, page)
-	self:Text("For Global Inventory (the globe), on every character. These settings live outside your profiles: switching profile or character doesn't change them.")
+-- (2.0.0-beta7) redone to the settled pattern: that explanation is the page's opening line, and its settings sit on a
+-- plain card named for the page (its name is the page's title now, as on every page)
+-- While searching, the explanation is the first line of the card, as it was when these pages led with a heading: a
+-- search for the page's name shows the card whole, and that these settings live outside your profiles is the first
+-- thing it says (1.9.0-beta6, Shweep: "each needs a header ... explaining that these setting live outside the profile").
+-- An opening line stands before any card, and a search shows no text that is not part of a card.
+local GLOBAL_LINE = "For Global Inventory (the globe), on every character. These settings live outside your profiles: switching profile or character doesn't change them."
+function Panel:GlobalHead(title)
+	if self.filter then self:Card(title); self:Text(GLOBAL_LINE); return end
+	self:Text(GLOBAL_LINE)
+	self:Card(title)
 end
 local function globalRefresh() ns:Fire("SETTINGS_CHANGED", "globalInv"); ns:RefreshViews(true) end
 pages.globalsections = function(self, db)
 	self:GlobalHead("Global Inv Sections", "globalsections")
-	self:Seg("__globalGrp", "Open with Sections", { { "none", "All" }, { "type", "By Section" } })
+	self:Pick("__globalGrp", "Open with Sections", { { "none", "All" }, { "type", "By Section" } })   -- (2.0.0-beta7) picture cards; it was written buttons
 	self:Text("Global Inventory always uses BagSmith's standard sections in their standard order. Consumables and Gear aren't split, and custom sections, moved items, pinned sections, Favorites, Recent and gear sets don't appear there. Your own section settings apply to your bags and bank.")
 end
 pages.globalcols = function(self, db)
@@ -3395,12 +3503,15 @@ pages.globalsheets = function(self, db)
 end
 pages.banksheets = function(self, db) sheetsPage(self, db, true) end
 
+-- (2.0.0-beta7) Redone to the settled pattern: a line saying what the page is for, and its two short cards as one
+-- plain card. While searching, a card is a heading: the Filters rows keep the heading they had.
 pages.sorting = function(self, db)
-	self:Head("Sorting")
+	self:Text("How your items are sorted and filtered.")
+	self:Card("Sorting", { "Filters" })   -- (the headings it took over: links to them land here)
 	self:Seg("sort", "Open Sorted By", { { "quality", "Rarity" }, { "name", "A-Z" }, { "ilvl", "iLvl" }, { "newest", "New" }, { "oldest", "Old" }, { "off", "Off" } },
 		"Off keeps items in bag order, where they sit in your bags.")
 	self:Text("Click a column header to sort by it. Click again to reverse the order.")
-	self:Head("Filters")
+	if self.filter then self:Head("Filters") end
 	self:Check("mergeStacks", "Merge Stacks", "Shows each item once, with its total count")
 	self:Check("hideJunk", "Hide Junk on the All Sheet", "Junk stays on its own sheet")
 	self:Text("Search shortcuts: boe, bop, new, q:rare, t:herb, il>20.")
@@ -3750,7 +3861,7 @@ pages.about = function(self) self:About() end
 function Panel:Refresh()
 	if not self.frame or not self.frame:IsShown() then return end
 	self.counts, self.y = {}, 4
-	self.card, rowX, rowW = nil, 0, ROW_W
+	self.card, rowX, rowW, indent = nil, 0, ROW_W, 0
 	for _, pool in pairs(self.pools) do for _, w in ipairs(pool) do w:Hide() end end
 	-- (1.11.0-beta4, Shweep: "should we always show the full version number in top left?", "Header is fine for 1.11")
 	-- the version as the TOC has it, a beta's suffix included, in the muted line beside the title, before the profile:
@@ -3780,19 +3891,27 @@ end
 function Panel:MainPageTitle(page)   -- (not PageTitle: search results' page labels, below)
 	local icon = Panel.PAGE_ICON[page]
 	local label
-	for _, p in ipairs(PAGES) do if p[1] == page and not p[3] then label = p[2] end end
+	-- (2.0.0-beta7) the pages under Sections, Columns and Sheets too: redone, they no longer lead with a heading of
+	-- their own that carried their name and icon, so they take the title every other page has
+	for _, p in ipairs(PAGES) do if p[1] == page then label = p[2] end end
 	-- (2.0.0-beta1) the two Helpers are pages of their own now; until their pages are redone their first heading still
 	-- leads with the name and icon, as it did under Automations, so they take no second title here
 	if page == "loothelper" or page == "dehelper" then return end
 	if not (icon and label) then return end
 	local t = acquire(self, "pagetitle", function(p)
 		local w = CreateFrame("Frame", nil, p); w:SetSize(ROW_W, 24)
-		w.icon = w:CreateTexture(nil, "ARTWORK"); w.icon:SetSize(18, 18); w.icon:SetPoint("LEFT", 2, 0)
-		w.text = fs(w, "GameFontNormalLarge"); w.text:SetPoint("LEFT", w.icon, "RIGHT", 7, 0)
+		w.icon = w:CreateTexture(nil, "ARTWORK"); w.icon:SetSize(18, 18)
+		w.text = fs(w, "GameFontNormalLarge")   -- (the icon and the name are placed below, each time: one page's icon is nudged)
 		return w
 	end)
 	t.page = page
 	t.icon:SetTexture(icon); Panel.IconColor(t.icon, true)
+	-- (2.0.0-beta7) Bag Columns and Bag Sheets wear the BagSmith mark, whose art sits a touch high in its square
+	-- (1.9.0-beta9, Shweep: "BagSmith icon is not centered vertically well"): a pixel lower here, as on the headings
+	-- those pages led with and as in the list, the name staying on the row's middle line
+	local nudge = Panel.ICON_NUDGE[icon] or 0
+	t.icon:ClearAllPoints(); t.icon:SetPoint("LEFT", 2, nudge)
+	t.text:ClearAllPoints(); t.text:SetPoint("LEFT", t.icon, "RIGHT", 7, 0 - nudge)
 	t.text:SetText(label); t.text:SetTextColor(Skins:Color("heading"))
 	self.y = self.y + 18
 end
@@ -3891,13 +4010,41 @@ end)
 -- option names. Opening a page or clearing the box ends the search.
 ------------------------------------------------------------------------
 local SEARCH_MIN = 2   -- letters before a search starts
-local function plain(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")):lower() end
+-- A row's words as a search reads them: lower case, without color codes, and (2.0.0-beta7) without a picture drawn in
+-- the text, whose file name is not something the player reads (Show Section Values' coin is "...MoneyFrame...GoldIcon",
+-- which a search for "frame" or "gold" used to find).
+local function plain(s) return (tostring(s or ""):gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")):lower() end
+-- (2.0.0-beta7, Shweep: "allow search to interchange frame and border always") Since 2.0 BagSmith says "frame" for the
+-- edge around an item icon, where it used to say "border" as well (Rarity Borders is Rarity Frames now). In a search
+-- the two are one word, everywhere: a typed "border" also finds what says "frame", and the other way round. A plural
+-- stays a plural, and the first four letters are enough ("bord" is already looking for frames), so the results do not
+-- come and go while the word is being typed.
+Panel.SEARCH_SAME = { { "border", "frame" } }
+function Panel.SearchAlike(word)
+	for _, pair in ipairs(Panel.SEARCH_SAME) do
+		for i = 1, 2 do
+			local a, b = pair[i], pair[3 - i]
+			if word == a .. "s" then return b .. "s" end
+			if #word >= 4 and a:sub(1, #word) == word then return b end
+		end
+	end
+end
 local function matches(words, ...)
 	local parts = {}
 	for i = 1, select("#", ...) do local v = select(i, ...); if v ~= nil then parts[#parts + 1] = plain(v) end end
 	local hay = table.concat(parts, " ")
-	for _, w in ipairs(words) do if not hay:find(w, 1, true) then return false end end
+	for _, w in ipairs(words) do
+		if not hay:find(w, 1, true) then
+			local alike = Panel.SearchAlike(w)
+			if not (alike and hay:find(alike, 1, true)) then return false end
+		end
+	end
 	return true
+end
+-- whether a name starts with what was typed, in either of the words that are one (the best rank a match can have)
+local function startsWith(name, f)
+	if name:sub(1, #f.phrase) == f.phrase then return true end
+	return f.phraseAlike ~= nil and name:sub(1, #f.phraseAlike) == f.phraseAlike
 end
 function Panel:SetQuery(text)
 	text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -3971,6 +4118,14 @@ local SEARCHED = {
 	GearSetRow = function(set) return set and set.name, "gear set" end,
 	MovedRow = function() return "moved items manage reset all" end,
 	Button = function(label) return label end,
+	-- (2.0.0-beta7, Shweep: "fix those two search oddities in this beta too") A row of several buttons (Custom
+	-- Sections' examples) was not among the searched rows, so it was drawn whatever was searched for, whenever its page
+	-- had a match, and above the page's name when it came first. It is searched by its buttons' names, as one button is.
+	Buttons = function(list)
+		local t = {}
+		for _, spec in ipairs(type(list) == "table" and list or {}) do t[#t + 1] = tostring(spec[1] or "") end
+		return table.concat(t, " ")
+	end,
 	Edit = function(placeholder) return placeholder end,
 	About = function() return "about support version discord curseforge buy me a coffee bagsmith contributors thanks jeor" end,
 	PluginRow = function(item) local e, st = item.entry, item.status; return (e.title or "") .. " " .. (e.author or "") .. " " .. (e.notes or "") .. " " .. tostring(st.text), "plugin plugins addon controller gamepad" end,
@@ -3984,12 +4139,13 @@ local SEARCHED = {
 -- order within a tier, each with its rows in their usual order.
 local NAMED = { Check = true, Seg = true, Pick = true, Step = true, Color = true, Binding = true, Button = true, Command = true, Edit = true,
 	Toggles = true }   -- (2.0.0-beta5) a row of round toggles is found by its name as other rows are
-local NAMES = { List = true, CustomSectionRow = true, GearSetRow = true, PluginRow = true, FeaturedCard = true }
+local NAMES = { List = true, CustomSectionRow = true, GearSetRow = true, PluginRow = true, FeaturedCard = true,
+	Buttons = true }   -- (2.0.0-beta7) a row of buttons names what its buttons are called
 local function searchTier(kind, f, ...)
 	if not matches(f.words, ...) then return nil end
 	local name = (...)
 	name = name ~= nil and plain(name) or ""
-	if NAMED[kind] and name:sub(1, #f.phrase) == f.phrase then return 1 end
+	if NAMED[kind] and startsWith(name, f) then return 1 end
 	if (NAMED[kind] or NAMES[kind]) and matches(f.words, name) then return 2 end
 	return 3
 end
@@ -3997,6 +4153,12 @@ end
 -- drawn just before the first row that passes.
 function Panel:EmitPending()
 	local f = self.filter
+	-- (2.0.0-beta7) This may run from inside an indented block, when an indented setting is the first on its page or
+	-- its card to match. What is drawn here is not indented: the page's name and the card's heading stand at the left
+	-- edge, and the setting the match belongs to one step out from it. So the indent is set aside while they are
+	-- drawn, and put back for the row that follows, on top of wherever the heading says its card's rows start.
+	local held = indent
+	if held > 0 then indent = 0; rowX, rowW = rowX - held, rowW + held end
 	if not f.pageShown then
 		f.pageShown = true
 		self:CloseCard()
@@ -4008,15 +4170,16 @@ function Panel:EmitPending()
 		f.origHead(self, text, f.pendingHeadInfo)
 	end
 	if f.pendingSub then local fn = f.pendingSub; f.pendingSub = nil; fn() end
-	-- An indented setting brings the setting it belongs to (drawn unindented).
+	-- An indented setting brings the setting it belongs to, one step out from it.
 	local p = f.indentParent
 	if p then
 		f.indentParent = nil
-		local x, w = rowX, rowW
-		rowX, rowW = f.indentX0, f.indentW0
+		local out = math.max(0, held - INDENT)
+		indent = out; rowX, rowW = rowX + out, rowW - out
 		p.orig(self, unpack(p.args, 1, p.n))
-		rowX, rowW = x, w
+		indent = 0; rowX, rowW = rowX - out, rowW + out
 	end
+	if held > 0 then indent = held; rowX, rowW = rowX + held, rowW - held end
 end
 -- (1.8.0-beta19, after FlareUI) Searching "new" finds what this release added: its settings, and its headings' cards.
 for _, name in ipairs({ "Check", "Seg", "Pick", "Step", "Color", "Dropdown" }) do
@@ -4061,7 +4224,7 @@ Panel.Head = function(self, text, info)
 	if f.measure then   -- (1.5.6) grading only
 		local plainText = plain(text)
 		local tier
-		if plainText:sub(1, #f.phrase) == f.phrase then tier = 1
+		if startsWith(plainText, f) then tier = 1
 		elseif matches(f.words, text, self:InRelease("heads", text) and "new" or nil) then tier = 2
 		elseif info and matches(f.words, table.concat(info.lines or {}, " "), info.keywords) then tier = 3 end
 		if tier and tier < f.best then f.best = tier end
@@ -4094,19 +4257,26 @@ function Panel:RefreshSearch(db)
 	local words = {}
 	for w in self.query:lower():gmatch("%S+") do words[#words + 1] = w end
 	local phrase = table.concat(words, " ")
+	-- (2.0.0-beta7) the same words with border and frame changed for one another, where any is one of them
+	local phraseAlike
+	do
+		local t, any = {}, false
+		for i, w in ipairs(words) do local a = Panel.SearchAlike(w); t[i] = a or w; any = any or a ~= nil end
+		if any then phraseAlike = table.concat(t, " ") end
+	end
 	-- (1.5.6) The measuring pass: each page's best tier, nothing drawn. Anything a page draws outside the searched rows
 	-- is wiped by the same reset Refresh does, before the results are drawn.
 	local y0 = self.y
 	local graded = {}
 	for i, p in ipairs(PAGES) do   -- (About & Support has its own button: never searched)
-		self.filter = { words = words, phrase = phrase, measure = true, best = math.huge }
+		self.filter = { words = words, phrase = phrase, phraseAlike = phraseAlike, measure = true, best = math.huge }
 		local ok = pcall(pages[p[1]], self, db)
 		local best = self.filter.best
 		self.filter = nil
 		if matches(words, p[2]) and best > 2 then best = 2 end   -- the page's own name
 		if ok and best < math.huge then graded[#graded + 1] = { page = p, best = best, order = i } end
 	end
-	self.card, rowX, rowW = nil, 0, ROW_W
+	self.card, rowX, rowW, indent = nil, 0, ROW_W, 0
 	self.counts, self.y = {}, y0
 	for _, pool in pairs(self.pools) do for _, w in ipairs(pool) do w:Hide() end end
 	table.sort(graded, function(a, b) if a.best ~= b.best then return a.best < b.best end return a.order < b.order end)

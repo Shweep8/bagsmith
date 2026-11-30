@@ -309,7 +309,8 @@ do
 	-- before it; both asked for by Shweep on this beta, and the two entries say so)
 	check(flat:find("\n- Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size, show a small drawing of each option instead of a written button.\n", 1, true), "New: picture cards")
 	-- (by design since 2.0.0-beta5: Item Icons and Automations are redone too, and the entry names all four)
-	check(flat:find("\n- Calmer pages: Style, Item Icons, Windows and Automations show what most players change, and the rest sits in folded More cards that say in a line what they hold. Click one to open it, and the one you had open folds away. Search still finds every setting.\n", 1, true), "New: calmer pages, naming the four that are done")
+	-- (by design since 2.0.0-beta7: the Organize group is redone too, and the entry names all eight pages; it named four)
+	check(flat:find("\n- Calmer pages: Style, Item Icons, Windows, Sections, Columns, Sheets, Sorting & Filters and Automations show what most players change, and the rest sits in folded More cards that say in a line what they hold. Click one to open it, and the one you had open folds away. Search still finds every setting.\n", 1, true), "New: calmer pages, naming the eight that are done")
 	check(flat:find("\n- Loot Helper and Disenchant Helper are pages of their own in Settings, under Helpers. They were listed under Automations.\n", 1, true)
 		-- (by design since 2.0.0-beta3, Shweep: "yes open on General": Settings opens on General again, as in 1.12.1, so
 		-- the entry no longer speaks of the first page; it ended ", and opens on Style, the first page of the list.")
@@ -327,7 +328,9 @@ do
 	-- Drawer's side; they are read in core_2_0_0_beta3_tests.lua's neighbors. It was five and five.)
 	-- (by design since 2.0.0-beta4: one more New, tabs below or inside the window; it was six and six)
 	-- (by design since 2.0.0-beta5: one more New, the round toggles; it was seven and six)
-	check(entries == 14 and not long and not dash, "eight new, six changed; no long line, no dashes")
+	-- (by design since 2.0.0-beta7: one more Changed, the word frame, and a first Fixed list of two, the red tint's
+	-- corners in the Classic skin and search results; they are read in core_2_0_0_beta7_tests.lua. It was eight and six.)
+	check(entries == 17 and not long and not dash, "eight new, seven changed, two fixed; no long line, no dashes")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
 	check(WN.ENTRIES[1].v == "1.12.1", "What's New has no 2.0 card yet: it comes with the candidate")

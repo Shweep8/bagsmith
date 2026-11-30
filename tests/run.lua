@@ -2,6 +2,10 @@
 -- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
 -- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
 -- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
+-- (by design since 2.0.0-beta7) The Sections, Columns and Sheets pages and their sub-pages are redone to the same
+-- pattern, and Sections, Dynamic Sections, Custom Sections, Bag Columns and Bank Columns have folded More cards now.
+-- Every place this file loads the addon already had that line, so beta7 added none: the same line opens those pages'
+-- More cards too, and the checks that read those pages read them with every card open.
 -- 1.3.0: the Loot Helper acts through one button on the row you choose (the rows no longer carry their own
 -- Combine or Destroy buttons). MRact picks the row and presses that button; MRwaiting counts the waiting rows.
 function MRact(r) r:GetScript("OnClick")(r); local f = _G.BagSmithMakeRoom; f.act:GetScript("OnClick")(f.act) end
@@ -332,9 +336,14 @@ ns.SettingsPanel:Hide()
 -- Round 6: settings rows never overlap; wide controls drop below their label
 ns.SettingsPanel:Show()
 local overlap = false
+-- (by design since 2.0.0-beta7: Sections is redone to the settled pattern, so some of its rows are of kinds this check
+-- did not read. Open with Sections is a row of picture cards (pick) where it was written buttons (seg), its other
+-- cards are folded More cards (a line each, more) under a quiet caption, and a split's types are a row of round
+-- toggles. Those four kinds are read too, on every page here, so the rows this check covered are still covered. The
+-- list is written out twice: this file's main part is at Lua 5.1's limit of 200 local variables, with no room for one.)
 for _, pg in ipairs({ "profile", "look", "window", "sections", "columns", "sheets", "sorting", "advanced" }) do
 ns.SettingsPanel:ShowPage(pg)
-for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn" }) do
+for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn", "pick", "more", "caption", "toggles" }) do
 	for _, w in ipairs(ns.SettingsPanel.pools[kind]) do
 		if w:IsShown() then
 			local top = -(w.points[1] and w.points[1][5] or 0)
@@ -343,7 +352,7 @@ for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", 
 	end
 end
 local rows = {}
-for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn" }) do
+for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn", "pick", "more", "caption", "toggles" }) do
 	for _, w in ipairs(ns.SettingsPanel.pools[kind]) do if w:IsShown() then rows[#rows + 1] = w end end
 end
 table.sort(rows, function(a, b) return a._top < b._top end)
@@ -3267,6 +3276,9 @@ end)()
 	local order = {}
 	for _, r in ipairs(pageRows()) do if r.label ~= "" then order[#order + 1] = r.label end end
 	local text = table.concat(order, " | ")
+	-- (2.0.0-beta7: the page is redone to the settled pattern and this order still holds. "Sections" is the page's
+	-- title; the rule, Keys & Reagent Bag and Move, Pin and Hide Sections are folded More cards of those names, read
+	-- here with every card open, so each one's settings follow its name.)
 	local want = { "Sections", "Open with Sections", "Remember Which Sections Are Collapsed", "Which Section an Item Goes To",
 		"Keys & Reagent Bag", "Keys in Their Own Section (All and By Bag)", "Reagent Bag (Sections: All)", "Move, Pin and Hide Sections" }   -- (1.7.0-beta5, by design: the card's name)   -- (1.7.0-beta4, by design: Vendors & AH are columns of Section Order)
 	local pos, ok = 0, true
@@ -3278,23 +3290,44 @@ end)()
 	end
 	check(ok, "Standard Sections page: Sections, the rule, Keys & Reagent Bag, Move, Pin and Hide Sections, in that order: " .. text)
 	P:ShowPage("dynamic")
-	local indented = {}
-	for _, r in ipairs(pageRows()) do if r.label == "Recent Items From" or r.label == "Recent Items Shown" then indented[#indented + 1] = r.x end end
-	local plain
-	for _, r in ipairs(pageRows()) do if r.label == "Recent Items" then plain = r.x end end
-	-- (rows sit 10 px inside their card since 0.14; the options are a further 18 px in)
-	check(#indented == 2 and indented[1] == plain + 18 and indented[2] == plain + 18 and plain == 10, "Recent's two options sit indented under it, inside the card")
+	-- (by design since 2.0.0-beta7: Dynamic Sections is redone. Recent's two options are no longer indented under Recent
+	-- Items on its card: they sit in a folded card of their own, Recent Items Options, below the plain card that holds
+	-- Recent Items and Favorites, at the card inset like every other row. It was: both 18 px further in than Recent
+	-- Items, "Recent's two options sit indented under it, inside the card".)
+	local indented, optionsY = {}, {}
+	for _, r in ipairs(pageRows()) do if r.label == "Recent Items From" or r.label == "Recent Items Shown" then indented[#indented + 1] = r.x; optionsY[#optionsY + 1] = r.y end end
+	local plain, recentY, favY
+	for _, r in ipairs(pageRows()) do
+		if r.label == "Recent Items" then plain, recentY = r.x, r.y end
+		if r.label == "Favorites" then favY = r.y end
+	end
+	local optionsCard
+	for _, w in ipairs(P.pools.more) do if w:IsShown() and w.title == "Recent Items Options" then optionsCard = w end end
+	local cardY = optionsCard and -optionsCard.points[1][5]
+	-- (rows sit 10 px inside their card since 0.14)
+	check(#indented == 2 and indented[1] == plain and indented[2] == plain and plain == 10
+		and optionsCard and optionsCard.open and optionsCard.points[1][4] == 0 and recentY and favY and recentY < favY and favY < cardY and cardY < optionsY[1] and cardY < optionsY[2],
+		"Recent's two options sit in a folded card of their own, Recent Items Options, under the card with Recent Items and Favorites, at the card inset")
 	nK:Set("recentSection", false); P:ShowPage("dynamic")
 	local still = false
-	for _, r in ipairs(pageRows()) do if r.label == "Recent Items From" then still = true end end
+	-- (by design since 2.0.0-beta7: the folded card that holds them goes with them)
+	for _, r in ipairs(pageRows()) do if r.label == "Recent Items From" or r.label == "Recent Items Shown" or r.label == "Recent Items Options" then still = true end end
 	check(not still, "Recent's options only show while it's on")
 	nK:Set("recentSection", true); P:ShowPage("dynamic")
 	-- The indent never leaks into other pages.
+	-- (by design since 2.0.0-beta7: Dynamic Sections has no indented row left, so the page visited just before Style is
+	-- Sections with Split Consumables on, whose Split Out row is indented under it, 18 px in. It was Dynamic Sections,
+	-- for Recent's options, and the check's words named them: "the indent stays with Recent's options".)
+	nK:Set("splitCons", true); P:ShowPage("sections")
+	local splitOutX
+	for _, r in ipairs(pageRows()) do if r.label == "Split Out" then splitOutX = r.x end end
+	check(splitOutX == 28, "(setup) on Sections, Split Out sits indented under Split Consumables by Type: " .. tostring(splitOutX))
 	P:ShowPage("look")
 	local leaked = false
 	-- (hairlines and cards have no label; rows sit at the card inset, 10, or indented, 28; headings at 0)
 	for _, r in ipairs(pageRows()) do if r.label ~= "" and r.x ~= 0 and r.x ~= 10 and r.x ~= 28 then leaked = true end end
-	check(not leaked, "the indent stays with Recent's options (rows elsewhere sit at the card inset only)")
+	check(not leaked, "the indent stays with the row it belongs to (rows elsewhere sit at the card inset only)")
+	nK:Set("splitCons", false)
 	P:Hide()
 end)()
 
@@ -3422,19 +3455,24 @@ end)()
 	nN.WhatsNew:Close()
 	-- Since Login, with help that says where Clear Recent is.
 	local P = nN.SettingsPanel; P:Show(); P:ShowPage("dynamic")
-	local label, help, mainHelp
+	local label, help, mainHelp, mainHelpLine
 	for _, pool in pairs(P.pools) do
 		for _, w in ipairs(pool) do
 			if w:IsShown() and w.key == "recentWindow" then
 				for _, b in ipairs(w.btns or {}) do if b:IsShown() and b.label.text == "Since Login" then label = true end end
 				help = w.help and w.help.text
 			end
-			if w:IsShown() and w.key == "recentSection" then mainHelp = w.help and w.help.text end
+			-- (by design since 2.0.0-beta7: on the redone Dynamic Sections page Recent Items' help is behind an (i) after
+			-- its name, with the same words; the line under the name, which this read, is hidden)
+			if w:IsShown() and w.key == "recentSection" then
+				mainHelp = w.info and w.info:IsShown() and w.info.lines and w.info.lines[1]
+				mainHelpLine = w.help and w.help:IsShown()
+			end
 		end
 	end
 	check(label and help and help:find("Since Login: everything you've picked up since you logged in on this character") and help:find("Clear Recent in the section's header"),
 		"Recent Items From offers Since Login and explains it: " .. tostring(help))
-	check(mainHelp and mainHelp:find("Clear Recent empties the list", 1, true), "the Recent Items help names Clear Recent")   -- (1.6.0-beta4, by design) the approved wording
+	check(mainHelp and mainHelp:find("Clear Recent empties the list", 1, true) and not mainHelpLine, "the Recent Items help names Clear Recent")   -- (1.6.0-beta4, by design) the approved wording
 	P:Hide()
 end)()
 
@@ -3848,8 +3886,13 @@ end)()
 		"Windows: When the Main Window Opens, three options side by side on a line under the label and help")
 	P:ShowPage("sections")
 	local rb
-	for _, w in ipairs(P.pools.seg) do if w:IsShown() and w.key == "reagent" then rb = w end end
-	check(rb and rb.btns[1]:IsShown() and rb.btns[2]:IsShown() and not (rb.btns[3] and rb.btns[3]:IsShown()), "Sections: Reagent Bag offers Mixed In and Own Section only")
+	-- (by design since 2.0.0-beta7: on the redone Sections page Reagent Bag is a row of picture cards, in the folded
+	-- card Keys & Reagent Bag; it was a row of written buttons, read from P.pools.seg. A card answers as a button did,
+	-- and its two names are read too.)
+	for _, w in ipairs(P.pools.pick) do if w:IsShown() and w.key == "reagent" then rb = w end end
+	check(rb and rb.btns[1]:IsShown() and rb.btns[2]:IsShown() and not (rb.btns[3] and rb.btns[3]:IsShown())
+		and rb.btns[1].label.text == "Mixed In" and rb.btns[1].value == "inline" and rb.btns[2].label.text == "Own Section" and rb.btns[2].value == "lane",
+		"Sections: Reagent Bag offers Mixed In and Own Section only")
 	P:Hide()
 end)()
 
@@ -6611,7 +6654,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta6\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta6, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta7\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta7, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -7815,6 +7858,9 @@ end)()
 		local t = {}
 		for _, w in ipairs(P.pools.text) do if w:IsShown() then t[#t + 1] = w.text.text end end
 		for _, w in ipairs(P.pools.check) do if w:IsShown() and w.help then t[#t + 1] = w.help.text end end
+		-- (by design since 2.0.0-beta7: on the redone Dynamic Sections page a switch's help is behind an (i) after its
+		-- name, the same words; the line under the name is empty and hidden there. It read the line only.)
+		for _, w in ipairs(P.pools.check) do if w:IsShown() and w.info and w.info:IsShown() and not w.help:IsShown() then t[#t + 1] = (w.info.lines or {})[1] end end
 		return table.concat(t, " ")
 	end
 	-- (1.6.0-beta4, by design) the approved wording (items 20, 44, 46) says the same in plainer words
@@ -8970,6 +9016,10 @@ end)()
 		P:ShowPage(page)
 		local t = {}
 		for _, w in ipairs(P.pools.head) do if w:IsShown() then t[#t + 1] = { text = w.text.text, y = w.points[1][5] } end end
+		-- (by design since 2.0.0-beta7: Sections is redone to the settled pattern. The cards that had headings are folded
+		-- More cards of the same names, and a More card's title stands where its heading stood; the page's first card
+		-- is a plain one with no heading. It read P.pools.head alone.)
+		for _, w in ipairs(P.pools.more) do if w:IsShown() then t[#t + 1] = { text = w.title, y = w.points[1][5] } end end
 		table.sort(t, function(a, b) return a.y > b.y end)
 		local names = {}
 		for _, h in ipairs(t) do names[#names + 1] = h.text end
@@ -9525,9 +9575,26 @@ end)()
 	for _, w in ipairs(P.pools.gset) do if w:IsShown() and w.name == "Tank" then row = w end end
 	check(row and row.text.text:find("Tank", 1, true) and row.text.text:find("(1 item, in your bags)", 1, true) and row.pick.icon.texture == 135000,
 		"each set has a row with its icon, name and item count")
+	-- (by design since 2.0.0-beta7: Dynamic Sections is redone to the settled pattern. Its name is the page's title
+	-- (a pagetitle row) and no longer a heading; Recent Items and Favorites sit on a plain card with no heading; Gear
+	-- Sets is a folded More card, the last one, after Recent Items Options. So the page has no heading at all, and what
+	-- stood in P.pools.head as "Dynamic Sections|Gear Sets" is read where it is now, with the rows' places.)
 	local heads = {}
 	for _, w in ipairs(P.pools.head) do if w:IsShown() then heads[#heads + 1] = w.text and w.text.text or "" end end
-	check(table.concat(heads, "|") == "Dynamic Sections|Gear Sets", "the Gear Sets card is on Dynamic Sections, after Recent Items and Favorites")
+	local pageName
+	for _, w in ipairs(P.pools.pagetitle) do if w:IsShown() then pageName = w.text.text end end
+	local folded, gearSetsY = {}, nil
+	for _, w in ipairs(P.pools.more) do if w:IsShown() then folded[#folded + 1] = { title = w.title, y = -w.points[1][5] } end end
+	table.sort(folded, function(a, b) return a.y < b.y end)
+	for i, m in ipairs(folded) do folded[i] = m.title; if m.title == "Gear Sets" then gearSetsY = m.y end end
+	local recentY, favY
+	for _, w in ipairs(P.pools.check) do
+		if w:IsShown() and w.key == "recentSection" then recentY = -w.points[1][5] end
+		if w:IsShown() and w.key == "favSection" then favY = -w.points[1][5] end
+	end
+	check(#heads == 0 and pageName == "Dynamic Sections" and table.concat(folded, "|") == "Recent Items Options|Gear Sets"
+		and recentY and favY and gearSetsY and recentY < favY and favY < gearSetsY and row and gearSetsY < -row.points[1][5],
+		"the Gear Sets card is on Dynamic Sections, after Recent Items and Favorites")
 	-- Put on Action Bar from the row's icon
 	row.pick:GetScript("OnClick")(row.pick)
 	check(M.eqCalls[#M.eqCalls][1] == "pickup", "clicking a set's icon puts it on the cursor for an action bar")
@@ -9896,7 +9963,9 @@ end)()
 	P:Show(); P:ShowPage("sections")
 	local keysLabel, keysHelp, reagent, reagentHelp, off = nil, nil, nil, nil, false
 	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == "keys" then keysLabel, keysHelp = w.text.text, w.help.text end end
-	for _, w in ipairs(P.pools.seg) do if w:IsShown() and w.key == "reagent" then reagent, reagentHelp = w.text.text, w.help.text end end
+	-- (by design since 2.0.0-beta7: Reagent Bag is a row of picture cards on the redone Sections page, with the same
+	-- name and help; it was a row of written buttons, read from P.pools.seg)
+	for _, w in ipairs(P.pools.pick) do if w:IsShown() and w.key == "reagent" then reagent, reagentHelp = w.text.text, w.help:IsShown() and w.help.text end end
 	for _, w in ipairs(P.pools.list) do for _, r in ipairs(w.rows or {}) do if r:IsShown() and r.text.text == "Keys (off)" then off = true end end end
 	check(keysLabel == "Keys in Their Own Section (All and By Bag)" and keysHelp == "By Section always gives keys their own section.", "the Keys setting says where it applies")
 	check(reagent == "Reagent Bag (Sections: All)" and reagentHelp == "By Section sorts reagent-bag items by type; By Bag shows each bag as a section.", "the Reagent Bag setting says where it applies")
@@ -10162,17 +10231,30 @@ end)()
 	check(navBottom + 66 < 656 - 46, "the longer list still clears the footer, with About & Support and What's New (bottom at " .. navBottom .. ")")
 	local function heads() local t = {}; for _, w in ipairs(P.pools.head) do if w:IsShown() then t[#t + 1] = w.text.text end end; return table.concat(t, "|") end
 	local function shown(pool, key) for _, w in ipairs(P.pools[pool]) do if w:IsShown() and w.key == key then return w end end end
+	-- (by design since 2.0.0-beta7: the three Sections pages are redone to the settled pattern. A page's name is its
+	-- title (a pagetitle row) on the two sub-pages too, where it was their first heading; the first card is a plain
+	-- one with no heading; and the other cards are folded More cards, whose titles stand where their headings stood.
+	-- So none of the three has a heading left, and each check below reads the title and the More cards' titles, in
+	-- their order, where it read P.pools.head.)
+	local function title() local t = {}; for _, w in ipairs(P.pools.pagetitle) do if w:IsShown() then t[#t + 1] = w.text.text end end; return table.concat(t, "|") end
+	local function folded() local t = {}; for _, w in ipairs(P.pools.more) do if w:IsShown() then t[#t + 1] = w.title end end; return table.concat(t, "|") end
 	P:ShowPage("sections")
 	-- (1.7.0-beta4, by design) pins and vendor/AH hiding are columns of Section Order
-	check(heads() == "Sections|Which Section an Item Goes To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and Hide Sections", "Standard Sections: " .. heads())   -- (1.7.0-beta5, by design: the card's name; 1.7.0-beta6: the Gear card)
-	check(shown("check", "keys") and shown("seg", "reagent") and not shown("check", "recentSection") and #P.pools.csec == 0 or not P.pools.csec[1]:IsShown(), "keys and the reagent bag are here; Recent and custom sections aren't")
+	-- (by design since 2.0.0-beta7, as above; it was heads() == "Sections|Which Section an Item Goes To|Keys & Reagent
+	-- Bag|Consumables|Gear|Move, Pin and Hide Sections")
+	check(heads() == "" and title() == "Sections" and folded() == "Which Section an Item Goes To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and Hide Sections",
+		"Standard Sections: " .. title() .. " > " .. folded() .. " (headings: " .. heads() .. ")")   -- (1.7.0-beta5, by design: the card's name; 1.7.0-beta6: the Gear card)
+	-- (by design since 2.0.0-beta7: Reagent Bag is a row of picture cards; it was written buttons, in P.pools.seg)
+	check(shown("check", "keys") and shown("pick", "reagent") and not shown("check", "recentSection") and #P.pools.csec == 0 or not P.pools.csec[1]:IsShown(), "keys and the reagent bag are here; Recent and custom sections aren't")
 	local list
 	for _, w in ipairs(P.pools.list) do if w:IsShown() then list = w end end
 	local recentRow
 	for _, r in ipairs(list.rows) do if r:IsShown() and r.text.text == "Recent Items (off)" then recentRow = r end end
 	check(recentRow and recentRow.tip == "Recent Items is off. Tick Recent Items in Settings > Dynamic Sections to turn it on.", "Section Order's (off) tips point to the right page")
 	P:ShowPage("dynamic")
-	check(heads() == "Dynamic Sections|Gear Sets", "Dynamic Sections: " .. heads())
+	-- (by design since 2.0.0-beta7, as above; it was heads() == "Dynamic Sections|Gear Sets". Recent Items is off in
+	-- this profile, so its folded card, Recent Items Options, is not there: Gear Sets is the only one.)
+	check(heads() == "" and title() == "Dynamic Sections" and folded() == "Gear Sets", "Dynamic Sections: " .. title() .. " > " .. folded() .. " (headings: " .. heads() .. ")")
 	local row
 	for _, w in ipairs(P.pools.gset) do if w:IsShown() then row = w end end
 	check(shown("check", "recentSection") and shown("check", "favSection") and shown("check", "gearSetSections") and row and row.name == "Tank", "Recent Items, Favorites and Gear Sets are on Dynamic Sections")
@@ -10180,7 +10262,9 @@ end)()
 	local csec
 	for _, w in ipairs(P.pools.csec) do if w:IsShown() then csec = w end end
 	-- (by design since 1.10.0-beta11: the page ends with a card, How an Item Finds Its Section)
-	check(heads() == "Custom Sections|How an Item Finds Its Section" and csec and csec.id and shown("check", "showEmptySections"), "your sections are on Custom Sections")
+	-- (by design since 2.0.0-beta7, as above; it was heads() == "Custom Sections|How an Item Finds Its Section". The
+	-- lines about sections that fill themselves, with the examples, left the first card for a folded card of their own.)
+	check(heads() == "" and title() == "Custom Sections" and folded() == "Sections That Fill Themselves|How an Item Finds Its Section" and csec and csec.id and shown("check", "showEmptySections"), "your sections are on Custom Sections")
 	P:Hide()
 	M.removeEquipmentSets()
 end)()
@@ -10234,8 +10318,13 @@ end)()
 	box:SetText("since login"); box:GetScript("OnTextChanged")(box, true)
 	local rows = results()
 	local text = labels(rows)
-	check(P.query == "since login" and text:find("^Results:") and text:find("Dynamic Sections | Dynamic Sections | Recent Items | Recent Items From", 1, true)
-		and not text:find("Favorites", 1, true), "searching shows Results: then the page and card, and only the matching row: " .. text)
+	-- (by design since 2.0.0-beta7: Dynamic Sections is redone. Recent Items From is no longer indented under Recent
+	-- Items on a card headed Dynamic Sections: it sits in the folded card Recent Items Options, and in search results
+	-- a folded card is a heading of that name. So the results are the page, that card and the row; Recent Items, which
+	-- came along as the setting the row was indented under, is not among them. It was "Dynamic Sections | Dynamic
+	-- Sections | Recent Items | Recent Items From".)
+	check(P.query == "since login" and text:find("^Results:") and text:find("Dynamic Sections | Recent Items Options | Recent Items From", 1, true)
+		and not text:find("| Recent Items |", 1, true) and not text:find("Favorites", 1, true), "searching shows Results: then the page and card, and only the matching row: " .. text)
 	local seg
 	for _, r in ipairs(rows) do if r.key == "recentWindow" then seg = r.w end end
 	check(seg and seg.btns and seg.btns[1], "the row in the results is the real control")
@@ -10420,6 +10509,9 @@ end)()
 		local keys, lists = {}, 0
 		for _, w in ipairs(P.pools.check) do if w:IsShown() then keys[w.key] = true end end
 		for _, w in ipairs(P.pools.seg) do if w:IsShown() then keys[w.key] = true end end
+		-- (by design since 2.0.0-beta7: the Columns and Sheets pages are redone to the settled pattern, where a choice
+		-- can be a row of picture cards: those are read with the written buttons, so "no window switch" still means none)
+		for _, w in ipairs(P.pools.pick) do if w:IsShown() then keys[w.key] = true end end
 		for _, w in ipairs(P.pools.list) do if w:IsShown() then lists = lists + 1 end end
 		return keys, lists
 	end
@@ -10461,7 +10553,16 @@ end)()
 	for i, r in ipairs(rows) do if r.label == "Bank Columns" and r.kind == "ptitle" then for j = i + 1, math.min(i + 4, #rows) do if rows[j].kind == "list" then bankList = true end end end end
 	check(text:find("Bank Columns | Bank Columns", 1, true) and text:find("Bank Sheets | Bank Sheets", 1, true) and bankList, "a page whose name matches shows whole (Bank Columns with its list): " .. text)
 	text = search("since login")
-	check(text:find("Recent Items | Recent Items From", 1, true), "an indented setting shows with the one it belongs to: " .. text)
+	-- (by design since 2.0.0-beta7: Recent Items From is no longer indented under Recent Items. It sits in the folded
+	-- card Recent Items Options, which heads it in the results, so this search has no indented setting left to show.
+	-- What the check is for is read on a setting that is indented now: Split Out, the round toggles under Split
+	-- Consumables by Type on Sections, found by one of its types (Elixirs), which the setting above it does not name.
+	-- It was text:find("Recent Items | Recent Items From").)
+	n:Set("splitCons", true)
+	local splitText = search("elixirs")
+	n:Set("splitCons", false)
+	check(text:find("Dynamic Sections | Recent Items Options | Recent Items From", 1, true) and splitText:find("Sections | Consumables | Split Consumables by Type | Split Out", 1, true),
+		"an indented setting shows with the one it belongs to: " .. splitText .. " (and Recent Items From under its folded card: " .. text .. ")")
 	text = search("keybind")
 	check(not text:find("Make your own sections", 1, true) and text:find("Keybindings | Keybindings | Click Set Key", 1, true) and text:find("Disenchant Helper", 1, true),   -- (1.6.0-beta4) a help line naming its keybinding: Disenchant Helper's now (Favorites' no longer does)
 		"explanations show only with their whole card (no stray Custom Sections note): " .. text)

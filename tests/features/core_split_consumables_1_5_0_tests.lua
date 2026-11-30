@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 ;(function()
 	-- 1.5.0-beta9 (a player's request, shaped with Shweep): Split Consumables by Type, any subset; Food and Drink told
 	-- apart by the item's use spell in the player's language; search keywords; the Consumables tab and filters still
@@ -36,6 +38,7 @@
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local function rec(id) for _, r in ipairs(n.items) do if r.itemID == id then return r end end end
 	local function cat(id) return rec(id) and rec(id).cat end
@@ -97,14 +100,26 @@
 	-- the settings rows
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("sections")
-	local master, subs = nil, {}
+	-- (by design since 2.0.0-beta7: a type is a round toggle, a pill, on the row named Split Out under the switch, keyed
+	-- splitConsTypes:<Kind> and on or off as its box was ticked or not; it was a tick box on a line of its own, keyed
+	-- splitCons_<Kind>. The switch itself is the tick box it was.)
+	local master, subs, oldBoxes = nil, {}, 0
 	for _, c in ipairs(P.pools.check) do
 		if c:IsShown() and c.key == "splitCons" then master = c end
-		if c:IsShown() and type(c.key) == "string" and c.key:find("^splitCons_") then subs[c.key] = c end
+		if c:IsShown() and type(c.key) == "string" and c.key:find("^splitCons_") then oldBoxes = oldBoxes + 1 end
 	end
-	check(master and master.box:GetChecked() and subs.splitCons_Food and subs.splitCons_Other and subs.splitCons_Food.box:GetChecked() and not subs.splitCons_Potion.box:GetChecked(), "Settings > Sections: the switch, and a box per type")
-	subs.splitCons_Potion.box:SetChecked(true); subs.splitCons_Potion.box:GetScript("OnClick")(subs.splitCons_Potion.box); M.runTimers()
-	check(cat(118) == "ConsPotion", "ticking Potions splits them out")
+	local splitRows = 0
+	for _, r in ipairs(P.pools.toggles or {}) do
+		if r:IsShown() and r.label == "Split Out" then
+			splitRows = splitRows + 1
+			for _, b in ipairs(r.pills) do if b:IsShown() and type(b.key) == "string" and b.key:find("^splitConsTypes:") then subs[b.key] = b end end
+		end
+	end
+	local Food, Other, Potion = subs["splitConsTypes:Food"], subs["splitConsTypes:Other"], subs["splitConsTypes:Potion"]
+	check(master and master.box:GetChecked() and splitRows == 1 and oldBoxes == 0 and Food and Other and Food.on == true and Potion and Potion.on == false, "Settings > Sections: the switch, and a round toggle per type (by design since 2.0.0-beta7: it was a box per type)")
+	-- (by design since 2.0.0-beta7: a click on Potions' pill does what ticking its box did)
+	Potion:GetScript("OnClick")(Potion); M.runTimers()
+	check(cat(118) == "ConsPotion", "turning Potions on splits them out")
 	-- off again: everything back
 	n:Set("splitCons", false); M.runTimers()
 	allCons = true
@@ -113,7 +128,14 @@
 	P:ShowPage("sections")
 	local subsShown = false
 	for _, c in ipairs(P.pools.check) do if c:IsShown() and type(c.key) == "string" and c.key:find("^splitCons_") then subsShown = true end end
-	check(not subsShown, "the type boxes show only while it's on")
+	-- (by design since 2.0.0-beta7: the types are pills on the Split Out row, so that row and its pills are looked for too; only tick boxes were)
+	for _, r in ipairs(P.pools.toggles or {}) do
+		if r:IsShown() and r.label == "Split Out" then subsShown = true end
+		if r:IsShown() then for _, b in ipairs(r.pills) do if b:IsShown() and type(b.key) == "string" and b.key:find("^splitConsTypes:") then subsShown = true end end end
+	end
+	local masterNow
+	for _, c in ipairs(P.pools.check) do if c:IsShown() and c.key == "splitCons" then masterNow = c end end
+	check(not subsShown and masterNow and not masterNow.box:GetChecked(), "the type toggles show only while it's on (the switch itself is still there, off)")
 	P:Hide()
 	-- /bs consumables
 	M.log = {}

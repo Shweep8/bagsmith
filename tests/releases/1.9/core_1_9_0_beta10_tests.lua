@@ -49,11 +49,24 @@ end
 		for _, h in ipairs(P.pools.head) do if h:IsShown() then local y = -select(5, h:GetPoint(1)); if not top or y < top then top = y end end end
 		local ty = -select(5, title:GetPoint(1))
 		check(top and top - ty <= 20, S .. "the first section right under it (" .. tostring(top and top - ty) .. " px)")
-		-- not on a page under another (its first heading has its icon), nor while searching
+		-- (by design since 2.0.0-beta7: a page under another has the title every page has, its name with its icon before
+		-- it in the accent at full strength, in the same row and place as General's, and it has no heading. It had no
+		-- title: its first heading carried the icon, dimmed.) Not while searching, as before.
+		local tx = select(4, title:GetPoint(1))   -- (where General's title was, before the row is used again)
 		P:ShowPage("bagcols")
 		local shown = false
-		for _, t in ipairs(P.pools.pagetitle) do if t:IsShown() then shown = true end end
-		check(not shown, S .. "Bag Columns: no title (its heading has the icon)")
+		local sub, subs, headed = nil, 0, 0
+		for _, t in ipairs(P.pools.pagetitle) do if t:IsShown() then sub = t; subs = subs + 1 end end
+		for _, h in ipairs(P.pools.head) do if h:IsShown() then headed = headed + 1 end end
+		local sc = sub and sub.icon.color or {}
+		local sip, stp = sub and sub.icon.points[1] or {}, sub and sub.text.points[1] or {}
+		check(subs == 1 and headed == 0 and sub == title and sub.page == "bagcols" and sub.text.text == "Bag Columns" and sub.icon:IsShown() and sub.icon.texture == P.PAGE_ICON.bagcols
+			and sc[1] == ar and sc[2] == ag and sc[3] == ab and sc[4] == 1 and -select(5, sub:GetPoint(1)) == ty and select(4, sub:GetPoint(1)) == tx
+			and sip[1] == "LEFT" and sip[2] == 2 and stp[1] == "LEFT" and stp[2] == sub.icon and stp[3] == "RIGHT",
+			S .. "Bag Columns: its title, where General's was, with its icon before its name in the accent at full strength, and no heading")
+		-- (by design since 2.0.0-beta7: Bag Columns has no heading now, so a heading's icon is read on the Loot Helper's
+		-- page, which still leads with one; it is dimmed there as it was on Bag Columns)
+		P:ShowPage("loothelper")
 		local hc
 		for _, h in ipairs(P.pools.head) do if h:IsShown() and h.icon and h.icon:IsShown() then hc = h.icon.color end end
 		check(hc and hc[1] == ar and hc[4] == P.ICON_DIM, S .. "a heading's icon: the accent, dimmed")

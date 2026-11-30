@@ -99,9 +99,14 @@ end)()
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("globalcols")
 	-- (by design since 1.9.0-beta8: "Global Inv Columns", the globe its own icon beside the heading, not in its text)
+	-- (by design since 2.0.0-beta7: the page's name and its globe are its page title, as on every page, and the page has
+	-- no heading of its own; it was the page's first heading, P.pools.head, that carried both)
 	local head
-	for _, h in ipairs(P.pools.head) do if h:IsShown() and tostring(h.text.text):find("Global Inv Columns", 1, true) then head = h end end
+	for _, h in ipairs(P.pools.pagetitle) do if h:IsShown() and tostring(h.text.text):find("Global Inv Columns", 1, true) then head = h end end
 	check(head and head.icon and head.icon:IsShown() and tostring(head.icon.texture):find("ui%-globe%.tga"), "Global Inv Columns' heading, with the globe")
+	local headed = 0
+	for _, h in ipairs(P.pools.head or {}) do if h:IsShown() then headed = headed + 1 end end
+	check(head and head.text.text == "Global Inv Columns" and headed == 0, "(by design since 2.0.0-beta7) it is the page's title, and no heading on the page repeats it")
 	local said = false
 	for _, w in ipairs(P.pools.text or {}) do if w:IsShown() and tostring(w.text and w.text.text or w.text):find("outside your profiles", 1, true) then said = true end end
 	check(said, "saying these live outside your profiles")
@@ -123,8 +128,10 @@ end)()
 	check(n.IndexOf(G.hiddenTabs, "Junk") and not n.IndexOf(tabs, "Junk") and not n.IndexOf(n.db.hiddenTabs, "Junk"), "Junk unticked: gone from Global Inventory only")
 	-- Global Sections
 	P:ShowPage("globalsections")
+	-- (by design since 2.0.0-beta7: Open with Sections is a row of picture cards, P.pools.pick, each card answering as a
+	-- written button did; it was a row of written buttons, P.pools.seg)
 	local seg
-	for _, w in ipairs(P.pools.seg or {}) do if w:IsShown() and w.key == "__globalGrp" then seg = w end end
+	for _, w in ipairs(P.pools.pick or {}) do if w:IsShown() and w.key == "__globalGrp" then seg = w end end
 	check(seg ~= nil, "Global Sections: Open with Sections")
 	local before = n.db.grp
 	for _, b in ipairs(seg.btns) do if b:IsShown() and b.value == "none" then b:GetScript("OnClick")(b) end end

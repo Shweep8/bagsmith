@@ -255,6 +255,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- one of them "gold frame on quest items". Those are the only quoted words in the file that begin with gold and
 	-- are no tone, so they are set aside before the source is searched; any other is still caught.)
 	local src = slurp("BagSmith/Frames/SettingsPanel.lua"):gsub('"gold frame on quest items"', "")
+	-- (by design since 2.0.0-beta7: the note over Settings' search now says what a search for "frame" or "gold" used to
+	-- find, Show Section Values' coin. Those are the only quoted words in the file that begin with gold and are no
+	-- tone, so that one phrase of the note is set aside before the source is searched; any other is still caught.)
+	src = src:gsub('a search for "frame" or "gold" used to find', "")
 	check(gone and not src:find('"gold', 1, true) and not src:find('"portrait"', 1, true) and not src:find('"inset"', 1, true), skin .. ": the eleven gold tones are removed")
 	-- three round pieces, each as wide as tall: the ring, its middle, the dot, one over the other
 	local rounds, square, inside, rising, last = {}, true, true, true, 0
@@ -291,7 +295,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		border = { all = 25, unc = 17, off = 5 }, borderWeight = { normal = 15, bold = 15 },
 		glowEmpty = { glow = 17, frame = 5, off = 5 }, glowFilled = { glow = 18, frame = 6, off = 6 },
 		-- (by design since 2.0.0-beta6: two more, Gold Frame for Quest Items' gold frame and none: core_2_0_0_beta6_tests.lua)
-		questFrame = { [true] = 9, [false] = 5 } }
+		questFrame = { [true] = 9, [false] = 5 },
+		-- (by design since 2.0.0-beta7: seven more, for the redone Sections pages: Open with Sections' three, Global
+		-- Inventory's two of them, and Reagent Bag's two)
+		grp = { none = 44, type = 35, bag = 35 }, __globalGrp = { none = 44, type = 35 }, reagent = { inline = 28, lane = 29 } }
 	local OTHERS = { panel = true, edge = true, dim = true, bar = true, block = true, accent = true, accentfill = true }
 	-- (by design since 2.0.0-beta5: Item Icons' drawings show item icons and a bag slot, not a window, so they have tones
 	-- of their own, the five rarity colors and the glow's two, and a slot's pieces say how far up they are drawn where
@@ -312,7 +319,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	end
 	-- (by design since 2.0.0-beta5: twenty-nine with Item Icons' eleven; it was eighteen)
 	-- (by design since 2.0.0-beta6: thirty-one with the quest frame's two)
-	check(total == 31 and counts, skin .. ": thirty-one drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, and each of the other twelve beside the Classic one has as many pieces as it had")
+	-- (by design since 2.0.0-beta7: thirty-eight with the Sections pages' seven; it was thirty-one)
+	check(total == 38 and counts, skin .. ": thirty-eight drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, beta7 seven, and each of the other twelve beside the Classic one has as many pieces as it had")
 	check(plainTones, skin .. ": the others use none of the Classic drawing's own tones, round pieces or levels")
 	-- the look changed with Settings open: the drawing takes the new look's line and background
 	local other = skin == "modern" and "classic" or "modern"
@@ -349,7 +357,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:ShowPage("sheets"); M.runTimers()
 	local tx = shown(P, "text")
 	check(table.concat(texts(P), " // ") == SHEETS_TEXT .. " // Want icons instead of names? Settings > Style > Sheet Tabs.", skin .. ": names: Sheets says where icons are turned on: " .. table.concat(texts(P), " // "))
-	check(heads(P) == "Sheets" and row(P, "check", "sheetViews") and top(row(P, "check", "sheetViews")) < top(tx[1]) and top(tx[1]) < top(tx[2]) and #shown(P, "list") == 0, skin .. ": names: after what the page already had")
+	-- (by design since 2.0.0-beta7: Sheets is redone. Its name is the page's title and it has no heading; the line
+	-- about Bag Sheets and Bank Sheets opens the page, above the card; Sheets Remember Their View is the card's first
+	-- row and the line about icons its second. It was: the heading Sheets, the switch, then the two lines.)
+	local pt = shown(P, "pagetitle")
+	check(heads(P) == "" and #pt == 1 and pt[1].text.text == "Sheets" and top(pt[1]) < top(tx[1]) and row(P, "check", "sheetViews") and top(tx[1]) < top(row(P, "check", "sheetViews")) and top(row(P, "check", "sheetViews")) < top(tx[2])
+		and #tx == 2 and #shown(P, "card") == 1 and #shown(P, "list") == 0, skin .. ": names: after what the page already had")
 	P:ShowPage("bagsheets"); M.runTimers()
 	check(table.concat(texts(P), " // ") == BAG_TEXT and listSig(P) == BAG_NAMES, skin .. ": names: Bag Sheets is as it was, no icon and no added sentence: " .. listSig(P))
 	local anyBtn = false
@@ -366,7 +379,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:ShowPage("sheets"); M.runTimers()
 	tx = shown(P, "text")
 	check(table.concat(texts(P), " // ") == SHEETS_TEXT .. " // Your tabs show icons. To change one, click its icon in Bag Sheets or Bank Sheets, or right-click the tab itself.", skin .. ": icons: Sheets says how to change one: " .. table.concat(texts(P), " // "))
-	check(heads(P) == "Sheets" and row(P, "check", "sheetViews") and top(row(P, "check", "sheetViews")) < top(tx[1]) and top(tx[1]) < top(tx[2]), skin .. ": icons: after what the page already had")
+	-- (by design since 2.0.0-beta7: as above: no heading, the page's title, the opening line, then the switch and the line about icons on the card)
+	pt = shown(P, "pagetitle")
+	check(heads(P) == "" and #pt == 1 and pt[1].text.text == "Sheets" and top(pt[1]) < top(tx[1]) and row(P, "check", "sheetViews") and top(tx[1]) < top(row(P, "check", "sheetViews")) and top(row(P, "check", "sheetViews")) < top(tx[2])
+		and #tx == 2 and #shown(P, "card") == 1, skin .. ": icons: after what the page already had")
 	P:ShowPage("bagsheets"); M.runTimers()
 	check(table.concat(texts(P), " // ") == BAG_TEXT .. " Click a tab's icon to change it.", skin .. ": icons: Bag Sheets' opening line gains its last sentence: " .. table.concat(texts(P), " // "))
 	check(listSig(P) == BAG_ICONS, skin .. ": icons: each row of Bag Sheets shows its tab's icon, BagSmith's own tabs and the player's sheets alike: " .. listSig(P))

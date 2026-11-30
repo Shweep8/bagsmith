@@ -74,7 +74,22 @@ end
 		for _, h in ipairs(P.pools.head) do if h:IsShown() then head = head or h end end
 		local first
 		for _, h in ipairs(P.pools.head) do if h:IsShown() and (not first or select(5, h:GetPoint(1)) > select(5, first:GetPoint(1))) then first = h end end
-		check(first and first.icon and first.icon:IsShown() and tostring(first.icon.texture):find(pat), page .. ": and before its heading")
+		if page == "loothelper" or page == "dehelper" then
+			-- (the two Helpers still lead with a heading that carries their icon)
+			check(first and first.icon and first.icon:IsShown() and tostring(first.icon.texture):find(pat), page .. ": and before its heading")
+		else
+			-- (by design since 2.0.0-beta7: the nine pages under Sections, Columns and Sheets take the title every page has,
+			-- a pagetitle row with the page's name and its icon before it, and have no heading at all; it was the page's
+			-- first heading, P.pools.head, that carried the icon, and these pages had no title)
+			local titles = {}
+			for _, t in ipairs(P.pools.pagetitle or {}) do if t:IsShown() then titles[#titles + 1] = t end end
+			local t = titles[1]
+			local ip, tp = t and t.icon and t.icon.points and t.icon.points[1], t and t.text.points and t.text.points[1]
+			check(#titles == 1 and first == nil and t.page == page and t.text.text == b.text.text and t.icon and t.icon:IsShown()
+				and t.icon.texture == P.PAGE_ICON[page] and tostring(t.icon.texture):find(pat) ~= nil
+				and ip and ip[1] == "LEFT" and ip[2] == 2 and tp and tp[1] == "LEFT" and tp[2] == t.icon and tp[3] == "RIGHT" and tp[4] == 7,
+				page .. ": and before its name in the page's title, the page's own icon; no heading on the page")
+		end
 	end
 	-- (by design since 1.9.0-beta10: the main pages have theirs too, Shweep's concepts)
 	check(tostring(by.general.icon and by.general.icon.texture):find("ui%-set%-general") and tostring(by.sections.icon and by.sections.icon.texture):find("ui%-set%-sections"), "the main pages have theirs")
