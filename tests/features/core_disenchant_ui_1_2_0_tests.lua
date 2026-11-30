@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
+-- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
+-- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
+-- itself is tested in tests/releases/2.0/core_2_0_0_beta5_itemicons_tests.lua and core_2_0_0_beta5_automations_tests.lua.
 ;(function()
 	-- 1.2.0-beta2: the helper's window and toolbar button, the offer, the settings sub-pages
 	package.loaded.mock = nil
@@ -24,6 +28,7 @@
 		GetAuctionAgeByItemLink = function() return nil end,
 	} } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local DE, V = n.Disenchant, n.Window.main
 	-- the offer: a character with Enchanting, helper off, opening the bags
@@ -173,7 +178,10 @@
 	for _, w in ipairs(SP.pools.check) do if w:IsShown() then if w.key == "autoConfirmEverywhere" then outside = w elseif w.key == "autoConfirmEquip" then kind = w end end end
 	check(outside and kind and kind.points[1][4] > outside.points[1][4], "the kinds are indented under Also Outside BagSmith")
 	local heads = {}; for _, w in ipairs(SP.pools.head) do if w:IsShown() then heads[w.text.text] = true end end
-	check(not heads["Loot Helper"] and not heads["Disenchant Helper"] and heads["Prompts"], "the Automations page no longer carries the two helpers")
+	-- (by design since 2.0.0-beta5: the Automations page is redone and has no headed cards; Prompts is one of its
+	-- More cards, so it is looked for among those, and the two helpers are looked for among both)
+	local mores = {}; for _, w in ipairs(SP.pools.more or {}) do if w:IsShown() then mores[w.title] = true end end
+	check(not heads["Loot Helper"] and not heads["Disenchant Helper"] and not mores["Loot Helper"] and not mores["Disenchant Helper"] and mores["Prompts"] and not heads["Prompts"], "the Automations page no longer carries the two helpers")
 	SP:ShowPage("loothelper")
 	local lh = false; for _, w in ipairs(SP.pools.check) do if w:IsShown() and w.key == "makeRoom" then lh = true end end
 	check(lh, "the Loot Helper sub-page has its setting")

@@ -51,7 +51,10 @@
 		check(not styleKeys.border and not styleKeys.iconSize and not styleKeys.dimJunk and not styleKeys.newdot and not styleKeys.iconItemLevel and styleKeys.scale and styleKeys.rowHeight and styleKeys.iconLayout, skin .. ": the item-picture settings left Style; scale, rows and layout stayed")
 		local iconHeads, iconKeys, iconText = page("icons")
 		-- (1.8.0-beta5, by design) Special Bag Slot Indicators (the glow per kind of bag; beta7: renamed) joins before Icon Corners
-		check(iconHeads == "Appearance > Marks > Special Bag Slot Indicators > Icon Corners", skin .. ": Item Icons: " .. iconHeads)
+		-- (by design since 2.0.0-beta5: Item Icons is redone like Style. Rarity Borders and Icon Border Weight sit on a plain
+		-- card with no heading, and the rest in four More cards, whose names count as headings here; it had four headed
+		-- cards, Appearance > Marks > Special Bag Slot Indicators > Icon Corners)
+		check(iconHeads == "Special Bag Slot Indicators > Size and Dimming > Marks > Icon Corners", skin .. ": Item Icons: " .. iconHeads)
 		check(iconKeys.border and iconKeys.iconSize and iconKeys.dimJunk and iconKeys.newdot and iconKeys.iconItemLevel, skin .. ": Rarity Borders, Icon Size, Dim Junk, Green Dot and Item Level are on Item Icons")
 		check(n.db.border == "unc" and n.db.iconSize == 40 and n.db.dimJunk == false and n.db.iconItemLevel == true, skin .. ": moving them changed no value")
 		-- the words
@@ -66,7 +69,9 @@
 		local box = P.frame.search
 		box:SetText("rarity"); box:GetScript("OnTextChanged")(box, true)
 		local found = false
-		for _, w in ipairs(P.pools.seg) do if w:IsShown() and w.key == "border" then found = true end end
+		-- (by design since 2.0.0-beta5: Rarity Borders is picture cards, so its row is a picture row; it was a row of
+		-- written buttons)
+		for _, w in ipairs(P.pools.pick) do if w:IsShown() and w.key == "border" then found = true end end
 		check(found, skin .. ": searching \"rarity\" finds Rarity Borders")
 		box:SetText(""); box:GetScript("OnTextChanged")(box, true)
 		P:Hide()

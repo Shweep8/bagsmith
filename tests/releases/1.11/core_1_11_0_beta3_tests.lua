@@ -274,7 +274,9 @@ do
 		P:Show(); P:ShowPage("icons"); M.runTimers()
 		local function checks() local t = {}; for _, w in ipairs(P.pools.check or {}) do if w:IsShown() and tostring(w.key):find("^glow_") then t[#t + 1] = w end end return t end
 		local function drop() for _, w in ipairs(P.pools.dropdown or {}) do if w:IsShown() and w.key == "bagKindPick" then return w end end end
-		local function kindRows() local t = {}; for _, pool in ipairs({ "seg", "step", "color" }) do for _, w in ipairs(P.pools[pool] or {}) do if w:IsShown() and tostring(w.key):find("^glow") then t[#t + 1] = w.key end end end table.sort(t); return table.concat(t, " ") end
+		-- (by design since 2.0.0-beta5: on the redone Item Icons page a kind's Empty and Filled Slots are picture rows, so
+		-- its rows are looked for among those too; they were rows of written buttons. Their keys are unchanged.)
+		local function kindRows() local t = {}; for _, pool in ipairs({ "seg", "pick", "step", "color" }) do for _, w in ipairs(P.pools[pool] or {}) do if w:IsShown() and tostring(w.key):find("^glow") then t[#t + 1] = w.key end end end table.sort(t); return table.concat(t, " ") end
 		return M, n, P, checks, drop, kindRows
 	end
 	local M, n, P, checks, drop, kindRows = open()

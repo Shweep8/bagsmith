@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
+-- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
+-- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
+-- itself is tested in tests/releases/2.0/core_2_0_0_beta5_itemicons_tests.lua and core_2_0_0_beta5_automations_tests.lua.
 ;(function()
 	-- 1.6.0-beta9: the 1.6.0-beta8 audit's B8 R1 (the Disenchant Helper's comparisons are exact: a tie is a tie, and
 	-- counts as enough), and Shweep's look at the Quest Starter mark (a slight drop shadow for contrast).
@@ -13,6 +17,7 @@
 	_G.GetNumSkillLines = function() return 1 end
 	_G.GetSkillLineInfo = function() return "Enchanting", false, nil, skill.rank, 0, 0, skill.max end
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local DE = n.Disenchant
 	local function v(vendor, ah, mats) return DE:Verdict({ vendor = vendor, ah = ah, mats = mats }) end
@@ -69,6 +74,7 @@ end)()
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = pr } }
 		_G.Auctionator = nil; _G.BlackthornesTS_API = nil
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 		C_Container.GetContainerItemQuestInfo = function(bag, slot) return quests[slot] or { isQuestItem = false } end
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.Window:Show(); M.runTimers(); M.runTimers()

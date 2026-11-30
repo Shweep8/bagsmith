@@ -303,9 +303,10 @@ do
 		return "ok"
 	end
 	check(V.TAB_TOOL_ART.size == 28 and V.TAB_TOOL_ART.scale == 0.5 and V.tabAdd:GetWidth() == 28 and V.tabAdd:GetHeight() == 28, "in the art, a tool is 28 px on a tab of the art at half size")
-	check(small(V.tabAdd, -math.pi / 2, false) == "ok" and at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,370,-8", "along the bottom: the plus on a small tab, turned as the tabs are: " .. small(V.tabAdd, -math.pi / 2, false))
+	-- (by design since 2.0.0-beta5, Shweep on 2.0.0-beta4: "the + / > tab is floating in classic": in the art a tool's small tab stands against the window's edge, as the tabs do. The places in this block were 8 px down the bar and 8 px in from the strip's inner edge.)
+	check(small(V.tabAdd, -math.pi / 2, false) == "ok" and at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,370,-0", "along the bottom: the plus on a small tab, turned as the tabs are: " .. small(V.tabAdd, -math.pi / 2, false))
 	local cloth = tab(V, "Cloth"); cloth:GetScript("OnClick")(cloth); settle(M)
-	check(V.tabEdit:IsShown() and small(V.tabEdit, -math.pi / 2, false) == "ok" and at(V, V.tabEdit) == "TOPLEFT,tabs,TOPLEFT,402,-8", "the pencil beside it, on its own small tab: " .. at(V, V.tabEdit))
+	check(V.tabEdit:IsShown() and small(V.tabEdit, -math.pi / 2, false) == "ok" and at(V, V.tabEdit) == "TOPLEFT,tabs,TOPLEFT,402,-0", "the pencil beside it, on its own small tab: " .. at(V, V.tabEdit))
 	local realWidth = V.tabs.GetWidth
 	V.tabs.GetWidth = function() return 250 end
 	V:UpdateTabs()
@@ -313,11 +314,11 @@ do
 	V.tabs.GetWidth = realWidth
 	-- on a side they stand one under the other (two do not fit across a 44 px strip)
 	n:Set("tabPosition", "right"); settle(M)
-	check(small(V.tabAdd, 0, false) == "ok" and small(V.tabEdit, 0, false) == "ok" and at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,8,-368" and at(V, V.tabEdit) == "TOPLEFT,tabs,TOPLEFT,8,-398", "on the right: as the art is drawn, the pencil under the plus: " .. at(V, V.tabEdit))
+	check(small(V.tabAdd, 0, false) == "ok" and small(V.tabEdit, 0, false) == "ok" and at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,0,-368" and at(V, V.tabEdit) == "TOPLEFT,tabs,TOPLEFT,0,-398", "on the right: as the art is drawn, the pencil under the plus: " .. at(V, V.tabEdit))
 	V.frame:SetHeight(314); V:UpdateTabs()
 	-- 314 tall: 314 - 72 - 12 = 230 of strip; the more and the pencil take 30 each, which leaves 170: three tabs' room
 	-- (counting only one of the two would leave room for four)
-	check(ids(V) == "All Gear Cloth" and V.tabMoreI:IsShown() and at(V, V.tabMoreI) == "TOPLEFT,tabs,TOPLEFT,8,-138" and at(V, V.tabEdit) == "TOPLEFT,tabs,TOPLEFT,8,-168", "a short window: the room both tools take is counted: " .. ids(V))
+	check(ids(V) == "All Gear Cloth" and V.tabMoreI:IsShown() and at(V, V.tabMoreI) == "TOPLEFT,tabs,TOPLEFT,0,-138" and at(V, V.tabEdit) == "TOPLEFT,tabs,TOPLEFT,0,-168", "a short window: the room both tools take is counted: " .. ids(V))
 	V.frame:SetHeight(560); V:UpdateTabs()
 	n:Set("tabPosition", "left"); settle(M)
 	check(small(V.tabAdd, 0, true) == "ok", "on the left: mirrored with the tabs: " .. small(V.tabAdd, 0, true))

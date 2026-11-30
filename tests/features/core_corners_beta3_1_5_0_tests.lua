@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
+-- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
+-- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
+-- itself is tested in tests/releases/2.0/core_2_0_0_beta5_itemicons_tests.lua and core_2_0_0_beta5_automations_tests.lua.
 ;(function()
 	-- 1.5.0-beta3 (Shweep's feedback on beta2): a way out of the corner menus; a live preview on a real, display-only
 	-- item button (Icons / List); List rows follow the corners (marks with their own column step aside); the
@@ -14,6 +18,7 @@
 		for k, v in pairs(prefs or {}) do profile[k] = v end
 		_G.BagSmithDB = { version = 2, chars = {}, cache = cache or {}, profiles = { Default = profile } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		return n, M
 	end
@@ -98,8 +103,10 @@
 	local otherLine
 	for _, t in ipairs(P.pools.text) do if t:IsShown() and t.othersLine then otherLine = t end end
 	check(otherLine and otherLine.text.text == "Marks from other addons that support BagSmith are listed above." and otherLine.info:IsShown() and otherLine.info.title == "Marks from other addons" and otherLine.info.lines[2]:find("can only be changed in that addon's settings", 1, true), "with another addon's marks there, the line says so and its info icon explains other addons' marks")
+	-- (by design since 2.0.0-beta5: on the redone Item Icons page Icon Corners is a folded More card, and the card's line
+	-- is its heading; it was a headed card. Plain still: that line carries no info icon.)
 	local head
-	for _, h in ipairs(P.pools.head) do if h:IsShown() and h.text.text == "Icon Corners" then head = h end end
+	for _, h in ipairs(P.pools.more) do if h:IsShown() and h.title == "Icon Corners" and h.text.text == "Icon Corners" then head = h end end
 	check(head and not (head.info and head.info:IsShown()), "the Icon Corners heading is plain")
 	local ilvlTip
 	for _, r in ipairs(cards().top_right.rows) do if r:IsShown() and r.id == "item_level" then ilvlTip = r.drop.tip end end
@@ -120,6 +127,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "classic" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("icons")
@@ -141,6 +149,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", iconItemLevel = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	local V = n.Window.main
@@ -186,6 +195,7 @@ end)()
 		["Bree Baggs-Forever"] = { name = "Bree Baggs", realm = "Forever", class = "MAGE", level = 1, gold = 5, updated = time() - 90000, bags = {}, items = {}, currencies = {} },
 	} }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	local V = n.Window.main

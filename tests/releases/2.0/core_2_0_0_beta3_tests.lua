@@ -288,7 +288,8 @@ do
 	open_:GetScript("OnLeave")(open_)
 	-- (by design since 2.0.0-beta4, Shweep on this beta: the plus "on a small tab of the same art ... YES": it is 28 px
 	-- on a small tab now, so it sits 8 px down the bar; it was a bare 20 px plus, 12 px down)
-	check(V.tabAdd:IsShown() and at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,370,-8" and V.tabAdd:GetWidth() == 28 and not (V.tabAddTab and V.tabAddTab:IsShown()), "the small plus after the last tab; the tab-shaped plus for words is put away: " .. at(V, V.tabAdd))
+	-- (by design since 2.0.0-beta5, Shweep on 2.0.0-beta4: "the + / > tab is floating in classic": in the art a tool's small tab stands against the window's edge, as the tabs do: at the bar's top; it was 8 px down)
+	check(V.tabAdd:IsShown() and at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,370,-0" and V.tabAdd:GetWidth() == 28 and not (V.tabAddTab and V.tabAddTab:IsShown()), "the small plus after the last tab; the tab-shaped plus for words is put away: " .. at(V, V.tabAdd))
 	other:GetScript("OnClick")(other); settle(M)
 	check(V.st.sheet == "Gear" and tab(V, "Gear").tabArt.sel:IsShown() and not tab(V, "All").tabArt.sel:IsShown(), "clicking one opens its sheet and moves the selected piece")
 	-- on the right: as the art is drawn
@@ -302,7 +303,7 @@ do
 		if r ~= "ok" then all = b.sheet .. ": " .. r end
 	end
 	check(all == "ok", "Classic, right: the art as the game draws it, the icon a little toward the window: " .. all)
-	check(spots[1] == "TOPLEFT,tabs,TOPLEFT,0,-0" and spots[2] == "TOPLEFT,tabs,TOPLEFT,0,-46" and at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,8,-368", "one under the other every 46, the plus under the last: " .. spots[2])   -- (by design since 2.0.0-beta4: the plus is 28 px on its small tab, so 8 px in; it was 20 px, 12 in)
+	check(spots[1] == "TOPLEFT,tabs,TOPLEFT,0,-0" and spots[2] == "TOPLEFT,tabs,TOPLEFT,0,-46" and at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,0,-368", "one under the other every 46, the plus under the last: " .. spots[2])   -- (by design since 2.0.0-beta5, Shweep on 2.0.0-beta4: "the + / > tab is floating in classic": in the art a tool's small tab stands against the window's edge, as the tabs do: at the strip's inner edge; it was 8 px in)   -- (by design since 2.0.0-beta4: the plus is 28 px on its small tab, so 8 px in; it was 20 px, 12 in)
 	check(not (V.tabShelf and V.tabShelf:IsShown()), "no shelf in Classic: the art is the tab")
 	-- on the left: mirrored
 	n:Set("tabPosition", "left"); settle(M)

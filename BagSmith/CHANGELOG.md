@@ -5,8 +5,11 @@ New:
   Helpers and System, and a bar along the bottom shows your version with What's New and About & Support.
 - Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size,
   show a small drawing of each option instead of a written button.
-- Calmer pages: Style and Windows show what most players change, and the rest sits in folded More cards that say in
-  a line what they hold. Click one to open it, and the one you had open folds away. Search still finds every setting.
+- Calmer pages: Style, Item Icons, Windows and Automations show what most players change, and the rest sits in
+  folded More cards that say in a line what they hold. Click one to open it, and the one you had open folds away.
+  Search still finds every setting.
+- Round toggles: on Automations, the places BagSmith opens your bags at, and the places Travel Mode steps aside
+  for, are rows of round toggles you switch on and off.
 - Icons on your tabs: in Settings > Style > Sheet Tabs, set Tab Type to Icons and each tab shows an icon in place
   of its name. Point at a tab to see its name. Tabs show names until you choose otherwise.
 - Tabs on the left or right: with icons on your tabs, Settings > Style > Sheet Tabs > Tab Position moves the tabs

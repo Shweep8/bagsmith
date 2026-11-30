@@ -2437,7 +2437,23 @@ function View:PlaceTabs(side, below)
 	local out = (side ~= nil or below) and true or false
 	local was, wasOut = self.tabsSide, self.tabsOut
 	self.tabsSide, self.tabsOut = side, out
-	if was ~= side or wasOut ~= out then self:PlaceScroll() end
+	-- (2.0.0-beta5, Shweep on beta4: "swapping from classic to modern and lost everything in the window") Leaving
+	-- Classic puts Modern's pieces back where they were when Classic took over, and that hangs the list from the tab
+	-- bar again. With the bar outside the window on a side, its top is near the window's top, so the list is left with
+	-- no height; and the redraw that would place it again (View:UpdateBarSpace) waits for a list that has a height. So
+	-- a list found hanging from a bar that is outside the window is placed again here, whatever else has changed.
+	local stale = false
+	if out and self.scroll and self.scroll.GetNumPoints and self.scroll.GetPoint then
+		for i = 1, self.scroll:GetNumPoints() do
+			local _, rel = self.scroll:GetPoint(i)
+			if rel == tabs then stale = true end
+		end
+	end
+	if was ~= side or wasOut ~= out or stale then
+		-- (the list holds the item buttons, which cannot be moved in combat: it is placed when combat ends)
+		if InCombatLockdown and InCombatLockdown() and ns.Safely then ns:Safely("tabsList" .. tostring(self.name), function() self:PlaceScroll() end)
+		else self:PlaceScroll() end
+	end
 	-- a strip outside the window's side has to stay on the screen with it
 	local reach = side and ((classic and View.TAB_ART.out or (View.TAB_ICON.w + 2 * View.TAB_ICON.pad)) - View.TAB_LAP[classic and "classic" or "modern"]) or 0
 	local key = (side or "") .. reach
@@ -2564,7 +2580,9 @@ function View:LayoutIconTabs(widths, labels, side, G, gbl, below)
 		if side then btn:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", pad + across, -(pad + along)) else btn:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", along, -across) end
 	end
 	if side and stacked then
-		local x = math.floor((thick - TOOL) / 2)
+		-- (2.0.0-beta5, Shweep on beta4: "the + / > tab is floating in classic") in the art the small tabs stand
+		-- against the window's edge, as the tabs do: the strip's inner edge (they were in the middle of its width)
+		local x = art and ((side == "left") and (thick - TOOL) or 0) or math.floor((thick - TOOL) / 2)
 		if first then put(first, pos, x); pos = pos + TOOL + gap end
 		if isCustom then put(edit, pos, x); pos = pos + TOOL + gap end
 	elseif side then
@@ -2575,7 +2593,9 @@ function View:LayoutIconTabs(widths, labels, side, G, gbl, below)
 		if isCustom then put(edit, pos, x) end
 		if n > 0 then pos = pos + TOOL + gap end
 	else
-		local at, down = pos + 2, math.floor((thick - TOOL) / 2)
+		-- (2.0.0-beta5) in the art the small tabs hang from the bar's top, against the window, as the tabs do; the bare
+		-- glyphs beside BagSmith's own tabs stay level with the tabs' middle
+		local at, down = pos + 2, art and 0 or math.floor((thick - TOOL) / 2)
 		local last = pos - gap   -- (the right edge of the last thing placed)
 		if first then put(first, at, down); last = at + TOOL; at = at + TOOL + 4 end
 		if isCustom then put(edit, at, down); last = at + TOOL end
@@ -2617,7 +2637,12 @@ end
 -- (2.0.0-beta4) A small tab of the Professions art under one of the icon tabs' tools (the plus, the pencil, the small
 -- "more"), in Classic where the tabs wear that art. on false: the bare glyph again.
 function View.ToolArt(btn, on, side)
-	if not on then if btn.toolBg then btn.toolBg:Hide() end return end
+	if not on then
+		if btn.toolBg then btn.toolBg:Hide() end
+		if btn.toolBgSide and btn.tex then btn.tex:ClearAllPoints(); btn.tex:SetPoint("CENTER", btn, "CENTER", 0, 0) end
+		btn.toolBgSide = nil
+		return
+	end
 	local A, TA = View.TAB_ART, View.TAB_TOOL_ART
 	if not btn.toolBg then btn.toolBg = btn:CreateTexture(nil, "BACKGROUND") end
 	local key = side or "bottom"
@@ -2625,6 +2650,12 @@ function View.ToolArt(btn, on, side)
 		btn.toolBgSide = key
 		View.SidePiece(btn.toolBg, A.bg, side == "left", (side == nil) and -math.pi / 2 or 0, TA.scale)
 		btn.toolBg:ClearAllPoints(); btn.toolBg:SetPoint("CENTER", btn, "CENTER", 0, 0)
+		-- (2.0.0-beta5) its glyph sits a little toward the window, where the art's opening is, as a tab's icon does
+		local shift = math.floor(A.iconShift * TA.scale + 0.5)
+		if btn.tex then
+			btn.tex:ClearAllPoints()
+			btn.tex:SetPoint("CENTER", btn, "CENTER", (side == "right" and -shift) or (side == "left" and shift) or 0, (side == nil) and shift or 0)
+		end
 	end
 	btn.toolBg:Show()
 end

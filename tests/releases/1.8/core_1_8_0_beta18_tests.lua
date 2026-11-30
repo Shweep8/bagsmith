@@ -77,7 +77,9 @@ local NEW18 = { release = "1.8", pages = { look = true, icons = true, profile = 
 	local ok, y = P:Open("icons", "Special Bag Slot Indicators")
 	check(ok and type(y) == "number" and y > 0, "Open finds the heading lower on the page: " .. tostring(y))
 	local headAt
-	for _, h in ipairs(P.pools.head) do if h:IsShown() and h.text.text == "Special Bag Slot Indicators" then headAt = h.points[1] and -h.points[1][5] end end
+	-- (by design since 2.0.0-beta5: on the redone Item Icons page Special Bag Slot Indicators is a folded More card, and
+	-- the card's line is its heading; it was a headed card. The link opens the card and goes to its line.)
+	for _, h in ipairs(P.pools.more) do if h:IsShown() and h.text.text == "Special Bag Slot Indicators" and h.open then headAt = h.points[1] and -h.points[1][5] end end
 	check(headAt == y, "the heading's place is the one scrolled to: " .. tostring(headAt))
 	check(P.scroll:GetVerticalScroll() >= 0, "the page scrolls there, within its room")
 	ok, y = P:Open("look", "No Such Heading")
@@ -117,9 +119,17 @@ end)()
 	check(rowTag("step", function(w) return w.key == "scale" end) == false, "Scale: no NEW")
 	check(navTag("look"), "opened, Style keeps its NEW while Settings stays open")
 	P:ShowPage("icons")
-	check(rowTag("head", function(w) return w.text.text == "Special Bag Slot Indicators" end) == true, "Special Bag Slot Indicators: NEW")
+	-- (by design since 2.0.0-beta5: on the redone Item Icons page Special Bag Slot Indicators and Marks are folded More
+	-- cards; they were headed cards. A More card's line wears no NEW tag (Panel:More has drawn none since 2.0.0-beta1),
+	-- so on the page this heading's tag is gone. The new settings inside a card still wear theirs, as Gold Frame for
+	-- Quest Items does just below, and in search results, where a card's name is a heading again, it wears it still.)
+	check(rowTag("more", function(w) return w.text.text == "Special Bag Slot Indicators" end) == false, "Special Bag Slot Indicators, a More card now: no NEW on its line")
 	check(rowTag("check", function(w) return w.key == "questFrame" end) == true, "Gold Frame for Quest Items: NEW")
-	check(rowTag("head", function(w) return w.text.text == "Marks" end) == false, "Marks: no NEW")
+	check(rowTag("more", function(w) return w.text.text == "Marks" end) == false, "Marks: no NEW")
+	P:SetQuery("special bag slot")
+	check(rowTag("head", function(w) return w.text.text == "Special Bag Slot Indicators" end) == true, "Special Bag Slot Indicators: NEW where it is a heading, in search results")
+	check(rowTag("head", function(w) return w.text.text == "Marks" end) == nil, "(and Marks is not among them)")
+	P:SetQuery("")
 	check(BagSmithDB.newSeen["1.8"].look and BagSmithDB.newSeen["1.8"].icons and BagSmithDB.newSeen["1.8"].general == nil, "opened pages are remembered (only pages with something new)")
 	P:Hide(); P:Show()
 	check(not navTag("look") and not navTag("icons"), "reopened: the pages you opened lose their NEW")

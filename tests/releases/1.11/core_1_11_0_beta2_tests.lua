@@ -292,18 +292,34 @@ do
 	local order = {}
 	for i, h in ipairs(heads) do order[i] = h[1] end
 	local joined = table.concat(order, " | ")
-	check(joined:find("Auto-Open and Auto-Close | Auto Travel Mode", 1, true), "the page has Auto-Open and Auto-Close, just above Auto Travel Mode: " .. joined)
+	-- (by design since 2.0.0-beta5: the Automations page is redone to the pattern Shweep settled with the mockup on
+	-- 26 Nov, and has no headed cards. Auto-Open and Auto-Close's settings are the last two rows of the page's plain
+	-- card: the six places as six round toggles (pills) on one row, Open My Bags At, then When I Leave. They are still
+	-- just above Auto Travel Mode, now the first More card, and a link to the old heading lands on their card.)
+	local function toggles(label) for _, w in ipairs(P.pools.toggles or {}) do if w:IsShown() and w.label == label then return w end end end
+	local function pill(key) for _, w in ipairs(P.pools.toggles or {}) do if w:IsShown() then for _, b in ipairs(w.pills) do if b:IsShown() and b.key == key then return b end end end end end
+	local places = toggles("Open My Bags At")
+	local firstMore
+	for _, w in ipairs(P.pools.more or {}) do if w:IsShown() and (not firstMore or top(w) > top(firstMore)) then firstMore = w end end
+	local landed, landedY = P:Open("automation", "Auto-Open and Auto-Close")
+	check(joined == "" and places and seg("closeOnLeave") and firstMore and firstMore.title == "Auto Travel Mode" and top(places) > top(seg("closeOnLeave")) and top(seg("closeOnLeave")) > top(firstMore) and landed and landedY ~= nil,
+		"the page has Auto-Open and Auto-Close, just above Auto Travel Mode: " .. joined)
 	local WANT = { { "autoOpenVendor", "Auto-Open at Vendors" }, { "autoOpenMail", "Auto-Open at the Mailbox" }, { "autoOpenTrade", "Auto-Open When Trading" },
 		{ "autoOpenAH", "Auto-Open at the Auction House" }, { "autoOpenBank", "Auto-Open at the Bank" }, { "autoOpenGuildBank", "Auto-Open at the Guild Bank" } }
+	-- (by design since 2.0.0-beta5: each place is a pill, not a switch on a line of its own. The name its row had is
+	-- what pointing at it says; on is its ticked; a pill that is not disabled is usable; their order is their order
+	-- along the row.)
+	places = toggles("Open My Bags At")
 	local last
-	for _, w in ipairs(WANT) do
-		local r = row(w[1])
-		check(r and r.text.text == w[2] and r.box:GetChecked() == true and r.box:IsEnabled(), w[2] .. ": there, ticked, usable")
-		check(r and (not last or top(last) > top(r)), w[2] .. ": in order")
+	for i, w in ipairs(WANT) do
+		local r = pill(w[1])
+		check(r and r.tip == w[2] and r.on == true and not r.disabled and row(w[1]) == nil, w[2] .. ": there, ticked, usable")
+		check(r and places.pills[i] == r, w[2] .. ": in order")
 		last = r
 	end
 	local s = seg("closeOnLeave")
-	check(s and s.text.text == "When I Leave" and top(last) > top(s), "under them, When I Leave")
+	-- (by design since 2.0.0-beta5: under the row of pills)
+	check(s and s.text.text == "When I Leave" and last and top(places) > top(s), "under them, When I Leave")
 	local labels, active = {}, nil
 	for _, b in ipairs(s.btns) do if b:IsShown() then labels[#labels + 1] = b.label.text; if b.active then active = b.label.text end end end
 	check(table.concat(labels, " | ") == "Always Close | Close If Auto-Opened | Never Close", "its three choices: " .. table.concat(labels, " | "))
@@ -313,18 +329,25 @@ do
 	check(n.db.closeOnLeave == "always", "(Always Close is the one in use)")
 	for _, b in ipairs(s.btns) do if b.label.text == "Never Close" then b:GetScript("OnClick")(b) end end
 	check(n.db.closeOnLeave == "never" and BagSmithDB.profiles.Default.closeOnLeave == "never", "clicking Never Close sets it, in the profile")
-	local r = row("autoOpenMail")
-	r.box:SetChecked(false); r.box:GetScript("OnClick")(r.box)
-	check(n.db.autoOpenMail == false and n.db.autoOpenVendor == true, "unticking the mailbox turns that one off and no other")
+	-- (by design since 2.0.0-beta5: a click on the Mailbox pill is what unticking its switch was)
+	local r = pill("autoOpenMail")
+	r:GetScript("OnClick")(r)
+	check(n.db.autoOpenMail == false and n.db.autoOpenVendor == true and pill("autoOpenMail").on == false, "unticking the mailbox turns that one off and no other")
 	-- with Blizzard's bags on the bag key, BagSmith opens for none of them but the bank
 	n:Set("replaceBlizzardBags", false); M.runTimers()
+	-- (by design since 2.0.0-beta5: a greyed pill is a disabled one, showing its saved value as on or off, and a click
+	-- on it changes nothing)
 	for _, w in ipairs(WANT) do
-		local rr = row(w[1])
-		if w[1] == "autoOpenBank" then check(rr.box:IsEnabled(), "with Open with the Bag Keybind off, the bank's switch stays usable (the bank opens BagSmith's bags either way)")
-		else check(not rr.box:IsEnabled() and rr.box:GetChecked() == (n.db[w[1]] and true or false), w[2] .. ": greyed then, showing what it is set to") end
+		local rr = pill(w[1])
+		if w[1] == "autoOpenBank" then check(not rr.disabled, "with Open with the Bag Keybind off, the bank's switch stays usable (the bank opens BagSmith's bags either way)")
+		else
+			local was = n.db[w[1]]
+			rr:GetScript("OnClick")(rr)
+			check(rr.disabled and rr.on == (n.db[w[1]] and true or false) and n.db[w[1]] == was, w[2] .. ": greyed then, showing what it is set to")
+		end
 	end
 	n:Set("replaceBlizzardBags", true); M.runTimers()
-	check(row("autoOpenVendor").box:IsEnabled(), "and usable again with it on")
+	check(not pill("autoOpenVendor").disabled, "and usable again with it on")
 	-- General no longer has 1.10.1's switch
 	P:ShowPage("general"); M.runTimers()
 	check(row("autoCloseOwnBags") == nil and row("replaceBlizzardBags") ~= nil, "General no longer has Auto-Close Bags I Opened")

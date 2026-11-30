@@ -283,7 +283,11 @@ do
 	check(ok, "eleven drawings, each made of rectangles inside its 120 by 56 field")
 	-- a page not yet redone: headed cards, written buttons, no More cards
 	P:ShowPage("icons"); M.runTimers()
-	check(#shown(P, "head") >= 3 and #shown(P, "more") == 0 and #shown(P, "pick") == 0 and #shown(P, "seg") >= 2, "Item Icons is laid out as it was (its turn comes in a later beta)")
+	-- (by design since 2.0.0-beta5: Item Icons' turn came. It is redone as Style and Windows are: no headed card, two
+	-- picture rows on a plain card and four More cards, read in core_2_0_0_beta5_itemicons_tests.lua. In this beta it
+	-- was laid out as it had been: three or more headed cards, written buttons, no More cards. General, just below,
+	-- is still a page not yet redone.)
+	check(#shown(P, "head") == 0 and #shown(P, "more") == 4 and #shown(P, "pick") == 2 and #shown(P, "seg") == 0, "Item Icons is redone too, since beta5")
 	P:ShowPage("general"); M.runTimers()
 	check(#shown(P, "head") >= 3 and #shown(P, "more") == 0 and #shown(P, "pagetitle") == 1, "so is General")
 	check((n.errors or 0) == 0, "no errors")
@@ -303,7 +307,8 @@ do
 	-- (by design since 2.0.0-beta2: Icon Layout is named Icons View Layout, and opening a More card folds the one open
 	-- before it; both asked for by Shweep on this beta, and the two entries say so)
 	check(flat:find("\n- Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size, show a small drawing of each option instead of a written button.\n", 1, true), "New: picture cards")
-	check(flat:find("\n- Calmer pages: Style and Windows show what most players change, and the rest sits in folded More cards that say in a line what they hold. Click one to open it, and the one you had open folds away. Search still finds every setting.\n", 1, true), "New: calmer pages, naming the two that are done")
+	-- (by design since 2.0.0-beta5: Item Icons and Automations are redone too, and the entry names all four)
+	check(flat:find("\n- Calmer pages: Style, Item Icons, Windows and Automations show what most players change, and the rest sits in folded More cards that say in a line what they hold. Click one to open it, and the one you had open folds away. Search still finds every setting.\n", 1, true), "New: calmer pages, naming the four that are done")
 	check(flat:find("\n- Loot Helper and Disenchant Helper are pages of their own in Settings, under Helpers. They were listed under Automations.\n", 1, true)
 		-- (by design since 2.0.0-beta3, Shweep: "yes open on General": Settings opens on General again, as in 1.12.1, so
 		-- the entry no longer speaks of the first page; it ended ", and opens on Style, the first page of the list.")
@@ -320,7 +325,8 @@ do
 	-- (by design since 2.0.0-beta3: one more New, tabs on the left or right, and one more Changed, the Currency
 	-- Drawer's side; they are read in core_2_0_0_beta3_tests.lua's neighbors. It was five and five.)
 	-- (by design since 2.0.0-beta4: one more New, tabs below or inside the window; it was six and six)
-	check(entries == 13 and not long and not dash, "seven new, six changed; no long line, no dashes")
+	-- (by design since 2.0.0-beta5: one more New, the round toggles; it was seven and six)
+	check(entries == 14 and not long and not dash, "eight new, six changed; no long line, no dashes")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
 	check(WN.ENTRIES[1].v == "1.12.1", "What's New has no 2.0 card yet: it comes with the candidate")

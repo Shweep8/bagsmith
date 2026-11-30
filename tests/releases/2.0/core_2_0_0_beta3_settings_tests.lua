@@ -251,7 +251,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- the gold tones are gone: each is now just a name Settings does not know (a plain block)
 	local gone = true
 	for _, tone in ipairs({ "gold", "goldtab", "goldstrip", "goldlight", "goldfill", "golddark", "portrait", "inset", "goldblock", "goldtext", "golddim" }) do if not same(tone, tr, tg, tb, 0.24) then gone = false end end
-	local src = slurp("BagSmith/Frames/SettingsPanel.lua")
+	-- (by design since 2.0.0-beta5: the Marks card on the redone Item Icons page says in its line which marks are on,
+	-- one of them "gold frame on quest items". Those are the only quoted words in the file that begin with gold and
+	-- are no tone, so they are set aside before the source is searched; any other is still caught.)
+	local src = slurp("BagSmith/Frames/SettingsPanel.lua"):gsub('"gold frame on quest items"', "")
 	check(gone and not src:find('"gold', 1, true) and not src:find('"portrait"', 1, true) and not src:find('"inset"', 1, true), skin .. ": the eleven gold tones are removed")
 	-- three round pieces, each as wide as tall: the ring, its middle, the dot, one over the other
 	local rounds, square, inside, rising, last = {}, true, true, true, 0
@@ -283,18 +286,29 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local COUNTS = { skin = { modern = 23, classic = 29 }, view = { list = 25, icons = 45 }, iconLayout = { full = 25, split = 27, compact = 27 }, sizeMode = { auto = 17, fixed = 20 },
 		side = { left = 26, right = 26 }, tabStyle = { text = 39, icons = 54 },
 		tabPosition = { bottom = 38, left = 40, right = 40 },   -- (Tab Position's three are new in this beta: core_2_0_0_beta3_tests.lua's neighbors below)
-		tabBottom = { below = 38, inside = 40 } }   -- (by design since 2.0.0-beta4: two more, for tabs below or inside the window)
+		tabBottom = { below = 38, inside = 40 },   -- (by design since 2.0.0-beta4: two more, for tabs below or inside the window)
+		-- (by design since 2.0.0-beta5: eleven more, for the Item Icons page: core_2_0_0_beta5_itemicons_tests.lua)
+		border = { all = 25, unc = 17, off = 5 }, borderWeight = { normal = 15, bold = 15 },
+		glowEmpty = { glow = 17, frame = 5, off = 5 }, glowFilled = { glow = 18, frame = 6, off = 6 } }
 	local OTHERS = { panel = true, edge = true, dim = true, bar = true, block = true, accent = true, accentfill = true }
+	-- (by design since 2.0.0-beta5: Item Icons' drawings show item icons and a bag slot, not a window, so they have tones
+	-- of their own, the five rarity colors and the glow's two, and a slot's pieces say how far up they are drawn where
+	-- they overlap, as the Classic drawing's do. None is round, and none uses the Classic drawing's own tones.)
+	local ICONS = { border = true, borderWeight = true, glowEmpty = true, glowFilled = true }
+	local ICON_TONES = { q0 = true, q1 = true, q2 = true, q3 = true, q4 = true, glow1 = true, glow2 = true }
 	local total, counts, plainTones = 0, true, true
 	for key, values in pairs(P.PICTURES) do
 		for value, fn in pairs(values) do
 			total = total + 1
 			local s = fn()
 			if not (COUNTS[key] and COUNTS[key][value] == #s) then counts = false end
-			if not (key == "skin" and value == "classic") then for _, r in ipairs(s) do if not OTHERS[r[5]] or r[6] or r[7] then plainTones = false end end end
+			if ICONS[key] then
+				for _, r in ipairs(s) do if not (OTHERS[r[5]] or ICON_TONES[r[5]]) or r[6] or (r[7] and not key:find("^glow")) then plainTones = false end end
+			elseif not (key == "skin" and value == "classic") then for _, r in ipairs(s) do if not OTHERS[r[5]] or r[6] or r[7] then plainTones = false end end end
 		end
 	end
-	check(total == 18 and counts, skin .. ": eighteen drawings: Tab Position's three were new, beta4 added two, and each of the other twelve beside the Classic one has as many pieces as it had")
+	-- (by design since 2.0.0-beta5: twenty-nine with Item Icons' eleven; it was eighteen)
+	check(total == 29 and counts, skin .. ": twenty-nine drawings: Tab Position's three were new, beta4 added two, beta5 eleven, and each of the other twelve beside the Classic one has as many pieces as it had")
 	check(plainTones, skin .. ": the others use none of the Classic drawing's own tones, round pieces or levels")
 	-- the look changed with Settings open: the drawing takes the new look's line and background
 	local other = skin == "modern" and "classic" or "modern"

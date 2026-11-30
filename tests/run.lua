@@ -1827,7 +1827,9 @@ check(ns.SettingsPanel.nav.points[1][2] == sf and ns.SettingsPanel.nav.points[1]
 local segBtn
 -- (by design since 2.0.0-beta1: Settings opens on Style, whose choices are picture cards now; Item Icons still has
 -- written buttons to look at)
-ns.SettingsPanel:ShowPage("icons")
+-- (by design since 2.0.0-beta5: Item Icons is redone too, and its choices are picture cards as well; Sorting & Filters
+-- still has written buttons to look at, Open Sorted By)
+ns.SettingsPanel:ShowPage("sorting")
 for _, w in ipairs(ns.SettingsPanel.pools.seg) do if w:IsShown() and w.btns and w.btns[1] then segBtn = w.btns[1] end end
 check(segBtn and segBtn.classicOn, "Settings: choice buttons are Blizzard red buttons")
 ns.SettingsPanel:ShowPage("advanced")
@@ -4144,8 +4146,11 @@ end)()
 	-- Settings page.
 	local P = n.SettingsPanel; P:Show(); P:ShowPage("automation")
 	local keys = {}
-	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key then keys[w.key] = w.help and w.help.text or "" end end
-	check(keys.travelLeaveBank and keys.travelLeaveBank:find("back on when you close the bank") and keys.travelLeaveAH and keys.travelLeaveVendor,
+	-- (by design since 2.0.0-beta5: on the redone Automations page the Leave Travel Mode switches are round toggles
+	-- (pills) on one row in the Auto Travel Mode card, and each one's help, "Turns it back on when ...", is the second
+	-- line of what pointing at its pill says. They were switches on lines of their own, with the help under each.)
+	for _, w in ipairs(P.pools.toggles or {}) do if w:IsShown() then for _, b in ipairs(w.pills) do if b:IsShown() and b.key then keys[b.key] = b.tipHelp or "" end end end end
+	check(keys.travelLeaveBank and keys.travelLeaveBank:find("back on when you close the bank") and keys.travelLeaveAH and keys.travelLeaveAH:find("back on") and keys.travelLeaveVendor and keys.travelLeaveVendor:find("back on"),
 		"Settings > Automations: Auto Travel Mode with its settings, each saying it comes back on")
 	P:Hide()
 	-- Remembered across a reload.
@@ -4302,9 +4307,12 @@ end)()
 	-- Settings and What's New wording.
 	local P = n2.SettingsPanel; P:Show(); P:ShowPage("automation")
 	local help, intro
-	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == "travelLeaveTaxi" then help = w.help and w.help.text end end
+	-- (by design since 2.0.0-beta5: this switch is a pill on the redone Automations page; its name and help are what
+	-- pointing at it says)
+	local taxiName
+	for _, w in ipairs(P.pools.toggles or {}) do if w:IsShown() then for _, b in ipairs(w.pills) do if b:IsShown() and b.key == "travelLeaveTaxi" then help, taxiName = b.tipHelp, b.tip end end end end
 	for _, w in ipairs(P.pools.text) do if w:IsShown() and w.text and (w.text.text or ""):find("compact view for adventuring", 1, true) then intro = true end end   -- (1.6.0-beta4) approved wording
-	check(help == "Turns it back on when you land." and intro, "Settings: Leave Travel Mode During Flight Paths, and the intro describing Travel Mode")
+	check(help == "Turns it back on when you land." and taxiName == "Leave Travel Mode During Flight Paths" and intro, "Settings: Leave Travel Mode During Flight Paths, and the intro describing Travel Mode")
 	P:Hide()
 	local e
 	for _, x in ipairs(n2.WhatsNew.ENTRIES) do if x.v == "0.12.0" then e = x end end
@@ -4521,6 +4529,8 @@ end)()
 		-- choice like a row of written buttons)
 		for _, w in ipairs(P.pools.more or {}) do add("head", w, w.title) end
 		for _, w in ipairs(P.pools.pick or {}) do add("seg", w, w.key) end
+		-- (by design since 2.0.0-beta5: a row of round toggles holds a switch for each of its pills, where the row is)
+		for _, w in ipairs(P.pools.toggles or {}) do for _, b in ipairs(w.pills) do if b:IsShown() then add("check", w, b.key) end end end
 		for _, w in ipairs(P.pools.step) do add("step", w, w.text and w.text.text) end
 		for _, w in ipairs(P.pools.text) do add("text", w, (w.text.text or ""):sub(1, 30)) end
 		table.sort(items, function(a, b) return a.y < b.y end)
@@ -4541,14 +4551,35 @@ end)()
 	end
 	-- (by design since 1.9.1-beta4, Shweep: Bag Cleanup, Vendors and Clear Soul Shards first, then Auto Travel Mode and Prompts)
 	-- (by design since 1.11.0-beta2: Auto-Open and Auto-Close, above Auto Travel Mode, with its six switches and When I Leave)
-	grouped("automation", "Bag Cleanup | Vendors | Clear Soul Shards | Auto-Open and Auto-Close | Auto Travel Mode | Prompts", {
-		autoOpenVendor = "Auto-Open and Auto-Close", autoOpenMail = "Auto-Open and Auto-Close", autoOpenTrade = "Auto-Open and Auto-Close", autoOpenAH = "Auto-Open and Auto-Close",
-		autoOpenBank = "Auto-Open and Auto-Close", autoOpenGuildBank = "Auto-Open and Auto-Close", closeOnLeave = "Auto-Open and Auto-Close",
-		travelLeaveBank = "Auto Travel Mode", travelLeaveAH = "Auto Travel Mode", travelLeaveVendor = "Auto Travel Mode", travelLeaveTaxi = "Auto Travel Mode", travelLeaveTrade = "Auto Travel Mode",
-		cleanOnOpen = "Bag Cleanup", autoSellJunk = "Vendors", ["Soul Shards to Keep"] = "Clear Soul Shards",
+	-- (by design since 2.0.0-beta5: Automations redone to the pattern Shweep settled with the mockup on 26 Nov. Its
+	-- essentials sit on a plain card with no heading: Clean Up Bags When Opened, Sell Junk, the six places BagSmith
+	-- opens the bags at (six pills on one row) and When I Leave. The rest is in three More cards, in the mockup's order:
+	-- Auto Travel Mode (its switches as pills), Prompts and Soul Shards. It had six headed cards: Bag Cleanup | Vendors
+	-- | Clear Soul Shards | Auto-Open and Auto-Close | Auto Travel Mode | Prompts.)
+	grouped("automation", "Auto Travel Mode | Prompts | Soul Shards", {
+		travelLeaveBank = "Auto Travel Mode", travelLeaveGuildBank = "Auto Travel Mode", travelLeaveAH = "Auto Travel Mode", travelLeaveVendor = "Auto Travel Mode", travelLeaveTaxi = "Auto Travel Mode", travelLeaveTrade = "Auto Travel Mode",
+		["Soul Shards to Keep"] = "Soul Shards",
 		autoConfirm = "Prompts", autoConfirmEverywhere = "Prompts", autoConfirmEquip = "Prompts", autoConfirmUse = "Prompts", autoConfirmEnchant = "Prompts", autoConfirmRoll = "Prompts",
 		autoConfirmSrcGear = "Prompts", autoConfirmSrcItem = "Prompts", autoConfirmSrcJunk = "Prompts", autoConfirmSrcDE = "Prompts", autoConfirmKey = "Prompts",
 	})
+	do
+		-- (by design since 2.0.0-beta5: the settings that sat under Bag Cleanup, Vendors and Auto-Open and Auto-Close are
+		-- on the plain card, above the first More card and so under no heading; each is still on the page, in this order)
+		local firstHead, at = nil, {}
+		for i, it in ipairs(items) do
+			if it.kind == "head" then firstHead = firstHead or i elseif it.label and not at[it.label] then at[it.label] = i end
+		end
+		local plainOK = firstHead ~= nil
+		local seen = 0
+		for _, key in ipairs({ "cleanOnOpen", "autoSellJunk", "autoOpenVendor", "closeOnLeave" }) do
+			if not (at[key] and firstHead and at[key] < firstHead and at[key] > seen) then plainOK = false end
+			seen = at[key] or seen
+		end
+		for _, key in ipairs({ "autoOpenMail", "autoOpenTrade", "autoOpenAH", "autoOpenBank", "autoOpenGuildBank" }) do
+			if not (at[key] and firstHead and at[key] < firstHead and at[key] > at.autoSellJunk and at[key] < at.closeOnLeave) then plainOK = false end
+		end
+		check(plainOK, "automation: Clean Up, Sell Junk, the six places and When I Leave sit on the plain card, in that order, above the More cards")
+	end
 	grouped("loothelper", "Loot Helper | Loot Exclusion List | Protected Items", { makeRoom = "Loot Helper", makeRoomValue = "Loot Helper" })   -- (1.7.0-beta1, by design: Protected Items)
 	grouped("dehelper", "Disenchant Helper | Opt-in", {
 		deEnabled = "Disenchant Helper", deIncludeEpics = "Disenchant Helper", deSkipRefundable = "Disenchant Helper", ["Disenchant Must Beat Selling By"] = "Disenchant Helper",
@@ -4762,7 +4793,11 @@ end)()
 	MK.fire("TRADE_CLOSED"); MK.reopenBags(); n:Set("travelLeaveTrade", true)
 	local P = n.SettingsPanel; P:Show(); P:ShowPage("automation")
 	local helps = {}
-	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key then helps[w.key] = w.help and w.help.text end end
+	-- (by design since 2.0.0-beta5: on the redone Automations page a switch's help is under it, or behind the (i)
+	-- after its name (Clean Up Bags When Opened), and a Leave Travel Mode switch is a pill whose help is the second
+	-- line of what pointing at it says. The words are the same; each is read from where it now is.)
+	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key then helps[w.key] = (w.info and w.info:IsShown() and w.info.lines[1]) or (w.help and w.help.text) end end
+	for _, w in ipairs(P.pools.toggles or {}) do if w:IsShown() then for _, b in ipairs(w.pills) do if b:IsShown() and b.key then helps[b.key] = b.tipHelp end end end end
 	check(helps.travelLeaveAH == "Turns it back on when you close the auction house." and helps.travelLeaveTrade == "Turns it back on when the trade is finished or canceled.",
 		"the auction house and trading help lines name what ends them")
 	-- (by design since 1.9.1-beta5, Shweep: "Tidies your bags...", was "...with Blizzard's Clean Up...")
@@ -6570,7 +6605,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta4\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta4, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta5\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta5, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end

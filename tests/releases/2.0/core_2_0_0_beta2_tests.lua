@@ -610,7 +610,9 @@ do
 	end
 	-- (by design since 2.0.0-beta3: three more drawings, Tab Position's; it was thirteen)
 	-- (by design since 2.0.0-beta4: two more drawings, for tabs below or inside the window; it was sixteen)
-	check(count == 18 and inside and pics.tabStyle and pics.tabStyle.text and pics.tabStyle.icons, "eighteen drawings (the two for tabs were new in this beta), every piece inside the 120 by 56 field")
+	-- (by design since 2.0.0-beta5: eleven more drawings, for the Item Icons page: Rarity Borders' three, Icon Border
+	-- Weight's two, and a special bag's empty and filled slots, three each; it was eighteen)
+	check(count == 29 and inside and pics.tabStyle and pics.tabStyle.text and pics.tabStyle.icons, "twenty-nine drawings (the two for tabs were new in this beta), every piece inside the 120 by 56 field")
 	local spec = pics.skin.classic()
 	local rounds, square, circle = 0, true, false
 	for _, r in ipairs(spec) do if r[6] then rounds = rounds + 1; if r[3] ~= r[4] then square = false end; if r[5] == "circle" then circle = true end end end

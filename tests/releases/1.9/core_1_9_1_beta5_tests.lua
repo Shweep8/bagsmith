@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
+-- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
+-- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
+-- itself is tested in tests/releases/2.0/core_2_0_0_beta5_itemicons_tests.lua and core_2_0_0_beta5_automations_tests.lua.
 -- ======== 1.9.1-beta5 (Shweep, 18 Nov) ========
 -- "can we cleanup these descriptions, especially the warlock one" (and "clear shards button where? that needs context.
 -- Also does it auto destroy any that exceed that count?"); and "descriptions in settings like this one where the word
@@ -10,6 +14,7 @@ local function boot(skin)
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	return n, M, n.SettingsPanel
 end
@@ -23,13 +28,17 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:Show(); P:ShowPage("automation"); M.runTimers()
 	-- the three help lines
 	-- (by design since 1.9.7-beta1: "or at a vendor" joins the exceptions)
-	check(row(P, "check", "cleanOnOpen").help.text == "Tidies your bags each time you open them, except in combat, at the bank or at a vendor.", S .. "Clean Up Bags When Opened: the new help")
+	-- (by design since 2.0.0-beta5: on the redone Automations page Clean Up Bags When Opened's help is behind an (i)
+	-- after its name, not a line under it; the words are the same)
+	check(row(P, "check", "cleanOnOpen").info:IsShown() and row(P, "check", "cleanOnOpen").info.lines[1] == "Tidies your bags each time you open them, except in combat, at the bank or at a vendor.", S .. "Clean Up Bags When Opened: the new help")
 	check(row(P, "check", "autoSellJunk").help.text == "Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12.", S .. "Sell Junk Automatically: the new help")
 	check(row(P, "step", "shardKeep").help.text == "|cff8788eeWarlocks|r only. Soul Shards are only cleared when you click Clear Shards (on their section in your bags) or use the Loot Helper, and you always keep this many. Shards in your soul bag count toward it and are never cleared.",
 		S .. "Soul Shards to Keep: where Clear Shards is, nothing cleared on its own, the soul bag")
 	-- a checkbox row keeps its help beside the box
-	local c = row(P, "check", "cleanOnOpen")
-	check(not c.helpBelow and py(c.help) > -30, S .. "a checkbox row: its help beside the box, as before (" .. tostring(py(c.help)) .. ")")
+	-- (by design since 2.0.0-beta5: Clean Up Bags When Opened no longer has a help line to place (it is behind an (i)),
+	-- so this reads the page's other checkbox row, Sell Junk Automatically at Vendors, whose help still shows)
+	local c = row(P, "check", "autoSellJunk")
+	check(c.help:IsShown() and not c.helpBelow and py(c.help) > -30, S .. "a checkbox row: its help beside the box, as before (" .. tostring(py(c.help)) .. ")")
 
 	-- Price Source: the help under the three buttons, the full width
 	-- (by design since 1.10.0-beta9: Price Source is Auction Price Source, a list on the Other Addons page, with a help

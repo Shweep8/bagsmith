@@ -452,7 +452,7 @@ function Panel:Create()
 	shade.fade:SetAlpha(0)
 	f.headShade = shade
 	scroll:HookScript("OnVerticalScroll", function() Panel:SyncHeadShade() end)
-	self.pools = { more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {} }   -- (1.6.0) sub: sub-headings inside a card
+	self.pools = { toggles = {}, more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {} }   -- (1.6.0) sub: sub-headings inside a card
 	-- (2.0.0-beta1) the first page of the list: Style then. (2.0.0-beta3, Shweep: "yes open on General") General leads
 	-- the list again, so a Settings with no page opened before opens on General.
 	self.page = self.page or "general"
@@ -888,6 +888,126 @@ function Panel:Check(key, label, help, opts)
 	self.y = self.y + c:GetHeight()
 end
 
+-- (2.0.0-beta5) Round toggles (Shweep on the mockup, 26 Nov: "Toggles look great"): switches that belong together, the
+-- places BagSmith opens your bags at, as one row of pills instead of a line each. A pill is a dot and a short name.
+-- On, its dot is filled and its edge is the accent; off, the dot is a hollow ring and the edge is quiet. Pills sit side
+-- by side, PILL_GAP apart, and go on to a new line when the row is full. A help line may follow them.
+-- items: { { key = the setting, label = the short name on the pill, tip = what pointing at it says (a title: the name
+-- the setting had as a row of its own), tipHelp = a second tooltip line (optional), disabled = true, checked = what a
+-- disabled pill shows } }. A click flips the setting through ns:Set. A disabled pill is faint and does nothing.
+-- A pill needs no image of its own and follows either look's colors. It is drawn from two shapes: the game's round
+-- mask as a filled disc (as the picture cards' round pieces are) for its two ends and its dot, and plain rectangles
+-- between. An edge is a shape in the edge color with the same shape, a little smaller, over it in the fill color. So
+-- every color here is solid: a see-through piece would let the one under it show.
+Panel.PILL_H, Panel.PILL_GAP, Panel.PILL_PAD, Panel.PILL_DOT = 30, 8, 12, 12
+Panel.PILL_EDGE, Panel.PILL_RING = 1, 2   -- how thick a pill's edge is, and the ring of a hollow dot
+local PILL_ROUND, PILL_FLAT = "Interface\\CharacterFrame\\TempPortraitAlphaMask", "Interface\\Buttons\\WHITE8X8"
+local function blend(a, b, t) return { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t } end
+-- A pill's three colors: its edge (and dot), its fill, and its name.
+function Panel.PillColors(on, disabled, hover)
+	local s = Skins:Current()
+	local classic = ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn()
+	-- the card a pill sits on, as one solid color: the window's background under the card's own wash (CloseCard)
+	local card = classic and blend(s.bg, { 0, 0, 0 }, 0.18) or blend(s.bg, { 1, 1, 1 }, 0.025)
+	local edge = on and { Skins:Accent() } or blend(card, { Skins:Color("muted") }, 0.65)
+	local fill = on and blend(card, { 1, 1, 1 }, 0.08) or card   -- on: a touch lighter than the card
+	if hover then fill = blend(fill, { 1, 1, 1 }, 0.05) end
+	local ink = { Skins:Color(on and "heading" or "muted") }
+	-- faint: each color most of the way back to the card's, and still solid
+	if disabled then edge, fill, ink = blend(edge, card, 0.6), blend(fill, card, 0.6), blend(ink, card, 0.5) end
+	return edge, fill, ink
+end
+local function paintPill(b)
+	-- the pointer on a pill lightens it in Modern, as it washes the other buttons (the Classic look leaves hover alone)
+	local hover = b.hover and not b.disabled and not (ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn())
+	local edge, fill, ink = Panel.PillColors(b.on, b.disabled, hover)
+	for _, t in ipairs(b.edge) do t:SetVertexColor(edge[1], edge[2], edge[3], 1) end
+	for _, t in ipairs(b.fill) do t:SetVertexColor(fill[1], fill[2], fill[3], 1) end
+	b.dot:SetVertexColor(edge[1], edge[2], edge[3], 1)
+	b.dotHole:SetVertexColor(fill[1], fill[2], fill[3], 1)
+	b.dotHole:SetShown(not b.on)   -- on: the dot is whole; off: its middle is the pill's fill, which leaves a ring
+	b.label:SetTextColor(ink[1], ink[2], ink[3])
+end
+local function makePill(row)
+	local b = CreateFrame("Button", nil, row)
+	local H, E, D = Panel.PILL_H, Panel.PILL_EDGE, Panel.PILL_DOT
+	b:SetHeight(H)
+	local function piece(layer, level, round)
+		local t = b:CreateTexture(nil, layer, nil, level)
+		t:SetTexture(round and PILL_ROUND or PILL_FLAT)
+		return t
+	end
+	-- the edge: a disc at each end, and a bar from the middle of one to the middle of the other
+	b.edge = { piece("BACKGROUND", 0, true), piece("BACKGROUND", 0, true), piece("BACKGROUND", 0) }
+	b.edge[1]:SetSize(H, H); b.edge[1]:SetPoint("LEFT", b, "LEFT", 0, 0)
+	b.edge[2]:SetSize(H, H); b.edge[2]:SetPoint("RIGHT", b, "RIGHT", 0, 0)
+	b.edge[3]:SetPoint("TOPLEFT", b, "TOPLEFT", H / 2, 0); b.edge[3]:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -H / 2, 0)
+	-- the fill: the same three pieces, smaller by the edge all round, a layer up
+	b.fill = { piece("BORDER", 0, true), piece("BORDER", 0, true), piece("BORDER", 0) }
+	b.fill[1]:SetSize(H - 2 * E, H - 2 * E); b.fill[1]:SetPoint("LEFT", b, "LEFT", E, 0)
+	b.fill[2]:SetSize(H - 2 * E, H - 2 * E); b.fill[2]:SetPoint("RIGHT", b, "RIGHT", -E, 0)
+	b.fill[3]:SetPoint("TOPLEFT", b, "TOPLEFT", H / 2, -E); b.fill[3]:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -H / 2, E)
+	b.dot = piece("ARTWORK", 0, true); b.dot:SetSize(D, D); b.dot:SetPoint("LEFT", b, "LEFT", Panel.PILL_PAD, 0)
+	b.dotHole = piece("ARTWORK", 1, true); b.dotHole:SetSize(D - 2 * Panel.PILL_RING, D - 2 * Panel.PILL_RING); b.dotHole:SetPoint("CENTER", b.dot, "CENTER", 0, 0)
+	b.label = fs(b); b.label:SetPoint("LEFT", b.dot, "RIGHT", 8, 0)
+	b:SetScript("OnClick", function(btn) if btn.disabled then return end ns:Set(btn.key, not ns.db[btn.key]) end)
+	-- pointing at a pill says its full name and, where it has one, its help. Settings' own help, like an (i): it shows
+	-- with Show Help Tooltips off too.
+	b:SetScript("OnEnter", function(btn)
+		if not (btn.tip and ns.TooltipsOK()) then return end
+		GameTooltip:SetOwner(btn, "ANCHOR_TOP")
+		ns.TipText(GameTooltip, btn.tip)
+		if btn.tipHelp then ns.TipLine(GameTooltip, btn.tipHelp, 0.8, 0.8, 0.8, true) end
+		GameTooltip:Show()
+	end)
+	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	if ns.Hover then ns.Hover(b, paintPill) end
+	return b
+end
+function Panel:Toggles(label, items, help)
+	local s = acquire(self, "toggles", function(p)
+		local w = CreateFrame("Frame", nil, p); w:SetSize(ROW_W, LINE)
+		w.text = fs(w); w.help = fs(w); w.pills = {}
+		return w
+	end)
+	s.label = label
+	s.text:ClearAllPoints(); s.text:SetPoint("TOPLEFT", 2, -6)
+	s.text:SetText(label); s.text:SetTextColor(Skins:Color("text"))
+	local H, GAP = Panel.PILL_H, Panel.PILL_GAP
+	local top = 6 + FONT_H + 6
+	local x, line, n = 0, 0, 0
+	for i, it in ipairs(items or {}) do
+		n = i
+		local b = s.pills[i]
+		if not b then b = makePill(s); s.pills[i] = b end
+		b.key, b.tip, b.tipHelp = it.key, it.tip, it.tipHelp
+		b.disabled = it.disabled and true or nil
+		-- a disabled pill shows what it was given (the saved value of a switch that is overridden), not the setting
+		if b.disabled then b.on = it.checked and true or false else b.on = ns.db[it.key] and true or false end
+		b.label:SetText(it.label)
+		local w = Panel.PILL_PAD + Panel.PILL_DOT + 8 + math.ceil(b.label:GetStringWidth() or 0) + Panel.PILL_PAD
+		b:SetWidth(w)
+		-- the next line, when this pill would run past the row's end (a pill alone on its line stays, however long)
+		if x > 0 and x + w > rowW then x, line = 0, line + 1 end
+		b:ClearAllPoints(); b:SetPoint("TOPLEFT", s, "TOPLEFT", x, -(top + line * (H + GAP)))
+		x = x + w + GAP
+		paintPill(b)
+		b:Show()
+	end
+	for j = n + 1, #s.pills do s.pills[j]:Hide() end   -- a reused row: the pills it no longer needs
+	local y = top + (n > 0 and ((line + 1) * H + line * GAP) or 0)
+	if help and help ~= "" then
+		s.help:ClearAllPoints(); s.help:SetPoint("TOPLEFT", 2, -(y + 6))
+		s.help:SetText(help); s.help:SetTextColor(Skins:Color("muted"))
+		y = y + 6 + wrapText(s.help, rowW - 4)
+		s.help:Show()
+	else
+		s.help:SetText(""); s.help:Hide()
+	end
+	s:SetHeight(y + 10)
+	self.y = self.y + s:GetHeight()
+end
+
 -- (1.9.0-beta5) Icon Layout's one choice from its two stored switches; Compact wins if an old profile has both
 function Panel.IconLayout()
 	return ns.db.compactCategories and "compact" or (ns.db.splitView and "split" or "full")
@@ -1134,6 +1254,70 @@ local PICTURES = {
 	},
 }
 Panel.PICTURES = PICTURES
+-- (2.0.0-beta5) Item Icons' drawings. They show item icons and one bag slot, not a window, so they have two pieces of
+-- their own. The borders are in the game's rarity colors (the tones "q0", Poor's grey, to "q4", Epic's purple): what
+-- Rarity Borders changes is which icons wear their color, and the look's own quiet tones could not say that.
+do
+	-- An item icon: its picture, and around it a border t thick in tone. No tone: no border, the picture fills the icon.
+	local function iconOf(out, x, y, size, tone, t)
+		t = tone and (t or 1) or 0
+		out[#out + 1] = { x + t, y + t, size - 2 * t, size - 2 * t, "block" }
+		if tone then frameOf(out, x, y, size, size, tone, t) end
+		return out
+	end
+	-- Rarity Borders: five icons, Poor to Epic, bordered from one rarity up (0: all of them; 2: green and up; 5: none)
+	local function rarityRow(from)
+		local o = {}
+		for q = 0, 4 do iconOf(o, 8 + q * 22, 20, 16, q >= from and ("q" .. q) or nil, 2) end
+		return o
+	end
+	PICTURES.border = {
+		all = function() return rarityRow(0) end,
+		unc = function() return rarityRow(2) end,
+		off = function() return rarityRow(5) end,
+	}
+	-- Icon Border Weight: three icons, green, blue and purple, with a thin border or a heavy one
+	local function weightRow(t)
+		local o = {}
+		for i = 0, 2 do iconOf(o, 12 + i * 36, 16, 24, "q" .. (i + 2), t) end
+		return o
+	end
+	PICTURES.borderWeight = {
+		normal = function() return weightRow(1) end,
+		bold = function() return weightRow(3) end,
+	}
+	-- A special bag's slot, empty or with an item in it, as its indicator draws it: a soft glow inside the slot
+	-- (strongest at the edge, fading toward the middle), the slot's frame in color, or plain. These settings are made
+	-- per kind of bag ("glowEmpty_herb"), so a picture row finds them by the key's stem (Panel:Pick). The pieces
+	-- overlap, so each says how far up it is drawn: the slot, the item, the glow, the frame.
+	local function slotOf(filled, style)
+		local o = { { 41, 9, 38, 38, filled and "block" or "panel", nil, 0 } }
+		if filled then o[#o + 1] = { 52, 20, 16, 16, "bar", nil, 1 } end
+		if style == "glow" then
+			-- three rings, each weaker than the one outside it. Their sides stop short of the corners: these tones are
+			-- see-through, and two pieces over one another there would show as a brighter square.
+			local function ring(x, y, w, h, tone, t)
+				o[#o + 1] = { x, y, w, t, tone, nil, 2 }; o[#o + 1] = { x, y + h - t, w, t, tone, nil, 2 }
+				o[#o + 1] = { x, y + t, t, h - 2 * t, tone, nil, 2 }; o[#o + 1] = { x + w - t, y + t, t, h - 2 * t, tone, nil, 2 }
+			end
+			ring(41, 9, 38, 38, "glow1", 2); ring(43, 11, 34, 34, "glow2", 2); ring(45, 13, 30, 30, "accentfill", 3)
+		end
+		local n = #o + 1
+		if style == "frame" then frameOf(o, 40, 8, 40, 40, "accent", 2) else frameOf(o, 40, 8, 40, 40, "edge", 1) end
+		for i = n, #o do o[i][7] = 3 end
+		return o
+	end
+	PICTURES.glowEmpty = {
+		glow = function() return slotOf(false, "glow") end,
+		frame = function() return slotOf(false, "frame") end,
+		off = function() return slotOf(false, "off") end,
+	}
+	PICTURES.glowFilled = {
+		glow = function() return slotOf(true, "glow") end,
+		frame = function() return slotOf(true, "frame") end,
+		off = function() return slotOf(true, "off") end,
+	}
+end
 local function toneColor(tone)
 	if tone == "accent" then local r, g, b = Skins:Accent(); return r, g, b, 0.9 end
 	if tone == "accentfill" then local r, g, b = Skins:Accent(); return r, g, b, 0.14 end
@@ -1142,6 +1326,13 @@ local function toneColor(tone)
 	-- line color and its middle the window's background, both solid, so the frame under them does not show through.
 	if tone == "circle" then local r, g, b = Skins:Color("line"); return r, g, b, 1 end
 	if tone == "hole" then local c = Skins:Current().bg; return c[1], c[2], c[3], 1 end
+	-- (2.0.0-beta5) Item Icons' drawings. A special bag's inner glow: the accent, strong at the slot's edge ("glow1")
+	-- and weaker further in ("glow2"; its last, faintest ring is "accentfill").
+	if tone == "glow1" then local r, g, b = Skins:Accent(); return r, g, b, 0.55 end
+	if tone == "glow2" then local r, g, b = Skins:Accent(); return r, g, b, 0.3 end
+	-- An item's border in its rarity's color, the game's own as the bags draw it: "q0" is Poor, "q4" Epic.
+	local q = tonumber(tostring(tone):match("^q(%d)$"))
+	if q then local r, g, b = C_Item.GetItemQualityColor(q); return r or 1, g or 1, b or 1, 1 end
 	if tone == "panel" then return 1, 1, 1, 0.045 end
 	local r, g, b = Skins:Color("text")
 	return r, g, b, (tone == "bar" and 0.38) or (tone == "dim" and 0.16) or (tone == "faint" and 0.09) or 0.24   -- (block: 0.24)
@@ -1223,7 +1414,9 @@ function Panel:Pick(key, label, options, help, extra)
 		c:SetSize(cw, ch)
 		c:ClearAllPoints(); c:SetPoint("TOPLEFT", s, "TOPLEFT", (i - 1) * (cw + gap), -top)
 		c.canvas:ClearAllPoints(); c.canvas:SetPoint("TOPLEFT", 6, -6); c.canvas:SetSize(cw - 12, Panel.PICK_CANVAS_H - 6)
-		local pics = PICTURES[key]
+		-- (2.0.0-beta5) a setting made once per kind of special bag ("glowEmpty_herb") has no drawings under its own
+		-- key: every kind shares the ones under the key's stem ("glowEmpty")
+		local pics = PICTURES[key] or PICTURES[tostring(key):match("^(glow%a+)_")]
 		drawPicture(c, pics and pics[opt[1]] and pics[opt[1]]() or nil, cw - 12, Panel.PICK_CANVAS_H - 6)
 		c.label:ClearAllPoints(); c.label:SetPoint("BOTTOM", c, "BOTTOM", 0, 7); c.label:SetText(opt[2])
 		-- the one in use: the accent around it, two pixels; the others a quiet line
@@ -1941,7 +2134,9 @@ function Panel:CornerCards()
 	w:SetHeight(total)
 	self.y = self.y + total + 10
 end
-function Panel:IconCorners()
+-- inCard (2.0.0-beta5): Item Icons draws this inside its folded Icon Corners card, whose title is the heading, so no
+-- heading of its own. (While searching the page calls it plain, and its heading is found as before.)
+function Panel:IconCorners(inCard)
 	local C = ns.Corners
 	if not C then return end
 	-- (1.5.0-beta6) the info about other addons' marks sits at the end of the line about them, below the cards;
@@ -1957,7 +2152,7 @@ function Panel:IconCorners()
 	}
 	local names = {}
 	for _, id in ipairs(C.order) do local wd = C.widgets[id]; if wd then names[#names + 1] = wd.label end end
-	self:Head("Icon Corners", { noIcon = true, lines = othersInfo.lines, keywords = othersInfo.keywords .. " " .. table.concat(names, " ") })
+	if not inCard then self:Head("Icon Corners", { noIcon = true, lines = othersInfo.lines, keywords = othersInfo.keywords .. " " .. table.concat(names, " ") }) end
 	self:Text("Choose what shows in each corner of your item icons, with a backup for items the first choice doesn't apply to. In List view, item level and stack count have their own columns.")
 	self:CornerCards()
 	local others = false
@@ -2368,36 +2563,19 @@ pages.look = function(self, db)
 end
 
 -- Item Icons (1.5.0): everything about an item's picture, in either view, and what's drawn on it (marks).
+-- (2.0.0-beta5) Redone to the settled pattern, as Style and Windows were in beta1: the two choices most players change,
+-- Rarity Borders and Icon Border Weight, as picture cards on a plain card, and the rest in four folded cards that each
+-- say in a line what they hold. Every setting keeps its key, name and help; only where it sits changes. (It had four
+-- headed cards: Appearance, Marks, Special Bag Slot Indicators, Icon Corners.) Gold Frame for Quest Items moves from
+-- Appearance to Marks, beside the other things drawn on an icon.
 pages.icons = function(self, db)
-	self:Head("Appearance")
-	self:Seg("border", "Rarity Borders", { { "all", "All" }, { "unc", "Green and Up" }, { "off", "Off" } })
-	self:Check("questFrame", "Gold Frame for Quest Items", "Quest items get a gold frame, whatever Rarity Borders is set to.")   -- (1.8.0-beta11)
-	self:Seg("borderWeight", "Icon Border Weight", { { "normal", "Normal" }, { "bold", "Bold" } }, "Bold brightens Classic borders without changing thickness or opacity, and thickens Modern borders.")
-	self:Step("iconSize", "Icon Size (Icons View)", 2, "%d", nil, {
-		title = "Smaller icons",
-		lines = {
-			"Cooldown times show on an item icon only when they fit inside it. At smaller sizes the darkening sweep still shows the cooldown. List rows work the same way.",
-			"|cff999999Cooldown times follow the game's own option for cooldown numbers.|r",
-		},
-		keywords = "cooldown cooldowns timer timers countdown",
-	})
-	self:Check("dimJunk", "Dim Junk", "Greys out junk so the rest of your items stand out.")
-	self:Check("unusableOverlay", "Unusable Item Overlay", "Marks equipment, recipes and consumables whose requirements your current character does not meet with a translucent red overlay.")
-	self:Indented(function()
-		-- (1.9.2-beta1, Shweep) "Unusable Item Opacity" (Jeor's "Unusable Overlay Opacity")
-		self:Step("unusableOverlayOpacity", "Unusable Item Opacity", 0.05, "%d%%", "How strong the red tint is on unusable items.", nil, { disabled = not db.unusableOverlay })
-	end)
-	self:Head("Marks")
-	self:Check("newdot", "Green Dot on New Items", "Marks new items with a green dot until you point at them.")
-	if db.newdot then
-		self:Indented(function()
-			self:Check("newdotClearRecent", "Clear Recent Also Clears Green Dots", "Clearing your Recent Items also removes the green dots.")
-		end)
-	end
-	self:Check("iconItemLevel", "Item Level (ilvl)", "Shows the item level on weapons and armor in Icons view. Choose its corner under Icon Corners.")
-	self:Indented(function() self:Color("iconItemLevelColor", "Item Level Color", "The color of the item level") end)
+	self:Text("Borders, marks and corners on your item icons.")
+	self:Card("Appearance")   -- (the heading these two sat under: a search or a link that names it still lands here)
+	self:Pick("border", "Rarity Borders", { { "all", "All" }, { "unc", "Green and Up" }, { "off", "Off" } })
+	self:Pick("borderWeight", "Icon Border Weight", { { "normal", "Normal" }, { "bold", "Bold" } }, "Bold brightens Classic borders without changing thickness or opacity, and thickens Modern borders.")
+	self:Caption("More")
 	-- (1.8.0-beta5) Special bags: an inner glow per kind of bag, each off until turned on, in a color of your choice
-	self:Head("Special Bag Slot Indicators")   -- (beta7 feedback, Shweep) was "Special Bags"
+	-- (beta7 feedback, Shweep) "Special Bag Slot Indicators"; it was "Special Bags"
 	-- (beta5 feedback, Shweep) each kind's options sit under it and name it: its items too (on by default), its color
 	local kinds = ns:BagKindsSorted()   -- (beta7 feedback, Shweep) alphabetical
 	local function kindRows(k)
@@ -2409,88 +2587,157 @@ pages.icons = function(self, db)
 		if db["glow_" .. k.key] then
 			self:Indented(function()
 				-- (beta10 feedback, Shweep) empty and filled slots each choose
+				-- (2.0.0-beta5) as picture cards: a slot with a soft glow inside it, with its frame in color, or plain
 				local CHOICES = { { "glow", "Inner Glow" }, { "frame", "Frame Color" }, { "off", "Off" } }
-				self:Seg("glowEmpty_" .. k.key, ("Empty %s Slots"):format(name), CHOICES)
-				self:Seg("glowFilled_" .. k.key, ("Filled %s Slots"):format(name), CHOICES, "Frame Color shows this color instead of the item's rarity color.")
+				self:Pick("glowEmpty_" .. k.key, ("Empty %s Slots"):format(name), CHOICES)
+				self:Pick("glowFilled_" .. k.key, ("Filled %s Slots"):format(name), CHOICES, "Frame Color shows this color instead of the item's rarity color.")
 				self:Color("glowColor_" .. k.key, ("%s Indicator Color"):format(name), ("The indicator's color in your %s"):format(lower))
 				self:Step("glowAlpha_" .. k.key, ("%s Indicator Opacity"):format(name), 0.05, "%d%%", ("How strong the indicator is in your %s."):format(lower))
 			end)
 		end
 	end
-	-- (1.11.0-beta3, Shweep: "where you select which Special Bag to edit first (dropdown maybe?) and then the settings
-	-- show up for it") One kind at a time: a Special Bag list, each kind marked when its indicator is on, and under it
-	-- that kind's own settings. Twelve switches in a column became one list. A search still looks through every kind.
-	if self.filter then
-		for _, k in ipairs(kinds) do kindRows(k) end
-	else
-		local picked = self:PickedBagKind(kinds, db)
-		local choices = {}
-		for _, k in ipairs(kinds) do
-			choices[#choices + 1] = { key = k.key, label = ns:BagKindName(k.key) .. (db["glow_" .. k.key] and " (On)" or "") }
+	-- (2.0.0-beta5) the card's line: the kinds whose indicator is on, by name while there are one or two
+	local on = {}
+	for _, k in ipairs(kinds) do if db["glow_" .. k.key] then on[#on + 1] = ns:BagKindName(k.key) end end
+	local kindsLine = (#on == 0 and "None on") or (#on == 1 and (on[1] .. " is on")) or (#on == 2 and (on[1] .. " and " .. on[2] .. " are on")) or (#on .. " kinds are on")
+	self:More("Special Bag Slot Indicators", kindsLine, function()
+		-- (1.11.0-beta3, Shweep: "where you select which Special Bag to edit first (dropdown maybe?) and then the settings
+		-- show up for it") One kind at a time: a Special Bag list, each kind marked when its indicator is on, and under it
+		-- that kind's own settings. Twelve switches in a column became one list. A search still looks through every kind.
+		if self.filter then
+			for _, k in ipairs(kinds) do kindRows(k) end
+		else
+			local picked = self:PickedBagKind(kinds, db)
+			local choices = {}
+			for _, k in ipairs(kinds) do
+				choices[#choices + 1] = { key = k.key, label = ns:BagKindName(k.key) .. (db["glow_" .. k.key] and " (On)" or "") }
+			end
+			self:Dropdown("bagKindPick", "Special Bag", choices, "Choose a kind of bag, then set up its indicator below.",
+				{ get = function() return picked end, set = function(v) self.bagKind = v; self:Refresh() end })
+			for _, k in ipairs(kinds) do if k.key == picked then kindRows(k) end end
 		end
-		self:Dropdown("bagKindPick", "Special Bag", choices, "Choose a kind of bag, then set up its indicator below.",
-			{ get = function() return picked end, set = function(v) self.bagKind = v; self:Refresh() end })
-		for _, k in ipairs(kinds) do if k.key == picked then kindRows(k) end end
+	end)
+	self:More("Size and Dimming", ("Icons at %d, junk %s"):format(math.floor((tonumber(db.iconSize) or 0) + 0.5), db.dimJunk and "dimmed" or "not dimmed"), function()
+		self:Step("iconSize", "Icon Size (Icons View)", 2, "%d", nil, {
+			title = "Smaller icons",
+			lines = {
+				"Cooldown times show on an item icon only when they fit inside it. At smaller sizes the darkening sweep still shows the cooldown. List rows work the same way.",
+				"|cff999999Cooldown times follow the game's own option for cooldown numbers.|r",
+			},
+			keywords = "cooldown cooldowns timer timers countdown",
+		})
+		self:Check("dimJunk", "Dim Junk", "Greys out junk so the rest of your items stand out.")
+		self:Check("unusableOverlay", "Unusable Item Overlay", "Marks equipment, recipes and consumables whose requirements your current character does not meet with a translucent red overlay.")
+		self:Indented(function()
+			-- (1.9.2-beta1, Shweep) "Unusable Item Opacity" (Jeor's "Unusable Overlay Opacity")
+			self:Step("unusableOverlayOpacity", "Unusable Item Opacity", 0.05, "%d%%", "How strong the red tint is on unusable items.", nil, { disabled = not db.unusableOverlay })
+		end)
+	end)
+	-- (2.0.0-beta5) the card's line names only the marks that are on
+	local marks = {}
+	if db.newdot then marks[#marks + 1] = "green dot on new items" end
+	if db.questFrame then marks[#marks + 1] = "gold frame on quest items" end
+	if db.iconItemLevel then marks[#marks + 1] = "item level on gear" end
+	local marksLine = #marks == 0 and "None on" or (table.concat(marks, ", "):gsub("^%l", string.upper))
+	self:More("Marks", marksLine, function()
+		self:Check("newdot", "Green Dot on New Items", "Marks new items with a green dot until you point at them.")
+		if db.newdot then
+			self:Indented(function()
+				self:Check("newdotClearRecent", "Clear Recent Also Clears Green Dots", "Clearing your Recent Items also removes the green dots.")
+			end)
+		end
+		self:Check("questFrame", "Gold Frame for Quest Items", "Quest items get a gold frame, whatever Rarity Borders is set to.")   -- (1.8.0-beta11)
+		self:Check("iconItemLevel", "Item Level (ilvl)", "Shows the item level on weapons and armor in Icons view. Choose its corner under Icon Corners.")
+		self:Indented(function() self:Color("iconItemLevelColor", "Item Level Color", "The color of the item level") end)
+	end)
+	-- (2.0.0-beta5) Icon Corners in a folded card of its own, whose title is its heading. While searching the fold does
+	-- not count, and its heading is the one it always had: found by the marks' names too, and shown once.
+	if self.filter then
+		self:IconCorners()
+	else
+		self:More("Icon Corners", "Choose what shows in each corner of an icon", function() self:IconCorners(true) end)
 	end
-	self:IconCorners()
 end
 
+-- (2.0.0-beta5) Automations, redone to the settled pattern (Shweep on the mockup, 26 Nov: "Toggles look great"): what
+-- most players set on a plain card, with the six places BagSmith opens the bags at as a row of round toggles, and the
+-- rest in three folded cards. Every setting keeps its key and what it saves, and every help text is still there:
+-- showing, behind an (i), or in a pill's tooltip. (It had six headed cards: Bag Cleanup, Vendors, Clear Soul Shards,
+-- Auto-Open and Auto-Close, Auto Travel Mode, Prompts. That order was 1.9.1-beta4's, Shweep: "move BagScleanup, Vendors
+-- and Warlock to be first 3 followed by Travel Mode and then prompts". The first two still lead the page; in the mockup
+-- the Warlock setting is the last of the folded cards, after Travel Mode and Prompts.)
 pages.automation = function(self, db)
-	-- (1.9.1-beta4, Shweep: "in automation please move BagScleanup, Vendors and Warlock to be first 3 followed by Travel
-	-- Mode and then prompts") Bag Cleanup, Vendors, Clear Soul Shards, Auto Travel Mode, Prompts
-	self:Head("Bag Cleanup")
-	-- (1.9.1-beta5, Shweep: "can we cleanup these descriptions") the three help lines, shorter
-	self:Check("cleanOnOpen", "Clean Up Bags When Opened", "Tidies your bags each time you open them, except in combat, at the bank or at a vendor.")
-	self:Head("Vendors")
+	self:Text("Things BagSmith does for you automatically.")
+	self:Card("Bag Cleanup", { "Vendors", "Auto-Open and Auto-Close" })   -- (the headings it took over: links to them land here)
+	-- (1.9.1-beta5, Shweep: "can we cleanup these descriptions") the help lines, shorter
+	self:Check("cleanOnOpen", "Clean Up Bags When Opened", "Tidies your bags each time you open them, except in combat, at the bank or at a vendor.", { info = true })
+	if self.filter then self:Head("Vendors") end   -- (while searching it keeps the heading it had, as the two rows below do)
 	self:Check("autoSellJunk", "Sell Junk Automatically at Vendors", "Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12.")
-	self:Head("Clear Soul Shards")
-	-- (Shweep: "clear shards button where? that needs context. Also does it auto destroy any that exceed that count?")
-	self:Step("shardKeep", "Soul Shards to Keep", 1, "%d", "|cff8788eeWarlocks|r only. Soul Shards are only cleared when you click Clear Shards (on their section in your bags) or use the Loot Helper, and you always keep this many. Shards in your soul bag count toward it and are never cleared.")
+	-- While searching, a card is a heading, found by its own name only. These two rows were found by theirs, and
+	-- "auto-close" is in neither row's own words, so in search results they keep the heading they had.
+	if self.filter then self:Head("Auto-Open and Auto-Close") end
 	-- (1.11.0-beta2, Shweep: "something more like auto open with, and then list out all the places that BagSmith auto
 	-- opens when you go to and default them all to true"; "The lighter version is good"; "Yeah automations is fine for
 	-- that") A switch for each place, and one choice for leaving. Greyed while Blizzard's bags are on the bag key,
 	-- when BagSmith opens for none of them; the bank's switch stays, since the bank opens BagSmith's bags either way.
-	self:Head("Auto-Open and Auto-Close")
-	self:Text("BagSmith opens your bags when you visit these, and closes them when you leave.")
+	-- (2.0.0-beta5) The six switches are six pills on one row. A pill's tooltip says the name its row had.
 	do
 		local off = not db.replaceBlizzardBags
-		local function grey(key) return off and { disabled = true, checked = db[key] } or nil end
-		self:Check("autoOpenVendor", "Auto-Open at Vendors", nil, grey("autoOpenVendor"))
-		self:Check("autoOpenMail", "Auto-Open at the Mailbox", nil, grey("autoOpenMail"))
-		self:Check("autoOpenTrade", "Auto-Open When Trading", nil, grey("autoOpenTrade"))
-		self:Check("autoOpenAH", "Auto-Open at the Auction House", nil, grey("autoOpenAH"))
-		self:Check("autoOpenBank", "Auto-Open at the Bank", nil)
-		self:Check("autoOpenGuildBank", "Auto-Open at the Guild Bank", nil, grey("autoOpenGuildBank"))
+		local function place(key, label, tip)
+			return { key = key, label = label, tip = tip, disabled = (off and key ~= "autoOpenBank") or nil, checked = db[key] and true or false }
+		end
+		self:Toggles("Open My Bags At", {
+			place("autoOpenVendor", "Vendors", "Auto-Open at Vendors"),
+			place("autoOpenMail", "Mailbox", "Auto-Open at the Mailbox"),
+			place("autoOpenTrade", "Trading", "Auto-Open When Trading"),
+			place("autoOpenAH", "Auction House", "Auto-Open at the Auction House"),
+			place("autoOpenBank", "Bank", "Auto-Open at the Bank"),
+			place("autoOpenGuildBank", "Guild Bank", "Auto-Open at the Guild Bank"),
+		}, "BagSmith opens your bags when you visit these, and closes them when you leave.")
 		self:Seg("closeOnLeave", "When I Leave", { { "always", "Always Close" }, { "auto", "Close If Auto-Opened" }, { "never", "Never Close" } },
 			"Always Close closes your bags when you leave, even if you already had them open. Close If Auto-Opened leaves bags you already had open. Never Close leaves them all open.", true)
 	end
-	self:Head("Auto Travel Mode")
-	self:Text("Travel Mode is a compact view for adventuring. The signpost by the close button turns it on and off. These settings turn it off when you need your full bags, and back on afterwards.")
-	self:Check("travelLeaveBank", "Leave Travel Mode at the Bank", "Turns it back on when you close the bank.")
-	self:Check("travelLeaveGuildBank", "Leave Travel Mode at the Guild Bank", "Turns it back on when you close the guild bank.")   -- (1.8.0-beta23)
-	self:Check("travelLeaveAH", "Leave Travel Mode at the Auction House", "Turns it back on when you close the auction house.")
-	self:Check("travelLeaveVendor", "Leave Travel Mode at Vendors", "Turns it back on when you close the vendor.")
-	self:Check("travelLeaveTaxi", "Leave Travel Mode During Flight Paths", "Turns it back on when you land.")
-	self:Check("travelLeaveTrade", "Leave Travel Mode When Trading", "Turns it back on when the trade is finished or canceled.")
-	self:Head("Prompts")
-	self:Text("Some actions ask yes or no first, like equipping gear that binds or replacing an enchant. BagSmith can answer Yes for you on the kinds you choose. Hold Shift to answer yourself.")
-	self:Check("autoConfirm", "Auto-Confirm Prompts From BagSmith Actions", "Answers Yes only right after you do one of these in BagSmith. Each one is noted in chat.")
-	self:Indented(function()
-		for _, src in ipairs(ns.Prompts and ns.Prompts.SOURCES or {}) do self:Check(src.key, src.label) end
-		local keys = {}
-		for _, k in ipairs(ns.Prompts and ns.Prompts.KEYS or {}) do
-			if k[1] == "custom" then
-				local bound = ns.Prompts:CustomKey()
-				keys[#keys + 1] = { "custom", "Custom: " .. (bound and ns.KeyBinds:Pretty(bound) or "no key set") }
-			else keys[#keys + 1] = { k[1], k[2] } end
-		end
-		self:Seg("autoConfirmKey", "Confirm", keys, "Choose when BagSmith answers: always, or only while you hold Shift, Ctrl or a key you pick.")
-		if db.autoConfirmKey == "custom" then self:Indented(function() self:Binding("BAGSMITH_CONFIRMKEY", "Custom Confirm Key") end) end
-		self:Check("autoConfirmEverywhere", "Also Outside BagSmith", "Answers the same questions when they come from outside BagSmith too.")
+	self:Caption("More")
+	-- Auto Travel Mode: its six places as pills too. Its line counts the places Travel Mode steps aside at.
+	local TRAVEL = {
+		{ key = "travelLeaveBank", label = "Bank", tip = "Leave Travel Mode at the Bank", tipHelp = "Turns it back on when you close the bank." },
+		{ key = "travelLeaveGuildBank", label = "Guild Bank", tip = "Leave Travel Mode at the Guild Bank", tipHelp = "Turns it back on when you close the guild bank." },   -- (1.8.0-beta23)
+		{ key = "travelLeaveAH", label = "Auction House", tip = "Leave Travel Mode at the Auction House", tipHelp = "Turns it back on when you close the auction house." },
+		{ key = "travelLeaveVendor", label = "Vendors", tip = "Leave Travel Mode at Vendors", tipHelp = "Turns it back on when you close the vendor." },
+		{ key = "travelLeaveTaxi", label = "Flight Paths", tip = "Leave Travel Mode During Flight Paths", tipHelp = "Turns it back on when you land." },
+		{ key = "travelLeaveTrade", label = "Trading", tip = "Leave Travel Mode When Trading", tipHelp = "Turns it back on when the trade is finished or canceled." },
+	}
+	local leaves = 0
+	for _, t in ipairs(TRAVEL) do if db[t.key] then leaves = leaves + 1 end end
+	local travelLine = (leaves == #TRAVEL and "Full bags at all six places") or (leaves == 0 and "Travel Mode stays on everywhere") or ("Full bags at %d of six places"):format(leaves)
+	self:More("Auto Travel Mode", travelLine, function()
+		self:Text("Travel Mode is a compact view for adventuring. The signpost by the close button turns it on and off. It steps aside at these places, and comes back when you leave.")
+		self:Toggles("Step Aside At", TRAVEL)
+	end)
+	self:More("Prompts", db.autoConfirm and "BagSmith answers some for you" or "BagSmith answers none for you", function()
+		self:Text("Some actions ask yes or no first, like equipping gear that binds or replacing an enchant. BagSmith can answer Yes for you on the kinds you choose. Hold Shift to answer yourself.")
+		self:Check("autoConfirm", "Auto-Confirm Prompts From BagSmith Actions", "Answers Yes only right after you do one of these in BagSmith. Each one is noted in chat.")
 		self:Indented(function()
-			for _, g in ipairs(ns.Prompts and ns.Prompts.GROUPS or {}) do self:Check(g.key, g.label) end
+			for _, src in ipairs(ns.Prompts and ns.Prompts.SOURCES or {}) do self:Check(src.key, src.label) end
+			local keys = {}
+			for _, k in ipairs(ns.Prompts and ns.Prompts.KEYS or {}) do
+				if k[1] == "custom" then
+					local bound = ns.Prompts:CustomKey()
+					keys[#keys + 1] = { "custom", "Custom: " .. (bound and ns.KeyBinds:Pretty(bound) or "no key set") }
+				else keys[#keys + 1] = { k[1], k[2] } end
+			end
+			self:Seg("autoConfirmKey", "Confirm", keys, "Choose when BagSmith answers: always, or only while you hold Shift, Ctrl or a key you pick.")
+			if db.autoConfirmKey == "custom" then self:Indented(function() self:Binding("BAGSMITH_CONFIRMKEY", "Custom Confirm Key") end) end
+			self:Check("autoConfirmEverywhere", "Also Outside BagSmith", "Answers the same questions when they come from outside BagSmith too.")
+			self:Indented(function()
+				for _, g in ipairs(ns.Prompts and ns.Prompts.GROUPS or {}) do self:Check(g.key, g.label) end
+			end)
 		end)
 	end)
+	-- (Shweep: "clear shards button where? that needs context. Also does it auto destroy any that exceed that count?")
+	self:More("Soul Shards", ("Warlocks only. Keep %d when clearing"):format(tonumber(db.shardKeep) or 0), function()
+		self:Step("shardKeep", "Soul Shards to Keep", 1, "%d", "|cff8788eeWarlocks|r only. Soul Shards are only cleared when you click Clear Shards (on their section in your bags) or use the Loot Helper, and you always keep this many. Shards in your soul bag count toward it and are never cleared.")
+	end, { "Clear Soul Shards" })
 end
 
 pages.loothelper = function(self, db)
@@ -3622,6 +3869,15 @@ local SEARCHED = {
 	CornerCards = function() return nil end,
 	Command = function(cmd, desc) return cmd, desc end,
 	Check = function(_, label, help, opts) return label, help, type(opts) == "table" and opts.keywords or nil end,   -- (1.6.0) opts.keywords: searched, not shown
+	-- (2.0.0-beta5) round toggles: the row's name and help, and every pill's short name, full name and help. The full
+	-- name is what the setting was called as a row of its own, so a search for that still finds it.
+	Toggles = function(label, items, help)
+		local t = {}
+		for _, it in ipairs(type(items) == "table" and items or {}) do
+			t[#t + 1] = tostring(it.label or "") .. " " .. tostring(it.tip or "") .. " " .. tostring(it.tipHelp or "")
+		end
+		return label, help, table.concat(t, " ")
+	end,
 	Seg = function(_, label, options, help)
 		local t = {}
 		for _, o in ipairs(type(options) == "table" and options or {}) do t[#t + 1] = o[2] end
@@ -3667,7 +3923,8 @@ local SEARCHED = {
 -- further in, a row only names it (section lists, visibility, pins, custom sections, gear sets, plugins), or the page's
 -- name matches; 3, only a help line, an option or a keyword mentions it. Pages are then drawn best tier first, in menu
 -- order within a tier, each with its rows in their usual order.
-local NAMED = { Check = true, Seg = true, Pick = true, Step = true, Color = true, Binding = true, Button = true, Command = true, Edit = true }
+local NAMED = { Check = true, Seg = true, Pick = true, Step = true, Color = true, Binding = true, Button = true, Command = true, Edit = true,
+	Toggles = true }   -- (2.0.0-beta5) a row of round toggles is found by its name as other rows are
 local NAMES = { List = true, CustomSectionRow = true, GearSetRow = true, PluginRow = true, FeaturedCard = true }
 local function searchTier(kind, f, ...)
 	if not matches(f.words, ...) then return nil end
