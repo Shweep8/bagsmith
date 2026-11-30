@@ -626,7 +626,13 @@ end
 -- that go together move together: moved items name custom sections; tab order and hidden tabs name sheets.
 ns.PROFILE_PARTS = {
 	{ key = "Favorites", label = "Favorites", help = "The items you've starred.", keys = { "favItems" }, shared = false },
-	{ key = "Sections", label = "Custom Sections", help = "Your own sections, and the items you've moved from one section to another.", keys = { "customSections", "sectionMoves", "sectionNextId" } },
+	-- (1.12.2, Shweep: "please fix that") The next section number, sectionNextId, is no longer one of Custom
+	-- Sections' keys: it stays with the profile, one counter for every character using it, so two characters' own
+	-- sections never get the same number (Section Order, hidden and collapsed sections and sheets name a section by
+	-- its number, and can be shared while the sections are not). It was listed here since 1.8.0, and being a number
+	-- where every other key of a part is a table, it made unticking Custom Sections raise an error in Own:Apply, after
+	-- which BagSmith did not finish loading on any character using that profile.
+	{ key = "Sections", label = "Custom Sections", help = "Your own sections, and the items you've moved from one section to another.", keys = { "customSections", "sectionMoves" } },
 	{ key = "PinnedSections", label = "Pinned Sections", help = "Which sections are pinned to the top.", keys = { "pinnedSections" }, shared = false },
 	{ key = "SectionOrder", label = "Section Order and Hidden Sections", help = "The order of your sections, and the ones you've hidden.", keys = { "laneOrder", "sectionHide" } },
 	{ key = "Currencies", label = "Custom Currencies", help = "The items you track as currencies.", keys = { "customCurrencies" }, shared = false },
@@ -1266,7 +1272,10 @@ function Own:Apply()
 			for _, k in ipairs(part.keys) do
 				keys = keys or {}
 				keys[k] = tbl[k]
-				if mine[k] == nil then mine[k] = copy(tbl[k]) end   -- the first time: a copy of what the profile has now
+				-- the first time: a copy of what the profile has now. (1.12.2) A table is copied; a plain value is taken as
+				-- it is. No part holds a plain value today, but one did until this release (Custom Sections' next section
+				-- number), and copying it as a table raised an error here with the parts left half swapped.
+				if mine[k] == nil then local v = tbl[k]; mine[k] = type(v) == "table" and copy(v) or v end
 				tbl[k] = mine[k]
 			end
 		end
