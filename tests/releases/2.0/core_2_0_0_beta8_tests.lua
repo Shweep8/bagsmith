@@ -612,8 +612,9 @@ do
 	for _ in ("\n" .. top):gmatch("\n%- ") do entries = entries + 1 end
 	for line in (top .. "\n"):gmatch("(.-)\n") do if #line > 120 then long = true end end
 	-- (by design since 1.12.2 was published, 30 Nov: the fix for unsharing Custom Sections went out in 1.12.2 first,
-	-- so it is listed there and no longer under 2.0.0; it was 22 entries here, three of them fixed)
-	check(entries == 21 and not long, "ten new, nine changed, two fixed; no long line (" .. entries .. ")")
+	-- so it is listed there and no longer under 2.0.0; it was 22 entries here, three of them fixed. By design since
+	-- 2.0.0-beta9: Quick Setup is one more under New, so 22 again: eleven new, nine changed, two fixed.)
+	check(entries == 22 and not long, "eleven new, nine changed, two fixed; no long line (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	check((beta ~= nil and beta >= 8) or (beta == nil and toc:find("## Version: %d+%.%d+%.%d+\n") ~= nil), "the TOC says 2.0.0-beta8 or a later build")

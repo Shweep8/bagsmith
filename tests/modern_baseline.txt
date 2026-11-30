@@ -58,6 +58,7 @@
 # 2.0.0-beta1 (the Settings redesign Shweep settled on 26 Nov): the Settings list is grouped under four headings with Quick Setup above it, in its groups' order (Style first; Loot Helper and Disenchant Helper always listed), and ends above a new footer that holds the version, What's New and About & Support (they were two buttons under the list, and the version was in the header); the list (settings.nav) and the page (settings.scroll) end 46 px up (was 14). Only Settings' own lines differ, in all three scenarios (51 lines; checked: none of another window's).
 # 2.0.0-beta2 (Shweep on 2.0.0-beta1: "Can we give these maybe a Silver color or something to help them standout a little?"): the Settings list's four group headings (settings.3.2, .6, .11 and .15, r1) are silver, 0.78,0.80,0.84 at full strength (were the skin's muted color at 0.80). Nothing else differs, in all three scenarios.
 # 2.0.0-beta3 (Shweep on 2.0.0-beta2: General "belongs at the top above Look as a dedicated spot"): General is the first row of the Settings list, above the Look heading, so every row from Look down to the System heading is one child later (settings.3.2 to .16); 24 lines, all in the page list, the same in all three scenarios. Nothing else differs.
+# 2.0.0-beta9 (Quick Setup is built): the Quick Setup button above the Settings list (settings.3.1) is no longer dimmed, so its line loses "alpha=0.50". Every scenario checked to differ by that one line only, then that line changed here.
 title | w=nil h=26 shown=true | TOPLEFT,window,TOPLEFT,12,-12 ; TOPRIGHT,window,TOPRIGHT,-12,-12
 scroll | w=nil h=nil shown=true | TOPLEFT,header,BOTTOMLEFT,0,-2 ; BOTTOMRIGHT,tabs,TOPRIGHT,0,4
 tabs | w=nil h=22 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,40 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,40
@@ -221,7 +222,7 @@ look settings.2.r2 text=0.93,0.91,0.88,1.00
 look settings.2.r3 text=0.56,0.55,0.51,1.00
 look settings.2.1.r1 color=0.62,0.60,0.55,1.00
 look settings.3.r1 color=0.23,0.22,0.20,1.00
-look settings.3.1 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00 alpha=0.50
+look settings.3.1 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look settings.3.1.r1 text=0.56,0.55,0.51,1.00
 look settings.3.2.r1 text=0.56,0.55,0.51,1.00
 look settings.3.2.r2 color=0.98,0.78,0.46,0.65

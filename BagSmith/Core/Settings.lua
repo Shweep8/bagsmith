@@ -1098,6 +1098,10 @@ local function loadDB(saved)
 	-- What's New existed counts as "seen nothing yet"; no saved data at all
 	-- (a first install) stays empty and is marked seen once loaded.
 	if type(saved) == "table" then db.whatsNewSeen = type(saved.whatsNewSeen) == "string" and saved.whatsNewSeen or "0.0.0" end
+	-- (2.0.0-beta9) Quick Setup opens by itself once, for someone new (Shweep, 29 Nov: a fresh install only). false:
+	-- not offered yet, which is how a first install starts and stays until Quick Setup has opened; true: offered, or
+	-- saved data from before Quick Setup existed (someone updating keeps what they have and is never interrupted).
+	if type(saved) ~= "table" or saved.quickOffered == false then db.quickOffered = false else db.quickOffered = true end
 	-- (1.9.2-beta1) What's New: the updates opened (a version each), and the version when Settings' button was last clicked
 	if type(saved) == "table" and type(saved.whatsNewPatchSeen) == "table" then
 		local keep, n = {}, 0

@@ -88,6 +88,7 @@ end
 -- Profile Sharing window: "share" shows this profile's code, selected and
 -- ready to copy; "import" takes a pasted code and a name for the new profile.
 function ns.ShareWindow(mode, mode2)
+	ns.ShareWindowImported = nil   -- (2.0.0-beta9) what follows an import is asked for afresh each time the box opens
 	local f = Popups.share
 	if not f then
 		f = CreateFrame("Frame", "BagSmithShare", UIParent, "BackdropTemplate")
@@ -140,7 +141,11 @@ function ns.ShareWindow(mode, mode2)
 			local result, err = ns.Share:Import(f.edit:GetText(), f.name:GetText())
 			if not result then f.hint:SetText("|cffff6060" .. err .. "|r"); return end
 			f:Hide()
-			ns:Print("Imported the profile \"%s\". Assign it in Settings > Profile to use it.", result)
+			-- (2.0.0-beta9) opened from Quick Setup, the import is how the player sets up: Quick Setup takes the new
+			-- profile into use and says so itself (ns.ShareWindowImported, asked for once)
+			local then_ = ns.ShareWindowImported
+			ns.ShareWindowImported = nil
+			if then_ then then_(result) else ns:Print("Imported the profile \"%s\". Assign it in Settings > Profile to use it.", result) end
 			if ns.SettingsPanel and ns.SettingsPanel.Refresh then ns.SettingsPanel:Refresh() end
 		end)
 		f.ok:SetHeight(24); f.ok:SetPoint("BOTTOMRIGHT", -14, 12)

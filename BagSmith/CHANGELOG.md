@@ -3,6 +3,9 @@
 New:
 - Settings has a new look. General sits at the top of its list, the other pages are grouped under Look, Organize,
   Helpers and System, and a bar along the bottom shows your version with What's New and About & Support.
+- Quick Setup: a few quick picks that set your bags up the way you like, each with a small drawing of what it
+  does. It opens by itself the first time you install BagSmith, and any time from the top of Settings. Your bags
+  open beside it so you can watch them change, and you can stop whenever you like and keep what you picked.
 - Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size,
   show a small drawing of each option instead of a written button.
 - Calmer pages: every page shows what most players change, and the rest sits in folded More cards that say in a

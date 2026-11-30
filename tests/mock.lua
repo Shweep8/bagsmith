@@ -395,6 +395,13 @@ function M.loadAddon(root)
 			chunk("BagSmith", ns)
 		end
 	end
+	-- (2.0.0-beta9) A first install opens Quick Setup by itself after login: the Settings window in its place, with the
+	-- bags open beside it. Many older scenarios start with no saved data only because that is the plainest start, and
+	-- go on to use the bags and Settings as they stood then. So the mock's player has already been asked (Quick
+	-- Setup's own mark for the session, QuickSetup.asked) unless a scenario says it is greeting someone new: it sets
+	-- M.greetNew = true before loading the addon. What Quick Setup does for someone new, and for everyone else, is
+	-- tested for itself in tests/releases/2.0/core_2_0_0_beta9_tests.lua, which sets it every time.
+	if ns.QuickSetup and not M.greetNew then ns.QuickSetup.asked = true end
 	return ns
 end
 

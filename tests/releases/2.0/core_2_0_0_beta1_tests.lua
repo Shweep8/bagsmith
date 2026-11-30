@@ -74,12 +74,19 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			skin .. ": " .. page .. " open: 23 rows, 22 apart from 36 down, all in view (" .. P:NavRoom() .. " of room)")
 	end
 	P:ShowPage("look"); M.runTimers()
-	-- Quick Setup: there, dimmed, says why, and does nothing yet
+	-- (by design since 2.0.0-beta9: Quick Setup is built, so its button is alive. It was there, dimmed, saying "Quick
+	-- Setup is coming in a later 2.0 beta." (the words are still kept, for a build whose Quick Setup file is missing),
+	-- and pressing it did nothing. Pressing it opens Quick Setup in this window, the page Settings was on kept for
+	-- after; what Quick Setup is, is tests/releases/2.0/core_2_0_0_beta9_tests.lua's. Settings is asked for again
+	-- before the footer is read below.)
 	local q = f.quick
-	check(q and q:IsShown() and q.label.text == "Quick Setup" and q.tip == "Quick Setup is coming in a later 2.0 beta." and q:GetAlpha() == 0.5 and not P.QuickSetup, skin .. ": Quick Setup above the list, dimmed, saying it is coming")
+	check(q and q:IsShown() and q.label.text == "Quick Setup" and q.tip == "Set up the basics in a few quick picks" and q:GetAlpha() == 1 and type(P.QuickSetup) == "function"
+		and P.QUICK_SOON == "Quick Setup is coming in a later 2.0 beta.", skin .. ": Quick Setup above the list, alive, saying what it is for")
 	local before = P.page
 	click(M, q)
-	check(P.page == before and (n.errors or 0) == 0, skin .. ": pressing it does nothing")
+	check(P.page == before and P.wizard ~= nil and (n.errors or 0) == 0, skin .. ": pressing it opens Quick Setup, the page kept for after")
+	P:Show(); M.runTimers()
+	check(P.wizard == nil and P.page == before, skin .. ": (Settings asked for again: it is back on that page)")
 	-- the footer
 	check(f.version.text == "BagSmith 2.0.0-beta1" and f.sub.text == "Profile: Default", skin .. ": the footer has the version, the header's line the profile: " .. tostring(f.version.text))
 	check(f.whatsNew:GetParent() == f.foot and f.about:GetParent() == f.foot and f.about.label.text == "About & Support" and f.whatsNew.label.text == "What's New", skin .. ": What's New and About & Support are in the footer")
@@ -354,8 +361,9 @@ do
 	end
 	-- (by design since 2.0.0-beta8, Shweep: "please fix that": one more under Fixed, unticking Custom Sections under
 	-- Shared Between Characters; it was 21 entries, two of them fixed. By design since 1.12.2 was published, 30 Nov:
-	-- that fix went out in 1.12.2 first, so it is listed there and no longer under 2.0.0: 21 entries, two fixed, again.)
-	check(entries == 21 and newN == 10 and changedN == 9 and fixedN == 2 and not long and not dash, "ten new, nine changed, two fixed; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
+	-- that fix went out in 1.12.2 first, so it is listed there and no longer under 2.0.0: 21 entries, two fixed, again.
+	-- By design since 2.0.0-beta9: Quick Setup is one more under New: 22 entries, eleven of them new.)
+	check(entries == 22 and newN == 11 and changedN == 9 and fixedN == 2 and not long and not dash, "eleven new, nine changed, two fixed; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
 	check(WN.ENTRIES[1].v == "1.12.1", "What's New has no 2.0 card yet: it comes with the candidate")

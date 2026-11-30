@@ -79,6 +79,7 @@
 # 2.0.0-beta1 (the Settings redesign Shweep settled on 26 Nov): the Settings list is grouped under four headings with Quick Setup above it, in its groups' order, and ends above a new footer with the version, What's New and About & Support; Settings is 656 tall (was 612). Only Settings' own lines differ, in both scenarios (checked: none of another window's).
 # 2.0.0-beta2 (Shweep on 2.0.0-beta1: "Quick Setup button could use some space above it, maybe 3-5px" and a silver color for the group headings): Quick Setup (settings.3.1) sits 4 px down, every row of the Settings list under it 4 px lower (from -36, was -32), and the four group headings' text (settings.3.2, .6, .11, .15, r1) is silver, 0.78,0.80,0.84 at full strength. Only those list lines differ, 50 in each scenario.
 # 2.0.0-beta3 (Shweep on 2.0.0-beta2: General "belongs at the top above Look as a dedicated spot"): General is the first row of the Settings list, above the Look heading, so every row from Look down to the System heading is one child later (settings.3.2 to .16); 32 lines in each scenario, all in the page list. Nothing else differs.
+# 2.0.0-beta9 (Quick Setup is built): the Quick Setup button above the Settings list (settings.3.1) is no longer dimmed, so its line loses "alpha=0.50". Every scenario checked to differ by that one line only, then that line changed here.
 == classic
 look main bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=620 h=560 at=BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-80,140
 look main.1 w=nil h=54 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
@@ -270,7 +271,7 @@ look settings.2.r3 text=0.60,0.55,0.45,1.00
 look settings.2.1 w=200 h=20 at=RIGHT,settings.2,RIGHT,-30,0
 look settings.3 w=170 h=nil at=TOPLEFT,settings,TOPLEFT,12,-66;BOTTOMLEFT,settings,BOTTOMLEFT,12,46
 look settings.3.r1 color=0.32,0.25,0.12,1.00 w=nil h=nil at=TOPRIGHT,parent,TOPRIGHT,0,0;BOTTOMRIGHT,parent,BOTTOMRIGHT,0,0 layer=ARTWORK/nil
-look settings.3.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 alpha=0.50 w=160 h=22 at=TOPLEFT,parent,TOPLEFT,0,-4
+look settings.3.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=160 h=22 at=TOPLEFT,parent,TOPLEFT,0,-4
 look settings.3.1.1 w=nil h=nil at=
 look settings.3.2 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-36;TOPRIGHT,parent,TOPRIGHT,-10,-36
 look settings.3.2.r1 text=0.60,0.55,0.45,1.00
@@ -737,7 +738,7 @@ look settings.2.r3 text=0.60,0.55,0.45,1.00
 look settings.2.1 w=200 h=20 at=RIGHT,settings.2,RIGHT,-30,0
 look settings.3 w=170 h=nil at=TOPLEFT,settings,TOPLEFT,12,-66;BOTTOMLEFT,settings,BOTTOMLEFT,12,46
 look settings.3.r1 color=0.32,0.25,0.12,1.00 w=nil h=nil at=TOPRIGHT,parent,TOPRIGHT,0,0;BOTTOMRIGHT,parent,BOTTOMRIGHT,0,0 layer=ARTWORK/nil
-look settings.3.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 alpha=0.50 w=160 h=22 at=TOPLEFT,parent,TOPLEFT,0,-4
+look settings.3.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=160 h=22 at=TOPLEFT,parent,TOPLEFT,0,-4
 look settings.3.1.1 w=nil h=nil at=
 look settings.3.2 w=nil h=22 at=TOPLEFT,parent,TOPLEFT,0,-36;TOPRIGHT,parent,TOPRIGHT,-10,-36
 look settings.3.2.r1 text=0.60,0.55,0.45,1.00

@@ -28,6 +28,7 @@ end
 local NAV_W, WIN_W, WIN_H = 170, 757, 656   -- (1.9.0-beta6, Shweep) 5% taller (was 560): the Global sub-pages; (2.0.0-beta1) 656 (was 612): the grouped list
 local FOOT_H = 34   -- (2.0.0-beta1, Shweep: "instead of in header what about a fixed footer?") the bar along the bottom: version, What's New, About & Support
 local SEARCH_W = 200   -- NAV_W fits the longest page name (1.9.0-beta22: "Automations & Actions" is "Automations")
+Panel.NAV_W, Panel.WIN_W, Panel.FOOT_H = NAV_W, WIN_W, FOOT_H   -- (2.0.0-beta9) Quick Setup lays itself out in this window
 -- A third field names the page an entry sits under: it's listed (indented)
 -- only while that page or one of its sub-pages is open.
 local PAGES = {
@@ -336,8 +337,10 @@ function Panel:Create()
 	-- navButtons: the pages' buttons, in the list's order. (2.0.0-beta1) navRows: every row of the list, the groups'
 	-- headings among them (a heading is a row, not a button).
 	self.nav, self.navButtons, self.navRows = nav, {}, {}
-	-- (2.0.0-beta1) Quick Setup, above the list. The setup itself comes last in 2.0's betas (Shweep, 29 Nov: "the setup
-	-- button can be there and do nothing"), so until then it is dimmed, does nothing, and says so when pointed at.
+	-- (2.0.0-beta1) Quick Setup, above the list. The setup itself came last in 2.0's betas (Shweep, 29 Nov: "the setup
+	-- button can be there and do nothing"), so until 2.0.0-beta9 it was dimmed, did nothing, and said so when pointed
+	-- at. (2.0.0-beta9) Frames/QuickSetup.lua is the setup: the button opens it. Should that file ever fail to load,
+	-- the button is dimmed as before.
 	f.quick = ns.TextButton(nav, "Quick Setup", NAV_W - 10, function() if Panel.QuickSetup then Panel:QuickSetup() end end)
 	f.quick:SetHeight(22); f.quick:SetPoint("TOPLEFT", 0, -4)   -- (2.0.0-beta2, Shweep on beta1: "some space above it, maybe 3-5px")
 	f.quick.ready = Panel.QuickSetup ~= nil
@@ -464,6 +467,9 @@ function Panel:Create()
 	f:HookScript("OnShow", syncIcon); f:HookScript("OnHide", syncIcon)
 	-- Closing Settings stops a waiting "Press a key..." (nothing is bound).
 	f:HookScript("OnHide", function() if ns.KeyBinds then ns.KeyBinds:CancelCapture() end end)
+	-- (2.0.0-beta9) and ends Quick Setup, however the window closed (Esc closes it directly): the next time it opens,
+	-- it is Settings
+	f:HookScript("OnHide", function() if Panel.wizard then Panel.wizard:Leave() end end)
 	local function modernLook(fr)
 		Skins:ApplyBackdrop(fr)
 		local s = Skins:Current()
@@ -474,7 +480,7 @@ function Panel:Create()
 	-- list starts under the portrait.
 	self.classicSpec = {
 		portrait = function() return "Interface\\AddOns\\BagSmith\\Media\\icon.tga" end,
-		title = function() return "BagSmith Settings" end,
+		title = function() return Panel.wizard and Panel.wizard.TITLE or "BagSmith Settings" end,   -- (2.0.0-beta9) Quick Setup's while it runs
 		close = function() Panel:Hide() end,
 		hide = { mark, f.title, close, title.band },
 		moves = {
@@ -622,6 +628,7 @@ function Panel:ApplyPosition()
 end
 
 function Panel:ShowPage(page)
+	if self.wizard then self.wizard:Leave() end   -- (2.0.0-beta9) a page of Settings asked for: Quick Setup steps aside
 	if page ~= self.page and ns.KeyBinds then ns.KeyBinds:CancelCapture() end   -- leaving a waiting "Press a key..."
 	-- Opening a page ends a search.
 	if self.query then self.query = nil; if self.frame and self.frame.search then self.frame.search:SetText("") end end
@@ -2651,6 +2658,135 @@ local function orderedList(orderKey, allowedKey, labelOf, hideIds)
 	return items
 end
 
+-- (2.0.0-beta9, Shweep on Quick Setup: "All the words used need to be player friendly ... and match what's in
+-- settings always now and in future") The rows that Quick Setup shows too. Each is written once, here, and drawn by
+-- Panel:Row from the page it lives on and from Quick Setup alike, so its name, its choices, its help line and its
+-- drawing cannot differ between the two. page: the page it lives on (Quick Setup says where to find it later).
+-- options and help may be functions of the profile, for a row whose choices or help depend on other settings.
+local function reloadInterface()
+	if InCombatLockdown() then ns:Print("You can reload the interface once combat ends.") return end
+	ReloadUI()
+end
+-- (1.9.0-beta5, Jeor's compact layout; Shweep: "a 3-way button with Full Width, Split View and Compact View")
+local LAYOUT_HELP = { full = "Each section spans the full width of the window.",
+	split = "Sections side by side in two columns. Works with By Section or By Bag when the window is wide enough.",
+	compact = "Sections share rows, each as wide as its items need. Works with By Section." }
+-- icons on the tabs, and the side they stand on when they do (nil: along the bottom)
+local function tabsNow(db)
+	local icons = Panel.IconTabsOn()
+	return icons, icons and (db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or nil
+end
+Panel.ROWS = {
+	-- General
+	minimap = { page = "general", kind = "Check", key = "minimap", label = "Show Minimap Button",
+		help = "With it off, you can still open BagSmith with /bs or from the game's addon list.", opts = { info = true } },
+	-- Style
+	-- Switching skins is live (no reload needed); Reload Interface is only a safety valve.
+	-- (2.0.0-beta2, Shweep on beta1) Reload Interface at the right end of that line; it had a row of its own under it
+	skin = { page = "look", kind = "Pick", key = "skin", label = "Skin", options = { { "modern", "Modern" }, { "classic", "Classic" } },
+		help = "If anything looks off after switching skins, reload the interface.", extra = { label = "Reload Interface", onClick = reloadInterface } },
+	-- (2.0.0-beta2, Shweep on beta1: "Icon Layout should be renamed ... (does not impact list view)") Icons View Layout,
+	-- as the view is called everywhere else; the key is unchanged
+	iconLayout = { page = "look", kind = "Pick", key = "iconLayout", label = "Icons View Layout",
+		options = { { "full", "Full Width" }, { "split", "Split View" }, { "compact", "Compact View" } },
+		help = function() return LAYOUT_HELP[Panel.IconLayout()] end },
+	-- (2.0.0-beta4) The row is Tab Type (Shweep: "rename Tabs Show to Tab Type"). Names are only shown along the
+	-- bottom, so with Names the Left and Right cards are greyed and a line says how to get them; and a third row, for
+	-- tabs along the bottom: below the window or inside it, greyed while they stand on a side.
+	tabStyle = { page = "look", kind = "Pick", key = "tabStyle", label = "Tab Type", options = { { "text", "Names" }, { "icons", "Icons" } },
+		help = "With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon." },
+	tabPosition = { page = "look", kind = "Pick", key = "tabPosition", label = "Tab Position",
+		options = function(db) local icons = tabsNow(db); return { { "bottom", "Bottom" }, { "left", "Left", off = not icons }, { "right", "Right", off = not icons } } end,
+		help = function(db) local icons = tabsNow(db); return (not icons) and "To put your tabs on the left or right, set Tab Type to Icons." or nil end },
+	tabBottom = { page = "look", kind = "Pick", key = "tabBottom", label = "Along the Bottom",
+		options = function(db) local _, side = tabsNow(db); return { { "below", "Below the Window", off = side ~= nil }, { "inside", "Inside the Window", off = side ~= nil } } end,
+		help = function(db) local _, side = tabsNow(db); return side and "This applies when your tabs are along the bottom." or nil end },
+	-- Item Icons
+	border = { page = "icons", kind = "Pick", key = "border", label = "Rarity Frames", options = { { "all", "All" }, { "unc", "Green and Up" }, { "off", "Off" } } },
+	-- (2.0.0-beta7, Shweep on "Quest items get a gold frame, whatever Rarity Borders is set to.": "the second half of
+	-- that is so confusing"; of three offered: "Go with 2")
+	questFrame = { page = "icons", kind = "Pick", key = "questFrame", label = "Gold Frame for Quest Items", options = { { true, "Gold Frame" }, { false, "Off" } },
+		help = "Shows a gold frame on quest items." },   -- (1.8.0-beta11)
+	borderWeight = { page = "icons", kind = "Pick", key = "borderWeight", label = "Icon Frame Weight", options = { { "normal", "Normal" }, { "bold", "Bold" } },
+		help = "Bold makes frames brighter in the Classic skin and thicker in the Modern skin." },
+	-- Windows
+	view = { page = "window", kind = "Pick", key = "view", label = "Start In", options = { { "list", "List" }, { "icons", "Icons" } } },
+	sizeMode = { page = "window", kind = "Pick", key = "sizeMode", label = "Window Size", options = { { "auto", "Fit to Items" }, { "fixed", "Scalable" } },
+		help = function(db) return db.sizeMode == "auto" and "Shrinks to fit your items, up to the max size under Size Limits. Dragging the corner sets the max size." or "Stays the size you set. Drag the corner to resize it." end },
+	side = { page = "window", kind = "Pick", key = "side", label = "Opens to the", options = { { "left", "Left" }, { "right", "Right" } },
+		help = "Switches sides when there isn't room." },
+	-- Sections
+	grp = { page = "sections", kind = "Pick", key = "grp", label = "Open with Sections", options = { { "none", "None" }, { "type", "By Section" }, { "bag", "By Bag" } } },
+	reagent = { page = "sections", kind = "Pick", key = "reagent", label = "Reagent Bag (Sections: All)", options = { { "inline", "Mixed In" }, { "lane", "Own Section" } },
+		help = "By Section sorts reagent-bag items by type; By Bag shows each bag as a section." },
+	-- (1.7.0-beta2, Shweep) the pins' highlight
+	pinnedHighlight = { page = "sections", kind = "Pick", key = "pinnedHighlight", label = "Highlight Pinned Sections", options = { { true, "Highlighted" }, { false, "Off" } },
+		help = "A light background in your accent color behind each pinned section." },
+	-- Sorting & Filters
+	sort = { page = "sorting", kind = "Seg", key = "sort", label = "Open Sorted By",
+		options = { { "quality", "Rarity" }, { "name", "A-Z" }, { "ilvl", "iLvl" }, { "newest", "New" }, { "oldest", "Old" }, { "off", "Off" } },
+		help = "Off keeps items in bag order, where they sit in your bags." },
+	-- Automations
+	autoSellJunk = { page = "automation", kind = "Check", key = "autoSellJunk", label = "Sell Junk Automatically at Vendors",
+		help = "Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12." },
+	-- (2.0.0-beta5) The six switches are six pills on one row. A pill's tooltip says the name its row had.
+	openAt = { page = "automation", kind = "Toggles", label = "Open My Bags At",
+		options = function(db)
+			local off = not db.replaceBlizzardBags
+			local function place(key, label, tip)
+				return { key = key, label = label, tip = tip, disabled = (off and key ~= "autoOpenBank") or nil, checked = db[key] and true or false }
+			end
+			return {
+				place("autoOpenVendor", "Vendors", "Auto-Open at Vendors"),
+				place("autoOpenMail", "Mailbox", "Auto-Open at the Mailbox"),
+				place("autoOpenTrade", "Trading", "Auto-Open When Trading"),
+				place("autoOpenAH", "Auction House", "Auto-Open at the Auction House"),
+				place("autoOpenBank", "Bank", "Auto-Open at the Bank"),
+				place("autoOpenGuildBank", "Guild Bank", "Auto-Open at the Guild Bank"),
+			}
+		end,
+		help = "BagSmith opens your bags when you visit these, and closes them when you leave." },
+}
+local function rowParts(r, db)
+	local options, help = r.options, r.help
+	if type(options) == "function" then options = options(db) end
+	if type(help) == "function" then help = help(db) end
+	return options, help
+end
+function Panel:Row(id)
+	local r = Panel.ROWS[id]
+	local options, help = rowParts(r, ns.db)
+	if r.kind == "Pick" then return self:Pick(r.key, r.label, options, help, r.extra) end
+	if r.kind == "Seg" then return self:Seg(r.key, r.label, options, help) end
+	if r.kind == "Check" then return self:Check(r.key, r.label, help, r.opts) end
+	if r.kind == "Toggles" then return self:Toggles(r.label, options, help) end
+end
+-- What a row is set to right now, in the words of its own choices: "Modern", "By Section". (Quick Setup's Your Setup
+-- column.) nil for a row that is not a choice among named options.
+function Panel.RowValue(id)
+	local r = Panel.ROWS[id]
+	if not (r and (r.kind == "Pick" or r.kind == "Seg")) then return nil end
+	local options = rowParts(r, ns.db)
+	local current = pickCurrent(r.key)
+	for _, o in ipairs(options) do if o[1] == current then return o[2] end end
+	return nil
+end
+-- The page a row lives on, by its name in the list ("Style").
+function Panel.RowPage(id)
+	local r = Panel.ROWS[id]
+	for _, pg in ipairs(PAGES) do if r and pg[1] == r.page then return pg[2] end end
+	return nil
+end
+-- Reset to Defaults, with its question: Settings > Advanced and Quick Setup's first page ask it in the same words.
+function Panel.ResetToDefaults(btn)
+	-- Reset exactly the profile named in the question, whatever is active by then.
+	local target = ns.profileName
+	ns.Confirm(btn, ("Reset the \"%s\" profile to defaults?\nThis cannot be undone."):format(target), function()
+		local ok, err = ns.Profiles:Reset(target)
+		if ok == false then ns:Print(err) end
+	end)
+end
+
 local pages = {}
 
 -- (2.0.0-beta8) Redone to the settled pattern: which profile this character uses, making one, and the list of them
@@ -2765,7 +2901,7 @@ pages.general = function(self, db)
 	self:Check("replaceBlizzardBags", bagLabel, bagHelp)
 	-- (1.11.0-beta2) 1.10.1's Auto-Close Bags I Opened moved to Automations, as the When I Leave choice of the
 	-- Auto-Open and Auto-Close card
-	self:Check("minimap", "Show Minimap Button", "With it off, you can still open BagSmith with /bs or from the game's addon list.", { info = true })
+	self:Row("minimap")   -- (2.0.0-beta9) written once, in Panel.ROWS: Quick Setup shows it too
 	self:Check("minimapFade", "Fade Minimap Button", "The button only appears when you point at the minimap.", { info = true })
 	self:Caption("More")
 	-- (1.10.0-beta9) auction prices, ItemTree and Pawn have a page of their own: Addon Sources (pages.addons)
@@ -2807,22 +2943,11 @@ local function pct(v) return math.floor((tonumber(v) or 1) * 100 + 0.5) end
 pages.look = function(self, db)
 	self:Text("The look of your bags, bank and helpers.")
 	self:Card("Skin", { "Colors", "Layout" })   -- (the headings it took over: links to them land here)
-	-- Switching skins is live (no reload needed); Reload Interface is only a safety valve.
-	-- (2.0.0-beta2, Shweep on beta1) Reload Interface at the right end of that line; it had a row of its own under it
-	self:Pick("skin", "Skin", { { "modern", "Modern" }, { "classic", "Classic" } }, "If anything looks off after switching skins, reload the interface.", { label = "Reload Interface", onClick = function()
-		if InCombatLockdown() then ns:Print("You can reload the interface once combat ends.") return end
-		ReloadUI()
-	end })
+	self:Row("skin")   -- (2.0.0-beta9) this page's rows that Quick Setup shows too are written once, in Panel.ROWS
 	self:Color("accent", "Accent Color", "Highlights, selected buttons and section titles", { info = true })
-	-- (1.9.0-beta5, Jeor's compact layout; Shweep: "a 3-way button with Full Width, Split View and Compact View") two
-	-- stored switches (splitView, compactCategories) behind one choice, like When the Main Window Opens
-	local help = { full = "Each section spans the full width of the window.",
-		split = "Sections side by side in two columns. Works with By Section or By Bag when the window is wide enough.",
-		compact = "Sections share rows, each as wide as its items need. Works with By Section." }
+	-- two stored switches (splitView, compactCategories) behind one choice, like When the Main Window Opens
 	local layout = Panel.IconLayout()
-	-- (2.0.0-beta2, Shweep on beta1: "Icon Layout should be renamed ... (does not impact list view)") Icons View Layout,
-	-- as the view is called everywhere else; the key is unchanged
-	self:Pick("iconLayout", "Icons View Layout", { { "full", "Full Width" }, { "split", "Split View" }, { "compact", "Compact View" } }, help[layout])
+	self:Row("iconLayout")
 	self:Caption("More")
 	self:More("Size and Text", ("Scale %d%%, text %d%%, %s"):format(pct(db.scale), pct(db.textScale), fontLabel(db)), function()
 		self:Step("scale", "Scale", 0.05, "%d%%", "The size of your bags, bank and helpers. Settings keeps its own size.")
@@ -2853,11 +2978,9 @@ pages.look = function(self, db)
 	local tabSide = tabIcons and (db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or nil
 	local tabsWhere = (tabSide == "left" and "on the left") or (tabSide == "right" and "on the right") or "along the bottom"
 	self:More("Sheet Tabs", (tabIcons and "Icons" or "Names") .. ", " .. tabsWhere, function()
-		self:Pick("tabStyle", "Tab Type", { { "text", "Names" }, { "icons", "Icons" } }, "With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon.")
-		self:Pick("tabPosition", "Tab Position", { { "bottom", "Bottom" }, { "left", "Left", off = not tabIcons }, { "right", "Right", off = not tabIcons } },
-			(not tabIcons) and "To put your tabs on the left or right, set Tab Type to Icons." or nil)
-		self:Pick("tabBottom", "Along the Bottom", { { "below", "Below the Window", off = tabSide ~= nil }, { "inside", "Inside the Window", off = tabSide ~= nil } },
-			tabSide and "This applies when your tabs are along the bottom." or nil)
+		self:Row("tabStyle")
+		self:Row("tabPosition")
+		self:Row("tabBottom")
 	end, { "Tabs" })
 	self:More("Icons View Extras", db.emptySlots and "Empty slots shown" or "Empty slots hidden", function()
 		self:Check("emptySlots", "Show Empty Slots", "Shows your free bag spaces as empty squares in Icons view. Not shown in By Section.")
@@ -2885,11 +3008,9 @@ pages.icons = function(self, db)
 	-- keys stay border and borderWeight, so nothing saved changes. A search for border still finds them (matches).
 	self:Text("Frames, marks and corners on your item icons.")
 	self:Card("Appearance")   -- (the heading these sat under: a search or a link that names it still lands here)
-	self:Pick("border", "Rarity Frames", { { "all", "All" }, { "unc", "Green and Up" }, { "off", "Off" } })
-	-- (2.0.0-beta7, Shweep on "Quest items get a gold frame, whatever Rarity Borders is set to.": "the second half of
-	-- that is so confusing"; of three offered: "Go with 2")
-	self:Pick("questFrame", "Gold Frame for Quest Items", { { true, "Gold Frame" }, { false, "Off" } }, "Shows a gold frame on quest items.")   -- (1.8.0-beta11)
-	self:Pick("borderWeight", "Icon Frame Weight", { { "normal", "Normal" }, { "bold", "Bold" } }, "Bold makes frames brighter in the Classic skin and thicker in the Modern skin.")
+	self:Row("border")       -- (2.0.0-beta9) these three are written once, in Panel.ROWS: Quick Setup shows them too
+	self:Row("questFrame")
+	self:Row("borderWeight")
 	self:Caption("More")
 	-- (1.8.0-beta5) Special bags: an inner glow per kind of bag, each off until turned on, in a color of your choice
 	-- (beta7 feedback, Shweep) "Special Bag Slot Indicators"; it was "Special Bags"
@@ -2991,7 +3112,7 @@ pages.automation = function(self, db)
 	-- (1.9.1-beta5, Shweep: "can we cleanup these descriptions") the help lines, shorter
 	self:Check("cleanOnOpen", "Clean Up Bags When Opened", "Tidies your bags each time you open them, except in combat, at the bank or at a vendor.", { info = true })
 	if self.filter then self:Head("Vendors") end   -- (while searching it keeps the heading it had, as the two rows below do)
-	self:Check("autoSellJunk", "Sell Junk Automatically at Vendors", "Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12.")
+	self:Row("autoSellJunk")   -- (2.0.0-beta9) written once, in Panel.ROWS: Quick Setup shows it too
 	-- (Shweep: "clear shards button where? that needs context. Also does it auto destroy any that exceed that count?")
 	if self.filter then self:Head("Clear Soul Shards") end   -- (the heading it had until 2.0)
 	self:Step("shardKeep", "Soul Shards to Keep", 1, "%d", "|cff8788eeWarlocks|r only.", {
@@ -3005,20 +3126,9 @@ pages.automation = function(self, db)
 	-- opens when you go to and default them all to true"; "The lighter version is good"; "Yeah automations is fine for
 	-- that") A switch for each place, and one choice for leaving. Greyed while Blizzard's bags are on the bag key,
 	-- when BagSmith opens for none of them; the bank's switch stays, since the bank opens BagSmith's bags either way.
-	-- (2.0.0-beta5) The six switches are six pills on one row. A pill's tooltip says the name its row had.
+	-- (2.0.0-beta5) The six switches are six pills on one row. (2.0.0-beta9) The row is written once, in Panel.ROWS.
 	do
-		local off = not db.replaceBlizzardBags
-		local function place(key, label, tip)
-			return { key = key, label = label, tip = tip, disabled = (off and key ~= "autoOpenBank") or nil, checked = db[key] and true or false }
-		end
-		self:Toggles("Open My Bags At", {
-			place("autoOpenVendor", "Vendors", "Auto-Open at Vendors"),
-			place("autoOpenMail", "Mailbox", "Auto-Open at the Mailbox"),
-			place("autoOpenTrade", "Trading", "Auto-Open When Trading"),
-			place("autoOpenAH", "Auction House", "Auto-Open at the Auction House"),
-			place("autoOpenBank", "Bank", "Auto-Open at the Bank"),
-			place("autoOpenGuildBank", "Guild Bank", "Auto-Open at the Guild Bank"),
-		}, "BagSmith opens your bags when you visit these, and closes them when you leave.")
+		self:Row("openAt")
 		self:Seg("closeOnLeave", "When I Leave", { { "always", "Always Close" }, { "auto", "Close If Auto-Opened" }, { "never", "Never Close" } },
 			"Always Close closes your bags when you leave, even if you already had them open. Close If Auto-Opened leaves bags you already had open. Never Close leaves them all open.", true)
 	end
@@ -3203,9 +3313,8 @@ local OPEN_WINDOWS = { main = "Open Main Window Only", all = "Auto-Open All Bags
 pages.window = function(self, db)
 	self:Text("How your bags open and sit on your screen.")
 	self:Card("Main Window")   -- (1.8.0-beta5, Shweep) its name where one is needed: search results, and links to it
-	self:Pick("view", "Start In", { { "list", "List" }, { "icons", "Icons" } })
-	self:Pick("sizeMode", "Window Size", { { "auto", "Fit to Items" }, { "fixed", "Scalable" } },
-		db.sizeMode == "auto" and "Shrinks to fit your items, up to the max size under Size Limits. Dragging the corner sets the max size." or "Stays the size you set. Drag the corner to resize it.")
+	self:Row("view")       -- (2.0.0-beta9) these two are written once, in Panel.ROWS: Quick Setup shows them too
+	self:Row("sizeMode")
 	-- (1.7.0-beta2, Shweep)
 	self:Check("lockWindows", "Lock Windows", "Your bags, bank and individual bag windows and the Loot and Disenchant Helpers can't be moved or resized.", { info = true })
 	self:Caption("More")
@@ -3256,7 +3365,7 @@ pages.window = function(self, db)
 		self:Step("bagMaxH", "Individual Bag Window Max Height", 20, "%d", "Taller bags scroll.")
 	end)
 	self:More("Currency Drawer", db.side == "left" and "Opens to the left" or "Opens to the right", function()
-		self:Pick("side", "Opens to the", { { "left", "Left" }, { "right", "Right" } }, "Switches sides when there isn't room.")
+		self:Row("side")
 	end)
 	-- (1.9.0-beta1, Shweep) 1.8's count left special bags out; players choose
 	self:More("Free Slot Count", db.bagSlotCount == "all" and "All Free Slots" or "Exclude Special Bags", function()
@@ -3317,7 +3426,7 @@ end
 pages.sections = function(self, db)
 	self:Text("Group your items into sections. Click a header to collapse it, and drag headers to reorder them.")
 	self:Card("Sections")   -- (the heading these sat under: a search or a link that names it still lands here)
-	self:Pick("grp", "Open with Sections", { { "none", "None" }, { "type", "By Section" }, { "bag", "By Bag" } })
+	self:Row("grp")   -- (2.0.0-beta9) written once, in Panel.ROWS: Quick Setup shows it too
 	self:Check("remember", "Remember Which Sections Are Collapsed")
 	-- (1.9.4-beta2, Shweep: "let's make that a setting to turn showing V and AH in section headers")
 	-- (1.9.4, Shweep: "add one sentence to end ... At smaller widths this is displayed as a coin (show coin icon)") the
@@ -3327,8 +3436,7 @@ pages.sections = function(self, db)
 	-- (2.0.0-beta8) Which Section an Item Goes To, a folded card that held one sentence, is the callout at the page's foot
 	self:More("Keys & Reagent Bag", (db.keys and "Keys on their own" or "Keys mixed in") .. ", " .. (db.reagent == "lane" and "reagent bag on its own" or "reagent bag mixed in"), function()
 		self:Check("keys", "Keys in Their Own Section (All and By Bag)", "By Section always gives keys their own section.")
-		self:Pick("reagent", "Reagent Bag (Sections: All)", { { "inline", "Mixed In" }, { "lane", "Own Section" } },
-			"By Section sorts reagent-bag items by type; By Bag shows each bag as a section.")
+		self:Row("reagent")
 	end)
 	-- (1.5.0-beta9) Split Consumables
 	local consN = db.splitCons and splitCount(db, ns.CONS_KINDS, "splitConsTypes") or 0
@@ -3405,8 +3513,7 @@ pages.sections = function(self, db)
 	-- (2.0.0-beta8, Shweep on beta7: "highlight pinned sections seems a bit buried and could be another skeleton";
 	-- "Pinned highlight: its own folded card") It sat last in the card below, under the whole list of sections.
 	self:More("Pinned Sections", db.pinnedHighlight and "Highlighted" or "Not highlighted", function()
-		-- (1.7.0-beta2, Shweep) the pins' highlight
-		self:Pick("pinnedHighlight", "Highlight Pinned Sections", { { true, "Highlighted" }, { false, "Off" } }, "A light background in your accent color behind each pinned section.")
+		self:Row("pinnedHighlight")
 		if db.pinnedHighlight then
 			self:Indented(function() self:Step("pinnedHighlightAlpha", "Highlight Opacity", 0.05, "%d%%") end)
 		end
@@ -3744,8 +3851,7 @@ pages.banksheets = function(self, db) sheetsPage(self, db, true) end
 pages.sorting = function(self, db)
 	self:Text("How your items are sorted and filtered.")
 	self:Card("Sorting", { "Filters" })   -- (the headings it took over: links to them land here)
-	self:Seg("sort", "Open Sorted By", { { "quality", "Rarity" }, { "name", "A-Z" }, { "ilvl", "iLvl" }, { "newest", "New" }, { "oldest", "Old" }, { "off", "Off" } },
-		"Off keeps items in bag order, where they sit in your bags.")
+	self:Row("sort")   -- (2.0.0-beta9) written once, in Panel.ROWS: Quick Setup shows it too
 	self:Text("Click a column header to sort by it. Click again to reverse the order.")
 	if self.filter then self:Head("Filters") end
 	self:Check("mergeStacks", "Merge Stacks", "Shows each item once, with its total count")
@@ -3768,14 +3874,7 @@ pages.advanced = function(self, db)
 	end)
 	self:More("Reset", "Puts this profile back the way BagSmith came", function()
 		self:Text("Puts every setting in this profile back the way BagSmith came, including columns, sheets, and colors.")
-		self:Button("Reset to Defaults", function(btn)
-			-- Reset exactly the profile named in the question, whatever is active by then.
-			local target = ns.profileName
-			ns.Confirm(btn, ("Reset the \"%s\" profile to defaults?\nThis cannot be undone."):format(target), function()
-				local ok, err = ns.Profiles:Reset(target)
-				if ok == false then ns:Print(err) end
-			end)
-		end)
+		self:Button("Reset to Defaults", Panel.ResetToDefaults)   -- (2.0.0-beta9) Quick Setup's first page has it too
 	end)
 end
 
@@ -4118,7 +4217,9 @@ function Panel:Refresh()
 	self.frame.sub:SetText(("Profile: %s"):format(ns.profileName))
 	if self.frame.version then self.frame.version:SetText("BagSmith " .. tostring(ns.version or "?")) end
 	local fn = pages[self.page] or pages.profile
-	if self.query then self:RefreshSearch(ns.db) else self:MainPageTitle(self.page); fn(self, ns.db) end
+	-- (2.0.0-beta9) Quick Setup draws its step in this window, with these same rows
+	if self.wizard then self.wizard:Draw(self, ns.db)
+	elseif self.query then self:RefreshSearch(ns.db) else self:MainPageTitle(self.page); fn(self, ns.db) end
 	self:CloseCard()
 	self.frame.child:SetHeight(self.y + 10)
 	self.frame.child:SetWidth(ROW_W)
@@ -4226,6 +4327,7 @@ end
 function Panel:Show()
 	if ns.API then ns.API:RefreshPlugins() end
 	self:Create()
+	if self.wizard then self.wizard:Leave() end   -- (2.0.0-beta9) Settings asked for: Quick Setup steps aside
 	self:ApplyPosition()
 	if not self.frame:IsShown() then self:SnapshotNew(); self:MarkPageSeen(self.page or "profile") end   -- (beta18)
 	self.frame:Show()
