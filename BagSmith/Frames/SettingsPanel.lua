@@ -1120,6 +1120,18 @@ local PICTURES = {
 			for i = 1, 3 do frameOf(o, 92, 8 + i * 12, 12, 10, "edge") end
 			return o end,
 	},
+	-- (2.0.0-beta4) along the bottom: the tabs hanging below the window, or inside it above the footer's line
+	tabBottom = {
+		below = function() local o = { { 22, 2, 76, 36, "panel" } }; frameOf(o, 22, 2, 76, 36, "edge"); grid(o, 28, 8, 6, 2, 7, 3)
+			o[#o + 1] = { 24, 40, 12, 10, "accentfill" }; frameOf(o, 24, 40, 12, 10, "accent")
+			for i = 1, 4 do frameOf(o, 24 + i * 14, 40, 12, 10, "edge") end
+			return o end,
+		inside = function() local o = { { 22, 2, 76, 52, "panel" } }; frameOf(o, 22, 2, 76, 52, "edge"); grid(o, 28, 8, 6, 2, 7, 3)
+			o[#o + 1] = { 26, 32, 12, 10, "accentfill" }; frameOf(o, 26, 32, 12, 10, "accent")
+			for i = 1, 4 do frameOf(o, 26 + i * 14, 32, 12, 10, "edge") end
+			o[#o + 1] = { 26, 45, 68, 1, "edge" }; o[#o + 1] = { 26, 48, 22, 3, "dim" }
+			return o end,
+	},
 }
 Panel.PICTURES = PICTURES
 local function toneColor(tone)
@@ -1163,6 +1175,12 @@ local function pickCurrent(key)
 	if key == "__openWindows" then return ns.db.bagWindows and "all" or (ns.db.reagentWindow and "reagent" or "main") end
 	if key == "iconLayout" then return Panel.IconLayout() end
 	if key == "__globalGrp" then return ns.Inventory and ns.Inventory:Settings().grp or "type" end
+	-- (2.0.0-beta4) along the bottom, below or inside: the one in force ("auto" is the look's own way)
+	if key == "tabBottom" then
+		local v = ns.db.tabBottom
+		if v == "below" or v == "inside" then return v end
+		return (ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn()) and "below" or "inside"
+	end
 	return ns.db[key]
 end
 -- extra (optional, 2.0.0-beta2): { label, onClick }, a small button at the right end of the help line (Shweep on
@@ -1194,11 +1212,14 @@ function Panel:Pick(key, label, options, help, extra)
 			for e = 1, 4 do c.edge[e] = c:CreateTexture(nil, "BORDER"); c.edge[e]:SetTexture("Interface\\Buttons\\WHITE8X8") end
 			c.canvas = CreateFrame("Frame", nil, c)
 			c.label = fs(c, nil, "CENTER")
-			c:SetScript("OnClick", function(btn) ns:Set(btn.parentKey, btn.value) end)
+			-- (2.0.0-beta4) a card that cannot be chosen right now (opt.off) is greyed and does nothing
+			c:SetScript("OnClick", function(btn) if btn.off then return end ns:Set(btn.parentKey, btn.value) end)
 			ns.HoverWash(c, 0.05)
 			s.cards[i] = c
 		end
 		c.parentKey, c.value = key, opt[1]
+		c.off = opt.off and true or nil
+		c:SetAlpha(c.off and 0.35 or 1)
 		c:SetSize(cw, ch)
 		c:ClearAllPoints(); c:SetPoint("TOPLEFT", s, "TOPLEFT", (i - 1) * (cw + gap), -top)
 		c.canvas:ClearAllPoints(); c.canvas:SetPoint("TOPLEFT", 6, -6); c.canvas:SetSize(cw - 12, Panel.PICK_CANVAS_H - 6)
@@ -1206,7 +1227,7 @@ function Panel:Pick(key, label, options, help, extra)
 		drawPicture(c, pics and pics[opt[1]] and pics[opt[1]]() or nil, cw - 12, Panel.PICK_CANVAS_H - 6)
 		c.label:ClearAllPoints(); c.label:SetPoint("BOTTOM", c, "BOTTOM", 0, 7); c.label:SetText(opt[2])
 		-- the one in use: the accent around it, two pixels; the others a quiet line
-		c.active = current == opt[1]
+		c.active = current == opt[1] and not c.off
 		local t = c.active and 2 or 1
 		c.edge[1]:ClearAllPoints(); c.edge[1]:SetPoint("TOPLEFT"); c.edge[1]:SetPoint("TOPRIGHT"); c.edge[1]:SetHeight(t)
 		c.edge[2]:ClearAllPoints(); c.edge[2]:SetPoint("BOTTOMLEFT"); c.edge[2]:SetPoint("BOTTOMRIGHT"); c.edge[2]:SetHeight(t)
@@ -2320,12 +2341,19 @@ pages.look = function(self, db)
 	-- (2.0.0-beta3, settled with Shweep on 29 Nov, after beta2 in the game) the card is named Sheet Tabs. It was Tabs,
 	-- and a search or a link that names the old heading still lands on it.
 	-- (2.0.0-beta3) and where they stand (Shweep, 29 Nov: "choose where their tabs are (bottom - default, left or
-	-- right)"). The card's line says both: what the tabs show now (icons whenever they stand on a side) and where.
-	local tabsWhere = (db.tabPosition == "left" and "on the left") or (db.tabPosition == "right" and "on the right") or "along the bottom"
-	self:More("Sheet Tabs", (Panel.IconTabsOn() and "Icons" or "Names") .. ", " .. tabsWhere, function()
-		self:Pick("tabStyle", "Tabs Show", { { "text", "Names" }, { "icons", "Icons" } }, "With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon.")
-		self:Pick("tabPosition", "Tab Position", { { "bottom", "Bottom" }, { "left", "Left" }, { "right", "Right" } },
-			"On the left or right, tabs always show icons, and the Currency Drawer opens on the other side.")
+	-- right)"). The card's line says both: what the tabs show and where.
+	-- (2.0.0-beta4) The row is Tab Type (Shweep: "rename Tabs Show to Tab Type"). Names are only shown along the
+	-- bottom, so with Names the Left and Right cards are greyed and a line says how to get them; and a third row, for
+	-- tabs along the bottom: below the window or inside it, greyed while they stand on a side.
+	local tabIcons = Panel.IconTabsOn()
+	local tabSide = tabIcons and (db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or nil
+	local tabsWhere = (tabSide == "left" and "on the left") or (tabSide == "right" and "on the right") or "along the bottom"
+	self:More("Sheet Tabs", (tabIcons and "Icons" or "Names") .. ", " .. tabsWhere, function()
+		self:Pick("tabStyle", "Tab Type", { { "text", "Names" }, { "icons", "Icons" } }, "With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon.")
+		self:Pick("tabPosition", "Tab Position", { { "bottom", "Bottom" }, { "left", "Left", off = not tabIcons }, { "right", "Right", off = not tabIcons } },
+			(not tabIcons) and "To put your tabs on the left or right, set Tab Type to Icons." or nil)
+		self:Pick("tabBottom", "Along the Bottom", { { "below", "Below the Window", off = tabSide ~= nil }, { "inside", "Inside the Window", off = tabSide ~= nil } },
+			tabSide and "This applies when your tabs are along the bottom." or nil)
 	end, { "Tabs" })
 	self:More("Icons View Extras", db.emptySlots and "Empty slots shown" or "Empty slots hidden", function()
 		self:Check("emptySlots", "Show Empty Slots", "Shows your free bag spaces as empty squares in Icons view. Not shown in By Section.")

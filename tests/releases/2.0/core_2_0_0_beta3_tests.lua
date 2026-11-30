@@ -82,8 +82,10 @@ do
 		local n2 = boot("modern", { tabPosition = bad })
 		check(n2.db.tabPosition == "bottom" and (n2.errors or 0) == 0, "a tab position this version does not know (" .. tostring(bad) .. "): the bottom")
 	end
+	-- (by design since 2.0.0-beta4, Shweep on this beta: with names, "will we disable left and right ... and force it back to Bottom?": only icon tabs stand on a side;
+	-- these load with icons on the tabs. Names with a side, which this beta allowed, is read in core_2_0_0_beta4_tests.lua)
 	for _, good in ipairs({ "bottom", "left", "right" }) do
-		local n2 = boot("modern", { tabPosition = good })
+		local n2 = boot("modern", { tabPosition = good, tabStyle = "icons" })
 		check(n2.db.tabPosition == good, good .. " loads as saved")
 	end
 	-- it is the profile's own, not part of what a character can keep for itself
@@ -173,11 +175,13 @@ end
 -- 4. Modern: tabs on a side, on a shelf
 ------------------------------------------------------------------------
 for _, side in ipairs({ "left", "right" }) do
-	local n, M = boot("modern", { sheets = SHEETS })   -- (names chosen: on a side they are icons all the same)
+	-- (by design since 2.0.0-beta4, Shweep on this beta: with names, "will we disable left and right ... and force it back to Bottom?": only icon tabs stand on a side;
+	-- this block starts with icons chosen. It began with names and held that a side made them icons all the same.)
+	local n, M = boot("modern", { sheets = SHEETS, tabStyle = "icons" })
 	local V = open(n, M)
 	local T = n.TabIcons
 	n:Set("tabPosition", side); settle(M)
-	check(V.TabSide() == side and V.tabsSide == side and T:On() == true and n.db.tabStyle == "text", side .. ": on a side the tabs show icons, whatever Tabs Show says")
+	check(V.TabSide() == side and V.tabsSide == side and T:On() == true and n.db.tabStyle == "icons", side .. ": icon tabs stand on the side chosen")
 	if side == "left" then
 		check(place(V, V.tabs) == "TOPRIGHT,frame,TOPLEFT,1,-42 / BOTTOMRIGHT,frame,BOTTOMLEFT,1,12", side .. ": the strip stands outside the window's left edge, from under the title down: " .. place(V, V.tabs))
 		check(V.frame.clamp and V.frame.clamp[1] == -51 and V.frame.clamp[2] == 0 and V.frame.clamp[3] == 0 and V.frame.clamp[4] == 0, side .. ": the window keeps 51 px more of the screen on its left, so the strip stays on it")
@@ -196,7 +200,9 @@ for _, side in ipairs({ "left", "right" }) do
 	check(spots[1] == "TOPLEFT,tabs,TOPLEFT,4,-4" and spots[2] == "TOPLEFT,tabs,TOPLEFT,4,-44" and spots[8] == "TOPLEFT,tabs,TOPLEFT,4,-284", side .. ": one under the other, 40 apart: " .. spots[2])
 	check(V.tabAdd:IsShown() and at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,16,-324" and not V.tabEdit:IsShown(), side .. ": the plus under the last tab, in the middle of the strip: " .. at(V, V.tabAdd))
 	local sh = V.tabShelf
-	check(sh and sh:IsShown() and sh:GetHeight() == 348 and sh.points[1][2] == V.tabs and sh.points[2][2] == V.tabs, side .. ": the shelf they stand on, as long as what it holds (" .. tostring(sh and sh:GetHeight()) .. ")")
+	-- (by design since 2.0.0-beta4: the shelf is placed by its top left corner and given a size, so it can also lie
+	-- under the window; it was hung from the strip's two top corners. Same place, same size.)
+	check(sh and sh:IsShown() and sh:GetHeight() == 348 and sh:GetWidth() == 52 and pt(V, sh.points[1]) == "TOPLEFT,tabs,TOPLEFT,0,0", side .. ": the shelf they stand on, as long as what it holds (" .. tostring(sh and sh:GetHeight()) .. ")")
 	-- a sheet of your own open: plus and pencil side by side
 	local cloth = tab(V, "Cloth"); cloth:GetScript("OnClick")(cloth); settle(M)
 	check(at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,4,-324" and V.tabEdit:IsShown() and at(V, V.tabEdit) == "TOPLEFT,tabs,TOPLEFT,28,-324", side .. ": with the pencil: the two side by side, centered")
@@ -213,8 +219,10 @@ for _, side in ipairs({ "left", "right" }) do
 	n.menuFrame:Hide()
 	-- back to the bottom: everything as it was
 	n:Set("tabPosition", "bottom"); settle(M)
-	check(V.tabsSide == nil and T:On() == false and place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40" and V.tabs:GetWidth() == 600 and V.tabs:GetHeight() == 22 and not V.tabShelf:IsShown()
-		and pt(V, V.scroll.points[2]) == "BOTTOMRIGHT,tabs,TOPRIGHT,0,4" and tab(V, "Gear").label.text == "Gear", side .. ": back along the bottom: the bar, the list, the names, and no shelf")
+	-- (by design since 2.0.0-beta4: the block has icons chosen, so back along the bottom the tabs are icon tabs, the
+	-- bar 38 tall; it had names there, 22 tall)
+	check(V.tabsSide == nil and T:On() == true and place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40" and V.tabs:GetWidth() == 600 and V.tabs:GetHeight() == 38 and not V.tabShelf:IsShown()
+		and pt(V, V.scroll.points[2]) == "BOTTOMRIGHT,tabs,TOPRIGHT,0,4" and tab(V, "Gear").tabLook == "chip", side .. ": back along the bottom: the bar, the list, the icon tabs, and no shelf")
 	check(V.frame.clamp[1] == 0 and V.frame.clamp[2] == 0, side .. ": and the window's hold on the screen as before")
 	-- the tab pass itself moves the list's end; it does not wait for the window's next redraw
 	n.db.tabPosition = side; V:UpdateTabs()
@@ -247,7 +255,10 @@ do
 			local c = t.texCoord
 			if not (c and near(c[1], l) and near(c[2], r) and near(c[3], info.topTexCoord) and near(c[4], info.bottomTexCoord)) then return key .. ": wrong part of the file, or not mirrored as it should be" end
 		end
-		if not (a.mask and a.mask.atlas == "common-sidetab-mask" and near(a.mask:GetWidth(), 44) and near(a.mask:GetHeight(), 48) and near(a.mask.rotation, turn) and a.icon.mask == a.mask) then return "the mask is not the game's, sized and turned like the art, on the icon" end
+		-- (by design since 2.0.0-beta4, Shweep on this beta: on the left "the icon being over the tab's frame": the
+		-- left's mask is given a half turn, its mirror; it was left as drawn for the right)
+		local maskTurn = mirrored and turn + math.pi or turn
+		if not (a.mask and a.mask.atlas == "common-sidetab-mask" and near(a.mask:GetWidth(), 44) and near(a.mask:GetHeight(), 48) and near(a.mask.rotation, maskTurn) and a.icon.mask == a.mask) then return "the mask is not the game's, sized and turned like the art, on the icon" end
 		local i = a.icon
 		if not (i.texture == b.tabIconID and near(i:GetWidth(), 40) and near(i:GetHeight(), 40) and i.rotation == nil) then return "the icon is not 40 by 40 and upright" end
 		if not (i.points[1][1] == "CENTER" and i.points[1][2] == a and i.points[1][4] == ix and i.points[1][5] == iy) then return "the icon sits at " .. tostring(i.points[1][4]) .. "," .. tostring(i.points[1][5]) end
@@ -275,7 +286,9 @@ do
 	open_:GetScript("OnEnter")(open_)
 	check(open_.tabArt.sel:IsShown() and not open_.tabArt.hov:IsShown(), "the open tab pointed at keeps its selected piece and takes no hover piece")
 	open_:GetScript("OnLeave")(open_)
-	check(V.tabAdd:IsShown() and at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,370,-12" and not (V.tabAddTab and V.tabAddTab:IsShown()), "the small plus after the last tab; the tab-shaped plus for words is put away: " .. at(V, V.tabAdd))
+	-- (by design since 2.0.0-beta4, Shweep on this beta: the plus "on a small tab of the same art ... YES": it is 28 px
+	-- on a small tab now, so it sits 8 px down the bar; it was a bare 20 px plus, 12 px down)
+	check(V.tabAdd:IsShown() and at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,370,-8" and V.tabAdd:GetWidth() == 28 and not (V.tabAddTab and V.tabAddTab:IsShown()), "the small plus after the last tab; the tab-shaped plus for words is put away: " .. at(V, V.tabAdd))
 	other:GetScript("OnClick")(other); settle(M)
 	check(V.st.sheet == "Gear" and tab(V, "Gear").tabArt.sel:IsShown() and not tab(V, "All").tabArt.sel:IsShown(), "clicking one opens its sheet and moves the selected piece")
 	-- on the right: as the art is drawn
@@ -289,7 +302,7 @@ do
 		if r ~= "ok" then all = b.sheet .. ": " .. r end
 	end
 	check(all == "ok", "Classic, right: the art as the game draws it, the icon a little toward the window: " .. all)
-	check(spots[1] == "TOPLEFT,tabs,TOPLEFT,0,-0" and spots[2] == "TOPLEFT,tabs,TOPLEFT,0,-46" and at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,12,-368", "one under the other every 46, the plus under the last: " .. spots[2])
+	check(spots[1] == "TOPLEFT,tabs,TOPLEFT,0,-0" and spots[2] == "TOPLEFT,tabs,TOPLEFT,0,-46" and at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,8,-368", "one under the other every 46, the plus under the last: " .. spots[2])   -- (by design since 2.0.0-beta4: the plus is 28 px on its small tab, so 8 px in; it was 20 px, 12 in)
 	check(not (V.tabShelf and V.tabShelf:IsShown()), "no shelf in Classic: the art is the tab")
 	-- on the left: mirrored
 	n:Set("tabPosition", "left"); settle(M)
@@ -326,7 +339,7 @@ end
 -- 6. The look changed while the tabs are on a side, and the bank and Global Inventory
 ------------------------------------------------------------------------
 do
-	local n, M = boot("modern", { sheets = SHEETS, tabPosition = "left" })
+	local n, M = boot("modern", { sheets = SHEETS, tabPosition = "left", tabStyle = "icons" })   -- (by design since 2.0.0-beta4: with icons chosen, as a side needs)
 	local V = open(n, M)
 	check(V.tabsSide == "left" and tab(V, "All").tabLook == "chip" and V.tabShelf:IsShown(), "Modern, left, from the start")
 	n:Set("skin", "classic"); settle(M)
@@ -336,7 +349,7 @@ do
 	-- the trap: Classic remembers where Modern's pieces were, to put them back. The tabs were on a side then.
 	n:Set("tabPosition", "bottom"); settle(M)
 	n:Set("skin", "modern"); settle(M)
-	check(place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40" and V.tabsSide == nil and tab(V, "All").label.text == "All" and pt(V, V.scroll.points[2]) == "BOTTOMRIGHT,tabs,TOPRIGHT,0,4",
+	check(place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40" and V.tabsSide == nil and tab(V, "All").tabLook == "chip" and pt(V, V.scroll.points[2]) == "BOTTOMRIGHT,tabs,TOPRIGHT,0,4",
 		"moved to the bottom in Classic, then to Modern: the bar is along the bottom, not where Modern last had it: " .. place(V, V.tabs))
 	n:Set("tabPosition", "right"); settle(M)
 	b = tab(V, "All")
@@ -354,27 +367,30 @@ do
 end
 
 ------------------------------------------------------------------------
--- 7. The Currency Drawer leaves the tabs' side
+-- 7. The Currency Drawer and the tabs' side
 ------------------------------------------------------------------------
 do
-	local n, M = boot("modern", { side = "left", tabPosition = "left" })
+	-- (by design since 2.0.0-beta4, Shweep on this beta: "currency can open on same side as tabs just past them": the
+	-- drawer keeps the side it is set to and opens just past the tabs standing there. In this beta it moved to the
+	-- other side, and stood past the tabs only when that side had no room on the screen.)
+	local n, M = boot("modern", { side = "left", tabPosition = "left", tabStyle = "icons" })
 	local V = open(n, M)
 	local D = n.Drawer
 	D:Show(); settle(M)
 	local f = D.frame
-	check(D.side == "right" and D.beyond == 0 and f.points[1][1] == "TOPLEFT" and f.points[1][3] == "TOPRIGHT" and f.points[1][4] == 4, "the drawer is set to the left, where the tabs stand: it opens on the right")
+	check(D.side == "left" and D.beyond == 52 and f.points[1][1] == "TOPRIGHT" and f.points[1][3] == "TOPLEFT" and f.points[1][4] == -56, "the drawer is set to the left, where the tabs stand: it opens on the left, just past them (52 px further out)")
 	n:Set("tabPosition", "right"); settle(M); D:Position()
-	check(D.side == "left" and D.beyond == 0 and f.points[1][1] == "TOPRIGHT" and f.points[1][3] == "TOPLEFT" and f.points[1][4] == -4, "tabs to the right: the drawer is on its own side again")
+	check(D.side == "left" and D.beyond == 0 and f.points[1][1] == "TOPRIGHT" and f.points[1][4] == -4, "tabs to the right: the drawer against the window on its own side")
 	n:Set("side", "right"); settle(M); D:Position()
-	check(D.side == "left", "drawer set to the right, tabs on the right: it opens on the left")
-	-- no room on the other side: it keeps its side, beyond the tabs
-	local realLeft = V.frame.GetLeft
-	V.frame.GetLeft = function() return 20 end
+	check(D.side == "right" and D.beyond == 52 and f.points[1][1] == "TOPLEFT" and f.points[1][3] == "TOPRIGHT" and f.points[1][4] == 56, "drawer set to the right, tabs on the right: on the right, past them")
+	-- the screen's edge still turns it round, and counts the tabs: room for the drawer alone, not for it past the tabs
+	local realRight = V.frame.GetRight
+	V.frame.GetRight = function() return 1920 - f:GetWidth() - 20 end
 	D:Position()
-	check(D.side == "right" and D.beyond == 52 and f.points[1][1] == "TOPLEFT" and f.points[1][4] == 56, "no room on the left of the screen: on the right after all, beyond the tabs (52 px further out)")
-	V.frame.GetLeft = realLeft
+	check(D.side == "left" and D.beyond == 0 and f.points[1][1] == "TOPRIGHT" and f.points[1][4] == -4, "20 px to spare on the right, less than the tabs take: the drawer opens on the left")
 	n:Set("tabPosition", "bottom"); settle(M); D:Position()
-	check(D.side == "right" and D.beyond == 0 and f.points[1][4] == 4, "tabs along the bottom: the drawer where it is set, against the window")
+	check(D.side == "right" and D.beyond == 0 and f.points[1][4] == 4, "with the tabs along the bottom there is room on the right: there, against the window")
+	V.frame.GetRight = realRight
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -382,7 +398,10 @@ end
 -- 8. Settings > Style > Sheet Tabs: Tab Position
 ------------------------------------------------------------------------
 for _, skin in ipairs({ "modern", "classic" }) do
-	local n, M = boot(skin, { sheets = SHEETS })
+	-- (by design since 2.0.0-beta4: the block starts with icons chosen, since Left and Right need them; the row above
+	-- is named Tab Type; and Tab Position has no line about the Currency Drawer, which no longer changes sides. Names
+	-- with the cards greyed is read in core_2_0_0_beta4_tests.lua.)
+	local n, M = boot(skin, { sheets = SHEETS, tabStyle = "icons" })
 	local V = open(n, M)
 	local P = n.SettingsPanel
 	P:Show(); settle(M); P:ShowPage("look"); settle(M)
@@ -391,23 +410,21 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local function card(key, value) local r = row(key); for _, c in ipairs(r and r.cards or {}) do if c:IsShown() and c.value == value then return c end end end
 	local function press(w) w:GetScript("OnClick")(w); settle(M) end
 	local m = more("Sheet Tabs")
-	check(m and not m.open and m.summary == "Names, along the bottom" and not row("tabPosition"), skin .. ": the folded Sheet Tabs card says what the tabs show and where: " .. tostring(m and m.summary))
+	check(m and not m.open and m.summary == "Icons, along the bottom" and not row("tabPosition"), skin .. ": the folded Sheet Tabs card says what the tabs show and where: " .. tostring(m and m.summary))
 	press(m)
 	local show, pos = row("tabStyle"), row("tabPosition")
 	local cards = {}
 	for _, c in ipairs(pos and pos.cards or {}) do if c:IsShown() then cards[#cards + 1] = c.label.text .. (c.active and "*" or "") .. ":" .. tostring(c.drawn and c.drawn > 20) end end
 	check(pos and pos.text.text == "Tab Position" and table.concat(cards, "|") == "Bottom*:true|Left:true|Right:true", skin .. ": Tab Position, three picture cards, each with a drawing, Bottom the one in use: " .. table.concat(cards, "|"))
-	check(pos.help.text == "On the left or right, tabs always show icons, and the Currency Drawer opens on the other side.", skin .. ": its help line")
-	check(show and show.points[1][5] > pos.points[1][5], skin .. ": under Tabs Show")
+	check(not pos.help:IsShown() or (pos.help.text or "") == "", skin .. ": with icons chosen it needs no line under it")
+	check(show and show.text.text == "Tab Type" and show.points[1][5] > pos.points[1][5], skin .. ": under Tab Type")
 	press(card("tabPosition", "left"))
-	check(n.db.tabPosition == "left" and V.tabsSide == "left" and more("Sheet Tabs").summary == "Icons, on the left" and card("tabPosition", "left").active and not card("tabPosition", "bottom").active and n.db.tabStyle == "text",
-		skin .. ": Left: saved, the open window's tabs move at once, and the card's line says Icons, on the left (Tabs Show itself is not changed)")
+	check(n.db.tabPosition == "left" and V.tabsSide == "left" and more("Sheet Tabs").summary == "Icons, on the left" and card("tabPosition", "left").active and not card("tabPosition", "bottom").active,
+		skin .. ": Left: saved, the open window's tabs move at once, and the card's line says Icons, on the left")
 	press(card("tabPosition", "right"))
 	check(n.db.tabPosition == "right" and V.tabsSide == "right" and more("Sheet Tabs").summary == "Icons, on the right", skin .. ": Right")
 	press(card("tabPosition", "bottom"))
-	check(n.db.tabPosition == "bottom" and V.tabsSide == nil and more("Sheet Tabs").summary == "Names, along the bottom" and V.tabButtons[1].label.text == "All", skin .. ": Bottom: back, with names")
-	press(card("tabStyle", "icons"))
-	check(more("Sheet Tabs").summary == "Icons, along the bottom", skin .. ": icons along the bottom: the line says so")
+	check(n.db.tabPosition == "bottom" and V.tabsSide == nil and more("Sheet Tabs").summary == "Icons, along the bottom" and V.tabButtons[1].label.text == "", skin .. ": Bottom: back")
 	-- found by search from another page
 	P:ShowPage("general"); settle(M)
 	P:SetQuery("tab position"); settle(M)
@@ -444,8 +461,10 @@ do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.1\n") or ""
 	local flat = top:gsub("\n  ", " ")
-	check(flat:find("\n- Tabs on the left or right: Settings > Style > Sheet Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory to the window's left or right edge, where they show icons. In the Classic skin they look like the Professions window's tabs.\n", 1, true), "New: tabs on the left or right")
-	check(flat:find("\n- The Currency Drawer opens on the other side of the window while your tabs stand on its side.\n", 1, true), "Changed: the Currency Drawer's side")
+	-- (by design since 2.0.0-beta4: a side needs icons on the tabs, and the entry says so; it said the tabs show icons there)
+	check(flat:find("\n- Tabs on the left or right: with icons on your tabs, Settings > Style > Sheet Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory to the window's left or right edge. In the Classic skin they look like the Professions window's tabs.\n", 1, true), "New: tabs on the left or right")
+	-- (by design since 2.0.0-beta4: the drawer opens past the tabs on its own side, and the entry says so)
+	check(flat:find("\n- The Currency Drawer opens just past your tabs when they stand on its side of the window.\n", 1, true), "Changed: the Currency Drawer and the tabs")
 	local long, dash = false, false
 	for line in (top .. "\n"):gmatch("(.-)\n") do
 		if #line > 120 then long = true end

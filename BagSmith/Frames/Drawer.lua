@@ -364,16 +364,15 @@ function Drawer:Position()
 	local left = main:GetLeft() or 0
 	local right = main:GetRight() or 0
 	local screenW = UIParent:GetWidth() / ns.db.scale
-	-- (2.0.0-beta3) The window's tabs can stand on its left or right edge: the drawer then opens on the other side.
-	-- If that side has no room on the screen it keeps its own, beyond the tabs.
+	-- (2.0.0-beta3) The window's tabs can stand on its left or right edge.
+	-- (2.0.0-beta4, Shweep: "currency can open on same side as tabs just past them") The drawer keeps the side it is set
+	-- to and, when the tabs stand there, opens just past them (beta3 moved it to the other side). The screen's edge
+	-- still turns it round, counting the tabs' width on the side they stand.
 	local strip = ns.Window.main.tabsSide
-	if strip and strip == side then
-		local other = side == "left" and "right" or "left"
-		if (other == "left" and left - WIDTH >= 0) or (other == "right" and right + WIDTH <= screenW) then side = other end
-	end
-	if side == "left" and left - WIDTH < 0 then side = "right" end
-	if side == "right" and right + WIDTH > screenW then side = "left" end
-	local beyond = (strip and strip == side) and (ns.Window.main.tabs and ns.Window.main.tabs:GetWidth() or 0) or 0
+	local stripW = strip and (ns.Window.main.tabs and ns.Window.main.tabs:GetWidth() or 0) or 0
+	if side == "left" and left - WIDTH - (strip == "left" and stripW or 0) < 0 then side = "right" end
+	if side == "right" and right + WIDTH + (strip == "right" and stripW or 0) > screenW then side = "left" end
+	local beyond = (strip and strip == side) and stripW or 0
 	self.side, self.beyond = side, beyond
 	if side == "left" then f:SetPoint("TOPRIGHT", main, "TOPLEFT", -4 - beyond, 0) else f:SetPoint("TOPLEFT", main, "TOPRIGHT", 4 + beyond, 0) end
 end

@@ -161,8 +161,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local r = row(P, "pick", "tabStyle")
 	local cards = {}
 	for _, c in ipairs(r and r.cards or {}) do if c:IsShown() then cards[#cards + 1] = c.label.text .. (c.active and "*" or "") end end
-	check(more(P, "Sheet Tabs").open and r and r.text.text == "Tabs Show" and table.concat(cards, "|") == "Names*|Icons" and r.help.text == "With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon.",
-		skin .. ": opened, it holds what Tabs held: Tabs Show, its two picture cards and its help")
+	check(more(P, "Sheet Tabs").open and r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*|Icons" and r.help.text == "With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon.",
+		skin .. ": opened, it holds what Tabs held: the row now named Tab Type, its two picture cards and its help")   -- (by design since 2.0.0-beta4, Shweep: "rename Tabs Show to Tab Type (no S)")
 	click(M, card(P, "tabStyle", "icons"))
 	check(n.db.tabStyle == "icons" and more(P, "Sheet Tabs").summary == "Icons, along the bottom" and more(P, "Sheet Tabs").open, skin .. ": its line follows the choice")
 	click(M, card(P, "tabStyle", "text"))
@@ -187,9 +187,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, more(P, "Sheet Tabs"))
 	-- search: by the old word, by the new name, by the setting's own
 	P:ShowPage("general"); M.runTimers()
-	for _, q in ipairs({ "tabs", "sheet tabs", "tabs show", "Sheet Tabs" }) do
+	for _, q in ipairs({ "tabs", "sheet tabs", "tab type", "Sheet Tabs" }) do   -- (by design since 2.0.0-beta4: "tab type", the row's new name; it was "tabs show")
 		P:SetQuery(q); M.runTimers()
-		check(row(P, "pick", "tabStyle") ~= nil and ("|" .. heads(P) .. "|"):find("|Sheet Tabs|", 1, true) ~= nil and #shown(P, "more") == 0, skin .. ": a search for \"" .. q .. "\" finds Tabs Show, under Sheet Tabs: " .. heads(P))
+		check(row(P, "pick", "tabStyle") ~= nil and ("|" .. heads(P) .. "|"):find("|Sheet Tabs|", 1, true) ~= nil and #shown(P, "more") == 0, skin .. ": a search for \"" .. q .. "\" finds Tab Type, under Sheet Tabs: " .. heads(P))
 	end
 	P:SetQuery(""); M.runTimers()
 	check((n.errors or 0) == 0, skin .. ": no errors")
@@ -282,7 +282,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- the other drawings: as many pieces as they had, in the tones they had
 	local COUNTS = { skin = { modern = 23, classic = 29 }, view = { list = 25, icons = 45 }, iconLayout = { full = 25, split = 27, compact = 27 }, sizeMode = { auto = 17, fixed = 20 },
 		side = { left = 26, right = 26 }, tabStyle = { text = 39, icons = 54 },
-		tabPosition = { bottom = 38, left = 40, right = 40 } }   -- (Tab Position's three are new in this beta: core_2_0_0_beta3_tests.lua's neighbors below)
+		tabPosition = { bottom = 38, left = 40, right = 40 },   -- (Tab Position's three are new in this beta: core_2_0_0_beta3_tests.lua's neighbors below)
+		tabBottom = { below = 38, inside = 40 } }   -- (by design since 2.0.0-beta4: two more, for tabs below or inside the window)
 	local OTHERS = { panel = true, edge = true, dim = true, bar = true, block = true, accent = true, accentfill = true }
 	local total, counts, plainTones = 0, true, true
 	for key, values in pairs(P.PICTURES) do
@@ -293,7 +294,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			if not (key == "skin" and value == "classic") then for _, r in ipairs(s) do if not OTHERS[r[5]] or r[6] or r[7] then plainTones = false end end end
 		end
 	end
-	check(total == 16 and counts, skin .. ": sixteen drawings: Tab Position's three are new, and each of the other twelve beside the Classic one has as many pieces as it had")
+	check(total == 18 and counts, skin .. ": eighteen drawings: Tab Position's three were new, beta4 added two, and each of the other twelve beside the Classic one has as many pieces as it had")
 	check(plainTones, skin .. ": the others use none of the Classic drawing's own tones, round pieces or levels")
 	-- the look changed with Settings open: the drawing takes the new look's line and background
 	local other = skin == "modern" and "classic" or "modern"

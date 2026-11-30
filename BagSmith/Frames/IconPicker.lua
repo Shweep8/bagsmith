@@ -32,8 +32,11 @@ Picker.HINT = {
 }
 -- (2.0.0-beta3, Shweep on 2.0.0-beta2: say where a link comes from, and how) What an empty Search page says in its
 -- grid, and the address its button hands over (an addon cannot open a web page: ns.ShowLink shows it, ready to copy).
-Picker.SEARCH_HOW = "Know its name? Type a spell, or an item you've had.\n\nFound it on Wowhead? Copy the page's address from your browser, click the box above and paste it with Ctrl+V. An icon's number works too."
-Picker.WOWHEAD = { label = "Wowhead Icons", tip = "A link to copy into your browser", url = "https://www.wowhead.com/forever/icons" }
+-- (2.0.0-beta4, Shweep on beta3: "wowhead button at top is slightly confusing with instructions further down") The
+-- button stands with the words about Wowhead, in the empty page, a line under it saying what it gives; the words are
+-- shorter, so the last one is not left on a line of its own.
+Picker.SEARCH_HOW = "Know its name? Type a spell, or an item you've had.\n\nFound it on Wowhead? Paste the page's address in the box above with Ctrl+V. An icon's number works too."
+Picker.WOWHEAD = { label = "Wowhead Icons", tip = "A link to copy into your browser", note = "Gives you a link to copy into your browser.", url = "https://www.wowhead.com/forever/icons" }
 -- (2.0.0-beta3) the bar beside the grid: BAR_W wide to take hold of, its drawn part as thin as it always was
 local BAR_W, BAR_THIN, BAR_MIN_H = 13, 3, 18
 
@@ -107,7 +110,7 @@ function Picker:Create()
 	f.edit:SetScript("OnEnterPressed", function(e) e:ClearFocus(); Picker:Refresh() end)
 	-- (2.0.0-beta3) at the right end of the box's row: where icons can be looked up (the box is narrowed for it in Draw)
 	f.wowhead = ns.TextButton(f, Picker.WOWHEAD.label, 100, function() ns.ShowLink(Picker.WOWHEAD.label, Picker.WOWHEAD.url) end)
-	f.wowhead:SetHeight(22); f.wowhead:SetPoint("TOPRIGHT", -18, -70)
+	f.wowhead:SetHeight(22)
 	f.wowhead.tip = Picker.WOWHEAD.tip
 	f.status = fs(f, nil, "RIGHT"); f.status:SetPoint("TOPRIGHT", -18, -98); f.status:SetWidth(WIN_W - 36)
 	-- the grid
@@ -161,6 +164,8 @@ function Picker:Create()
 	f.bar:SetPoint("TOP", f.thumb, "TOP", 0, 0); f.bar:SetPoint("BOTTOM", f.thumb, "BOTTOM", 0, 0)
 	f.track:Hide()
 	f.empty = fs(f, nil, "CENTER"); f.empty:SetPoint("CENTER", grid, "CENTER", 0, 0); f.empty:SetWidth(WIN_W - 80); f.empty:SetWordWrap(true)
+	-- (2.0.0-beta4) under the Wowhead Icons button on the empty Search page: what the button gives
+	f.wowheadNote = fs(f, nil, "CENTER"); f.wowheadNote:SetWidth(WIN_W - 80); f.wowheadNote:SetText(Picker.WOWHEAD.note); f.wowheadNote:Hide()
 	-- the one picked, and what to do with it
 	f.pickTex = f:CreateTexture(nil, "ARTWORK"); f.pickTex:SetSize(30, 30); f.pickTex:SetPoint("BOTTOMLEFT", 18, 14)
 	if f.pickTex.SetTexCoord then f.pickTex:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
@@ -176,6 +181,7 @@ function Picker:Create()
 		Skins:ApplyBackdrop(fr); local s = Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
 		fr.title:SetTextColor(unpack(s.heading)); fr.sub:SetTextColor(unpack(s.muted)); fr.hint:SetTextColor(unpack(s.muted))
 		fr.status:SetTextColor(unpack(s.muted)); fr.empty:SetTextColor(unpack(s.muted)); fr.pickText:SetTextColor(unpack(s.text))
+		fr.wowheadNote:SetTextColor(unpack(s.muted))
 		fr.bar:SetVertexColor(s.muted[1], s.muted[2], s.muted[3], 0.6)
 		ns.Classic:Dress(fr, fr.classicSpec, ns.Classic.IsOn())
 		if Picker.frame and fr:IsShown() then Picker:Draw() end
@@ -364,12 +370,7 @@ function Picker:Draw()
 	for i, b in ipairs(f.modes) do b:SetActive(b.mode == self.mode) end
 	local mode = self.mode
 	f.kindBtn:SetShown(mode == "kind"); f.edit:SetShown(mode == "search")
-	-- (2.0.0-beta3) Search's row: the box, narrowed to stop short of the button at the row's right end
-	f.wowhead:SetShown(mode == "search")
-	if mode == "search" then
-		f.wowhead:SetWidth(math.max(64, math.ceil(f.wowhead.label:GetStringWidth() or 0) + 22))
-		f.edit:SetWidth(WIN_W - 24 - 18 - 8 - f.wowhead:GetWidth())
-	end
+	-- (2.0.0-beta4) the box has its row to itself again (beta3 stood the Wowhead Icons button at its right end)
 	-- (2.0.0-beta3) the line is the full width of the window's inside on every page, and one line: it had a narrower
 	-- width beside the count, which cut it off in the Classic look. On the row it shares with the count (Search), only
 	-- one of the two has anything to say at a time: Picker:Status.
@@ -419,6 +420,16 @@ function Picker:Draw()
 		f.empty:SetText(why); f.empty:Show()
 	else
 		f.empty:Hide()
+	end
+	-- (2.0.0-beta4) the empty Search page: its words a little above the middle, the Wowhead Icons button under them,
+	-- and under the button what it gives. Any other page, or anything typed: the words in the middle, no button.
+	local how = mode == "search" and #list == 0 and not self.query:find("%S")
+	f.empty:ClearAllPoints(); f.empty:SetPoint("CENTER", f.grid, "CENTER", 0, how and 34 or 0)
+	f.wowhead:SetShown(how and true or false); f.wowheadNote:SetShown(how and true or false)
+	if how then
+		f.wowhead:SetWidth(math.max(64, math.ceil(f.wowhead.label:GetStringWidth() or 0) + 22))
+		f.wowhead:ClearAllPoints(); f.wowhead:SetPoint("TOP", f.empty, "BOTTOM", 0, -14)
+		f.wowheadNote:ClearAllPoints(); f.wowheadNote:SetPoint("TOP", f.wowhead, "BOTTOM", 0, -6)
 	end
 	self:Status()
 	if picked then

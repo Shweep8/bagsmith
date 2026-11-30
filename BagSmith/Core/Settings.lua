@@ -210,7 +210,10 @@ local DEFAULTS = {
 	-- shows its default (Core/TabIcons.lua). A sheet of the player's own keeps its icon on its own record (i).
 	tabStyle = "text",
 	tabIcons = {},
-	tabPosition = "bottom",    -- (2.0.0-beta3) where the tabs stand: "bottom", "left" or "right" (on a side they are icons)
+	tabPosition = "bottom",    -- (2.0.0-beta3) where the tabs stand: "bottom", "left" or "right" (a side needs icons: beta4)
+	-- (2.0.0-beta4) along the bottom, whether the tabs hang below the window or sit inside it: "auto" is the look's own
+	-- way (Classic below, Modern inside), until the player picks "below" or "inside"
+	tabBottom = "auto",
 	sheets = {},               -- { { n = name, f = filters, i = icon (optional, 2.0.0-beta2) } }
 	bankSheets = {},           -- the bank window's own saved sheets
 	bankTabOrder = {},
@@ -460,6 +463,7 @@ local validators = {
 	bankSheets = sheetsValidator,
 	tabStyle = oneOf("text", "icons"), tabIcons = tabIconsValidator,   -- (2.0.0-beta2)
 	tabPosition = oneOf("bottom", "left", "right"),   -- (2.0.0-beta3)
+	tabBottom = oneOf("auto", "below", "inside"),   -- (2.0.0-beta4)
 	skin = oneOf("modern", "classic"), border = oneOf("all", "unc", "off"), borderWeight = oneOf("normal", "bold"),
 	accent = function(v) v = type(v) == "string" and v:lower():gsub("^#", "") or ""; return v:match("^%x%x%x%x%x%x$") and v or nil end,
 	iconItemLevelColor = function(v) v = type(v) == "string" and v:lower():gsub("^#", "") or ""; return v:match("^%x%x%x%x%x%x$") and v or nil end,
@@ -763,6 +767,9 @@ end
 -- Tab order and hidden tabs depend on the sheet list, so they are fixed up
 -- after field validation and only for profile tables.
 local function fixTabs(out)
+	-- (2.0.0-beta4, Shweep: names are only shown along the bottom) tabs with names cannot stand on a side: a profile
+	-- saved with both (2.0.0-beta3 allowed it) has its tabs along the bottom
+	if out.tabStyle ~= "icons" and out.tabPosition ~= nil and out.tabPosition ~= "bottom" then out.tabPosition = "bottom" end
 	if type(out.sheets) ~= "table" then out.sheets = {} end
 	if type(out.tabOrder) ~= "table" then out.tabOrder = {} end
 	if type(out.hiddenTabs) ~= "table" then out.hiddenTabs = {} end

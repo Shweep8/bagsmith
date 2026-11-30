@@ -27,7 +27,9 @@ local CARRIED = { [25] = 132889, [40] = 132500, [77] = 132905, [50] = 134999 }  
 -- Each of the game's ways to an icon answers with a number of its own, so a check can tell which one was asked:
 --   C_Item.GetItemIconByID 500000 + the item, GetItemInfoInstant the item's own icon (above), the older global
 --   GetItemInfoInstant 700000 + the item; C_Spell.GetSpellTexture the spell's own icon, the older global 600000 + it.
-local HOW = "Know its name? Type a spell, or an item you've had.\n\nFound it on Wowhead? Copy the page's address from your browser, click the box above and paste it with Ctrl+V. An icon's number works too."
+-- (by design since 2.0.0-beta4, Shweep on 2.0.0-beta3: "wowhead button at top is slightly confusing with instructions
+-- further down": the words are shorter and the button stands under them; they began "Copy the page's address from your browser, click the box above and paste it")
+local HOW = "Know its name? Type a spell, or an item you've had.\n\nFound it on Wowhead? Paste the page's address in the box above with Ctrl+V. An icon's number works too."
 local LINES = {
 	suggested = "This tab's items, your recent picks and BagSmith's own tabs.",
 	kind = "Every item icon in the game, by kind of item.",
@@ -551,24 +553,26 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- an empty Search page: how to find an icon
 	check(#K.list == 0 and f.empty:IsShown() and f.empty.text == HOW, skin .. ": an empty Search page says how to find an icon, a link's among them")
 	local a, b = HOW:match("^(.-)\n\n(.+)$")
-	check(a == "Know its name? Type a spell, or an item you've had." and b == "Found it on Wowhead? Copy the page's address from your browser, click the box above and paste it with Ctrl+V. An icon's number works too." and not b:find("\n", 1, true),
+	check(a == "Know its name? Type a spell, or an item you've had." and b == "Found it on Wowhead? Paste the page's address in the box above with Ctrl+V. An icon's number works too." and not b:find("\n", 1, true),
 		skin .. ": two paragraphs with a blank line between them")
 	check(f.empty.justifyH == "CENTER" and f.empty.wraps == true and f.empty.width == f:GetWidth() - 80 and f.empty.points[1][1] == "CENTER" and f.empty.points[1][2] == f.grid, skin .. ": in the middle of the grid, centered, wrapping")
-	-- the button: at the right end of the box's row, the box narrowed for it
+	-- (by design since 2.0.0-beta4, Shweep on this beta: "wowhead button at top is slightly confusing with instructions
+	-- further down": the button stands under the words it belongs to, in the empty page, and the box has its row to
+	-- itself again. It stood at the right end of the box's row, the box narrowed for it.)
 	local w = f.wowhead
 	check(w:IsShown() and w.label.text == "Wowhead Icons" and w.tip == "A link to copy into your browser", skin .. ": Search has a Wowhead Icons button, with its tooltip")
-	check(w.points[1][1] == "TOPRIGHT" and w.points[1][2] == -18 and w.points[1][3] == -70 and w:GetHeight() == 22 and f.edit.points[1][1] == "TOPLEFT" and f.edit.points[1][2] == 24 and f.edit.points[1][3] == -70,
-		skin .. ": at the right end of the search box's row, as tall as the box")
-	check(w:GetWidth() == 13 * 6 + 22 and f.edit:GetWidth() == f:GetWidth() - 24 - 18 - 8 - w:GetWidth() and f.edit:GetWidth() < f:GetWidth() - 48,
-		skin .. ": the button is as wide as its words need, and the box is narrower to stop 8 px short of it: " .. tostring(f.edit:GetWidth()))
-	-- words that measure wider (the other look's font): the button grows with them, and the box gives way
+	check(w.points[1][1] == "TOP" and w.points[1][2] == f.empty and w.points[1][3] == "BOTTOM" and w:GetHeight() == 22 and f.edit.points[1][1] == "TOPLEFT" and f.edit.points[1][2] == 24 and f.edit.points[1][3] == -70,
+		skin .. ": under the words about Wowhead, in the empty page")
+	check(w:GetWidth() == 13 * 6 + 22 and f.edit:GetWidth() == f:GetWidth() - 48,
+		skin .. ": the button is as wide as its words need, and the box is the full width of its row: " .. tostring(f.edit:GetWidth()))
+	-- words that measure wider (the other look's font): the button grows with them
 	local measure = w.label.GetStringWidth
 	w.label.GetStringWidth = function() return 120.4 end
 	K:Draw()
-	check(w:GetWidth() == 143 and f.edit:GetWidth() == f:GetWidth() - 24 - 18 - 8 - 143, skin .. ": drawn again with wider words, the button is wider and the box narrower: " .. tostring(w:GetWidth()) .. ", " .. tostring(f.edit:GetWidth()))
+	check(w:GetWidth() == 143 and f.edit:GetWidth() == f:GetWidth() - 48, skin .. ": drawn again with wider words, the button is wider: " .. tostring(w:GetWidth()) .. ", " .. tostring(f.edit:GetWidth()))
 	w.label.GetStringWidth = measure
 	K:Draw()
-	check(w:GetWidth() == 100 and f.edit:GetWidth() == 278, skin .. ": and back")
+	check(w:GetWidth() == 100 and f.edit:GetWidth() == 380, skin .. ": and back")
 	-- its tooltip, on hover (the mock's tooltip keeps no text: this set's own note of it)
 	local said
 	GameTooltip.SetText = function(_, text) said = text end

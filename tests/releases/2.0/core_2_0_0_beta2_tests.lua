@@ -397,7 +397,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta3, Shweep on 2.0.0-beta2: "text cut off in the Classic look", and "Search: say where a
 	-- link comes from, and how": the line under the box is reworded to fit, it read "A spell, an item you've had, a
 	-- number, or a pasted name or link."; and the empty grid, which said nothing, now says how to find an icon)
-	local HOW = "Know its name? Type a spell, or an item you've had.\n\nFound it on Wowhead? Copy the page's address from your browser, click the box above and paste it with Ctrl+V. An icon's number works too."
+	-- (by design since 2.0.0-beta4, Shweep on 2.0.0-beta3: "wowhead button at top is slightly confusing with instructions
+	-- further down": the words are shorter and the button stands under them; they began "Copy the page's address from your browser, click the box above and paste it")
+	local HOW = "Know its name? Type a spell, or an item you've had.\n\nFound it on Wowhead? Paste the page's address in the box above with Ctrl+V. An icon's number works too."
 	check(K.mode == "search" and f.edit:IsShown() and not f.kindBtn:IsShown() and #K.list == 0 and f.hint.text == "A spell or item name, an icon's number, or a Wowhead link." and f.empty.text == HOW, skin .. ": Search: a box, and what can be typed in it")
 	local function type_(text) f.edit:SetText(text); K:Typing(text); settle(M, 40) end
 	type_("fire")
@@ -572,7 +574,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local r = row(P, "pick", "tabStyle")
 	local cards = {}
 	for _, c in ipairs(r and r.cards or {}) do if c:IsShown() then cards[#cards + 1] = c.label.text .. (c.active and "*" or "") .. ":" .. tostring(c.drawn and c.drawn > 5) end end
-	check(r and r.text.text == "Tabs Show" and table.concat(cards, "|") == "Names*:true|Icons:true", skin .. ": Tabs Show, two picture cards, each with a drawing: " .. table.concat(cards, "|"))
+	-- (by design since 2.0.0-beta4, Shweep: "rename Tabs Show to Tab Type (no S)")
+	check(r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*:true|Icons:true", skin .. ": Tab Type, two picture cards, each with a drawing: " .. table.concat(cards, "|"))
 	check(r.help.text == "With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon." and not (r.extraBtn and r.extraBtn:IsShown()), skin .. ": its help line, and no button of Skin's on it")
 	click(M, card(P, "tabStyle", "icons"))
 	check(n.db.tabStyle == "icons" and more(P, "Sheet Tabs").summary == "Icons, along the bottom" and card(P, "tabStyle", "icons").active and tab(V, "All").tabIconID == 133652 and tab(V, "All").label.text == "", skin .. ": Icons: saved, the card says so, and the open window's tabs change at once")
@@ -580,8 +583,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(n.db.tabStyle == "text" and more(P, "Sheet Tabs").summary == "Names, along the bottom" and tab(V, "All").label.text == "All", skin .. ": Names: back again")
 	-- found by search, from any page
 	P:ShowPage("general"); M.runTimers()
-	P:SetQuery("tabs show"); M.runTimers()
-	check(row(P, "pick", "tabStyle") ~= nil, skin .. ": search finds Tabs Show")
+	P:SetQuery("tab type"); M.runTimers()   -- (by design since 2.0.0-beta4: its new name; it was searched as "tabs show")
+	check(row(P, "pick", "tabStyle") ~= nil, skin .. ": search finds Tab Type")
 	P:SetQuery(""); M.runTimers()
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
@@ -606,7 +609,8 @@ do
 		end
 	end
 	-- (by design since 2.0.0-beta3: three more drawings, Tab Position's; it was thirteen)
-	check(count == 16 and inside and pics.tabStyle and pics.tabStyle.text and pics.tabStyle.icons, "sixteen drawings (the two for tabs were new in this beta), every piece inside the 120 by 56 field")
+	-- (by design since 2.0.0-beta4: two more drawings, for tabs below or inside the window; it was sixteen)
+	check(count == 18 and inside and pics.tabStyle and pics.tabStyle.text and pics.tabStyle.icons, "eighteen drawings (the two for tabs were new in this beta), every piece inside the 120 by 56 field")
 	local spec = pics.skin.classic()
 	local rounds, square, circle = 0, true, false
 	for _, r in ipairs(spec) do if r[6] then rounds = rounds + 1; if r[3] ~= r[4] then square = false end; if r[5] == "circle" then circle = true end end end
@@ -752,7 +756,8 @@ do
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta3: the card is named Sheet Tabs, an icon fills its tab and is no longer small, an icon
 	-- can also be chosen from the Sheets pages, and the link the chooser reads is said to be a Wowhead link)
-	check(flat:find("\n- Icons on your tabs: in Settings > Style > Sheet Tabs, choose Icons and each tab shows an icon in place of its name. Point at a tab to see its name. Tabs show names until you choose otherwise.\n", 1, true), "New: icons on your tabs")
+	-- (by design since 2.0.0-beta4: the row is named Tab Type, and the entry says "set Tab Type to Icons"; it said "choose Icons")
+	check(flat:find("\n- Icons on your tabs: in Settings > Style > Sheet Tabs, set Tab Type to Icons and each tab shows an icon in place of its name. Point at a tab to see its name. Tabs show names until you choose otherwise.\n", 1, true), "New: icons on your tabs")
 	check(flat:find("\n- Right-click any tab to choose its icon, or click its icon in Settings > Sheets > Bag Sheets or Bank Sheets. The chooser suggests icons from the items on that tab, lets you browse by kind of item, searches by the name of an item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a Wowhead link.\n", 1, true), "New: the chooser")
 	check(flat:find("\n- Icon Layout is named Icons View Layout, since it changes Icons view only.\n", 1, true) and flat:find("\n- Reload Interface sits beside the Skin choice it belongs to.\n", 1, true), "Changed: the new name, and Reload Interface's place")
 	local long, dash = false, false

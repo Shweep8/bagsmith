@@ -7,11 +7,13 @@ New:
   show a small drawing of each option instead of a written button.
 - Calmer pages: Style and Windows show what most players change, and the rest sits in folded More cards that say in
   a line what they hold. Click one to open it, and the one you had open folds away. Search still finds every setting.
-- Icons on your tabs: in Settings > Style > Sheet Tabs, choose Icons and each tab shows an icon in place of its
-  name. Point at a tab to see its name. Tabs show names until you choose otherwise.
-- Tabs on the left or right: Settings > Style > Sheet Tabs > Tab Position moves the tabs of your bags, bank and
-  Global Inventory to the window's left or right edge, where they show icons. In the Classic skin they look like
+- Icons on your tabs: in Settings > Style > Sheet Tabs, set Tab Type to Icons and each tab shows an icon in place
+  of its name. Point at a tab to see its name. Tabs show names until you choose otherwise.
+- Tabs on the left or right: with icons on your tabs, Settings > Style > Sheet Tabs > Tab Position moves the tabs
+  of your bags, bank and Global Inventory to the window's left or right edge. In the Classic skin they look like
   the Professions window's tabs.
+- Tabs below or inside the window: with your tabs along the bottom, Settings > Style > Sheet Tabs > Along the
+  Bottom hangs them below the window or sits them inside it, in either skin.
 - Right-click any tab to choose its icon, or click its icon in Settings > Sheets > Bag Sheets or Bank Sheets. The
   chooser suggests icons from the items on that tab, lets you browse by kind of item, searches by the name of an
   item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a
@@ -23,7 +25,7 @@ Changed:
 - Settings is a little taller, to fit the grouped list.
 - Icon Layout is named Icons View Layout, since it changes Icons view only.
 - Reload Interface sits beside the Skin choice it belongs to.
-- The Currency Drawer opens on the other side of the window while your tabs stand on its side.
+- The Currency Drawer opens just past your tabs when they stand on its side of the window.
 - About & Support thanks Jeor for the code contributed to BagSmith.
 
 ## 1.12.1

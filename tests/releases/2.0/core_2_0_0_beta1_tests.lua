@@ -319,7 +319,8 @@ do
 	-- the new name and Reload Interface's place; they are read in core_2_0_0_beta2_tests.lua. It was three and three.)
 	-- (by design since 2.0.0-beta3: one more New, tabs on the left or right, and one more Changed, the Currency
 	-- Drawer's side; they are read in core_2_0_0_beta3_tests.lua's neighbors. It was five and five.)
-	check(entries == 12 and not long and not dash, "six new, six changed; no long line, no dashes")
+	-- (by design since 2.0.0-beta4: one more New, tabs below or inside the window; it was six and six)
+	check(entries == 13 and not long and not dash, "seven new, six changed; no long line, no dashes")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
 	check(WN.ENTRIES[1].v == "1.12.1", "What's New has no 2.0 card yet: it comes with the candidate")
