@@ -104,7 +104,10 @@
 	for _, w in ipairs(P.pools.dropdown or {}) do if w:IsShown() and w.key == "priceSource" then seg = w end end
 	check(seg ~= nil, "(beta2) the Other Addons page has the Auction Price Source row")
 	local using
-	for _, w in ipairs(P.pools.head or {}) do if w:IsShown() and w.text.text == "Auction Prices" then using = w.state and w.state.text end end
+	-- (by design since 2.0.0-beta8: Addon Sources' cards are folded More cards, and the state a card's heading carried at
+	-- its right end is the card's own line now, its summary, drawn at the right of that line. It was read from the
+	-- heading "Auction Prices", its state.)
+	for _, w in ipairs(P.pools.more or {}) do if w:IsShown() and w.title == "Auction Prices" then using = (w.sum.text == w.summary) and w.summary or nil end end
 	check(using == "Using Auctionator", "its card says which source is in use (" .. tostring(using) .. ")")
 
 	-- ---- the TOC loads both before BagSmith

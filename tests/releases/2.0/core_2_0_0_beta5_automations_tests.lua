@@ -752,14 +752,22 @@ end
 do
 	local n, M, P = boot("modern")
 	P:ShowPage("general"); M.runTimers()
-	check(#shown(P, "head") >= 3 and #shown(P, "more") == 0 and #shown(P, "toggles") == 0 and #shown(P, "pagetitle") == 1 and row(P, "check", "replaceBlizzardBags") ~= nil, "General is laid out as it was: headed cards, no More cards, no round toggles")
+	-- (by design since 2.0.0-beta8: General is redone, as Automations was in this beta: no headed card, how BagSmith
+	-- opens on a plain card, and its other three cards folded under the names they had. It was laid out as it had
+	-- been until then: three or more headed cards and no More cards. It still has no round toggles. The redone page is
+	-- read in core_2_0_0_beta8_system_tests.lua.)
+	check(#shown(P, "head") == 0 and mores(P) == "Tooltips = All three on | Blizzard's Interface = Bank window replaced, bag bar shown | Notices = Login message on, What's New on"
+		and #shown(P, "toggles") == 0 and #shown(P, "pagetitle") == 1 and #shown(P, "card") == 1 and row(P, "check", "replaceBlizzardBags") ~= nil and texts(P)[1] == "How BagSmith opens, what it adds to tooltips, and what it tells you.",
+		"General is redone since beta8: no headed cards, three More cards, no round toggles: " .. mores(P))
 	P:ShowPage("look"); M.runTimers()
 	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Sheet Tabs = Names, along the bottom | Icons View Extras = Empty slots shown"
 		and #shown(P, "toggles") == 0 and texts(P)[1] == "The look of your bags, bank and helpers.", "Style is as it was: " .. mores(P))
 	P:ShowPage("window"); M.runTimers()
 	check(#shown(P, "more") == 5 and #shown(P, "toggles") == 0 and row(P, "check", "lockWindows") ~= nil, "so is Windows")
 	P:ShowPage("loothelper"); M.runTimers()
-	check(#shown(P, "more") == 0 and #shown(P, "toggles") == 0 and row(P, "check", "makeRoom") ~= nil, "and the Loot Helper's page")
+	-- (by design since 2.0.0-beta8: the Loot Helper's page is redone too: its two lists are folded More cards. It had
+	-- no More cards until then. No round toggles, and its switch is where it was, on the page.)
+	check(mores(P) == "Loot Exclusion List = Empty | Protected Items = None yet" and #shown(P, "head") == 0 and #shown(P, "toggles") == 0 and row(P, "check", "makeRoom") ~= nil, "and the Loot Helper's page, redone since beta8 with two More cards: " .. mores(P))
 	-- the Automations page's place in the list, and its name
 	local at
 	for i, b in ipairs(P.navButtons) do if b.page == "automation" then at = b end end

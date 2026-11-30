@@ -213,7 +213,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(f.scopeNote:IsShown() and f.scopeNote.text == "Tick at least one, or this section shows on every sheet." and f.rulesHeight > h0 and #E.shown.here == 4, S0 .. "none ticked yet: it says so, and nothing changes")
 	local function chipFor(label) for _, c in ipairs(f.sheetChips) do if c:IsShown() and c.label.text == label then return c end end end
 	click(chipFor("Trade Goods")); M.runTimers()
-	check(chipFor("Trade Goods").active and f.scopeNote.text == "On your other sheets, these items stay in their usual section." and f.shownSub.text == "Looking at your bags and bank, on Trade Goods", S0 .. "Trade Goods ticked: On your other sheets, these items stay in their usual section.")
+	-- (by design since 2.0.0-beta8: "default section"; the line said "these items stay in their usual section.")
+	check(chipFor("Trade Goods").active and f.scopeNote.text == "On your other sheets, these items stay in their default section." and f.shownSub.text == "Looking at your bags and bank, on Trade Goods", S0 .. "Trade Goods ticked: On your other sheets, these items stay in their default section.")
 	check(#E.shown.here == 4, S0 .. "the list: the cloth on that tab, the bank's too")
 	click(chipFor("Bank")); M.runTimers()
 	check(f.shownSub.text == "Looking at your bags and bank, on Trade Goods and Bank" and #E.shown.here == 4, S0 .. "Bank ticked too: named in the line above the list")

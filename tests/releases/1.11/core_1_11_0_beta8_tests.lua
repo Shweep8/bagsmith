@@ -296,7 +296,8 @@ do
 	local t = DE:Results("all").tracked
 	check(t.gap == true and t.ahead == nil, "All Time still names no winner (beta7 mixed the new cast into the old totals and said selling was ahead by 1s14c)")
 	DE:ShowResults(true); DE:SetResultsTab("all")
-	check(painted(DE, "Selling Would Have Paid More By") == nil and painted(DE, "No winner named: part of the saved record couldn't be read.") ~= nil, "and the view says why")
+	-- (by design since 2.0.0-beta8: the note says "Can't compare:"; it said "No winner named:")
+	check(painted(DE, "Selling Would Have Paid More By") == nil and painted(DE, "Can't compare: part of the saved record couldn't be read.") ~= nil, "and the view says why")
 	-- reload, then another cast: the mark is still there
 	local saved = deep(BagSmithDB.deShared)
 	check(saved.stats.gap == true, "(the mark is saved)")

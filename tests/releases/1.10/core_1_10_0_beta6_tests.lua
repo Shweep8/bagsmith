@@ -1,3 +1,8 @@
+-- (by design since 2.0.0-beta8) Settings is being redesigned in 2.0, and Addon Sources is redone in this beta: each of
+-- its cards (Auction Prices, ItemTree, Pawn) is a folded More card, whose line says the state its heading carried. This
+-- set is about the settings on those cards, not the fold, so wherever it loads the addon it reads Settings with every
+-- More card open (SettingsPanel.moreOpen). The fold itself is tested in
+-- tests/releases/2.0/core_2_0_0_beta8_system_tests.lua.
 -- ======== 1.10.0-beta6 (Shweep, 22 Nov: "okay build beta per above") ========
 -- (1) What ItemTree knows, as rules: Used by My Professions, Needed for a Quest, An Upgrade for Me and Sold by Vendors
 -- for sections and filters, ItemTree's Advice for filters only; "Use ItemTree" in Settings > General. ItemTree is
@@ -123,6 +128,7 @@ local function boot(opts)
 	for k, v in pairs(opts.prof or {}) do prof[k] = v end
 	_G.BagSmithDB = opts.saved or { version = 2, chars = {}, cache = {}, profiles = { Default = prof } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta6"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
@@ -153,9 +159,12 @@ local MATS = "Bear Meat, Bolt of Linen Cloth, Empty Vial, Fine Thread, Leaded Vi
 local function plain(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 -- (by design since 1.10.0-beta9, Shweep: "this needs more consistency and a scalable plan": ItemTree has a card of its
 -- own on Settings > Other Addons; its state is beside the card's heading, and the switch is Section and Filter Rules)
+-- (by design since 2.0.0-beta8: ItemTree's card is a folded More card on the redone Addon Sources page, and its state
+-- is the card's own line, its summary, drawn at the right of that line; it was beside the card's heading, read from the
+-- heading named ItemTree, its state)
 local function stateLine(P)
-	for _, w in ipairs(P.pools.head or {}) do
-		if w:IsShown() and w.text and w.text.text == "ItemTree" then return w.state and w.state:IsShown() and w.state.text or nil end
+	for _, w in ipairs(P.pools.more or {}) do
+		if w:IsShown() and w.title == "ItemTree" and w.text and w.text.text == "ItemTree" then return w.sum and w.sum:IsShown() and w.sum.text == w.summary and w.summary or nil end
 	end
 end
 
@@ -305,7 +314,12 @@ end
 	check(n.db.useItemTree == true and row and row.box:GetChecked() and stateLine(P) == "Installed", "ticked: on")
 	check(inSection(n, mats) == MATS and it.calls == asked + 9, "and the section fills again, each item asked afresh")
 	local heads = {}
-	for _, w in ipairs(P.pools.head or {}) do if w:IsShown() then heads[#heads + 1] = tostring(w.text and w.text.text or w.text) end end
+	-- (by design since 2.0.0-beta8: the page's three cards are folded More cards, each named as its heading was, and the
+	-- page has no headings; the names were read from the headings)
+	local headed = 0
+	for _, w in ipairs(P.pools.head or {}) do if w:IsShown() then headed = headed + 1 end end
+	check(headed == 0, "the Addon Sources page has no headings: its cards are named on their own lines")
+	for _, w in ipairs(P.pools.more or {}) do if w:IsShown() then heads[#heads + 1] = tostring(w.text and w.text.text or w.text) end end
 	-- (by design since 1.10.0-beta8: the Auction Prices card joined Other Addons; since beta9: a page of its own)
 	table.sort(heads)
 	check(table.concat(heads, " | ") == "Auction Prices | ItemTree | Pawn", "it has its own card on the Other Addons page (" .. table.concat(heads, " | ") .. ")")

@@ -594,7 +594,11 @@ end
 do
 	local n, M, P = boot("modern")
 	P:ShowPage("general"); M.runTimers()
-	check(#shown(P, "head") >= 3 and #shown(P, "more") == 0 and #shown(P, "toggles") == 0 and row(P, "check", "replaceBlizzardBags") ~= nil, "General is laid out as it was")
+	-- (by design since 2.0.0-beta8: General is redone: no headed card, how BagSmith opens on a plain card, and its other
+	-- three cards folded under the names they had. Until then it was laid out as it had been: three or more headed
+	-- cards and no More cards. The redone page is read in core_2_0_0_beta8_system_tests.lua.)
+	check(#shown(P, "head") == 0 and mores(P) == "Tooltips = All three on | Blizzard's Interface = Bank window replaced, bag bar shown | Notices = Login message on, What's New on"
+		and #shown(P, "toggles") == 0 and #shown(P, "card") == 1 and row(P, "check", "replaceBlizzardBags") ~= nil, "General is redone since beta8: no headed cards, three More cards: " .. mores(P))
 	P:ShowPage("look"); M.runTimers()
 	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Sheet Tabs = Names, along the bottom | Icons View Extras = Empty slots shown", "Style is as it was: " .. mores(P))
 	P:ShowPage("window"); M.runTimers()

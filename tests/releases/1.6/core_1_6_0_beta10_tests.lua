@@ -1,3 +1,6 @@
+-- (by design since 2.0.0-beta8: Settings' Disenchant Helper page is redone, the setting this set reads there is inside a
+-- folded More card. This set is about the setting, the fold is the beta8 set's; so every More card is opened after
+-- each load.)
 -- (by design since 1.10.0-beta12: the 1.10 card leads What's New, so every older entry is one place further down)
 ;(function()
 	-- 1.6.0-beta10: the 1.6.0-beta9 audit's findings (B9 R1 an emptied slot keeping the quest mark and its shadow; B9 R2 a
@@ -16,6 +19,7 @@
 		_G.Auctionator = nil; _G.BlackthornesTS_API = nil
 		quests = { [1] = { questID = 101, isActive = false } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 		C_Container.GetContainerItemQuestInfo = function(bag, slot) return bag == 0 and quests[slot] or { isQuestItem = false } end
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.Window:Show(); M.runTimers(); M.runTimers()
@@ -80,6 +84,7 @@ end)()
 	_G.GetNumSkillLines = function() return 1 end
 	_G.GetSkillLineInfo = function() return "Enchanting", false, nil, skill.rank, 0, 0, skill.max end
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local DE = n.Disenchant
 	local function v(vendor, ah, mats) return DE:Verdict({ vendor = vendor, ah = ah, mats = mats }) end
@@ -124,7 +129,8 @@ end)()
 	P:Show(); M.runTimers(); P:ShowPage("dehelper"); M.runTimers()
 	local help
 	for _, w in ipairs(P.pools.seg or {}) do if w:IsShown() and w.key == "deLeveling" then help = w.help and w.help.text end end
-	check(help == "While you're leveling, materials count at full value and disenchanting wins even when it's worth up to 10% less than selling. Automatic does this until your Enchanting reaches its current cap.",
+	-- (by design since 2.0.0-beta8: "disenchanting is suggested even when"; it said "disenchanting wins even when")
+	check(help == "While you're leveling, materials count at full value and disenchanting is suggested even when it's worth up to 10% less than selling. Automatic does this until your Enchanting reaches its current cap.",
 		"Settings > Disenchant Helper: Leveling Enchanting's help (Shweep's wording): " .. tostring(help))
 	P:Hide()
 	-- What's New: the sixth bullet

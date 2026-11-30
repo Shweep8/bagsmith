@@ -136,7 +136,14 @@ end)()
 	check(not navTag("look") and not navTag("icons"), "reopened: the pages you opened lose their NEW")
 	check(navTag("profile"), "Profile, not opened yet, keeps it")
 	P:ShowPage("profile")
-	check(rowTag("head", function(w) return w.text.text == "Shared Between Characters" end) == true, "Shared Between Characters: NEW this time")
+	-- (by design since 2.0.0-beta8: on the redone Profile page Shared Between Characters is a folded More card; it was a
+	-- headed card, and its heading wore the tag. A More card's line wears no NEW tag, as on Item Icons above, so on the
+	-- page this heading's tag is gone. In search results, where the card's name is a heading again, it wears it this
+	-- time: Profile had not been opened when Settings was.)
+	check(rowTag("more", function(w) return w.text.text == "Shared Between Characters" end) == false, "Shared Between Characters, a More card now: no NEW on its line")
+	P:SetQuery("shared between")
+	check(rowTag("head", function(w) return w.text.text == "Shared Between Characters" end) == true, "Shared Between Characters: NEW this time, where it is a heading, in search results")
+	P:SetQuery("")
 	P:ShowPage("look")
 	check(rowTag("step", function(w) return w.key == "textScale" end) == false, "Text Size: no NEW any more")
 

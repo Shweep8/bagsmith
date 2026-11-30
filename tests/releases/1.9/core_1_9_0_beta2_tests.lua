@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta8) Settings is being redesigned in 2.0, and General is redone in this beta: its settings
+-- beyond how BagSmith opens sit in folded More cards (Tooltips, Blizzard's Interface, Notices). This set is about those
+-- settings, not the fold, so wherever it loads the addon it reads Settings with every More card open
+-- (SettingsPanel.moreOpen). The fold itself is tested in tests/releases/2.0/core_2_0_0_beta8_system_tests.lua.
 ;(function()
 	-- ======== 1.9.0-beta2 (Shweep, 16 Nov): Global Inventory, first steps ========
 	-- The globe (left of Travel Mode) shows every item on your characters on this realm in one list: read only, Who and
@@ -17,6 +21,7 @@
 			items = { { bag = 0, slot = 1, itemID = 2589, count = 99, name = "Linen Cloth", quality = 1 } } },
 	} }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	local V = n.Window.main
@@ -77,13 +82,16 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {} } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	check(n.ShortName("Shweepy Thyme") == "Shweepy T." and n.ShortName("Bree") == "Bree", "a surname shows as its initial; a single name as it is")
 	check(n.db.tipAHPrice == true, "Show AH Price in Item Tooltips: on by default")
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("general")
 	local head, rows = nil, {}
-	for _, h in ipairs(P.pools.head) do if h:IsShown() and h.text.text == "Tooltips" then head = h end end
+	-- (by design since 2.0.0-beta8: on the redone General page Tooltips is a folded More card, and the card's line is its
+	-- heading; it was a headed card. The name is the same.)
+	for _, h in ipairs(P.pools.more) do if h:IsShown() and h.title == "Tooltips" and h.text.text == "Tooltips" then head = h end end
 	for _, w in ipairs(P.pools.check) do
 		if w:IsShown() and (w.key == "tipInventory" or w.key == "tipAHPrice" or w.key == "helpTips") then rows[#rows + 1] = { key = w.key, y = select(5, w:GetPoint(1)), text = w.text.text } end
 	end

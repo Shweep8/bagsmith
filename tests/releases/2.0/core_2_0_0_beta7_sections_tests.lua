@@ -17,6 +17,14 @@
 -- page's name and the card's heading at the left edge; and Custom Sections' row of example buttons is a searched row,
 -- found by a button's name and no longer drawn with whatever else its page has in the results.
 -- The mock draws nothing: what is tested is what each piece is told. How it looks in the game is Shweep's to see.
+-- (by design since 2.0.0-beta8) Three things this set pinned changed on purpose in beta8, and each check that read them
+-- follows the new way, as strictly, with a note where it changed:
+--   how an item finds its section is a callout at the foot of Sections and of Custom Sections (pools note, notebox and
+--   steps), always showing, its order a row of steps and one line under them. It was a folded More card on each page:
+--   Which Section an Item Goes To on Sections, and How an Item Finds Its Section on Custom Sections;
+--   Highlight Pinned Sections is a picture row in a folded card of its own on Sections, Pinned Sections, just above
+--   Move, Pin and Hide Sections. It was a tick box at the end of that card;
+--   "usual section" is "default section" in every help text.
 
 -- o.sets: the game client has equipment sets; o.items(M): more items in the bags
 local function boot(skin, profile, o)
@@ -105,7 +113,7 @@ local function plain(P) return shown(P, "card")[1] end
 local function hung(P, m) for _, c in ipairs(shown(P, "card")) do if m and top(c) == top(m) + P.MORE_H - 1 then return c end end end
 -- what sits on a card, top to bottom (and left to right on a line): each row as its kind and its key, a button or a
 -- row of round toggles by its name
-local NOT_ROWS = { card = true, sep = true }
+local NOT_ROWS = { card = true, sep = true, notebox = true }   -- (since 2.0.0-beta8: a callout's box is no row either)
 local function rowsOn(P, c)
 	if not c then return "(no card)" end
 	local t = {}
@@ -139,6 +147,19 @@ local function listRows(P)
 	return {}, {}, nil
 end
 local function box(r, key) local b = r and r.cols and r.cols[key]; return b and b:IsShown() and b or nil end
+-- (since 2.0.0-beta8) a callout by its title, its box (the one that starts at the title's top), and what its row of
+-- steps says, one after the other with " > " between (every row of steps showing, a "/" between two rows)
+local function note(P, title) for _, w in ipairs(P.pools.note or {}) do if w:IsShown() and w.title == title then return w end end end
+local function noteBox(P, w) for _, b in ipairs(shown(P, "notebox")) do if w and top(b) == top(w) then return b end end end
+local function stepsSaid(P)
+	local out = {}
+	for _, w in ipairs(shown(P, "steps")) do
+		local t = {}
+		for _, c in ipairs(w.chips) do if c:IsShown() then t[#t + 1] = tostring(c.label.text) end end
+		out[#out + 1] = table.concat(t, " > ")
+	end
+	return table.concat(out, " / ")
+end
 -- a page's title row: its name, its icon in the accent at full strength, and that it is the only title
 local function titled(n, P, page, name)
 	local t = shown(P, "pagetitle")
@@ -150,7 +171,15 @@ end
 local SKINS = { "modern", "classic" }
 local OPENING = "Group your items into sections. Click a header to collapse it, and drag headers to reorder them."
 local VALUES_HELP = "Each section's header shows what its items are worth: V for vendor, and AH while the AH Price column is on. Turn it off to keep headers clean; you can still hover a section's name to see them. At smaller widths this is displayed as a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t."
-local WHICH_TEXT = "An item goes to the first of these that fits: its gear set, Junk if you marked it, Favorites if starred, the section you moved it to, one of your sections whose rules it fits, or its usual section."
+-- (by design since 2.0.0-beta8: the callout's line, on Sections and on Custom Sections, and what it adds while Recent
+-- Items is on; and the order above it as steps. Sections' own sentence, in the folded card Which Section an Item Goes
+-- To, was "An item goes to the first of these that fits: its gear set, Junk if you marked it, Favorites if starred,
+-- the section you moved it to, one of your sections whose rules it fits, or its usual section.")
+local FINDS = "How an Item Finds Its Section"
+local FINDS_TEXT = "An item goes to the first one that fits, so it is only ever in one section."
+local FINDS_RECENT = " Recent Items is the one exception: it lists what you just picked up as well."
+local WHICH_TEXT = FINDS_TEXT .. FINDS_RECENT
+local STEPS = "Junk > Favorites > Moved by hand > Your sections > Its default section"
 local KEYS_HELP = "By Section always gives keys their own section."
 local REAGENT_HELP = "By Section sorts reagent-bag items by type; By Bag shows each bag as a section."
 -- (the two help texts that changed a word in this beta: "Untick a type" and "a kind you untick" before)
@@ -166,20 +195,25 @@ local ORDER_TEXTS = {
 	"Untick Vendor or AH to hide a section while you're at a vendor or the auction house. It comes back when you leave. Hiding doesn't stop Blizzard's Sell All Junk button from selling them.",
 }
 local HIGHLIGHT_HELP = "A light background in your accent color behind each pinned section."
-local TITLES = { "Which Section an Item Goes To", "Keys & Reagent Bag", "Consumables", "Gear", "Move, Pin and Hide Sections" }
-local FRESH = "Which Section an Item Goes To = The first one that fits | Keys & Reagent Bag = Keys on their own, reagent bag on its own | Consumables = Not split | Gear = Not split | Move, Pin and Hide Sections = None pinned or hidden"
+-- (by design since 2.0.0-beta8: still five, but Which Section an Item Goes To, the first, is gone, the others are each
+-- one place up, and Pinned Sections is new, the fourth. They were "Which Section an Item Goes To", "Keys & Reagent
+-- Bag", "Consumables", "Gear", "Move, Pin and Hide Sections", and the first one's line "The first one that fits".)
+local TITLES = { "Keys & Reagent Bag", "Consumables", "Gear", "Pinned Sections", "Move, Pin and Hide Sections" }
+local FRESH = "Keys & Reagent Bag = Keys on their own, reagent bag on its own | Consumables = Not split | Gear = Not split | Pinned Sections = Not highlighted | Move, Pin and Hide Sections = None pinned or hidden"
 local CONS = { { "Food", "Food" }, { "Drink", "Drink" }, { "Potion", "Potions" }, { "Elixir", "Elixirs" }, { "Flask", "Flasks" }, { "Scroll", "Scrolls" }, { "Bandage", "Bandages" }, { "Enhance", "Item Enhancements" }, { "Other", "Consumables: Other" } }
 local GEAR = { { "Soulbound", "Gear: Soulbound", SOULBOUND_HELP }, { "BoE", "Gear: BoE", BOE_HELP } }
 
 ------------------------------------------------------------------------
--- 1. Sections: its title, its line, the plain card, and five folded cards
+-- 1. Sections: its title, its line, the plain card, and five folded cards (and, since 2.0.0-beta8, the callout)
 ------------------------------------------------------------------------
 for _, skin in ipairs(SKINS) do
 	local n, M, P = boot(skin)
 	P:ShowPage("sections"); M.runTimers()
 	check(titled(n, P, "sections", "Sections"), skin .. ": Sections has its name as a title row, its icon in the accent, and no headed card")
 	local lines = shown(P, "text")
-	check(#lines == 1 and lines[1].text.text == OPENING and left(lines[1]) == 0 and top(lines[1]) > top(shown(P, "pagetitle")[1]),
+	-- (by design since 2.0.0-beta8: the page has a second text, the line of the callout at its foot, which always shows;
+	-- folded, the page had the opening line alone)
+	check(#lines == 2 and lines[1].text.text == OPENING and left(lines[1]) == 0 and top(lines[1]) > top(shown(P, "pagetitle")[1]) and lines[2].text.text == WHICH_TEXT and top(lines[2]) > top(more(P, TITLES[5])),
 		skin .. ": it opens with one line saying what the page is for, under its title: " .. tostring(lines[1] and lines[1].text.text))
 	-- the plain card: Open with Sections as picture cards, and two switches
 	local c = plain(P)
@@ -193,7 +227,11 @@ for _, skin in ipairs(SKINS) do
 	check(val.text.text == "Show Section Values" and val.info and val.info:IsShown() and val.info.title == "Show Section Values" and #val.info.lines == 1 and val.info.lines[1] == VALUES_HELP
 		and not val.help:IsShown() and val.box:GetChecked() == true and left(val) == 10, skin .. ": Show Section Values, its help behind an (i), not a line under it")
 	check(val.info.points[1][1] == "LEFT" and val.info.points[1][2] == val.text and val.info.points[1][4] == #"Show Section Values" * 6 + 6, skin .. ": the (i) sits right after the row's name")
-	check(top(c) + c:GetHeight() >= top(val) + val:GetHeight() and #shown(P, "sep") == 2, skin .. ": the three rows are inside the card, a hairline between one and the next")
+	-- (by design since 2.0.0-beta8: the page has a third hairline, between the two rows of the callout at its foot; the
+	-- card's own two are counted by where they are. The page had two in all.)
+	local inCard = 0
+	for _, s in ipairs(shown(P, "sep")) do if top(s) > top(c) and top(s) < top(c) + c:GetHeight() then inCard = inCard + 1 end end
+	check(top(c) + c:GetHeight() >= top(val) + val:GetHeight() and inCard == 2 and #shown(P, "sep") == 3, skin .. ": the three rows are inside the card, a hairline between one and the next")
 	tick(M, rem, false)
 	check(n.db.remember == false and row(P, "check", "remember").box:GetChecked() == false, skin .. ": unticking Remember turns it off")
 	tick(M, row(P, "check", "sectionValues"), false)
@@ -212,6 +250,16 @@ for _, skin in ipairs(SKINS) do
 	end
 	check(closed and down and #shown(P, "more") == 5 and openOnes(P) == "", skin .. ": all five closed, one under the other, each a single line with its name and its line")
 	check(#shown(P, "toggles") == 0 and #shown(P, "list") == 0 and #shown(P, "listhead") == 0 and #shown(P, "step") == 0, skin .. ": closed, none of their rows is on the page")
+	-- (since 2.0.0-beta8, in place of the folded card Which Section an Item Goes To, which was the first of the five)
+	-- the callout at the foot of the page: how an item finds its section, always showing
+	local nt = note(P, FINDS)
+	local nb = noteBox(P, nt)
+	check(#shown(P, "note") == 1 and nt and nt.text.text == FINDS and nt:GetHeight() == 30 and left(nt) == 0 and top(nt) == top(more(P, TITLES[5])) + 36 and nt:GetScript("OnClick") == nil,
+		skin .. ": under the folded cards, a callout named How an Item Finds Its Section, which is no button: it cannot be folded")
+	check(#shown(P, "notebox") == 1 and nb and left(nb) == 0 and nb:GetWidth() == 513 and rowsOn(P, nb) == "note > steps > text", skin .. ": its box starts at its title and holds a row of steps, then one line: " .. rowsOn(P, nb))
+	local st = shown(P, "steps")[1]
+	check(stepsSaid(P) == STEPS and left(st) == 13 and top(st) > top(nt) and top(lines[2]) > top(st) and left(lines[2]) == 13 and top(nb) + nb:GetHeight() >= top(lines[2]) + lines[2]:GetHeight(),
+		skin .. ": the order an item is looked at as steps, then that it goes to the first one that fits, both inside the box, 13 in: " .. stepsSaid(P))
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -232,7 +280,15 @@ for _, skin in ipairs(SKINS) do
 	check(line("Keys & Reagent Bag") == "Keys on their own, reagent bag mixed in", skin .. ": keys on again: " .. line("Keys & Reagent Bag"))
 	n:Set("reagent", "lane"); M.runTimers()
 	check(line("Keys & Reagent Bag") == "Keys on their own, reagent bag on its own", skin .. ": and the reagent bag on its own: " .. line("Keys & Reagent Bag"))
-	check(line("Which Section an Item Goes To") == "The first one that fits", skin .. ": Which Section an Item Goes To always says the same")
+	-- (by design since 2.0.0-beta8: Which Section an Item Goes To is no folded card any more, so it has no line to read:
+	-- the check that its line always said "The first one that fits" is, in its place, the line of the card this beta
+	-- added, Pinned Sections, in its two states)
+	local pinnedSaid = { line("Pinned Sections") }
+	n:Set("pinnedHighlight", true); M.runTimers()
+	pinnedSaid[2] = line("Pinned Sections")
+	n:Set("pinnedHighlight", false); M.runTimers()
+	pinnedSaid[3] = line("Pinned Sections")
+	check(table.concat(pinnedSaid, " / ") == "Not highlighted / Highlighted / Not highlighted" and more(P, "Which Section an Item Goes To") == nil, skin .. ": Pinned Sections says whether pinned sections are highlighted: " .. table.concat(pinnedSaid, " / "))
 
 	-- Consumables: how many types are split out, through the pills
 	click(M, more(P, "Consumables"))
@@ -331,63 +387,78 @@ end
 for _, skin in ipairs(SKINS) do
 	local n, M, P = boot(skin)
 	P:ShowPage("sections"); M.runTimers()
-	-- Which Section an Item Goes To: the one text it had
-	click(M, more(P, TITLES[1]))
-	local m = more(P, TITLES[1])
-	check(openOnes(P) == TITLES[1] and m.arrow.texture:find("ui%-chev%-down%.tga$") and #shown(P, "card") == 2 and rowsOn(P, hung(P, m)) == "text" and keyList(P) == "grp,remember,sectionValues",
-		skin .. ": Which Section an Item Goes To opens to one text, on a card hanging from its line: " .. rowsOn(P, hung(P, m)))
+	-- (by design since 2.0.0-beta8: this began by opening Which Section an Item Goes To, the first folded card, and its
+	-- three checks read the one text it held. That card is gone: what it said is the callout at the foot of the page,
+	-- which shows without being opened. So the same three checks are of the callout: what it holds, its sentence word
+	-- for word inside its box, and that what is under an open card moves down, the callout with it.)
+	local nt = note(P, FINDS)
+	local nb = noteBox(P, nt)
+	check(openOnes(P) == "" and nt and nb and nt.icon.texture:find("ui%-info%.tga$") and #shown(P, "card") == 1 and #shown(P, "notebox") == 1 and rowsOn(P, nb) == "note > steps > text" and keyList(P) == "grp,remember,sectionValues",
+		skin .. ": How an Item Finds Its Section shows with every card folded: a row of steps and one text, in a box of its own: " .. rowsOn(P, nb))
 	local t = hasText(P, WHICH_TEXT)
-	check(t and top(t) == top(m) + 36 and left(t) == 10 and #shown(P, "text") == 2, skin .. ": the sentence it had, word for word, inside the card")
-	check(top(more(P, TITLES[2])) > top(t) + t:GetHeight() and top(more(P, TITLES[2])) == top(hung(P, m)) + hung(P, m):GetHeight() + 8, skin .. ": the next card's line moves down under it")
+	check(t and top(t) > top(shown(P, "steps")[1]) and top(shown(P, "steps")[1]) == top(nt) + 26 and left(t) == 13 and #shown(P, "text") == 2 and stepsSaid(P) == STEPS, skin .. ": its sentence, word for word, inside the box, under the steps")
+	local at = top(nt)
 
 	-- Keys & Reagent Bag: the switch, then the picture cards
-	click(M, more(P, TITLES[2]))
-	m = more(P, TITLES[2])
-	check(openOnes(P) == TITLES[2] and rowsOn(P, hung(P, m)) == "check:keys > pick:reagent" and keyList(P) == "grp,keys,reagent,remember,sectionValues" and #shown(P, "text") == 1,
-		skin .. ": Keys & Reagent Bag opens to its two rows, and the first card folds: " .. rowsOn(P, hung(P, m)) .. " / " .. openOnes(P))
+	-- (by design since 2.0.0-beta8: Keys & Reagent Bag is the first of TITLES, Consumables the second and Gear the third,
+	-- each one place up from where it was; Move, Pin and Hide Sections is still the fifth. Every TITLES[i] from here
+	-- to the end of this section follows.)
+	click(M, more(P, TITLES[1]))
+	local m = more(P, TITLES[1])
+	check(m.arrow.texture:find("ui%-chev%-down%.tga$") and #shown(P, "card") == 2 and top(more(P, TITLES[2])) > top(row(P, "pick", "reagent")) and top(more(P, TITLES[2])) == top(hung(P, m)) + hung(P, m):GetHeight() + 8
+		and top(note(P, FINDS)) == top(more(P, TITLES[5])) + 36 and top(note(P, FINDS)) == at + hung(P, m):GetHeight() + 1 and top(noteBox(P, note(P, FINDS))) == top(note(P, FINDS)), skin .. ": opened, a card hangs from its line, and the next card's line and the callout move down under it")
+	-- (by design since 2.0.0-beta8: two texts stay on the page, its opening line and the callout's; it was one, with the
+	-- first card's text folded away)
+	check(openOnes(P) == TITLES[1] and rowsOn(P, hung(P, m)) == "check:keys > pick:reagent" and keyList(P) == "grp,keys,reagent,remember,sectionValues" and #shown(P, "text") == 2,
+		skin .. ": Keys & Reagent Bag opens to its two rows, on a card hanging from its line: " .. rowsOn(P, hung(P, m)) .. " / " .. openOnes(P))
 	local ky, rb = row(P, "check", "keys"), row(P, "pick", "reagent")
 	check(ky.text.text == "Keys in Their Own Section (All and By Bag)" and ky.help:IsShown() and ky.help.text == KEYS_HELP and ky.box:GetChecked() == true and left(ky) == 10 and top(ky) == top(m) + 36,
 		skin .. ": Keys in Their Own Section, with its help, on as it starts")
 	check(rb.text.text == "Reagent Bag (Sections: All)" and cardNames(rb) == "Mixed In|Own Section*" and rb.help:IsShown() and rb.help.text == REAGENT_HELP and left(rb) == 10 and row(P, "seg", "reagent") == nil,
 		skin .. ": Reagent Bag is two picture cards with its help: " .. cardNames(rb))
 	tick(M, ky, false)
-	check(n.db.keys == false and more(P, TITLES[2]).open and more(P, TITLES[2]).summary == "Keys mixed in, reagent bag on its own", skin .. ": unticking Keys turns it off, the card's line follows, and it stays open")
+	check(n.db.keys == false and more(P, TITLES[1]).open and more(P, TITLES[1]).summary == "Keys mixed in, reagent bag on its own", skin .. ": unticking Keys turns it off, the card's line follows, and it stays open")
 	click(M, card(P, "reagent", "inline"))
-	check(n.db.reagent == "inline" and more(P, TITLES[2]).open and more(P, TITLES[2]).summary == "Keys mixed in, reagent bag mixed in" and cardNames(row(P, "pick", "reagent")) == "Mixed In*|Own Section",
+	check(n.db.reagent == "inline" and more(P, TITLES[1]).open and more(P, TITLES[1]).summary == "Keys mixed in, reagent bag mixed in" and cardNames(row(P, "pick", "reagent")) == "Mixed In*|Own Section",
 		skin .. ": pressing Mixed In sets the reagent bag, and the line follows")
 
 	-- Consumables: the switch; its pills come with it
-	click(M, more(P, TITLES[3]))
-	m = more(P, TITLES[3])
-	check(openOnes(P) == TITLES[3] and rowsOn(P, hung(P, m)) == "check:splitCons" and keyList(P) == "grp,remember,sectionValues,splitCons", skin .. ": Consumables opens to its switch alone while it is off: " .. rowsOn(P, hung(P, m)))
+	click(M, more(P, TITLES[2]))
+	m = more(P, TITLES[2])
+	check(openOnes(P) == TITLES[2] and rowsOn(P, hung(P, m)) == "check:splitCons" and keyList(P) == "grp,remember,sectionValues,splitCons", skin .. ": Consumables opens to its switch alone while it is off: " .. rowsOn(P, hung(P, m)))
 	local sc = row(P, "check", "splitCons")
 	check(sc.text.text == "Split Consumables by Type" and sc.help:IsShown() and sc.help.text == CONS_HELP and sc.box:GetChecked() == false and left(sc) == 10 and top(sc) == top(m) + 36, skin .. ": Split Consumables by Type, with its help, off as it starts")
 	tick(M, sc, true)
-	m = more(P, TITLES[3])
+	m = more(P, TITLES[2])
 	local so = toggles(P, "Split Out")
 	check(n.db.splitCons == true and m.open and rowsOn(P, hung(P, m)) == "check:splitCons > toggles:Split Out" and so and left(so) == 28 and so:GetWidth() == 475 and top(so) > top(row(P, "check", "splitCons")),
 		skin .. ": ticked, a row of round toggles named Split Out comes under it, indented: " .. rowsOn(P, hung(P, m)))
 	check(#shown(P, "toggles") == 1 and #shown(P, "check") == 3, skin .. ": one row of pills, not a line for each type")
 
 	-- Gear: the same
-	click(M, more(P, TITLES[4]))
-	m = more(P, TITLES[4])
-	check(openOnes(P) == TITLES[4] and rowsOn(P, hung(P, m)) == "check:splitGear" and keyList(P) == "grp,remember,sectionValues,splitGear" and #shown(P, "toggles") == 0, skin .. ": Gear opens to its switch, and Consumables folds with its pills: " .. rowsOn(P, hung(P, m)))
+	click(M, more(P, TITLES[3]))
+	m = more(P, TITLES[3])
+	check(openOnes(P) == TITLES[3] and rowsOn(P, hung(P, m)) == "check:splitGear" and keyList(P) == "grp,remember,sectionValues,splitGear" and #shown(P, "toggles") == 0, skin .. ": Gear opens to its switch, and Consumables folds with its pills: " .. rowsOn(P, hung(P, m)))
 	local sg = row(P, "check", "splitGear")
 	check(sg.text.text == "Split Gear by Binding" and sg.help:IsShown() and sg.help.text == GEAR_HELP and sg.box:GetChecked() == false and left(sg) == 10, skin .. ": Split Gear by Binding, with its help, off as it starts")
 	tick(M, sg, true)
-	m = more(P, TITLES[4])
+	m = more(P, TITLES[3])
 	so = toggles(P, "Split Out")
 	check(n.db.splitGear == true and m.open and rowsOn(P, hung(P, m)) == "check:splitGear > toggles:Split Out" and so and left(so) == 28 and said(so) == "Gear: Soulbound*|Gear: BoE*",
 		skin .. ": ticked, its two kinds come as pills under it, indented: " .. said(so))
 
 	-- Move, Pin and Hide Sections: its four texts, the column headings, the list, the highlight and its opacity
+	-- (by design since 2.0.0-beta8: the highlight and its opacity are no longer in this card. The card ends with the
+	-- list, and holds no setting of its own; it ended "... > listhead > list > check:pinnedHighlight" and the page then
+	-- had pinnedHighlight among its settings. The three checks of the highlight follow this card's, further down, in
+	-- the folded card it moved to, Pinned Sections.)
 	click(M, more(P, TITLES[5]))
 	m = more(P, TITLES[5])
-	check(openOnes(P) == TITLES[5] and rowsOn(P, hung(P, m)) == "text > text > text > text > listhead > list > check:pinnedHighlight" and keyList(P) == "grp,pinnedHighlight,remember,sectionValues",
-		skin .. ": Move, Pin and Hide Sections opens to its texts, the list under its headings, and Highlight Pinned Sections: " .. rowsOn(P, hung(P, m)))
+	check(openOnes(P) == TITLES[5] and rowsOn(P, hung(P, m)) == "text > text > text > text > listhead > list" and keyList(P) == "grp,remember,sectionValues",
+		skin .. ": Move, Pin and Hide Sections opens to its texts and the list under its headings: " .. rowsOn(P, hung(P, m)))
 	local got = texts(P)
-	check(#got == 5 and got[2] == ORDER_TEXTS[1] and got[3] == ORDER_TEXTS[2] and got[4] == ORDER_TEXTS[3] and got[5] == ORDER_TEXTS[4], skin .. ": the four texts it had, in order, word for word")
+	-- (by design since 2.0.0-beta8: a sixth text follows them on the page, the callout's line; there were five)
+	check(#got == 6 and got[2] == ORDER_TEXTS[1] and got[3] == ORDER_TEXTS[2] and got[4] == ORDER_TEXTS[3] and got[5] == ORDER_TEXTS[4] and got[6] == WHICH_TEXT, skin .. ": the four texts it had, in order, word for word, and the callout's line after them")
 	local lh = shown(P, "listhead")[1]
 	local labels = {}
 	for _, l in ipairs(lh.labels) do if l:IsShown() then labels[#labels + 1] = l.text end end
@@ -395,38 +466,55 @@ for _, skin in ipairs(SKINS) do
 	check(table.concat(labels, "|") == "Pin|Vendor|AH" and #order == #n.db.laneOrder and #order == 26 and table.concat(order, ",") == table.concat(n.db.laneOrder, ",") and left(shown(P, "list")[1]) == 10 and shown(P, "list")[1]:GetWidth() == 493,
 		skin .. ": Pin, Vendor and AH over one list of the sections in their order, the split ones among them while they split: " .. #order .. " rows")
 	check(box(rows.Gear, "pin") and box(rows.Gear, "vendor") and box(rows.Gear, "ah") and rows["~recent"] and not box(rows["~recent"], "pin") and not box(rows["~recent"], "vendor"), skin .. ": a section's row has its three boxes, Recent Items none, as before")
-	local hl = row(P, "check", "pinnedHighlight")
-	check(hl.text.text == "Highlight Pinned Sections" and hl.help:IsShown() and hl.help.text == HIGHLIGHT_HELP and left(hl) == 10 and #shown(P, "step") == 0, skin .. ": Highlight Pinned Sections, with its help, and no opacity while it is off")
-	tick(M, hl, true)
-	m = more(P, TITLES[5])
-	local st = row(P, "step", "pinnedHighlightAlpha")
-	check(n.db.pinnedHighlight == true and m.open and rowsOn(P, hung(P, m)) == "text > text > text > text > listhead > list > check:pinnedHighlight > step:pinnedHighlightAlpha"
-		and st and st.text.text == "Highlight Opacity" and left(st) == 28 and st.value.text == "15", skin .. ": ticked, Highlight Opacity comes under it, indented: " .. rowsOn(P, hung(P, m)))
-	click(M, st.plus)
-	check(math.abs(n.db.pinnedHighlightAlpha - 0.20) < 1e-9 and row(P, "step", "pinnedHighlightAlpha").value.text == "20" and more(P, TITLES[5]).open, skin .. ": a step up sets it, the card still open")
 	-- the list works from inside the card: the arrows move a section
 	rows = listRows(P)
-	local at = n.IndexOf(n.db.laneOrder, "Consumables")
+	at = n.IndexOf(n.db.laneOrder, "Consumables")
 	click(M, rows.Consumables.down)
 	check(n.IndexOf(n.db.laneOrder, "Consumables") == at + 1 and more(P, TITLES[5]).open, skin .. ": the list's arrows still move a section, the card still open")
+
+	-- (by design since 2.0.0-beta8: Highlight Pinned Sections is in a folded card of its own, Pinned Sections, the fourth,
+	-- as a picture row of two cards, Highlighted and Off, where it was a tick box at the end of Move, Pin and Hide
+	-- Sections. Its three checks, as they were but for that: its name and help and no opacity while it is off; on,
+	-- Highlight Opacity under it, indented; a step up sets it.)
+	click(M, more(P, TITLES[4]))
+	m = more(P, TITLES[4])
+	local hl = row(P, "pick", "pinnedHighlight")
+	check(openOnes(P) == TITLES[4] and rowsOn(P, hung(P, m)) == "pick:pinnedHighlight" and keyList(P) == "grp,pinnedHighlight,remember,sectionValues" and row(P, "check", "pinnedHighlight") == nil and #shown(P, "list") == 0
+		and hl.text.text == "Highlight Pinned Sections" and hl.help:IsShown() and hl.help.text == HIGHLIGHT_HELP and left(hl) == 10 and top(hl) == top(m) + 36 and cardNames(hl) == "Highlighted|Off*" and options(hl) == "true=Highlighted,false=Off" and #shown(P, "step") == 0,
+		skin .. ": Highlight Pinned Sections, with its help, and no opacity while it is off")
+	click(M, card(P, "pinnedHighlight", true))
+	m = more(P, TITLES[4])
+	local st = row(P, "step", "pinnedHighlightAlpha")
+	check(n.db.pinnedHighlight == true and m.open and m.summary == "Highlighted" and cardNames(row(P, "pick", "pinnedHighlight")) == "Highlighted*|Off" and rowsOn(P, hung(P, m)) == "pick:pinnedHighlight > step:pinnedHighlightAlpha"
+		and st and st.text.text == "Highlight Opacity" and left(st) == 28 and st.value.text == "15", skin .. ": Highlighted pressed, Highlight Opacity comes under it, indented: " .. rowsOn(P, hung(P, m)))
+	click(M, st.plus)
+	check(math.abs(n.db.pinnedHighlightAlpha - 0.20) < 1e-9 and row(P, "step", "pinnedHighlightAlpha").value.text == "20" and more(P, TITLES[4]).open, skin .. ": a step up sets it, the card still open")
+	click(M, card(P, "pinnedHighlight", false))
+	check(n.db.pinnedHighlight == false and more(P, TITLES[4]).open and more(P, TITLES[4]).summary == "Not highlighted" and row(P, "step", "pinnedHighlightAlpha") == nil and math.abs(n.db.pinnedHighlightAlpha - 0.20) < 1e-9,
+		skin .. ": pressing Off turns the highlight off: its opacity goes from the card and stays saved")
+	click(M, card(P, "pinnedHighlight", true))
+	click(M, more(P, TITLES[5]))
 
 	-- one open at a time; left as it was when the page is opened again; pressed again, it folds
 	check(#shown(P, "card") == 2, skin .. ": one card open at a time: the plain card and one more")
 	P:ShowPage("look"); M.runTimers()
 	check(#shown(P, "list") == 0, skin .. ": (on another page)")
 	P:ShowPage("sections"); M.runTimers()
-	check(openOnes(P) == TITLES[5] and #shown(P, "list") == 1 and row(P, "step", "pinnedHighlightAlpha") ~= nil, skin .. ": coming back to the page, the card left open is still the open one")
+	-- (by design since 2.0.0-beta8: the open card is known by its list's rows and its last text; it was known by
+	-- Highlight Opacity, which has left this card. And, folded, the page keeps two texts, its opening line and the
+	-- callout's; it kept one.)
+	check(openOnes(P) == TITLES[5] and #shown(P, "list") == 1 and box(listRows(P).Gear, "pin") ~= nil and hasText(P, ORDER_TEXTS[4]) ~= nil and row(P, "step", "pinnedHighlightAlpha") == nil, skin .. ": coming back to the page, the card left open is still the open one")
 	click(M, more(P, TITLES[5]))
-	check(openOnes(P) == "" and keyList(P) == "grp,remember,sectionValues" and #shown(P, "card") == 1 and #shown(P, "list") == 0 and #shown(P, "text") == 1, skin .. ": pressed again, it folds: " .. keyList(P))
+	check(openOnes(P) == "" and keyList(P) == "grp,remember,sectionValues" and #shown(P, "card") == 1 and #shown(P, "list") == 0 and #shown(P, "text") == 2 and note(P, FINDS) ~= nil, skin .. ": pressed again, it folds: " .. keyList(P))
 	-- a card open on another page is left alone: the fold is each page's own
 	P:ShowPage("look"); M.runTimers()
 	click(M, more(P, "List View Rows"))
 	P:ShowPage("sections"); M.runTimers()
-	click(M, more(P, TITLES[2]))
+	click(M, more(P, TITLES[1]))
 	P:ShowPage("look"); M.runTimers()
 	check(more(P, "List View Rows").open, skin .. ": opening a card here leaves Style's open card alone")
 	P:ShowPage("sections"); M.runTimers()
-	check(openOnes(P) == TITLES[2], skin .. ": and Style's leaves this page's")
+	check(openOnes(P) == TITLES[1], skin .. ": and Style's leaves this page's")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -551,7 +639,8 @@ do
 	end
 	local all = 0
 	for _, set in pairs(pics) do for _ in pairs(set) do all = all + 1 end end
-	check(all == 38, "seven more drawings: 38 in all (" .. all .. ")")
+	-- (by design since 2.0.0-beta8: two more, Highlight Pinned Sections' two; there were 38)
+	check(all == 40 and pics.pinnedHighlight and pics.pinnedHighlight[true] and pics.pinnedHighlight[false], "seven more drawings, and two more since: 40 in all (" .. all .. ")")
 	local inside, whole, drawn, toned, framed, apart, room = true, true, 0, true, true, true, true
 	for key, values in pairs(MINE) do
 		for _, v in ipairs(values) do
@@ -973,12 +1062,14 @@ end
 -- 9. Dynamic Sections
 ------------------------------------------------------------------------
 local DYN_OPENING = "Sections that fill themselves: what you just picked up, what you starred, and your gear sets."
-local RECENT_HELP = "What you've picked up since logging in, newest first. The items stay in their usual sections too, and Clear Recent empties the list."
+-- (by design since 2.0.0-beta8: "default sections"; it said "The items stay in their usual sections too")
+local RECENT_HELP = "What you've picked up since logging in, newest first. The items stay in their default sections too, and Clear Recent empties the list."
 local FAV_HELP = "Starred items get their own section at the top. Grey favorites can still be sold as junk."
 local FROM_HELP = "Since Login: everything you've picked up since you logged in on this character. A /reload doesn't reset it. Use Clear Recent in the section's header to start it over."
 local NO_SETS = "This game client doesn't have equipment sets."
 local SETS_TEXT = "Each of your equipment sets gets its own section, with an Equip button. Items in a set can't be marked as junk and are never suggested for selling or destroying."
-local SETS_HELP = "When off, set items stay in their usual sections and are still kept safe."
+-- (by design since 2.0.0-beta8: "default sections"; it said "set items stay in their usual sections")
+local SETS_HELP = "When off, set items stay in their default sections and are still kept safe."
 local NO_SETS_YET = "No gear sets yet. New Gear Set... saves what you're wearing now (shirt and tabard left out)."
 local SETS_MANAGED = "Gear Sets are managed in Blizzard's Equipment Manager."
 local DYN_FRESH = "Recent Items Options = Since login, all shown | Gear Sets = Not in this game client"
@@ -1093,8 +1184,13 @@ local ORDER_NOTE = "If an item fits more than one of your sections, the higher o
 local NOT_MOVED = "No items moved yet. Drag an item onto a section title, or Alt+Left-click it."
 local FILL_TEXTS = { "A section can also fill itself. Give it rules with the pencil beside it, or Alt+Left-click an item and pick New Section From This Item.",
 	"Or start from an example. It opens filled in for you to look over, and nothing is made until you create it:" }
-local FINDS_LAST = "The first one that fits wins, so an item is only ever in one section."
-local CUSTOM_FRESH = "Sections That Fill Themselves = Rules, and 4 examples to start from | How an Item Finds Its Section = The first one that fits wins"
+-- (by design since 2.0.0-beta8: the callout's line, the one Sections has, with what it adds while Recent Items is on. As
+-- the last line of the folded card How an Item Finds Its Section it was "The first one that fits wins, so an item is
+-- only ever in one section.")
+local FINDS_LAST = FINDS_TEXT .. FINDS_RECENT
+-- (by design since 2.0.0-beta8: one folded card. How an Item Finds Its Section, the second, is the callout under it; it
+-- was a More card whose line said "The first one that fits wins".)
+local CUSTOM_FRESH = "Sections That Fill Themselves = Rules, and 4 examples to start from"
 local CUSTOM_CARD = "btn:New Section... > btn:Sections on a Sheet... > check:showEmptySections > "
 for _, skin in ipairs(SKINS) do
 	local n, M, P = boot(skin)
@@ -1105,7 +1201,8 @@ for _, skin in ipairs(SKINS) do
 	check(lines[1] and lines[1].text.text == CUSTOM_OPENING and left(lines[1]) == 0, skin .. ": it opens with its line, as before: " .. tostring(lines[1] and lines[1].text.text))
 	-- the plain card: making and ordering your sections
 	local c = plain(P)
-	check(#shown(P, "card") == 1 and top(c) > top(lines[1]) and rowsOn(P, c) == CUSTOM_CARD .. "text > moved" and keyList(P) == "showEmptySections" and #shown(P, "btn") == 2 and #lines == 2,
+	-- (by design since 2.0.0-beta8: three texts on the page, the callout's line the third; there were two)
+	check(#shown(P, "card") == 1 and top(c) > top(lines[1]) and rowsOn(P, c) == CUSTOM_CARD .. "text > moved" and keyList(P) == "showEmptySections" and #shown(P, "btn") == 2 and #lines == 3 and lines[3].text.text == FINDS_LAST,
 		skin .. ": one plain card: New Section..., Sections on a Sheet..., Show Empty Custom Sections, that there are none yet, and the moved items: " .. rowsOn(P, c))
 	local se = row(P, "check", "showEmptySections")
 	check(se.text.text == "Show Empty Custom Sections" and se.help:IsShown() and se.help.text == EMPTY_HELP and se.box:GetChecked() == true and left(se) == 10, skin .. ": Show Empty Custom Sections, with its help, on as it starts")
@@ -1116,9 +1213,16 @@ for _, skin in ipairs(SKINS) do
 	n:Set("showEmptySections", true); M.runTimers()
 	local cap = shown(P, "caption")
 	check(#cap == 1 and cap[1].label == "More" and top(cap[1]) >= top(c) + c:GetHeight(), skin .. ": a quiet More under the card")
-	check(mores(P) == CUSTOM_FRESH and openOnes(P) == "" and more(P, "Sections That Fill Themselves").key == "custom/Sections That Fill Themselves" and more(P, "How an Item Finds Its Section").key == "custom/How an Item Finds Its Section"
-		and top(more(P, "How an Item Finds Its Section")) == top(more(P, "Sections That Fill Themselves")) + 36, skin .. ": two More cards, closed, each saying what it holds: " .. mores(P))
-	check(not hasText(P, FILL_TEXTS[1]) and not button(P, "Cloth") and not hasText(P, FINDS_LAST), skin .. ": closed, none of their texts or buttons is on the page")
+	-- (by design since 2.0.0-beta8: one More card, closed, and under it, where the second More card was, the callout How
+	-- an Item Finds Its Section, which is no More card: it has no key and no line of its own, and its box holds a row
+	-- of steps and one line)
+	local nt = note(P, FINDS)
+	check(mores(P) == CUSTOM_FRESH and openOnes(P) == "" and more(P, "Sections That Fill Themselves").key == "custom/Sections That Fill Themselves" and more(P, "How an Item Finds Its Section") == nil
+		and #shown(P, "note") == 1 and nt and nt.text.text == FINDS and nt.key == nil and nt.summary == nil and top(nt) == top(more(P, "Sections That Fill Themselves")) + 36
+		and #shown(P, "notebox") == 1 and rowsOn(P, noteBox(P, nt)) == "note > steps > text", skin .. ": one More card, closed, saying what it holds, and the callout under it: " .. mores(P))
+	-- (by design since 2.0.0-beta8: the callout's line shows always, so it is on the page while the card is closed; as
+	-- the last line of a folded card it was not)
+	check(not hasText(P, FILL_TEXTS[1]) and not button(P, "Cloth") and hasText(P, FINDS_LAST) and left(hasText(P, FINDS_LAST)) == 13 and stepsSaid(P) == STEPS, skin .. ": closed, none of the card's texts or buttons is on the page; the callout's steps and line are")
 	-- New Section... opens the editor
 	click(M, button(P, "New Section..."))
 	check(E.frame and E.frame:IsShown() and E.frame.title.text == "New Section" and #S:Customs() == 0, skin .. ": New Section... opens the editor for a new section")
@@ -1158,33 +1262,50 @@ for _, skin in ipairs(SKINS) do
 	check(E.frame:IsShown() and E.frame.title.text == "New Section" and E.frame.edit:GetText() == "Herbs" and #S:Customs() == 2, skin .. ": an example opens the editor filled in, and nothing is made yet")
 	click(M, E.frame.cancel)
 	-- How an Item Finds Its Section
-	click(M, more(P, "How an Item Finds Its Section"))
-	m = more(P, "How an Item Finds Its Section")
+	-- (by design since 2.0.0-beta8: it is the callout at the foot of the page, not a folded card. It cannot be opened or
+	-- folded, and opening nothing it folds nothing: Sections That Fill Themselves, opened above, stays open over it.
+	-- The five checks that opened it, read it, came back to it and folded it are these five of the callout: where it
+	-- stands and what it holds; its order, as a row of steps where it was one line of text with "  >  " between
+	-- ("Your sections" was "Your sections, top to bottom", "Its default section" was "Its usual section"), and its
+	-- line; the order without Favorites; that it is as it was on coming back; and that it stays when the card over it
+	-- folds, with no click of its own.)
+	m = more(P, "Sections That Fill Themselves")
+	nt = note(P, FINDS)
+	local nb = noteBox(P, nt)
 	local t = shown(P, "text")
-	local steps = t[#t - 1]
-	check(openOnes(P) == "How an Item Finds Its Section" and rowsOn(P, hung(P, m)) == "text > text" and not button(P, "Cloth"), skin .. ": How an Item Finds Its Section opens to its two lines, and the other card folds: " .. rowsOn(P, hung(P, m)))
-	check(steps.text.text == "Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section" and steps.emphasis == "text" and top(steps) == top(m) + 36 and left(steps) == 10 and t[#t].text.text == FINDS_LAST,
-		skin .. ": the order an item is looked at, in the text color, then that the first one wins: " .. tostring(steps.text.text))
+	local steps = shown(P, "steps")[1]
+	check(openOnes(P) == "Sections That Fill Themselves" and #shown(P, "note") == 1 and #shown(P, "steps") == 1 and rowsOn(P, nb) == "note > steps > text" and button(P, "Cloth") ~= nil
+		and top(nt) == top(hung(P, m)) + hung(P, m):GetHeight() + 8, skin .. ": How an Item Finds Its Section stands under the open card, which it does not fold: its steps and its line: " .. rowsOn(P, nb))
+	local tr, tg, tb = n.Skins:Color("text")
+	local inText, chips = true, 0
+	for _, c in ipairs(steps.chips) do if c:IsShown() then chips = chips + 1; if not (same(c.label.textColor, tr, tg, tb) and c.name == c.label.text) then inText = false end end end
+	check(stepsSaid(P) == STEPS and chips == 5 and inText and top(steps) == top(nt) + 26 and left(steps) == 13 and t[#t].text.text == FINDS_LAST and top(t[#t]) > top(steps) and left(t[#t]) == 13,
+		skin .. ": the order an item is looked at, a step each in the text color, then that it goes to the first one that fits: " .. stepsSaid(P))
 	n:Set("favSection", false); M.runTimers()
-	t = shown(P, "text")
-	check(t[#t - 1].text.text == "Junk  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section" and more(P, "How an Item Finds Its Section").open, skin .. ": with Favorites off it is not in the order, the card still open")
+	check(stepsSaid(P) == "Junk > Moved by hand > Your sections > Its default section" and note(P, FINDS) ~= nil and more(P, "Sections That Fill Themselves").open, skin .. ": with Favorites off it is not in the order, the card still open")
 	n:Set("favSection", true); M.runTimers()
 	P:ShowPage("sections"); P:ShowPage("custom"); M.runTimers()
-	check(openOnes(P) == "How an Item Finds Its Section", skin .. ": coming back to the page, it is still the open one")
-	click(M, more(P, "How an Item Finds Its Section"))
-	check(openOnes(P) == "" and not hasText(P, FINDS_LAST) and #shown(P, "card") == 1, skin .. ": pressed again, it folds")
+	check(openOnes(P) == "Sections That Fill Themselves" and note(P, FINDS) ~= nil and stepsSaid(P) == STEPS and hasText(P, FINDS_LAST) ~= nil, skin .. ": coming back to the page, it is as it was, under the card left open")
+	local at = top(note(P, FINDS))
+	click(M, more(P, "Sections That Fill Themselves"))
+	nt = note(P, FINDS)
+	check(openOnes(P) == "" and hasText(P, FINDS_LAST) and #shown(P, "card") == 1 and #shown(P, "notebox") == 1 and nt:GetScript("OnClick") == nil and top(nt) < at and top(nt) == top(more(P, "Sections That Fill Themselves")) + 36, skin .. ": the card over it folded, it stays and moves up; it has no click of its own")
+	-- (since 2.0.0-beta8) its line says Recent Items is the one exception only while Recent Items is on
+	n:Set("recentSection", false); M.runTimers()
+	check(hasText(P, FINDS_TEXT) and not hasText(P, FINDS_LAST) and stepsSaid(P) == STEPS, skin .. ": with Recent Items off, its line stops at the first sentence")
+	n:Set("recentSection", true); M.runTimers()
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 do
 	-- with gear sets showing as sections, an item's gear set leads the order
+	-- (by design since 2.0.0-beta8: the order is the callout's row of steps, there without a click; it was the first line
+	-- of the folded card, "Its gear set  >  Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its
+	-- usual section")
 	local n, M, P = boot("modern", nil, { sets = true })
 	P:ShowPage("custom"); M.runTimers()
-	click(M, more(P, "How an Item Finds Its Section"))
-	local t = shown(P, "text")
-	check(t[#t - 1].text.text == "Its gear set  >  Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section", "with gear sets showing as sections, an item's gear set comes first: " .. tostring(t[#t - 1].text.text))
+	check(stepsSaid(P) == "Its gear set > " .. STEPS and #shown(P, "more") == 1, "with gear sets showing as sections, an item's gear set comes first: " .. stepsSaid(P))
 	n:Set("gearSetSections", false); M.runTimers()
-	t = shown(P, "text")
-	check(t[#t - 1].text.text == "Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section", "and not while they do not show")
+	check(stepsSaid(P) == STEPS, "and not while they do not show")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -1233,7 +1354,8 @@ local WAS = {
 	{ "globalsections", { { "__globalGrp", "seg", "Open with Sections" } } },
 }
 -- the three that are picture cards now; every other row is the kind it was
-local NOW_PICTURES = { grp = true, reagent = true, __globalGrp = true }
+-- (by design since 2.0.0-beta8: four. Highlight Pinned Sections, a tick box until then, is a picture row too.)
+local NOW_PICTURES = { grp = true, reagent = true, __globalGrp = true, pinnedHighlight = true }
 -- a row's help, wherever it now is: the line under it, or the one line behind its (i)
 local function helpOf(w)
 	if w.help and w.help:IsShown() then return w.help.text end
@@ -1266,7 +1388,10 @@ for _, skin in ipairs(SKINS) do
 		for k, kind in pairs(keysShown(P)) do if kind ~= "pill" then got[#got + 1] = k end end
 		table.sort(got); table.sort(keys)
 		check(table.concat(got, ",") == table.concat(keys, ","), skin .. ": " .. page[1] .. ": and no other: " .. table.concat(got, ","))
-		had[page[1]] = { texts = table.concat(texts(P), "\n"), mores = #shown(P, "more"), cards = #shown(P, "card"), heads = #shown(P, "head") }
+		-- (since 2.0.0-beta8: and its callouts by title, with what their rows of steps say)
+		local notes = {}
+		for _, w in ipairs(shown(P, "note")) do notes[#notes + 1] = w.title end
+		had[page[1]] = { texts = table.concat(texts(P), "\n"), mores = #shown(P, "more"), cards = #shown(P, "card"), heads = #shown(P, "head"), notes = table.concat(notes, "|"), steps = stepsSaid(P) }
 		if page[1] == "sections" then
 			-- the types the two splits split out: a pill each where it was a tick box each, with its name and its help
 			local okPills, count = true, 0
@@ -1282,6 +1407,8 @@ for _, skin in ipairs(SKINS) do
 			end
 			check(okPills and count == 11 and #shown(P, "toggles") == 2, skin .. ": sections: the eleven types are there once each as pills, each with the name and the help its tick box had")
 			check(options(row(P, "pick", "grp")) == "none=None,type=By Section,bag=By Bag" and options(row(P, "pick", "reagent")) == "inline=Mixed In,lane=Own Section", skin .. ": sections: the two choices keep their options and their names")
+			-- (since 2.0.0-beta8) the highlight's two cards stand for the switch's on and off
+			check(options(row(P, "pick", "pinnedHighlight")) == "true=Highlighted,false=Off" and cardNames(row(P, "pick", "pinnedHighlight")) == "Highlighted*|Off", skin .. ": sections: Highlight Pinned Sections' two cards are its on and its off, the one saved marked")
 		elseif page[1] == "dynamic" then
 			check(options(row(P, "seg", "recentWindow")) == "session=Since Login,1h=Last Hour,15m=Last 15 Min" and options(row(P, "seg", "recentMax")) == "0=All,8=8,16=16,32=32", skin .. ": dynamic: the two choices keep their options and their names")
 		elseif page[1] == "globalsections" then
@@ -1290,11 +1417,17 @@ for _, skin in ipairs(SKINS) do
 		P.moreOpen = {}
 	end
 	-- the words the pages had are still there, each once, in the order they had within a card
-	check(had.sections.texts == table.concat({ OPENING, WHICH_TEXT, ORDER_TEXTS[1], ORDER_TEXTS[2], ORDER_TEXTS[3], ORDER_TEXTS[4] }, "\n") and had.sections.mores == 5 and had.sections.cards == 6 and had.sections.heads == 0,
-		skin .. ": Sections' texts are all there, word for word, each under its card")
-	check(had.dynamic.texts == table.concat({ DYN_OPENING, SETS_TEXT, NO_SETS_YET }, "\n") and had.dynamic.mores == 2 and had.dynamic.cards == 3 and had.dynamic.heads == 0, skin .. ": Dynamic Sections' too")
-	check(had.custom.texts == table.concat({ CUSTOM_OPENING, NONE_YET, FILL_TEXTS[1], FILL_TEXTS[2], "Its gear set  >  Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section", FINDS_LAST }, "\n")
-		and had.custom.mores == 2 and had.custom.cards == 3 and had.custom.heads == 0, skin .. ": Custom Sections' too")
+	-- (by design since 2.0.0-beta8: the sentence about which section an item goes to is the callout's, last on the page,
+	-- with its order as steps, where it was the first card's own text, second on the page. Still five More cards, one
+	-- of them new and one gone, and six cards with all of them open.)
+	check(had.sections.texts == table.concat({ OPENING, ORDER_TEXTS[1], ORDER_TEXTS[2], ORDER_TEXTS[3], ORDER_TEXTS[4], WHICH_TEXT }, "\n") and had.sections.mores == 5 and had.sections.cards == 6 and had.sections.heads == 0
+		and had.sections.notes == FINDS and had.sections.steps == "Its gear set > " .. STEPS, skin .. ": Sections' texts are all there, word for word, each under its card")
+	check(had.dynamic.texts == table.concat({ DYN_OPENING, SETS_TEXT, NO_SETS_YET }, "\n") and had.dynamic.mores == 2 and had.dynamic.cards == 3 and had.dynamic.heads == 0 and had.dynamic.notes == "" and had.dynamic.steps == "", skin .. ": Dynamic Sections' too")
+	-- (by design since 2.0.0-beta8: the order an item is looked at is the callout's row of steps; it was a text, "Its gear
+	-- set  >  Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section". And the page
+	-- has one More card and, with it open, two cards; the callout was the second More card, and its card the third.)
+	check(had.custom.texts == table.concat({ CUSTOM_OPENING, NONE_YET, FILL_TEXTS[1], FILL_TEXTS[2], FINDS_LAST }, "\n") and had.custom.steps == "Its gear set > " .. STEPS and had.custom.notes == FINDS
+		and had.custom.mores == 1 and had.custom.cards == 2 and had.custom.heads == 0, skin .. ": Custom Sections' too")
 	check(had.globalsections.texts == GLOBAL_OPENING .. "\n" .. GLOBAL_TEXT and had.globalsections.mores == 0 and had.globalsections.cards == 1 and had.globalsections.heads == 0, skin .. ": and Global Inv Sections'")
 	-- nothing saved changed by looking
 	check(ser(n.db) == saved, skin .. ": opening the four pages and every card on them saves nothing")
@@ -1335,7 +1468,12 @@ for _, skin in ipairs(SKINS) do
 	k = find("goldicon")
 	check(next(k) == nil and hasText(P, NOTHING), skin .. ": the name of the coin's picture file in that help is not something a player reads: it finds nothing")
 	k = find("sections")
-	check(heads(P):find("^Sections|Which Section an Item Goes To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and Hide Sections|Custom Sections|Sections That Fill Themselves|How an Item Finds Its Section|Dynamic Sections|Recent Items Options|Gear Sets|Global Inv Sections|")
+	-- (by design since 2.0.0-beta8: Sections' headings follow its cards. Which Section an Item Goes To, the second, is
+	-- gone; Pinned Sections comes before Move, Pin and Hide Sections; and the callout How an Item Finds Its Section is
+	-- the page's last heading, as it is Custom Sections' last. It was "Sections|Which Section an Item Goes To|Keys &
+	-- Reagent Bag|Consumables|Gear|Move, Pin and Hide Sections|Custom Sections|Sections That Fill Themselves|How an Item
+	-- Finds Its Section|Dynamic Sections|...".)
+	check(heads(P):find("^Sections|Keys & Reagent Bag|Consumables|Gear|Pinned Sections|Move, Pin and Hide Sections|How an Item Finds Its Section|Custom Sections|Sections That Fill Themselves|How an Item Finds Its Section|Dynamic Sections|Recent Items Options|Gear Sets|Global Inv Sections|")
 		and k.grp and k.keys and k.splitCons and k.splitGear and k.pinnedHighlight and k.recentWindow and k.showEmptySections and k.__globalGrp and k["splitConsTypes:Food"] == "pill" and k["splitGearTypes:BoE"] == "pill",
 		skin .. ": the page's name finds all four pages whole, each card's name a heading, in the pages' order: " .. heads(P))
 
@@ -1393,30 +1531,52 @@ for _, skin in ipairs(SKINS) do
 	n:Set("splitCons", true); n:Set("splitGear", true); M.runTimers()
 
 	-- Move, Pin and Hide Sections
+	-- (by design since 2.0.0-beta8: Highlight Pinned Sections and its opacity are listed under Pinned Sections, the card
+	-- they moved to, and the highlight is a picture row, pool pick. They were under Move, Pin and Hide Sections, the
+	-- highlight a tick box, pool check.)
 	k = find("highlight pinned")
-	check(settings() == "pinnedHighlight" and heads(P) == "Move, Pin and Hide Sections" and #shown(P, "list") == 0 and #shown(P, "listhead") == 0, skin .. ": Highlight Pinned Sections, under its card's name: " .. heads(P))
+	check(settings() == "pinnedHighlight" and k.pinnedHighlight == "pick" and heads(P) == "Pinned Sections" and #shown(P, "list") == 0 and #shown(P, "listhead") == 0, skin .. ": Highlight Pinned Sections, under its card's name: " .. heads(P))
 	k = find("highlight opacity")
-	check(settings() == "pinnedHighlight,pinnedHighlightAlpha" and heads(P) == "Move, Pin and Hide Sections", skin .. ": Highlight Opacity, with the switch it belongs to: " .. settings())
-	check(left(head(P, "Move, Pin and Hide Sections")) == 0 and left(row(P, "check", "pinnedHighlight")) == 10 and left(row(P, "step", "pinnedHighlightAlpha")) == 28 and top(row(P, "check", "pinnedHighlight")) < top(row(P, "step", "pinnedHighlightAlpha")),
+	check(settings() == "pinnedHighlight,pinnedHighlightAlpha" and heads(P) == "Pinned Sections", skin .. ": Highlight Opacity, with the switch it belongs to: " .. settings())
+	check(left(head(P, "Pinned Sections")) == 0 and left(row(P, "pick", "pinnedHighlight")) == 10 and left(row(P, "step", "pinnedHighlightAlpha")) == 28 and top(row(P, "pick", "pinnedHighlight")) < top(row(P, "step", "pinnedHighlightAlpha")),
 		skin .. ": the switch at the card's inset, Highlight Opacity a step in under it")
+	-- (since 2.0.0-beta8) the new card by its own name, and the highlight by what its cards are called
+	k = find("pinned sections")
+	check(k.pinnedHighlight == "pick" and k.pinnedHighlightAlpha == "step" and head(P, "Pinned Sections") and under(P, row(P, "pick", "pinnedHighlight")) == "Pinned Sections" and under(P, row(P, "step", "pinnedHighlightAlpha")) == "Pinned Sections"
+		and card(P, "pinnedHighlight", true).drawn == #pics.pinnedHighlight[true]() and card(P, "pinnedHighlight", false).drawn == #pics.pinnedHighlight[false](), skin .. ": Pinned Sections, the card's name, finds it whole, the highlight with its drawings: " .. heads(P))
+	k = find("highlighted")
+	check(settings() == "pinnedHighlight" and heads(P) == "Pinned Sections", skin .. ": Highlighted, the name of one of its cards, finds the highlight: " .. settings())
+	-- (by design since 2.0.0-beta8: the card whole no longer holds the highlight or its opacity; it did)
 	k = find("move, pin and hide")
-	check(hasText(P, ORDER_TEXTS[1]) and hasText(P, ORDER_TEXTS[4]) and #shown(P, "list") == 1 and #shown(P, "listhead") == 1 and k.pinnedHighlight and k.pinnedHighlightAlpha and heads(P) == "Move, Pin and Hide Sections",
-		skin .. ": the card's name finds it whole: its texts, the list under its headings, and the highlight")
+	check(hasText(P, ORDER_TEXTS[1]) and hasText(P, ORDER_TEXTS[4]) and #shown(P, "list") == 1 and #shown(P, "listhead") == 1 and not k.pinnedHighlight and not k.pinnedHighlightAlpha and settings() == "" and heads(P) == "Move, Pin and Hide Sections",
+		skin .. ": the card's name finds it whole: its texts and the list under its headings, and not the highlight")
 	-- the words its heading was found by are still its own, though it is a folded card now
 	local okWords, missed = true, {}
 	for _, word in ipairs({ "order", "section order", "sort", "arrange", "pin", "pinned", "top", "hide", "hidden", "show", "vendor", "vendors", "auction house", "ah" }) do
 		find(word)
 		local h = head(P, "Move, Pin and Hide Sections")
+		-- (by design since 2.0.0-beta8: the card whole ends with its list. The highlight, which was its last row, is not
+		-- part of it: it is there only for the two words its own card answers to, pin and pinned, and then under that
+		-- card's name, Pinned Sections.)
+		local hl = row(P, "pick", "pinnedHighlight")
+		local itsOwn = word == "pin" or word == "pinned"
 		if not (h and not (h.info and h.info:IsShown()) and hasText(P, ORDER_TEXTS[1]) and hasText(P, ORDER_TEXTS[2]) and hasText(P, ORDER_TEXTS[3]) and hasText(P, ORDER_TEXTS[4]) and select(3, listRows(P)) and under(P, select(3, listRows(P))) == "Move, Pin and Hide Sections" and box(listRows(P).Gear, "pin")
-			and under(P, hasText(P, ORDER_TEXTS[1])) == "Move, Pin and Hide Sections" and row(P, "check", "pinnedHighlight")) then okWords = false; missed[#missed + 1] = word end
+			and under(P, hasText(P, ORDER_TEXTS[1])) == "Move, Pin and Hide Sections" and row(P, "check", "pinnedHighlight") == nil and ((itsOwn and hl and under(P, hl) == "Pinned Sections") or (not itsOwn and not hl))) then okWords = false; missed[#missed + 1] = word end
 	end
 	check(okWords, skin .. ": each of the old heading's fourteen keywords still finds the card whole, its heading with no (i) " .. table.concat(missed, ", "))
 	k = find("arrange")
 	local rows, order = listRows(P)
-	check(settings() == "pinnedHighlight,pinnedHighlightAlpha" and heads(P) == "Move, Pin and Hide Sections" and titles(P) == "Results:|Sections" and #shown(P, "text") == 4 and rows.Gear and box(rows.Gear, "pin") and #order == #n.db.laneOrder,
+	-- (by design since 2.0.0-beta8: the card holds no setting now; it held the highlight and its opacity)
+	check(settings() == "" and next(k) == nil and heads(P) == "Move, Pin and Hide Sections" and titles(P) == "Results:|Sections" and #shown(P, "text") == 4 and rows.Gear and box(rows.Gear, "pin") and #order == #n.db.laneOrder,
 		skin .. ": arrange, a word only that heading had, finds it and nothing else: " .. heads(P))
+	-- (by design since 2.0.0-beta8: the name of the card that is gone finds the callout that took its place, under the
+	-- callout's own name, How an Item Finds Its Section, with its steps and its line; and Custom Sections has the same
+	-- callout, so it is found there too. It found one heading of that name on Sections, over the card's one text.)
 	k = find("which section an item goes to")
-	check(next(k) == nil and heads(P) == "Which Section an Item Goes To" and hasText(P, WHICH_TEXT) and #shown(P, "text") == 1, skin .. ": Which Section an Item Goes To, by its name: its text under its heading")
+	local found = hasText(P, WHICH_TEXT)
+	check(next(k) == nil and heads(P) == FINDS .. "|" .. FINDS and titles(P) == "Results:|Sections|Custom Sections" and found and under(P, found) == FINDS and #shown(P, "text") == 2 and stepsSaid(P) == STEPS .. " / " .. STEPS
+		and #shown(P, "note") == 0 and #shown(P, "notebox") == 0 and not (head(P, FINDS).info and head(P, FINDS).info:IsShown()) and left(shown(P, "steps")[1]) == 10 and left(found) == 10,
+		skin .. ": Which Section an Item Goes To, the name of the card that is gone, finds the callout on both pages, its steps and its line under its heading: " .. heads(P))
 
 	-- Dynamic Sections
 	k = find("newest first")
@@ -1472,13 +1632,23 @@ for _, skin in ipairs(SKINS) do
 	okWords, missed = true, {}
 	for _, word in ipairs({ "priority", "order", "first wins", "rules", "junk", "favorites", "moved by hand" }) do
 		find(word)
-		local h = head(P, "How an Item Finds Its Section")
-		if not (h and not (h.info and h.info:IsShown()) and hasText(P, FINDS_LAST) and under(P, hasText(P, FINDS_LAST)) == "How an Item Finds Its Section" and #shown(P, "more") == 0) then okWords = false; missed[#missed + 1] = word end
+		-- (by design since 2.0.0-beta8: the heading is the callout's, on Custom Sections as on Sections, so the one read is
+		-- the one under Custom Sections' name, the last of that name; and under it are its row of steps and its line)
+		local h, last
+		for _, x in ipairs(shown(P, "head")) do if x.text.text == FINDS then h = x end end
+		for _, x in ipairs(shown(P, "text")) do if x.text.text == FINDS_LAST then last = x end end
+		local st = shown(P, "steps")
+		if not (h and title(P, "Custom Sections") and top(h) > top(title(P, "Custom Sections")) and not (h.info and h.info:IsShown()) and last and top(last) > top(h) and under(P, last) == "How an Item Finds Its Section"
+			and st[#st] and top(st[#st]) > top(h) and top(st[#st]) < top(last) and #shown(P, "more") == 0 and #shown(P, "note") == 0) then okWords = false; missed[#missed + 1] = word end
 	end
 	check(okWords, skin .. ": each of the seven keywords How an Item Finds Its Section's heading had still finds its card, its heading with no (i) " .. table.concat(missed, ", "))
 	k = find("priority")
-	check(heads(P) == "How an Item Finds Its Section" and titles(P) == "Results:|Custom Sections" and next(k) == nil and hasText(P, "Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section")
-		and #shown(P, "btn") == 0 and top(title(P, "Custom Sections")) < top(head(P, "How an Item Finds Its Section")), skin .. ": priority, a word only that heading had, finds it and no other card, nor the examples' buttons: " .. heads(P))
+	-- (by design since 2.0.0-beta8: Sections has the callout too, so the word finds it on both pages, each under its
+	-- page's name, with the order as steps. It found the one on Custom Sections alone, its order a line of text: "Junk
+	-- >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section".)
+	check(heads(P) == FINDS .. "|" .. FINDS and titles(P) == "Results:|Sections|Custom Sections" and next(k) == nil and stepsSaid(P) == STEPS .. " / " .. STEPS and #shown(P, "text") == 2
+		and #shown(P, "btn") == 0 and top(title(P, "Custom Sections")) < top(shown(P, "head")[2]) and top(title(P, "Sections")) < top(shown(P, "head")[1]) and top(shown(P, "head")[1]) < top(title(P, "Custom Sections")),
+		skin .. ": priority, a word only that heading had, finds it and no other card, nor the examples' buttons: " .. heads(P))
 	local mine = n.Sections:Create("Professions"); M.runTimers()
 	k = find("professions")
 	check(#shown(P, "csec") == 1 and shown(P, "csec")[1].id == mine and #shown(P, "csechead") == 1 and under(P, shown(P, "csec")[1]) == "Custom Sections", skin .. ": a section of your own, by its name, with its column's heading")
@@ -1534,6 +1704,15 @@ for _, skin in ipairs(SKINS) do
 		check(ok and y and P.page == "sections" and openOnes(P) == t and m and y == top(m) and y > cardTop and y == top(more(P, TITLES[1])) + (i - 1) * 36,
 			skin .. ": a link to Sections > " .. t .. " opens that card, only that, and lands on it (the card a link opened before folded): " .. tostring(y))
 	end
+	-- (by design since 2.0.0-beta8: Which Section an Item Goes To was the first of TITLES, and the loop above opened it as
+	-- a card. A link to it still lands: on the callout that took its place, by that name or by the callout's own,
+	-- opening nothing, and the card a link opened before stays open, a callout being no card.)
+	for _, h in ipairs({ "Which Section an Item Goes To", "How an Item Finds Its Section", "which section an item goes to" }) do
+		local ok, y = go("sections", h)
+		local nt = note(P, FINDS)
+		check(ok and y and P.page == "sections" and openOnes(P) == TITLES[5] and nt and y == top(nt) and y > top(more(P, TITLES[5])) and more(P, "Which Section an Item Goes To") == nil,
+			skin .. ": a link to Sections > " .. h .. " lands on the callout How an Item Finds Its Section, and opens no card: " .. tostring(y))
+	end
 	local ok, y = go("sections", "keys & reagent bag")
 	check(ok and y and openOnes(P) == "Keys & Reagent Bag" and row(P, "pick", "reagent") ~= nil and y == top(more(P, "Keys & Reagent Bag")), skin .. ": a card's name in any case opens it, and its rows are there")
 	ok, y = go("sections", "No Such Heading")
@@ -1550,10 +1729,13 @@ for _, skin in ipairs(SKINS) do
 	-- Custom Sections
 	ok, y = go("custom", "Custom Sections")
 	check(ok and y and P.page == "custom" and y == top(plain(P)) and openOnes(P) == "", skin .. ": a link to Custom Sections > Custom Sections lands on the plain card")
+	-- (by design since 2.0.0-beta8: How an Item Finds Its Section is the callout, so the link lands on it and opens
+	-- nothing; it opened the More card of that name. And Sections That Fill Themselves is above the callout, where it
+	-- was above that card.)
 	ok, y = go("custom", "How an Item Finds Its Section")
-	check(ok and y and openOnes(P) == "How an Item Finds Its Section" and y == top(more(P, "How an Item Finds Its Section")) and hasText(P, FINDS_LAST), skin .. ": Custom Sections > How an Item Finds Its Section opens that card and lands on it")
+	check(ok and y and openOnes(P) == "" and note(P, FINDS) and y == top(note(P, FINDS)) and y == top(more(P, "Sections That Fill Themselves")) + 36 and hasText(P, FINDS_LAST), skin .. ": Custom Sections > How an Item Finds Its Section lands on the callout, and opens nothing")
 	ok, y = go("custom", "Sections That Fill Themselves")
-	check(ok and y and openOnes(P) == "Sections That Fill Themselves" and y == top(more(P, "Sections That Fill Themselves")) and button(P, "Cloth") ~= nil and y < top(more(P, "How an Item Finds Its Section")),
+	check(ok and y and openOnes(P) == "Sections That Fill Themselves" and y == top(more(P, "Sections That Fill Themselves")) and button(P, "Cloth") ~= nil and y < top(note(P, FINDS)),
 		skin .. ": and Sections That Fill Themselves by its own name")
 	-- Global Inv Sections
 	ok, y = go("globalsections", "Global Inv Sections")

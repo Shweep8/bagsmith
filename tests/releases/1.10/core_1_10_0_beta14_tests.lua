@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta8) Settings is being redesigned in 2.0, and Addon Sources is redone in this beta: each of
+-- its cards (Auction Prices, ItemTree, Pawn) is a folded More card. This set is about the rows on ItemTree's card, not
+-- the fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The
+-- fold itself is tested in tests/releases/2.0/core_2_0_0_beta8_system_tests.lua.
 -- ======== 1.10.0-beta14 (Shweep, 23 Nov: "1. leave as is and say so as you recommend 2. agreed 3. both are fine / okay build") ========
 -- The answer to the beta13 re-audit, finding by finding:
 -- R1  A lookup still waiting in ItemTree's queue for an item that has left is cancelled; before, it answered for the
@@ -64,6 +68,7 @@ end
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", view = "list", grp = "type" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta14"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local IT, S = n.ItemTree, n.Sections
@@ -160,6 +165,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", view = "list", grp = "type" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta14"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); pump(M)
 	n.Window:Show(); pump(M)
@@ -213,6 +219,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", view = "list", grp = "type" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta14"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); pump(M)
@@ -369,6 +376,7 @@ end)()
 		_G.RegisterStateDriver = function() end
 		_G.UnregisterStateDriver = function() end
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 		n.version = "1.10.0-beta14"
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		return n, M, n.Disenchant
@@ -482,6 +490,7 @@ do
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin or "modern", makeRoom = true, makeRoomValue = "vendor", makeRoomAsk = false } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 		n.version = "1.10.0-beta14"
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local realInfo = C_Item.GetItemInfo
@@ -611,6 +620,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta14"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel

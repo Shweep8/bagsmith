@@ -1,3 +1,8 @@
+-- (by design since 2.0.0-beta8) Settings is being redesigned in 2.0, and Addon Sources is redone in this beta: each of
+-- its cards (Auction Prices, ItemTree, Pawn) is a folded More card, named as its heading was, whose line says the state
+-- the heading carried at its right end. This set is about what is on those cards, not the fold, so wherever it loads
+-- the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold itself is tested in
+-- tests/releases/2.0/core_2_0_0_beta8_system_tests.lua. In search results a card is a heading again, state and all.
 -- ======== 1.10.0-beta9 (Shweep, 22 Nov: "that works. build") ========
 -- Settings > Other Addons, a page of its own ("this needs more consistency and a scalable plan"; "1. own page",
 -- "2. agreed", "3. agreed"; "go w/ first icon"; "AH addons doesnt scale if more of those added"):
@@ -81,6 +86,7 @@ local function boot(opts)
 	for k, v in pairs(opts.prof or {}) do prof[k] = v end
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = prof } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta9"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	return n, M
@@ -164,6 +170,7 @@ do
 		for k, v in pairs(opts.prof or {}) do prof[k] = v end
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = prof } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 		n.version = "1.10.0-beta9"
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local realInfo = C_Item.GetItemInfo
@@ -257,6 +264,7 @@ end
 	_G.RegisterStateDriver = function() end
 	_G.UnregisterStateDriver = function() end
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta9"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local DE = n.Disenchant
@@ -304,7 +312,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local function outline(P)
 		local t = {}
 		for _, r in ipairs(rows(P)) do
-			if r.kind == "head" then t[#t + 1] = ("[%s | %s]"):format(r.words, r.w.state and r.w.state:IsShown() and r.w.state.text or "")
+			-- (by design since 2.0.0-beta8: a card is a folded More card, written here as its heading was: its name, then the
+			-- state on its line, its summary as drawn. It was a heading with its state at its right end. A heading, should
+			-- the page still draw one, is written with an H so that it can't pass for a card.)
+			if r.kind == "head" then t[#t + 1] = ("H[%s | %s]"):format(r.words, r.w.state and r.w.state:IsShown() and r.w.state.text or "")
+			elseif r.kind == "more" then t[#t + 1] = ("[%s | %s]"):format(r.words, r.w.sum and r.w.sum:IsShown() and r.w.sum.text == r.w.summary and r.w.summary or "")
 			elseif r.kind == "check" then t[#t + 1] = ("%s=%s"):format(r.words, r.w.box:GetChecked() and "on" or "off")
 			elseif r.kind == "dropdown" then t[#t + 1] = ("%s: %s"):format(r.words, r.w.btn.label.text)
 			elseif r.kind == "text" then t[#t + 1] = "\"" .. r.words .. "\"" end
@@ -312,7 +324,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		return table.concat(t, " ")
 	end
 	local function row(P, kind, key) for _, w in ipairs(P.pools[kind] or {}) do if w:IsShown() and w.key == key then return w end end end
-	local function head(P, name) for _, w in ipairs(P.pools.head or {}) do if w:IsShown() and w.text.text == name then return w end end end
+	-- (by design since 2.0.0-beta8: a card's name is on its More card's line, and that row is what "head" finds on the
+	-- page; it found the heading. found() is the heading a search result shows for a card.)
+	local function head(P, name) for _, w in ipairs(P.pools.more or {}) do if w:IsShown() and w.title == name and w.text.text == name then return w end end end
+	local function found(P, name) for _, w in ipairs(P.pools.head or {}) do if w:IsShown() and w.text.text == name then return w end end end
 	-- (by design since 1.10.0-beta10, Shweep: "None are required (not: none is needed)"; "can we call it Addon Sources";
 	-- "let's move plugins above advanced": the page's first line, its name, and its place in the list)
 	local INTRO = "\"BagSmith works with these addons when you have them. None are required.\""
@@ -323,9 +338,17 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(outline(P) == INTRO .. " [Auction Prices | No price addon installed] " .. PRICES .. " \"Works with: Auctionator (not installed), Blackthornes Tradeskills (not installed)\""
 		.. " [ItemTree | Not installed] " .. TREE .. " [Pawn | Not installed] " .. PAWN, S0 .. "nothing installed: each card is its heading, state and sentence (" .. outline(P) .. ")")
 	local hs = head(P, "ItemTree")
-	check((hs.state:GetPoint(1)) == "BOTTOMRIGHT" and select(2, hs.text:GetPoint(1)) ~= nil, S0 .. "the state sits at the right end of the heading's line")
+	-- (by design since 2.0.0-beta8: the state is the More card's summary, at the right end of the card's line, 10 in from
+	-- its edge and set to the right, the name after the card's arrow at the left; it sat at the bottom right of the
+	-- heading's line. In search results the heading has it where it was.)
+	check((hs.sum:GetPoint(1)) == "RIGHT" and select(2, hs.sum:GetPoint(1)) == -10 and hs.sum.justifyH == "RIGHT" and select(2, hs.text:GetPoint(1)) == hs.arrow and (hs.text:GetPoint(1)) == "LEFT", S0 .. "the state sits at the right end of the card's line")
 	local mr, mg, mb = n.Skins:Color("muted")
-	check(hs.state.textColor[1] == mr and hs.state.textColor[2] == mg and hs.state.textColor[3] == mb, S0 .. "Not installed is in the quiet color")
+	check(hs.sum.textColor[1] == mr and hs.sum.textColor[2] == mg and hs.sum.textColor[3] == mb, S0 .. "Not installed is in the quiet color")
+	P:SetQuery("itemtree"); M.runTimers()
+	local fh = found(P, "ItemTree")
+	check(fh and fh.state and fh.state:IsShown() and fh.state.text == "Not installed" and (fh.state:GetPoint(1)) == "BOTTOMRIGHT" and select(2, fh.text:GetPoint(1)) ~= nil
+		and fh.state.textColor[1] == mr and fh.state.textColor[2] == mg and fh.state.textColor[3] == mb, S0 .. "in search results ItemTree is a heading again, Not installed at the right end of its line in the quiet color")
+	P:SetQuery(""); M.runTimers()
 	P:Hide()
 
 	-- everything installed
@@ -337,7 +360,15 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		.. " [Pawn | Installed] " .. PAWN .. " " .. HOLD_L .. "=on " .. HOLD_D .. "=off", S0 .. "everything installed: the page, top to bottom (" .. outline(P) .. ")")
 	local tr, tg, tb = n.Skins:Color("text")
 	hs = head(P, "ItemTree")
-	check(hs.state.textColor[1] == tr and hs.state.textColor[2] == tg and hs.state.textColor[3] == tb, S0 .. "Installed is in the text color")
+	-- (by design since 2.0.0-beta8: on the page the state is a More card's summary, and every More card's summary is in
+	-- the quiet color, Installed too; as a heading's state Installed was in the text color. It still is where the card
+	-- is a heading, in search results.)
+	check(hs.summary == "Installed" and hs.sum.textColor[1] == mr and hs.sum.textColor[2] == mg and hs.sum.textColor[3] == mb and not (mr == tr and mg == tg and mb == tb),
+		S0 .. "on the page Installed is the card's summary, in the quiet color every More card's summary has")
+	P:SetQuery("itemtree"); M.runTimers()
+	fh = found(P, "ItemTree")
+	check(fh and fh.state and fh.state:IsShown() and fh.state.text == "Installed" and fh.state.textColor[1] == tr and fh.state.textColor[2] == tg and fh.state.textColor[3] == tb, S0 .. "Installed is in the text color where the card is a heading, in search results")
+	P:SetQuery(""); M.runTimers()
 	-- the same job, the same words; every row a plain row (none indented under another), none greyed
 	local checks = {}
 	for _, r in ipairs(rows(P)) do if r.kind == "check" then checks[#checks + 1] = r.w end end
@@ -393,12 +424,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- a source chosen earlier that isn't installed any more
 	n, M, P = open({ prices = { auctionator = true }, prof = { priceSource = "blackthornes" } })
 	dd = row(P, "dropdown", "priceSource")
+	-- (by design since 2.0.0-beta8: here and below the card's state is its More card's summary; it was the heading's state)
 	check(dd.btn.label.text == "Blackthornes Tradeskills (not installed)" and dd.help.text == "Automatic uses the first one you have, in the order listed. Blackthornes Tradeskills isn't installed, so BagSmith uses Auctionator."
-		and head(P, "Auction Prices").state.text == "Using Auctionator", S0 .. "a chosen source that's gone: the row says so, and what BagSmith uses instead")
+		and head(P, "Auction Prices").summary == "Using Auctionator" and head(P, "Auction Prices").sum.text == "Using Auctionator", S0 .. "a chosen source that's gone: the row says so, and what BagSmith uses instead")
 	P:Hide()
 	-- both price addons
 	n, M, P = open({ prices = { auctionator = true, bts = true }, prof = { priceSource = "blackthornes" } })
-	check(head(P, "Auction Prices").state.text == "Using Blackthornes Tradeskills" and outline(P):find("\"Works with: Auctionator (installed), Blackthornes Tradeskills (installed)\"", 1, true)
+	check(head(P, "Auction Prices").summary == "Using Blackthornes Tradeskills" and head(P, "Auction Prices").sum.text == "Using Blackthornes Tradeskills" and outline(P):find("\"Works with: Auctionator (installed), Blackthornes Tradeskills (installed)\"", 1, true)
 		and row(P, "dropdown", "priceSource").btn.label.text == "Blackthornes Tradeskills", S0 .. "both installed, Blackthornes chosen: the state, the list and the Works with line agree")
 	P:Hide()
 	-- the list is made from the price addons BagSmith knows: one more needs no change to the page
@@ -425,9 +457,21 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(at and names[at - 1] == "Keybindings" and names[at + 1] == "Profile", S0 .. "Addon Sources is in the list, between Keybindings and Profile")
 	check(P.navButtons[at].icon and P.navButtons[at].icon.texture == "Interface\\AddOns\\BagSmith\\Media\\ui-set-addons.tga" and P.navButtons[at]:IsShown(), S0 .. "with its icon")
 	P:Show(); P:ShowPage("general"); M.runTimers()
-	local heads = {}
-	for _, r in ipairs(rows(P)) do if r.kind == "head" then heads[#heads + 1] = r.words end end
-	check(table.concat(heads, " | ") == "Opening BagSmith | Tooltips | Blizzard's Interface | Notices", S0 .. "General no longer has an Other Addons card (" .. table.concat(heads, " | ") .. ")")
+	-- (by design since 2.0.0-beta8: General is redone and has no headings. How BagSmith opens is on a plain card with no
+	-- name on the page, and its other three cards are folded More cards under the names they had; in search results
+	-- the four are headings again, Opening BagSmith first. It was four headings on the page:
+	-- "Opening BagSmith | Tooltips | Blizzard's Interface | Notices".)
+	local heads, headed = {}, 0
+	for _, r in ipairs(rows(P)) do if r.kind == "head" then headed = headed + 1 elseif r.kind == "more" then heads[#heads + 1] = r.words end end
+	check(headed == 0 and table.concat(heads, " | ") == "Tooltips | Blizzard's Interface | Notices", S0 .. "General no longer has an Other Addons card (" .. table.concat(heads, " | ") .. ")")
+	P:SetQuery("general"); M.runTimers()
+	local under, inGeneral = {}, false
+	for _, r in ipairs(rows(P)) do
+		if r.kind == "ptitle" then inGeneral = r.words == "General"
+		elseif r.kind == "head" and inGeneral then under[#under + 1] = r.words end
+	end
+	check(table.concat(under, " | ") == "Opening BagSmith | Tooltips | Blizzard's Interface | Notices", S0 .. "nor in search results, where its four cards are headings (" .. table.concat(under, " | ") .. ")")
+	P:SetQuery(""); M.runTimers()
 	check(not row(P, "seg", "priceSource") and not row(P, "dropdown", "priceSource") and not row(P, "check", "useItemTree") and not row(P, "check", "deHoldPawn"), S0 .. "nor any of its rows")
 	check(row(P, "check", "tipAHPrice") ~= nil, S0 .. "Show AH Price in Item Tooltips stays on General")
 	-- the Loot Helper's page points here

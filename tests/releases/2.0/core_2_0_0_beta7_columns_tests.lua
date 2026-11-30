@@ -14,6 +14,9 @@
 -- every row, and a link to a heading these pages had still lands.
 -- The mock draws nothing: what is tested is what each piece is told (its text, its place, its color). How a page looks
 -- in the game is Shweep's to see.
+-- (by design since 2.0.0-beta8) The rest of the pages are redone in beta8: the Loot Helper and the Disenchant Helper have
+-- the title every page has, the four Columns pages say they are List view's in their opening lines, and General and
+-- Advanced have folded More cards. Each check that pinned the older way says so where it stands.
 
 -- o.ah: a price addon is installed (AH Price is greyed without one); o.pawn: Pawn is (its column is greyed without it)
 local function noPawn()
@@ -130,12 +133,18 @@ local PAGES = { { "general", "General" }, { "look", "Style" }, { "icons", "Item 
 -- the nine pages under another, in the list's order, each with its icon's file
 local SUBS = { { "dynamic", "ui-dynamic.tga" }, { "custom", "ui-sliders.tga" }, { "globalsections", "ui-globe.tga" }, { "bagcols", "mark.tga" }, { "bankcols", "ui-bank.tga" },
 	{ "globalcols", "ui-globe.tga" }, { "bagsheets", "mark.tga" }, { "banksheets", "ui-bank.tga" }, { "globalsheets", "ui-globe.tga" } }
-local HELPERS = { loothelper = true, dehelper = true }
+-- (by design since 2.0.0-beta8: the Loot Helper and the Disenchant Helper are redone and have the title every page has,
+-- so no page is left out of the count below; until then these two had no title and led with their heading)
+local HELPERS = {}
 
-local COLUMNS_TEXT = "Choose and order each window's columns in Bag Columns and Bank Columns."
+-- (by design since 2.0.0-beta8: Columns' opening line begins by saying its columns are List view's; it was "Choose and
+-- order each window's columns in Bag Columns and Bank Columns." alone)
+local COLUMNS_TEXT = "The columns of List view. Choose and order each window's columns in Bag Columns and Bank Columns."
 local MENU_HELP = "Adds three dots to each List view row that open the item menu, like Alt+Left-click."
-local BAG_COLS_TEXT = "Your bags window's columns (its Bank tab uses them too). Tick a column to show it. Item is always shown, but you can move it."
-local BANK_COLS_TEXT = "Your bank window's columns. Tick a column to show it. Item is always shown, but you can move it."
+-- (by design since 2.0.0-beta8: Bag Columns' and Bank Columns' opening lines say "columns in List view"; they said
+-- "Your bags window's columns (its Bank tab uses them too). ..." and "Your bank window's columns. ...")
+local BAG_COLS_TEXT = "Your bags window's columns in List view (its Bank tab uses them too). Tick a column to show it. Item is always shown, but you can move it."
+local BANK_COLS_TEXT = "Your bank window's columns in List view. Tick a column to show it. Item is always shown, but you can move it."
 local RESIZE_TEXT = "To resize columns, drag the line between two headers: the two columns beside it trade width, and Item fills the rest of the row. Double-click a line to reset both."
 local NARROW_TEXT = "When the window is too narrow for every column, the ticked ones are set aside first, top to bottom. The rest shrink to fit."
 local ALWAYS_TEXT = "Item and Qty are always shown."
@@ -239,7 +248,16 @@ for _, skin in ipairs(LOOKS) do
 				and #w.points == 1 and left(w) == 0 and top(w) == 4 and w:GetWidth() == 513) then bad[#bad + 1] = page end
 		end
 	end
-	check(#bad == 0 and counted == 23, skin .. ": each of the 23 other pages has exactly one title, its name with its icon in the accent at full strength, in the one row and place; the two Helpers have none and lead with their heading and its dimmed icon (" .. table.concat(bad, ",") .. ")")
+	-- (by design since 2.0.0-beta8: all 25 pages are counted, the two Helpers among them, each with exactly one title.
+	-- It was "each of the 23 other pages has exactly one title...; the two Helpers have none and lead with their
+	-- heading and its dimmed icon". The branch above that read a Helper's heading is not taken any more.)
+	check(#bad == 0 and counted == 25 and next(HELPERS) == nil, skin .. ": each of the 25 pages has exactly one title, its name with its icon in the accent at full strength, in the one row and place; the two Helpers too (" .. table.concat(bad, ",") .. ")")
+	for _, page in ipairs({ "loothelper", "dehelper" }) do
+		go(P, M, page)
+		local t = shown(P, "pagetitle")
+		check(#t == 1 and t[1].page == page and t[1].icon.texture == P.PAGE_ICON[page] and t[1].icon.color[4] == 1 and same(t[1].icon.color, ar, ag, ab) and #shown(P, "head") == 0 and top(shown(P, "text")[1]) == top(t[1]) + 18,
+			skin .. ": " .. page .. " has its title, with its own icon at full strength, no heading, and its opening line 18 under the title's top")
+	end
 	check(P.ICON_DIM == 0.65, skin .. ": (a heading's icon is dimmed to 65%; a title's is not dimmed)")
 	-- the nine pages under another: the title every page has, their own icon, and no heading at all
 	for _, s in ipairs(SUBS) do
@@ -1113,13 +1131,21 @@ end
 do
 	local n, M, P = boot("modern")
 	go(P, M, "general")
-	check(#shown(P, "head") >= 3 and #shown(P, "more") == 0 and #shown(P, "pagetitle") == 1 and row(P, "check", "replaceBlizzardBags") ~= nil, "General is laid out as it was: headed cards under its title, no More cards")
+	-- (by design since 2.0.0-beta8: the four pages read here are redone in that beta, so each is now held to the new
+	-- layout, as strictly: no heading, its title, and its More cards by name with what a fresh profile's say. In this
+	-- beta they were as they had been: General and Advanced headed cards under their title with no More cards, and
+	-- the two Helpers led with their own heading and had no title.)
+	check(heads(P) == "" and mores(P) == "Tooltips = All three on | Blizzard's Interface = Bank window replaced, bag bar shown | Notices = Login message on, What's New on"
+		and #shown(P, "pagetitle") == 1 and #shown(P, "card") == 1 and row(P, "check", "replaceBlizzardBags") ~= nil, "General is redone since beta8: no headed cards under its title, three More cards: " .. mores(P))
 	go(P, M, "loothelper")
-	check(heads(P):find("^Loot Helper|") ~= nil and #shown(P, "more") == 0 and #shown(P, "pagetitle") == 0 and row(P, "check", "makeRoom") ~= nil, "the Loot Helper's page still leads with its heading: " .. heads(P))
+	check(heads(P) == "" and mores(P) == "Loot Exclusion List = Empty | Protected Items = None yet" and #shown(P, "pagetitle") == 1 and shown(P, "pagetitle")[1].text.text == "Loot Helper" and row(P, "check", "makeRoom") ~= nil,
+		"the Loot Helper's page leads with its title since beta8, and has no heading: " .. heads(P) .. " / " .. mores(P))
 	go(P, M, "dehelper")
-	check(heads(P):find("^Disenchant Helper") ~= nil and #shown(P, "pagetitle") == 0, "and the Disenchant Helper's")
+	check(heads(P) == "" and #shown(P, "pagetitle") == 1 and shown(P, "pagetitle")[1].text.text == "Disenchant Helper" and row(P, "check", "deEnabled") ~= nil
+		and mores(P) == "What It Suggests = Disenchanting must beat selling by 10% | DE Exclusion List = Empty | Learned Results = None yet | Opt-in = This character hasn't been asked yet", "and the Disenchant Helper's: " .. mores(P))
 	go(P, M, "advanced")
-	check(heads(P):find("^Advanced") ~= nil and #shown(P, "pagetitle") == 1 and #shown(P, "more") == 0, "Advanced is as it was")
+	check(heads(P) == "" and #shown(P, "pagetitle") == 1 and #shown(P, "card") == 1 and row(P, "check", "debug") ~= nil
+		and mores(P) == "Troubleshooting Commands = /bs check, /bs errors, /bs dump | Reset = Puts this profile back the way BagSmith came", "Advanced is redone since beta8: " .. mores(P))
 	local f = assert(io.open("tests/releases/2.0/core_2_0_0_beta7_columns_tests.lua", "r"))
 	local src = f:read("*a"); f:close()
 	check(not src:find("\226\128\148", 1, true) and not src:find("\226\128\147", 1, true), "no em dash or en dash in this set")

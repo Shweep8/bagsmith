@@ -98,10 +98,16 @@
 		-- (by design since 2.0.0-beta7: the page has no headed cards. Its name is the page's title over a plain card, and
 		-- the five cards under it are More cards with the names their headings had, so those are read. It was six
 		-- headings, the first of them Sections.)
-		local cards, title = {}, nil
+		-- (by design since 2.0.0-beta8: the first of the five, Which Section an Item Goes To, is gone: how an item finds its
+		-- section is a callout at the page's foot, read from its own pool. And Highlight Pinned Sections has a folded card
+		-- of its own, Pinned Sections, between Gear and Move, Pin and Hide Sections. It was "Which Section an Item Goes
+		-- To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and Hide Sections".)
+		local cards, title, notes = {}, nil, {}
 		for _, w in ipairs(P.pools.more or {}) do if w:IsShown() then cards[#cards + 1] = w.title end end
 		for _, w in ipairs(P.pools.pagetitle or {}) do if w:IsShown() then title = w.text.text end end
-		check(#heads == 0 and title == "Sections" and table.concat(cards, "|") == "Which Section an Item Goes To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and Hide Sections", S .. "a Gear card after Consumables: " .. table.concat(cards, "|") .. " (headings: " .. table.concat(heads, "|") .. ")")
+		for _, w in ipairs(P.pools.note or {}) do if w:IsShown() then notes[#notes + 1] = w.title end end
+		check(#heads == 0 and title == "Sections" and table.concat(cards, "|") == "Keys & Reagent Bag|Consumables|Gear|Pinned Sections|Move, Pin and Hide Sections" and table.concat(notes, "|") == "How an Item Finds Its Section",
+			S .. "a Gear card after Consumables: " .. table.concat(cards, "|") .. " (headings: " .. table.concat(heads, "|") .. "; callouts: " .. table.concat(notes, "|") .. ")")
 		local function box(key) for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == key then return w end end end
 		-- (by design since 2.0.0-beta7: each kind is a round toggle, a pill, on the row named Split Out under the switch,
 		-- keyed splitGearTypes:<Kind>, with the name its tick box had; it was a tick box on a line of its own, keyed

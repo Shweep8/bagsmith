@@ -6,6 +6,13 @@
 -- pattern, and Sections, Dynamic Sections, Custom Sections, Bag Columns and Bank Columns have folded More cards now.
 -- Every place this file loads the addon already had that line, so beta7 added none: the same line opens those pages'
 -- More cards too, and the checks that read those pages read them with every card open.
+-- (by design since 2.0.0-beta8) The last eight pages are redone to the same pattern: General, Keybindings, Addon
+-- Sources, Profile, Plugins, Advanced, Loot Helper and Disenchant Helper. Since 2.0.0-beta8 the same line opens the
+-- folded More cards of those eight pages too, so this beta added no such line either. On those pages, as on the ones
+-- redone before them, a page's name is its title (a pagetitle row; the two Helpers have one now as well) and a plain
+-- card has no heading. New in this beta, there and on Sections and Custom Sections: an explanation that is not a
+-- setting is a callout at the foot of its page (its title a row of P.pools.note, its box one of P.pools.notebox),
+-- which is always showing and has no fold to open. The checks below read each of these where it is now.
 -- 1.3.0: the Loot Helper acts through one button on the row you choose (the rows no longer carry their own
 -- Combine or Destroy buttons). MRact picks the row and presses that button; MRwaiting counts the waiting rows.
 function MRact(r) r:GetScript("OnClick")(r); local f = _G.BagSmithMakeRoom; f.act:GetScript("OnClick")(f.act) end
@@ -341,18 +348,24 @@ local overlap = false
 -- cards are folded More cards (a line each, more) under a quiet caption, and a split's types are a row of round
 -- toggles. Those four kinds are read too, on every page here, so the rows this check covered are still covered. The
 -- list is written out twice: this file's main part is at Lua 5.1's limit of 200 local variables, with no room for one.)
+-- (by design since 2.0.0-beta8: on Sections the rule an item's section follows is a callout at the foot of the page,
+-- How an Item Finds Its Section; it was a folded More card, Which Section an Item Goes To, with one line of text. A
+-- callout's title (note) and its row of steps (steps) are kinds this check did not read, so they are read too, on
+-- every page here. A callout's title is 30 high and its first row starts 26 under its top, inside the title's own
+-- bottom padding (Panel.NOTE_H - 4 in the code), so the title's bottom is taken 4 higher: any more than that is an
+-- overlap as before.)
 for _, pg in ipairs({ "profile", "look", "window", "sections", "columns", "sheets", "sorting", "advanced" }) do
 ns.SettingsPanel:ShowPage(pg)
-for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn", "pick", "more", "caption", "toggles" }) do
+for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn", "pick", "more", "caption", "toggles", "note", "steps" }) do
 	for _, w in ipairs(ns.SettingsPanel.pools[kind]) do
 		if w:IsShown() then
 			local top = -(w.points[1] and w.points[1][5] or 0)
-			w._top, w._bottom = top, top + (w.h or 0)
+			w._top, w._bottom = top, top + (w.h or 0) - (kind == "note" and 4 or 0)
 		end
 	end
 end
 local rows = {}
-for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn", "pick", "more", "caption", "toggles" }) do
+for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn", "pick", "more", "caption", "toggles", "note", "steps" }) do
 	for _, w in ipairs(ns.SettingsPanel.pools[kind]) do if w:IsShown() then rows[#rows + 1] = w end end
 end
 table.sort(rows, function(a, b) return a._top < b._top end)
@@ -3279,8 +3292,16 @@ end)()
 	-- (2.0.0-beta7: the page is redone to the settled pattern and this order still holds. "Sections" is the page's
 	-- title; the rule, Keys & Reagent Bag and Move, Pin and Hide Sections are folded More cards of those names, read
 	-- here with every card open, so each one's settings follow its name.)
-	local want = { "Sections", "Open with Sections", "Remember Which Sections Are Collapsed", "Which Section an Item Goes To",
-		"Keys & Reagent Bag", "Keys in Their Own Section (All and By Bag)", "Reagent Bag (Sections: All)", "Move, Pin and Hide Sections" }   -- (1.7.0-beta5, by design: the card's name)   -- (1.7.0-beta4, by design: Vendors & AH are columns of Section Order)
+	-- (by design since 2.0.0-beta8: the rule is a callout at the foot of the page, How an Item Finds Its Section, under
+	-- every folded card, so it comes last here. It was a folded More card, Which Section an Item Goes To, between
+	-- Remember Which Sections Are Collapsed and Keys & Reagent Bag, and a row of that name is on the page no longer.
+	-- Highlight Pinned Sections has a folded card of its own, Pinned Sections, just above Move, Pin and Hide Sections;
+	-- it was the last row inside that card. The list wanted was: Sections, Open with Sections, Remember Which Sections
+	-- Are Collapsed, Which Section an Item Goes To, Keys & Reagent Bag, Keys in Their Own Section (All and By Bag),
+	-- Reagent Bag (Sections: All), Move, Pin and Hide Sections.)
+	local want = { "Sections", "Open with Sections", "Remember Which Sections Are Collapsed",
+		"Keys & Reagent Bag", "Keys in Their Own Section (All and By Bag)", "Reagent Bag (Sections: All)",
+		"Pinned Sections", "Highlight Pinned Sections", "Move, Pin and Hide Sections", "How an Item Finds Its Section" }   -- (1.7.0-beta5, by design: the card's name)   -- (1.7.0-beta4, by design: Vendors & AH are columns of Section Order)
 	local pos, ok = 0, true
 	for _, label in ipairs(want) do
 		local found
@@ -3288,7 +3309,8 @@ end)()
 		if not found then ok = false; break end
 		pos = found
 	end
-	check(ok, "Standard Sections page: Sections, the rule, Keys & Reagent Bag, Move, Pin and Hide Sections, in that order: " .. text)
+	for _, label in ipairs(order) do if label == "Which Section an Item Goes To" then ok = false end end
+	check(ok, "Standard Sections page: Sections, Keys & Reagent Bag, Pinned Sections, Move, Pin and Hide Sections, then the rule as a callout at the foot, in that order: " .. text)
 	P:ShowPage("dynamic")
 	-- (by design since 2.0.0-beta7: Dynamic Sections is redone. Recent's two options are no longer indented under Recent
 	-- Items on its card: they sit in a folded card of their own, Recent Items Options, below the plain card that holds
@@ -3363,7 +3385,9 @@ end)()
 	hs[1]:GetScript("OnEnter")(hs[1])
 	local tip = table.concat(GameTooltip.lines or {}, " ")
 	hs[1]:GetScript("OnLeave")(hs[1])
-	check(tip:find("also in their usual sections") and tip:find("without moving or removing"), "hovering Recent's header explains the copies")
+	-- (by design since 2.0.0-beta8: the section an item goes to when nothing else claims it is called its default section
+	-- everywhere; this tooltip said "also in their usual sections")
+	check(tip:find("also in their default sections") and not tip:find("usual") and tip:find("without moving or removing"), "hovering Recent's header explains the copies")
 	check(hs[1].clearRecent.tip:find("^Empties the Recent list"), "Clear Recent's tooltip says what it empties")
 	-- Moving Recent in Section Order moves it in the bags.
 	local i = nL.IndexOf(nL.db.laneOrder, "~recent")
@@ -3472,7 +3496,10 @@ end)()
 	end
 	check(label and help and help:find("Since Login: everything you've picked up since you logged in on this character") and help:find("Clear Recent in the section's header"),
 		"Recent Items From offers Since Login and explains it: " .. tostring(help))
-	check(mainHelp and mainHelp:find("Clear Recent empties the list", 1, true) and not mainHelpLine, "the Recent Items help names Clear Recent")   -- (1.6.0-beta4, by design) the approved wording
+	-- (by design since 2.0.0-beta8: the help says the items stay in their default sections too; it said "their usual
+	-- sections". The rest of its words are as they were, and that much is read here as well.)
+	check(mainHelp and mainHelp:find("Clear Recent empties the list", 1, true) and mainHelp:find("The items stay in their default sections too", 1, true) and not mainHelp:find("usual", 1, true) and not mainHelpLine,
+		"the Recent Items help names Clear Recent")   -- (1.6.0-beta4, by design) the approved wording
 	P:Hide()
 end)()
 
@@ -4572,6 +4599,9 @@ end)()
 		-- choice like a row of written buttons)
 		for _, w in ipairs(P.pools.more or {}) do add("head", w, w.title) end
 		for _, w in ipairs(P.pools.pick or {}) do add("seg", w, w.key) end
+		-- (by design since 2.0.0-beta8: a callout's title heads what the callout holds, as a heading did. Loot Helper's What
+		-- Shows Up First is one: it was a sub-heading in the middle of the page's first card.)
+		for _, w in ipairs(P.pools.note or {}) do add("head", w, w.title) end
 		-- (by design since 2.0.0-beta5: a row of round toggles holds a switch for each of its pills, where the row is)
 		for _, w in ipairs(P.pools.toggles or {}) do for _, b in ipairs(w.pills) do if b:IsShown() then add("check", w, b.key) end end end
 		for _, w in ipairs(P.pools.step) do add("step", w, w.text and w.text.text) end
@@ -4591,6 +4621,32 @@ end)()
 		for label, head in pairs(want) do if under[label] ~= head then wrong[#wrong + 1] = label .. " under " .. tostring(under[label]) end end
 		table.sort(wrong)
 		check(#wrong == 0, page .. ": every setting sits under its own heading" .. (#wrong > 0 and (": " .. table.concat(wrong, ", ")) or ""))
+	end
+	-- (by design since 2.0.0-beta8: the last eight pages are redone to the settled pattern, so on Loot Helper, Disenchant
+	-- Helper and General the settings that sat under the page's first heading are on a plain card with no heading,
+	-- under the page's title. grouped() cannot say "under no heading", so those settings left its lists and are checked
+	-- here instead, as Automations' are just below: the page is called by its title (a pagetitle row), it has no
+	-- heading row left, and each of those settings is on the page, in this order, above the first folded card. Called
+	-- right after grouped(page, ...), while items is still that page.)
+	local function plainCard(page, title, keys)
+		local firstHead, at = nil, {}
+		for i, it in ipairs(items) do
+			if it.kind == "head" then firstHead = firstHead or i elseif it.label and not at[it.label] then at[it.label] = i end
+		end
+		local ok, seen = firstHead ~= nil, 0
+		for _, key in ipairs(keys) do
+			if not (at[key] and firstHead and at[key] < firstHead and at[key] > seen) then ok = false end
+			seen = at[key] or seen
+		end
+		local names, headed = {}, 0
+		for _, w in ipairs(P.pools.pagetitle) do if w:IsShown() then names[#names + 1] = w.text.text end end
+		for _, w in ipairs(P.pools.head) do if w:IsShown() then headed = headed + 1 end end
+		-- (the plain card is the page's first card, and its top is above the first folded card's line)
+		local firstCard, firstMore
+		for _, w in ipairs(P.pools.card) do if w:IsShown() then local y = -w.points[1][5]; if not firstCard or y < firstCard then firstCard = y end end end
+		for _, w in ipairs(P.pools.more) do if w:IsShown() then local y = -w.points[1][5]; if not firstMore or y < firstMore then firstMore = y end end end
+		check(ok and table.concat(names, "|") == title and headed == 0 and firstCard and firstMore and firstCard < firstMore,
+			page .. ": called " .. title .. " by its title, with no heading row, and " .. table.concat(keys, ", ") .. " on the plain card, in that order, above the folded cards (title: " .. table.concat(names, "|") .. ", headings: " .. headed .. ")")
 	end
 	-- (by design since 1.9.1-beta4, Shweep: Bag Cleanup, Vendors and Clear Soul Shards first, then Auto Travel Mode and Prompts)
 	-- (by design since 1.11.0-beta2: Auto-Open and Auto-Close, above Auto Travel Mode, with its six switches and When I Leave)
@@ -4626,10 +4682,29 @@ end)()
 		end
 		check(plainOK, "automation: Clean Up, Sell Junk, the six places and When I Leave sit on the plain card, in that order, above the More cards")
 	end
-	grouped("loothelper", "Loot Helper | Loot Exclusion List | Protected Items", { makeRoom = "Loot Helper", makeRoomValue = "Loot Helper" })   -- (1.7.0-beta1, by design: Protected Items)
-	grouped("dehelper", "Disenchant Helper | Opt-in", {
-		deEnabled = "Disenchant Helper", deIncludeEpics = "Disenchant Helper", deSkipRefundable = "Disenchant Helper", ["Disenchant Must Beat Selling By"] = "Disenchant Helper",
+	-- (by design since 2.0.0-beta8: Loot Helper redone to the settled pattern. Its name is the page's title, and its
+	-- switch and its choices sit on a plain card with no heading: they are checked by plainCard() just below, where
+	-- this list had makeRoom = "Loot Helper", makeRoomValue = "Loot Helper". Its two lists are folded More cards of
+	-- the names their headings had, and how it decides is a callout at the foot, What Shows Up First. It had three
+	-- headed cards: Loot Helper | Loot Exclusion List | Protected Items. With no setting left under a heading, what is
+	-- read under each is its first line of text, by its first 30 letters as readPage() keeps it.)
+	grouped("loothelper", "Loot Exclusion List | Protected Items | What Shows Up First", {   -- (1.7.0-beta1, by design: Protected Items)
+		[("Items the Loot Helper won't make room for. This list only affects the Loot Helper."):sub(1, 30)] = "Loot Exclusion List",
+		[("Items in your bags the Loot Helper won't suggest destroying, without making them favorites."):sub(1, 30)] = "Protected Items",
+		[("It makes room for the most valuable item waiting, or the one you click."):sub(1, 30)] = "What Shows Up First",
+		[("Junk always shows up, even when it's worth more than what you're looting."):sub(1, 30)] = "What Shows Up First",
+		[("Favorites, gear-set items, quest items and items you protect are never suggested for destroying."):sub(1, 30)] = "What Shows Up First",
 	})
+	plainCard("loothelper", "Loot Helper", { "makeRoom", "makeRoomValue", "makeRoomAsk", "makeRoomAskRare" })
+	-- (by design since 2.0.0-beta8: Disenchant Helper redone to the settled pattern. Its name is the page's title, and
+	-- its switch sits on a plain card with no heading: plainCard() just below, where this list had deEnabled =
+	-- "Disenchant Helper". What it suggests, its exclusion list and its learned results are folded More cards of their
+	-- own, so the three settings that sat indented under the switch are under What It Suggests. It had two headed
+	-- cards: Disenchant Helper | Opt-in.)
+	grouped("dehelper", "What It Suggests | DE Exclusion List | Learned Results | Opt-in", {
+		deIncludeEpics = "What It Suggests", deSkipRefundable = "What It Suggests", ["Disenchant Must Beat Selling By"] = "What It Suggests",
+	})
+	plainCard("dehelper", "Disenchant Helper", { "deEnabled" })
 	-- (1.6.0, by design) Opacity on Windows (Background Opacity, Fade While Moving, Opacity While Moving)
 	-- (1.8.0-beta5, by design, Shweep) "Main Window" and "Individual Bag Windows" (were "Bag Window" and "Bag Windows"); the
 	-- click setting has its own Combat heading, out of Opacity
@@ -4647,11 +4722,16 @@ end)()
 	-- (1.10.0-beta8, by design: Shweep, "should we consider also putting the AH price stuff under Other Addons?") one
 	-- card, Other Addons, holds the price source, ItemTree and Pawn; the Auction Prices heading is gone
 	-- (1.10.0-beta9, by design: Shweep, "own page") that card became the Other Addons page: General has no card for it
-	grouped("general", "Opening BagSmith | Tooltips | Blizzard's Interface | Notices", {
-		replaceBlizzardBags = "Opening BagSmith", minimap = "Opening BagSmith", helpTips = "Tooltips", tipInventory = "Tooltips",
+	-- (by design since 2.0.0-beta8: General redone to the settled pattern. How BagSmith opens sits on a plain card with
+	-- no heading: plainCard() just below, where this list had replaceBlizzardBags = "Opening BagSmith", minimap =
+	-- "Opening BagSmith". Its other three cards are folded More cards under the names their headings had. It had four
+	-- headed cards: Opening BagSmith | Tooltips | Blizzard's Interface | Notices.)
+	grouped("general", "Tooltips | Blizzard's Interface | Notices", {
+		helpTips = "Tooltips", tipInventory = "Tooltips",
 		replaceBank = "Blizzard's Interface", hideBlizzBagBar = "Blizzard's Interface",
 		quiet = "Notices", whatsNew = "Notices",
 	})
+	plainCard("general", "General", { "replaceBlizzardBags", "minimap", "minimapFade" })
 	local order = {}
 	for _, b in ipairs(P.navButtons) do order[#order + 1] = b.text.text end
 	-- (1.9.0-beta6, by design) each of Sections, Columns and Sheets gains its Global page, last (beta8: "Global Inv ...")
@@ -4941,7 +5021,13 @@ end)()
 	check(rows.BAGSMITH_MARKJUNK and rows.BAGSMITH_TRAVEL and rows.BAGSMITH_CURRENCY and rows.BAGSMITH_MARKJUNK.key.text == "Not Set", "Settings > Keybindings lists them all, Not Set at first")
 	local navNames = {}
 	for _, b in ipairs(P.navButtons) do navNames[#navNames + 1] = b.text.text end
-	check(table.concat(navNames, "|"):find("|Keybindings|") and P.pools.head[1].text.text == "Keybindings", "the page is called Keybindings (one word), like the game's")
+	-- (by design since 2.0.0-beta8: Keybindings is redone to the settled pattern, and its keys sit on a plain card with
+	-- no heading. The page's name is read where it is now, its title (a pagetitle row), and no heading row is left on
+	-- the page. It read the page's first heading, P.pools.head[1], which said Keybindings too.)
+	local pageNames, headRows = {}, 0
+	for _, w in ipairs(P.pools.pagetitle) do if w:IsShown() then pageNames[#pageNames + 1] = w.text.text end end
+	for _, w in ipairs(P.pools.head) do if w:IsShown() then headRows = headRows + 1 end end
+	check(table.concat(navNames, "|"):find("|Keybindings|") and table.concat(pageNames, "|") == "Keybindings" and headRows == 0, "the page is called Keybindings (one word), like the game's")
 	-- Set Key: the next key press, with modifiers.
 	local r = rows.BAGSMITH_MARKJUNK
 	r.set:GetScript("OnClick")(r.set)
@@ -5413,11 +5499,15 @@ end)()
 	-- Settings wording.
 	local P = n.SettingsPanel; P:Show(); P:ShowPage("loothelper")
 	local heads, steps = {}, {}
-	for _, h in ipairs(P.pools.head) do if h:IsShown() then heads[h.text.text] = true end end
+	-- (by design since 2.0.0-beta8: Loot Helper's page is redone and takes the title every page has, a pagetitle row;
+	-- it led with a heading that carried its name and icon, read from P.pools.head, and has no heading row now)
+	local headRows = 0
+	for _, h in ipairs(P.pools.pagetitle) do if h:IsShown() then heads[h.text.text] = true end end
+	for _, h in ipairs(P.pools.head) do if h:IsShown() then headRows = headRows + 1 end end
 	for _, w in ipairs(P.pools.step) do if w:IsShown() then steps[w.text.text] = w.help and w.help.text end end
 	local checks = {}
 	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key then checks[w.key] = w.text and w.text.text end end
-	check(heads["Loot Helper"] and checks.makeRoom == "Show Loot Helper When Loot Won't Fit", "renamed: Loot Helper in Settings (on its own sub-page since 1.2.0)")
+	check(heads["Loot Helper"] and headRows == 0 and checks.makeRoom == "Show Loot Helper When Loot Won't Fit", "renamed: Loot Helper in Settings (on its own sub-page since 1.2.0)")
 	P:ShowPage("automation"); steps = {}
 	for _, w in ipairs(P.pools.step) do if w:IsShown() then steps[w.text.text] = w.help and w.help.text end end
 	-- (by design since 1.9.1-beta5, Shweep: "Warlocks only", where Clear Shards is, nothing cleared on its own)
@@ -6654,7 +6744,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta7\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta7, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta8\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta8, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -7445,7 +7535,21 @@ end)()
 	check(csec == 1 and vis.Gear and vis.Gear[1] == false and vis.Gear[2] == true and vis["~fav"] and vis.c1, "Settings: the custom section, and Show at Vendor / Show at AH checkboxes for each section (Gear unchecked at vendors)")
 	-- (1.6.0-beta4, by design) the approved wording (item 41): the same order in one sentence
 	-- (by design since 1.10.0-beta11: your own sections' rules are named in it; they have had their place since beta1)
-	check(alltxt:find("An item goes to the first of these that fits: its gear set, Junk if you marked it, Favorites if starred, the section you moved it to, one of your sections whose rules it fits, or its usual section.", 1, true) and movedText:find(("moved %d item"):format(S:MoveCount())), "Settings explains which section wins, and counts the moved items")
+	-- (by design since 2.0.0-beta8, Shweep on beta7: "Callout A (it's default section - not usual) also don't like
+	-- speaking of it as a win"; "should we explain that the Recent (if used) is the one exception?". The rule is a
+	-- callout at the foot of Sections, How an Item Finds Its Section: the order as a row of steps, as it is on this
+	-- character (no gear sets here, Favorites on), then one line, with Recent Items named as the exception while it is
+	-- on, as it is here. It was one sentence in a folded card, Which Section an Item Goes To: "An item goes to the
+	-- first of these that fits: its gear set, Junk if you marked it, Favorites if starred, the section you moved it
+	-- to, one of your sections whose rules it fits, or its usual section.")
+	local ruleTitle, ruleSteps, ruleText = nil, {}, nil
+	for _, w in ipairs(P.pools.note) do if w:IsShown() then ruleTitle = (ruleTitle and (ruleTitle .. "|") or "") .. w.title end end
+	for _, w in ipairs(P.pools.steps) do if w:IsShown() then for _, c in ipairs(w.chips) do if c:IsShown() then ruleSteps[#ruleSteps + 1] = c.name end end end end
+	for _, s in ipairs(txt) do if s:find("^An item goes to") then ruleText = s end end
+	check(ruleTitle == "How an Item Finds Its Section" and table.concat(ruleSteps, " > ") == "Junk > Favorites > Moved by hand > Your sections > Its default section"
+		and ruleText == "An item goes to the first one that fits, so it is only ever in one section. Recent Items is the one exception: it lists what you just picked up as well."
+		and not alltxt:find("usual section", 1, true) and movedText:find(("moved %d item"):format(S:MoveCount())),
+		"Settings explains how an item finds its section, and counts the moved items (" .. tostring(ruleTitle) .. ": " .. table.concat(ruleSteps, " > ") .. " / " .. tostring(ruleText) .. ")")
 	P:Hide()
 	-- The moved-items window.
 	S:ManageMoves()
@@ -9020,6 +9124,8 @@ end)()
 		-- More cards of the same names, and a More card's title stands where its heading stood; the page's first card
 		-- is a plain one with no heading. It read P.pools.head alone.)
 		for _, w in ipairs(P.pools.more) do if w:IsShown() then t[#t + 1] = { text = w.title, y = w.points[1][5] } end end
+		-- (by design since 2.0.0-beta8: a callout's title stands where a heading stood too; the rule is one now)
+		for _, w in ipairs(P.pools.note) do if w:IsShown() then t[#t + 1] = { text = w.title, y = w.points[1][5] } end end
 		table.sort(t, function(a, b) return a.y > b.y end)
 		local names = {}
 		for _, h in ipairs(t) do names[#names + 1] = h.text end
@@ -9030,8 +9136,12 @@ end)()
 	local heads = headsOn("sections")
 	local pos = {}
 	for i, h in ipairs(heads) do pos[h] = i end
-	check(pos["Which Section an Item Goes To"] and pos["Keys & Reagent Bag"] and pos["Which Section an Item Goes To"] < pos["Keys & Reagent Bag"] and not pos["Layout"],
-		"on Standard Sections, the rule comes before Keys & Reagent Bag, and Layout is gone (" .. table.concat(heads, " > ") .. ")")
+	-- (by design since 2.0.0-beta8: the rule is the callout How an Item Finds Its Section at the foot of the page, after
+	-- Keys & Reagent Bag and every other folded card, so it is the last of these. It was the folded card Which Section
+	-- an Item Goes To, the first of them, before Keys & Reagent Bag; no card of that name is left.)
+	check(pos["How an Item Finds Its Section"] and pos["Keys & Reagent Bag"] and pos["Keys & Reagent Bag"] < pos["How an Item Finds Its Section"] and pos["How an Item Finds Its Section"] == #heads
+		and not pos["Which Section an Item Goes To"] and not pos["Layout"],
+		"on Standard Sections, the rule comes after Keys & Reagent Bag and every folded card, at the foot, and Layout is gone (" .. table.concat(heads, " > ") .. ")")
 	-- Custom Sections: empty state, then the reworked rows.
 	P:ShowPage("custom")
 	local texts = {}
@@ -9169,7 +9279,18 @@ end)()
 		for kind, pool in pairs(S.pools) do
 			-- (by design since 2.0.0-beta1: a More card's line and the quiet More above them are not rows inside a card, nor is
 			-- the one line of text a redone page opens with, above its first card)
-			if kind ~= "card" and kind ~= "sep" and kind ~= "head" and kind ~= "pagetitle" and kind ~= "more" and kind ~= "caption" then   -- (1.9.0-beta10, by design: the title is above the cards)
+			-- (by design since 2.0.0-beta8: a callout's title is not a row inside a card either, and its box is the callout's
+			-- own card, a kind of its own. Keybindings and Sections end with a callout now. The box is as wide as a card
+			-- and starts at the left edge; the title stands at the box's top left; and what the callout holds, its texts
+			-- and its row of steps, are rows like any other, checked with the rest below: at least 10 in and inside the
+			-- card's width.)
+			if kind == "notebox" or kind == "note" then
+				for _, w in ipairs(pool) do
+					if w:IsShown() and not (w.points[1] and w.points[1][2] == S.frame.child and w.points[1][4] == 0 and (kind == "note" or (cardW and w:GetWidth() == cardW))) then
+						bad[#bad + 1] = page .. "/" .. kind .. " x=" .. tostring(w.points[1] and w.points[1][4]) .. " w=" .. tostring(w:GetWidth())
+					end
+				end
+			elseif kind ~= "card" and kind ~= "sep" and kind ~= "head" and kind ~= "pagetitle" and kind ~= "more" and kind ~= "caption" then   -- (1.9.0-beta10, by design: the title is above the cards)
 				for _, w in ipairs(pool) do
 					local opening = kind == "text" and w.points[1] and w.points[1][4] == 0 and -(w.points[1][5] or 0) < 40
 					if w:IsShown() and not opening and w.points[1] and w.points[1][2] == S.frame.child then
@@ -10238,12 +10359,29 @@ end)()
 	-- their order, where it read P.pools.head.)
 	local function title() local t = {}; for _, w in ipairs(P.pools.pagetitle) do if w:IsShown() then t[#t + 1] = w.text.text end end; return table.concat(t, "|") end
 	local function folded() local t = {}; for _, w in ipairs(P.pools.more) do if w:IsShown() then t[#t + 1] = w.title end end; return table.concat(t, "|") end
+	-- (by design since 2.0.0-beta8: the rule an item's section follows is a callout at the foot of Sections and of Custom
+	-- Sections, How an Item Finds Its Section, where each page had a folded card for it. A callout's title is a row of
+	-- P.pools.note, and it stands under every folded card: callouts() reads the titles, and whether they do.)
+	local function callouts()
+		local t, below = {}, true
+		for _, w in ipairs(P.pools.note) do
+			if w:IsShown() then
+				t[#t + 1] = w.title
+				for _, m in ipairs(P.pools.more) do if m:IsShown() and -m.points[1][5] >= -w.points[1][5] then below = false end end
+			end
+		end
+		return table.concat(t, "|") .. (below and "" or " (not under the folded cards)")
+	end
 	P:ShowPage("sections")
 	-- (1.7.0-beta4, by design) pins and vendor/AH hiding are columns of Section Order
 	-- (by design since 2.0.0-beta7, as above; it was heads() == "Sections|Which Section an Item Goes To|Keys & Reagent
 	-- Bag|Consumables|Gear|Move, Pin and Hide Sections")
-	check(heads() == "" and title() == "Sections" and folded() == "Which Section an Item Goes To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and Hide Sections",
-		"Standard Sections: " .. title() .. " > " .. folded() .. " (headings: " .. heads() .. ")")   -- (1.7.0-beta5, by design: the card's name; 1.7.0-beta6: the Gear card)
+	-- (by design since 2.0.0-beta8: Which Section an Item Goes To is no longer a folded card: the rule is the callout at
+	-- the foot. Highlight Pinned Sections has a folded card of its own, Pinned Sections, just above Move, Pin and Hide
+	-- Sections. It was folded() == "Which Section an Item Goes To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and
+	-- Hide Sections".)
+	check(heads() == "" and title() == "Sections" and folded() == "Keys & Reagent Bag|Consumables|Gear|Pinned Sections|Move, Pin and Hide Sections" and callouts() == "How an Item Finds Its Section",
+		"Standard Sections: " .. title() .. " > " .. folded() .. " > " .. callouts() .. " (headings: " .. heads() .. ")")   -- (1.7.0-beta5, by design: the card's name; 1.7.0-beta6: the Gear card)
 	-- (by design since 2.0.0-beta7: Reagent Bag is a row of picture cards; it was written buttons, in P.pools.seg)
 	check(shown("check", "keys") and shown("pick", "reagent") and not shown("check", "recentSection") and #P.pools.csec == 0 or not P.pools.csec[1]:IsShown(), "keys and the reagent bag are here; Recent and custom sections aren't")
 	local list
@@ -10264,7 +10402,11 @@ end)()
 	-- (by design since 1.10.0-beta11: the page ends with a card, How an Item Finds Its Section)
 	-- (by design since 2.0.0-beta7, as above; it was heads() == "Custom Sections|How an Item Finds Its Section". The
 	-- lines about sections that fill themselves, with the examples, left the first card for a folded card of their own.)
-	check(heads() == "" and title() == "Custom Sections" and folded() == "Sections That Fill Themselves|How an Item Finds Its Section" and csec and csec.id and shown("check", "showEmptySections"), "your sections are on Custom Sections")
+	-- (by design since 2.0.0-beta8: the page still ends with How an Item Finds Its Section, which is the callout now,
+	-- the one Sections has; it was the page's second folded card, folded() == "Sections That Fill Themselves|How an
+	-- Item Finds Its Section")
+	check(heads() == "" and title() == "Custom Sections" and folded() == "Sections That Fill Themselves" and callouts() == "How an Item Finds Its Section" and csec and csec.id and shown("check", "showEmptySections"),
+		"your sections are on Custom Sections: " .. title() .. " > " .. folded() .. " > " .. callouts() .. " (headings: " .. heads() .. ")")
 	P:Hide()
 	M.removeEquipmentSets()
 end)()
@@ -10564,7 +10706,12 @@ end)()
 	check(text:find("Dynamic Sections | Recent Items Options | Recent Items From", 1, true) and splitText:find("Sections | Consumables | Split Consumables by Type | Split Out", 1, true),
 		"an indented setting shows with the one it belongs to: " .. splitText .. " (and Recent Items From under its folded card: " .. text .. ")")
 	text = search("keybind")
-	check(not text:find("Make your own sections", 1, true) and text:find("Keybindings | Keybindings | Click Set Key", 1, true) and text:find("Disenchant Helper", 1, true),   -- (1.6.0-beta4) a help line naming its keybinding: Disenchant Helper's now (Favorites' no longer does)
+	-- (by design since 2.0.0-beta8: Keybindings is redone to the settled pattern. "Click Set Key and press a key..." is
+	-- the line the page opens with, above its card; while searching it is the card's first line, so it still shows
+	-- with the keys as it always did. What Alt+Left-click does is a callout now, Item Menu, a heading of that name
+	-- while searching, with its line under it; that much is read too.)
+	check(not text:find("Make your own sections", 1, true) and text:find("Keybindings | Keybindings | Click Set Key", 1, true)
+		and text:find("Item Menu | Alt+Left-click an item opens BagSmith's item menu", 1, true) and text:find("Disenchant Helper", 1, true),   -- (1.6.0-beta4) a help line naming its keybinding: Disenchant Helper's now (Favorites' no longer does)
 		"explanations show only with their whole card (no stray Custom Sections note): " .. text)
 	list = visible()
 	-- (by design since 1.9.0-beta22, Shweep: "rename to Automations"; was "Automations & Actions")

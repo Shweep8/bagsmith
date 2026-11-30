@@ -78,7 +78,7 @@ function E:Window()
 	f.scopeAll = ns.TextButton(f.rulesChild, "every sheet", 84, function() E:SetScoped(false) end); f.scopeAll:SetHeight(20)
 	f.scopeSome = ns.TextButton(f.rulesChild, "only some sheets", 116, function() E:SetScoped(true) end); f.scopeSome:SetHeight(20)
 	f.scopeAll.tip = "This section is on every tab."
-	f.scopeSome.tip = "This section is only on the tabs you tick. Everywhere else, its items stay in their usual section."
+	f.scopeSome.tip = "This section is only on the tabs you tick. Everywhere else, its items stay in their default section."
 	f.sheetChips = {}
 	f.scopeNote = text(f.rulesChild, nil, RULES_W - 4)
 	-- the line between the two sides
@@ -375,7 +375,7 @@ function E:Refresh()
 		end
 		y = y + 26
 		local sheets = self:Sheets()
-		f.scopeNote:SetText(sheets and "On your other sheets, these items stay in their usual section." or "Tick at least one, or this section shows on every sheet.")
+		f.scopeNote:SetText(sheets and "On your other sheets, these items stay in their default section." or "Tick at least one, or this section shows on every sheet.")
 		if sheets then f.scopeNote:SetTextColor(unpack(s.muted)) else f.scopeNote:SetTextColor(0.95, 0.6, 0.45) end
 		f.scopeNote:ClearAllPoints(); f.scopeNote:SetPoint("TOPLEFT", f.rulesChild, "TOPLEFT", 0, -y)
 		y = y + 4 + math.max(13, math.ceil(f.scopeNote:GetStringHeight() or 13))

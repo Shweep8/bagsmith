@@ -9,7 +9,7 @@
 	  3. the section you moved it to;
 	  4. (1.10.0-beta1) the first custom section, in your Custom Sections order, whose rules it fits (Core/Rules.lua);
 	     grey items are left to Junk;
-	  5. its usual section by type (Core/Classify.lua).
+	  5. its default section by type (Core/Classify.lua).
 
 	Moves are by item ID (every copy). Custom sections have ids "c1", "c2"...
 	and sit in Section Order with the built-in ones. Each section can be

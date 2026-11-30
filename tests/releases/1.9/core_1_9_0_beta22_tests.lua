@@ -77,7 +77,9 @@ end
 	n.db.deEnabled = false
 	n.Disenchant:Show()
 	n.Print = print0
-	check(said == "Turn on the Disenchant Helper in Settings > Automations > Disenchant Helper first.", "the Disenchant Helper's reminder points to its page: " .. tostring(said))
+	-- (by design since 2.0.0-beta8: the page is one of its own, under Helpers, since 2.0.0-beta1, so the reminder says
+	-- Settings > Disenchant Helper; it said "Settings > Automations > Disenchant Helper first.")
+	check(said == "Turn on the Disenchant Helper in Settings > Disenchant Helper first.", "the Disenchant Helper's reminder points to its page: " .. tostring(said))
 	local confirm
 	for _, k in ipairs(n.KeyBinds.LIST) do if k[1] == "BAGSMITH_CONFIRMKEY" then confirm = k[3] end end
 	check(confirm and confirm:find("(Automations > Prompts)", 1, true), "the Confirm Prompts keybinding names Automations > Prompts")

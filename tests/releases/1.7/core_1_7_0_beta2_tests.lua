@@ -234,7 +234,9 @@
 			-- the Sections page
 			local P = n.SettingsPanel; P:Show(); P:ShowPage("sections"); M.runTimers()
 			local cbox, step
-			for _, w in ipairs(P.pools.check or {}) do if w:IsShown() and w.key == "pinnedHighlight" then cbox = w end end
+			-- (by design since 2.0.0-beta8: Highlight Pinned Sections is a picture row, pool pick, in a folded card of its own,
+			-- Pinned Sections; it was a tick box, pool check, at the end of Move, Pin and Hide Sections)
+			for _, w in ipairs(P.pools.pick or {}) do if w:IsShown() and w.key == "pinnedHighlight" then cbox = w end end
 			for _, w in ipairs(P.pools.step or {}) do if w:IsShown() and w.key == "pinnedHighlightAlpha" then step = w end end
 			check(cbox and cbox.text.text == "Highlight Pinned Sections" and step and step.text.text == "Highlight Opacity", S .. "Settings > Sections: Highlight Pinned Sections, with Highlight Opacity under it")
 			n:Set("pinnedHighlight", false); M.runTimers()

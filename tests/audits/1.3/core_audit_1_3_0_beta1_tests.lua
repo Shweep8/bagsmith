@@ -1,3 +1,6 @@
+-- (by design since 2.0.0-beta8: Settings' Loot Helper page is redone, the line about favorites this set reads there is
+-- inside a folded More card, Loot Exclusion List. This set is about the line's words, the fold is the beta8 set's; so
+-- every More card is opened after each load.)
 ;(function()
 	-- 1.3.0-beta2: the 1.3.0-beta1 audit's findings, asserting the corrected behavior (they fail on beta1)
 	local loot = {}
@@ -25,6 +28,7 @@
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", makeRoom = true, makeRoomValue = "vendor", makeRoomAsk = true } } }   -- (1.5.1-beta2) makeRoomAsk: these test the asking path
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local realInfo = C_Item.GetItemInfo
 		C_Item.GetItemInfo = function(id)

@@ -498,7 +498,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(sec[4] and sec[4].pool == "toggles" and sec[4].name == "Split Out" and sec[4].x == 28 and sec[4].w:GetWidth() == 475 and sec[4].y > sec[3].y, skin .. ": the match itself indented under it, 18 further in")
 	rows = find("highlight opacity")
 	sec = pageRows(rows, "Sections")
-	check(line(sec) == "ptitle@0:Sections | head@0:Move, Pin and Hide Sections | check@10:Highlight Pinned Sections | step@28:Highlight Opacity", skin .. ": highlight opacity: " .. line(sec))
+	-- (by design since 2.0.0-beta8: Highlight Pinned Sections is a picture row in a folded card of its own, Pinned
+	-- Sections, which heads it in the results; it was a switch at the end of Move, Pin and Hide Sections)
+	check(line(sec) == "ptitle@0:Sections | head@0:Pinned Sections | pick@10:Highlight Pinned Sections | step@28:Highlight Opacity", skin .. ": highlight opacity: " .. line(sec))
 	-- the rows after it, on the same card and on later cards, are where they belong
 	rows = find("combat")
 	local win = pageRows(rows, "Windows")
@@ -528,7 +530,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P.moreOpen = setmetatable({}, { __index = function() return true end })
 	P:ShowPage("sections"); M.runTimers()
 	local pageX = {}
-	for _, key in ipairs({ "remember", "splitCons", "pinnedHighlight" }) do pageX[#pageX + 1] = row(P, "check", key).points[1][4] end
+	-- (by design since 2.0.0-beta8: Highlight Pinned Sections is a picture row, read from the pick rows; it was a switch)
+	for _, key in ipairs({ "remember", "splitCons" }) do pageX[#pageX + 1] = row(P, "check", key).points[1][4] end
+	pageX[#pageX + 1] = row(P, "pick", "pinnedHighlight").points[1][4]
 	local out = P.pools.toggles[1]
 	check(table.concat(pageX, ",") == "10,10,10" and out:IsShown() and out.label == "Split Out" and out.points[1][4] == 28 and row(P, "step", "pinnedHighlightAlpha").points[1][4] == 28
 		and shown(P, "pagetitle")[1].points[1][4] == 0 and shown(P, "text")[1].points[1][4] == 0, skin .. ": Sections, opened after those searches: its rows at 10, the indented ones at 28, its title and line at 0")
@@ -646,7 +650,9 @@ do
 	check(flat:find("\nFixed:\n- Classic skin: the red tint on items you can't use no longer shows past the cut corners of the icon's frame.\n", 1, true), "Fixed: the red tint's corners in the Classic skin")
 	check(flat:find("\n- Settings search: a result that sits under another setting lines up under it, with the page's name and the card's heading at the left edge. Custom Sections' example buttons no longer show up in unrelated results.\n", 1, true),
 		"Fixed: the two faults in search results")
-	check(select(2, (flat:match("\nFixed:\n(.*)$") or ""):gsub("%f[^\n%z]%- ", "")) == 2, "two entries under Fixed")
+	-- (by design since 2.0.0-beta8, Shweep: "please fix that": a third entry under Fixed, unticking Custom Sections
+	-- under Shared Between Characters; beta7's two are read just above, and still lead the list)
+	check(select(2, (flat:match("\nFixed:\n(.*)$") or ""):gsub("%f[^\n%z]%- ", "")) == 3, "three entries under Fixed: beta7's two, and beta8's one after them")
 	check(flat:find("\n- Round toggles: switches that belong together are rows of round toggles you switch on and off. On Automations, the places BagSmith opens your bags at and the places Travel Mode steps aside for. On Sections, the types that Split Consumables and Split Gear split out.\n", 1, true),
 		"New: round toggles, on Automations and on Sections")
 	local newAt, changedAt, fixedAt = top:find("\nNew:\n", 1, true) or top:find("^New:\n"), top:find("\nChanged:\n", 1, true), top:find("\nFixed:\n", 1, true)

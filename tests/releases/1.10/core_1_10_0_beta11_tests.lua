@@ -343,17 +343,37 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:Show(); P:ShowPage("custom"); M.runTimers()
 	-- (by design since 2.0.0-beta7: How an Item Finds Its Section is a More card on the redone page, with the name its
 	-- heading had, so the More cards are read; it was a heading, and the page has none now)
+	-- (by design since 2.0.0-beta8: it is a callout at the page's foot, its name the callout's title, so the callouts are
+	-- read: pool note. Its order is a row of steps, pool steps, each step a chip, where it was one line of text with
+	-- "  >  " between the steps; "Your sections" was "Your sections, top to bottom" and "Its default section" was "Its
+	-- usual section". The line under it was "The first one that fits wins, so an item is only ever in one section.")
+	local function steps()
+		local t, rows = {}, 0
+		for _, w in ipairs(P.pools.steps or {}) do
+			if w:IsShown() then
+				rows = rows + 1
+				for _, c in ipairs(w.chips) do if c:IsShown() then t[#t + 1] = c.label.text end end
+			end
+		end
+		return rows == 1 and table.concat(t, "  >  ") or ("(" .. rows .. " rows of steps)")
+	end
 	local head, headed = nil, 0
-	for _, w in ipairs(P.pools.more or {}) do if w:IsShown() and w.title == "How an Item Finds Its Section" then head = w end end
+	for _, w in ipairs(P.pools.note or {}) do if w:IsShown() and w.title == "How an Item Finds Its Section" then head = w end end
 	for _, w in ipairs(P.pools.head or {}) do if w:IsShown() then headed = headed + 1 end end
-	check(head ~= nil and head.text.text == "How an Item Finds Its Section" and headed == 0 and texts():find("Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section", 1, true)
-		and texts():find("The first one that fits wins, so an item is only ever in one section.", 1, true), S0 .. "How an Item Finds Its Section: the order, and that the first one wins")
+	check(head ~= nil and head.text.text == "How an Item Finds Its Section" and headed == 0 and steps() == "Junk  >  Favorites  >  Moved by hand  >  Your sections  >  Its default section"
+		and ("\n" .. texts() .. "\n"):find("\nAn item goes to the first one that fits, so it is only ever in one section.\n", 1, true), S0 .. "How an Item Finds Its Section: the order, and that the first one wins (" .. steps() .. ")")
 	n:Set("favSection", false); pump(M)
-	check(texts():find("Junk  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section", 1, true) and not texts():find("Favorites  >", 1, true), S0 .. "with Favorites off as a section, it isn't in the order")
+	check(steps() == "Junk  >  Moved by hand  >  Your sections  >  Its default section" and not steps():find("Favorites", 1, true), S0 .. "with Favorites off as a section, it isn't in the order (" .. steps() .. ")")
 	n:Set("favSection", true); pump(M)
 	-- the Sections page's own sentence has your sections in it
+	-- (by design since 2.0.0-beta8: Sections has the same callout as Custom Sections, so its order names your sections as
+	-- a step, and so does the line this reads. Its own sentence, in a folded card, ended "the section you moved it to,
+	-- one of your sections whose rules it fits, or its usual section.")
 	P:ShowPage("sections"); M.runTimers()
-	check(texts():find("the section you moved it to, one of your sections whose rules it fits, or its usual section.", 1, true), S0 .. "Settings > Sections: its sentence names your sections' rules too")
+	head = nil
+	for _, w in ipairs(P.pools.note or {}) do if w:IsShown() and w.title == "How an Item Finds Its Section" then head = w end end
+	check(head ~= nil and steps() == "Junk  >  Favorites  >  Moved by hand  >  Your sections  >  Its default section"
+		and ("\n" .. texts() .. "\n"):find("\nAn item goes to the first one that fits, so it is only ever in one section.\n", 1, true), S0 .. "Settings > Sections: its sentence names your sections' rules too (" .. steps() .. ")")
 	P:Hide()
 	check((n.errors or 0) == 0, S0 .. "no errors")
 end
@@ -372,9 +392,16 @@ end
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("custom"); M.runTimers()
-	local t = {}
-	for _, w in ipairs(P.pools.text or {}) do if w:IsShown() then t[#t + 1] = w.text.text end end
-	check(table.concat(t, "\n"):find("Its gear set  >  Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section", 1, true), "with gear sets showing as sections, an item's gear set comes first")
+	-- (by design since 2.0.0-beta8: the order is the callout's row of steps, pool steps, a chip each; it was one line of
+	-- text, "Its gear set  >  Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section")
+	local t, rows = {}, 0
+	for _, w in ipairs(P.pools.steps or {}) do
+		if w:IsShown() then
+			rows = rows + 1
+			for _, c in ipairs(w.chips) do if c:IsShown() then t[#t + 1] = c.label.text end end
+		end
+	end
+	check(rows == 1 and table.concat(t, "  >  ") == "Its gear set  >  Junk  >  Favorites  >  Moved by hand  >  Your sections  >  Its default section", "with gear sets showing as sections, an item's gear set comes first (" .. table.concat(t, "  >  ") .. ")")
 	P:Hide()
 	M.removeEquipmentSets()
 end)()

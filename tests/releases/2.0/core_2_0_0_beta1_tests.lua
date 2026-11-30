@@ -114,8 +114,12 @@ do
 	local t = n.WhatsNew.Linkify("Turn it on in Settings > Automations > Loot Helper. Then")
 	check(t:find("|Hbagsmith:settings:loothelper:|hSettings > Automations > Loot Helper|h|r. Then", 1, true) ~= nil, "an older note's Settings > Automations > Loot Helper still links to the Loot Helper page")
 	P:ShowPage("loothelper"); M.runTimers()
-	local heads = shown(P, "head")
-	check(#shown(P, "pagetitle") == 0 and heads[1] and heads[1].text.text == "Loot Helper" and heads[1].icon and heads[1].icon:IsShown(), "the Loot Helper page still leads with its name and icon once, on its first heading")
+	-- (by design since 2.0.0-beta8: the Loot Helper's page is redone and takes the title every page has: its name and
+	-- icon are on that title, once, and the page has no heading. Until then it had no title and led with a heading,
+	-- named Loot Helper, that carried the icon.)
+	local heads, lt = shown(P, "head"), shown(P, "pagetitle")
+	check(#lt == 1 and #heads == 0 and lt[1].page == "loothelper" and lt[1].text.text == "Loot Helper" and lt[1].icon and lt[1].icon:IsShown() and lt[1].icon.texture == P.PAGE_ICON.loothelper
+		and tostring(lt[1].icon.texture):find("ui%-pouch%.tga") ~= nil, "the Loot Helper page still leads with its name and icon once, on its title now, and has no heading")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -290,7 +294,11 @@ do
 	-- (by design since 2.0.0-beta6: three picture rows; Gold Frame for Quest Items is one, under Rarity Borders. It was two.)
 	check(#shown(P, "head") == 0 and #shown(P, "more") == 4 and #shown(P, "pick") == 3 and #shown(P, "seg") == 0, "Item Icons is redone too, since beta5")
 	P:ShowPage("general"); M.runTimers()
-	check(#shown(P, "head") >= 3 and #shown(P, "more") == 0 and #shown(P, "pagetitle") == 1, "so is General")
+	-- (by design since 2.0.0-beta8: General's turn came. It is redone as the others are: no headed card, how BagSmith
+	-- opens on a plain card under a line saying what the page is for, and three More cards, read in
+	-- core_2_0_0_beta8_system_tests.lua. Until this beta it was laid out as it had been: three or more headed cards
+	-- and no More cards. No page in the list is laid out the old way any more.)
+	check(#shown(P, "head") == 0 and #shown(P, "more") == 3 and #shown(P, "pagetitle") == 1 and #shown(P, "card") == 1 and #shown(P, "caption") == 1 and #shown(P, "seg") == 0, "General is redone too, since beta8")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -310,7 +318,11 @@ do
 	check(flat:find("\n- Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size, show a small drawing of each option instead of a written button.\n", 1, true), "New: picture cards")
 	-- (by design since 2.0.0-beta5: Item Icons and Automations are redone too, and the entry names all four)
 	-- (by design since 2.0.0-beta7: the Organize group is redone too, and the entry names all eight pages; it named four)
-	check(flat:find("\n- Calmer pages: Style, Item Icons, Windows, Sections, Columns, Sheets, Sorting & Filters and Automations show what most players change, and the rest sits in folded More cards that say in a line what they hold. Click one to open it, and the one you had open folds away. Search still finds every setting.\n", 1, true), "New: calmer pages, naming the eight that are done")
+	-- (by design since 2.0.0-beta8: every page is redone, so the entry says "every page"; it named the eight pages done
+	-- by beta7: "Calmer pages: Style, Item Icons, Windows, Sections, Columns, Sheets, Sorting & Filters and Automations
+	-- show what most players change, ...")
+	check(flat:find("\n- Calmer pages: every page shows what most players change, and the rest sits in folded More cards that say in a line what they hold. Click one to open it, and the one you had open folds away. Search still finds every setting.\n", 1, true)
+		and not flat:find("Calmer pages: Style", 1, true), "New: calmer pages, on every page now")
 	check(flat:find("\n- Loot Helper and Disenchant Helper are pages of their own in Settings, under Helpers. They were listed under Automations.\n", 1, true)
 		-- (by design since 2.0.0-beta3, Shweep: "yes open on General": Settings opens on General again, as in 1.12.1, so
 		-- the entry no longer speaks of the first page; it ended ", and opens on Style, the first page of the list.")
@@ -330,7 +342,19 @@ do
 	-- (by design since 2.0.0-beta5: one more New, the round toggles; it was seven and six)
 	-- (by design since 2.0.0-beta7: one more Changed, the word frame, and a first Fixed list of two, the red tint's
 	-- corners in the Classic skin and search results; they are read in core_2_0_0_beta7_tests.lua. It was eight and six.)
-	check(entries == 17 and not long and not dash, "eight new, seven changed, two fixed; no long line, no dashes")
+	-- (by design since 2.0.0-beta8: two more New, callouts and the view tag, and two more Changed, Pinned Sections'
+	-- card and the words "default section". It was eight, seven and two: 17.)
+	local newN, changedN, fixedN = 0, 0, 0
+	local part
+	for line in (top .. "\n"):gmatch("(.-)\n") do
+		if line == "New:" or line == "Changed:" or line == "Fixed:" then part = line
+		elseif line:find("^%- ") then
+			if part == "New:" then newN = newN + 1 elseif part == "Changed:" then changedN = changedN + 1 elseif part == "Fixed:" then fixedN = fixedN + 1 end
+		end
+	end
+	-- (by design since 2.0.0-beta8, Shweep: "please fix that": one more under Fixed, unticking Custom Sections under
+	-- Shared Between Characters; it was 21 entries, two of them fixed)
+	check(entries == 22 and newN == 10 and changedN == 9 and fixedN == 3 and not long and not dash, "ten new, nine changed, three fixed; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
 	check(WN.ENTRIES[1].v == "1.12.1", "What's New has no 2.0 card yet: it comes with the candidate")

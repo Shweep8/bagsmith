@@ -74,10 +74,11 @@ end
 		for _, h in ipairs(P.pools.head) do if h:IsShown() then head = head or h end end
 		local first
 		for _, h in ipairs(P.pools.head) do if h:IsShown() and (not first or select(5, h:GetPoint(1)) > select(5, first:GetPoint(1))) then first = h end end
-		if page == "loothelper" or page == "dehelper" then
-			-- (the two Helpers still lead with a heading that carries their icon)
-			check(first and first.icon and first.icon:IsShown() and tostring(first.icon.texture):find(pat), page .. ": and before its heading")
-		else
+		-- (by design since 2.0.0-beta8: the Loot Helper and the Disenchant Helper are redone and take the title every page
+		-- has, as the other nine did in beta7; until then the two led with a heading, P.pools.head, that carried their
+		-- icon, and had no title. The one check below is now made of all eleven pages; the two Helpers' own check,
+		-- "and before its heading", read that heading's icon.)
+		do
 			-- (by design since 2.0.0-beta7: the nine pages under Sections, Columns and Sheets take the title every page has,
 			-- a pagetitle row with the page's name and its icon before it, and have no heading at all; it was the page's
 			-- first heading, P.pools.head, that carried the icon, and these pages had no title)

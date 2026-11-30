@@ -45,10 +45,17 @@ end
 		local title
 		for _, t in ipairs(P.pools.pagetitle) do if t:IsShown() then title = t end end
 		check(title and title.text.text == "General" and tostring(title.icon.texture):find("ui%-set%-general") and (title.icon.color or {})[4] == 1, S .. "General's title, with its icon")
-		local top
-		for _, h in ipairs(P.pools.head) do if h:IsShown() then local y = -select(5, h:GetPoint(1)); if not top or y < top then top = y end end end
+		-- (by design since 2.0.0-beta8: General is redone and has no headings. Under its title comes the line saying what
+		-- the page is for, and the page's plain card starts where that line ends. It was the page's first heading that
+		-- had to start within 20 px of the title's top: the line is held to the same 20 px, 18 in fact, and the card to
+		-- the line's end.)
+		local top, line, cardTop, headings = nil, nil, nil, 0
+		for _, h in ipairs(P.pools.head) do if h:IsShown() then headings = headings + 1 end end
+		for _, w in ipairs(P.pools.text) do if w:IsShown() then local y = -select(5, w:GetPoint(1)); if not top or y < top then top = y; line = w end end end
+		for _, c in ipairs(P.pools.card) do if c:IsShown() then local y = -select(5, c:GetPoint(1)); if not cardTop or y < cardTop then cardTop = y end end end
 		local ty = -select(5, title:GetPoint(1))
-		check(top and top - ty <= 20, S .. "the first section right under it (" .. tostring(top and top - ty) .. " px)")
+		check(headings == 0 and top and top - ty <= 20 and top - ty == 18 and line.text.text == "How BagSmith opens, what it adds to tooltips, and what it tells you." and cardTop == top + line:GetHeight(),
+			S .. "the first section right under it (" .. tostring(top and top - ty) .. " px): the page's opening line, then its plain card where the line ends")
 		-- (by design since 2.0.0-beta7: a page under another has the title every page has, its name with its icon before
 		-- it in the accent at full strength, in the same row and place as General's, and it has no heading. It had no
 		-- title: its first heading carried the icon, dimmed.) Not while searching, as before.
@@ -66,10 +73,19 @@ end
 			S .. "Bag Columns: its title, where General's was, with its icon before its name in the accent at full strength, and no heading")
 		-- (by design since 2.0.0-beta7: Bag Columns has no heading now, so a heading's icon is read on the Loot Helper's
 		-- page, which still leads with one; it is dimmed there as it was on Bag Columns)
+		-- (by design since 2.0.0-beta8: the Loot Helper's page is redone too and takes the title every page has. No page
+		-- leads with a heading that carries its icon any more, so there is no heading's icon left to read: the page's
+		-- icon is on its title, in the accent at full strength, and the page has no heading. It was "a heading's icon:
+		-- the accent, dimmed", read from the Loot Helper's first heading. The icons that are still dimmed are the list's,
+		-- checked above.)
 		P:ShowPage("loothelper")
-		local hc
-		for _, h in ipairs(P.pools.head) do if h:IsShown() and h.icon and h.icon:IsShown() then hc = h.icon.color end end
-		check(hc and hc[1] == ar and hc[4] == P.ICON_DIM, S .. "a heading's icon: the accent, dimmed")
+		local hc, lt, lts, lheads = nil, nil, 0, 0
+		for _, h in ipairs(P.pools.head) do if h:IsShown() then lheads = lheads + 1 end end
+		for _, t in ipairs(P.pools.pagetitle) do if t:IsShown() then lt = t; lts = lts + 1 end end
+		hc = lt and lt.icon:IsShown() and lt.icon.color
+		check(lts == 1 and lheads == 0 and lt.page == "loothelper" and lt.text.text == "Loot Helper" and lt.icon.texture == P.PAGE_ICON.loothelper and tostring(lt.icon.texture):find("ui%-pouch%.tga")
+			and hc and hc[1] == ar and hc[2] == ag and hc[3] == ab and hc[4] == 1 and P.ICON_DIM < 1,
+			S .. "the Loot Helper's icon is on its title: the accent, at full strength, not dimmed; and the page has no heading")
 		P:SetQuery("bag")
 		shown = false
 		for _, t in ipairs(P.pools.pagetitle) do if t:IsShown() then shown = true end end

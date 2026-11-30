@@ -2102,15 +2102,16 @@ function DE:ResultLines(which)
 		if t.matsKnown then add("row", "Their Materials, Sold at the AH Now", coins(t.matsNet)) end
 		if r.pending then
 			-- (B5-3) the last disenchant's loot may not all be in yet
-			add("note", "No winner yet: a disenchant is still collecting its loot.")
+			-- (2.0.0-beta8, Shweep: "yes update DE helper lang too") these three notes said "No winner yet" and "No winner named"
+			add("note", "Can't compare yet: a disenchant is still collecting its loot.")
 		elseif t.gap then
 			-- (B5-4) the saved record lost part of itself when it was read
-			add("note", "No winner named: part of the saved record couldn't be read.")
+			add("note", "Can't compare: part of the saved record couldn't be read.")
 		elseif t.ahU > 0 then
 			-- the best sale isn't known for all of them: no Best of the Two, no winner (said where one could have been
 			-- named: with no auction prices at all, the line above about AH values is the whole story)
-			if r.ahOn then add("note", t.ahU == 1 and "No winner named: 1 of these had no auction price when you disenchanted it."
-				or ("No winner named: %d of these had no auction price when you disenchanted them."):format(t.ahU)) end
+			if r.ahOn then add("note", t.ahU == 1 and "Can't compare: 1 of these had no auction price when you disenchanted it."
+				or ("Can't compare: %d of these had no auction price when you disenchanted them."):format(t.ahU)) end
 		elseif t.ahead then
 			if t.ahead > 0 then add("row", "Disenchanting Came Out Ahead By", coins(t.ahead))
 			elseif t.ahead < 0 then add("row", "Selling Would Have Paid More By", coins(-t.ahead))
@@ -2440,7 +2441,9 @@ function DE:Refresh()
 end
 
 function DE:Show()
-	if not (ns.db and ns.db.deEnabled) then ns:Print("Turn on the Disenchant Helper in Settings > Automations > Disenchant Helper first."); return end
+	-- (2.0.0-beta8) "Settings > Disenchant Helper": the page has been one of its own, under Helpers, since 2.0.0-beta1;
+	-- this still sent the player to Settings > Automations > Disenchant Helper
+	if not (ns.db and ns.db.deEnabled) then ns:Print("Turn on the Disenchant Helper in Settings > Disenchant Helper first."); return end
 	-- (1.5.6) closed in combat as far as the player can tell, and wanted again: it comes back as it was
 	if self.frame and self.frame.bsSoftClosed then self:Restore(); return end
 	-- in combat the game won't let a protected window be shown or moved: it doesn't open (or move) until combat ends

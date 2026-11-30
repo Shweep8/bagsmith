@@ -1119,7 +1119,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	end
 
 	-- Favorites: favorited items move into their own section (like pinned
-	-- mail), so they're taken out before the usual sections are built.
+	-- mail), so they're taken out before the default sections are built.
 	-- Recent still lists a newly looted favorite (Recent shows copies).
 	local shownAll = shown
 	-- Gear sets: items in one of the game's equipment sets go to that set's
@@ -1433,7 +1433,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 
 	-- Recent section (bags window only, optional): items first seen since the
 	-- session began (or the last Clear Recent), newest first, pinned at the
-	-- top. They also stay in their usual section; the copies use their own
+	-- top. They also stay in their default section; the copies use their own
 	-- secure buttons, so they work exactly like the originals.
 	-- It takes its place from Section Order (top by default); sections not in
 	-- that order (bags, when grouping By Bag) keep theirs, with Recent at the
@@ -1667,7 +1667,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 						if values.v then ns.TipLine(GameTooltip, "V: " .. values.v, 0.9, 0.9, 0.9) end
 						if values.ah then ns.TipLine(GameTooltip, "AH: " .. values.ah, 0.9, 0.9, 0.9) end
 						if btn.laneId == "~recent" then
-							ns.TipLine(GameTooltip, "Recent items also appear in their usual sections.", nil, nil, nil, true)
+							ns.TipLine(GameTooltip, "Recent items also appear in their default sections.", nil, nil, nil, true)
 						end
 						GameTooltip:Show()
 						return
@@ -1676,7 +1676,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 					GameTooltip:SetOwner(btn, "ANCHOR_TOP")
 					if btn.laneId == "~recent" then
 						ns.TipText(GameTooltip, "Recent Items", 1, 1, 1)
-						ns.TipLine(GameTooltip, "Items you picked up since you logged in. They're also in their usual sections; Clear Recent empties this list without moving or removing anything.", nil, nil, nil, true)
+						ns.TipLine(GameTooltip, "Items you picked up since you logged in. They're also in their default sections; Clear Recent empties this list without moving or removing anything.", nil, nil, nil, true)
 					else
 						ns.TipText(GameTooltip, btn.text:GetText() or "", 1, 1, 1)
 						if ns.GearSets and ns.GearSets.IsLane(btn.laneId) then

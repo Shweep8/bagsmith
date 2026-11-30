@@ -16,7 +16,7 @@ Spreadsheet-style bags for World of Warcraft: Forever.
   vendor and AH totals). Full-Width Recent gives Recent its own row in Split View or Compact View.
   Headers show each section's item count and vendor value (and AH total with Auctionator).
 - Recent Items: what you got since logging in (loot, vendors, mail, trades, quest rewards, crafting), in a section at the top
-  (also kept in its usual section). Gear you take off and items from the bank don't count.
+  (also kept in its default section). Gear you take off and items from the bank don't count.
 - Reagent bag: mixed in, or its own section.
 - Optional small window per bag and for the reagent bag: icon grids with every slot, placed where you leave
   them, with their own icons-per-row, max height and a scale applied on top of the main Scale. Windows fade and ignore clicks during combat.

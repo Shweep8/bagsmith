@@ -40,10 +40,17 @@
 		-- (by design since 2.0.0-beta7: the page has no headed cards. Its name is the page's title over a plain card, and
 		-- the five cards under it are More cards with the names their headings had, so those are read. It was six
 		-- headings, the first of them Sections.)
-		local cards, title = {}, nil
+		-- (by design since 2.0.0-beta8: the first of the five, Which Section an Item Goes To, is gone: how an item finds its
+		-- section is a callout at the page's foot, read from its own pool. And there is a More card named Pinned Sections
+		-- again, just above Move, Pin and Hide Sections: it holds Highlight Pinned Sections and no list of sections, so
+		-- the page still has the one list, as the next check says. It was "Which Section an Item Goes To|Keys & Reagent
+		-- Bag|Consumables|Gear|Move, Pin and Hide Sections".)
+		local cards, title, notes = {}, nil, {}
 		for _, w in ipairs(P.pools.more or {}) do if w:IsShown() then cards[#cards + 1] = w.title end end
 		for _, w in ipairs(P.pools.pagetitle or {}) do if w:IsShown() then title = w.text.text end end
-		check(#heads == 0 and title == "Sections" and table.concat(cards, "|") == "Which Section an Item Goes To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and Hide Sections", S .. "no Pinned Sections or Vendors & Auction House lists: " .. tostring(title) .. "|" .. table.concat(cards, "|") .. " (headings: " .. table.concat(heads, "|") .. ")")   -- (1.7.0-beta6, by design: the Gear card)
+		for _, w in ipairs(P.pools.note or {}) do if w:IsShown() then notes[#notes + 1] = w.title end end
+		check(#heads == 0 and title == "Sections" and table.concat(cards, "|") == "Keys & Reagent Bag|Consumables|Gear|Pinned Sections|Move, Pin and Hide Sections" and table.concat(notes, "|") == "How an Item Finds Its Section",
+			S .. "no Pinned Sections or Vendors & Auction House lists: " .. tostring(title) .. "|" .. table.concat(cards, "|") .. " (headings: " .. table.concat(heads, "|") .. "; callouts: " .. table.concat(notes, "|") .. ")")   -- (1.7.0-beta6, by design: the Gear card)
 		local lists = table_(P)
 		check(#lists == 1, S .. "one list of sections on the page (" .. #lists .. ")")
 		local rows, order = rowsOf(lists[1])
@@ -102,9 +109,11 @@
 		local all = table.concat(txt, "\n")
 		-- (by design since 1.10.0-beta10: with All Items in Section Order a pinned section can sit below it, so "at the top" went)
 		check(all:find("Pin shows a section ahead of your other sections, just under Recent.", 1, true) and all:find("Untick Vendor or AH to hide a section while you're at a vendor or the auction house.", 1, true), S .. "the card says what Pin, Vendor and AH do")
+		-- (by design since 2.0.0-beta8: Highlight Pinned Sections is a picture row, pool pick, in the folded card Pinned
+		-- Sections above the table's card; it was a tick box, pool check, after the table)
 		local hl
-		for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == "pinnedHighlight" then hl = w end end
-		check(hl, S .. "Highlight Pinned Sections is still on the page")
+		for _, w in ipairs(P.pools.pick) do if w:IsShown() and w.key == "pinnedHighlight" then hl = w end end
+		check(hl and hl.text.text == "Highlight Pinned Sections", S .. "Highlight Pinned Sections is still on the page")
 		-- Junk left out of the order still gets its row, last, without arrows
 		local i = n.IndexOf(n.db.laneOrder, "Junk"); table.remove(n.db.laneOrder, i)
 		P:Refresh(); M.runTimers()
@@ -159,8 +168,10 @@
 		local P = n.SettingsPanel; P:Show(); P:ShowPage("loothelper"); M.runTimers()
 		local txt = {}
 		for _, w in ipairs(P.pools.text) do if w:IsShown() then txt[#txt + 1] = w.text.text end end
+		-- (by design since 2.0.0-beta8: What Shows Up First is a callout at the foot of the page, its name the callout's
+		-- title, pool note; it was a sub-heading, pool sub, in the middle of the page's first card)
 		local subs = {}
-		for _, w in ipairs(P.pools.sub) do if w:IsShown() then subs[#subs + 1] = w.text.text end end
+		for _, w in ipairs(P.pools.note) do if w:IsShown() then subs[#subs + 1] = w.title end end
 		local all = table.concat(txt, "\n")
 		check(table.concat(subs, "|"):find("What Shows Up First", 1, true)
 			and all:find("It makes room for the most valuable item waiting, or the one you click. Free ways come first, then what you'd miss least. Mostly it goes by price, cheapest first.", 1, true)   -- (1.7.0-beta10, by design)

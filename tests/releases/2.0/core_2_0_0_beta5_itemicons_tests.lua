@@ -433,7 +433,7 @@ local WAS = {
 	{ "border", "Rarity Frames" },   -- (by design since 2.0.0-beta7: the note at the top)
 	{ "questFrame", "Gold Frame for Quest Items", QUEST_HELP },
 	{ "borderWeight", "Icon Frame Weight", WEIGHT_HELP },
-	{ "iconSize", "Icon Size (Icons View)" },
+	{ "iconSize", "Icon Size" },   -- (by design since 2.0.0-beta8: the view is a tag after its name, "Icons view"; it was in the name, "Icon Size (Icons View)")
 	{ "dimJunk", "Dim Junk", "Greys out junk so the rest of your items stand out." },
 	{ "unusableOverlay", "Unusable Item Overlay", "Marks equipment, recipes and consumables whose requirements your current character does not meet with a translucent red overlay." },
 	{ "unusableOverlayOpacity", "Unusable Item Opacity", "How strong the red tint is on unusable items." },
@@ -762,7 +762,10 @@ end
 do
 	local n, M, P = boot("modern")
 	P:ShowPage("general"); M.runTimers()
-	check(#shown(P, "head") >= 3 and #shown(P, "more") == 0 and #shown(P, "pick") == 0 and #shown(P, "pagetitle") == 1, "General is laid out as it was: headed cards, no More cards, no picture rows")
+	-- (by design since 2.0.0-beta8: General's turn came. It is redone as the others are: no headed card, a plain card
+	-- and three More cards, read in core_2_0_0_beta8_system_tests.lua. In beta5 it was laid out as it had been: three
+	-- or more headed cards, no More cards. It still has no picture rows.)
+	check(#shown(P, "head") == 0 and #shown(P, "more") == 3 and #shown(P, "card") == 1 and #shown(P, "pick") == 0 and #shown(P, "pagetitle") == 1, "General is redone too, since beta8: a plain card and three More cards, no picture rows")
 	P:ShowPage("look"); M.runTimers()
 	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Sheet Tabs = Names, along the bottom | Icons View Extras = Empty slots shown",
 		"Style's four More cards are as they were: " .. mores(P))

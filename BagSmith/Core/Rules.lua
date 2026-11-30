@@ -10,7 +10,7 @@
 	Only facts about the item itself are keys (its type, slot, quality, binding): nothing about the moment or where it
 	sits, so an item doesn't hop between sections as time passes. A fact the game hasn't supplied yet, or a key this
 	version doesn't know (a newer version's, another addon's that isn't installed), never fits, with or without "not":
-	the item waits in its usual section.
+	the item waits in its default section.
 
 	This file decides nothing about which section wins: Core/Sections.lua asks Rules:Fits in priority order.
 

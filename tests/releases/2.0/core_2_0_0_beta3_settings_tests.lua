@@ -42,6 +42,9 @@ local function card(P, key, value) local r = row(P, "pick", key); for _, c in ip
 local function texts(P) local t = {}; for _, w in ipairs(shown(P, "text")) do t[#t + 1] = w.text.text end; return t end
 local function heads(P) local t = {}; for _, w in ipairs(shown(P, "head")) do t[#t + 1] = w.text.text end; return table.concat(t, "|") end
 local function titles(P) local t = {}; for _, w in ipairs(shown(P, "ptitle")) do t[#t + 1] = w.text.text end; return table.concat(t, "|") end
+-- (2.0.0-beta8) a page's folded More cards by name, top to bottom
+local function moreNames(P) local t = {}; for _, w in ipairs(shown(P, "more")) do t[#t + 1] = w.title end; return table.concat(t, "|") end
+local GENERAL_TEXT = "How BagSmith opens, what it adds to tooltips, and what it tells you."
 local function top(w) return -(w.points[1][5] or w.points[1][3]) end   -- how far down its parent a widget starts
 -- the list's rows as they stand on screen, top to bottom
 local function navRows(P)
@@ -79,7 +82,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:Show(); M.runTimers()
 	check(P.page == "general", skin .. ": opened for the first time, Settings is on General: " .. tostring(P.page))
 	local title = shown(P, "pagetitle")[1]
-	check(title and title.page == "general" and title.text.text == "General" and heads(P) == "Opening BagSmith|Tooltips|Blizzard's Interface|Notices", skin .. ": and General's page is the one drawn: " .. heads(P))
+	-- (by design since 2.0.0-beta8: General is redone and has no headings. It is known by its title, the line saying
+	-- what the page is for, its plain card with the bag key's switch, and its three More cards under the names its
+	-- cards had. It was known by its four headings: "Opening BagSmith|Tooltips|Blizzard's Interface|Notices".)
+	check(title and title.page == "general" and title.text.text == "General" and heads(P) == "" and texts(P)[1] == GENERAL_TEXT and #texts(P) == 1
+		and row(P, "check", "replaceBlizzardBags") ~= nil and #shown(P, "card") == 1 and moreNames(P) == "Tooltips|Blizzard's Interface|Notices", skin .. ": and General's page is the one drawn: " .. tostring(texts(P)[1]) .. " / " .. moreNames(P))
 	check(navNames(P) == LIST, skin .. ": the list, General first and then the four groups: " .. navNames(P))
 	-- the rows were made in the order they stand in
 	local made = {}
@@ -133,7 +140,10 @@ do
 	local ok = P:Open("sheets"); M.runTimers()
 	check(ok == true and P.page == "sheets" and P.frame:IsShown(), "a link that opens a page before Settings was ever opened lands on that page, not on General")
 	ok = P:Open("general"); M.runTimers()
-	check(ok == true and P.page == "general" and heads(P):find("^Opening BagSmith|"), "a link to General still opens General")
+	-- (by design since 2.0.0-beta8: General has no headings; it is known by its title, its opening line and its More
+	-- cards. It was known by its first heading, Opening BagSmith.)
+	check(ok == true and P.page == "general" and heads(P) == "" and shown(P, "pagetitle")[1].text.text == "General" and texts(P)[1] == GENERAL_TEXT and row(P, "check", "replaceBlizzardBags") ~= nil
+		and moreNames(P):find("^Tooltips|") ~= nil, "a link to General still opens General")
 	local okHead, y = P:Open("general", "Notices")
 	check(okHead and y and y > 0, "and one to a heading on it scrolls there")
 	check(P:Open("nosuchpage") == false and P.page == "general", "(a page Settings does not have opens nothing, as before)")
@@ -298,7 +308,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		questFrame = { [true] = 9, [false] = 5 },
 		-- (by design since 2.0.0-beta7: seven more, for the redone Sections pages: Open with Sections' three, Global
 		-- Inventory's two of them, and Reagent Bag's two)
-		grp = { none = 44, type = 35, bag = 35 }, __globalGrp = { none = 44, type = 35 }, reagent = { inline = 28, lane = 29 } }
+		grp = { none = 44, type = 35, bag = 35 }, __globalGrp = { none = 44, type = 35 }, reagent = { inline = 28, lane = 29 },
+		-- (by design since 2.0.0-beta8: two more, Highlight Pinned Sections' band behind a pinned section and none)
+		pinnedHighlight = { [true] = 37, [false] = 36 } }
 	local OTHERS = { panel = true, edge = true, dim = true, bar = true, block = true, accent = true, accentfill = true }
 	-- (by design since 2.0.0-beta5: Item Icons' drawings show item icons and a bag slot, not a window, so they have tones
 	-- of their own, the five rarity colors and the glow's two, and a slot's pieces say how far up they are drawn where
@@ -320,7 +332,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta5: twenty-nine with Item Icons' eleven; it was eighteen)
 	-- (by design since 2.0.0-beta6: thirty-one with the quest frame's two)
 	-- (by design since 2.0.0-beta7: thirty-eight with the Sections pages' seven; it was thirty-one)
-	check(total == 38 and counts, skin .. ": thirty-eight drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, beta7 seven, and each of the other twelve beside the Classic one has as many pieces as it had")
+	-- (by design since 2.0.0-beta8: forty with Highlight Pinned Sections' two; it was thirty-eight)
+	check(total == 40 and counts, skin .. ": forty drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, beta7 seven, beta8 two, and each of the other twelve beside the Classic one has as many pieces as it had")
 	check(plainTones, skin .. ": the others use none of the Classic drawing's own tones, round pieces or levels")
 	-- the look changed with Settings open: the drawing takes the new look's line and background
 	local other = skin == "modern" and "classic" or "modern"
