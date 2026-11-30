@@ -10,11 +10,22 @@
 -- a search still finds every row by the name it had, and a link to an old heading still lands.
 -- The mock draws nothing: what is tested is what each piece is told (its shape's texture, size, place and color). How
 -- a pill looks in the game is Shweep's to see.
+-- (by design since 2.0.0-beta6, Shweep on beta5: "move soul shards back up again"; "third row on top card"; "I do
+-- think the round toggles could look a tad crisper") Two things this set pinned have changed, and its checks say so
+-- where they do. Soul Shards to Keep is the plain card's third row, its long help behind an (i), and its folded card
+-- is gone: two More cards, not three. And a pill's round pieces are BagSmith's own discs, each piece hung from the
+-- pill's top edge at a whole number of screen pixels. This set's sizes are in UI units, so it runs with one screen
+-- pixel to a unit (boot); the beta6 set tests other scales.
 
-local ROUND, FLAT = "Interface\\CharacterFrame\\TempPortraitAlphaMask", "Interface\\Buttons\\WHITE8X8"
+-- (by design since 2.0.0-beta6: BagSmith's own discs, a larger for a pill's ends and a smaller for its dot; both were the game's round mask)
+local ROUND, DOT, FLAT = "Interface\\AddOns\\BagSmith\\Media\\ui-disc.tga", "Interface\\AddOns\\BagSmith\\Media\\ui-disc-small.tga", "Interface\\Buttons\\WHITE8X8"
 local function boot(skin, profile)
 	package.loaded.mock = nil
 	local M = require("mock")
+	_G.PixelUtil = { GetPixelToUIUnitFactor = function() return 1 end }   -- (by design since 2.0.0-beta6: one screen pixel to a UI unit; the note at the top of this file)
+	-- (by design since 2.0.0-beta6: a pill's bars have a height of their own now; the mock's textures forget a height set alone, so here they keep it)
+	local tex0 = M.tex
+	M.tex = function() local t = tex0(); t.SetHeight = function(self, h) self.h = h end; return t end
 	M.put(0, 1, { id = 2589, name = "Linen Cloth", q = 1, count = 5, class = 7, subclass = 5, price = 13 })
 	local p = { skin = skin or "modern" }
 	for k, v in pairs(profile or {}) do p[k] = v end
@@ -67,7 +78,9 @@ local TRAVEL = { { "travelLeaveBank", "Bank", "Leave Travel Mode at the Bank", "
 local LEAVE_HELP = "Always Close closes your bags when you leave, even if you already had them open. Close If Auto-Opened leaves bags you already had open. Never Close leaves them all open."
 local CLEAN_HELP = "Tidies your bags each time you open them, except in combat, at the bank or at a vendor."
 local SELL_HELP = "Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12."
-local SHARD_HELP = "|cff8788eeWarlocks|r only. Soul Shards are only cleared when you click Clear Shards (on their section in your bags) or use the Loot Helper, and you always keep this many. Shards in your soul bag count toward it and are never cleared."
+-- (by design since 2.0.0-beta6: the same words in two places, who it is for under the row and the rest behind its (i))
+local SHARD_HELP = "|cff8788eeWarlocks|r only."
+local SHARD_INFO = "Soul Shards are only cleared when you click Clear Shards (on their section in your bags) or use the Loot Helper, and you always keep this many. Shards in your soul bag count toward it and are never cleared."
 
 ------------------------------------------------------------------------
 -- 1. The page: its line, and the plain card
@@ -133,9 +146,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- in order down the card, all inside it
 	local cardF = shown(P, "card")[1]
 	local a, b2, c2, d = top(row(P, "check", "cleanOnOpen")), top(row(P, "check", "autoSellJunk")), top(toggles(P, "Open My Bags At")), top(row(P, "seg", "closeOnLeave"))
-	check(top(cardF) < a and a < b2 and b2 < c2 and c2 < d and d + row(P, "seg", "closeOnLeave"):GetHeight() <= top(cardF) + cardF:GetHeight() and top(cardF) + cardF:GetHeight() < top(shown(P, "caption")[1]) + 22,
-		skin .. ": Clean Up, Sell Junk, Open My Bags At, When I Leave, in that order on the card")
-	check(#shown(P, "sep") == 3, skin .. ": a hairline between one row and the next")
+	-- (by design since 2.0.0-beta6: Soul Shards to Keep is the card's third row, so five rows and four hairlines; it was four and three)
+	local sk = row(P, "step", "shardKeep")
+	check(sk and sk.text.text == "Soul Shards to Keep" and sk.help:IsShown() and sk.help.text == SHARD_HELP and sk.info and sk.info:IsShown() and sk.info.title == "Soul Shards to Keep" and #sk.info.lines == 1 and sk.info.lines[1] == SHARD_INFO,
+		skin .. ": Soul Shards to Keep says who it is for under it, and the rest is behind an (i)")
+	check(top(cardF) < a and a < b2 and b2 < top(sk) and top(sk) < c2 and c2 < d and d + row(P, "seg", "closeOnLeave"):GetHeight() <= top(cardF) + cardF:GetHeight() and top(cardF) + cardF:GetHeight() < top(shown(P, "caption")[1]) + 22,
+		skin .. ": Clean Up, Sell Junk, Soul Shards to Keep, Open My Bags At, When I Leave, in that order on the card")
+	check(#shown(P, "sep") == 4, skin .. ": a hairline between one row and the next")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -218,14 +235,16 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for _, b in ipairs(pills(r)) do
 		local e, f = b.edge, b.fill
 		if not (#e == 3 and e[1].texture == ROUND and e[2].texture == ROUND and e[3].texture == FLAT and e[1].w == 30 and e[1].h == 30 and e[2].w == 30 and e[2].h == 30) then shape = false end
-		if not (e[1].points[1][1] == "LEFT" and e[1].points[1][4] == 0 and e[2].points[1][1] == "RIGHT" and e[2].points[1][4] == 0) then shape = false end
-		if not (e[3].points[1][1] == "TOPLEFT" and e[3].points[1][4] == 15 and e[3].points[1][5] == 0 and e[3].points[2][1] == "BOTTOMRIGHT" and e[3].points[2][4] == -15 and e[3].points[2][5] == 0) then shape = false end
+		-- (by design since 2.0.0-beta6: every piece hangs from the pill's top edge with a height of its own; the discs
+		-- were hung from its middle, and the bars stretched from its top to its bottom)
+		if not (e[1].points[1][1] == "TOPLEFT" and e[1].points[1][4] == 0 and e[1].points[1][5] == 0 and e[2].points[1][1] == "TOPRIGHT" and e[2].points[1][4] == 0 and e[2].points[1][5] == 0) then shape = false end
+		if not (e[3].points[1][1] == "TOPLEFT" and e[3].points[1][4] == 15 and e[3].points[1][5] == 0 and e[3].points[2][1] == "TOPRIGHT" and e[3].points[2][4] == -15 and e[3].points[2][5] == 0 and e[3].h == 30) then shape = false end
 		if not (#f == 3 and f[1].texture == ROUND and f[2].texture == ROUND and f[3].texture == FLAT and f[1].w == 28 and f[1].h == 28 and f[2].w == 28 and f[2].h == 28) then shape = false end
-		if not (f[1].points[1][1] == "LEFT" and f[1].points[1][4] == 1 and f[2].points[1][1] == "RIGHT" and f[2].points[1][4] == -1) then shape = false end
-		if not (f[3].points[1][4] == 15 and f[3].points[1][5] == -1 and f[3].points[2][4] == -15 and f[3].points[2][5] == 1) then shape = false end
+		if not (f[1].points[1][1] == "TOPLEFT" and f[1].points[1][4] == 1 and f[1].points[1][5] == -1 and f[2].points[1][1] == "TOPRIGHT" and f[2].points[1][4] == -1 and f[2].points[1][5] == -1) then shape = false end
+		if not (f[3].points[1][1] == "TOPLEFT" and f[3].points[1][4] == 15 and f[3].points[1][5] == -1 and f[3].points[2][1] == "TOPRIGHT" and f[3].points[2][4] == -15 and f[3].points[2][5] == -1 and f[3].h == 28) then shape = false end
 		for i = 1, 3 do if e[i].layer ~= "BACKGROUND" or f[i].layer ~= "BORDER" then shape = false end end
-		if not (b.dot.texture == ROUND and b.dot.w == 12 and b.dot.h == 12 and b.dot.points[1][1] == "LEFT" and b.dot.points[1][4] == 12 and b.dot.layer == "ARTWORK") then shape = false end
-		if not (b.dotHole.texture == ROUND and b.dotHole.w == 8 and b.dotHole.h == 8 and b.dotHole.points[1][1] == "CENTER" and b.dotHole.points[1][2] == b.dot and b.dotHole.sublayer == 1 and (b.dot.sublayer or 0) == 0) then shape = false end
+		if not (b.dot.texture == DOT and b.dot.w == 12 and b.dot.h == 12 and b.dot.points[1][1] == "LEFT" and b.dot.points[1][4] == 12 and b.dot.layer == "ARTWORK") then shape = false end
+		if not (b.dotHole.texture == DOT and b.dotHole.w == 8 and b.dotHole.h == 8 and b.dotHole.points[1][1] == "CENTER" and b.dotHole.points[1][2] == b.dot and b.dotHole.sublayer == 1 and (b.dot.sublayer or 0) == 0) then shape = false end
 		if not (b.label.points[1][1] == "LEFT" and b.label.points[1][2] == b.dot and b.label.points[1][3] == "RIGHT" and b.label.points[1][4] == 8) then shape = false end
 	end
 	check(shape, skin .. ": each pill is two discs and a bar for its edge, the same a pixel smaller over them for its fill, a round dot, then its name")
@@ -388,17 +407,17 @@ for _, skin in ipairs({ "modern", "classic" }) do
 end
 
 ------------------------------------------------------------------------
--- 5. The three More cards
+-- 5. The More cards (by design since 2.0.0-beta6: two; Soul Shards, the third, is a row on the plain card)
 ------------------------------------------------------------------------
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	P:ShowPage("automation"); M.runTimers()
-	check(mores(P) == "Auto Travel Mode = Full bags at all six places | Prompts = BagSmith answers none for you | Soul Shards = Warlocks only. Keep 0 when clearing",
-		skin .. ": three More cards, in order, and what each holds: " .. mores(P))
+	check(mores(P) == "Auto Travel Mode = Full bags at all six places | Prompts = BagSmith answers none for you" and more(P, "Soul Shards") == nil,
+		skin .. ": two More cards, in order, and what each holds: " .. mores(P))
 	local k = keysShown(P)
-	check(not more(P, "Auto Travel Mode").open and not more(P, "Prompts").open and not more(P, "Soul Shards").open and not k.travelLeaveBank and not k.autoConfirm and not k.shardKeep and not k.autoConfirmKey
-		and k.cleanOnOpen == "check" and k.autoSellJunk == "check" and k.autoOpenVendor == "pill" and k.closeOnLeave == "seg", skin .. ": closed, their settings are not on the page; the card's are")
-	check(top(more(P, "Auto Travel Mode")) < top(more(P, "Prompts")) and top(more(P, "Prompts")) < top(more(P, "Soul Shards")) and top(shown(P, "caption")[1]) < top(more(P, "Auto Travel Mode")), skin .. ": under the quiet More, one below the other")
+	check(not more(P, "Auto Travel Mode").open and not more(P, "Prompts").open and not k.travelLeaveBank and not k.autoConfirm and not k.autoConfirmKey
+		and k.cleanOnOpen == "check" and k.autoSellJunk == "check" and k.shardKeep == "step" and k.autoOpenVendor == "pill" and k.closeOnLeave == "seg", skin .. ": closed, their settings are not on the page; the card's are, Soul Shards to Keep among them")
+	check(top(more(P, "Auto Travel Mode")) < top(more(P, "Prompts")) and top(shown(P, "caption")[1]) < top(more(P, "Auto Travel Mode")), skin .. ": under the quiet More, one below the other")
 	-- Auto Travel Mode's line: all six, some, none
 	n:Set("travelLeaveTaxi", false); M.runTimers()
 	check(more(P, "Auto Travel Mode").summary == "Full bags at 5 of six places", skin .. ": one place off: " .. tostring(more(P, "Auto Travel Mode").summary))
@@ -419,11 +438,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(more(P, "Prompts").summary == "BagSmith answers some for you", skin .. ": Auto-Confirm on: " .. tostring(more(P, "Prompts").summary))
 	n:Set("autoConfirm", false); M.runTimers()
 	check(more(P, "Prompts").summary == "BagSmith answers none for you", skin .. ": and off again")
-	-- Soul Shards' line
+	-- Soul Shards to Keep (by design since 2.0.0-beta6: the row itself shows the number; a folded card's line did)
 	n:Set("shardKeep", 3); M.runTimers()
-	check(more(P, "Soul Shards").summary == "Warlocks only. Keep 3 when clearing", skin .. ": three shards to keep: " .. tostring(more(P, "Soul Shards").summary))
+	check(row(P, "step", "shardKeep").value.text == "3", skin .. ": three shards to keep: " .. tostring(row(P, "step", "shardKeep").value.text))
 	n:Set("shardKeep", 12); M.runTimers()
-	check(more(P, "Soul Shards").summary == "Warlocks only. Keep 12 when clearing", skin .. ": and twelve")
+	check(row(P, "step", "shardKeep").value.text == "12", skin .. ": and twelve")
 
 	-- Auto Travel Mode, open
 	click(M, more(P, "Auto Travel Mode"))
@@ -458,7 +477,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- Prompts, open: and Auto Travel Mode folds
 	click(M, more(P, "Prompts"))
 	k = keysShown(P)
-	check(more(P, "Prompts").open and not more(P, "Auto Travel Mode").open and not more(P, "Soul Shards").open and not k.travelLeaveBank and not toggles(P, "Step Aside At"), skin .. ": opening Prompts folds Auto Travel Mode: one open at a time")
+	check(more(P, "Prompts").open and not more(P, "Auto Travel Mode").open and not k.travelLeaveBank and not toggles(P, "Step Aside At"), skin .. ": opening Prompts folds Auto Travel Mode: one open at a time")
 	tl = texts(P)
 	check(#tl == 2 and tl[2] == "Some actions ask yes or no first, like equipping gear that binds or replacing an enchant. BagSmith can answer Yes for you on the kinds you choose. Hold Shift to answer yourself.", skin .. ": Prompts opens with its text, as it was")
 	local ac = row(P, "check", "autoConfirm")
@@ -488,16 +507,16 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, more(P, "Prompts"))
 	check(not more(P, "Prompts").open and not keysShown(P).autoConfirm and #shown(P, "card") == 1, skin .. ": pressed again, Prompts folds")
 
-	-- Soul Shards, open
-	click(M, more(P, "Soul Shards"))
+	-- Soul Shards to Keep (by design since 2.0.0-beta6: on the plain card with nothing to open; it was the third folded card)
 	local st = row(P, "step", "shardKeep")
-	check(more(P, "Soul Shards").open and st and st.text.text == "Soul Shards to Keep" and st.help:IsShown() and st.help.text == SHARD_HELP and st.value.text == "12" and #shown(P, "step") == 1 and #texts(P) == 1,
-		skin .. ": Soul Shards opens to Soul Shards to Keep, with its help, as it was")
+	check(st and st.text.text == "Soul Shards to Keep" and st.help:IsShown() and st.help.text == SHARD_HELP and st.info.lines[1] == SHARD_INFO and st.value.text == "12" and #shown(P, "step") == 1 and #texts(P) == 1,
+		skin .. ": Soul Shards to Keep is there with every card folded, with its help, as it was")
 	click(M, st.minus)
-	check(n.db.shardKeep == 11 and more(P, "Soul Shards").summary == "Warlocks only. Keep 11 when clearing" and row(P, "step", "shardKeep").value.text == "11", skin .. ": minus takes one off, and the card's line follows")
+	check(n.db.shardKeep == 11 and row(P, "step", "shardKeep").value.text == "11", skin .. ": minus takes one off")
 	-- coming back to the page, it is as it was left
+	click(M, more(P, "Prompts"))
 	P:ShowPage("look"); P:ShowPage("automation"); M.runTimers()
-	check(more(P, "Soul Shards").open and not more(P, "Prompts").open and not more(P, "Auto Travel Mode").open, skin .. ": coming back to the page, Soul Shards is still the open one")
+	check(more(P, "Prompts").open and not more(P, "Auto Travel Mode").open, skin .. ": coming back to the page, Prompts is still the open one")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -548,11 +567,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, pill(P, "autoOpenMail"))
 	-- the other rows, by the names and words they had
 	k = find("soul shards")
-	check(k.shardKeep == "step" and heads(P):find("Soul Shards", 1, true) and titles(P):find("Automations", 1, true), skin .. ": soul shards finds Soul Shards to Keep, under Soul Shards")
+	-- (by design since 2.0.0-beta6: in results it is under Clear Soul Shards, the heading it had until 2.0; beta5's folded card was named Soul Shards)
+	check(k.shardKeep == "step" and ("|" .. heads(P) .. "|"):find("|Clear Soul Shards|", 1, true) ~= nil and titles(P):find("Automations", 1, true), skin .. ": soul shards finds Soul Shards to Keep, under Clear Soul Shards: " .. heads(P))
 	k = find("clear soul shards")
-	check(k.shardKeep == "step", skin .. ": so does the old heading, Clear Soul Shards")
+	check(k.shardKeep == "step" and not k.autoSellJunk and not k.cleanOnOpen and heads(P) == "Clear Soul Shards", skin .. ": so does the old heading, Clear Soul Shards, and only that row")
 	k = find("warlocks")
 	check(k.shardKeep == "step", skin .. ": and its help: warlocks")
+	k = find("soul bag count")
+	check(k.shardKeep == "step" and row(P, "step", "shardKeep").info:IsShown(), skin .. ": and the words behind its (i)")
 	k = find("auto-confirm")
 	check(k.autoConfirm == "check" and heads(P):find("Prompts", 1, true), skin .. ": auto-confirm finds Auto-Confirm Prompts From BagSmith Actions, under Prompts")
 	k = find("prompts")
@@ -590,7 +612,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	k = find("automations")
 	local every = true
 	for _, key in ipairs({ "cleanOnOpen", "autoSellJunk", "autoOpenVendor", "closeOnLeave", "travelLeaveTaxi", "autoConfirm", "autoConfirmRoll", "shardKeep" }) do if not k[key] then every = false end end
-	check(every and heads(P):find("Bag Cleanup|Vendors|Auto-Open and Auto-Close|Auto Travel Mode|Prompts|Soul Shards", 1, true), skin .. ": the page's name finds all of it, under the headings it always had: " .. heads(P))
+	check(every and heads(P) == "Bag Cleanup|Vendors|Clear Soul Shards|Auto-Open and Auto-Close|Auto Travel Mode|Prompts", skin .. ": the page's name finds all of it, under the headings it always had, in the 1.9.1 order (by design since 2.0.0-beta6: Clear Soul Shards third; beta5 had Soul Shards last): " .. heads(P))
 	-- nothing of the page for a word it does not have, and the search ends as before
 	k = find("zzqx")
 	check(next(k) == nil, skin .. ": (a word no setting has finds nothing)")
@@ -626,17 +648,18 @@ end
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	local cardTop
-	for _, h in ipairs({ "Bag Cleanup", "Vendors", "Auto-Open and Auto-Close", "auto-open and auto-close" }) do
+	-- (by design since 2.0.0-beta6: Clear Soul Shards lands on the plain card with the others; it opened a folded card)
+	for _, h in ipairs({ "Bag Cleanup", "Vendors", "Clear Soul Shards", "Auto-Open and Auto-Close", "auto-open and auto-close" }) do
 		P:ShowPage("look"); M.runTimers()
 		local ok, y = P:Open("automation", h)
 		M.runTimers()
 		local c = shown(P, "card")[1]
-		check(ok and y and P.page == "automation" and c and y == top(c) and #shown(P, "card") == 1 and not more(P, "Auto Travel Mode").open and not more(P, "Prompts").open and not more(P, "Soul Shards").open,
+		check(ok and y and P.page == "automation" and c and y == top(c) and #shown(P, "card") == 1 and not more(P, "Auto Travel Mode").open and not more(P, "Prompts").open,
 			skin .. ": a link to Automations > " .. h .. " lands on the plain card, and opens nothing")
 		cardTop = cardTop or y
 		check(y == cardTop, skin .. ": (the same place for each: " .. tostring(y) .. ")")
 	end
-	for _, link in ipairs({ { "Auto Travel Mode", "Auto Travel Mode" }, { "Prompts", "Prompts" }, { "Clear Soul Shards", "Soul Shards" }, { "Soul Shards", "Soul Shards" } }) do
+	for _, link in ipairs({ { "Prompts", "Prompts" }, { "Auto Travel Mode", "Auto Travel Mode" } }) do
 		P:ShowPage("look"); M.runTimers()
 		local ok, y = P:Open("automation", link[1])
 		M.runTimers()
@@ -645,9 +668,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		for _, w in ipairs(shown(P, "more")) do if w.open then open = open + 1 end end
 		check(ok and y and m and m.open and open == 1 and y == top(m) and y > cardTop, skin .. ": a link to Automations > " .. link[1] .. " opens " .. link[2] .. ", only that, and lands on it")
 	end
-	check(keysShown(P).shardKeep == "step", skin .. ": (and its setting is there)")
+	check(keysShown(P).shardKeep == "step" and pill(P, "travelLeaveBank") ~= nil, skin .. ": (and Soul Shards to Keep is there, on the plain card, whichever is open)")
 	local ok, y = P:Open("automation", "Prompts")
-	check(ok and y and pill(P, "travelLeaveBank") == nil and keysShown(P).autoConfirm == "check" and not keysShown(P).shardKeep, skin .. ": a link to another card folds the one a link opened")
+	check(ok and y and pill(P, "travelLeaveBank") == nil and keysShown(P).autoConfirm == "check", skin .. ": a link to another card folds the one a link opened")
 	ok, y = P:Open("automation", "No Such Heading")
 	check(ok and y == nil and P.page == "automation", skin .. ": (a heading the page does not have leaves it at the top, as before)")
 	ok = P:Open("automation")
@@ -703,11 +726,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	end
 	check(okSave, skin .. ": a click on a pill saves false, then true, under its own key, and touches no other setting")
 	-- the help texts, word for word, wherever each now is
-	check(row(P, "check", "cleanOnOpen").info.lines[1] == CLEAN_HELP and row(P, "check", "autoSellJunk").help.text == SELL_HELP and row(P, "step", "shardKeep").help.text == SHARD_HELP
+	check(row(P, "check", "cleanOnOpen").info.lines[1] == CLEAN_HELP and row(P, "check", "autoSellJunk").help.text == SELL_HELP and row(P, "step", "shardKeep").help.text == SHARD_HELP and row(P, "step", "shardKeep").info.lines[1] == SHARD_INFO
 		and row(P, "seg", "closeOnLeave").help.text == LEAVE_HELP and toggles(P, "Open My Bags At").help.text == "BagSmith opens your bags when you visit these, and closes them when you leave.",
-		skin .. ": every help text of the card and of Soul Shards is still there, word for word")
-	-- all three open at once (a test's doing): each on its own card, in order
-	check(#shown(P, "card") == 4 and top(toggles(P, "Step Aside At")) < top(row(P, "check", "autoConfirm")) and top(row(P, "check", "autoConfirmRoll")) < top(row(P, "step", "shardKeep")), skin .. ": (all three held open: Auto Travel Mode, Prompts, Soul Shards, each on its card)")
+		skin .. ": every help text of the card, Soul Shards to Keep's among them, is still there, word for word")
+	-- both open at once (a test's doing): each on its own card, in order (by design since 2.0.0-beta6: three cards with the plain one, Soul Shards to Keep on that; it was four)
+	check(#shown(P, "card") == 3 and top(row(P, "step", "shardKeep")) < top(toggles(P, "Open My Bags At")) and top(toggles(P, "Step Aside At")) < top(row(P, "check", "autoConfirm")), skin .. ": (both held open: Auto Travel Mode, then Prompts, each on its card)")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 do
@@ -716,7 +739,8 @@ do
 	P:ShowPage("automation"); M.runTimers()
 	check(said(toggles(P, "Open My Bags At")) == "Vendors*|Mailbox*|Trading|Auction House*|Bank*|Guild Bank*" and row(P, "check", "cleanOnOpen").box:GetChecked() == true and row(P, "seg", "closeOnLeave").btns[3].active,
 		"a saved profile: the pills and the card's rows show what it holds")
-	check(mores(P) == "Auto Travel Mode = Full bags at 4 of six places | Prompts = BagSmith answers some for you | Soul Shards = Warlocks only. Keep 5 when clearing", "and the three lines say so: " .. mores(P))
+	-- (by design since 2.0.0-beta6: two lines, and the shards kept on the row itself)
+	check(mores(P) == "Auto Travel Mode = Full bags at 4 of six places | Prompts = BagSmith answers some for you" and row(P, "step", "shardKeep").value.text == "5", "and the two lines and Soul Shards to Keep say so: " .. mores(P))
 	click(M, more(P, "Auto Travel Mode"))
 	check(said(toggles(P, "Step Aside At")) == "Bank*|Guild Bank*|Auction House*|Vendors|Flight Paths|Trading*", "Step Aside At too: " .. said(toggles(P, "Step Aside At")))
 	check((n.errors or 0) == 0, "no errors")

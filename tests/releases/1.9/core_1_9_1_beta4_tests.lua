@@ -32,7 +32,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local order, headed = {}, 0
 	for _, h in ipairs(heads) do order[#order + 1] = h.text; if not h.more then headed = headed + 1 end end
 	-- (by design since 1.11.0-beta2: Auto-Open and Auto-Close joins the page, just above Auto Travel Mode, where he placed it)
-	check(headed == 0 and table.concat(order, "|") == "Auto Travel Mode|Prompts|Soul Shards", S .. "the cards in the order settled on 26 Nov: " .. table.concat(order, "|"))
+	-- (by design since 2.0.0-beta6, Shweep on beta5: "move soul shards back up again"; "third row on top card": the
+	-- Warlock setting is the plain card's third row, so third on the page as on 18 Nov, and the folded cards are Auto
+	-- Travel Mode and Prompts. Beta5 had it last, in a third card, Soul Shards.)
+	check(headed == 0 and table.concat(order, "|") == "Auto Travel Mode|Prompts", S .. "the cards in the order settled on 26 Nov: " .. table.concat(order, "|"))
 	-- each section's settings still under its heading (by design since 2.0.0-beta5: on the plain card, or under its More card)
 	local function rowY(pool, key) for _, w in ipairs(P.pools[pool] or {}) do if w:IsShown() and w.key == key then return w.points[1][5] end end end
 	local function headY(text) for _, h in ipairs(heads) do if h.text == text then return h.y end end end
@@ -42,10 +45,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(rowY("check", "cleanOnOpen") > rowY("check", "autoSellJunk") and rowY("check", "cleanOnOpen") > headY("Auto Travel Mode"), S .. "Clean Up Bags When Opened first, on the plain card above the cards")
 	check(rowY("check", "autoSellJunk") > rowY("seg", "closeOnLeave") and rowY("check", "autoSellJunk") > pillY("autoOpenVendor") and rowY("seg", "closeOnLeave") > headY("Auto Travel Mode") and pillY("autoOpenVendor") > rowY("seg", "closeOnLeave"),
 		S .. "Sell Junk Automatically next, then the places BagSmith opens the bags at and When I Leave, just above Auto Travel Mode")
-	check(rowY("step", "shardKeep") < headY("Soul Shards") and rowY("step", "shardKeep") < rowY("check", "autoConfirmRoll"), S .. "Soul Shards to Keep under Soul Shards, last")
+	-- (by design since 2.0.0-beta6, as above: third, right after Sell Junk; beta5 had it under a Soul Shards card, last)
+	check(rowY("step", "shardKeep") < rowY("check", "autoSellJunk") and rowY("step", "shardKeep") > pillY("autoOpenVendor") and rowY("step", "shardKeep") > headY("Auto Travel Mode") and rowY("step", "shardKeep") > rowY("check", "autoConfirmRoll"),
+		S .. "Soul Shards to Keep third, right after Sell Junk, above the places and every card")
 	check(pillY("travelLeaveBank") < headY("Auto Travel Mode") and pillY("travelLeaveTrade") > headY("Prompts") and pillY("travelLeaveGuildBank") == pillY("travelLeaveBank") and pillY("travelLeaveAH") == pillY("travelLeaveBank")
 		and pillY("travelLeaveVendor") == pillY("travelLeaveBank") and pillY("travelLeaveTaxi") == pillY("travelLeaveBank") and pillY("travelLeaveTrade") == pillY("travelLeaveBank"), S .. "the six Leave Travel Mode settings under Auto Travel Mode")
-	check(rowY("check", "autoConfirm") < headY("Prompts") and rowY("check", "autoConfirm") > headY("Soul Shards"), S .. "Auto-Confirm Prompts under Prompts, above Soul Shards")
+	-- (by design since 2.0.0-beta6: Prompts is the last card; a Soul Shards card followed it in beta5)
+	check(rowY("check", "autoConfirm") < headY("Prompts") and rowY("check", "autoConfirm") < pillY("travelLeaveBank"), S .. "Auto-Confirm Prompts under Prompts, the last card")
 	P:Hide()
 	check((n.errors or 0) == 0, S .. "no errors")
 end

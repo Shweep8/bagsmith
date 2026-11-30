@@ -32,7 +32,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- after its name, not a line under it; the words are the same)
 	check(row(P, "check", "cleanOnOpen").info:IsShown() and row(P, "check", "cleanOnOpen").info.lines[1] == "Tidies your bags each time you open them, except in combat, at the bank or at a vendor.", S .. "Clean Up Bags When Opened: the new help")
 	check(row(P, "check", "autoSellJunk").help.text == "Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12.", S .. "Sell Junk Automatically: the new help")
-	check(row(P, "step", "shardKeep").help.text == "|cff8788eeWarlocks|r only. Soul Shards are only cleared when you click Clear Shards (on their section in your bags) or use the Loot Helper, and you always keep this many. Shards in your soul bag count toward it and are never cleared.",
+	-- (by design since 2.0.0-beta6: who it is for is the line under the row and the rest is behind its (i); together
+	-- they are the same words, which were one line under the row)
+	check(row(P, "step", "shardKeep").info:IsShown() and row(P, "step", "shardKeep").help.text .. " " .. row(P, "step", "shardKeep").info.lines[1] == "|cff8788eeWarlocks|r only. Soul Shards are only cleared when you click Clear Shards (on their section in your bags) or use the Loot Helper, and you always keep this many. Shards in your soul bag count toward it and are never cleared.",
 		S .. "Soul Shards to Keep: where Clear Shards is, nothing cleared on its own, the soul bag")
 	-- a checkbox row keeps its help beside the box
 	-- (by design since 2.0.0-beta5: Clean Up Bags When Opened no longer has a help line to place (it is behind an (i)),

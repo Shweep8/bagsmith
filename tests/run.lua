@@ -4556,9 +4556,11 @@ end)()
 	-- opens the bags at (six pills on one row) and When I Leave. The rest is in three More cards, in the mockup's order:
 	-- Auto Travel Mode (its switches as pills), Prompts and Soul Shards. It had six headed cards: Bag Cleanup | Vendors
 	-- | Clear Soul Shards | Auto-Open and Auto-Close | Auto Travel Mode | Prompts.)
-	grouped("automation", "Auto Travel Mode | Prompts | Soul Shards", {
+	-- (by design since 2.0.0-beta6, Shweep on beta5: "move soul shards back up again"; "third row on top card": Soul
+	-- Shards to Keep is the plain card's third row, under no heading with the card's other rows, and the folded cards
+	-- are two. Its place on the card is checked with theirs, just below.)
+	grouped("automation", "Auto Travel Mode | Prompts", {
 		travelLeaveBank = "Auto Travel Mode", travelLeaveGuildBank = "Auto Travel Mode", travelLeaveAH = "Auto Travel Mode", travelLeaveVendor = "Auto Travel Mode", travelLeaveTaxi = "Auto Travel Mode", travelLeaveTrade = "Auto Travel Mode",
-		["Soul Shards to Keep"] = "Soul Shards",
 		autoConfirm = "Prompts", autoConfirmEverywhere = "Prompts", autoConfirmEquip = "Prompts", autoConfirmUse = "Prompts", autoConfirmEnchant = "Prompts", autoConfirmRoll = "Prompts",
 		autoConfirmSrcGear = "Prompts", autoConfirmSrcItem = "Prompts", autoConfirmSrcJunk = "Prompts", autoConfirmSrcDE = "Prompts", autoConfirmKey = "Prompts",
 	})
@@ -4571,7 +4573,8 @@ end)()
 		end
 		local plainOK = firstHead ~= nil
 		local seen = 0
-		for _, key in ipairs({ "cleanOnOpen", "autoSellJunk", "autoOpenVendor", "closeOnLeave" }) do
+		-- (by design since 2.0.0-beta6, as above: Soul Shards to Keep third, between Sell Junk and the places)
+		for _, key in ipairs({ "cleanOnOpen", "autoSellJunk", "Soul Shards to Keep", "autoOpenVendor", "closeOnLeave" }) do
 			if not (at[key] and firstHead and at[key] < firstHead and at[key] > seen) then plainOK = false end
 			seen = at[key] or seen
 		end
@@ -5375,6 +5378,9 @@ end)()
 	P:ShowPage("automation"); steps = {}
 	for _, w in ipairs(P.pools.step) do if w:IsShown() then steps[w.text.text] = w.help and w.help.text end end
 	-- (by design since 1.9.1-beta5, Shweep: "Warlocks only", where Clear Shards is, nothing cleared on its own)
+	-- (by design since 2.0.0-beta6: who it is for is the line under the row, and the rest of that help is behind the
+	-- row's (i), so the two are read together here; they were one line under the row)
+	for _, w in ipairs(P.pools.step) do if w:IsShown() and w.text.text == "Soul Shards to Keep" and w.info and w.info:IsShown() then steps[w.text.text] = (w.help.text or "") .. " " .. table.concat(w.info.lines or {}, " ") end end
 	check(steps["Soul Shards to Keep"] and steps["Soul Shards to Keep"]:find("^|cff8788eeWarlocks|r only%.") and steps["Soul Shards to Keep"]:find("count toward it and are never cleared", 1, true),
 		"the shard setting: Soul Shards to Keep, Warlock in the warlock color, clearer help")
 	P:Hide()
@@ -6605,7 +6611,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta5\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta5, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta6\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta6, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end

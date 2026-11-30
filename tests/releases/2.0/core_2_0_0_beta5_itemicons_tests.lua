@@ -9,6 +9,11 @@
 -- Why this set: nothing saved changes and every setting keeps its key, name and help, so most of it compares the page
 -- with what it held before; the rest is the fold, the lines, the drawings, and that search and links still see
 -- through the fold.
+-- (by design since 2.0.0-beta6, Shweep on beta5: "can quest items also be a skeleton under rarity borders?"; "I do
+-- think slightly toned down color-wise") Two things this set pinned have changed, and its checks say so where they do.
+-- Gold Frame for Quest Items is back on the plain card, right under Rarity Borders, as two picture cards (beta5 had
+-- moved it into Marks as a switch), so the plain card holds three rows and Marks' line no longer names the gold
+-- frame. And a border in a drawing is its rarity's color made quieter, not the game's full color.
 
 local function boot(skin, version)
 	package.loaded.mock = nil
@@ -73,6 +78,7 @@ local FILLED_HELP = "Frame Color shows this color instead of the item's rarity c
 
 ------------------------------------------------------------------------
 -- 1. The opening line and the plain card: Rarity Borders and Icon Border Weight as picture cards
+--    (by design since 2.0.0-beta6: and Gold Frame for Quest Items between them)
 ------------------------------------------------------------------------
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
@@ -83,9 +89,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local title = shown(P, "pagetitle")
 	check(#title == 1 and title[1].text.text == "Item Icons" and top(texts[1]) > top(title[1]), skin .. ": under the page's name")
 	-- closed, the page is that line, one plain card with two picture rows, a quiet More and four folded cards
-	check(keyList(P) == "border,borderWeight" and #shown(P, "pick") == 2 and #shown(P, "seg") == 0 and #shown(P, "card") == 1,
-		skin .. ": the plain card holds Rarity Borders and Icon Border Weight, as picture rows, and nothing else: " .. keyList(P))
+	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
+	check(keyList(P) == "border,borderWeight,questFrame" and #shown(P, "pick") == 3 and #shown(P, "seg") == 0 and #shown(P, "card") == 1,
+		skin .. ": the plain card holds Rarity Borders, Gold Frame for Quest Items and Icon Border Weight, as picture rows, and nothing else: " .. keyList(P))
 	local b, w = row(P, "pick", "border"), row(P, "pick", "borderWeight")
+	local qf = row(P, "pick", "questFrame")
+	check(qf and qf.text.text == "Gold Frame for Quest Items" and cardNames(qf) == "Gold Frame*|Off" and qf.help:IsShown() and qf.help.text == "Quest items get a gold frame, whatever Rarity Borders is set to."
+		and top(b) < top(qf) and top(qf) < top(w) and left(qf) == 10, skin .. ": Gold Frame for Quest Items is two picture cards right under Rarity Borders, with its help: " .. cardNames(qf))
 	check(b.text.text == "Rarity Borders" and cardNames(b) == "All*|Green and Up|Off" and not b.help:IsShown(), skin .. ": Rarity Borders is three picture cards, the one in use marked: " .. cardNames(b))
 	check(w.text.text == "Icon Border Weight" and cardNames(w) == "Normal*|Bold" and w.help:IsShown() and w.help.text == WEIGHT_HELP, skin .. ": Icon Border Weight is two, and keeps its help line: " .. cardNames(w))
 	check(top(b) < top(w) and left(b) == 10 and left(w) == 10 and top(b) > top(texts[1]), skin .. ": Rarity Borders first, both on the card under the opening line")
@@ -130,7 +140,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	P:ShowPage("icons"); M.runTimers()
 	-- a fresh profile
-	check(mores(P) == "Special Bag Slot Indicators = None on | Size and Dimming = Icons at 37, junk not dimmed | Marks = Green dot on new items, gold frame on quest items | Icon Corners = " .. CORNERS_LINE,
+	check(mores(P) == "Special Bag Slot Indicators = None on | Size and Dimming = Icons at 37, junk not dimmed | Marks = Green dot on new items | Icon Corners = " .. CORNERS_LINE,
 		skin .. ": four More cards, in order, and what each holds on a fresh profile: " .. mores(P))
 	local closed, down = true, true
 	for i, t in ipairs(TITLES) do
@@ -181,15 +191,17 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		n:Set("newdot", dot); n:Set("questFrame", quest); n:Set("iconItemLevel", ilvl); M.runTimers()
 		return more(P, "Marks").summary
 	end
+	-- (by design since 2.0.0-beta6: the gold frame is not under Marks, so the line names the green dot and the item
+	-- level only, whatever the gold frame is set to; it named all three)
 	local want = {
 		{ false, false, false, "None on" },
 		{ true, false, false, "Green dot on new items" },
-		{ false, true, false, "Gold frame on quest items" },
+		{ false, true, false, "None on" },
 		{ false, false, true, "Item level on gear" },
-		{ true, true, false, "Green dot on new items, gold frame on quest items" },
+		{ true, true, false, "Green dot on new items" },
 		{ true, false, true, "Green dot on new items, item level on gear" },
-		{ false, true, true, "Gold frame on quest items, item level on gear" },
-		{ true, true, true, "Green dot on new items, gold frame on quest items, item level on gear" },
+		{ false, true, true, "Item level on gear" },
+		{ true, true, true, "Green dot on new items, item level on gear" },
 	}
 	for _, c in ipairs(want) do
 		local got = marks(c[1], c[2], c[3])
@@ -217,7 +229,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 
 	-- Special Bag Slot Indicators: the Special Bag list, and the picked kind's rows
 	click(M, more(P, TITLES[1]))
-	check(openOnes() == TITLES[1] and keyList(P) == "bagKindPick,border,borderWeight,glowAlpha_herb,glowColor_herb,glowEmpty_herb,glowFilled_herb,glow_herb",
+	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
+	check(openOnes() == TITLES[1] and keyList(P) == "bagKindPick,border,borderWeight,glowAlpha_herb,glowColor_herb,glowEmpty_herb,glowFilled_herb,glow_herb,questFrame",
 		skin .. ": Special Bag Slot Indicators opens to the Special Bag list and the picked kind's rows: " .. keyList(P))
 	local k = keysShown(P)
 	check(k.bagKindPick == "dropdown" and k.glow_herb == "check" and k.glowEmpty_herb == "pick" and k.glowFilled_herb == "pick" and k.glowColor_herb == "color" and k.glowAlpha_herb == "step",
@@ -237,7 +250,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		skin .. ": in the order they had: the switch, Empty, Filled, the color, the opacity")
 	-- picking another kind from the list shows that kind's rows; its switch off, only the switch
 	drop.binding.set("soul"); M.runTimers()
-	check(keyList(P) == "bagKindPick,border,borderWeight,glow_soul" and row(P, "dropdown", "bagKindPick").btn.label.text == "Soul Bag" and more(P, TITLES[1]).open and more(P, TITLES[1]).summary == "Herb Bag is on",
+	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
+	check(keyList(P) == "bagKindPick,border,borderWeight,glow_soul,questFrame" and row(P, "dropdown", "bagKindPick").btn.label.text == "Soul Bag" and more(P, TITLES[1]).open and more(P, TITLES[1]).summary == "Herb Bag is on",
 		skin .. ": another kind picked: its switch, off, and nothing under it: " .. keyList(P))
 	local box = row(P, "check", "glow_soul").box
 	box:SetChecked(true); click(M, box)
@@ -247,7 +261,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 
 	-- Size and Dimming
 	click(M, more(P, TITLES[2]))
-	check(openOnes() == TITLES[2] and keyList(P) == "border,borderWeight,dimJunk,iconSize,unusableOverlay,unusableOverlayOpacity",
+	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
+	check(openOnes() == TITLES[2] and keyList(P) == "border,borderWeight,dimJunk,iconSize,questFrame,unusableOverlay,unusableOverlayOpacity",
 		skin .. ": Size and Dimming opens to its four rows, and Special Bag Slot Indicators folds: " .. keyList(P) .. " / " .. openOnes())
 	k = keysShown(P)
 	check(k.iconSize == "step" and k.dimJunk == "check" and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step", skin .. ": each the kind of row it was")
@@ -265,12 +280,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 
 	-- Marks: the green dot (Clear Recent under it while it is on), the gold frame, the item level and its color
 	click(M, more(P, TITLES[3]))
-	check(openOnes() == TITLES[3] and keyList(P) == "border,borderWeight,iconItemLevel,iconItemLevelColor,newdot,newdotClearRecent,questFrame", skin .. ": Marks opens to its five rows, and Size and Dimming folds: " .. keyList(P))
+	check(openOnes() == TITLES[3] and keyList(P) == "border,borderWeight,iconItemLevel,iconItemLevelColor,newdot,newdotClearRecent,questFrame", skin .. ": Marks opens to its four rows, and Size and Dimming folds: " .. keyList(P))
 	k = keysShown(P)
-	check(k.newdot == "check" and k.newdotClearRecent == "check" and k.questFrame == "check" and k.iconItemLevel == "check" and k.iconItemLevelColor == "color", skin .. ": each the kind of row it was")
-	local dot, clr, gold, il, ilc = row(P, "check", "newdot"), row(P, "check", "newdotClearRecent"), row(P, "check", "questFrame"), row(P, "check", "iconItemLevel"), row(P, "color", "iconItemLevelColor")
-	check(top(dot) == top(more(P, TITLES[3])) + 36 and top(dot) < top(clr) and top(clr) < top(gold) and top(gold) < top(il) and top(il) < top(ilc), skin .. ": in order: the green dot, Clear Recent, the gold frame, the item level, its color")
-	check(left(dot) == 10 and left(clr) == 28 and left(gold) == 10 and left(il) == 10 and left(ilc) == 28, skin .. ": Clear Recent and the color indented under theirs; the gold frame a row of its own")
+	-- (by design since 2.0.0-beta6: Marks holds four rows; the gold frame, its fifth, is a picture row on the plain card)
+	check(k.newdot == "check" and k.newdotClearRecent == "check" and k.questFrame == "pick" and k.iconItemLevel == "check" and k.iconItemLevelColor == "color" and row(P, "check", "questFrame") == nil, skin .. ": each the kind of row it was, and the gold frame not among them")
+	local dot, clr, il, ilc = row(P, "check", "newdot"), row(P, "check", "newdotClearRecent"), row(P, "check", "iconItemLevel"), row(P, "color", "iconItemLevelColor")
+	check(top(dot) == top(more(P, TITLES[3])) + 36 and top(dot) < top(clr) and top(clr) < top(il) and top(il) < top(ilc) and top(row(P, "pick", "questFrame")) < top(more(P, TITLES[1])), skin .. ": in order: the green dot, Clear Recent, the item level, its color")
+	check(left(dot) == 10 and left(clr) == 28 and left(il) == 10 and left(ilc) == 28, skin .. ": Clear Recent and the color indented under theirs")
 	n:Set("newdot", false); M.runTimers()
 	check(keyList(P) == "border,borderWeight,iconItemLevel,iconItemLevelColor,newdot,questFrame" and more(P, TITLES[3]).open, skin .. ": with the green dot off, Clear Recent goes: " .. keyList(P))
 	n:Set("newdot", true); M.runTimers()
@@ -282,7 +298,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local said = {}
 	for _, t in ipairs(texts) do said[#said + 1] = t.text.text end
 	local btns = shown(P, "btn")
-	check(openOnes() == TITLES[4] and keyList(P) == "border,borderWeight" and #cc == 1 and cc[1] == P.cornerEditor, skin .. ": Icon Corners opens to the corner editor, and Marks folds")
+	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
+	check(openOnes() == TITLES[4] and keyList(P) == "border,borderWeight,questFrame" and #cc == 1 and cc[1] == P.cornerEditor, skin .. ": Icon Corners opens to the corner editor, and Marks folds")
 	check(#shown(P, "head") == 0, skin .. ": with no heading of its own: the card's title is its heading (" .. heads(P) .. ")")
 	check(#texts == 4 and said[2] == "Choose what shows in each corner of your item icons, with a backup for items the first choice doesn't apply to. In List view, item level and stack count have their own columns."
 		and said[3] == "Other addons' marks show up here when they support BagSmith."
@@ -308,7 +325,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:ShowPage("look"); P:ShowPage("icons"); M.runTimers()
 	check(openOnes() == TITLES[1], skin .. ": coming back to the page, it is as it was left")
 	click(M, more(P, TITLES[1]))
-	check(openOnes() == "" and keyList(P) == "border,borderWeight", skin .. ": pressed again, it folds: " .. keyList(P))
+	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
+	check(openOnes() == "" and keyList(P) == "border,borderWeight,questFrame", skin .. ": pressed again, it folds: " .. keyList(P))
 	-- a card open on another page stays open: the fold is each page's own
 	P:ShowPage("look"); M.runTimers()
 	click(M, more(P, "List View Rows"))
@@ -320,26 +338,33 @@ for _, skin in ipairs({ "modern", "classic" }) do
 end
 
 ------------------------------------------------------------------------
--- 4. Gold Frame for Quest Items is under Marks, no longer at the top
+-- 4. Gold Frame for Quest Items (by design since 2.0.0-beta6, Shweep on beta5: "can quest items also be a skeleton
+--    under rarity borders?": on the plain card, right under Rarity Borders, as picture cards. Beta5 had moved it into
+--    Marks as a switch, and this section checked that it was there and not at the top.)
 ------------------------------------------------------------------------
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	P:ShowPage("icons"); M.runTimers()
-	check(not keysShown(P).questFrame and #shown(P, "check") == 0, skin .. ": Gold Frame for Quest Items is not at the top of the page any more")
+	local g = row(P, "pick", "questFrame")
+	check(g and #shown(P, "check") == 0 and g.text.text == "Gold Frame for Quest Items" and g.help.text == "Quest items get a gold frame, whatever Rarity Borders is set to." and card(P, "questFrame", true).active,
+		skin .. ": Gold Frame for Quest Items is at the top of the page, with its name and help, and on")
 	click(M, more(P, "Size and Dimming"))
-	check(not keysShown(P).questFrame, skin .. ": nor under Size and Dimming, with the rest of what Appearance held")
+	check(row(P, "check", "questFrame") == nil, skin .. ": not under Size and Dimming, with the rest of what Appearance held")
 	click(M, more(P, "Marks"))
-	local g = row(P, "check", "questFrame")
-	check(g and g.text.text == "Gold Frame for Quest Items" and g.help.text == "Quest items get a gold frame, whatever Rarity Borders is set to." and g.box:GetChecked(), skin .. ": it is under Marks, with its name and help")
+	check(row(P, "check", "questFrame") == nil and #shown(P, "check") == 3, skin .. ": nor under Marks any more: the green dot, Clear Recent and the item level")
 	openAll(P, M)
-	g = row(P, "check", "questFrame")
+	g = row(P, "pick", "questFrame")
 	local count = 0
-	for _, w in ipairs(shown(P, "check")) do if w.key == "questFrame" then count = count + 1 end end
-	check(count == 1 and top(g) > top(more(P, "Marks")) and top(g) < top(more(P, "Icon Corners")) and top(g) > top(row(P, "check", "newdot")) and top(g) < top(row(P, "check", "iconItemLevel")),
-		skin .. ": once on the page, between the green dot and the item level")
+	for _, pool in ipairs(POOLS) do for _, w in ipairs(shown(P, pool)) do if w.key == "questFrame" then count = count + 1 end end end
+	check(count == 1 and top(g) > top(row(P, "pick", "border")) and top(g) < top(row(P, "pick", "borderWeight")) and top(g) < top(more(P, TITLES[1])),
+		skin .. ": once on the page, between Rarity Borders and Icon Border Weight")
 	-- it still does what it did
 	n:Set("questFrame", false); M.runTimers()
-	check(n.db.questFrame == false and not row(P, "check", "questFrame").box:GetChecked(), skin .. ": and it still turns the gold frame off")
+	check(n.db.questFrame == false and cardNames(row(P, "pick", "questFrame")) == "Gold Frame|Off*", skin .. ": and it still turns the gold frame off")
+	click(M, card(P, "questFrame", true))
+	check(n.db.questFrame == true and cardNames(row(P, "pick", "questFrame")) == "Gold Frame*|Off", skin .. ": pressing Gold Frame saves true, as ticking it did")
+	click(M, card(P, "questFrame", false))
+	check(n.db.questFrame == false and card(P, "questFrame", false).active, skin .. ": and Off saves false")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -466,7 +491,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	n:Set("glow_herb", true); n:Set("newdot", true); M.runTimers()
 	P:ShowPage("icons"); M.runTimers()
-	check(keyList(P) == "border,borderWeight", skin .. ": (every card folded)")
+	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
+	check(keyList(P) == "border,borderWeight,questFrame", skin .. ": (every card folded)")
 	local function search(q) P:SetQuery(q); M.runTimers(); return keysShown(P) end
 	-- a row in each folded card, under its card's name as a heading
 	local k = search("dim junk")
@@ -474,7 +500,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	k = search("green dot")
 	check(k.newdot == "check" and k.newdotClearRecent == "check" and under(P, row(P, "check", "newdot")) == "Marks" and #shown(P, "more") == 0, skin .. ": Green Dot on New Items under Marks: " .. heads(P))
 	k = search("gold frame")
-	check(k.questFrame == "check" and under(P, row(P, "check", "questFrame")) == "Marks" and not heads(P):find("Appearance", 1, true), skin .. ": Gold Frame for Quest Items under Marks, where it sits now: " .. heads(P))
+	-- (by design since 2.0.0-beta6: under Appearance, the plain card's name, where it sits again; it was under Marks)
+	check(k.questFrame == "pick" and under(P, row(P, "pick", "questFrame")) == "Appearance" and not heads(P):find("Marks", 1, true), skin .. ": Gold Frame for Quest Items under Appearance, where it sits now: " .. heads(P))
 	k = search("empty herb")
 	check(k.glowEmpty_herb == "pick" and k.glow_herb == "check" and under(P, row(P, "pick", "glowEmpty_herb")) == "Special Bag Slot Indicators", skin .. ": Empty Herb Bag Slots under Special Bag Slot Indicators, with the switch it belongs to: " .. heads(P))
 	k = search("inner glow")
@@ -495,7 +522,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	k = search("thickens modern")
 	check(k.borderWeight == "pick" and not k.border, skin .. ": Icon Border Weight by its help")
 	k = search("appearance")
-	check(k.border == "pick" and k.borderWeight == "pick" and not k.iconSize and not k.questFrame, skin .. ": the card's name finds its two rows")
+	check(k.border == "pick" and k.borderWeight == "pick" and not k.iconSize and k.questFrame == "pick", skin .. ": the card's name finds its three rows (by design since 2.0.0-beta6: the gold frame is one of them)")
 	-- a card's name finds the whole card
 	k = search("size and dimming")
 	check(k.iconSize == "step" and k.dimJunk == "check" and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step" and not k.border and under(P, row(P, "step", "unusableOverlayOpacity")) == "Size and Dimming", skin .. ": Size and Dimming finds its four rows")
@@ -513,7 +540,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(card(P, "glowEmpty_quiver", "glow").drawn == #P.PICTURES.glowEmpty.glow() and card(P, "glowFilled_soul", "off").drawn == #P.PICTURES.glowFilled.off(), skin .. ": each with its drawings")
 	-- searching opens nothing: the search over, the cards are folded as they were
 	search("")
-	check(keyList(P) == "border,borderWeight" and #shown(P, "more") == 4 and not more(P, "Marks").open, skin .. ": the search over, the page is folded as it was")
+	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
+	check(keyList(P) == "border,borderWeight,questFrame" and #shown(P, "more") == 4 and not more(P, "Marks").open, skin .. ": the search over, the page is folded as it was")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -642,16 +670,26 @@ do
 		check(slot[1][1] == 40 and slot[1][2] == 8 and slot[1][3] == 40 and slot[2][2] + slot[2][4] == 48, key .. ": one slot, forty square, in the middle of the field")
 	end
 
-	-- the tones: the glow is the accent, fading; a border is its rarity's own color, the game's
+	-- the tones: the glow is the accent, fading; a border is its rarity's own color, made quieter
+	-- (by design since 2.0.0-beta6, Shweep: "I do think slightly toned down color-wise": the game's color a quarter of
+	-- the way to the drawings' text color, then a fifth of the way to the window's, still solid; it was the game's own)
+	local function soft(c)
+		local tr, tg, tb = n.Skins:Color("text")
+		local bg = n.Skins:Current().bg
+		local r, g, b = c[1] + (tr - c[1]) * 0.25, c[2] + (tg - c[2]) * 0.25, c[3] + (tb - c[3]) * 0.25
+		return { r + (bg[1] - r) * 0.2, g + (bg[2] - g) * 0.2, b + (bg[3] - b) * 0.2 }
+	end
+	local function near(a, b) return math.abs(a - b) < 1e-9 end
 	local Q = { [0] = { 0.62, 0.62, 0.62 }, { 1, 1, 1 }, { 0.12, 1, 0 }, { 0, 0.44, 0.87 }, { 0.64, 0.21, 0.93 } }
 	local asked = {}
 	C_Item.GetItemQualityColor = function(q) asked[#asked + 1] = q; return unpack(Q[q]) end
 	local okTones = true
 	for q = 0, 4 do
 		local r, g, b, a = P.ToneColor("q" .. q)
-		if not (r == Q[q][1] and g == Q[q][2] and b == Q[q][3] and a == 1) then okTones = false end
+		local want = soft(Q[q])
+		if not (near(r, want[1]) and near(g, want[2]) and near(b, want[3]) and a == 1) then okTones = false end
 	end
-	check(okTones and table.concat(asked, ",") == "0,1,2,3,4", "a border's tone is its rarity's color as the game gives it, solid: q0 is Poor, q4 Epic")
+	check(okTones and table.concat(asked, ",") == "0,1,2,3,4" and P.TONE_SOFT.text == 0.25 and P.TONE_SOFT.back == 0.2, "a border's tone is its rarity's color as the game gives it, made quieter, solid: q0 is Poor, q4 Epic")
 	local ar, ag, ab = n.Skins:Accent()
 	local r1, g1, b1, a1 = P.ToneColor("glow1")
 	local r2, g2, b2, a2 = P.ToneColor("glow2")
@@ -672,11 +710,12 @@ do
 	for i, px in ipairs(c.px) do
 		if px:IsShown() then
 			local q = tonumber(tostring(px.tone):match("^q(%d)$"))
-			if q and not (px.color[1] == Q[q][1] and px.color[2] == Q[q][2] and px.color[3] == Q[q][3] and px.color[4] == 1) then good = false end
+			local want = q and soft(Q[q])
+			if q and not (near(px.color[1], want[1]) and near(px.color[2], want[2]) and near(px.color[3], want[3]) and px.color[4] == 1) then good = false end
 			if px:GetWidth() ~= spec[i][3] or px:GetHeight() ~= spec[i][4] or px.points[1][4] ~= spec[i][1] or px.points[1][5] ~= -spec[i][2] then sized = false end
 		end
 	end
-	check(good and tones(c).q4 == 4 and tones(c).block == 5, "on the page, All's borders are in the rarity colors")
+	check(good and tones(c).q4 == 4 and tones(c).block == 5, "on the page, All's borders are in the rarity colors, the quieter ones")
 	check(sized, "and each piece is where and as big as its drawing says, one to one")
 	check(tones(card(P, "border", "unc")).q2 == 4 and not tones(card(P, "border", "unc")).q1 and not tones(card(P, "border", "off")).q2, "Green and Up and Off draw theirs")
 	-- a slot's pieces are put in order where they overlap

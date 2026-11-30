@@ -895,13 +895,19 @@ end
 -- items: { { key = the setting, label = the short name on the pill, tip = what pointing at it says (a title: the name
 -- the setting had as a row of its own), tipHelp = a second tooltip line (optional), disabled = true, checked = what a
 -- disabled pill shows } }. A click flips the setting through ns:Set. A disabled pill is faint and does nothing.
--- A pill needs no image of its own and follows either look's colors. It is drawn from two shapes: the game's round
--- mask as a filled disc (as the picture cards' round pieces are) for its two ends and its dot, and plain rectangles
--- between. An edge is a shape in the edge color with the same shape, a little smaller, over it in the fill color. So
--- every color here is solid: a see-through piece would let the one under it show.
+-- A pill follows either look's colors. It is drawn from two shapes: a white disc for its two ends and its dot, and
+-- plain rectangles between. An edge is a shape in the edge color with the same shape, a little smaller, over it in the
+-- fill color. So every color here is solid: a see-through piece would let the one under it show.
+-- (2.0.0-beta6, Shweep on beta5: "I do think the round toggles could look a tad crisper") Two things made them soft.
+-- The discs were the game's round mask, whose rim fades over several pixels: they are BagSmith's own now, a disc that
+-- fills its image with a rim one texel soft (tools/generate_discs.py), at two sizes, each near the size it is drawn
+-- at. And every size was in UI units, which at most UI scales are not whole screen pixels, so the game rounded each
+-- piece its own way and an edge came out thicker on one side than the other: every size and inset is now a whole
+-- number of screen pixels (sizePill), the edge at least one.
 Panel.PILL_H, Panel.PILL_GAP, Panel.PILL_PAD, Panel.PILL_DOT = 30, 8, 12, 12
 Panel.PILL_EDGE, Panel.PILL_RING = 1, 2   -- how thick a pill's edge is, and the ring of a hollow dot
-local PILL_ROUND, PILL_FLAT = "Interface\\CharacterFrame\\TempPortraitAlphaMask", "Interface\\Buttons\\WHITE8X8"
+Panel.PILL_DISC, Panel.PILL_DISC_SMALL = "Interface\\AddOns\\BagSmith\\Media\\ui-disc.tga", "Interface\\AddOns\\BagSmith\\Media\\ui-disc-small.tga"
+local PILL_FLAT = "Interface\\Buttons\\WHITE8X8"
 local function blend(a, b, t) return { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t } end
 -- A pill's three colors: its edge (and dot), its fill, and its name.
 function Panel.PillColors(on, disabled, hover)
@@ -928,27 +934,48 @@ local function paintPill(b)
 	b.dotHole:SetShown(not b.on)   -- on: the dot is whole; off: its middle is the pill's fill, which leaves a ring
 	b.label:SetTextColor(ink[1], ink[2], ink[3])
 end
+-- (2.0.0-beta6) A pill's sizes as whole screen pixels at the scale it is shown at, in UI units: its height, its
+-- edge, its dot and the dot's ring. An edge or a ring is never less than one pixel.
+function Panel.PillPixels(b)
+	local px = ns.Buttons and ns.Buttons.PixelSize and ns.Buttons.PixelSize(b) or 1   -- (never nothing: a scale it cannot read is taken for one)
+	local function whole(v, least) return math.max(least or 0, math.floor(v / px + 0.5)) * px end
+	return { px = px, whole = whole, H = whole(Panel.PILL_H, 1), E = whole(Panel.PILL_EDGE, 1), D = whole(Panel.PILL_DOT, 1), R = whole(Panel.PILL_RING, 1) }
+end
+-- Sizes and places a pill's pieces. Every piece hangs from the pill's top edge and has its own whole-pixel height, so
+-- the discs and the bars between them start and end on the same rows of pixels: none is stretched between two edges
+-- that the game would round separately. Done each time the row is laid out, since the scale may have changed.
+local function sizePill(b)
+	local P = Panel.PillPixels(b)
+	local H, E, D, R = P.H, P.E, P.D, P.R
+	b.pixels = P
+	b:SetHeight(H)
+	-- the edge: a disc at each end, and a bar from the middle of one to the middle of the other
+	b.edge[1]:ClearAllPoints(); b.edge[1]:SetSize(H, H); b.edge[1]:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+	b.edge[2]:ClearAllPoints(); b.edge[2]:SetSize(H, H); b.edge[2]:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+	b.edge[3]:ClearAllPoints(); b.edge[3]:SetPoint("TOPLEFT", b, "TOPLEFT", H / 2, 0); b.edge[3]:SetPoint("TOPRIGHT", b, "TOPRIGHT", -H / 2, 0); b.edge[3]:SetHeight(H)
+	-- the fill: the same three pieces, smaller by the edge all round, a layer up
+	local h = H - 2 * E
+	b.fill[1]:ClearAllPoints(); b.fill[1]:SetSize(h, h); b.fill[1]:SetPoint("TOPLEFT", b, "TOPLEFT", E, -E)
+	b.fill[2]:ClearAllPoints(); b.fill[2]:SetSize(h, h); b.fill[2]:SetPoint("TOPRIGHT", b, "TOPRIGHT", -E, -E)
+	b.fill[3]:ClearAllPoints(); b.fill[3]:SetPoint("TOPLEFT", b, "TOPLEFT", H / 2, -E); b.fill[3]:SetPoint("TOPRIGHT", b, "TOPRIGHT", -H / 2, -E); b.fill[3]:SetHeight(h)
+	-- the dot, and the hole that makes it a ring: the ring the same all round
+	b.dot:ClearAllPoints(); b.dot:SetSize(D, D); b.dot:SetPoint("LEFT", b, "LEFT", P.whole(Panel.PILL_PAD), 0)
+	local hole = math.max(P.px, D - 2 * R)
+	b.dotHole:ClearAllPoints(); b.dotHole:SetSize(hole, hole); b.dotHole:SetPoint("CENTER", b.dot, "CENTER", 0, 0)
+end
 local function makePill(row)
 	local b = CreateFrame("Button", nil, row)
-	local H, E, D = Panel.PILL_H, Panel.PILL_EDGE, Panel.PILL_DOT
-	b:SetHeight(H)
+	-- round: a pill's end (the larger disc) or its dot (the smaller)
 	local function piece(layer, level, round)
 		local t = b:CreateTexture(nil, layer, nil, level)
-		t:SetTexture(round and PILL_ROUND or PILL_FLAT)
+		t:SetTexture(round or PILL_FLAT)
 		return t
 	end
-	-- the edge: a disc at each end, and a bar from the middle of one to the middle of the other
-	b.edge = { piece("BACKGROUND", 0, true), piece("BACKGROUND", 0, true), piece("BACKGROUND", 0) }
-	b.edge[1]:SetSize(H, H); b.edge[1]:SetPoint("LEFT", b, "LEFT", 0, 0)
-	b.edge[2]:SetSize(H, H); b.edge[2]:SetPoint("RIGHT", b, "RIGHT", 0, 0)
-	b.edge[3]:SetPoint("TOPLEFT", b, "TOPLEFT", H / 2, 0); b.edge[3]:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -H / 2, 0)
-	-- the fill: the same three pieces, smaller by the edge all round, a layer up
-	b.fill = { piece("BORDER", 0, true), piece("BORDER", 0, true), piece("BORDER", 0) }
-	b.fill[1]:SetSize(H - 2 * E, H - 2 * E); b.fill[1]:SetPoint("LEFT", b, "LEFT", E, 0)
-	b.fill[2]:SetSize(H - 2 * E, H - 2 * E); b.fill[2]:SetPoint("RIGHT", b, "RIGHT", -E, 0)
-	b.fill[3]:SetPoint("TOPLEFT", b, "TOPLEFT", H / 2, -E); b.fill[3]:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -H / 2, E)
-	b.dot = piece("ARTWORK", 0, true); b.dot:SetSize(D, D); b.dot:SetPoint("LEFT", b, "LEFT", Panel.PILL_PAD, 0)
-	b.dotHole = piece("ARTWORK", 1, true); b.dotHole:SetSize(D - 2 * Panel.PILL_RING, D - 2 * Panel.PILL_RING); b.dotHole:SetPoint("CENTER", b.dot, "CENTER", 0, 0)
+	b.edge = { piece("BACKGROUND", 0, Panel.PILL_DISC), piece("BACKGROUND", 0, Panel.PILL_DISC), piece("BACKGROUND", 0) }
+	b.fill = { piece("BORDER", 0, Panel.PILL_DISC), piece("BORDER", 0, Panel.PILL_DISC), piece("BORDER", 0) }
+	b.dot = piece("ARTWORK", 0, Panel.PILL_DISC_SMALL)
+	b.dotHole = piece("ARTWORK", 1, Panel.PILL_DISC_SMALL)
+	sizePill(b)
 	b.label = fs(b); b.label:SetPoint("LEFT", b.dot, "RIGHT", 8, 0)
 	b:SetScript("OnClick", function(btn) if btn.disabled then return end ns:Set(btn.key, not ns.db[btn.key]) end)
 	-- pointing at a pill says its full name and, where it has one, its help. Settings' own help, like an (i): it shows
@@ -985,7 +1012,8 @@ function Panel:Toggles(label, items, help)
 		-- a disabled pill shows what it was given (the saved value of a switch that is overridden), not the setting
 		if b.disabled then b.on = it.checked and true or false else b.on = ns.db[it.key] and true or false end
 		b.label:SetText(it.label)
-		local w = Panel.PILL_PAD + Panel.PILL_DOT + 8 + math.ceil(b.label:GetStringWidth() or 0) + Panel.PILL_PAD
+		sizePill(b)   -- (2.0.0-beta6) whole screen pixels at the scale it is shown at now
+		local w = b.pixels.whole(Panel.PILL_PAD + Panel.PILL_DOT + 8 + math.ceil(b.label:GetStringWidth() or 0) + Panel.PILL_PAD)
 		b:SetWidth(w)
 		-- the next line, when this pill would run past the row's end (a pill alone on its line stays, however long)
 		if x > 0 and x + w > rowW then x, line = 0, line + 1 end
@@ -1286,6 +1314,18 @@ do
 		normal = function() return weightRow(1) end,
 		bold = function() return weightRow(3) end,
 	}
+	-- (2.0.0-beta6, Shweep on beta5: "can quest items also be a skeleton under rarity borders?") Gold Frame for Quest
+	-- Items: the same five icons as the row above it, bare, and the one in the middle, the quest item, in its gold
+	-- frame or without it. Its two choices are the setting's own true and false.
+	local function questRow(framed)
+		local o = {}
+		for i = 0, 4 do iconOf(o, 8 + i * 22, 20, 16, framed and i == 2 and "quest" or nil, 2) end
+		return o
+	end
+	PICTURES.questFrame = {
+		[true] = function() return questRow(true) end,
+		[false] = function() return questRow(false) end,
+	}
 	-- A special bag's slot, empty or with an item in it, as its indicator draws it: a soft glow inside the slot
 	-- (strongest at the edge, fading toward the middle), the slot's frame in color, or plain. These settings are made
 	-- per kind of bag ("glowEmpty_herb"), so a picture row finds them by the key's stem (Panel:Pick). The pieces
@@ -1318,6 +1358,7 @@ do
 		off = function() return slotOf(true, "off") end,
 	}
 end
+Panel.TONE_SOFT = { text = 0.25, back = 0.2 }   -- (2.0.0-beta6) how far a rarity color goes toward the text's, then the window's
 local function toneColor(tone)
 	if tone == "accent" then local r, g, b = Skins:Accent(); return r, g, b, 0.9 end
 	if tone == "accentfill" then local r, g, b = Skins:Accent(); return r, g, b, 0.14 end
@@ -1330,9 +1371,21 @@ local function toneColor(tone)
 	-- and weaker further in ("glow2"; its last, faintest ring is "accentfill").
 	if tone == "glow1" then local r, g, b = Skins:Accent(); return r, g, b, 0.55 end
 	if tone == "glow2" then local r, g, b = Skins:Accent(); return r, g, b, 0.3 end
-	-- An item's border in its rarity's color, the game's own as the bags draw it: "q0" is Poor, "q4" Epic.
+	-- An item's border in its rarity's color: "q0" is Poor, "q4" Epic. "quest" is the gold of a quest item's frame
+	-- (Buttons.lua's). (2.0.0-beta6, Shweep on beta5: "I do think slightly toned down color-wise") Not the game's full
+	-- colors as the bags draw them, which shouted beside the other drawings: each is still plainly its own color, a
+	-- quarter of the way to the drawings' text color and a fifth of the way back to the window's (Panel.TONE_SOFT).
+	-- Solid, like the full colors were: a frame's sides overlap at its corners, and a see-through one would show them.
 	local q = tonumber(tostring(tone):match("^q(%d)$"))
-	if q then local r, g, b = C_Item.GetItemQualityColor(q); return r or 1, g or 1, b or 1, 1 end
+	if q or tone == "quest" then
+		local r, g, b = 1, 0.82, 0
+		if q then r, g, b = C_Item.GetItemQualityColor(q); r, g, b = r or 1, g or 1, b or 1 end
+		local tr, tg, tb = Skins:Color("text")
+		local bg = Skins:Current().bg
+		local m, d = Panel.TONE_SOFT.text, Panel.TONE_SOFT.back
+		r, g, b = r + (tr - r) * m, g + (tg - g) * m, b + (tb - b) * m
+		return r + (bg[1] - r) * d, g + (bg[2] - g) * d, b + (bg[3] - b) * d, 1
+	end
 	if tone == "panel" then return 1, 1, 1, 0.045 end
 	local r, g, b = Skins:Color("text")
 	return r, g, b, (tone == "bar" and 0.38) or (tone == "dim" and 0.16) or (tone == "faint" and 0.09) or 0.24   -- (block: 0.24)
@@ -1366,6 +1419,7 @@ local function pickCurrent(key)
 	if key == "__openWindows" then return ns.db.bagWindows and "all" or (ns.db.reagentWindow and "reagent" or "main") end
 	if key == "iconLayout" then return Panel.IconLayout() end
 	if key == "__globalGrp" then return ns.Inventory and ns.Inventory:Settings().grp or "type" end
+	if key == "questFrame" then return ns.db.questFrame ~= false end   -- (2.0.0-beta6) on unless turned off, as the bags read it
 	-- (2.0.0-beta4) along the bottom, below or inside: the one in force ("auto" is the look's own way)
 	if key == "tabBottom" then
 		local v = ns.db.tabBottom
@@ -2566,12 +2620,15 @@ end
 -- (2.0.0-beta5) Redone to the settled pattern, as Style and Windows were in beta1: the two choices most players change,
 -- Rarity Borders and Icon Border Weight, as picture cards on a plain card, and the rest in four folded cards that each
 -- say in a line what they hold. Every setting keeps its key, name and help; only where it sits changes. (It had four
--- headed cards: Appearance, Marks, Special Bag Slot Indicators, Icon Corners.) Gold Frame for Quest Items moves from
--- Appearance to Marks, beside the other things drawn on an icon.
+-- headed cards: Appearance, Marks, Special Bag Slot Indicators, Icon Corners.)
+-- (2.0.0-beta6, Shweep on beta5: "can quest items also be a skeleton under rarity borders?") Gold Frame for Quest
+-- Items, which beta5 had moved into Marks as a switch, is back on the plain card it came from, right under Rarity
+-- Borders, as picture cards: the same key, true or false as before.
 pages.icons = function(self, db)
 	self:Text("Borders, marks and corners on your item icons.")
-	self:Card("Appearance")   -- (the heading these two sat under: a search or a link that names it still lands here)
+	self:Card("Appearance")   -- (the heading these sat under: a search or a link that names it still lands here)
 	self:Pick("border", "Rarity Borders", { { "all", "All" }, { "unc", "Green and Up" }, { "off", "Off" } })
+	self:Pick("questFrame", "Gold Frame for Quest Items", { { true, "Gold Frame" }, { false, "Off" } }, "Quest items get a gold frame, whatever Rarity Borders is set to.")   -- (1.8.0-beta11)
 	self:Pick("borderWeight", "Icon Border Weight", { { "normal", "Normal" }, { "bold", "Bold" } }, "Bold brightens Classic borders without changing thickness or opacity, and thickens Modern borders.")
 	self:Caption("More")
 	-- (1.8.0-beta5) Special bags: an inner glow per kind of bag, each off until turned on, in a color of your choice
@@ -2636,7 +2693,6 @@ pages.icons = function(self, db)
 	-- (2.0.0-beta5) the card's line names only the marks that are on
 	local marks = {}
 	if db.newdot then marks[#marks + 1] = "green dot on new items" end
-	if db.questFrame then marks[#marks + 1] = "gold frame on quest items" end
 	if db.iconItemLevel then marks[#marks + 1] = "item level on gear" end
 	local marksLine = #marks == 0 and "None on" or (table.concat(marks, ", "):gsub("^%l", string.upper))
 	self:More("Marks", marksLine, function()
@@ -2646,7 +2702,6 @@ pages.icons = function(self, db)
 				self:Check("newdotClearRecent", "Clear Recent Also Clears Green Dots", "Clearing your Recent Items also removes the green dots.")
 			end)
 		end
-		self:Check("questFrame", "Gold Frame for Quest Items", "Quest items get a gold frame, whatever Rarity Borders is set to.")   -- (1.8.0-beta11)
 		self:Check("iconItemLevel", "Item Level (ilvl)", "Shows the item level on weapons and armor in Icons view. Choose its corner under Icon Corners.")
 		self:Indented(function() self:Color("iconItemLevelColor", "Item Level Color", "The color of the item level") end)
 	end)
@@ -2661,18 +2716,26 @@ end
 
 -- (2.0.0-beta5) Automations, redone to the settled pattern (Shweep on the mockup, 26 Nov: "Toggles look great"): what
 -- most players set on a plain card, with the six places BagSmith opens the bags at as a row of round toggles, and the
--- rest in three folded cards. Every setting keeps its key and what it saves, and every help text is still there:
+-- rest in folded cards. Every setting keeps its key and what it saves, and every help text is still there:
 -- showing, behind an (i), or in a pill's tooltip. (It had six headed cards: Bag Cleanup, Vendors, Clear Soul Shards,
 -- Auto-Open and Auto-Close, Auto Travel Mode, Prompts. That order was 1.9.1-beta4's, Shweep: "move BagScleanup, Vendors
--- and Warlock to be first 3 followed by Travel Mode and then prompts". The first two still lead the page; in the mockup
--- the Warlock setting is the last of the folded cards, after Travel Mode and Prompts.)
+-- and Warlock to be first 3 followed by Travel Mode and then prompts". The first two still lead the page.)
+-- (2.0.0-beta6, Shweep on beta5: "move soul shards back up again"; "third row on top card") The Warlock setting, which
+-- beta5 had put last in a folded card of its own as the mockup had it, is the plain card's third row: his 1.9.1 order
+-- again. Its long help is behind an (i), every word of it; the row itself says who it is for.
 pages.automation = function(self, db)
 	self:Text("Things BagSmith does for you automatically.")
-	self:Card("Bag Cleanup", { "Vendors", "Auto-Open and Auto-Close" })   -- (the headings it took over: links to them land here)
+	self:Card("Bag Cleanup", { "Vendors", "Clear Soul Shards", "Auto-Open and Auto-Close" })   -- (the headings it took over: links to them land here)
 	-- (1.9.1-beta5, Shweep: "can we cleanup these descriptions") the help lines, shorter
 	self:Check("cleanOnOpen", "Clean Up Bags When Opened", "Tidies your bags each time you open them, except in combat, at the bank or at a vendor.", { info = true })
 	if self.filter then self:Head("Vendors") end   -- (while searching it keeps the heading it had, as the two rows below do)
 	self:Check("autoSellJunk", "Sell Junk Automatically at Vendors", "Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12.")
+	-- (Shweep: "clear shards button where? that needs context. Also does it auto destroy any that exceed that count?")
+	if self.filter then self:Head("Clear Soul Shards") end   -- (the heading it had until 2.0)
+	self:Step("shardKeep", "Soul Shards to Keep", 1, "%d", "|cff8788eeWarlocks|r only.", {
+		title = "Soul Shards to Keep",
+		lines = { "Soul Shards are only cleared when you click Clear Shards (on their section in your bags) or use the Loot Helper, and you always keep this many. Shards in your soul bag count toward it and are never cleared." },
+	})
 	-- While searching, a card is a heading, found by its own name only. These two rows were found by theirs, and
 	-- "auto-close" is in neither row's own words, so in search results they keep the heading they had.
 	if self.filter then self:Head("Auto-Open and Auto-Close") end
@@ -2734,10 +2797,6 @@ pages.automation = function(self, db)
 			end)
 		end)
 	end)
-	-- (Shweep: "clear shards button where? that needs context. Also does it auto destroy any that exceed that count?")
-	self:More("Soul Shards", ("Warlocks only. Keep %d when clearing"):format(tonumber(db.shardKeep) or 0), function()
-		self:Step("shardKeep", "Soul Shards to Keep", 1, "%d", "|cff8788eeWarlocks|r only. Soul Shards are only cleared when you click Clear Shards (on their section in your bags) or use the Loot Helper, and you always keep this many. Shards in your soul bag count toward it and are never cleared.")
-	end, { "Clear Soul Shards" })
 end
 
 pages.loothelper = function(self, db)

@@ -289,13 +289,16 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		tabBottom = { below = 38, inside = 40 },   -- (by design since 2.0.0-beta4: two more, for tabs below or inside the window)
 		-- (by design since 2.0.0-beta5: eleven more, for the Item Icons page: core_2_0_0_beta5_itemicons_tests.lua)
 		border = { all = 25, unc = 17, off = 5 }, borderWeight = { normal = 15, bold = 15 },
-		glowEmpty = { glow = 17, frame = 5, off = 5 }, glowFilled = { glow = 18, frame = 6, off = 6 } }
+		glowEmpty = { glow = 17, frame = 5, off = 5 }, glowFilled = { glow = 18, frame = 6, off = 6 },
+		-- (by design since 2.0.0-beta6: two more, Gold Frame for Quest Items' gold frame and none: core_2_0_0_beta6_tests.lua)
+		questFrame = { [true] = 9, [false] = 5 } }
 	local OTHERS = { panel = true, edge = true, dim = true, bar = true, block = true, accent = true, accentfill = true }
 	-- (by design since 2.0.0-beta5: Item Icons' drawings show item icons and a bag slot, not a window, so they have tones
 	-- of their own, the five rarity colors and the glow's two, and a slot's pieces say how far up they are drawn where
 	-- they overlap, as the Classic drawing's do. None is round, and none uses the Classic drawing's own tones.)
-	local ICONS = { border = true, borderWeight = true, glowEmpty = true, glowFilled = true }
-	local ICON_TONES = { q0 = true, q1 = true, q2 = true, q3 = true, q4 = true, glow1 = true, glow2 = true }
+	-- (by design since 2.0.0-beta6: the quest frame's two drawings are Item Icons' too, with a tone of their own, its gold)
+	local ICONS = { border = true, borderWeight = true, glowEmpty = true, glowFilled = true, questFrame = true }
+	local ICON_TONES = { q0 = true, q1 = true, q2 = true, q3 = true, q4 = true, glow1 = true, glow2 = true, quest = true }
 	local total, counts, plainTones = 0, true, true
 	for key, values in pairs(P.PICTURES) do
 		for value, fn in pairs(values) do
@@ -303,12 +306,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			local s = fn()
 			if not (COUNTS[key] and COUNTS[key][value] == #s) then counts = false end
 			if ICONS[key] then
-				for _, r in ipairs(s) do if not (OTHERS[r[5]] or ICON_TONES[r[5]]) or r[6] or (r[7] and not key:find("^glow")) then plainTones = false end end
+				for _, r in ipairs(s) do if not (OTHERS[r[5]] or ICON_TONES[r[5]]) or r[6] or (r[7] and not key:find("^glow")) or (r[5] == "quest" and key ~= "questFrame") then plainTones = false end end
 			elseif not (key == "skin" and value == "classic") then for _, r in ipairs(s) do if not OTHERS[r[5]] or r[6] or r[7] then plainTones = false end end end
 		end
 	end
 	-- (by design since 2.0.0-beta5: twenty-nine with Item Icons' eleven; it was eighteen)
-	check(total == 29 and counts, skin .. ": twenty-nine drawings: Tab Position's three were new, beta4 added two, beta5 eleven, and each of the other twelve beside the Classic one has as many pieces as it had")
+	-- (by design since 2.0.0-beta6: thirty-one with the quest frame's two)
+	check(total == 31 and counts, skin .. ": thirty-one drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, and each of the other twelve beside the Classic one has as many pieces as it had")
 	check(plainTones, skin .. ": the others use none of the Classic drawing's own tones, round pieces or levels")
 	-- the look changed with Settings open: the drawing takes the new look's line and background
 	local other = skin == "modern" and "classic" or "modern"

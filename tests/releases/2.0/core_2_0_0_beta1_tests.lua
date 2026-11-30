@@ -287,7 +287,8 @@ do
 	-- picture rows on a plain card and four More cards, read in core_2_0_0_beta5_itemicons_tests.lua. In this beta it
 	-- was laid out as it had been: three or more headed cards, written buttons, no More cards. General, just below,
 	-- is still a page not yet redone.)
-	check(#shown(P, "head") == 0 and #shown(P, "more") == 4 and #shown(P, "pick") == 2 and #shown(P, "seg") == 0, "Item Icons is redone too, since beta5")
+	-- (by design since 2.0.0-beta6: three picture rows; Gold Frame for Quest Items is one, under Rarity Borders. It was two.)
+	check(#shown(P, "head") == 0 and #shown(P, "more") == 4 and #shown(P, "pick") == 3 and #shown(P, "seg") == 0, "Item Icons is redone too, since beta5")
 	P:ShowPage("general"); M.runTimers()
 	check(#shown(P, "head") >= 3 and #shown(P, "more") == 0 and #shown(P, "pagetitle") == 1, "so is General")
 	check((n.errors or 0) == 0, "no errors")
