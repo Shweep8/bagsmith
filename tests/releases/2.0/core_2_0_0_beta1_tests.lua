@@ -307,7 +307,7 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.1\n")
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.2\n")   -- (by design since 1.12.2 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.1's heading)
 	check(top ~= nil, "the changelog opens with 2.0.0, above 1.12.1")
 	top = top or ""
 	local flat = top:gsub("\n  ", " ")
@@ -353,8 +353,9 @@ do
 		end
 	end
 	-- (by design since 2.0.0-beta8, Shweep: "please fix that": one more under Fixed, unticking Custom Sections under
-	-- Shared Between Characters; it was 21 entries, two of them fixed)
-	check(entries == 22 and newN == 10 and changedN == 9 and fixedN == 3 and not long and not dash, "ten new, nine changed, three fixed; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
+	-- Shared Between Characters; it was 21 entries, two of them fixed. By design since 1.12.2 was published, 30 Nov:
+	-- that fix went out in 1.12.2 first, so it is listed there and no longer under 2.0.0: 21 entries, two fixed, again.)
+	check(entries == 21 and newN == 10 and changedN == 9 and fixedN == 2 and not long and not dash, "ten new, nine changed, two fixed; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
 	check(WN.ENTRIES[1].v == "1.12.1", "What's New has no 2.0 card yet: it comes with the candidate")

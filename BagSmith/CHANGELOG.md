@@ -46,8 +46,13 @@ Fixed:
 - Classic skin: the red tint on items you can't use no longer shows past the cut corners of the icon's frame.
 - Settings search: a result that sits under another setting lines up under it, with the page's name and the card's
   heading at the left edge. Custom Sections' example buttons no longer show up in unrelated results.
+
+## 1.12.2
+
+Fixed:
 - Profile > Shared Between Characters: unticking Custom Sections works now. It raised an error, and after that
-  BagSmith failed to load on every character using that profile.
+  BagSmith failed to load on every character using that profile. If that happened to you, BagSmith loads again with
+  this update, with your sections as you left them.
 
 ## 1.12.1
 

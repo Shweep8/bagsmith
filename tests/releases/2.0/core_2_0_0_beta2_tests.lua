@@ -758,7 +758,7 @@ do
 	local popups, picker, view = toc:find("\nFrames\\Popups.lua\n", 1, true), toc:find("\nFrames\\IconPicker.lua\n", 1, true), toc:find("\nFrames\\View.lua\n", 1, true)
 	check(tabIcons and picker and settings and settings < tabIcons and corners < tabIcons and tabIcons < picker and popups < picker, "the two new files are loaded, the icons before the window that chooses them")
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.1\n") or ""
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.2\n") or ""   -- (by design since 1.12.2 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.1's heading)
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta3: the card is named Sheet Tabs, an icon fills its tab and is no longer small, an icon
 	-- can also be chosen from the Sheets pages, and the link the chooser reads is said to be a Wowhead link)

@@ -600,7 +600,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 end
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.1\n") or ""
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.2\n") or ""   -- (by design since 1.12.2 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.1's heading)
 	local flat = top:gsub("\n  ", " ")
 	check(flat:find("\n- Calmer pages: every page shows what most players change, and the rest sits in folded More cards that say in a line what they hold. Click one to open it, and the one you had open folds away. Search still finds every setting.\n", 1, true),
 		"New: calmer pages, on every page now")
@@ -611,7 +611,9 @@ do
 	local entries, long = 0, false
 	for _ in ("\n" .. top):gmatch("\n%- ") do entries = entries + 1 end
 	for line in (top .. "\n"):gmatch("(.-)\n") do if #line > 120 then long = true end end
-	check(entries == 22 and not long, "ten new, nine changed, three fixed; no long line (" .. entries .. ")")
+	-- (by design since 1.12.2 was published, 30 Nov: the fix for unsharing Custom Sections went out in 1.12.2 first,
+	-- so it is listed there and no longer under 2.0.0; it was 22 entries here, three of them fixed)
+	check(entries == 21 and not long, "ten new, nine changed, two fixed; no long line (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	check((beta ~= nil and beta >= 8) or (beta == nil and toc:find("## Version: %d+%.%d+%.%d+\n") ~= nil), "the TOC says 2.0.0-beta8 or a later build")

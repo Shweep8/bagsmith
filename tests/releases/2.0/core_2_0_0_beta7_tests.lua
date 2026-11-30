@@ -643,7 +643,7 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.1\n") or ""
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.2\n") or ""   -- (by design since 1.12.2 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.1's heading)
 	local flat = top:gsub("\n  ", " ")
 	check(flat:find("\n- BagSmith says \"frame\" for the edge around an item icon everywhere now. Rarity Borders is named Rarity Frames, and Icon Border Weight is named Icon Frame Weight. What you chose carries over, and searching Settings for \"border\" still finds them.\n", 1, true),
 		"Changed: the word frame, the two new names, and that border still finds them")
@@ -651,8 +651,9 @@ do
 	check(flat:find("\n- Settings search: a result that sits under another setting lines up under it, with the page's name and the card's heading at the left edge. Custom Sections' example buttons no longer show up in unrelated results.\n", 1, true),
 		"Fixed: the two faults in search results")
 	-- (by design since 2.0.0-beta8, Shweep: "please fix that": a third entry under Fixed, unticking Custom Sections
-	-- under Shared Between Characters; beta7's two are read just above, and still lead the list)
-	check(select(2, (flat:match("\nFixed:\n(.*)$") or ""):gsub("%f[^\n%z]%- ", "")) == 3, "three entries under Fixed: beta7's two, and beta8's one after them")
+	-- under Shared Between Characters. By design since 1.12.2 was published, 30 Nov: that fix went out in 1.12.2
+	-- first and is listed there, so beta7's two, read just above, are the list again.)
+	check(select(2, (flat:match("\nFixed:\n(.*)$") or ""):gsub("%f[^\n%z]%- ", "")) == 2, "two entries under Fixed")
 	check(flat:find("\n- Round toggles: switches that belong together are rows of round toggles you switch on and off. On Automations, the places BagSmith opens your bags at and the places Travel Mode steps aside for. On Sections, the types that Split Consumables and Split Gear split out.\n", 1, true),
 		"New: round toggles, on Automations and on Sections")
 	local newAt, changedAt, fixedAt = top:find("\nNew:\n", 1, true) or top:find("^New:\n"), top:find("\nChanged:\n", 1, true), top:find("\nFixed:\n", 1, true)

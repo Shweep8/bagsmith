@@ -193,10 +193,17 @@ end
 -- 5. The changelog says so
 ------------------------------------------------------------------------
 do
+	-- (by design since 1.12.2 was published, 30 Nov: the fix went out in the 1.12.2 hotfix first, so the changelog
+	-- lists it there, with a sentence for anyone it happened to, and no longer under 2.0.0, which lists what is new
+	-- since the last published release. This read the line under 2.0.0's Fixed: "... unticking Custom Sections works
+	-- now. It raised an error, and after that BagSmith failed to load on every character using that profile.")
 	local f = io.open("BagSmith/CHANGELOG.md", "r"); local log = f:read("*a"); f:close()
-	local a = log:find("## 2.0.0\n", 1, true)
-	local b = log:find("\n## ", a + 5, true)
-	local flat = log:sub(a, b):gsub("\n  ", " ")
-	check(flat:find("\n- Profile > Shared Between Characters: unticking Custom Sections works now. It raised an error, and after that BagSmith failed to load on every character using that profile.\n", 1, true),
-		"Fixed, in the changelog's own words")
+	local function section(v)
+		local a = log:find("## " .. v .. "\n", 1, true)
+		local b = a and log:find("\n## ", a + 5, true)
+		return a and (log:sub(a, b):gsub("\n  ", " ")) or ""
+	end
+	check(section("1.12.2"):find("\n- Profile > Shared Between Characters: unticking Custom Sections works now. It raised an error, and after that BagSmith failed to load on every character using that profile. If that happened to you, BagSmith loads again with this update, with your sections as you left them.\n", 1, true),
+		"Fixed, in the changelog's own words, under 1.12.2, where it first went out")
+	check(section("2.0.0") ~= "" and not section("2.0.0"):find("unticking Custom Sections", 1, true), "and not a second time under 2.0.0")
 end

@@ -460,7 +460,7 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	check(toc:find("\n## Version: 2%.0%.0"), "the TOC version is 2.0.0's (the exact one is pinned in tests/run.lua)")
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.1\n") or ""
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.2\n") or ""   -- (by design since 1.12.2 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.1's heading)
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta4: a side needs icons on the tabs, and the entry says so; it said the tabs show icons there)
 	check(flat:find("\n- Tabs on the left or right: with icons on your tabs, Settings > Style > Sheet Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory to the window's left or right edge. In the Classic skin they look like the Professions window's tabs.\n", 1, true), "New: tabs on the left or right")

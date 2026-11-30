@@ -374,7 +374,7 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	check(toc:find("\n## Version: 2%.0%.0"), "the TOC version is 2.0.0's (the exact one is pinned in tests/run.lua)")
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.1\n") or ""
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.2\n") or ""   -- (by design since 1.12.2 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.1's heading)
 	local flat = top:gsub("\n  ", " ")
 	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Style > Sheet Tabs > Along the Bottom hangs them below the window or sits them inside it, in either skin.\n", 1, true), "New: tabs below or inside the window")
 	check(flat:find("\n- The Currency Drawer opens just past your tabs when they stand on its side of the window.\n", 1, true), "Changed: the Currency Drawer and the tabs")
