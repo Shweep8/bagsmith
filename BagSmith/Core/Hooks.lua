@@ -20,14 +20,20 @@ parked:Hide()
 Hooks.parked = parked   -- (read by the controller probe, to name this frame in its report)
 local originalParent = ContainerFrameContainer or UIParent
 
-local function managed(bag)
-	if not ns.db or not ns.db.replaceBlizzardBags then return false end
+-- The bags BagSmith stands in for, whatever the setting says. (1.10.1-beta1: split from managed, so Settings can
+-- tell which of the game's bag keys open BagSmith.)
+local function covers(bag)
 	for _, b in ipairs(ns.ALL_BAGS) do
 		-- (1.7.5-beta1) Forever's keyring (-1) stays Blizzard's: its keyring button opens Blizzard's keyring window,
 		-- as it did when -1 was taken for the bank. The keys also show in BagSmith's bags, in Keys.
 		if b == bag and b ~= ns.BANK and not (ns.KEYRING_WAS_BANK and b == ns.KEYRING_WAS_BANK) then return true end
 	end
 	return false
+end
+Hooks.Covers = covers
+local function managed(bag)
+	if not ns.db or not ns.db.replaceBlizzardBags then return false end
+	return covers(bag)
 end
 
 function Hooks:Install()
@@ -79,6 +85,32 @@ function Hooks:Install()
 	-- could match and be ignored while Blizzard still played its bag sound
 	-- (player report: the first press after the game menu did nothing).
 	local handled = false
+	-- (1.10.1-beta2) BagSmith's window is open because one of the game's windows opened (a vendor, the mail, a trade,
+	-- the auction house, a bank): it closes with that window. False for bags the player opened, and again whenever
+	-- the window closes, however it closes.
+	local autoOpened = false
+	-- What the window was before this frame's first bag call acted: open or shut, and opened for a window or not.
+	local frameWasOpen, frameWasAuto
+	-- The rest of this frame's bag calls belong to what was just handled.
+	local function settle(wasOpen, wasAuto)
+		if not handled then frameWasOpen, frameWasAuto = wasOpen, wasAuto end
+		handled = true
+		C_Timer.After(0, function() handled = false; frameWasOpen, frameWasAuto = nil, nil end)
+	end
+	ns:OnSignal("MAIN_HIDDEN", function() autoOpened = false end)
+	-- (1.11.0-beta2, Shweep: "auto open with, and then list out all the places that BagSmith auto opens when you go
+	-- to and default them all to true", the lighter form) Each place BagSmith opens the bags at has its own switch
+	-- (Settings > Automations), and the game's window for each is known by name, so that window's OpenAllBags and
+	-- CloseAllBags can be told from another's. A window not listed here is followed as it always was.
+	local PLACE_SETTING = { vendor = "autoOpenVendor", mail = "autoOpenMail", trade = "autoOpenTrade", ah = "autoOpenAH", bank = "autoOpenBank", guildbank = "autoOpenGuildBank" }
+	local WINDOW_PLACE = { MerchantFrame = "vendor", MailFrame = "mail", TradeFrame = "trade", AuctionHouseFrame = "ah", AuctionFrame = "ah", BankFrame = "bank", GuildBankFrame = "guildbank" }
+	local function opensAt(place) return not place or not PLACE_SETTING[place] or ns.db[PLACE_SETTING[place]] ~= false end
+	local function placeOf(frame)
+		if type(frame) ~= "table" or type(frame.GetName) ~= "function" then return nil end
+		local ok, name = pcall(frame.GetName, frame)
+		return ok and type(name) == "string" and WINDOW_PLACE[name] or nil
+	end
+	Hooks.OpensAt, Hooks.PlaceOf = opensAt, placeOf
 	local function stackSummary()
 		local names = {}
 		for name in tostring(debugstack and debugstack() or ""):gmatch("in function [`'<]([^'>]+)") do
@@ -87,19 +119,52 @@ function Hooks:Install()
 		end
 		return table.concat(names, " < ")
 	end
-	local function request(call, kind, bag)
+	-- opener (1.10.1-beta1): the call came from one of the game's own windows asking for the bags (a vendor, the
+	-- mail, a trade, the auction house: OpenAllBags(thatWindow)). The bags end open for it, whatever a toggle inside
+	-- the same call did to BagSmith's window a moment before: when the game believes its own bags are shut, its
+	-- OpenAllBags runs ToggleBackpack and ToggleBag, and BagSmith hears those first. The bag key's own OpenAllBags
+	-- names no window, so the first press after the game menu still acts as it did.
+	-- (1.10.1-beta2, Shweep: "keep it as it is but add a setting default (true) for that so players can turn it off")
+	-- A window's CloseAllBags(thatWindow) closes BagSmith whether BagSmith opened for it or the player had the bags
+	-- open already: as it always has, now behind Auto-Close Bags I Opened (on). Off, it only closes bags that opened
+	-- for a window (autoOpened), which is the game's own rule for its bags. The bag key, Escape and the X never ask.
+	-- (1.11.0-beta2) place: which of the listed places the window is, when it is one. With Auto-Open off there, its
+	-- OpenAllBags opens nothing: bags that were shut stay shut (and are shut again if the game's own toggle, inside
+	-- that call, had just opened them), while bags the player had open are put back as they were. And leaving follows
+	-- the "when I leave" choice: Always Close, Close If Auto-Opened (1.10.1's switch, off), or Never Close.
+	local function request(call, kind, bag, opener, place)
 		if not managed(bag or ns.BACKPACK) then return end
-		local before = ns.Window:IsShown()
+		local before, wasAuto = ns.Window:IsShown(), autoOpened
+		local leaving = ns.db.closeOnLeave
 		local outcome
-		if handled then
+		if opener and kind == "open" and not before then
+			local restoring = handled and frameWasOpen   -- this frame's toggle had just shut bags that were open
+			if restoring or opensAt(place) then
+				ns.Window:Show()
+				-- open for that window, unless they were the player's own bags: those are his again
+				if restoring then autoOpened = frameWasAuto and true or false else autoOpened = true end
+				outcome = "opened for the game's window"
+			else
+				outcome = "left shut (Auto-Open is off for this window)"
+			end
+			settle(before, wasAuto)
+		elseif opener and kind == "close" and before and (leaving == "never" or (leaving == "auto" and not autoOpened)) then
+			outcome = leaving == "never" and "left open (When I Leave is Never Close)" or "left open (bags you opened yourself)"
+			autoOpened = false   -- (left open: they are the player's from here)
+		elseif handled then
 			outcome = "ignored (this press is already handled)"
+			-- the game's toggle inside a window's OpenAllBags opened BagSmith in this frame: open for that window, or,
+			-- with Auto-Open off there, shut again
+			if opener and kind == "open" and before and frameWasOpen == false then
+				if opensAt(place) then autoOpened = true
+				else ns.Window:Hide(); outcome = "shut again (Auto-Open is off for this window)" end
+			end
 		else
 			if kind == "toggle" then ns.Window:Toggle()
 			elseif kind == "open" and not before then ns.Window:Show()
 			elseif kind == "close" and before then ns.Window:Hide() end
 			if ns.Window:IsShown() ~= before then
-				handled = true
-				C_Timer.After(0, function() handled = false end)
+				settle(before, wasAuto)
 				outcome = "acted"
 			else
 				outcome = "no change"
@@ -135,22 +200,110 @@ function Hooks:Install()
 		request("ToggleBackpack_Combined", "toggle")
 	end)
 	-- Direct calls: cinematics, vehicles, the game menu (CloseAllWindows).
-	hook("OpenAllBags", function() request("OpenAllBags", "open") end)
-	hook("CloseAllBags", function() request("CloseAllBags", "close") end)
+	hook("OpenAllBags", function(frame) request("OpenAllBags", "open", nil, frame ~= nil, placeOf(frame)) end)
+	-- (1.11.0-beta3, Shweep in game: "Never close doesn't seem to work at a mailbox, worked at vendor though") The
+	-- vendor, the bank and the auction house close the bags naming themselves; the mail window's close names no window,
+	-- which is the call Escape and the game menu make, so BagSmith took it for one of those and closed whatever When I
+	-- Leave said. A close with no window that comes as the mail window goes (mailLeaving, below) is the mailbox's.
+	-- (1.11.0-beta4, Shweep's /bs debug and call stack on Forever: "CloseAllBags acted; window open -> closed", then
+	-- "CloseAllBags (the mail window's) ignored") The game's hide function for the mailbox runs twice, one inside the
+	-- other: hiding the mail window ends the visit from the window's own OnHide, which runs the hide function again,
+	-- and that inner run closes the bags before anything BagSmith hooked onto the window's hide has been told. So the
+	-- mark is the visit itself, from MAIL_SHOW on: a close that names no window is the mailbox's when it comes during
+	-- the visit with the mail window no longer showing, or just after the visit ends. While the window still shows,
+	-- such a close is Escape, the game menu or the bag key, as anywhere; and with no mail window to ask (a client
+	-- that has none by that name), only the moment after the visit counts, as in beta3.
+	local mailLeaving, mailOpen
+	local function mailShowing()
+		local f = _G.MailFrame
+		if type(f) ~= "table" or type(f.IsShown) ~= "function" then return nil end
+		local ok, shown = pcall(f.IsShown, f)
+		return (ok and shown) and true or false
+	end
+	hook("CloseAllBags", function(frame)
+		if frame == nil and (mailLeaving or (mailOpen and mailShowing() == false)) then
+			return request("CloseAllBags (the mail window's)", "close", nil, true, "mail")
+		end
+		request("CloseAllBags", "close", nil, frame ~= nil, placeOf(frame))
+	end)
 
 	-- Blizzard opens the bags for you at merchants, mail, trade and the bank.
 	-- Those paths run OpenAllBags inside other calls, so instead of hooking
 	-- them (which double-fires with ToggleAllBags) we listen to the events.
-	local autoOpened = false
-	local function autoShow()
-		if managed(ns.BACKPACK) and not ns.Window:IsShown() then ns.Window:Show(); autoOpened = true end
+	-- (1.10.1-beta1, a player's report: no bags at a vendor, though the bag key opened BagSmith; his /bs debug read
+	-- "ToggleBag acted; window open -> closed", called from the vendor window's OpenAllBags) Where BagSmith hears
+	-- the event before the game's window has opened its own bags, the game's OpenAllBags came next, toggled the
+	-- backpack, and BagSmith took that toggle as a press of the bag key and shut the window it had just opened. So
+	-- the game's bag calls for the rest of this frame are not presses: BagSmith is open for the window, or was
+	-- already. (A window that shows a frame or more later is covered by "opener" in request, above.)
+	-- (1.11.0-beta2) place: with Auto-Open off for it, nothing opens; the frame is settled all the same, so the game's
+	-- own toggle for that window doesn't open the bags either. And with When I Leave on Never Close, nothing closes.
+	-- (1.11.0-beta3, Shweep: "1", Always Close closes at every place) Leaving follows When I Leave here too: Always
+	-- Close closes the bags whether they opened for the place or were open already, Close If Auto-Opened only the
+	-- first, Never Close neither. Before, bags the player already had open were only closed where the game's own
+	-- window did it (a vendor, the mailbox, the bank, the auction house), so after a trade or the guild bank, which
+	-- BagSmith follows by itself, they stayed open under Always Close. A place is left once for each visit: the game
+	-- sends some of these events twice, and some with no visit before them.
+	local visiting = {}
+	local function autoShow(place)
+		if not managed(ns.BACKPACK) then return end
+		if place then visiting[place] = true end
+		local before, wasAuto = ns.Window:IsShown(), autoOpened
+		if not before and opensAt(place) then ns.Window:Show(); autoOpened = true end
+		settle(before, wasAuto)
 	end
-	local function autoHide()
-		if autoOpened and ns.Window:IsShown() then ns.Window:Hide() end
+	local function autoHide(place)
+		if place then
+			if not visiting[place] then return end
+			visiting[place] = nil
+		end
+		if managed(ns.BACKPACK) and ns.Window:IsShown() then
+			local leaving = ns.db.closeOnLeave
+			if leaving == "always" or (leaving ~= "never" and autoOpened) then ns.Window:Hide() end
+		end
 		autoOpened = false
 	end
-	for _, ev in ipairs({ "MERCHANT_SHOW", "MAIL_SHOW", "TRADE_SHOW", "AUCTION_HOUSE_SHOW" }) do ns:On(ev, autoShow) end
-	for _, ev in ipairs({ "MERCHANT_CLOSED", "MAIL_CLOSED", "TRADE_CLOSED", "AUCTION_HOUSE_CLOSED" }) do ns:On(ev, autoHide) end
+	-- (1.10.1-beta2) The bank opens the bags from Window.lua (BANK_OPENED), and on Forever the game's bank window asks
+	-- for them too: the same care as autoShow. Bags still open a frame after the bank has closed were not closed with
+	-- it, so they are the player's from then on, as they always were.
+	-- (1.11.0-beta2) opened: whether the bank did open them (Auto-Open at the Bank)
+	function Hooks.OpenedFor(wasShut, opened)
+		if not managed(ns.BACKPACK) then return end
+		visiting.bank = true
+		local wasAuto = autoOpened
+		if wasShut and opened ~= false then autoOpened = true end
+		settle(not wasShut, wasAuto)
+	end
+	-- (1.11.0-beta3) the bank closing follows When I Leave like the rest (on Forever the game's bank window had
+	-- already closed them under Always Close; a bank that asks the game for nothing now does the same)
+	ns:OnSignal("BANK_CLOSED", function() autoHide("bank") end)
+	Hooks.AutoOpened = function() return autoOpened end   -- for the tests
+	for ev, place in pairs({ MERCHANT_SHOW = "vendor", MAIL_SHOW = "mail", TRADE_SHOW = "trade", AUCTION_HOUSE_SHOW = "ah" }) do
+		ns:On(ev, function() autoShow(place) end)
+	end
+	for ev, place in pairs({ MERCHANT_CLOSED = "vendor", MAIL_CLOSED = "mail", TRADE_CLOSED = "trade", AUCTION_HOUSE_CLOSED = "ah" }) do
+		ns:On(ev, function() autoHide(place) end)
+	end
+	-- (1.11.0-beta3) The mail window going: its own hide (which comes just before its close of the bags, in the same
+	-- call) and the game's MAIL_CLOSED. For a moment after either, a close that names no window is the mailbox's; a new
+	-- visit ends it at once. The window is the game's own and may load after BagSmith: followed when it is first seen.
+	local function mailGoing()
+		local token = {}
+		mailLeaving = token
+		C_Timer.After(0.5, function() if mailLeaving == token then mailLeaving = nil end end)
+	end
+	local function followMail()
+		local f = _G.MailFrame
+		if type(f) ~= "table" or not f.HookScript or Hooks.mailFollowed then return end
+		Hooks.mailFollowed = true
+		f:HookScript("OnHide", function() mailOpen = false; if managed(ns.BACKPACK) then mailGoing() end end)
+	end
+	Hooks.FollowMail = followMail   -- for the tests
+	followMail()
+	ns:On("MAIL_SHOW", function() mailLeaving = nil; mailOpen = managed(ns.BACKPACK) and true or false; followMail() end)
+	ns:On("MAIL_CLOSED", function() mailOpen = false; if managed(ns.BACKPACK) then mailGoing() end end)
+	Hooks.MailLeaving = function() return mailLeaving ~= nil end   -- for the tests
+	Hooks.MailOpen = function() return mailOpen == true end
 
 	-- (1.8.0-beta23, Shweep, after FlareUI's notes) The guild bank: Forever doesn't open the bags with it, as it does at a
 	-- vendor. BagSmith follows its window (Blizzard's, loaded on demand) the way it follows a vendor: shown, the bags
@@ -161,8 +314,8 @@ function Hooks:Install()
 		if type(f) ~= "table" or not f.HookScript or Hooks.guildBankFollowed then return end
 		Hooks.guildBankFollowed = true
 		-- Auto Travel Mode first (Window.lua), so the bags open full
-		f:HookScript("OnShow", function() ns:Fire("GUILD_BANK_OPENED"); autoShow() end)
-		f:HookScript("OnHide", function() autoHide(); ns:Fire("GUILD_BANK_CLOSED") end)
+		f:HookScript("OnShow", function() ns:Fire("GUILD_BANK_OPENED"); autoShow("guildbank") end)
+		f:HookScript("OnHide", function() autoHide("guildbank"); ns:Fire("GUILD_BANK_CLOSED") end)
 	end
 	Hooks.FollowGuildBank = followGuildBank   -- for the tests
 	local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded

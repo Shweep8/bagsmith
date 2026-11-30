@@ -1,3 +1,150 @@
+## 1.12.1
+
+Fixed:
+- Global Inventory borrowed your bags' sort even when it has no such column. With your bags sorted by Pawn it said
+  Sort: Pawn and listed everything by name; sorted by Favorite, Age, Junk or Currency, it was sorted that way with no
+  heading to show it. It now uses its own sort, and your bags are sorted as you left them when you switch back.
+- The same the other way round: sorting Global Inventory by Who put Sort: Who on your bags' Sort button.
+
+Changed:
+- Untick a column you had sorted by (Settings > Bag Columns, Bank Columns or Global Inv Columns) and the list goes
+  back to your usual sort, with the Sort button saying so. Tick the column again and its sort returns.
+
+## 1.12.0
+
+New:
+- A Pawn column for List view (Settings > Bag Columns or Bank Columns, with Pawn installed). Beside a green arrow it
+  shows how much of an upgrade Pawn says each item is for you, such as +15%, or the arrow alone when Pawn gives no
+  number. Click its heading to sort by it. It starts unticked, right after Item in the list, so your columns stay as
+  they are until you tick it.
+- With Sections: By Bag, each bag's section shows that bag's icon beside its name.
+- Other addons can add columns to List view. One that does shows up in Settings > Bag Columns and Bank Columns,
+  unticked, for you to tick, move, resize and sort by like any other. (For addon authors: BagSmith.API 1.2.)
+- Right-click a bag in your bags when every bag slot is full, and BagSmith offers a menu of the bags you are wearing,
+  smallest first, to swap it in for. Before, the game only said there was no slot.
+
+Fixed:
+- The Disenchant Helper's Results had an empty band above its tabs. Results now starts right under the title.
+
+## 1.11.0
+
+New:
+- Gear sets can be made from your bags any time. The Gear Sets tab keeps a New Gear Set button under your sets and
+  shows how many of the game's limit you have, and each set's menu has Rename..., Delete... and New Gear Set...
+  Before, the button went away after your first set.
+- New Section From This Item offers more to tick when it's true of the item: its kind of consumable (Food, Drink,
+  Potions and so on), Quest Item, Crafting Material, whether you can use it (for gear and recipes), and, with
+  ItemTree, what it knows about the item.
+- Auto-Open and Auto-Close (Settings > Automations): a switch for each place your bags open by themselves (vendors,
+  the mailbox, trades, the auction house, the bank and the guild bank), and a When I Leave choice: Always Close, Close
+  If Auto-Opened or Never Close. Every switch starts ticked, and When I Leave starts on Always Close.
+- Sections on a Sheet (Settings > Custom Sections, or a section's menu in your bags): pick a sheet and tick the
+  sections of yours that should show there only, several at once.
+- Disenchant Results: the Disenchant Helper has a Results button. It shows what your disenchants gave you, This
+  Session and All Time: how many items by quality, the materials with their auction house value now, what the items
+  would have sold for instead, and the most valuable item you disenchanted. The sold-instead lines count disenchants
+  from this version on, compare only the ones whose materials BagSmith saw, take the auction house's 5% cut off both
+  sides, and name no winner when an item had no auction price at the time.
+  The Helper's own count now says how many you disenchanted just now and how many this session.
+- See what the Disenchant Helper holds back: a Held Back line at the end of its list shows those items when you click
+  it, each with a lock, its reason and its vendor, auction and materials values. Disenchant Anyway puts one piece in
+  the list when you would rather decide for yourself (asked first for a favorite, a gear set piece, an epic, your
+  Exclusion List, and refundable or tradeable items), and Hold Back takes it out again. An offer is for that one
+  piece and ends when you close the Helper.
+
+Changed:
+- Auto-Close Bags I Opened, from 1.10.1, is now the When I Leave choice on Automations. What you had carries over:
+  ticked is Always Close, unticked is Close If Auto-Opened.
+- Always Close now also closes bags you already had open when you finish a trade or leave the guild bank, as it
+  always has at vendors, the mailbox, the bank and the auction house.
+- Special Bag Slot Indicators (Settings > Item Icons): pick a kind of bag from a list and set up its indicator,
+  instead of scrolling a column of twelve switches.
+- Settings shows BagSmith's version number beside its title.
+- A menu too long for your screen shows arrows at its top and bottom, so you can see there is more and click to reach
+  it. The mouse wheel still scrolls it.
+- The lists for a Type, Slot or Section rule open in a taller window when your screen has room, so more of a long list
+  shows at once.
+
+Fixed:
+- Leaving the mailbox closed bags you had opened yourself even with Auto-Close Bags I Opened turned off (1.10.1).
+  When I Leave now holds at the mailbox as it does at a vendor.
+
+## 1.10.1
+
+New:
+- Auto-Close Bags I Opened (Settings > General), on as it has always worked. Turn it off and bags you opened yourself
+  stay open when you leave a vendor, the mailbox, a trade or the auction house. Bags that opened by themselves still
+  close.
+
+Fixed:
+- Bags that stayed shut at vendors, the mailbox, trades and the auction house. With the game's Use Combined Bags
+  turned off, the game's own bag call could close BagSmith the instant it opened, so nothing showed up. Opening with
+  your bag key always worked.
+
+Changed:
+- Settings > General: Open with the Bag Keybind names the key your bags are really on, such as Tab, instead of always
+  saying B.
+
+## 1.10.0
+
+New:
+- Custom sections can fill themselves. Alt+Left-click an item and pick New Section From This Item, tick what the
+  items should have in common with it (its type, slot, quality or binding), and see what would go in the section
+  before you create it.
+- When an item fits more than one of your sections, the higher one in Settings > Custom Sections gets it. Arrows
+  there change their order, and each section shows its rules in words.
+- A rule editor for your sections. Click the pencil beside a section in Settings > Custom Sections, or pick Edit
+  Section... from the section's menu, to give it rules about an item's type, slot, quality, binding, item level or
+  vendor value. Choose whether an item has to fit all of them or any one, and see what would go in the section, and
+  what fits but stays somewhere else, before you save. New Section... on that page opens it too.
+- The Filters window is rebuilt around the same rules. Quality and quick picks (New, Usable by Me) sit at the top.
+  Under "Only show items that fit" you add rules with + Add a Rule, choose all of these or any one of these, and
+  see how many items are left. Three rules are just for filters: Section, Bag and Time in Bags.
+- Save as Section... in the Filters window opens the section editor with the rules you've set, so a filter you like
+  can become a section.
+- A section can show on every sheet, or only on some. In the section editor, set Show this section on to only some
+  sheets and tick the tabs. Everywhere else its items stay in their usual section, so Cloth, Leather and Herbs can
+  split up your Trade Goods tab while All keeps one Trade Goods section.
+- With the ItemTree addon installed, your section and filter rules can use what it knows: Used by My Professions,
+  Needed for a Quest, An Upgrade for Me and Sold by Vendors, and for filters ItemTree's Advice. Settings > Addon
+  Sources turns it on or off. ItemTree is optional, and BagSmith works the same without it.
+- With ItemTree, the Loot Helper and Disenchant Helper also hold back an item ItemTree says to keep. They show it
+  with the other items they don't offer, and each Helper has its own switch in Settings > Addon Sources. A piece
+  ItemTree keeps for its dust still shows in the Disenchant Helper, and the Loot Helper still offers your junk.
+  While its switch is on and ItemTree hasn't answered about an item yet, that item is held back under Waiting for
+  ItemTree. The Helper checks again by itself, and offers the item only if ItemTree doesn't say to keep it. Clear
+  Soul Shards is your own action with its own count to keep, and doesn't ask ItemTree.
+- With Pawn, the Disenchant Helper can hold back a piece Pawn says is an upgrade for you. That switch is in
+  Settings > Addon Sources too, and it's off until you turn it on.
+- A new Settings page, Addon Sources, shows what BagSmith does with Auctionator, Blackthornes Tradeskills, ItemTree
+  and Pawn, each in its own card with a switch for each job.
+- More rules for your sections and filters: Name (its name contains a word you type), Food, Drink and Potions
+  (what kind of consumable it is), Quest Item, Crafting Material and Usable by Me. + Add a Rule lists the rules in
+  groups.
+- Settings > Custom Sections can start a section from an example (Cloth, Herbs, Gear to Sell, Food and Drink): it
+  opens filled in for you to look over. The page also shows the order an item finds its section in.
+- All Items is part of Section Order. With Sections: All, a pinned, Favorites or other dynamic section shows above
+  All Items when it comes before it in Section Order, and below when it comes after. Drag the All Items title, or
+  use the arrows in Settings > Sections, to choose.
+Changed:
+- The Gear, Consumables, Trade Goods, Quest and Junk tabs show every item of their kind, grouped under your own
+  sections where you have them. Before, an item in one of your sections left its tab.
+- The boxes the Filters window used to have (Type / Sections, Bind, Where and Age) are rules now. Sheets you saved
+  before show them as rules and filter the same.
+- An item you move back to its usual section by hand stays there, even when one of your sections would take it.
+- The Disenchant Helper no longer offers an item you've marked as junk. Mark one there and it leaves the list, and
+  it comes back if you take the mark off.
+- Price Source moved from Settings > General to the new Addon Sources page, and is now called Auction Price Source.
+- The Loot Helper holding back Pawn upgrades is a switch now, in Settings > Addon Sources. It's on, as before.
+- Pin to Top is now Pin Section, and Unpin is Unpin Section. A pinned section still goes ahead of your other
+  sections; with Sections: All it can now sit below All Items if you put it there.
+- With Sections: All, Favorites no longer drops below All Items when a Keys section is showing, and Gear Sets no
+  longer jumps above it when you have favorites. Each follows Section Order.
+- Settings: Plugins moved down the list, just above Advanced.
+- The rule editor no longer cuts a long rule name short, such as Used by My Professions.
+- Classic skin: item icons and their borders are cleaner in Icons and List view, with the artwork kept inside the
+  border. Bold now brightens Classic borders. Thanks to Jeor!
+
 ## 1.9.8
 
 Fixed:

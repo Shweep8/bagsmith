@@ -180,6 +180,14 @@ function J:Decorate(b, rec)
 			if c then fs:SetTextColor(c[1], c[2], c[3]) end
 		end
 	end
+	-- (1.12.0-beta1) a registered column's text dims with the rest of the row, and gets its own color back after
+	for field in pairs(b.xfields or {}) do
+		local fs = b[field]
+		if fs then
+			local c = dim and DIM_TEXT or fs.baseColor
+			if c then fs:SetTextColor(c[1], c[2], c[3]) end
+		end
+	end
 end
 -- (1.9.7-beta1, Shweep: with Clean Up Bags When Opened, the junk "color ... don't show up at first") A dimmed junk
 -- icon stays greyed whatever its lock says. The game locks and unlocks an item as it moves, every item a Clean Up
@@ -259,7 +267,7 @@ function J:ProtectReason(r)
 	if ns.Marks and r.itemID and ns.Marks:IsFavorite(r.itemID) then parts[#parts + 1] = "favorite" end
 	local S = ns.Sections
 	if S then
-		local sec = S:EffectiveSection(r)
+		local sec = S:EffectiveSection(r, ns.ui and ns.ui.sheet)   -- (1.10.0-beta5) as the bags window shows it
 		if sec and not S:Shown(sec, "vendor") then parts[#parts + 1] = ("hidden at vendors: %s"):format(S:Label(sec)) end
 	end
 	if #parts > 0 then return table.concat(parts, "; ") end

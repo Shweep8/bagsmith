@@ -68,7 +68,13 @@ local function sheetPred(sheet)
 	for _, s in ipairs(ns.db.sheets) do if s.n == sheet then return function() return true end end end
 	for _, s in ipairs(ns.db.bankSheets) do if s.n == sheet then return function() return true end end end
 	-- (1.5.0-beta9) the Consumables tab includes Split Consumables' sections
-	return function(r) return r.cat == sheet or ns.PARENT_CAT[r.cat] == sheet end
+	-- (1.10.0-beta5) tabs by kind: an item in one of your own sections stays on its kind's tab, under your section there
+	local S = ns.Sections
+	return function(r)
+		if r.cat == sheet then return true end   -- (as before, whatever the sheet's id is)
+		local kind = S and S:KindOf(r) or r.cat
+		return kind == sheet or ns.PARENT_CAT[kind] == sheet
+	end
 end
 
 -- Collapse stacks of the same item into one record. The representative
@@ -122,7 +128,8 @@ end
 
 function View:Filtered()
 	local records, bagInfo, bank = self:Records()
-	local pred, fp = sheetPred(self.st.sheet), ns:FilterPredicate(self.st.filters)
+	local sheet = self.st.sheet   -- (1.10.0-beta5) a section can be set to show on some tabs only: sections are asked by tab
+	local pred, fp = sheetPred(sheet), ns:FilterPredicate(self.st.filters, sheet)
 	local shown, total = {}, 0
 	-- Sections hidden at vendors or the auction house, while one is open.
 	-- hiddenNow counts their items (shown or not, for the note at the end of
@@ -132,10 +139,10 @@ function View:Filtered()
 	local hidden, secs, secSeen = 0, {}, {}
 	for _, r in ipairs(records) do
 		if pred(r) then
-			local would = anyHide and ns.Sections:WouldHide(r)
+			local would = anyHide and ns.Sections:WouldHide(r, sheet)
 			if would then
 				hidden = hidden + 1
-				local label = ns.Sections:Label(ns.Sections:EffectiveSection(r))
+				local label = ns.Sections:Label(ns.Sections:EffectiveSection(r, sheet))
 				if not secSeen[label] then secSeen[label] = true; secs[#secs + 1] = label end
 			end
 			if not (would and hiding) then
@@ -155,7 +162,7 @@ function View:Filtered()
 		local seen, n = {}, 0
 		for _, r in ipairs(all) do
 			-- (items hidden at this vendor or auction house aren't counted, as unmerged)
-			if not (hiding and ns.Sections:HiddenNow(r)) then
+			if not (hiding and ns.Sections:HiddenNow(r, sheet)) then
 				local k = r.display and r or ns.MergeKey(r); if not seen[k] then seen[k] = true; n = n + 1 end
 			end
 		end
@@ -258,25 +265,24 @@ local function squeeze(order, widths, room)
 	return true
 end
 
--- Column plan, left to right. Item ("n") can sit anywhere in the order and
--- takes whatever width the fixed columns leave; every other column uses its
--- saved pixel width or a default fraction of the row, squeezed to fit when
--- the window is too narrow for them.
-function View:ColumnPlan()
-	local width = self:RowWidth()
-	local narrow = not self.big and width < 360
-	local order = {}
-	if narrow then order = { "n", "c" } else
+-- (1.12.1-beta1) The columns this window has as it is set up now, left to right: the ticked ones that can show, and
+-- in Global Inventory its own set. This is the first half of View:ColumnPlan, moved out as it was, so that the
+-- question "is the list sorted by one of this window's columns?" (ns:ActiveColSort) gets the plan's own answer. It
+-- is the list before a narrow window sets columns aside for room: one set aside that way is still the window's.
+-- `order`: a list to start from instead of the ticked ones (a small window's two columns).
+function View:OfferedColumns(order)
+	if not order then
+		order = {}
 		local cols = self:Pref("cols")
 		for _, key in ipairs(self:Pref("colOrder")) do
-			-- AH Price only while Auctionator is installed (the tick is kept).
-			if key == "n" or (ns.IndexOf(cols, key) and (key ~= "ah" or ns.AH:Available())) then order[#order + 1] = key end
+			-- AH Price only while Auctionator is installed (the tick is kept). (1.12.0-beta1) And a registered column
+			-- (Core/Columns.lua: Pawn's) only while it can show something; a key nothing answers for is passed over.
+			if key == "n" or (ns.IndexOf(cols, key) and ns.COL_LABEL[key] and ns.Columns:Usable(key)) then order[#order + 1] = key end
 		end
 		if not ns.IndexOf(order, "n") then table.insert(order, 1, "n") end
 	end
 	-- (1.9.0-beta2, Shweep) Global Inventory: Who and Where always, right after the item
-	local global = self.isMain and ns.ui.global
-	if global then
+	if self.isMain and ns.ui.global then
 		for _, k in ipairs({ "who", "w" }) do local at = ns.IndexOf(order, k); if at then table.remove(order, at) end end
 		-- (1.9.0-beta6) only the columns that mean something there (ns.GLOBAL_COLS), from Global Columns
 		for i = #order, 1, -1 do if order[i] ~= "n" and not ns.IndexOf(ns.GLOBAL_COLS, order[i]) then table.remove(order, i) end end
@@ -287,10 +293,25 @@ function View:ColumnPlan()
 		if vat then table.remove(order, vat) end
 		table.insert(order, at + 3, "v")
 	end
+	return order
+end
+function View:OffersColumn(key) return ns.IndexOf(self:OfferedColumns(), key) ~= nil end
+
+-- Column plan, left to right. Item ("n") can sit anywhere in the order and
+-- takes whatever width the fixed columns leave; every other column uses its
+-- saved pixel width or a default fraction of the row, squeezed to fit when
+-- the window is too narrow for them.
+function View:ColumnPlan()
+	local width = self:RowWidth()
+	local narrow = not self.big and width < 360
+	local order = self:OfferedColumns(narrow and { "n", "c" } or nil)
+	local global = self.isMain and ns.ui.global
 	local widths, fixed = {}, 0
 	for _, key in ipairs(order) do
 		if key ~= "n" then
-			local w = self:Pref("colWidths")[key] or ((key == "jk" or key == "fv" or key == "cc") and 30) or math.floor(width * (narrow and 0.18 or COLW[key]))
+			-- (1.12.0-beta1) a registered column starts at the width it asked for, in pixels
+			local w = self:Pref("colWidths")[key] or ((key == "jk" or key == "fv" or key == "cc") and 30) or ns.Columns:Width(key)
+				or math.floor(width * (narrow and 0.18 or COLW[key]))
 			widths[key] = w
 			fixed = fixed + w
 		end
@@ -321,7 +342,11 @@ function View:ColumnPlan()
 		if key == "n" then
 			plan[#plan + 1] = { key = "n", fs = "colName", x = x + 26 + K, width = w - 26 - K - COLPAD, iconX = x + 2 + K, kebabX = x, colX = x, colW = w }
 		else
-			plan[#plan + 1] = { key = key, fs = COLKEY[key], x = x + 4, width = w - 4 - COLPAD, colX = x, colW = w }
+			-- (1.12.0-beta1) reg: a registered column, whose cell a row makes the first time it is placed; numeric: right
+			-- aligned, for BagSmith's own number columns and a registered one that asked for it
+			local reg = ns.Columns:Get(key) ~= nil
+			plan[#plan + 1] = { key = key, fs = COLKEY[key] or (reg and ns.Columns:Field(key)) or nil, x = x + 4, width = w - 4 - COLPAD, colX = x, colW = w,
+				reg = reg or nil, numeric = (NUMERIC[key] or (reg and ns.Columns:Numeric(key))) and true or nil }
 		end
 		x = x + w
 	end
@@ -342,11 +367,19 @@ function View:LayoutHeader(plan)
 	local narrowHeader = not self.big
 	for i, col in ipairs(plan) do
 		local b = self.headerLabels[col.key]
+		-- (1.12.0-beta1) a column registered after this window was made gets its heading the first time it is laid
+		-- out, in the color the others have now
+		if not b and col.reg and self.MakeHeaderLabel then
+			b = self.MakeHeaderLabel(col.key, ns.COL_LABEL[col.key] or col.key)
+			local like = self.headerLabels.n
+			if like and like.text.GetTextColor then local r, g, bl = like.text:GetTextColor(); if r then b.text:SetTextColor(r, g, bl) end end
+			b:SetHeight(headerH)
+		end
 		if b then
 			b:ClearAllPoints()
 			b:SetPoint("LEFT", self.header, "LEFT", col.key == "n" and col.colX + 4 or col.x, 0)
 			b:SetWidth(col.width)
-			b.text:SetJustifyH(NUMERIC[col.key] and "RIGHT" or "LEFT")
+			b.text:SetJustifyH((col.numeric or NUMERIC[col.key]) and "RIGHT" or "LEFT")
 			local cs = self.st.colSort
 			local iconCol = col.key == "jk" or col.key == "fv" or col.key == "cc"
 			b.text:SetText(iconCol and "" or ns.COL_LABEL[col.key] or "Item")
@@ -371,7 +404,7 @@ function View:LayoutHeader(plan)
 				b.sortIcon:SetVertexColor(Skins:Accent())
 				b.sortIcon:ClearAllPoints()
 				if iconCol then b.sortIcon:SetPoint("LEFT", b.junkIcon, "RIGHT", 1, 0)   -- beside the icon, not over it
-				elseif NUMERIC[col.key] then b.sortIcon:SetPoint("LEFT", b, "LEFT", 0, 0)
+				elseif col.numeric or NUMERIC[col.key] then b.sortIcon:SetPoint("LEFT", b, "LEFT", 0, 0)
 				else b.sortIcon:SetPoint("LEFT", b, "LEFT", b.text:GetStringWidth() + 4, 0) end
 				b.sortIcon:Show()
 			else
@@ -657,11 +690,11 @@ end
 -- Refill the rows already on screen without moving anything. With
 -- blankGone, a row whose item has left becomes an empty gap.
 function View:RefreshInPlace(bank, blankGone)
-	local fp = ns:FilterPredicate(self.st.filters)
+	local fp = ns:FilterPredicate(self.st.filters, self.st.sheet)
 	local live = bank and ns.bankItems or ns.items
 	-- Hidden at this vendor or auction house (the same rule as a full layout).
 	local hiding = ns.Sections and ns.Sections:HidingAny() and not ns.ui.showHidden
-	local function hidden(r) return hiding and ns.Sections:HiddenNow(r) end
+	local function hidden(r) return hiding and ns.Sections:HiddenNow(r, self.st.sheet) end
 	-- Merged totals count exactly what a full refresh would show: this
 	-- window's bags, its sheet, and the active filters.
 	local pool
@@ -922,7 +955,7 @@ function View:LockCell(host, i, rec, x, y, cell)
 			local where = ns.Sections:Where() == "ah" and "the auction house" or "vendors"
 			GameTooltip:SetOwner(cf, "ANCHOR_RIGHT")
 			ns.TipText(GameTooltip, cf.rec.name or "Hidden item", 1, 1, 1)
-			ns.TipLine(GameTooltip, ("Hidden at %s (%s). Use Show Them at the end of the bags list to show it."):format(where, ns.Sections:Label(ns.Sections:EffectiveSection(cf.rec))), 0.8, 0.8, 0.8, true)
+			ns.TipLine(GameTooltip, ("Hidden at %s (%s). Use Show Them at the end of the bags list to show it."):format(where, ns.Sections:Label(ns.Sections:EffectiveSection(cf.rec, self.st and self.st.sheet))), 0.8, 0.8, 0.8, true)
 			GameTooltip:Show()
 		end)
 		c:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1046,7 +1079,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 				-- item's button (greyed icon, padlock, no clicks, no drops), so it
 				-- can't be sold or used and doesn't look like room. In combat the
 				-- button can't be hidden, so it's only dimmed there.
-				local locked = r and not cached and ns.Sections and ns.Sections:HiddenNow(r)
+				local locked = r and not cached and ns.Sections and ns.Sections:HiddenNow(r, self.st.sheet)
 				if locked and not InCombatLockdown() then
 					b:Hide()
 					locks = locks + 1
@@ -1105,7 +1138,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 				rest[#rest + 1] = r
 			end
 		end
-		local sorter = ns:CurrentSorter(self.st, self:Pref("sort"))
+		local sorter = ns:CurrentSorter(self.st, self:Pref("sort"), self)
 		local function bySlot(a, b)
 			if (a.setSlot or 99) ~= (b.setSlot or 99) then return (a.setSlot or 99) < (b.setSlot or 99) end
 			return (a.name or "") < (b.name or "")
@@ -1174,7 +1207,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			if not r.empty and r.itemID and r.cat ~= "Junk" and ns.Marks:IsFavorite(r.itemID) then favs[#favs + 1] = r else rest[#rest + 1] = r end
 		end
 		if #favs > 0 then
-			table.sort(favs, ns:CurrentSorter(self.st, self:Pref("sort")))
+			table.sort(favs, ns:CurrentSorter(self.st, self:Pref("sort"), self))
 			favLane = { id = "~fav", label = "Favorites", items = favs, favorites = true }
 			shown = rest
 		end
@@ -1186,12 +1219,12 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	if grp == "none" and next(pins) then
 		local byPin, rest = {}, {}
 		for _, r in ipairs(shown) do
-			local id = r.cat
+			local id = ns.Sections:CatOn(r, self.st.sheet)   -- (1.10.0-beta5) its section on this tab
 			if not r.empty and id and pins[id] then byPin[id] = byPin[id] or {}; table.insert(byPin[id], r) else rest[#rest + 1] = r end
 		end
 		if next(byPin) then
 			pinLanes = {}
-			local sorter = ns:CurrentSorter(self.st, self:Pref("sort"))
+			local sorter = ns:CurrentSorter(self.st, self:Pref("sort"), self)
 			for id, items in pairs(byPin) do
 				table.sort(items, sorter)
 				pinLanes[#pinLanes + 1] = { id = id, label = ns.Sections:Label(id) or id, items = items, pinnedSection = true }
@@ -1199,7 +1232,8 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			shown = rest
 		end
 	end
-	local lanes = ns:BuildLanes(shown, grp, { reagentLane = reagentLane, reagentName = reagentName, sorter = ns:CurrentSorter(self.st, self:Pref("sort")) })
+	local lanes = ns:BuildLanes(shown, grp, { reagentLane = reagentLane, reagentName = reagentName, sorter = ns:CurrentSorter(self.st, self:Pref("sort"), self),
+		sheet = self.st.sheet })   -- (1.10.0-beta5) sections as this tab shows them
 	local function insertByOrder(lane)
 		local order = {}
 		for i, id in ipairs(db.laneOrder) do order[id] = i end
@@ -1261,7 +1295,10 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			local eligible = not have[c.id] and (pinnedHere or (grp == "type" and db.showEmptySections and ns.Sections:ShowsEmpty(c.id)))
 				-- hidden here (vendor or auction house), unless Show Hidden
 				and not (where and not ns.ui.showHidden and not ns.Sections:Shown(c.id, where))
-				and (not categorySheet or sheet == c.id)
+				-- (1.10.0-beta5) a section set to show on some sheets only: never elsewhere; on a category tab it was set
+				-- to show on, it belongs like the tab's own
+				and ns.Sections:OnSheet(c, sheet)
+				and (not categorySheet or sheet == c.id or c.sheets ~= nil)
 				-- searching or filtering hides them, unless the filter is for this section
 				and (not narrowing or ((f.text or "") == "" and f.cat and f.cat[c.id]))
 			if eligible then insertByOrder({ id = c.id, label = c.name, items = {}, emptyCustom = true, pinnedSection = pinnedHere or nil }) end
@@ -1278,7 +1315,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		for _, lane in ipairs(lanes) do byLane[lane.id] = lane end
 		-- Sort: Off (1.4.0-beta4): the grid follows the bags as they are, so empty slots go where they really are
 		-- (into the main list even when it carries its "All Items" title), instead of after the items.
-		local offOrder = self:Pref("sort") == "off" and not self.st.colSort
+		local offOrder = self:Pref("sort") == "off" and not ns:ActiveColSort(self.st, self)   -- (1.12.0-beta7, B6-A1)
 		local touched = {}
 		for index, bag in ipairs(bags) do
 			local size = ns.bagInfo[bag] and ns.bagInfo[bag].size or 0
@@ -1413,6 +1450,48 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		end
 	end
 
+	-- (1.10.0-beta10, a player's request relayed by Shweep: "All Items" as part of Section Order) Sections: All. All
+	-- Items has a place in Section Order ("~all"), and each section beside it shows above it or below it by its own
+	-- place: before All Items in the order, above; after it, below. On each side pinned sections still go first, then
+	-- the rest in Section Order; Recent, when it is first in the order, still takes the very top. Before this, pinned
+	-- sections were always above, and where Favorites and Gear Sets landed depended on which other sections happened
+	-- to be showing (Favorites dropped below All Items whenever a Keys section was there).
+	if grp == "none" and #lanes > 1 then
+		local order = {}
+		for i, id in ipairs(db.laneOrder) do order[id] = i end
+		local oAll = order["~all"]
+		local mainAt
+		for i, l in ipairs(lanes) do if l.id == "" or l.id == "~all" then mainAt = i; break end end
+		if oAll and mainAt then
+			local mainLane = lanes[mainAt]
+			local recentFirst = db.laneOrder[1] == "~recent"
+			local keys = {}
+			for i, l in ipairs(lanes) do
+				local k
+				if i == mainAt then k = { 2, 0, 0, i }
+				elseif l.recent and recentFirst then k = { 0, 0, 0, i }
+				-- (Icons view's empty slots, when they have a list of their own after the items: it stays last)
+				elseif l.id == "" or l.id == "~all" then k = { 4, 0, 0, i }
+				else
+					local o = order[l.orderId or l.id]
+					-- (a section with no place in Section Order: a pinned one above, as pinned sections always were; any
+					-- other stays on the side it was put)
+					local above
+					if o then above = o < oAll elseif l.pinnedSection then above = true else above = i < mainAt end
+					k = { above and 1 or 3, l.pinnedSection and 0 or 1, o or 1e6, i }
+				end
+				keys[l] = k
+			end
+			table.sort(lanes, function(a, b)
+				local x, y = keys[a], keys[b]
+				for j = 1, 4 do if x[j] ~= y[j] then return x[j] < y[j] end end
+				return false
+			end)
+			-- with a section above it, the main list needs its title, or the two run together
+			if lanes[1] ~= mainLane and mainLane.id == "" then mainLane.id, mainLane.label = "~all", "All Items" end
+		end
+	end
+
 	-- (1.9.0-beta3) Global Inventory's accordion: an open item's row per character goes right under it, after sorting,
 	-- so no sort can part them
 	if self.isMain and ns.ui.global and ns.ui.globalOpen and next(ns.ui.globalOpen) then
@@ -1481,6 +1560,12 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			-- "Gear Set:" before the name, so it never looks like a regular section.
 			local setIcon = lane.gearSet and not cached and ns.GearSets and ns.GearSets:Find(lane.gearSet)
 			setIcon = setIcon and (setIcon.icon or 134400) or nil
+			-- (1.12.0-beta1, Shweep: "be nice to add that") a By Bag section's title: its bag's icon, the same way.
+			-- Your own bags as they are now; another character's saved bags, and a slot with no picture, stay text.
+			if not setIcon and not cached and type(lane.id) == "string" then
+				local bag = tonumber(lane.id:match("^bag:(%-?%d+)$"))
+				if bag then setIcon = ns:BagIcon(bag) end
+			end
 			if setIcon then
 				if not h.setIcon then
 					h.setIcon = h:CreateTexture(nil, "OVERLAY")
@@ -1538,13 +1623,17 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 					btn.view:ToggleLane(btn.laneId)
 				end)
 				h:SetScript("OnReceiveDrag", function(btn) if ns.Sections then ns.Sections:DropOnSection(btn.laneId) end end)
-				-- "All Items" (Sections: All beside Recent) isn't in Section Order, so it doesn't drag.
-				-- (1.9.0-beta5) nor in Global Inventory: a drag there would reorder your profile's sections
-				h:SetScript("OnDragStart", function(btn) if btn.laneId == "~all" or (btn.view.isMain and ns.ui.global) then return end ns.dragLane = btn.laneId; btn:SetAlpha(0.5) end)
+				-- (1.10.0-beta10) "All Items" is in Section Order now, so its header drags like the others, and a section
+				-- can be dropped on it: that moves the section to its other side.
+				-- (1.9.0-beta5) not in Global Inventory: a drag there would reorder your profile's sections
+				h:SetScript("OnDragStart", function(btn) if btn.view.isMain and ns.ui.global then return end ns.dragLane = btn.laneId; btn:SetAlpha(0.5) end)
 				h:SetScript("OnDragStop", function(btn)
 					btn:SetAlpha(1)
 					local target = ns.FrameUnderCursor("laneId")
-					if ns.dragLane and target and target ~= ns.dragLane and target ~= "~all" then ns:ReorderLane(ns.dragLane, target) end
+					if ns.dragLane and target and target ~= ns.dragLane then
+						-- (1.10.0-beta10) All Items' own title: by what's on screen (ns:MoveAllItems)
+						if ns.dragLane == "~all" then ns:MoveAllItems(target, btn.view) else ns:ReorderLane(ns.dragLane, target) end
+					end
 					ns.dragLane = nil
 				end)
 				-- Headers explain their numbers on hover (Recent, its copies).
@@ -1784,15 +1873,22 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	self.animate = false
 	self:HideUnused(usedSet, host)
 	self.used = used
-	y = self:PlaceGearSetsNote(host, y, width, onSheet and #lanes == 0)
+	y = self:PlaceGearSetsNote(host, y, width, onSheet, #lanes)
 	return self:PlaceHiddenNotice(host, y, width)
 end
 
 -- The Gear Sets sheet with nothing on it: no sets yet (with a Create Gear
 -- Set button), or another character's bags with no set items saved.
-function View:PlaceGearSetsNote(host, y, width, show)
+-- (1.11.0-beta1, a player: "how do I add another gear set? I can make one, but theres no way to make a second";
+-- Shweep: "I will let you keep doing them in the bags too") And under the sets you have: how many of the game's
+-- limit they are, and a New Gear Set button that stays. At the limit it is greyed and says why.
+function View:PlaceGearSetsNote(host, y, width, show, lanes)
 	local note = self.gsNote
-	if not show then
+	local GSets = ns.GearSets
+	local own = not ns.ui.owner and GSets and GSets:Available()
+	local have = own and #GSets:Sets() or 0
+	local under = show and (lanes or 0) > 0 and have > 0   -- the footer, under the sets
+	if not show or ((lanes or 0) > 0 and not under) then
 		if note then note:Hide() end
 		return y
 	end
@@ -1803,8 +1899,31 @@ function View:PlaceGearSetsNote(host, y, width, show)
 		note.btn = ns.TextButton(note, "Create Gear Set", 130, function() if ns.GearSets then ns.GearSets:PromptNew() end end)
 		note.btn:SetHeight(22); note.btn:SetPoint("TOP", note.text, "BOTTOM", 0, -10)
 		note.btn.tip = "Saves what you're wearing now as a gear set (shirt and tabard left out)."
+		-- (1.11.0-beta5) the count, on a line of its own under the note when no set is showing
+		note.count = note:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall"))
+		note.count:SetPoint("TOP", note.text, "BOTTOM", 0, -4); note.count:SetJustifyH("CENTER"); note.count:Hide()
 		self.gsNote = note
 	end
+	note.count:Hide()
+	note.btn:ClearAllPoints(); note.btn:SetPoint("TOP", note.text, "BOTTOM", 0, -10)
+	if under then
+		local most = GSets:MaxSets()
+		local full = have >= most
+		note:SetParent(host)
+		note:ClearAllPoints(); note:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -(y + 8)); note:SetWidth(width)
+		note.text:SetText(("%d of %d gear sets"):format(have, most)); note.text:SetWidth(math.max(80, width - 24)); note.text:SetTextColor(Skins:Color("muted"))
+		note.btn.label:SetText("New Gear Set")
+		note.btn:Show()
+		if note.btn.SetClassic then note.btn:SetClassic(ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn() or false) end
+		note.btn:SetActive(false)
+		View.GlobalOff(note.btn, full, "New Gear Set", ("You have the most sets the game allows (%d). Delete one to make another."):format(most), false)
+		local h = 10 + math.max(14, math.ceil(note.text:GetStringHeight() or 14)) + 10 + 22 + 10
+		note:SetHeight(h)
+		note:Show()
+		return y + 8 + h + 8
+	end
+	note.btn.label:SetText("Create Gear Set")
+	View.GlobalOff(note.btn, false)
 	note:SetParent(host)
 	note:ClearAllPoints(); note:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -(y + 8)); note:SetWidth(width)
 	local mine = not ns.ui.owner and ns.GearSets and ns.GearSets:Available()
@@ -1814,14 +1933,28 @@ function View:PlaceGearSetsNote(host, y, width, show)
 	if not mine then text = "No gear set items saved for this character. Log in as them to see their sets."
 	elseif #ns.GearSets:Sets() == 0 then text = "No gear sets yet."
 	else text = narrowing and "No gear set items match." or "No gear sets yet." end
+	-- (1.11.0-beta5, the beta4 audit's B4-3: "New Gear Set disappears if the current search matches nothing") With sets
+	-- of your own and none of them showing, the count and New Gear Set stay, as they do under the sets, greyed at the
+	-- game's limit. Still nothing for another character's bags.
+	local kept = mine and have > 0
+	local countH = 0
+	if kept then
+		local most = GSets:MaxSets()
+		note.count:SetText(("%d of %d gear sets"):format(have, most)); note.count:SetWidth(math.max(80, width - 24)); note.count:SetTextColor(Skins:Color("muted"))
+		note.count:Show()
+		countH = 4 + math.max(12, math.ceil(note.count:GetStringHeight() or 12))
+		note.btn:ClearAllPoints(); note.btn:SetPoint("TOP", note.count, "BOTTOM", 0, -10)
+		note.btn.label:SetText("New Gear Set")
+		View.GlobalOff(note.btn, have >= most, "New Gear Set", ("You have the most sets the game allows (%d). Delete one to make another."):format(most), false)
+	end
 	note.text:SetText(text); note.text:SetWidth(math.max(80, width - 24)); note.text:SetTextColor(Skins:Color("muted"))
-	local withButton = mine and #ns.GearSets:Sets() == 0
+	local withButton = mine and (kept or #ns.GearSets:Sets() == 0)
 	note.btn:SetShown(withButton and true or false)
 	if withButton then
 		if note.btn.SetClassic then note.btn:SetClassic(ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn() or false) end
 		note.btn:SetActive(false)
 	end
-	local h = 10 + math.max(14, math.ceil(note.text:GetStringHeight() or 14)) + (withButton and (10 + 22) or 0) + 10
+	local h = 10 + math.max(14, math.ceil(note.text:GetStringHeight() or 14)) + countH + (withButton and (10 + 22) or 0) + 10
 	note:SetHeight(h)
 	note:Show()
 	return y + 8 + h + 8

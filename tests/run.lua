@@ -61,7 +61,13 @@ check(not main:IsShown(), "backpack toggle alone still works")
 M.fire("MERCHANT_SHOW"); check(main:IsShown(), "merchant auto-opens")
 M.fire("MERCHANT_CLOSED"); check(not main:IsShown(), "merchant close auto-closes")
 ToggleAllBags(); check(main:IsShown(), "reopen for the rest of the tests")
-M.fire("MERCHANT_SHOW"); M.fire("MERCHANT_CLOSED"); check(main:IsShown(), "a window the player opened stays open after a merchant")
+-- (by design since 1.11.0-beta3, Shweep's "1": Always Close closes the bags at every place. On the event alone a window
+-- the player opened used to stay open here; in game the vendor's own window closed it all the same. Close If
+-- Auto-Opened is the choice that leaves it open.)
+M.fire("MERCHANT_SHOW"); M.fire("MERCHANT_CLOSED"); check(not main:IsShown(), "a window the player opened closes after a merchant (When I Leave: Always Close)")
+ns:Set("closeOnLeave", "auto"); ToggleAllBags()
+M.fire("MERCHANT_SHOW"); M.fire("MERCHANT_CLOSED"); check(main:IsShown(), "and stays open with Close If Auto-Opened")
+ns:Set("closeOnLeave", "always")
 check(by["Hearthstone"] == nil or by["Hearthstone"].cat ~= "Junk", "placeholder")
 local laneCount = 0
 for _, h in pairs(ns.Buttons.lanes[main.child] or {}) do if h:IsShown() then laneCount = laneCount + 1 end end
@@ -168,7 +174,10 @@ check(ns.atBank and bankWin:IsShown() and main:IsShown() and #ns.bankItems == 1,
 check(ns.Buttons:Get(-1, 1):IsShown() and ns.Buttons:Get(-1, 1):GetParent():GetParent() == bankWin.child, "bank item row shown in the bank window")
 check(ns.ui.sheet ~= "Bank", "main window keeps its own sheet")
 M.fire("BANKFRAME_CLOSED"); M.runTimers()
-check(not ns.atBank and not bankWin:IsShown() and main:IsShown(), "bank closed hides the bank window, main stays")
+-- (by design since 1.11.0-beta3, Shweep's "1": Always Close closes the bags at every place, whether they opened for it or were open already). The bags used to stay here, on the event alone; in game the bank's own window closed them all the same.
+check(not ns.atBank and not bankWin:IsShown() and not main:IsShown(), "bank closed hides the bank window, and the bags with it (When I Leave: Always Close)")
+ToggleAllBags(); M.runTimers()
+check(main:IsShown(), "(opened again for what follows)")
 
 -- Cache and alt viewing
 M.elapse()
@@ -477,11 +486,13 @@ check(okc and #ns.Buttons.byBag[3] == 18, "no buttons created in combat")
 check(main.statusText.text:find("new bag slots"), "status explains the wait: " .. tostring(main.statusText.text))
 M.combat = false; M.fire("PLAYER_REGEN_ENABLED")
 check(#ns.Buttons.byBag[3] == 20 and ns.Buttons:Get(3, 20):IsShown(), "buttons created after combat and the item appears")
--- filter panel rebuilds its Where list when bags change
+-- the Filters window's bags follow the bag set
+-- (by design since 1.10.0-beta4: the Where boxes are the Bag rule; its choices are the bags the window shows, read
+-- fresh each time they're drawn)
 ns.Popups:ToggleFilters(main)
 local found = false
-for _, c in ipairs(ns.Popups.filter.checks) do if c.label.text == "Traveler's Backpack" then found = true end end
-check(found, "filter panel lists the new bag")
+for _, o in ipairs(ns.Popups.filter.list:Options("bag")) do if o.label == "Traveler's Backpack" then found = true end end
+check(found, "the Filters window's Bag rule lists the new bag")
 ns.Popups:ToggleFilters(main)
 M.bags[1][19] = nil; M.bags[3][20] = nil
 
@@ -527,12 +538,12 @@ main:Hide()
 check(not M.bankClosed, "closing the main window does not end the bank session")
 bankWin:Hide()
 check(M.bankClosed == 1, "closing the bank window ends the bank session")
-M.fire("BANKFRAME_CLOSED"); M.runTimers()
+M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 check(BankFrame.alpha == 1 and not ns.Bank.concealed, "Blizzard's bank window restored after leaving")
 ns:Set("replaceBank", false)
 M.fire("BANKFRAME_OPENED"); M.runTimers()
 check(BankFrame.alpha == 1 and not bankWin:IsShown(), "with replacement off, Blizzard's bank stays and the bank window does not open")
-M.fire("BANKFRAME_CLOSED"); M.runTimers()
+M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 ns:Set("replaceBank", true)
 -- modern icon frames (new players start in Classic; this checks Modern)
 if ns.db.skin ~= "modern" then ns:Set("skin", "modern"); M.runTimers() end
@@ -547,11 +558,11 @@ ns:Set("skin", "modern")
 if not main:IsShown() then ToggleAllBags() end
 ns:Set("skin", "modern"); ns:Set("border", "all")
 local rb = ns.Buttons:Get(0, 1)  -- rare staff
-check(M.modernFrame(rb) and not rb.qRing:IsShown() and not rb.qFrame:IsShown() and not rb.frameBG:IsShown(), "modern list: one four-edge outline without the old frame")
+check(M.modernFrame(rb) and not rb.qRing and not rb.qFrame:IsShown() and not rb.frameBG:IsShown(), "modern list: one four-edge outline without the old frame")
 ns:Set("skin", "classic")
-check(rb.qRing:IsShown() and not rb.qFrame:IsShown() and not rb.frameBG:IsShown() and not rb.slotBG:IsShown(), "classic list: plain icon with a thin ring, no slot art")
+check(rb.qFrame:IsShown() and not rb.qRing and not rb.frameBG:IsShown() and not rb.slotBG:IsShown(), "classic list: masked icon with a textured frame, no slot art")
 ns:Set("view", "icons")
-check(rb.qFrame:IsShown() and not rb.qRing:IsShown() and rb.slotBG:IsShown(), "classic icon cells: Blizzard slot art and Blizzard's rarity frame")
+check(rb.qFrame:IsShown() and not rb.qRing and rb.slotBG:IsShown(), "classic icon cells: Blizzard slot art and the textured rarity frame")
 ns:Set("skin", "modern")
 check(M.modernFrame(rb) and not rb.frameBG:IsShown() and not rb.slotBG:IsShown(), "modern icon cells: four-edge outline without slot art")
 ns:Set("view", "list")
@@ -568,7 +579,7 @@ check(rb.IconBorder and not rb.IconBorder:IsShown(), "Blizzard's own border stay
 ns:Set("dense", true); ns:Set("skin", "classic"); ns:RefreshViews(true)
 local drb = ns.Buttons:Get(0, 1)
 check(drb.h == 22 and drb.icon.w == 16, "compact rows shrink the icon with the row: " .. tostring(drb.icon.w))
-check(drb.qRing:IsShown() and not drb.qFrame:IsShown(), "classic compact rows keep the thin ring")
+check(drb.qFrame:IsShown() and not drb.qRing, "classic compact rows share the textured frame")
 ns:Set("skin", "modern")
 check(M.modernFrame(drb) and not drb.frameBG:IsShown(), "modern outline follows the smaller icon")
 ns:Set("dense", false)
@@ -650,7 +661,7 @@ check(ns.Popups.view == bankWin, "filter panel opened from the bank edits the ba
 ns.Popups:ToggleFilters(bankWin)
 ns.uiBank.filters = ns.EmptyFilters(); bankWin:SetSheet("All")
 bankWin:SetPref("grp", "type"); bankWin:SetPref("sort", "quality"); bankWin:SetPref("view", "list"); bankWin:SetPref("mergeStacks", false)
-M.fire("BANKFRAME_CLOSED"); M.runTimers()
+M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 
 -- Round 16
 check(rawequal(_G.StaticPopupDialogs, M.spdTable) and _G.StaticPopupDialogs.BAGSMITH_BUY_BANK_SLOT == nil, "StaticPopupDialogs global never reassigned, and no dialog added on the modern path")
@@ -677,7 +688,7 @@ ns.Window.bank:SetSheet("All"); ns.Window.bank:SetSheet("Bank food")
 check(ns.uiBank.filters.cat.Consumables, "selecting the bank sheet restores its filters")
 ns:DeleteSheet("Bank food", ns.Window.bank)
 check(#ns.db.bankSheets == 0 and ns.uiBank.sheet == "All", "bank sheet deleted")
-M.fire("BANKFRAME_CLOSED"); M.runTimers()
+M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 
 -- Round 17: sheet workflow, filter search mirroring, bank hidden tabs, profiles list, timings
 if not main:IsShown() then ToggleAllBags() end
@@ -717,7 +728,7 @@ local mt = {}
 for _, b in ipairs(main.tabButtons) do if b:IsShown() then mt[#mt + 1] = b.sheet end end
 check(not ns.IndexOf(bt, "Quest") and ns.IndexOf(mt, "Quest"), "hiding a bank tab does not hide the bag tab")
 ns.db.bankHiddenTabs = {}
-M.fire("BANKFRAME_CLOSED"); M.runTimers()
+M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 -- profiles list can delete from Default
 ns.Profiles:Use("Alt profile"); ns.Profiles:Use("Default")
 ns.SettingsPanel:Show(); ns.SettingsPanel:ShowPage("profile")
@@ -909,7 +920,7 @@ for i = 1, 60 do
   M.fire("PLAYER_MONEY"); M.fire("CURRENCY_DISPLAY_UPDATE"); M.runTimers()
   if i % 5 == 0 then
     ns.Popups:ToggleFilters(main); ns.Popups:ToggleFilters(main)
-    M.fire("BANKFRAME_OPENED"); M.runTimers(); ns.Popups:ToggleFilters(ns.Window.bank); ns.Popups:ToggleFilters(ns.Window.bank); M.fire("BANKFRAME_CLOSED"); M.runTimers()
+    M.fire("BANKFRAME_OPENED"); M.runTimers(); ns.Popups:ToggleFilters(ns.Window.bank); ns.Popups:ToggleFilters(ns.Window.bank); M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
     ns:Set("view", i % 10 == 0 and "icons" or "list"); ns.SettingsPanel:Show(); ns.SettingsPanel:ShowPage("bagcols"); ns.SettingsPanel:Hide()
     ns.ui.bagWindows = true; ns:RefreshViews(true); ns.ui.bagWindows = false; ns:RefreshViews(true)
   end
@@ -942,18 +953,21 @@ check(main.scroll.ScrollBar:IsShown(), "scrollbar when the cap is hit")
 ns:Set("maxH", 720); main.scroll.GetHeight = origScrollGH
 
 -- Filter panel height follows the number of bag rows
+-- (by design since 1.10.0-beta4: the bags are the Bag rule's choices, so the window grows when that rule's line wraps)
 if not main:IsShown() then ToggleAllBags() end
 ns.Popups:OpenFilters(main, "browse")
 local pf = ns.Popups.filter
+pf.list:AddRow("bag")
 local h1 = pf.h
 -- one long bag row: add many bags with long names to force a second row
 local savedNames = {}
 for k, v in pairs(M.bagNames) do savedNames[k] = v end
 M.bagNames[1] = "An Extraordinarily Long Bag Name One"; M.bagNames[2] = "An Extraordinarily Long Bag Name Two"; M.bagNames[3] = "An Extraordinarily Long Bag Name Three"
 ns:Scan(); ns.Popups.filter:Hide(); ns.Popups:OpenFilters(main, "browse")
-check(pf.h > h1, ("panel grows when the Where list wraps: %s -> %s"):format(tostring(h1), tostring(pf.h)))
+check(pf.h > h1, ("panel grows when the Bag rule's choices wrap: %s -> %s"):format(tostring(h1), tostring(pf.h)))
 M.bagNames = savedNames; ns:Scan(); ns.Popups.filter:Hide(); ns.Popups:OpenFilters(main, "browse")
 check(pf.h == h1, "and shrinks back with fewer rows")
+pf.list:RemoveRow(1)
 ns.Popups.filter:Hide()
 
 -- Responsive toolbar
@@ -1042,9 +1056,15 @@ check(bad.ageMin == nil and bad.ageMax == nil, "values outside 0 to 9 or not who
 check(ns.FilterCount({ q = {}, cat = {}, t = {}, bd = {}, w = {}, ageMin = 1 }) == 1, "an age window counts as one filter")
 ns.Popups:OpenFilters(main, "browse")
 local pf = ns.Popups.filter
-check(pf.ageMin.text == "4" and pf.ageMax.text == "9", "the filter panel shows the window's age range")
-pf.ageMin:SetText("1"); pf.ageMin.scripts.OnTextChanged(pf.ageMin)
-check(ns.ui.filters.ageMin == 1, "typing in the age field sets the filter")
+-- (by design since 1.10.0-beta4: the Age boxes are a Time in Bags rule, and the filter is kept as that rule)
+do   -- (a block: the main chunk has no room for more locals)
+	local ageRow = pf.list.rows[1]
+	check(ageRow and ageRow:IsShown() and ageRow.label.text == "Time in Bags" and ageRow.verb.label.text == "between" and ageRow.num[1].boxes[1].text == "4" and ageRow.num[2].boxes[1].text == "9",
+		"the Filters window shows the window's age range, as a Time in Bags rule")
+	ageRow.num[1].boxes[1]:SetText("1"); ageRow.num[1].boxes[1].scripts.OnTextChanged(ageRow.num[1].boxes[1], true)
+	local ageRule = ns.ui.filters.rules and ns.ui.filters.rules.rows[1]
+	check(ageRule and ageRule.k == "age" and ageRule.v[1] == 1 and ageRule.v[2] == 9, "typing in its box sets the filter")
+end
 local legend = false
 for _, cb in ipairs(pf.checks) do if cb.groupKey == "q" and cb.key == 5 then legend = true end end
 check(legend, "Legendary is in the rarity section")
@@ -1065,7 +1085,7 @@ check(not ns.Window.bagViews[1]:IsShown(), "bank bag windows do not open the reg
 local cellShown = 0
 for _, cc in pairs(ns.Buttons.mirrors[bb.child] or {}) do if cc:IsShown() then cellShown = cellShown + 1 end end
 check(cellShown == 8, "bank bag window shows every slot: " .. cellShown)
-M.fire("BANKFRAME_CLOSED"); M.runTimers()
+M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 check(not bb:IsShown() and not ns.ui.bankBagWindows, "leaving the bank closes them")
 M.bags[6][1] = nil; M.sizes[6] = 0; M.sizes[7] = 0; M.bagNames[6] = nil; M.bagNames[7] = nil
 
@@ -1118,7 +1138,7 @@ local sheetKeys = {}
 for _, c in ipairs(main:ColumnPlan()) do sheetKeys[#sheetKeys + 1] = c.key end
 check(table.concat(sheetKeys, ",") == "c,n,t,w", "the Bank tab in the bags window keeps the bags layout")
 main:SetSheet("All")
-M.fire("BANKFRAME_CLOSED"); M.runTimers()
+M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 -- settings: target switch edits the right layout
 ns.SettingsPanel:Show(); ns.SettingsPanel:ShowPage("bankcols")
 local rowAge
@@ -1141,7 +1161,7 @@ M.sizes[7] = 8; M.bagNames[7] = "Linen Bag"
 M.fire("BANKFRAME_OPENED"); M.runTimers()
 check(ns.bagInfo[6].name == "Default", "the (DNT) placeholder tab reads as Default: " .. tostring(ns.bagInfo[6].name))
 check(ns.bagInfo[7].name == "Linen Bag", "a real bank bag keeps its name")
-M.fire("BANKFRAME_CLOSED"); M.runTimers()
+M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 M.sizes[6] = 0; M.sizes[7] = 0; M.bagNames[6] = nil; M.bagNames[7] = nil
 
 -- Empty legacy bank container is ignored when the real Default tab exists
@@ -1157,12 +1177,12 @@ local defaults = 0
 for bag, v in pairs(ns.Window.bankBagViews) do if v:IsShown() and v.titleText.text == "Bank: Default" then defaults = defaults + 1 end end
 check(defaults == 1, "only one Bank: Default window: " .. defaults)
 check(bw.freeText.text:find("/ 54"), "free count leaves out the legacy slots: " .. tostring(bw.freeText.text))
-M.fire("BANKFRAME_CLOSED"); M.runTimers()
+M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 -- if the legacy container holds items it is kept
 M.bags[-1] = { [1] = { id = 6201, name = "Old Thing", q = 1, class = 15, subclass = 4, type = "Miscellaneous", sub = "Other", guid = "g-old" } }
 M.fire("BANKFRAME_OPENED"); M.runTimers()
 check(ns.bagInfo[ns.BANK].size > 0, "a legacy container with items is still shown")
-M.fire("BANKFRAME_CLOSED"); M.runTimers()
+M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 M.bags[-1] = savedBank; M.bags[6][1] = nil; M.sizes[6] = 0; M.sizes[7] = 0; M.bagNames[6] = nil; M.bagNames[7] = nil
 
 -- Picking yourself shows live bags, never read-only
@@ -1369,7 +1389,7 @@ ns:Set("debug", true)   -- before the hold: a settings change ends a hold, as it
 main.frame.IsMouseOver = function() return true end
 local keep01 = M.bags[0][1]; M.bags[0][1] = nil
 M.fire("BAG_UPDATE_DELAYED"); M.runTimers()
-check(gr.rec.empty and not gr.frameBG:IsShown() and not gr.frameEdge:IsShown() and not gr.qRing:IsShown(), "a gap row leaves no ghost of the icon frame")
+check(gr.rec.empty and not gr.frameBG:IsShown() and not gr.frameEdge:IsShown() and not gr.qFrame:IsShown() and not gr.defaultFrame:IsShown(), "a gap row leaves no ghost of the icon frame")
 -- pin: a move nobody asked for is undone while held
 local o1, o2, o3 = main.scroll.GetVerticalScroll, main.scroll.SetVerticalScroll, main.scroll.GetHeight
 local o4 = main.child.GetHeight
@@ -1664,7 +1684,7 @@ local fb = #M.frames
 for i = 1, 20 do M.cursorItem = 7301; M.fire("ITEM_LOCK_CHANGED", 0, 1); M.tick(); M.cursorItem = nil; M.tick(); M.tick() end
 check(#M.frames - fb <= 1, "carrying items repeatedly creates no new frames")
 main.scroll.IsMouseOver = nil; bankWin.scroll.IsMouseOver = nil
-M.fire("BANKFRAME_CLOSED"); M.runTimers()
+M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 end)()
 
 ;(function()
@@ -1745,7 +1765,7 @@ check(ns.Window.bank.classicApplied and ns.Window.bank.classicTitle.text == "Ban
 check(ns.Window.bank.title.h == 1, "the bank's empty title row collapses")
 ns.ui.bagWindows = true; ns:RefreshViews(true)
 check(ns.Window.bagViews[0].frame.classicState and ns.Window.bagViews[0].frame.classicState.on, "small bag windows use Blizzard's bag frame too")
-ns.ui.bagWindows = false; M.fire("BANKFRAME_CLOSED"); M.runTimers()
+ns.ui.bagWindows = false; M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 -- skincheck reports each piece
 local lb = #M.log
 SlashCmdList.BAGSMITH("skincheck")
@@ -1867,7 +1887,7 @@ check(ns.db.bankCollapsed["Consumables"] == nil and not ns.IndexOf(ns.db.bankCol
 ns:Set("remember", false); ns.ui.collapsed = {}; ns.db.collapsed = {}; ns.db.bankCollapsed = {}
 -- the bank strip sits a little lower under the toolbar
 check(bankWin.bankBar.points[1][5] == -10, "Bank Bags has a little more room under the toolbar")
-M.fire("BANKFRAME_CLOSED"); M.runTimers()
+M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 ns:RefreshViews(true)
 -- Forever's empty-slot art, read from Blizzard's own bag button template
 local probe = ns.Buttons.all[1]
@@ -1984,7 +2004,7 @@ end)()
 	fakeView.frame.classicState.chrome.NineSlice.TopLeftCorner = tex("TOPLEFT", 16, 74)
 	check(n3.Classic.BagMinHeight(fakeView) == 160, "proven two-row height used when the art needs less")
 	check(n3.Classic.BagMinHeight({ frame = {} }) == nil, "no minimum outside Classic")
-	M3.fire("BANKFRAME_CLOSED"); M3.runTimers()
+	M3.fire("BANKFRAME_CLOSED"); M3.reopenBags(); M3.runTimers()
 end)()
 
 ;(function()
@@ -2023,7 +2043,7 @@ end)()
 	P:OpenFilters(bank, "edit", "Ore")
 	check(bf:IsShown() and bf:GetNumPoints() > 0 and P.editing == "Ore", "editing a bank sheet opens a placed panel")
 	bf:Hide()
-	M4.fire("BANKFRAME_CLOSED"); M4.runTimers()
+	M4.fire("BANKFRAME_CLOSED"); M4.reopenBags(); M4.runTimers()
 end)()
 
 ;(function()
@@ -2051,7 +2071,7 @@ end)()
 	n5:Set("skin", "classic"); n5:RefreshViews(true)
 	n5:Set("skin", "modern"); n5:RefreshViews(true)
 	check((n5.errors or 0) == 0, "upgrade from 0.9.19: switching to Classic and back raises no errors")
-	M5.fire("BANKFRAME_CLOSED"); M5.runTimers()
+	M5.fire("BANKFRAME_CLOSED"); M5.reopenBags(); M5.runTimers()
 end)()
 
 ;(function()
@@ -2088,14 +2108,13 @@ end)()
 				for slot, q in pairs({ [1] = 3, [2] = 1, [3] = 0 }) do
 					local b = n6.Buttons:Get(0, slot)
 					local colored = setting == "all" or (setting == "unc" and q >= 2)
-					local frame = M.modernFrame(b) or (b.qRing:IsShown() and b.qRing) or (b.qFrame:IsShown() and b.qFrame)
-					local both = (b.qRing:IsShown() and b.qFrame:IsShown()) or (M.modernFrame(b) and (b.qRing:IsShown() or b.qFrame:IsShown()))
+					local frame = M.modernFrame(b) or (b.qFrame:IsShown() and b.qFrame) or (b.defaultFrame:IsShown() and b.defaultFrame)
+					local both = (b.defaultFrame:IsShown() and b.qFrame:IsShown()) or (M.modernFrame(b) and (b.defaultFrame:IsShown() or b.qFrame:IsShown()))
 					local neutralColor = frame and frame.color and frame.color[1] == N[1] and frame.color[2] == N[2]
 					local defaultSlot = skin == "classic" and (q < 2 or not colored)
-					local defaultRow = defaultSlot and view == "list"
-					local invalid = (defaultSlot and not defaultRow and frame) or (defaultRow and
-						(not frame or not b.qRing:IsShown() or frame.color[1] ~= .72 or frame.color[2] ~= .72 or both)) or (not defaultSlot and
-						(not frame or both or (colored and neutralColor) or (not colored and not neutralColor)))
+					local invalid = not frame or both or (defaultSlot and
+						(not b.defaultFrame:IsShown() or frame.color[1] ~= .72 or frame.color[2] ~= .72)) or (not defaultSlot and
+						((colored and neutralColor) or (not colored and not neutralColor)))
 					if invalid then
 						ok = false; why = ("%s/%s/%s q%d"):format(skin, view, setting, q)
 					end
@@ -2109,7 +2128,7 @@ end)()
 	for _, b in ipairs(n6.Buttons.all) do if not b.hasItem then empty = b; break end end
 	n6.Buttons:SetMode(empty, "cell"); n6.Buttons:Blank(empty, { bag = 0, slot = 9 })
 	n6.Buttons:RefreshSkin()
-	check(empty and not M.modernFrame(empty) and not empty.qRing:IsShown() and not empty.qFrame:IsShown(), "empty slots get no frame, also after a skin refresh")
+	check(empty and not M.modernFrame(empty) and not empty.defaultFrame:IsShown() and not empty.qFrame:IsShown(), "empty slots get no frame, also after a skin refresh")
 	n6.ui.bagWindows = false; n6:Set("view", "list"); n6:Set("border", "all"); n6:RefreshViews(true)
 
 	-- Filter's right edge = the end of the toolbar (the View group), any skin, any width.
@@ -2212,7 +2231,7 @@ end)()
 	enter(main.btnSort); n6:Set("skin", "classic"); n6:RefreshViews(true); leave(main.btnSort)
 	n6:Set("skin", "modern"); n6:RefreshViews(true)
 	check(main.btnSort.label.textColor[1] == n6.Skins:Current().muted[1] and not main.btnLanes.hoverWash:IsShown(), "skin switch while hovering: nothing left lit")
-	M6.fire("BANKFRAME_CLOSED"); M6.runTimers()
+	M6.fire("BANKFRAME_CLOSED"); M6.reopenBags(); M6.runTimers()
 end)()
 
 ;(function()
@@ -2240,7 +2259,7 @@ end)()
 	n7.version = "0.12.0"   -- the mock reports 0.1.0 for every build; this is the release being tested
 	check(BagSmithDB.whatsNewSeen == "0.1.0" and n7.WhatsNew:Pending(), "upgrade from 0.11.2: their What's New record is kept and the 0.12 card is waiting")
 	check(n7.db.travelMode == false and n7.db.travelLeaveTaxi == true, "upgrade from 0.11.2: Travel Mode off, Auto Travel Mode settings at their defaults")
-	M7.fire("BANKFRAME_CLOSED"); M7.runTimers()
+	M7.fire("BANKFRAME_CLOSED"); M7.reopenBags(); M7.runTimers()
 end)()
 
 ;(function()
@@ -2310,7 +2329,7 @@ end)()
 	check(n8.IndexOf(n8.db.bankHiddenTabs, "Quest") and not n8.IndexOf(n8.db.hiddenTabs, "Quest") and n8.uiBank.sheet == "All",
 		"hiding a bank sheet affects only the bank, and the bank view falls back to All")
 	P:Hide()
-	M8.fire("BANKFRAME_CLOSED"); M8.runTimers()
+	M8.fire("BANKFRAME_CLOSED"); M8.reopenBags(); M8.runTimers()
 end)()
 
 ;(function()
@@ -2381,7 +2400,7 @@ end)()
 	check(bank.planWidth and bank.planWidth >= 200, "bank window opens with a usable column plan")
 	M9.runTimers(); M9.runTimers()
 	check(bank.planWidth == math.max(200, math.floor(bank.scroll:GetWidth())), "bank window settles on its real width")
-	M9.fire("BANKFRAME_CLOSED"); M9.runTimers()
+	M9.fire("BANKFRAME_CLOSED"); M9.reopenBags(); M9.runTimers()
 end)()
 
 ;(function()
@@ -2468,7 +2487,7 @@ end)()
 		end
 	end
 	_G.GetCursorPosition = savedCursor
-	MA.fire("BANKFRAME_CLOSED"); MA.runTimers()
+	MA.fire("BANKFRAME_CLOSED"); MA.reopenBags(); MA.runTimers()
 end)()
 
 ;(function()
@@ -2534,7 +2553,7 @@ end)()
 			v.scroll.w = nil; nB:RefreshViews(true)
 		end
 	end
-	MB.fire("BANKFRAME_CLOSED"); MB.runTimers()
+	MB.fire("BANKFRAME_CLOSED"); MB.reopenBags(); MB.runTimers()
 end)()
 
 ;(function()
@@ -2720,7 +2739,7 @@ end)()
 	MC.fire("UI_ERROR_MESSAGE", 1, "x")
 	check(H.shown == before, "a bag picked up long ago doesn't trigger the hint")
 	_G.GetTime = realTime; _G.GetMouseFoci = nil; _G.UIErrorsFrame = nil
-	MC.fire("BANKFRAME_CLOSED"); MC.runTimers()
+	MC.fire("BANKFRAME_CLOSED"); MC.reopenBags(); MC.runTimers()
 	-- (1.7.1-beta2, by design) the mock's game bag buttons are cleared once used: BagSmith now hooks the game's bag
 	-- buttons when it loads, and every later boot in this file would hook these again (each hook keeping that whole
 	-- boot alive; the game loads BagSmith once)
@@ -2991,7 +3010,7 @@ end)()
 	MF.fire("BANKFRAME_OPENED"); MF.runTimers()
 	local bankHs = headers(nF.Window.bank)
 	check(not (bankHs[1] and bankHs[1].laneId == "~recent"), "the bank window has no Recent section")
-	MF.fire("BANKFRAME_CLOSED"); MF.runTimers()
+	MF.fire("BANKFRAME_CLOSED"); MF.reopenBags(); MF.runTimers()
 	hs = headers(main)
 	hs[1]:GetScript("OnDragStart")(hs[1])
 	check(nF.dragLane == "~recent", "Recent's header can be dragged like any section")
@@ -3572,7 +3591,7 @@ end)()
 	check(bankOneLine, "the bank window, without the AH column, keeps its own one-line format")
 	for _, h in pairs(nQ.Buttons.lanes[main.child] or {}) do h.text.GetStringWidth = nil end
 	_G.Auctionator = nil
-	MQ.fire("BANKFRAME_CLOSED"); MQ.runTimers()
+	MQ.fire("BANKFRAME_CLOSED"); MQ.reopenBags(); MQ.runTimers()
 end)()
 
 ;(function()
@@ -3667,9 +3686,12 @@ end)()
 	check(not anyShown and copyShown, "collapsing All Items hides the rest and keeps Recent")
 	main:ToggleLane("~all")
 	-- Not draggable.
+	-- (by design since 1.10.0-beta10, a player's request via Shweep: All Items is in Section Order, so its title drags
+	-- like the others)
 	hs = headers()
 	hs[2]:GetScript("OnDragStart")(hs[2])
-	check(nS.dragLane == nil, "All Items can't be dragged")
+	check(nS.dragLane == "~all", "All Items' title drags, now that it has a place in Section Order")
+	nS.dragLane = nil; hs[2]:SetAlpha(1)
 	-- Recent moved down in Section Order: All Items first, then Recent.
 	table.remove(nS.db.laneOrder, nS.IndexOf(nS.db.laneOrder, "~recent")); table.insert(nS.db.laneOrder, "~recent")
 	nS:RefreshViews(true); hs = headers()
@@ -3832,7 +3854,7 @@ end)()
 	MV.fire("BANKFRAME_OPENED"); MV.runTimers()
 	MV.put(-1, 2, { id = 9911, name = "Moved In", q = 1, class = 7, subclass = 0, price = 5 })
 	nV:Scan()   -- schedules the delayed save
-	MV.fire("BANKFRAME_CLOSED")   -- closed before the delay runs out
+	MV.fire("BANKFRAME_CLOSED"); MV.reopenBags()   -- closed before the delay runs out
 	local entry = BagSmithDB.cache[nV:CharKey()]
 	local saw = false
 	for _, it in ipairs(entry and entry.bank or {}) do if (it.id or it.itemID) == 9911 or (it.name == "Moved In") then saw = true end end
@@ -3857,7 +3879,7 @@ end)()
 	nV:SaveSheet("Mats", bank); table.insert(nV.db.bankHiddenTabs, "Mats"); table.insert(nV.db.hiddenTabs, "Mats")
 	nV:DeleteSheet("Mats", bank)
 	check(not nV.IndexOf(nV.db.bankHiddenTabs, "Mats") and nV.IndexOf(nV.db.hiddenTabs, "Mats"), "deleting a bank sheet clears the bank's hidden list only")
-	MV.fire("BANKFRAME_CLOSED")
+	MV.fire("BANKFRAME_CLOSED"); MV.reopenBags()
 end)()
 
 ;(function()
@@ -4028,31 +4050,31 @@ end)()
 	for _, c in ipairs({ { "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "bank" }, { "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "auction house" }, { "MERCHANT_SHOW", "MERCHANT_CLOSED", "vendor" } }) do
 		M.fire(c[1]); M.runTimers()
 		check(n.db.travelMode and normalState(), "Auto Travel Mode: off while the " .. c[3] .. " is open, and the setting stays on")
-		M.fire(c[2]); M.runTimers()
+		M.fire(c[2]); M.reopenBags(); M.runTimers()
 		check(travelState(), "Auto Travel Mode: back on when the " .. c[3] .. " closes")
 	end
 	-- Each setting off: Travel Mode stays on at that place.
 	n:Set("travelLeaveVendor", false)
 	M.fire("MERCHANT_SHOW"); M.runTimers()
 	check(travelState(), "with Leave Travel Mode at Vendors off, it stays on at a vendor")
-	M.fire("MERCHANT_CLOSED"); M.runTimers()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); M.runTimers()
 	n:Set("travelLeaveVendor", true)
 	-- Turning a setting off while it's holding lets go.
 	M.fire("AUCTION_HOUSE_SHOW"); M.runTimers()
 	n:Set("travelLeaveAH", false); M.runTimers()
 	check(travelState(), "turning the setting off at the auction house brings Travel Mode back")
-	M.fire("AUCTION_HOUSE_CLOSED"); M.runTimers(); n:Set("travelLeaveAH", true)
+	M.fire("AUCTION_HOUSE_CLOSED"); M.reopenBags(); M.runTimers(); n:Set("travelLeaveAH", true)
 	-- Clicking the signpost while held turns it on.
 	M.fire("MERCHANT_SHOW"); M.runTimers()
 	check(normalState(), "at a vendor: off")
 	main.btnTravel:GetScript("OnClick")(main.btnTravel); M.runTimers()
 	check(travelState(), "clicking the signpost at the vendor turns Travel Mode on right away")
-	M.fire("MERCHANT_CLOSED"); M.runTimers()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); M.runTimers()
 	check(travelState(), "and it stays on after the vendor closes")
 	-- The bank window never changes.
 	M.fire("BANKFRAME_OPENED"); M.runTimers()
 	check(bank.tools:IsShown() and bank.btnFilter:IsShown() and bank.titleText.text == "Bank", "the bank window is never in Travel Mode")
-	M.fire("BANKFRAME_CLOSED"); M.runTimers()
+	M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 	-- Entering Travel Mode while browsing another character goes back to your own bags.
 	main.btnTravel:GetScript("OnClick")(main.btnTravel); M.runTimers()   -- off
 	BagSmithDB.cache.Elsewhere = { name = "Other", realm = "R", items = {}, bags = {} }
@@ -4221,7 +4243,7 @@ end)()
 	flying = true; M.fire("PLAYER_CONTROL_LOST"); M.runTimers()
 	M.fire("MERCHANT_SHOW"); flying = false; M.fire("PLAYER_CONTROL_GAINED"); M.runTimers()
 	check(not travelOn(), "landing with a vendor open: still off for the vendor")
-	M.fire("MERCHANT_CLOSED"); M.runTimers()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); M.runTimers()
 	check(travelOn(), "and back on when the vendor closes")
 	-- Travel Mode off: flights change nothing.
 	main.btnTravel:GetScript("OnClick")(main.btnTravel); M.runTimers()
@@ -4380,7 +4402,7 @@ end)()
 	M.fire("BANKFRAME_OPENED"); M.runTimers(); M.elapse(); M.runTimers()
 	M.put(-1, 2, { id = 9841, name = "Moved In", q = 1, class = 7, subclass = 0, price = 5 })
 	M.fire("BAG_UPDATE_DELAYED")   -- the rescan waits for the next frame
-	M.fire("BANKFRAME_CLOSED")
+	M.fire("BANKFRAME_CLOSED"); M.reopenBags()
 	local saw = false
 	for _, it in ipairs(BagSmithDB.cache[n:CharKey()].bank or {}) do if it.itemID == 9841 then saw = true end end
 	check(saw, "closing the bank with a rescan still waiting saves the bank with the latest change")
@@ -4425,7 +4447,7 @@ end)()
 		check(face() == "down", label .. ": after a click it settles into its state (still pushed in while on)")
 		M.fire("MERCHANT_SHOW"); M.runTimers()
 		check(face() == "up" and not white(), label .. ": Auto Travel Mode switching it off shows it off")
-		M.fire("MERCHANT_CLOSED"); M.runTimers()
+		M.fire("MERCHANT_CLOSED"); M.reopenBags(); M.runTimers()
 		check(face() == "down", label .. ": back on after the vendor, pushed in again")
 		n:Set("skin", "modern"); M.runTimers()
 		check(not art.pieces[1]:IsShown() and b.active, label .. ": Modern unchanged (no red art; active as before)")
@@ -4468,7 +4490,10 @@ end)()
 		check(#wrong == 0, page .. ": every setting sits under its own heading" .. (#wrong > 0 and (": " .. table.concat(wrong, ", ")) or ""))
 	end
 	-- (by design since 1.9.1-beta4, Shweep: Bag Cleanup, Vendors and Clear Soul Shards first, then Auto Travel Mode and Prompts)
-	grouped("automation", "Bag Cleanup | Vendors | Clear Soul Shards | Auto Travel Mode | Prompts", {
+	-- (by design since 1.11.0-beta2: Auto-Open and Auto-Close, above Auto Travel Mode, with its six switches and When I Leave)
+	grouped("automation", "Bag Cleanup | Vendors | Clear Soul Shards | Auto-Open and Auto-Close | Auto Travel Mode | Prompts", {
+		autoOpenVendor = "Auto-Open and Auto-Close", autoOpenMail = "Auto-Open and Auto-Close", autoOpenTrade = "Auto-Open and Auto-Close", autoOpenAH = "Auto-Open and Auto-Close",
+		autoOpenBank = "Auto-Open and Auto-Close", autoOpenGuildBank = "Auto-Open and Auto-Close", closeOnLeave = "Auto-Open and Auto-Close",
 		travelLeaveBank = "Auto Travel Mode", travelLeaveAH = "Auto Travel Mode", travelLeaveVendor = "Auto Travel Mode", travelLeaveTaxi = "Auto Travel Mode", travelLeaveTrade = "Auto Travel Mode",
 		cleanOnOpen = "Bag Cleanup", autoSellJunk = "Vendors", ["Soul Shards to Keep"] = "Clear Soul Shards",
 		autoConfirm = "Prompts", autoConfirmEverywhere = "Prompts", autoConfirmEquip = "Prompts", autoConfirmUse = "Prompts", autoConfirmEnchant = "Prompts", autoConfirmRoll = "Prompts",
@@ -4487,8 +4512,12 @@ end)()
 	})
 	-- (1.6.0, by design) Auction Prices (Price Source, moved from Columns) and Tips (Show Help Tips) on General
 	-- (1.9.0-beta2, by design) the heading reads Tooltips (Shweep), with Show Inventory in Item Tooltips first
-	grouped("general", "Opening BagSmith | Auction Prices | Tooltips | Blizzard's Interface | Notices", {
-		replaceBlizzardBags = "Opening BagSmith", minimap = "Opening BagSmith", priceSource = "Auction Prices", helpTips = "Tooltips", tipInventory = "Tooltips",
+	-- (1.10.0-beta6, by design) Other Addons (Use ItemTree), after Auction Prices
+	-- (1.10.0-beta8, by design: Shweep, "should we consider also putting the AH price stuff under Other Addons?") one
+	-- card, Other Addons, holds the price source, ItemTree and Pawn; the Auction Prices heading is gone
+	-- (1.10.0-beta9, by design: Shweep, "own page") that card became the Other Addons page: General has no card for it
+	grouped("general", "Opening BagSmith | Tooltips | Blizzard's Interface | Notices", {
+		replaceBlizzardBags = "Opening BagSmith", minimap = "Opening BagSmith", helpTips = "Tooltips", tipInventory = "Tooltips",
 		replaceBank = "Blizzard's Interface", hideBlizzBagBar = "Blizzard's Interface",
 		quiet = "Notices", whatsNew = "Notices",
 	})
@@ -4496,8 +4525,11 @@ end)()
 	for _, b in ipairs(P.navButtons) do order[#order + 1] = b.text.text end
 	-- (1.9.0-beta6, by design) each of Sections, Columns and Sheets gains its Global page, last (beta8: "Global Inv ...")
 	-- (by design since 1.9.0-beta22, Shweep: "rename to Automations"; was "Automations & Actions")
-	check(table.concat(order, "|") == "General|Style|Item Icons|Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns|Bag Columns|Bank Columns|Global Inv Columns|Sheets|Bag Sheets|Bank Sheets|Global Inv Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Plugins|Profile|Advanced",
-		"Settings pages: General first, Item Icons right after Style (1.5.0), Profile just before Advanced (Automations has its two helper sub-pages since 1.2.0)")
+	-- (1.10.0-beta9, by design: Shweep, "own page") Other Addons, between Plugins and Profile
+	-- (1.10.0-beta10, by design: Shweep, "can we call it Addon Sources"; "let's move plugins above advanced") Addon
+	-- Sources after Keybindings, and Plugins between Profile and Advanced (Profile was just before Advanced since 1.5.0)
+	check(table.concat(order, "|") == "General|Style|Item Icons|Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns|Bag Columns|Bank Columns|Global Inv Columns|Sheets|Bag Sheets|Bank Sheets|Global Inv Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced",
+		"Settings pages: General first, Item Icons right after Style (1.5.0), Plugins just above Advanced (Automations has its two helper sub-pages since 1.2.0)")
 	local stray = false
 	for _, it in ipairs(items) do if it.kind == "text" and it.label:find("^Taller bags") then stray = true end end
 	check(not stray, "\"Taller bags scroll\" is the Max Height setting's help, not a stray line")
@@ -4631,7 +4663,7 @@ end)()
 	C_Container.UseContainerItem = function() M.fire("ADDON_ACTION_BLOCKED", "BagSmith", "UseContainerItem") end
 	C_MerchantFrame.SellAllJunkItems(); M.runTimers(); M.elapse(); M.runTimers()
 	check(n.Junk.needsClick and sb:IsShown() and sb.points[1][2] == MerchantSellAllJunkButton, "if the game blocks it, the Sell Marked button appears beside Blizzard's")
-	M.fire("MERCHANT_CLOSED"); MerchantFrame:Hide()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); MerchantFrame:Hide()
 	check(not sb:IsShown() and not n.Junk.needsClick, "closing the vendor hides it and resets")
 	C_Container.UseContainerItem = realUse
 	-- Marks are per character and kept across sessions.
@@ -4662,11 +4694,11 @@ end)()
 	main.btnTravel:GetScript("OnEnter")(main.btnTravel)
 	check(table.concat(GameTooltip.lines or {}, " "):find("Off while you're trading"), "the signpost's tooltip says why")
 	main.btnTravel:GetScript("OnLeave")(main.btnTravel)
-	MK.fire("TRADE_CLOSED"); MK.runTimers()
+	MK.fire("TRADE_CLOSED"); MK.reopenBags(); MK.runTimers()
 	check(travelOn(), "and back on when the trade closes")
 	n:Set("travelLeaveTrade", false); MK.fire("TRADE_SHOW"); MK.runTimers()
 	check(travelOn(), "with the setting off, trading leaves Travel Mode on")
-	MK.fire("TRADE_CLOSED"); n:Set("travelLeaveTrade", true)
+	MK.fire("TRADE_CLOSED"); MK.reopenBags(); n:Set("travelLeaveTrade", true)
 	local P = n.SettingsPanel; P:Show(); P:ShowPage("automation")
 	local helps = {}
 	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key then helps[w.key] = w.help and w.help.text end end
@@ -5202,14 +5234,14 @@ end)()
 	C_Container.UseContainerItem = function(bag, slot) used[#used + 1] = bag .. ":" .. slot; local m = package.loaded.mock; if m and m.bags[bag] then m.bags[bag][slot] = nil end end
 	MerchantFrame:Show(); MA.fire("MERCHANT_SHOW"); MA.runTimers(); MA.elapse(); MA.runTimers()
 	check(#used == 0, "Sell Junk Automatically is off by default: opening a vendor sells nothing")
-	MA.fire("MERCHANT_CLOSED"); MerchantFrame:Hide()
+	MA.fire("MERCHANT_CLOSED"); MA.reopenBags(); MerchantFrame:Hide()
 	n:Set("autoSellJunk", true)
 	local before = #MA.log
 	MerchantFrame:Show(); MA.fire("MERCHANT_SHOW"); MA.runTimers(); MA.elapse(); MA.runTimers()
 	table.sort(used)
 	check(#used == 2 and used[1] == "0:1" and used[2] == "0:2", "on: opening a vendor sells the grey and the marked item, nothing else")
 	check(table.concat(MA.log, " ", before + 1):find("Sold 2 junk items for"), "with a chat summary")
-	MA.fire("MERCHANT_CLOSED"); MerchantFrame:Hide()
+	MA.fire("MERCHANT_CLOSED"); MA.reopenBags(); MerchantFrame:Hide()
 	-- Blocked by the game: says so once and stops for that visit.
 	MA.put(0, 1, { id = 9601, name = "Broken Fang", q = 0, class = 15, subclass = 0, price = 3 })
 	MA.put(0, 2, { id = 9602, name = "Linen Belt", q = 1, class = 4, subclass = 1, price = 22, equip = "INVTYPE_WAIST" }); n:Scan()
@@ -5218,14 +5250,14 @@ end)()
 	before = #MA.log
 	MerchantFrame:Show(); MA.fire("MERCHANT_SHOW"); MA.runTimers(); MA.elapse(); MA.runTimers()
 	check(n.Junk.autoBlocked and table.concat(MA.log, " ", before + 1):find("needs a click to sell"), "if the game blocks it: one message, and no more tries this visit")
-	MA.fire("MERCHANT_CLOSED"); MerchantFrame:Hide()
+	MA.fire("MERCHANT_CLOSED"); MA.reopenBags(); MerchantFrame:Hide()
 	check(not n.Junk.autoBlocked, "the next visit tries again")
 	-- Never in combat.
 	C_Container.UseContainerItem = function(bag, slot) used[#used + 1] = bag .. ":" .. slot; local m = package.loaded.mock; if m and m.bags[bag] then m.bags[bag][slot] = nil end end
 	used = {}
 	MA.combat = true; MerchantFrame:Show(); MA.fire("MERCHANT_SHOW"); MA.runTimers(); MA.elapse(); MA.runTimers(); MA.combat = false
 	check(#used == 0, "never during combat")
-	MA.fire("MERCHANT_CLOSED"); MerchantFrame:Hide()
+	MA.fire("MERCHANT_CLOSED"); MA.reopenBags(); MerchantFrame:Hide()
 	C_Container.UseContainerItem = realUse
 	-- Settings wording.
 	local P = n.SettingsPanel; P:Show(); P:ShowPage("loothelper")
@@ -5328,7 +5360,7 @@ end)()
 	check(#used == 1 and used[1] == "0:1" and said:find("Sold 1 junk item for"), "an item whose details load late still sells on the same visit")
 	check(said:find("Junk sale %(auto%): selling 0, waiting for item details 1") and said:find("Junk sale check %(auto, look %d+%): 1 left the bags, 0 still there"),
 		"with /bs debug on, each attempt is logged: what's waiting, what sold")
-	MS.fire("MERCHANT_CLOSED"); MerchantFrame:Hide()
+	MS.fire("MERCHANT_CLOSED"); MS.reopenBags(); MerchantFrame:Hide()
 	-- The game quietly ignores the sale: BagSmith notices and offers the button.
 	MS.put(0, 1, { id = 9801, name = "Linen Belt", q = 1, class = 4, subclass = 1, price = 22, equip = "INVTYPE_WAIST" }); n:Scan()
 	sells = false; used = {}
@@ -5343,7 +5375,7 @@ end)()
 	sells = true; used = {}
 	sb:GetScript("OnClick")(sb); MS.runTimers(); MS.elapse(); MS.runTimers()
 	check(#used == 1 and not MS.bags[0][1], "one click on Sell Marked sells it")
-	MS.fire("MERCHANT_CLOSED"); MerchantFrame:Hide()
+	MS.fire("MERCHANT_CLOSED"); MS.reopenBags(); MerchantFrame:Hide()
 	check(not n.Junk.retry, "closing the vendor resets it")
 	C_Container.UseContainerItem, C_Item.GetItemInfo, C_Item.RequestLoadItemDataByID = realUse, realInfo, realReq
 	_G.MerchantSellAllJunkButton = nil
@@ -5458,7 +5490,10 @@ end)()
 	check(data.favItems and data.customCurrencies and n.IndexOf(data.customCurrencies, 9950), "Profile Sharing carries favorites and tracked currencies")
 	-- An existing profile gets the two columns once, just before Junk.
 	local n2 = boot({ cols = { "c", "t", "jk" }, colOrder = { "c", "n", "t", "jk" }, laneOrder = { "~recent", "Gear", "Junk" } })
-	check(table.concat(n2.db.cols, ",") == "c,t,fv,cc,jk" and n2.db.colOrder[4] == "fv" and n2.db.colOrder[5] == "cc" and n2.db.colOrder[6] == "jk",
+	-- (by design since 1.12.0-beta2: the Pawn column takes its place after Item in an existing profile's order, so
+	-- Favorite, Currency and Junk are each one place further on; the order's start is stated whole instead of by
+	-- three positions)
+	check(table.concat(n2.db.cols, ",") == "c,t,fv,cc,jk" and table.concat(n2.db.colOrder, ",", 1, 7) == "c,n,pawn,t,fv,cc,jk",
 		"an existing profile gets Favorite and Currency once, just before Junk")
 	check(n2.db.laneOrder[2] == "~fav", "and Favorites joins Section Order after Recent")
 end)()
@@ -6101,7 +6136,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = M.loadAddon("BagSmith")
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
-	M.fire("BANKFRAME_OPENED"); M.runTimers(); M.fire("BANKFRAME_CLOSED"); M.runTimers()
+	M.fire("BANKFRAME_OPENED"); M.runTimers(); M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
 	main:SetSheet("Bank"); M.runTimers()
@@ -6440,7 +6475,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 1%.9%.8\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 1.9.8, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 1%.12%.1\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 1.12.1, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -6954,8 +6989,8 @@ end)()
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local b = n.Buttons:Get(0, 1)
-	check(b.qFrame:IsShown() and b.qFrame.points[1][2] == b.icon and b.qFrame.points[1][4] == -2 * n.Buttons.PixelSize(b) and b.qFrame.points[2][4] == 2 * n.Buttons.PixelSize(b) and b.icon.points[1][2] == b and b.icon.points[1][4] == 0 and b.icon.points[2][4] == 0,
-		"Classic: full-slot icon retains a two-screen-pixel frame margin")
+	check(b.qFrame:IsShown() and b.qFrame.points[1][2] == b.icon and b.qFrame.points[1][4] == 0 and b.qFrame.points[2][4] == 0 and b.icon.points[1][2] == b and b.icon.points[1][4] == 0 and b.icon.points[2][4] == 0,
+		"Classic: frame matches the full-slot icon bounds")
 end)()
 
 ;(function()
@@ -7180,9 +7215,9 @@ end)()
 	check(not shownIDs()[7001], "hidden in every view (Sections: None too)")
 	main.hiddenNote.btn:GetScript("OnClick")(main.hiddenNote.btn); M.runTimers()
 	check(shownIDs()[7001] and main.hiddenNote.text.text:find("^Showing 2 items from sections hidden at this vendor") and main.hiddenNote.btn.label.text == "Hide Again", "Show Them brings them back for this visit, and offers Hide Again")
-	M.fire("MERCHANT_CLOSED"); M.fire("MERCHANT_SHOW"); M.runTimers()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); M.fire("MERCHANT_SHOW"); M.runTimers()
 	check(not shownIDs()[7001], "the next visit hides them again")
-	M.fire("MERCHANT_CLOSED"); M.runTimers()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); M.runTimers()
 	check(shownIDs()[7001], "and closing the vendor brings everything back")
 	n:Set("grp", "type"); M.runTimers()
 	-- Settings > Sections: the custom section, the moved items, the vendor/AH toggles, the rule.
@@ -7205,7 +7240,8 @@ end)()
 	local alltxt = table.concat(txt, " ")
 	check(csec == 1 and vis.Gear and vis.Gear[1] == false and vis.Gear[2] == true and vis["~fav"] and vis.c1, "Settings: the custom section, and Show at Vendor / Show at AH checkboxes for each section (Gear unchecked at vendors)")
 	-- (1.6.0-beta4, by design) the approved wording (item 41): the same order in one sentence
-	check(alltxt:find("An item goes to the first of these that fits: its gear set, Junk if you marked it, Favorites if starred, the section you moved it to, or its usual section.", 1, true) and movedText:find(("moved %d item"):format(S:MoveCount())), "Settings explains which section wins, and counts the moved items")
+	-- (by design since 1.10.0-beta11: your own sections' rules are named in it; they have had their place since beta1)
+	check(alltxt:find("An item goes to the first of these that fits: its gear set, Junk if you marked it, Favorites if starred, the section you moved it to, one of your sections whose rules it fits, or its usual section.", 1, true) and movedText:find(("moved %d item"):format(S:MoveCount())), "Settings explains which section wins, and counts the moved items")
 	P:Hide()
 	-- The moved-items window.
 	S:ManageMoves()
@@ -7309,7 +7345,9 @@ end)()
 	for _, r in ipairs(m.rows) do if r:IsShown() then shown = shown + 1 end end
 	check(shown < 80 and m:GetHeight() <= UIParent:GetHeight(), "a long menu fits the screen (" .. shown .. " rows shown)")
 	m:GetScript("OnMouseWheel")(m, -1)
-	check(m.rows[1].text.text == "Row 4", "the mouse wheel scrolls it")
+	-- (by design since 1.11.0-beta1: a menu that scrolls has an arrow in its first row and its last, so the rows
+	-- themselves start at the second)
+	check(m.rows[1].arrowWhole and m.rows[2].text.text == "Row 4", "the mouse wheel scrolls it")
 	m:Hide()
 	-- Bag windows at a vendor: hidden items are locked cells, not buttons.
 	S:SetShown("Gear", "vendor", false)
@@ -7320,7 +7358,7 @@ end)()
 	local lc = bv.lockCells and bv.lockCells[1]
 	check(lc and lc:IsShown() and lc.rec and lc.rec.itemID == 7004 and lc.lock.texture:find("ui%-lock") and lc.icon.desaturated, "a bag window shows a hidden item as a locked cell (greyed, padlock)")
 	check(not lc:GetScript("OnReceiveDrag") and not lc:GetScript("OnClick"), "the locked cell takes no clicks or drops")
-	M.fire("MERCHANT_CLOSED"); M.runTimers()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); M.runTimers()
 	check(not lc:IsShown(), "closing the vendor unlocks it")
 	S:SetShown("Gear", "vendor", true)
 	-- Keybinding conflicts ask first and name what changes.
@@ -7825,7 +7863,7 @@ end)()
 	check(not heading("Vendor Hidden"), "at a vendor, a hidden section doesn't come back as a (0) heading")
 	main.hiddenNote.btn:GetScript("OnClick")(main.hiddenNote.btn); M.runTimers()
 	check(heading("Vendor Hidden"), "Show Hidden brings it back")
-	M.fire("MERCHANT_CLOSED"); M.runTimers()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); M.runTimers()
 	main:SetSheet("Gear"); M.runTimers()
 	check(not heading("Healing"), "the Gear sheet doesn't show an unrelated empty custom section")
 	main:SetSheet("All"); M.runTimers()
@@ -7947,7 +7985,7 @@ end)()
 	note.btn:GetScript("OnClick")(note.btn); M.runTimers()
 	check(note.btn.label.text == "Show Them" and not laneOfItem(7003), "Hide Again hides them again")
 	check(not main.btnHidden, "the footer button is gone")
-	M.fire("MERCHANT_CLOSED"); M.runTimers()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); M.runTimers()
 	check(not note:IsShown(), "closing the vendor removes the note")
 	S:SetShown("Gear", "vendor", true)
 end)()
@@ -8197,7 +8235,7 @@ end)()
 	for i = #M.log, 1, -1 do M.log[i] = nil end
 	D:MoveRest({ itemID = 2592, members = { { bag = 0, slot = 1 }, { bag = 0, slot = 2 }, { bag = 0, slot = 3 } }, fromBank = false, name = "Wool Cloth", first = { bag = 0, slot = 1 }, token = D:NewGesture() })
 	M.runTimers(); M.runTimers()
-	M.fire("BANKFRAME_CLOSED"); n.atBank = false
+	M.fire("BANKFRAME_CLOSED"); M.reopenBags(); n.atBank = false
 	locked["0:2"] = nil
 	for _ = 1, 20 do M.runTimers() end
 	check(#calls == 0 and table.concat(M.log, " "):find("Stopped moving Wool Cloth: the bank closed"), "the bank closing while a stack is locked cancels the job: no action goes out afterwards")
@@ -8373,7 +8411,7 @@ end)()
 	locked[wb .. ":" .. ws] = true; M.cursorItem = 2592
 	calls = {}
 	D:Place(bankView)
-	M.fire("BANKFRAME_CLOSED"); n.atBank = false
+	M.fire("BANKFRAME_CLOSED"); M.reopenBags(); n.atBank = false
 	M.fire("BANKFRAME_OPENED"); n.atBank = true
 	carried = M.bags[wb][ws]; M.bags[wb][ws] = nil; M.bags[-1][1] = carried; M.cursorItem = nil; locked[wb .. ":" .. ws] = nil
 	for _ = 1, 20 do M.runTimers() end
@@ -8446,38 +8484,42 @@ end)()
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main, P = n.Sections, n.Window.main, n.Popups
+	-- (by design since 1.10.0-beta4: the "Type / Sections" boxes are the Section rule. Its choices are read fresh each
+	-- time they're drawn, so there are no boxes to keep in step; a rule that names a section follows it instead.)
 	local function catLabels(f)
 		local t = {}
-		for _, c in ipairs(f.catPool or {}) do if c:IsShown() then t[#t + 1] = c.label.text end end
+		for _, o in ipairs(f.list:Options("sec")) do t[#t + 1] = o.label end
 		return table.concat(t, "|")
 	end
-	local function catBox(f, key) for _, c in ipairs(f.catPool or {}) do if c:IsShown() and c.key == key then return c end end end
+	local function catBox(f, key) for _, o in ipairs(f.list:Options("sec")) do if o.v[1] == key then return o end end end
 	P:OpenFilters(main, "browse")
 	local f = P.filter
-	check(f and f.catAfter and catLabels(f):find("Gear") and not catLabels(f):find("Healing"), "the Filter panel lists the built-in categories")
+	check(f and f.list and catLabels(f):find("Gear") and not catLabels(f):find("Healing"), "the Filters window's Section rule lists the built-in categories")
 	-- A new section appears while the panel is open.
 	local id = S:Create("Healing"); M.runTimers()
-	check(catLabels(f):find("Healing") and catBox(f, id), "a new custom section appears in the open panel")
+	check(catLabels(f):find("Healing") and catBox(f, id), "a new custom section appears among them")
 	-- Renamed: the new name shows.
 	S:Rename(id, "Potions"); M.runTimers()
 	check(catLabels(f):find("Potions") and not catLabels(f):find("Healing"), "a renamed section shows its new name")
-	-- Deleted: gone, and a stale click can't hide everything.
-	local box = catBox(f, id)
+	-- Deleted: gone, and a rule that named it lets go of it.
+	f.list.draft.rows[1] = { k = "sec", v = { id } }; f.list:Changed(); M.runTimers()
+	check(main.st.filters.rules and main.st.filters.rules.rows[1].v[1] == id, "(a Section rule names it)")
 	S:Delete(id); M.runTimers()
-	check(not catBox(f, id) and not catLabels(f):find("Potions"), "a deleted section is gone from the panel")
-	box.key = id   -- (as if a stale checkbox were still wired to it)
-	box:GetScript("OnClick")(box)
-	box:SetChecked(true); box:GetScript("OnClick")(box)
-	check(not main.st.filters.cat[id], "a stale checkbox for a deleted section can't put it into the filter")
-	-- Everything below Category moved to make room, and moves back.
-	local rows0, y0 = f.catRows, f.catAfter.points[1][5]
+	check(not catBox(f, id) and not catLabels(f):find("Potions"), "a deleted section is gone from the choices")
+	check(main.st.filters.rules == nil and #f.list.draft.rows == 0, "and from the rule that named it: a deleted section can't stay in the filter")
+	-- A rule with many sections picked wraps, and the window grows; it shrinks back when they're gone.
+	local h0 = f:GetHeight()
 	local tall = {}
 	for i = 1, 12 do tall[i] = S:Create(("Long Section Name %02d"):format(i)) end
 	M.runTimers()
-	check(f.catRows > 1 and f.catAfter.points[1][5] < f.catAfterTop, "many sections wrap to more rows, and the rows below move down")
+	local picked = {}
+	for i = 1, 12 do picked[i] = tall[i] end
+	f.list.draft.rows[1] = { k = "sec", v = picked }; f.list:Changed(); M.runTimers()
+	local h1 = f:GetHeight()
+	check(h1 > h0 + 60, "many sections on one rule wrap to more lines, and the rows below move down")
 	for i = 1, 12 do S:Delete(tall[i]) end
 	M.runTimers()
-	check(f.catRows == rows0 and f.catAfter.points[1][5] == y0, "and move back up when they're gone")
+	check(f:GetHeight() == h0 and #f.list.draft.rows == 0, "and move back up when they're gone")
 	-- Switching profiles shows that profile's sections.
 	local a = S:Create("Alpha")
 	n.Profiles:Use("Other"); M.runTimers()
@@ -8545,7 +8587,7 @@ end)()
 	M.uncached[7401] = nil
 	for _ = 1, 5 do M.runTimers() end
 	check(#used == 0, "turning automatic selling off before the retry: the retry sells nothing")
-	M.fire("MERCHANT_CLOSED"); MerchantFrame:Hide()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); MerchantFrame:Hide()
 	-- control: left on, the retry sells.
 	n:Set("autoSellJunk", true)
 	M.uncached[7401] = true
@@ -8553,7 +8595,7 @@ end)()
 	M.uncached[7401] = nil
 	for _ = 1, 5 do M.runTimers() end
 	check(#used == 1 and used[1] == "0:2", "left on, the retry sells the dagger once its details load")
-	M.fire("MERCHANT_CLOSED"); MerchantFrame:Hide()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); MerchantFrame:Hide()
 	-- a profile switch before the retry stops it too.
 	used = {}
 	M.uncached[7401] = true
@@ -8562,22 +8604,22 @@ end)()
 	M.uncached[7401] = nil
 	for _ = 1, 5 do M.runTimers() end
 	check(#used == 0, "a profile switch before the retry stops it")
-	M.fire("MERCHANT_CLOSED"); MerchantFrame:Hide()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); MerchantFrame:Hide()
 	n.Profiles:Use("Default"); n:Set("autoSellJunk", false)
 	C_Container.UseContainerItem = realUse
 	-- F4: a section name shaped like the panel's bookkeeping can't fool its refresh.
+	-- (by design since 1.10.0-beta4: the Section rule's choices are read fresh each time, with no bookkeeping to fool)
 	local P = n.Popups
 	P:OpenFilters(main, "browse")
 	local f = P.filter
 	local tricky = S:Create("A|c2=B"); M.runTimers()
-	local sig1 = f.catSig
 	f:Hide()
 	S:Rename(tricky, "A"); S:Create("B"); M.runTimers()
 	P:OpenFilters(main, "browse")
 	local labels = {}
-	for _, c in ipairs(f.catPool) do if c:IsShown() then labels[#labels + 1] = c.label.text end end
+	for _, o in ipairs(f.list:Options("sec")) do labels[#labels + 1] = o.label end
 	local joined = table.concat(labels, "|")
-	check(f.catSig ~= sig1 and joined:find("|A|") and joined:find("|B$") and not joined:find("A|c2=B", 1, true), "a rename plus a new section is seen even with a delimiter-shaped name: " .. joined)
+	check(joined:find("|A|") and joined:find("|B$") and not joined:find("A|c2=B", 1, true), "a rename plus a new section is seen even with a delimiter-shaped name: " .. joined)
 	f:Hide()
 end)()
 
@@ -8601,12 +8643,12 @@ end)()
 	MerchantFrame:Show(); M.fire("MERCHANT_SHOW"); M.runTimers()   -- the automatic sale tries the dagger; its verification is queued
 	check(#used == 1, "the first visit's automatic sale tries the dagger")
 	M.fire("ADDON_ACTION_BLOCKED", "BagSmith", "UseContainerItem")   -- the game blocked it
-	M.fire("MERCHANT_CLOSED"); MerchantFrame:Hide()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); MerchantFrame:Hide()
 	MerchantFrame:Show(); M.fire("MERCHANT_SHOW")
 	M.runTimers()   -- the OLD verification runs now, then the new visit's automatic sale
 	M.runTimers()
 	check(not J.autoBlocked and #used == 2, "the old visit's verification doesn't block the new visit's automatic sale (" .. #used .. " attempts)")
-	M.fire("MERCHANT_CLOSED"); MerchantFrame:Hide()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); MerchantFrame:Hide()
 	C_Container.UseContainerItem = realUse
 	n:Set("autoSellJunk", false)
 	-- R2: a sheet being edited ends with its profile.
@@ -8681,7 +8723,7 @@ end)()
 	local said = table.concat(M.log, " ")
 	check(said:find("Worn Dagger %(favorite") and said:find("Junk selling includes grey and junk%-marked items"), "the sale's reminder still arrives after a settings change: " .. said:sub(1, 120))
 	n:Set("autoSellJunk", false)
-	M.fire("MERCHANT_CLOSED"); MerchantFrame:Hide()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); MerchantFrame:Hide()
 	C_Container.UseContainerItem = realUse
 	-- F3: a newer copy request keeps its field when the old timer fires.
 	local WN = n.WhatsNew
@@ -8862,18 +8904,19 @@ end)()
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local P, main = n.Popups, n.Window.main
-	-- The Filters window: the frames everything below Category rides on have real heights
+	-- The Filters window: the frames its rules and everything below them ride on have real heights
 	-- (the client draws nothing on a frame with no size, children included).
+	-- (by design since 1.10.0-beta4: the rules scroll in one frame, and one frame below them holds the rest)
 	P:OpenFilters(main, "browse")
 	local f = P.filter
-	check(f.catAfter:GetHeight() > 50 and f.after:GetHeight() > 50, ("the sub-frames below Category have heights (%d and %d)"):format(f.catAfter:GetHeight(), f.after:GetHeight()))
+	check(f.tail:GetHeight() > 50 and f.rules:GetHeight() > 0 and f.rulesChild:GetHeight() > 0, ("the frames for the rules and below them have heights (%d and %d)"):format(f.rules:GetHeight(), f.tail:GetHeight()))
 	local labels = {}
 	for _, c in ipairs(f.checks) do if c:IsShown() and c.label then labels[c.label.text] = true end end
-	check(labels["New Items Only"] and labels["Backpack"] ~= nil or true, "the Other row's checkbox is built")
-	check(f.sheetBox and f.saveBtn and f.ageMin and f.ageMax, "the Age and Save as a Sheet rows exist")
-	-- Bind, Where, Other, Age and the sheet section all descend from catAfter or after (so a sized frame draws them).
+	check(labels["New"] and labels["Usable by Me"] and labels["Uncommon"], "the Quality and Quick picks chips are built")
+	check(f.sheetBox and f.saveBtn and f.sectionBtn and f.count and f.add, "the count, + Add a Rule and the Keep these filters row exist")
+	-- The sheet section descends from the frame below the rules, + Add a Rule from the rules' own (so a sized frame draws them).
 	local function descends(r, of) local x = r; for _ = 1, 6 do if x == of then return true end x = x.GetParent and x:GetParent() end return false end
-	check(descends(f.sheetBox, f.catAfter) and descends(f.ageMin, f.catAfter), "the sheet box and the age fields sit on the sized sub-frame")
+	check(descends(f.sheetBox, f.tail) and descends(f.saveBtn, f.tail) and descends(f.add, f.rulesChild), "the sheet box sits on the sized frame below the rules, + Add a Rule on the rules' own")
 	f:Hide()
 	-- Settings: every row inside a card stays within the card's width.
 	local S = n.SettingsPanel
@@ -8954,17 +8997,19 @@ end)()
 	ToggleAllBags(); M.runTimers()
 	n.Popups:OpenFilters(n.Window.main, "browse")
 	local f = n.Popups.filter
-	local found, oldName = false, false
-	for _, r in ipairs(f.regions or {}) do end
+	-- (by design since 1.10.0-beta4: the window's headings are Quality and Quick picks; the "Type / Sections" row, once
+	-- "Category", is the Section rule now)
+	local found, picks, oldName = false, false, false
 	local function scan(frame)
 		for _, c in ipairs(frame.children or {}) do scan(c) end
 		for _, r in ipairs(frame.regions or {}) do
-			if r.text == "Type / Sections" then found = true end
-			if r.text == "Category" then oldName = true end
+			if r.text == "Quality" then found = true end
+			if r.text == "Quick picks" then picks = true end
+			if r.text == "Type / Sections" or r.text == "Category" then oldName = true end
 		end
 	end
 	scan(f)
-	check(found and not oldName, "the Filters panel heads its category row \"Type / Sections\"")
+	check(found and picks and not oldName, "the Filters window is headed Quality and Quick picks; the old category row is a rule now")
 	f:Hide()
 end)()
 
@@ -9173,7 +9218,8 @@ end)()
 	local texts = {}
 	for _, r in ipairs(m.rows) do if r:IsShown() then texts[#texts + 1] = r.text.text end end
 	local joined = table.concat(texts, "|")
-	check(joined == "Tank|Equip|Update from What I'm Wearing...|Put on Action Bar|Show Gear Sets at Vendor|Show Gear Sets at Auction House", "the set's title menu: " .. joined)
+	-- (by design since 1.11.0-beta1: Rename..., Delete... and New Gear Set... on the set itself)
+	check(joined == "Tank|Equip|Update from What I'm Wearing...|Put on Action Bar|Rename...|Delete...|New Gear Set...|Show Gear Sets at Vendor|Show Gear Sets at Auction House", "the set's title menu: " .. joined)
 	m:Hide()
 	-- search finds a set by its name
 	local find = n:ParseSearch("tank")
@@ -9182,7 +9228,7 @@ end)()
 	n.Sections:SetShown("~gs", "vendor", false)
 	M.fire("MERCHANT_SHOW"); M.runTimers()
 	check(not laneIndex("~gs:Tank") and not laneIndex("~gs:PvP"), "gear sets hidden at vendors drop out while one is open")
-	M.fire("MERCHANT_CLOSED"); M.runTimers()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); M.runTimers()
 	check(laneIndex("~gs:Tank"), "and come back when the vendor closes")
 	-- collapse and rename carry over
 	main:ToggleLane("~gs:Tank"); M.runTimers()
@@ -9459,7 +9505,7 @@ end)()
 	n.Sections:SetShown("~gs", "vendor", false)
 	M.fire("MERCHANT_SHOW"); M.runTimers()
 	check(not laneIndex("~gs:Tester") and not laneIndex("~gs:Banked"), "worn and empty set titles stay hidden at vendors with Gear Sets hidden there")
-	M.fire("MERCHANT_CLOSED"); M.runTimers()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); M.runTimers()
 	check(laneIndex("~gs:Tester"), "and is back after the vendor")
 	-- headers are reused: a header that showed a set turns back into a plain one
 	n:Set("gearSetSections", false); M.runTimers()
@@ -9556,7 +9602,7 @@ end)()
 	scan()
 	local c = rec(0, 6)
 	check(c.firstSeen == since and not c.isNew and not recent():find("Linen Cloth", 1, true), "moving more from the bank onto a stack isn't new (no green dot, not recent)")
-	M.fire("BANKFRAME_CLOSED"); M.runTimers()
+	M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 	M.bags[0][2] = nil; M.bags[0][1].count = 10
 	scan()
 	local ore = rec(0, 1)
@@ -9606,7 +9652,7 @@ end)()
 	local helm
 	for _, r in ipairs(n.items) do if r.itemID == 9801 then helm = r end end
 	check((n.Junk:ProtectReason(helm) or ""):find("hidden at vendors: Gear Sets", 1, true), "notes name Gear Sets")
-	M.fire("MERCHANT_CLOSED"); M.runTimers()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); M.runTimers()
 	check(laneIndex("~gs:Tank") and laneIndex("~gs:Tester"), "they come back after the vendor")
 	M.removeEquipmentSets()
 end)()
@@ -9686,7 +9732,7 @@ end)()
 	n.Sections:SetShown("~gs", "vendor", false)
 	M.fire("MERCHANT_SHOW"); M.runTimers()
 	check(main.hiddenNow == 2, "the hidden-at-vendor count counts the shared ring once: " .. tostring(main.hiddenNow))
-	M.fire("MERCHANT_CLOSED"); M.runTimers()
+	M.fire("MERCHANT_CLOSED"); M.reopenBags(); M.runTimers()
 	n.Sections:SetShown("~gs", "vendor", true)
 	-- set sections off: one showing, no mark
 	n:Set("gearSetSections", false); M.runTimers()
@@ -9857,7 +9903,11 @@ end)()
 	check(lastIs(n.db.laneOrder, "~gs") and n.IndexOf(n.db.tabOrder, "GearSets") == n.IndexOf(n.db.tabOrder, "Bank") - 1,
 		"a beta profile's Gear Sets moves to the bottom, and its tab to just before Bank")
 	n.Profiles:Use("Mine"); M.runTimers()
-	check(n.db.laneOrder[2] == "~gs" and n.db.tabOrder[1] == "GearSets", "where you'd moved them yourself, they stay")
+	-- (by design since 1.10.0-beta10: All Items joins Section Order right before the first dynamic section after the
+	-- item sections, here Gear Sets; Gear Sets itself is still where it was put, second of the others)
+	local others = {}
+	for _, id in ipairs(n.db.laneOrder) do if id ~= "~all" then others[#others + 1] = id end end
+	check(others[2] == "~gs" and n.db.tabOrder[1] == "GearSets", "where you'd moved them yourself, they stay")
 	n.Profiles:Use("Old"); M.runTimers()
 	check(lastIs(n.db.laneOrder, "~gs") and n.IndexOf(n.db.tabOrder, "GearSets") == n.IndexOf(n.db.tabOrder, "Bank") - 1, "a profile from before 0.15 gets both in their new places")
 	n.Profiles:Use("Default"); M.runTimers()
@@ -9913,7 +9963,8 @@ end)()
 	P:ShowPage("custom")
 	local csec
 	for _, w in ipairs(P.pools.csec) do if w:IsShown() then csec = w end end
-	check(heads() == "Custom Sections" and csec and csec.id and shown("check", "showEmptySections"), "your sections are on Custom Sections")
+	-- (by design since 1.10.0-beta11: the page ends with a card, How an Item Finds Its Section)
+	check(heads() == "Custom Sections|How an Item Finds Its Section" and csec and csec.id and shown("check", "showEmptySections"), "your sections are on Custom Sections")
 	P:Hide()
 	M.removeEquipmentSets()
 end)()
@@ -9954,7 +10005,7 @@ end)()
 			for _, w in ipairs(pool) do
 				if w:IsShown() and w.points[1] and w.points[1][2] == P.frame.child then
 					local label = (w.text and w.text.text) or (w.label and w.label.text) or ""
-					rows[#rows + 1] = { y = -w.points[1][5], kind = kind, label = label, key = w.key, h = w.h or 0, w = w }
+					rows[#rows + 1] = { y = -w.points[1][5], x = w.points[1][4], kind = kind, label = label, key = w.key, h = w.h or 0, w = w }
 				end
 			end
 		end
@@ -9992,7 +10043,9 @@ end)()
 	local bad, last = 0, nil
 	for _, r in ipairs(results()) do
 		if r.kind ~= "card" and r.kind ~= "sep" then   -- (cards sit behind rows, hairlines on their edges, by design)
-			if last and r.y < last.y + last.h - 0.01 then bad = bad + 1 end
+			-- (by design since 1.10.0-beta11: buttons side by side on one row, as Custom Sections' examples are, share a
+			-- line without overlapping: the same y at another x)
+			if last and r.y < last.y + last.h - 0.01 and not (r.y == last.y and r.x ~= last.x) then bad = bad + 1 end
 			last = r
 		end
 	end
@@ -10117,7 +10170,9 @@ end)()
 	end
 	local list, gap = visible()
 	-- (by design since 1.9.0-beta22, Shweep: "rename to Automations"; was "Automations & Actions")
-	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Keybindings|Plugins|Profile|Advanced" and not gap,
+	-- (by design since 1.10.0-beta9, Shweep: "own page": Other Addons, here and in the search's folded list further down)
+	-- (by design since 1.10.0-beta10: it is Addon Sources, and Plugins sits just above Advanced)
+	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Keybindings|Addon Sources|Profile|Plugins|Advanced" and not gap,
 		"the list is folded: sub-pages hidden, no gaps: " .. list)
 	local function nav(label) for _, b in ipairs(P.navButtons) do if b.text.text == label then return b end end end
 	check(nav("Sections").arrow:IsShown() and nav("Sections").arrow.texture:find("chev%-right") and not nav("General").arrow, "pages with sub-pages show a folded arrow")
@@ -10181,7 +10236,7 @@ end)()
 		"explanations show only with their whole card (no stray Custom Sections note): " .. text)
 	list = visible()
 	-- (by design since 1.9.0-beta22, Shweep: "rename to Automations"; was "Automations & Actions")
-	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Keybindings|Plugins|Profile|Advanced", "while searching the list is folded")
+	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Keybindings|Addon Sources|Profile|Plugins|Advanced", "while searching the list is folded")
 	box:SetText(""); box:GetScript("OnTextChanged")(box, true)
 	P:Hide()
 end)()
@@ -10332,7 +10387,7 @@ end)()
 	local function newerThan(x, y) local a1, a2, a3 = x:match("^(%d+)%.(%d+)%.?(%d*)"); local b1, b2, b3 = y:match("^(%d+)%.(%d+)%.?(%d*)"); a1, a2, a3, b1, b2, b3 = tonumber(a1), tonumber(a2), tonumber(a3) or 0, tonumber(b1), tonumber(b2), tonumber(b3) or 0; if a1 ~= b1 then return a1 > b1 end if a2 ~= b2 then return a2 > b2 end return a3 > b3 end
 	local has15 = false
 	for _, e in ipairs(real) do if e.v == "0.15.0" then has15 = true end end
-	if not has15 then WN.ENTRIES[1] = { v = "0.15.0", heading = "BagSmith 0.15", items = { "One.", "Two." } } end   -- (rc1 has the real one)
+	if not has15 then WN.ENTRIES[2] = { v = "0.15.0", heading = "BagSmith 0.15", items = { "One.", "Two." } } end   -- (rc1 has the real one)
 	for _, e in ipairs(real) do if not newerThan(e.v, "0.15.0") then WN.ENTRIES[#WN.ENTRIES + 1] = e end end   -- (this scenario runs as 0.15.0-beta10: later cards are not shown)
 	WN.ENTRIES[#WN.ENTRIES + 1] = { v = "0.10.0", heading = "BagSmith 0.10", items = { "Old." } }
 	for _, skin in ipairs({ "modern", "classic" }) do
@@ -10375,32 +10430,33 @@ end)()
 	-- (1.7.0-beta6, by design) the 1.7 entry leads now; every older entry one place down again (each check kept)
 	-- (1.8.0-beta2, by design) the 1.8 card leads now; every older card one place down (each check kept)
 	-- (1.9.0-beta9, by design) the 1.9 card leads now; every older card one place down (each check kept)
-	local e17 = WN.ENTRIES[11]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)
+	-- (by design since 1.10.0-beta12: the 1.10 card leads What's New, so every older entry is one place further down)
+	local e17 = WN.ENTRIES[16]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
 	-- (1.7.0-beta12, by design: Shweep's review) the 1.7 card has nine bullets (its body scrolls): up to nine
 	check(e17.v == "1.7.0" and e17.heading == "BagSmith 1.7" and #e17.items >= 2 and #e17.items <= 9 and table.concat(e17.items, " "):find("Split Gear by Binding:", 1, true), "What's New leads with a 1.7 entry: Split Gear by Binding among its bullets")
-	local e = WN.ENTRIES[12]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)
+	local e = WN.ENTRIES[17]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
 	local text = table.concat(e.items, " ")
 	check(e.v == "1.6.0" and e.heading == "BagSmith 1.6" and #e.items >= 2 and #e.items <= 8 and text:find("Blackthornes Tradeskills Prices:", 1, true) and text:find("Quest Starters:", 1, true), "What's New leads with a 1.6 entry: Blackthornes prices and Quest Starters among its bullets")
 	-- (1.5.1) the 1.5.1 entry: the Loot Helper's new destroy default and its two settings
-	e = WN.ENTRIES[13]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)
+	e = WN.ENTRIES[18]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
 	text = table.concat(e.items, " ")
 	check(e.v == "1.5.1" and e.heading == "BagSmith 1.5.1" and #e.items >= 2 and #e.items <= 8 and text:find("Faster Destroying:", 1, true) and text:find("Ask Before Destroying", 1, true) and text:find("Always Ask for Rare or Better", 1, true) and not text:find("\226\128\148"), "What's New leads with a 1.5.1 entry: the destroy default and its two settings")
 	-- (1.5.0) the 1.5 entry: Icon Corners and marks from other addons
-	e = WN.ENTRIES[14]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)
+	e = WN.ENTRIES[19]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
 	check(e.v == "1.5.0" and e.heading == "BagSmith 1.5" and #e.items >= 2 and #e.items <= 8 and text:find("Icon Corners:", 1, true) and text:find("Marks from Other Addons:", 1, true) and not text:find("\226\128\148"), "What's New leads with a 1.5 entry: Icon Corners, marks from other addons")
-	e = WN.ENTRIES[15]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)
+	e = WN.ENTRIES[20]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
 	check(e.v == "1.4.0" and e.heading == "BagSmith 1.4" and #e.items >= 3 and #e.items <= 8 and text:find("Sort: Off:", 1, true) and text:find("Pinned Sections:", 1, true) and text:find("By Section:", 1, true), "What's New leads with a 1.4 entry: Sort Off, pinned sections, By Section")
-	e = WN.ENTRIES[16]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)
+	e = WN.ENTRIES[21]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
 	check(e.v == "1.3.0" and e.heading == "BagSmith 1.3" and #e.items >= 3 and #e.items <= 8 and text:find("Loot Helper:", 1, true) and text:find("Why Things Are Left Out:", 1, true) and text:find("Exclusion Lists:", 1, true), "What's New leads with a 1.3 entry: the Loot Helper, why things are left out, the Exclusion Lists")
-	e = WN.ENTRIES[17]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)
+	e = WN.ENTRIES[22]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
 	check(e.v == "1.2.0" and e.heading == "BagSmith 1.2" and #e.items >= 3 and #e.items <= 8 and text:find("Disenchant Helper:", 1, true) and text:find("Fewer Yes/No Boxes:", 1, true) and text:find("Mail and Trade:", 1, true), "What's New leads with a 1.2 entry: the Disenchant Helper, fewer yes/no boxes, mail and trade")
-	e = WN.ENTRIES[18]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)
+	e = WN.ENTRIES[23]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
 	check(e.v == "1.1.0" and e.heading == "BagSmith 1.1" and #e.items >= 3 and #e.items <= 8 and text:find("Item Level on Icons:", 1, true) and text:find("List View:", 1, true) and text:find("Classic Style:", 1, true) and text:find("Smoother Scrolling:", 1, true) and text:find("Pawn Arrow:", 1, true), "the 1.1 entry follows: the item level feature, List view, Classic style, smoother scrolling, the Pawn arrow")
-	e = WN.ENTRIES[19]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)
+	e = WN.ENTRIES[24]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
 	check(e.v == "1.0.0" and e.heading == "BagSmith 1.0" and #e.items >= 2 and #e.items <= 8, "the 1.0 entry follows")
 	check(text:find("Thank you:", 1, true) and text:find("Discord", 1, true) and text:find("Plugins:", 1, true) and text:find("Coming soon, BagSmith Gamepad Plugin:", 1, true) and text:find("alpha testing", 1, true) and text:find("testers", 1, true),
 		"it thanks the players, invites them to the Discord, introduces plugins, and announces the Gamepad companion as coming soon with testers wanted at beta")
-	local e15 = WN.ENTRIES[20]   -- (1.9.0-beta9, by design: one place down)   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)
+	local e15 = WN.ENTRIES[25]   -- (1.9.0-beta9, by design: one place down)   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
 	local text15 = table.concat(e15.items, " ")
 	check(e15.v == "0.15.0" and e15.heading == "BagSmith 0.15" and #e15.items >= 5 and #e15.items <= 8 and text15:find("Gear Sets:", 1, true) and text15:find("Settings Search:", 1, true) and text15:find("Recent Items:", 1, true) and text15:find("Tidier Settings:", 1, true),
 		"the 0.15 entry follows, covering gear sets, Settings search, Recent Items and the reorganized Settings")
@@ -10523,7 +10579,7 @@ end)()
 		for _, b in ipairs(vis(main, 101)) do for _, c in ipairs(vis(bank, 102)) do if b == c then shared = true end end end
 		check(not shared, combo[1] .. " " .. combo[2] .. ": no button is shown by both windows")
 		-- reopen both, then a main Recent copy next to shared bank gear
-		M.fire("BANKFRAME_CLOSED"); M.runTimers()
+		M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 		n.db.recentSection = true
 		M.now = M.now + 30
 		M.put(0, 2, { id = 103, guid = "loot", name = "Fresh Apple", q = 1, count = 1, class = 0, subclass = 5, price = 1 })
@@ -10531,7 +10587,7 @@ end)()
 		M.fire("BANKFRAME_OPENED"); M.runTimers()
 		main:Refresh(true); bank:Refresh(true)
 		check(#vis(main, 103) == 2 and #vis(bank, 102) == 2, combo[1] .. " " .. combo[2] .. ": a Recent copy in the bags survives the bank's shared rows (" .. #vis(main, 103) .. ")")
-		M.fire("BANKFRAME_CLOSED"); M.runTimers()
+		M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 		M.removeEquipmentSets()
 	end
 end)()
@@ -10716,7 +10772,7 @@ end)()
 	check(recent(n, "E"), "an item you didn't have is new at once, at the bank too")
 	-- away from the bank: a grown stack is new at once, as before
 	n, M = boot()
-	M.fire("BANKFRAME_CLOSED"); M.runTimers()
+	M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 	M.bags[0][1].count = 9
 	M.fire("BAG_UPDATE", 0); M.fire("BAG_UPDATE_DELAYED"); M.runTimers(); M.runTimers()
 	check(rec(n, "A").isNew, "away from the bank, a stack that grew is new at once (as before)")
@@ -10829,7 +10885,7 @@ end)()
 	n, M = boot()
 	M.bags[0][1].count = 12; bags(M)
 	step(M); M.bags[-1][1] = nil; bank(M, 1)
-	M.fire("BANKFRAME_CLOSED"); M.runTimers()
+	M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 	settle(M)
 	expect(n, "", "", "a move, then the bank closing before the second is up: nothing new")
 	-- staggered: the move, then loot onto the same stack half a second later
@@ -10867,7 +10923,7 @@ end)()
 	-- cleared before anything settles, with the bank closing and reopening
 	n, M = boot()
 	M.bags[0][1].count = 6; bags(M)
-	M.fire("BANKFRAME_CLOSED"); M.runTimers()
+	M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 	n:ClearRecent()
 	settle(M)
 	expect(n, "", "", "held loot, bank closed, then Clear Recent: nothing new")
@@ -10894,7 +10950,7 @@ end)()
 ;(function()
 	-- 0.15.0 (prod): one clean 0.15.0 changelog section; the sword-and-shield replaces the helmet everywhere.
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
-	check(log:find("^## 1%.9%.8\n") and log:find("\n## 1%.9%.7\n") and log:find("\n## 1%.9%.6\n") and log:find("\n## 1%.9%.5\n") and log:find("\n## 1%.9%.4\n") and log:find("\n## 1%.9%.3\n") and log:find("\n## 1%.9%.2\n") and log:find("\n## 1%.9%.1\n") and log:find("\n## 1%.9%.0\n") and log:find("\n## 1%.8%.0\n") and log:find("\n## 1%.7%.5\n") and log:find("\n## 1%.7%.4\n") and log:find("\n## 1%.7%.3\n") and log:find("\n## 1%.7%.2\n") and log:find("\n## 1%.7%.1\n") and log:find("\n## 1%.7%.0\n") and log:find("\n## 1%.6%.3\n") and log:find("\n## 1%.6%.2\n") and log:find("\n## 1%.6%.1\n") and log:find("\n## 1%.6%.0\n") and log:find("\n## 1%.5%.8\n") and log:find("\n## 1%.5%.7\n") and log:find("\n## 1%.5%.6\n") and log:find("\n## 1%.5%.5\n") and log:find("\n## 1%.5%.4\n") and log:find("\n## 1%.5%.3\n") and log:find("\n## 1%.5%.2\n") and log:find("\n## 1%.5%.1\n") and log:find("\n## 1%.5%.0\n") and log:find("\n## 1%.4%.2\n") and log:find("\n## 1%.4%.1\n") and log:find("\n## 1%.4%.0\n") and log:find("\n## 1%.3%.1\n") and log:find("\n## 1%.3%.0\n") and log:find("\n## 1%.2%.0\n") and log:find("\n## 1%.1%.0\n") and log:find("\n## 1%.0%.1\n") and log:find("\n## 1%.0%.0\n") and log:find("\n## 0%.15%.0\n") and not log:find("## 0%.15%.0%-beta") and not log:find("## 0%.15%.0%-rc"), "the changelog leads with 1.9.8 (the release in progress; 1.9.8, by design), then 1.9.7, 1.9.6, 1.9.5, 1.9.4, 1.9.3, 1.9.2, 1.9.1, 1.9.0, 1.8.0, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.3, 1.6.2, 1.6.1, 1.6.0, 1.5.8, 1.5.7, 1.5.6, 1.5.5, 1.5.4, 1.5.3, 1.5.2, 1.5.1, 1.5.0, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.0, 1.1.0, 1.0.1 and 1.0.0, then one 0.15.0 section (the beta and rc entries folded in)")
+	check(log:find("^## 1%.12%.1\n") and log:find("\n## 1%.12%.0\n") and log:find("\n## 1%.11%.0\n") and log:find("\n## 1%.10%.1\n") and log:find("\n## 1%.10%.0\n") and log:find("\n## 1%.9%.8\n") and log:find("\n## 1%.9%.7\n") and log:find("\n## 1%.9%.6\n") and log:find("\n## 1%.9%.5\n") and log:find("\n## 1%.9%.4\n") and log:find("\n## 1%.9%.3\n") and log:find("\n## 1%.9%.2\n") and log:find("\n## 1%.9%.1\n") and log:find("\n## 1%.9%.0\n") and log:find("\n## 1%.8%.0\n") and log:find("\n## 1%.7%.5\n") and log:find("\n## 1%.7%.4\n") and log:find("\n## 1%.7%.3\n") and log:find("\n## 1%.7%.2\n") and log:find("\n## 1%.7%.1\n") and log:find("\n## 1%.7%.0\n") and log:find("\n## 1%.6%.3\n") and log:find("\n## 1%.6%.2\n") and log:find("\n## 1%.6%.1\n") and log:find("\n## 1%.6%.0\n") and log:find("\n## 1%.5%.8\n") and log:find("\n## 1%.5%.7\n") and log:find("\n## 1%.5%.6\n") and log:find("\n## 1%.5%.5\n") and log:find("\n## 1%.5%.4\n") and log:find("\n## 1%.5%.3\n") and log:find("\n## 1%.5%.2\n") and log:find("\n## 1%.5%.1\n") and log:find("\n## 1%.5%.0\n") and log:find("\n## 1%.4%.2\n") and log:find("\n## 1%.4%.1\n") and log:find("\n## 1%.4%.0\n") and log:find("\n## 1%.3%.1\n") and log:find("\n## 1%.3%.0\n") and log:find("\n## 1%.2%.0\n") and log:find("\n## 1%.1%.0\n") and log:find("\n## 1%.0%.1\n") and log:find("\n## 1%.0%.0\n") and log:find("\n## 0%.15%.0\n") and not log:find("## 0%.15%.0%-beta") and not log:find("## 0%.15%.0%-rc"), "the changelog leads with 1.12.1 (the release in progress, by design since 1.12.1-beta1), then 1.12.0, 1.11.0, 1.10.1, 1.10.0, 1.9.8, 1.9.7, 1.9.6, 1.9.5, 1.9.4, 1.9.3, 1.9.2, 1.9.1, 1.9.0, 1.8.0, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.3, 1.6.2, 1.6.1, 1.6.0, 1.5.8, 1.5.7, 1.5.6, 1.5.5, 1.5.4, 1.5.3, 1.5.2, 1.5.1, 1.5.0, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.0, 1.1.0, 1.0.1 and 1.0.0, then one 0.15.0 section (the beta and rc entries folded in)")
 	local section = log:match("(## 0%.15%.0\n.-)\n## ") or ""
 	local bad = false
 	for _, w in ipairs({ "colour", "favourite", "behaviour", "cancelled", "helmet", "\226\128\148" }) do if section:find(w) then bad = true end end

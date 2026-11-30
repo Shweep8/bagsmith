@@ -36,6 +36,17 @@ ns.COLS = { { "c", "Qty" }, { "il", "iLvl" }, { "rq", "Req lvl" }, { "t", "Type"
 ns.COL_LABEL = {}
 for _, c in ipairs(ns.COLS) do ns.COL_LABEL[c[1]] = c[2] end
 ns.COL_LABEL.who = "Who"   -- (1.9.0-beta2) Global Inventory's own column (not offered in Bag Columns)
+-- (1.12.0-beta1) Columns that show another addon's answer about an item (Core/Columns.lua; each is registered by its
+-- own module, which also gives its label). Their keys are saved in the same lists as the columns above, so the load
+-- check below has to know them before any module has registered: listed here. Not in ns.COLS: nothing about them is
+-- fixed but the key.
+ns.EXTRA_COLS = { "pawn" }
+-- (1.12.0-beta3) A column another addon registers through BagSmith.API (1.2, Core/Columns.lua) is saved under "x:"
+-- and its id, so it can never be one of BagSmith's own keys, now or later. Its key stays in a saved list whether or
+-- not that addon is loaded this session (a session without it must not cost the player their layout), up to
+-- ns.ADDON_COLS_KEPT of them in any one list.
+ns.ADDON_COLS_KEPT = 16
+function ns.AddonColKey(key) return type(key) == "string" and #key <= 42 and key:match("^x:[%w_%-%.]+$") ~= nil end
 -- (1.9.0-beta6) the columns Global Inventory can show besides its fixed ones: not Age, Favorite, Currency or Junk,
 -- which are about one character's items. (beta7, Shweep: "allow AH to be turned off ... Vendor always") Item, Who,
 -- Where and Vendor are fixed; AH Price is one of these, greyed without a price source as in Bag Columns.
@@ -79,6 +90,12 @@ local DEFAULTS = {
 	travelMode = false,        -- Travel Mode (the signpost beside the close button): toolbar hidden, search in the title row
 	travelLeaveBank = true,    -- Auto Travel Mode: off while the bank is open, back on after
 	travelLeaveGuildBank = true,   -- ... the guild bank (1.8.0-beta23)
+	-- Settings > Addon Sources (1.10.0-beta9: one switch per job, none depending on another)
+	useItemTree = true,    -- (1.10.0-beta6) with the ItemTree addon installed, sections and filters can use what it knows
+	makeRoomHoldItemTree = true,   -- (1.10.0-beta9; was itemTreeHold, beta7) the Loot Helper holds back what ItemTree says to keep
+	deHoldItemTree = true,         -- ... and the Disenchant Helper, except what ItemTree keeps for its dust
+	makeRoomHoldPawn = true,       -- (1.10.0-beta9) the Loot Helper holds back Pawn upgrades: as it always has, now a switch
+	deHoldPawn = false,    -- (1.10.0-beta8, Shweep: "off ... should be default") the Disenchant Helper holds back Pawn upgrades
 	tipInventory = true,   -- (1.9.0-beta1) item tooltips list your characters' counts
 	tipAHPrice = true,     -- (1.9.0-beta2) an item's tooltip shows its AH price (with a price source); was only with the AH Price column
 	bagSlotCount = "exclude",   -- (1.9.0-beta1, Shweep) the footer's free count: "exclude" special bags (1.8) or "all" free slots
@@ -126,6 +143,13 @@ local DEFAULTS = {
 	fadeMoving = false, movingAlpha = 0.5,   -- (1.6.0) the bag windows fade while the character moves (back on hover)
 	helpTips = true,                         -- (1.6.0) tooltips on BagSmith's own controls (item tooltips always show)
 	replaceBlizzardBags = true,   -- open with the bag keybind and stand in for Blizzard's bags
+	-- (1.11.0-beta2, Shweep: "something more like auto open with, and then list out all the places", then "The lighter
+	-- version is good") Auto-Open and Auto-Close (Settings > Automations): a switch for each place BagSmith opens the
+	-- bags at, all on, and one choice for what leaving does to them: "always" closes them (as ever), "auto" only closes
+	-- bags that opened by themselves, "never" leaves them. The choice takes over from 1.10.1's Auto-Close Bags I Opened
+	-- (autoCloseOwnBags: on is "always", off is "auto"; validateProfile carries a saved one across).
+	autoOpenVendor = true, autoOpenMail = true, autoOpenTrade = true, autoOpenAH = true, autoOpenBank = true, autoOpenGuildBank = true,
+	closeOnLeave = "always",
 	-- Plugin preferences: one bounded plain-data namespace per plugin ID ({ schemaVersion, data }), owned by
 	-- the plugin through BagSmith.API; core only persists and validates the shape.
 	plugins = {},
@@ -135,19 +159,23 @@ local DEFAULTS = {
 	replaceBank = true,           -- stand in for Blizzard's bank window too
 	-- columns, lanes, tabs
 	cols = { "c", "t", "bd", "v", "w", "age", "fv", "cc", "jk" },
-	colOrder = { "c", "n", "t", "bd", "v", "w", "age", "fv", "cc", "jk", "il", "rq", "sl", "ah" },
+	-- (1.12.0-beta2, Shweep: "default position should be after item name") Pawn's column right after Item, in both windows
+	colOrder = { "c", "n", "pawn", "t", "bd", "v", "w", "age", "fv", "cc", "jk", "il", "rq", "sl", "ah" },
 	colWidths = {},            -- key -> pixels, set by dragging header edges
 	-- (1.6.0-beta6, Shweep) the columns a narrow window may set aside, first to go first; the rest shrink to fit instead
 	-- (1.6.0-beta8, Shweep) every column ticked; wide text columns go first, the small icon columns last. Qty and Item
 	-- are never set aside.
-	colAside = { "t", "age", "v", "ah", "w", "sl", "rq", "il", "bd", "fv", "cc", "jk" },
-	bankColAside = { "t", "age", "v", "ah", "w", "sl", "rq", "il", "bd", "fv", "cc", "jk" },
+	colAside = { "t", "age", "v", "ah", "w", "sl", "rq", "il", "bd", "pawn", "fv", "cc", "jk" },
+	bankColAside = { "t", "age", "v", "ah", "w", "sl", "rq", "il", "bd", "pawn", "fv", "cc", "jk" },
+	pawnColAside = true,       -- (1.12.0-beta1) the Pawn column has joined this profile's Narrow Windows lists once
+	pawnColPlace = true,       -- (1.12.0-beta2) and has been given its place in this profile's column orders once
 	-- The bank window's own column layout (the Bank tab in the bags window uses the bags layout).
 	bankCols = { "c", "t", "bd", "v", "w", "age", "fv", "cc", "jk" },
-	bankColOrder = { "c", "n", "t", "bd", "v", "w", "age", "fv", "cc", "jk", "il", "rq", "sl", "ah" },
+	bankColOrder = { "c", "n", "pawn", "t", "bd", "v", "w", "age", "fv", "cc", "jk", "il", "rq", "sl", "ah" },
 	fvccCols = true,           -- the Favorite and Currency columns have been added to this profile's columns once (0.13)
 	favItems = {},             -- favorited items (item IDs), shown in the Favorites section
-	customSections = {},       -- your own sections: { id = "c1", name = "Professions" }, ...
+	customSections = {},       -- your own sections: { id = "c1", name = "Professions" }, ...; (1.10.0-beta1) in priority order,
+	                           -- each with optional rules = { mode = "all" | "any", rows = { { k, v = {...}, n }, ... } }
 	sectionMoves = {},         -- [itemID] = section id: items moved to another section
 	sectionHide = {},          -- [section id] = { vendor = true, ah = true }: hidden there
 	newdotClearRecent = true,  -- Clear Recent also clears the green dots
@@ -172,7 +200,9 @@ local DEFAULTS = {
 	splitConsTypes = {},       -- kind -> false to keep that type in Consumables (missing means split)      -- (1.5.0-beta8) other addons' marks the player has done something with (no longer "new")
 	splitGear = false,         -- (1.7.0-beta6) Split Gear by Binding
 	splitGearTypes = {},       -- (1.7.0-beta6) Soulbound/BoE -> false to keep it in Gear (missing means split)
-	laneOrder = { "~recent", "~fav", "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Other", "Junk", "~ky", "~rb", "~gs" },
+	-- (1.10.0-beta10) "~all" is All Items, the list Sections: All shows: a section beside it there shows above it when
+	-- it comes before it here, below when after. By Section and By Bag have no All Items and pass over it.
+	laneOrder = { "~recent", "~fav", "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Other", "Junk", "~all", "~ky", "~rb", "~gs" },
 	tabOrder = { "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "GearSets", "Bank" },
 	hiddenTabs = {},
 	sheets = {},               -- { { n = name, f = filters } }
@@ -230,6 +260,24 @@ local function ordered(allowed, all) return function(v)
 	for _, x in ipairs(out) do seen[x] = true end
 	for _, x in ipairs(all) do if not seen[x] then out[#out + 1] = x end end
 	return out end end
+-- (1.12.0-beta3) A list of column keys: BagSmith's own (allowed) and other addons' ("x:<id>", see ns.AddonColKey),
+-- each once, the addons' kept up to ns.ADDON_COLS_KEPT. orderedCols also appends BagSmith's own that are missing.
+local function colList(allowed) return function(v)
+	if type(v) ~= "table" then return nil end
+	local out, seen, extra = {}, {}, 0
+	for _, x in ipairs(v) do
+		if type(x) == "string" and not seen[x] then
+			if allowed[x] then out[#out + 1] = x; seen[x] = true
+			elseif ns.AddonColKey(x) and extra < ns.ADDON_COLS_KEPT then out[#out + 1] = x; seen[x] = true; extra = extra + 1 end
+		end
+	end
+	return out end end
+local function orderedCols(allowed, all) return function(v)
+	local out = colList(allowed)(v) or {}
+	local seen = {}
+	for _, x in ipairs(out) do seen[x] = true end
+	for _, x in ipairs(all) do if not seen[x] then out[#out + 1] = x end end
+	return out end end
 local ANCHORS = { TOPLEFT = true, TOP = true, TOPRIGHT = true, LEFT = true, CENTER = true, RIGHT = true, BOTTOMLEFT = true, BOTTOM = true, BOTTOMRIGHT = true }
 local function finite(n) return type(n) == "number" and n == n and n > -1e6 and n < 1e6 end
 local function pointV(v)
@@ -238,6 +286,7 @@ local function pointV(v)
 end
 local COL_SET, LANE_SET = {}, {}
 for _, c in ipairs(ns.COLS) do COL_SET[c[1]] = true end
+for _, key in ipairs(ns.EXTRA_COLS) do COL_SET[key] = true end   -- (1.12.0-beta1) and so the order, aside and width checks below
 local ORDER_SET = { n = true }
 local ASIDE_SET = {}   -- (1.6.0-beta8) the columns Narrow Windows may set aside: all but Qty (and Item, which isn't in COL_SET)
 for k in pairs(COL_SET) do if k ~= "c" then ASIDE_SET[k] = true end end
@@ -245,6 +294,7 @@ for k in pairs(COL_SET) do ORDER_SET[k] = true end
 for _, c in ipairs(ns.CATS) do if c ~= "Keys" then LANE_SET[c] = true end end
 LANE_SET["~ky"], LANE_SET["~rb"], LANE_SET["~recent"], LANE_SET["~fav"] = true, true, true, true
 LANE_SET["~gs"] = true   -- every gear set takes this one place in Section Order
+LANE_SET["~all"] = true  -- (1.10.0-beta10) All Items, for Sections: All
 -- (1.6.3-beta1, Shweep: an item moved to Food went back after a /reload) Split Consumables' sections (1.5.0-beta9) are
 -- built-in sections too: the check at load now keeps moves to them, their place in Section Order and their vendor and
 -- AH hiding (it dropped all three, so every reload undid them; profile sharing runs the same check).
@@ -292,6 +342,77 @@ local function deResultsValidator(v)
 	end
 	return out
 end
+-- (1.11.0-beta3) The Disenchant Helper's Results record (Core/Disenchant.lua, DE:Stats): how many disenchants, by
+-- quality, what the items would have sold for, the materials they gave, and the most valuable item. Whole amounts, none
+-- below zero; a piece that isn't is dropped (or reads as none), and the materials are capped at 200 kinds.
+-- (1.11.0-beta5, the beta4 audit's B4-4) One bound for every number in it, the nested ones too: a count is below a
+-- billion and an amount of copper below 1e13 (a billion gold), or it is dropped (a nested one) or reads as none (a
+-- total). The materials table is read for its first 2,000 keys at most, however many a damaged file holds. The best
+-- item's name is dropped when it carries a | code or a control character (it is shown in a line of text). And
+-- (B4-2) the record has a version: one without this version's is not read, and the record starts over.
+-- (1.11.0-beta6, the beta5 re-audit's B5-2) Version 3: its auction house amounts are after the cut, item by item,
+-- which version 2's can't be turned into. (B5-4) And when anything the comparison is made of had to be dropped or
+-- changed here (a total, a count, a material, or materials past the cap), the record says so (gap): the totals are
+-- still shown, and no winner is named from them.
+ns.DE_STATS = { VERSION = 3, COUNT_MAX = 1e9, MONEY_MAX = 1e13, MATS_KEPT = 200, MATS_READ = 2000 }   -- (Core/Disenchant.lua reads these)
+local DE_STATS_VERSION, DE_COUNT_MAX, DE_MONEY_MAX, DE_MATS_KEPT, DE_MATS_READ = ns.DE_STATS.VERSION, ns.DE_STATS.COUNT_MAX, ns.DE_STATS.MONEY_MAX,
+	ns.DE_STATS.MATS_KEPT, ns.DE_STATS.MATS_READ
+local function deStatsValidator(v)
+	if type(v) ~= "table" or v.v ~= DE_STATS_VERSION then return nil end
+	local gap = v.gap == true
+	local function whole(x, max)
+		if x == nil then return 0 end
+		if not (finite(x) and x >= 0 and x < max) then gap = true; return 0 end
+		if x ~= math.floor(x) then gap = true end
+		return math.floor(x)
+	end
+	local function count(x) return whole(x, DE_COUNT_MAX) end
+	local function money(x) return whole(x, DE_MONEY_MAX) end
+	local function itemID(id) return type(id) == "number" and id > 0 and id < 10000000 and id == math.floor(id) end
+	local out = { v = DE_STATS_VERSION, n = count(v.n), cn = count(v.cn), vendor = money(v.vendor), ah = money(v.ah), ahN = count(v.ahN), ahU = count(v.ahU),
+		alt = money(v.alt), q = {}, mats = {} }
+	if type(v.q) == "table" then
+		for q = 0, 7 do if finite(v.q[q]) and v.q[q] >= 1 and v.q[q] < DE_COUNT_MAX then out.q[q] = math.floor(v.q[q]) end end
+	end
+	if type(v.mats) == "table" then
+		local kept, read = 0, 0
+		for id, c in pairs(v.mats) do
+			read = read + 1
+			if read > DE_MATS_READ or kept >= DE_MATS_KEPT then gap = true; break end   -- (B5-4) more than is kept or read
+			if itemID(id) and finite(c) and c >= 1 and c < DE_COUNT_MAX then
+				out.mats[id] = math.floor(c); kept = kept + 1
+				if c ~= math.floor(c) then gap = true end
+			else gap = true end   -- (B5-4) a material that couldn't be kept
+		end
+	elseif v.mats ~= nil then gap = true
+	end
+	-- (1.11.0-beta7, the beta6 re-audit's B6-4) A comparison with anything in it must have every total it is made of,
+	-- and counts that agree with each other. A total that is simply missing read as zero until now, without a word.
+	-- (For any record BagSmith wrote: cn <= n; the priced and the unpriced among the counted are at most cn; and the
+	-- best-sale total is at least the vendor total and the auction total, and at most their sum.)
+	if out.cn > 0 then
+		for _, k in ipairs({ "n", "cn", "vendor", "ah", "ahN", "ahU", "alt" }) do if v[k] == nil then gap = true end end
+		if type(v.mats) ~= "table" then gap = true end
+		if out.cn > out.n or out.ahN + out.ahU > out.cn or out.alt < out.vendor or out.alt < out.ah or out.alt > out.vendor + out.ah then gap = true end
+	end
+	-- (1.11.0-beta8, the beta7 re-audit's B7-2) And the other way about: materials, sale amounts or priced counts
+	-- with NO matched count (it is missing, or zero) are a comparison that lost its count. Read as "nothing compared",
+	-- the next disenchant mixed its own numbers into them. A record that truly compared nothing has none of these.
+	if out.cn == 0 and (next(out.mats) ~= nil or out.vendor > 0 or out.ah > 0 or out.alt > 0 or out.ahN > 0 or out.ahU > 0) then gap = true end
+	out.gap = gap or nil   -- (settled here: the most valuable item below is not part of the comparison)
+	local b = v.best
+	if type(b) == "table" and itemID(b.id) and finite(b.worth) and b.worth >= 1 and b.worth < DE_MONEY_MAX then
+		local name = b.name
+		if not (type(name) == "string" and #name >= 1 and #name <= 120 and not name:find("[%c|]")) then name = nil end
+		out.best = {
+			id = b.id, name = name,
+			q = (finite(b.q) and b.q >= 0 and b.q <= 7) and math.floor(b.q) or 1,
+			vendor = (finite(b.vendor) and b.vendor >= 0 and b.vendor < DE_MONEY_MAX) and math.floor(b.vendor) or 0,
+			ah = (finite(b.ah) and b.ah >= 0 and b.ah < DE_MONEY_MAX) and math.floor(b.ah) or nil, worth = math.floor(b.worth),
+		}
+	end
+	return out
+end
 -- (1.8.0) The Disenchant Helper's learned materials: whole positive item IDs marked true; anything else is dropped.
 local function deMaterialsValidator(v)
 	if type(v) ~= "table" then return nil end
@@ -334,6 +455,7 @@ local validators = {
 	end,
 	reagent = oneOf("inline", "lane"), makeRoomValue = oneOf("ah", "vendor"), priceSource = oneOf("auto", "auctionator", "blackthornes"), deMargin = num(0, 2), deAhMargin = num(0, 2), deLeveling = oneOf("auto", "always", "never"), autoConfirmKey = oneOf("always", "shift", "ctrl", "custom"), grp = oneOf("none", "type", "bag"),
 	recentWindow = oneOf("session", "1h", "15m"), recentMax = num(0, 200, true),
+	closeOnLeave = oneOf("always", "auto", "never"),   -- (1.11.0-beta2)
 	sheetPrefs = function(v)
 		if type(v) ~= "table" then return nil end
 		local out = {}
@@ -361,11 +483,18 @@ local validators = {
 	fixW = num(440, 1400, true), bankW = num(500, 1400, true), bankH = num(300, 1200, true), fixH = num(300, 1200, true), iconSize = num(24, 48, true), rowHeight = num(20, 32, true),
 	minimapAngle = num(0, 360), point = pointV, bankPoint = pointV, settingsPoint = pointV,
 	makeRoomPos = function(v) if v == false then return false end return pointV(v) end,
-	cols = strList(COL_SET), colOrder = ordered(ORDER_SET, DEFAULTS.colOrder), colAside = strList(ASIDE_SET),
+	cols = colList(COL_SET), colOrder = orderedCols(ORDER_SET, DEFAULTS.colOrder), colAside = colList(ASIDE_SET),
 	colWidths = function(v)
 		if type(v) ~= "table" then return nil end
-		local out = {}
-		for k, w in pairs(v) do if COL_SET[k] and type(w) == "number" then out[k] = clamp(math.floor(w), 30, 400) end end
+		local out, extra = {}, {}
+		for k, w in pairs(v) do
+			if type(w) == "number" then
+				if COL_SET[k] then out[k] = clamp(math.floor(w), 30, 400)
+				elseif ns.AddonColKey(k) then extra[#extra + 1] = k end   -- (1.12.0-beta3) another addon's column
+			end
+		end
+		table.sort(extra)   -- (which ones are kept must not depend on the order a table happens to be walked in)
+		for i = 1, math.min(#extra, ns.ADDON_COLS_KEPT) do out[extra[i]] = clamp(math.floor(v[extra[i]]), 30, 400) end
 		return out
 	end, iconCorners = function(v)
 		if type(v) ~= "table" then return nil end
@@ -433,6 +562,10 @@ local validators = {
 				-- showEmpty: only "false" is stored (missing means on).
 				local entry = { id = c.id, name = c.name:sub(1, 40) }
 				if c.showEmpty == false then entry.showEmpty = false end
+				-- (1.10.0-beta1) its rules, cleaned (Core/Rules.lua): a saved or imported profile is never trusted as it comes
+				if c.rules ~= nil and ns.Rules and ns.Rules.Clean then entry.rules = ns.Rules.Clean(c.rules) end
+				-- (1.10.0-beta5) the sheets it's set to show on: sound names only; none means every sheet
+				if c.sheets ~= nil and ns.Sections and ns.Sections.CleanSheets then entry.sheets = ns.Sections.CleanSheets(c.sheets) end
 				out[#out + 1] = entry
 			end
 		end
@@ -678,8 +811,26 @@ local function renameClashingSheets(saved)
 	end
 end
 
+-- (1.12.0-beta1) Narrow Windows' default list as every profile had it from 1.6.0-beta8 to 1.11.0, for the one-time
+-- step below that adds the Pawn column to a list nobody has touched.
+local OLD_ASIDE = { "t", "age", "v", "ah", "w", "sl", "rq", "il", "bd", "fv", "cc", "jk" }
 local function validateProfile(saved)
 	renameClashingSheets(saved)
+	-- (1.11.0-beta2) 1.10.1's Auto-Close Bags I Opened is the "when I leave" choice now: off becomes Close If
+	-- Auto-Opened, on is Always Close, the default.
+	if type(saved) == "table" and saved.autoCloseOwnBags ~= nil then
+		if saved.autoCloseOwnBags == false and saved.closeOnLeave == nil then saved.closeOnLeave = "auto" end
+		saved.autoCloseOwnBags = nil
+	end
+	-- (1.10.0-beta9) Hold Back What ItemTree Says to Keep (beta7 and beta8 only) became one switch per Helper. A
+	-- profile that had it off, or had Use ItemTree off (which switched the hold off too), keeps both off.
+	if type(saved) == "table" and saved.itemTreeHold ~= nil then
+		if saved.itemTreeHold == false or saved.useItemTree == false then
+			if saved.makeRoomHoldItemTree == nil then saved.makeRoomHoldItemTree = false end
+			if saved.deHoldItemTree == nil then saved.deHoldItemTree = false end
+		end
+		saved.itemTreeHold = nil
+	end
 	-- 0.13: the Favorite and Currency columns join once, just before Junk.
 	if type(saved) == "table" and saved.fvccCols == nil then
 		for _, key in ipairs({ "cols", "bankCols", "colOrder", "bankColOrder" }) do
@@ -694,6 +845,43 @@ local function validateProfile(saved)
 			end
 		end
 		saved.fvccCols = true
+	end
+	-- (1.12.0-beta1) The Pawn column joins a profile's Narrow Windows lists once, and only a list that is still exactly
+	-- the default of 1.6.0 to 1.11 (every column, never touched): it goes where a new profile has it, after Bind and
+	-- before the three icon columns, so a narrow window sets Pawn's aside like the rest. A list the player changed in
+	-- any way is theirs and is left as it is (the 1.6.0-beta8 audit's rule for these lists: loading never rewrites a
+	-- saved one); Pawn's column is then kept by a narrow window until they tick it there.
+	-- (Its place in the column order needs no step: the load check appends a column the saved order doesn't have.)
+	if type(saved) == "table" and saved.pawnColAside == nil then
+		for _, key in ipairs({ "colAside", "bankColAside" }) do
+			local list = saved[key]
+			if type(list) == "table" and #list == #OLD_ASIDE then
+				local same = true
+				for i, id in ipairs(OLD_ASIDE) do if list[i] ~= id then same = false; break end end
+				if same then table.insert(list, ns.IndexOf(list, "fv"), "pawn") end
+			end
+		end
+		saved.pawnColAside = true
+	end
+	-- (1.12.0-beta2, Shweep: "default position should be after item name") The Pawn column takes its place in a
+	-- profile's column orders once: right after Item, wherever Item sits in the saved order, the rest untouched. For a
+	-- profile from before 1.12 (the key isn't in its order: without this step the load check would append it at the
+	-- end) and for one that loaded 1.12.0-beta1 (the key is last, where beta1's load check put it; only a beta1 tester
+	-- can be in that state, since no release has had the key). Anywhere else, the player put it there: left alone. An
+	-- order with no Item in it is left to the load check, which appends both in the default's order. The column is
+	-- still unticked, so nothing a player sees moves.
+	if type(saved) == "table" and saved.pawnColPlace == nil then
+		for _, key in ipairs({ "colOrder", "bankColOrder" }) do
+			local list = saved[key]
+			if type(list) == "table" and ns.IndexOf(list, "n") then
+				local at = ns.IndexOf(list, "pawn")
+				if not at or at == #list then
+					if at then table.remove(list, at) end
+					table.insert(list, ns.IndexOf(list, "n") + 1, "pawn")
+				end
+			end
+		end
+		saved.pawnColPlace = true
 	end
 	-- 0.13: the Junk column joins each profile's columns once (players can
 	-- turn it off afterwards; the flag stops it coming back).
@@ -745,6 +933,24 @@ local function validateProfile(saved)
 		end
 		-- Gear Sets (0.15) joins at the very bottom.
 		if not ns.IndexOf(saved.laneOrder, "~gs") then table.insert(saved.laneOrder, "~gs") end
+		-- (1.10.0-beta10) All Items joins where it keeps Sections: All looking as it did: right before the first dynamic
+		-- section that follows your item sections (Keys, Reagent Bag and Gear Sets in the usual order), so what came
+		-- before your items still shows above All Items and what came after still shows below. A pinned section
+		-- further down than that stays above All Items, as pinned sections always were.
+		if not ns.IndexOf(saved.laneOrder, "~all") then
+			local order = saved.laneOrder
+			local firstItem, at, lastPin
+			for i, id in ipairs(order) do if type(id) == "string" and id:sub(1, 1) ~= "~" then firstItem = i; break end end
+			if firstItem then
+				for i = firstItem + 1, #order do
+					if type(order[i]) == "string" and order[i]:sub(1, 1) == "~" then at = i; break end
+				end
+			end
+			local pins = type(saved.pinnedSections) == "table" and saved.pinnedSections or {}
+			for i, id in ipairs(order) do if pins[id] == true then lastPin = i end end
+			if at and lastPin and lastPin >= at then at = lastPin + 1 end
+			table.insert(order, at or (#order + 1), "~all")
+		end
 	end
 	-- The Gear Sets tab (0.15) joins just before Bank (else last).
 	local function beforeBank(order)
@@ -786,6 +992,24 @@ local function validateProfile(saved)
 	for _, key in ipairs({ "sheets", "bankSheets" }) do
 		for _, sh in ipairs(type(out[key]) == "table" and out[key] or {}) do
 			if type(sh) == "table" and ns.PruneFilterCategories then ns.PruneFilterCategories(sh.f, out.customSections) end
+		end
+	end
+	-- (1.10.0-beta5) A section's sheets are checked against THIS profile's tabs the same way: a name that is neither
+	-- one of BagSmith's tabs nor one of the profile's sheets is dropped (a section left with none shows on every sheet).
+	do
+		local have = {}
+		for id in pairs(ns.TAB_LABEL) do have[id] = true end
+		for _, key in ipairs({ "sheets", "bankSheets" }) do
+			for _, sh in ipairs(type(out[key]) == "table" and out[key] or {}) do
+				if type(sh) == "table" and type(sh.n) == "string" then have[sh.n] = true end
+			end
+		end
+		for _, c in ipairs(type(out.customSections) == "table" and out.customSections or {}) do
+			if type(c) == "table" and type(c.sheets) == "table" then
+				local kept = {}
+				for _, name in ipairs(c.sheets) do if have[name] then kept[#kept + 1] = name end end
+				c.sheets = #kept > 0 and kept or nil
+			end
 		end
 	end
 	-- Section numbers are never reused: start this profile's counter above
@@ -860,7 +1084,8 @@ local function loadDB(saved)
 	-- per-character ones are.
 	if type(saved) == "table" and type(saved.deShared) == "table" then
 		local d = saved.deShared
-		db.deShared = { version = finite(d.version) and d.version or 0, results = deResultsValidator(d.results) or {}, materials = deMaterialsValidator(d.materials) or {} }
+		db.deShared = { version = finite(d.version) and d.version or 0, results = deResultsValidator(d.results) or {}, materials = deMaterialsValidator(d.materials) or {},
+			stats = deStatsValidator(d.stats) }   -- (1.11.0-beta3) the Results view's record
 	end
 	-- (1.9.0-beta4) Global Inventory's own settings (outside every profile), checked as a profile's are
 	if type(saved) == "table" and type(saved.globalInv) == "table" then

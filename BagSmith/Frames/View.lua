@@ -186,7 +186,12 @@ local function offTip(b)
 	if not (b.offReason and ns.TooltipsOK()) then return false end
 	GameTooltip:SetOwner(b, "ANCHOR_TOP")
 	ns.TipText(GameTooltip, b.offName or "")
-	ns.TipLine(GameTooltip, View.GLOBAL_OFF, 1, 0.82, 0)
+	-- (1.11.0-beta6) the line under the name is Global Inventory's unless the caller gave its own, or none (false):
+	-- a control greyed for another reason said "Not available in Global Inventory" over it (New Gear Set at the
+	-- game's limit, since 1.11.0-beta1)
+	local head = b.offHead
+	if head == nil then head = View.GLOBAL_OFF end
+	if head then ns.TipLine(GameTooltip, head, 1, 0.82, 0) end
 	ns.TipLine(GameTooltip, b.offReason, 0.8, 0.8, 0.8, true)
 	GameTooltip:Show()
 	return true
@@ -201,14 +206,14 @@ View.GLOBAL_WHY = {
 	bagBar = "The bag bar shows the bags of the character you're playing.",
 	byBag = "Global Inventory brings all your characters' bags together, so it groups items by section.",   -- (beta17)
 }
-function View.GlobalOff(b, off, name, reason)
+function View.GlobalOff(b, off, name, reason, head)
 	if not b then return end
 	if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
 	if off then
-		b:Disable(); b:SetAlpha(0.45); b.offName, b.offReason = name, reason
+		b:Disable(); b:SetAlpha(0.45); b.offName, b.offReason, b.offHead = name, reason, head
 	else
 		if b.offReason then b:Enable(); b:SetAlpha(1) end
-		b.offName, b.offReason = nil, nil
+		b.offName, b.offReason, b.offHead = nil, nil, nil
 	end
 end
 local function textButton(parent, text, width, onClick, template, name)
@@ -416,7 +421,7 @@ function View.MinWidthFor(bank)
 	local kept = 0
 	for _, key in ipairs(type(cols) == "table" and cols or {}) do
 		local canGo = key ~= "c" and type(aside) == "table" and ns.IndexOf(aside, key) ~= nil   -- (Qty never goes)
-		if not canGo and (key ~= "ah" or (ns.AH and ns.AH:Available())) then kept = kept + 1 end
+		if not canGo and ns.Columns:Usable(key) then kept = kept + 1 end   -- (1.12.0-beta1: AH Price, and a registered column, only while it can show)
 	end
 	local need = PAD * 2 + BAR_ROOM + (View.ITEM_MIN or 90) + kept * (View.COL_MIN or 30)
 	return math.max(base, need), base
@@ -769,7 +774,13 @@ function View:Build()
 		self.btnSort = textButton(tools, "Sort: quality", 96, function()
 			local modes, cur = { "quality", "name", "ilvl", "newest", "oldest", "off" }, self:Pref("sort")
 			local i = ns.IndexOf(modes, cur) or 1
-			self.st.colSort = nil
+			-- A header sort is let go of, as always. (1.12.1-beta1) With one exception: a choice made on the other side
+			-- of the globe that isn't in use on this one (the bags' sort by Pawn while Global Inventory shows, Global
+			-- Inventory's by Who while the bags do). That one is the other side's to keep, and this button changes
+			-- this side's own sort only.
+			local cs = self.st.colSort
+			local otherSide = cs and self.isMain and ((cs.global and true or false) ~= (ns.ui.global and true or false))
+			if not (otherSide and not ns:ActiveColSort(self.st, self)) then self.st.colSort = nil end
 			self:SetPref("sort", modes[i % #modes + 1])
 			self:SyncTools(); ns:RefreshViews(true)
 		end)
@@ -850,6 +861,9 @@ function View:Build()
 		b.key = key
 		b:SetScript("OnClick", function()
 			ns:SortByColumn(self.st, key)
+			-- (1.12.1-beta1) which side of the globe chose it, the bags or Global Inventory: the Sort button leaves
+			-- alone a choice of the other side's that isn't in use on this one
+			if self.st.colSort then self.st.colSort.global = (self.isMain and ns.ui.global) and true or nil end
 			if self.SyncTools then self:SyncTools() end
 			ns:RefreshViews(true)
 		end)
@@ -858,6 +872,9 @@ function View:Build()
 			GameTooltip:SetOwner(btn, "ANCHOR_TOP")
 			ns.TipText(GameTooltip, "Click to sort by " .. text)
 			if key == "age" then ns.TipLine(GameTooltip, "Time since BagSmith first saw the item in your bags", 0.6, 0.6, 0.6) end
+			-- (1.12.0-beta1) a registered column says what it shows (Pawn's: how much of an upgrade)
+			local reg = ns.Columns:Get(key)
+			if reg and reg.tip then ns.TipLine(GameTooltip, reg.tip, 0.6, 0.6, 0.6) end
 			ns.TipLine(GameTooltip, "Drag the gold line on either side to resize", 0.6, 0.6, 0.6)
 			-- (1.6.0-beta6) what a narrow window has set aside, and where to choose
 			local aside = self:AsideText()
@@ -876,6 +893,10 @@ function View:Build()
 	headerLabel("n", "Item")
 	for _, c in ipairs(ns.COLS) do headerLabel(c[1], c[2]) end
 	headerLabel("who", "Who")   -- (1.9.0-beta2) Global Inventory's own column
+	-- (1.12.0-beta1) the registered columns there are now (Pawn's); one registered later gets its heading when it is
+	-- first laid out (View:LayoutHeader)
+	for _, key in ipairs(ns.Columns.keys) do headerLabel(key, ns.COL_LABEL[key] or key) end
+	self.MakeHeaderLabel = headerLabel
 
 	-- Sheet tabs (main and bank)
 	if self.big then
@@ -1194,7 +1215,8 @@ end
 -- (1.6.0) The toolbar's narrowest step: the Sort button without "Sort:", the Sections button naming the choice.
 local SORT_NAME = { quality = "Quality", name = "Name", ilvl = "iLvl", newest = "Newest", oldest = "Oldest", off = "Off" }
 function View:SyncSortLabel()
-	local name = self.st.colSort and (ns.COL_LABEL[self.st.colSort.key] or "Item") or (SORT_NAME[self:Pref("sort")] or self:Pref("sort"))
+	local cs = ns:ActiveColSort(self.st, self)   -- (1.12.0-beta7, B6-A1: not a column that has left the row; 1.12.1-beta1: nor one this window doesn't have)
+	local name = cs and (ns.COL_LABEL[cs.key] or "Item") or (SORT_NAME[self:Pref("sort")] or self:Pref("sort"))
 	self.btnSort.label:SetText(((self.toolsLevel or 0) >= 4) and name or ("Sort: " .. name))
 end
 function View:SyncGrpMenu()
@@ -1697,6 +1719,8 @@ function View:UpdateChrome(shown, total, bagInfo, cached)
 	-- (1.9.0-beta8, Shweep: the value note "is getting lost ... hard to understand") Global Inventory's worth is its Total
 	-- row now (UpdateTotalRow), under the Vendor and AH Price columns; the title keeps only "N of M shown"
 	local shownNote = #shown ~= total and ("%d of %d shown"):format(#shown, total) or nil
+	-- (1.10.0-beta4) the Filters window says the same under its rules
+	if ns.Popups and ns.Popups.UpdateCount then ns.Popups:UpdateCount(self, #shown, total) end
 	if shownNote then sub = (sub ~= "" and sub .. ", " or "") .. shownNote end
 	self.subText:SetText(sub)
 	if self.charBtn then
@@ -1790,7 +1814,7 @@ function View:SyncTools()
 	if self.btnReagent then self.btnReagent:SetActive(sr and true or false) end
 	self:SyncSortLabel()
 	if self.btnGrpMenu then self:SyncGrpMenu() end
-	self.btnSort:SetActive(self.st.colSort ~= nil)
+	self.btnSort:SetActive(ns:ActiveColSort(self.st, self) ~= nil)   -- (1.12.0-beta7, B6-A1)
 	local ids, collapsedSet = self.laneIds or {}, {}
 	for _, id in ipairs(self:CollapsedList()) do collapsedSet[id] = true end
 	local all = #ids > 0
