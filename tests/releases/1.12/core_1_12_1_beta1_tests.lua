@@ -352,7 +352,9 @@ do
 	check(#unseen == 1 and unseen[1].v == "1.12.0" and n2.WhatsNew:Pending(), "coming from 1.11.0: the 1.12 card is still what opens")
 	check(n.SettingsPanel.NEW.release == "1.11" and not (n.SettingsPanel.NEW.added and n.SettingsPanel.NEW.added["1.12.1"]), "Settings: the patch adds no setting, so nothing is tagged NEW for it")
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 1%.12%.1"), "the TOC version is 1.12.1's (the exact one is pinned in tests/run.lua)")
+	-- (by design since 1.12.2: the hotfix moves the version on, so what holds from that beta on is 1.12.1 or later; it
+	-- read toc:find("\n## Version: 1%.12%.1"))
+	check((function(t) local a, b, c = t:match("\n## Version: (%d+)%.(%d+)%.(%d+)"); a, b, c = tonumber(a) or 0, tonumber(b) or 0, tonumber(c) or 0; return a > 1 or (a == 1 and (b > 12 or (b == 12 and c >= 1))) end)(toc), "the TOC version is 1.12.1's or later (the exact one is pinned in tests/run.lua)")
 	check(not toc:find("X%-BagSmith%-Dev"), "no development marker in the TOC")
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")
 end

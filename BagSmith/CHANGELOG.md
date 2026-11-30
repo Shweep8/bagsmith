@@ -1,3 +1,10 @@
+## 1.12.2
+
+Fixed:
+- Profile > Shared Between Characters: unticking Custom Sections works now. It raised an error, and after that
+  BagSmith failed to load on every character using that profile. If that happened to you, BagSmith loads again with
+  this update, with your sections as you left them.
+
 ## 1.12.1
 
 Fixed:
