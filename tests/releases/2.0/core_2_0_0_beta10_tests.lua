@@ -321,7 +321,8 @@ do
 		if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
 	end
 	-- (by design since 2.0.0-beta12: 25 in all, one more under New for the bag sorting choices)
-	check(nChanged == 11 and nAll == 25 and not long and not dash, "eleven changed, 25 in all; no long line, no dashes (" .. nChanged .. ", " .. nAll .. ")")
+	-- (by design since 2.0.0-beta14: one more under Changed, menus showing what kind of choice a row is: 26, twelve changed)
+	check(nChanged == 12 and nAll == 26 and not long and not dash, "twelve changed, 26 in all; no long line, no dashes (" .. nChanged .. ", " .. nAll .. ")")
 	local readme = slurp("README.md")
 	check(readme:find("- **Sorting, Merge Stacks and search,** with filters and saved views as tabs of your own.", 1, true) and not readme:find("(sheets)", 1, true), "the README speaks of tabs")
 	local toc = slurp("BagSmith/BagSmith.toc")

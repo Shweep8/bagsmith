@@ -372,7 +372,8 @@ do
 	-- (by design since 2.0.0-beta10: the changelog's 2.0.0 section has two more Changed entries, tabs for sheets and
 	-- the Reagent Bag Slot: 24 entries, eleven of them changed; it was 22 and nine)
 	-- (by design since 2.0.0-beta12: one more under New, the game's bag sorting choices in BagSmith: 25, twelve new)
-	check(entries == 25 and newN == 12 and changedN == 11 and fixedN == 2 and not long and not dash, "twelve new, eleven changed, two fixed; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
+	-- (by design since 2.0.0-beta14: one more under Changed, menus showing what kind of choice a row is: 26, twelve changed)
+	check(entries == 26 and newN == 12 and changedN == 12 and fixedN == 2 and not long and not dash, "twelve new, twelve changed, two fixed; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
 	-- (by design since 2.0.0-beta11: What's New has a 2.0 card on top; until then 1.12.1's entry led, the 2.0 card

@@ -461,7 +461,8 @@ function S:ItemMenu(rec, owner)
 		-- (1.10.0-beta5) a section that isn't shown on this tab says where it is
 		local sc = S:Custom(sec)
 		if sc and sc.sheets and not S:OnSheet(sc, sheet) then label = ("%s (on %s)"):format(label, S:SheetsText(sc.sheets)) end
-		items[#items + 1] = { text = "   " .. label, checked = sec == current, group = true, onClick = guard(function() S:Move(id, sec) end) }
+		-- (2.0.0-beta14, Shweep: "Round marks on the four pick-one lists") one section holds the item: a round mark
+		items[#items + 1] = { text = "   " .. label, radio = true, checked = sec == current, group = true, onClick = guard(function() S:Move(id, sec) end) }
 	end
 	items[#items + 1] = { text = "   New Section...", onClick = guard(function() S:PromptNew(id) end) }
 	-- (1.10.0-beta1) a section that fills itself with items like this one
@@ -674,8 +675,12 @@ function S:SectionMenu(laneId, owner)
 				onClick = function() GS:PromptNew() end }
 		end
 		-- (one choice for every set, like their one place in Section Order)
-		items[#items + 1] = { text = "Show Gear Sets at Vendor", checked = S:Shown("~gs", "vendor"), onClick = function() if same() then S:SetShown("~gs", "vendor", not S:Shown("~gs", "vendor")) end end }
-		items[#items + 1] = { text = "Show Gear Sets at Auction House", checked = S:Shown("~gs", "ah"), onClick = function() if same() then S:SetShown("~gs", "ah", not S:Shown("~gs", "ah")) end end }
+		-- (2.0.0-beta14, Shweep, after the bag sorting menus got them: "I would like boxes in similar places"; of the
+		-- places listed to him, "boxes on the five on/off rows, and leave the action-worded ones alone. Round marks on
+		-- the four pick-one lists.") The five on/off rows are these two and, below, Show at Vendor, Show at Auction
+		-- House and Show When Empty: each has a box to tick (it.box).
+		items[#items + 1] = { text = "Show Gear Sets at Vendor", box = true, checked = S:Shown("~gs", "vendor"), onClick = function() if same() then S:SetShown("~gs", "vendor", not S:Shown("~gs", "vendor")) end end }
+		items[#items + 1] = { text = "Show Gear Sets at Auction House", box = true, checked = S:Shown("~gs", "ah"), onClick = function() if same() then S:SetShown("~gs", "ah", not S:Shown("~gs", "ah")) end end }
 		return ns.ShowMenu(items, owner)
 	end
 	-- Pin to Top (1.4.0): item sections only (not Recent, Favorites, Keys, Reagent Bag, gear sets or All Items).
@@ -688,12 +693,12 @@ function S:SectionMenu(laneId, owner)
 	end
 	-- (Recent, Keys and Reagent Bag are views of other sections, so they have no toggles.)
 	if laneId ~= "~recent" and laneId ~= "~ky" and laneId ~= "~rb" then
-		items[#items + 1] = { text = "Show at Vendor", checked = S:Shown(laneId, "vendor"), onClick = function() if same() then S:SetShown(laneId, "vendor", not S:Shown(laneId, "vendor")) end end }
-		items[#items + 1] = { text = "Show at Auction House", checked = S:Shown(laneId, "ah"), onClick = function() if same() then S:SetShown(laneId, "ah", not S:Shown(laneId, "ah")) end end, gap = S:IsCustom(laneId) }
+		items[#items + 1] = { text = "Show at Vendor", box = true, checked = S:Shown(laneId, "vendor"), onClick = function() if same() then S:SetShown(laneId, "vendor", not S:Shown(laneId, "vendor")) end end }
+		items[#items + 1] = { text = "Show at Auction House", box = true, checked = S:Shown(laneId, "ah"), onClick = function() if same() then S:SetShown(laneId, "ah", not S:Shown(laneId, "ah")) end end, gap = S:IsCustom(laneId) }
 	end
 	if S:IsCustom(laneId) then
 		local c = S:Custom(laneId)
-		items[#items + 1] = { text = "Show When Empty", checked = c and c.showEmpty ~= false, disabled = not ns.db.showEmptySections,
+		items[#items + 1] = { text = "Show When Empty", box = true, checked = c and c.showEmpty ~= false, disabled = not ns.db.showEmptySections,
 			onClick = function() if same() then local cc = S:Custom(laneId); if cc then S:SetShowEmpty(laneId, cc.showEmpty == false) end end end, gap = true }
 		-- (1.10.0-beta3) its name and its rules, in the editor
 		items[#items + 1] = { text = "Edit Section...", onClick = function() if same() then S:EditSection(laneId) end end,

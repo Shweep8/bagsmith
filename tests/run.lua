@@ -6758,7 +6758,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta13\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta13, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta14\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta14, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -8111,7 +8111,9 @@ end)()
 	check(all:find("Linen Belt") and all:find("Move to Section:") and all:find("New Section") and all:find("Favorite") and all:find("Mark as Junk") and all:find("Track as Currency"),
 		"the item's name, New Section and the actions all stay in view")
 	local current
-	for _, r in ipairs(rows) do if r.check:IsShown() then current = r.text.text end end
+	-- (by design since 2.0.0-beta14: Move to Section is a pick-one list with round marks now, so every section's mark
+	-- is drawn and the current one's is the filled one; until then only the current section had a mark, a tick)
+	for _, r in ipairs(rows) do if r.check:IsShown() and r.radio and (r.check.texCoord or {})[1] == 0.25 then current = r.text.text end end
 	check(current == "   Section 25", "it opens with the item's current section in view (" .. tostring(current) .. ")")
 	local firstSec
 	for _, r in ipairs(rows) do if (r.text.text or ""):find("^   ") then firstSec = r.text.text; break end end

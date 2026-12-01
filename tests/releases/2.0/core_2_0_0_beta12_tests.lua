@@ -563,7 +563,9 @@ do
 	-- What's New: a ninth bullet, before the naming and the helpers' pages
 	local e = n.WhatsNew.ENTRIES[1]
 	check(e.v == "2.0.0" and #e.items == 9, "the 2.0 card has nine bullets")
-	check(plain(e.items[7]) == "Choose What Goes in Each Bag: assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button to set it.",
+	-- (by design since 2.0.0-beta14, Shweep: "the What's New doesn't say you can right click bag icons also for Bag
+	-- Assignment": its last sentence names all three ways, the first of the two wordings offered to him)
+	check(plain(e.items[7]) == "Choose What Goes in Each Bag: assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a By Bag section to set it.",
 		"the seventh is the bag sorting choices: " .. plain(e.items[7]))
 	check(e.items[7]:find("^|cfffac775Choose What Goes in Each Bag:|r ") ~= nil and plain(e.items[6]):find("^Tabs Below or Inside the Window:") ~= nil and plain(e.items[8]):find("^New Uniform Naming:") ~= nil and plain(e.items[9]):find("^Loot Helper and Disenchant Helper Have Their Own Pages:") ~= nil,
 		"it leads with its name in the accent, between the tabs' bullets and the naming")
@@ -583,7 +585,8 @@ do
 		if #line > 120 then long = true end
 		if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
 	end
-	check(nNew == 12 and nAll == 25 and not long and not dash, "twelve new, 25 in all; no long line, no dashes (" .. nNew .. ", " .. nAll .. ")")
+	-- (by design since 2.0.0-beta14: one more under Changed, menus showing what kind of choice a row is: 26, twelve changed)
+	check(nNew == 12 and nAll == 26 and not long and not dash, "twelve new, 26 in all; no long line, no dashes (" .. nNew .. ", " .. nAll .. ")")
 	-- the version and the load order
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))

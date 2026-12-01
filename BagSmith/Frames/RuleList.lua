@@ -463,7 +463,8 @@ function RL:VerbClick(i, button)
 	if def.number then
 		local items = {}
 		for _, op in ipairs(OPS) do
-			items[#items + 1] = { text = OP_TEXT[op], checked = (row.op or "ge") == op, onClick = function()
+			-- (2.0.0-beta14, Shweep: "Round marks on the four pick-one lists") one comparison is in use
+			items[#items + 1] = { text = OP_TEXT[op], radio = true, checked = (row.op or "ge") == op, onClick = function()
 				local now = L.draft and L.draft.rows[i]
 				if now ~= row then return end
 				-- "between" keeps the number already typed as its first; leaving it drops the second

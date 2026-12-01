@@ -820,7 +820,8 @@ do
 	end
 	-- (by design since 2.0.0-beta10: two more under Changed, tabs for sheets and the Reagent Bag Slot)
 	-- (by design since 2.0.0-beta12: one more under New, the bag sorting choices)
-	check(entries == 25 and not long and not dash, "twelve new, eleven changed, two fixed; no long line, no dashes (" .. entries .. ")")
+	-- (by design since 2.0.0-beta14: one more under Changed, menus showing what kind of choice a row is: 26, twelve changed)
+	check(entries == 26 and not long and not dash, "twelve new, twelve changed, two fixed; no long line, no dashes (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	local final = toc:find("## Version: 2%.0%.%d+\n") ~= nil or toc:find("## Version: [3-9]%.") ~= nil or toc:find("## Version: 2%.[1-9]") ~= nil

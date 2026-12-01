@@ -645,7 +645,8 @@ do
 	-- (by design since 2.0.0-beta10: the changelog's 2.0.0 section has two more under Changed, tabs for sheets and the
 	-- Reagent Bag Slot, so 24: eleven new, eleven changed, two fixed)
 	-- (by design since 2.0.0-beta12: one more under New, the game's bag sorting choices in BagSmith: 25, twelve new)
-	check(entries == 25 and not long, "twelve new, eleven changed, two fixed; no long line (" .. entries .. ")")
+	-- (by design since 2.0.0-beta14: one more under Changed, menus showing what kind of choice a row is: 26, twelve changed)
+	check(entries == 26 and not long, "twelve new, twelve changed, two fixed; no long line (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	check((beta ~= nil and beta >= 8) or (beta == nil and toc:find("## Version: %d+%.%d+%.%d+\n") ~= nil), "the TOC says 2.0.0-beta8 or a later build")

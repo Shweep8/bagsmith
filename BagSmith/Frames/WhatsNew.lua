@@ -35,7 +35,7 @@ WN.ENTRIES = {
 		"|cfffac775Icons on Your Tabs:|r set Tab Type to Icons in Settings > Style > Tabs. Right-click any tab to choose its icon.",
 		"|cfffac775Tabs on the Left or Right:|r with icons on your tabs, Tab Position moves them to the window's left or right edge.",
 		"|cfffac775Tabs Below or Inside the Window:|r with your tabs along the bottom, Along the Bottom places them below the window or inside it.",
-		"|cfffac775Choose What Goes in Each Bag:|r assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button to set it.",
+		"|cfffac775Choose What Goes in Each Bag:|r assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a By Bag section to set it.",
 		"|cfffac775New Uniform Naming:|r sheets are now simply called tabs, borders are universally called frames, and the reagent bag is the Reagent Bag Slot.",
 		"|cfffac775Loot Helper and Disenchant Helper Have Their Own Pages:|r find them under Helpers in Settings.",
 	} },

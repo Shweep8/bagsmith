@@ -763,7 +763,8 @@ function View:Build()
 			for _, it in ipairs(View.GRP_CHOICES) do
 				-- (1.9.0-beta17, Shweep: "By Bag needs to be disabled / greyed out and needs tooltip") not in Global Inventory
 				local off = it[1] == "bag" and self.isMain and ns.ui.global
-				items[#items + 1] = { text = it[2], checked = cur == it[1], disabled = off or nil,
+				-- (2.0.0-beta14, Shweep: "Round marks on the four pick-one lists") one of the three is in use
+				items[#items + 1] = { text = it[2], radio = true, checked = cur == it[1], disabled = off or nil,
 					tipNote = off and View.GLOBAL_OFF or nil, tip = off and View.GLOBAL_WHY.byBag or nil,
 					onClick = function()
 						self:SetPref("grp", it[1]); self.syncGrp(); self:SyncTools(); ns:RefreshViews(true)
@@ -2004,7 +2005,8 @@ function View:UpdateTabs()
 		self.tabMore = textButton(self.tabs, "\194\187", View.TAB_MORE_W, function(b)
 			local items = {}
 			for _, id in ipairs(self.tabFolded or {}) do
-				items[#items + 1] = { text = ns.TAB_LABEL[id] or id, checked = self.st.sheet == id, onClick = function() self:SetSheet(id) end }
+				-- (2.0.0-beta14) one tab is shown: a round mark, filled on the one in use if it is among these
+				items[#items + 1] = { text = ns.TAB_LABEL[id] or id, radio = true, checked = self.st.sheet == id, onClick = function() self:SetSheet(id) end }
 			end
 			if not (self.isMain and ns.ui.global) then items[#items + 1] = { text = "New Tab...", gap = true, onClick = function() ns.Popups:OpenFilters(self, "new") end } end
 			ns.ShowMenu(items, b)

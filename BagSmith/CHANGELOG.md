@@ -53,6 +53,8 @@ Changed:
   Inv Tabs under it, and Save as Sheet is Save as Tab. Your saved tabs carry over, and searching Settings for
   "sheet" still finds them.
 - The reagent bag is called the Reagent Bag Slot, since other bags, like a Soul Bag, can go in it.
+- Menus show what kind of choice a row is. A choice you switch on and off, like Show at Vendor, has a box to
+  tick. A list you pick one from, like Move to Section, has round marks.
 
 Fixed:
 - Classic skin: the red tint on items you can't use no longer shows past the cut corners of the icon's frame.

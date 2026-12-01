@@ -387,8 +387,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	BS:Menu(0, broom)
 	check(row(n, "Cleanup").boxed and row(n, "Sell Junk").boxed and row(n, "Cleanup").box:IsShown() and not ticked(n, "Cleanup"), skin .. ": the backpack's two choices have boxes too")
 	n.menuFrame:Hide()
-	-- other menus are as they were: their rows are the same rows, used again
-	n.Sections:SectionMenu("TradeGoods", V.frame); M.runTimers()
+	-- a menu whose toggles ask for no box, drawn on the same rows, used again, is as such menus always were
+	-- (by design since 2.0.0-beta14: this was a section's own menu, whose Show at Vendor and Show at Auction House
+	-- were plain ticks until beta14 gave them boxes at his word; a menu made here, with plain ticks, stands for the
+	-- kind of menu the check is about)
+	n.ShowMenu({ { text = "Heading", title = true }, { text = "On", checked = true, onClick = function() end }, { text = "Off", checked = false, onClick = function() end },
+		{ text = "An Action", onClick = function() end }, { text = "Another", checked = true, onClick = function() end }, { text = "One More", onClick = function() end },
+		{ text = "And This", checked = true, onClick = function() end }, { text = "Last", onClick = function() end } }, broom)
 	local leftover, tickHome = false, true
 	for _, rr in ipairs(n.menuFrame.rows) do
 		if rr:IsShown() then
@@ -398,7 +403,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			if rr.check:IsShown() and not rr.radio and not (rr.check.texture == "Interface\\Buttons\\UI-CheckBox-Check" and rr.check.w == 12) then tickHome = false end
 		end
 	end
-	check(not leftover and tickHome, skin .. ": a section's menu, drawn on the same rows, has no box left over and its ticks where they were")
+	check(not leftover and tickHome and row(n, "On").check:IsShown() and not row(n, "Off").check:IsShown(), skin .. ": a menu with plain ticks, drawn on the same rows, has no box left over and its ticks where they were")
 	-- a pick-one list keeps its round marks
 	n.ShowMenu({ { text = "One", radio = true, checked = true, onClick = function() end }, { text = "Two", radio = true, onClick = function() end }, { text = "Plain", checked = true, onClick = function() end } }, broom)
 	local one, plainRow = row(n, "One"), row(n, "Plain")
@@ -500,6 +505,8 @@ do
 	local b = log:find("\n## ", a + 5, true)
 	local sec = log:sub(a, b)
 	local entries = select(2, sec:gsub("\n%- ", ""))
-	check(entries == 25, "the 2.0.0 changelog still has 25 entries: a fault mended within a beta adds none (" .. entries .. ")")
+	-- (by design since 2.0.0-beta14: 26. beta13's mend added none, which is what this was about; beta14 added one
+	-- under Changed, menus showing what kind of choice a row is)
+	check(entries == 26, "the 2.0.0 changelog has the entries beta12 left and beta14's one: a fault mended within a beta added none (" .. entries .. ")")
 	check(not sec:find("\226\128\148", 1, true), "(no em dash in it)")
 end
