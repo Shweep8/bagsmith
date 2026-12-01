@@ -572,7 +572,7 @@ do
 	check(plain(e.items[1]) == "A New Look for Settings: enjoy a redesigned and improved settings experience." and plain(e.items[9]) == "Loot Helper and Disenchant Helper Have Their Own Pages: find them under Helpers in Settings.", "his own bullets are as he wrote them")
 	-- the changelog
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.2\n") or ""
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
 	local flat = top:gsub("\n  ", " ")
 	check(flat:find("\n- Choose what goes in each bag: the game's own sorting choices for a bag are in BagSmith. Assign a bag to Equipment, Consumables, Profession Goods, Junk, Quest Items or Reagents, or have Cleanup and Sell Junk ignore it. Right-click the Clean Up button, right-click a By Bag section, or click the bag's icon on its own window. BagSmith's junk selling leaves a bag alone when Sell Junk is told to ignore it, and says so.\n", 1, true),
 		"New: choose what goes in each bag")

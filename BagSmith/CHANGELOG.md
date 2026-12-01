@@ -62,6 +62,12 @@ Fixed:
 - Settings search: a result that sits under another setting lines up under it, with the page's name and the card's
   heading at the left edge. Custom Sections' example buttons no longer show up in unrelated results.
 
+## 1.12.3
+
+Fixed:
+- Sheets > Global Inv Sheets: unticking a tab no longer makes its checkbox disappear. If you unticked one before,
+  its checkbox is back with this update, and you can tick it to show the tab again.
+
 ## 1.12.2
 
 Fixed:

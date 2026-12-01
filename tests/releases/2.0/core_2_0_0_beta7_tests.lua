@@ -672,7 +672,7 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.2\n") or ""   -- (by design since 1.12.2 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.1's heading)
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
 	local flat = top:gsub("\n  ", " ")
 	check(flat:find("\n- BagSmith says \"frame\" for the edge around an item icon everywhere now. Rarity Borders is named Rarity Frames, and Icon Border Weight is named Icon Frame Weight. What you chose carries over, and searching Settings for \"border\" still finds them.\n", 1, true),
 		"Changed: the word frame, the two new names, and that border still finds them")

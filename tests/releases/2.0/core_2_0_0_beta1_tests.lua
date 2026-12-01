@@ -321,7 +321,7 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.2\n")   -- (by design since 1.12.2 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.1's heading)
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n")   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
 	check(top ~= nil, "the changelog opens with 2.0.0, above 1.12.1")
 	top = top or ""
 	local flat = top:gsub("\n  ", " ")
