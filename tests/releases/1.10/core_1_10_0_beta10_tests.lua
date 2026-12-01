@@ -265,7 +265,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local txt = {}
 	for _, w in ipairs(P.pools.text or {}) do if w:IsShown() then txt[#txt + 1] = w.text.text end end
 	local all = table.concat(txt, "\n")
-	check(all:find("Pin shows a section ahead of your other sections, just under Recent. You can also pin one by right-clicking its title. By Bag ignores pins.", 1, true)
+	-- (by design since 2.0.0-beta11: sentence breaks: the line about pins runs past its width, so it holds a line break
+	-- where the space after its first sentence was; its other two sentences share the second line, and its words are
+	-- the same)
+	check(all:find("Pin shows a section ahead of your other sections, just under Recent.\nYou can also pin one by right-clicking its title. By Bag ignores pins.", 1, true)
 		and all:find("All Items is the list you see with Sections: All. There, a pinned or dynamic section shows above it or below it by its place in this list.", 1, true)
 		and not all:find("at the top", 1, true), S0 .. "Settings > Sections says what Pin does, and what All Items' place is for")
 	local row, before, after

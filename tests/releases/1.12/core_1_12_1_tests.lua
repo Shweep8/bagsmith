@@ -56,10 +56,10 @@ end
 do
 	local n, M = boot("1.12.0", "1.12.1")
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
+	local e = WN.ENTRIES[2]   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New; under the version this set runs as, newer cards are left out, so it is still the first one shown)
 	check(e.v == "1.12.1" and e.heading == "BagSmith 1.12.1" and #e.items == 2 and not e.opens, "1.12.1's entry leads the list: two bullets, an ordinary update (shown to Shweep with beta1)")
 	check(plain(e.items[1]):find("^Sorting Stays Where You Chose It: ") and plain(e.items[2]):find("^Unticked Columns: "), "its two bullets, in the order he was shown them")
-	check(WN.ENTRIES[2].v == "1.12.0" and #WN.ENTRIES[2].items == 4, "the 1.12 card is under it, its four bullets as they shipped")
+	check(WN.ENTRIES[3].v == "1.12.0" and #WN.ENTRIES[3].items == 4, "the 1.12 card is under it, its four bullets as they shipped")   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	check(#WN:UnseenReleases() == 0 and not WN:UnseenOpener() and not WN:Pending(), "running 1.12.1 after 1.12.0: the card does not open by itself for the patch")
 	ToggleAllBags(); M.runTimers(); M.runTimers()
 	check(n.Window:IsShown() and not (BagSmithWhatsNew and BagSmithWhatsNew:IsShown()), "opening the bags: no card")

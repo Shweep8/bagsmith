@@ -12,6 +12,10 @@
 --   3. Your Setup, one line a step.
 --   4. Quick Setup comes back where it was after a reload of the interface.
 --   5. What is kept for that is checked when it loads.
+-- (by design since 2.0.0-beta11, on his look at beta10 in the game: the first page has two lines, the same for
+-- everyone; the last page's line is his; Back and Skip Step are links; two rows gained a line of help, so the
+-- tallest step stands closer to the room it has; and whether someone is new is no longer kept across a reload,
+-- since the line of the first page it was for is gone. The checks follow, each with its note.)
 -- (What the beta9 set reads of Quick Setup follows the second pass by design, there. beta10's other two sets:
 -- core_2_0_0_beta10_tests.lua, the words; core_2_0_0_beta10_beside_tests.lua, the windows beside the bags.)
 
@@ -117,7 +121,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		for _, w in ipairs(shown(P, "pick")) do picks = picks + 1 end
 		check(picks <= 2, skin .. ", step " .. i .. ": no more than two rows of picture cards (" .. picks .. ")")
 	end
-	check(tallest <= room - 16, skin .. ": the tallest step (" .. which .. ", " .. tallest .. ") leaves room to spare in " .. room)
+	-- (by design since 2.0.0-beta11: Rarity Frames and Highlight Pinned Sections each gained a line of help, his asks,
+	-- so in the mock the tallest step, Item Icons, is 404 of the 408 the Classic skin leaves; it asked for 16 to spare
+	-- until then. The mock's lines are taller and its letters wider than the game's: in his screenshot of beta10 the
+	-- Finishing Touches step, 378 here, stands about 344 tall.)
+	check(tallest <= room, skin .. ": the tallest step (" .. which .. ", " .. tallest .. ") fits the room it has, " .. room)
 	-- every way out gives Settings its size back
 	local function isSettings() return P.wizard == nil and f:GetWidth() == 757 and f:GetHeight() == 656 end
 	P:Hide(); M.runTimers()
@@ -156,23 +164,24 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- over the page's own place, centered, from the top down: the title, the lines, Start, the links
 	check(c:IsShown() and c.points[1][1] == "TOPLEFT" and c.points[1][2] == P.scroll and c.points[2][1] == "BOTTOMRIGHT" and c.points[2][2] == P.scroll, skin .. ": the first page lies over the page's own place")
 	local t = lines(QS)
-	local order = { c.ask, t[1], t[2], t[3], c.go, c.sep }
+	local order = { c.ask, t[1], t[2], c.go, c.sep }   -- (by design since 2.0.0-beta11: two lines, the same for everyone)
 	local down, centered = true, true
 	for i, w in ipairs(order) do
 		if w.points[1][1] ~= "TOP" or w.points[1][2] ~= c or w.points[1][3] ~= "TOP" or (w ~= c.sep and w.points[1][4] ~= 0) then centered = false end
 		if i > 1 and not (-w.points[1][5] > -order[i - 1].points[1][5]) then down = false end
 	end
-	check(#t == 3 and centered and down and c.ask.justifyH == "CENTER" and t[2].justifyH == "CENTER", skin .. ": the title, three lines, Start and the links, each centered under the one before")
+	check(#t == 2 and centered and down and c.ask.justifyH == "CENTER" and t[2].justifyH == "CENTER", skin .. ": the title, two lines, Start and the links, each centered under the one before")
 	check(t[2].width == 430 and QS.CENTER_W == 430, skin .. ": its lines wrap at 430")
 	-- its measure, from the top: the title, 12 under it the lines (8 between them), 18 under them the button, 16 under
 	-- it the links; the whole a little above the middle of the page (0.42 of what is left over). Here the page is the
-	-- mock's 500 tall, the first line is one line of text and the other two wrap to two.
+	-- mock's 500 tall, and each of the two lines is one line of text (by design since 2.0.0-beta11: there were three,
+	-- the second and third wrapping to two).
 	local function down(w) return -w.points[1][5] end
-	local tall = 20 + 12 + (14 + 8) + (28 + 8) + (28 + 8) + 18 + 32 + 16 + 18
+	local tall = 20 + 12 + (14 + 8) + (14 + 8) + 18 + 32 + 16 + 18
 	local y0 = math.floor((500 - tall) * 0.42)
-	check(c.top == y0 and down(c.ask) == y0 and down(t[1]) == y0 + 32 and down(t[2]) == y0 + 32 + 22 and down(t[3]) == y0 + 32 + 22 + 36,
-		skin .. ": the title at " .. y0 .. ", the lines 32, 54 and 90 under it (" .. down(c.ask) .. ", " .. down(t[1]) .. ", " .. down(t[2]) .. ", " .. down(t[3]) .. ")")
-	check(down(c.go) == y0 + 32 + 22 + 36 + 36 + 18 and down(c.sep) == down(c.go) + 32 + 16 + 2, skin .. ": Start 18 under the last line, the links 16 under Start (" .. down(c.go) .. ", " .. down(c.sep) .. ")")
+	check(c.top == y0 and down(c.ask) == y0 and down(t[1]) == y0 + 32 and down(t[2]) == y0 + 32 + 22,
+		skin .. ": the title at " .. y0 .. ", the lines 32 and 54 under it (" .. down(c.ask) .. ", " .. down(t[1]) .. ", " .. down(t[2]) .. ")")
+	check(down(c.go) == y0 + 32 + 22 + 22 + 18 and down(c.sep) == down(c.go) + 32 + 16 + 2, skin .. ": Start 18 under the last line, the links 16 under Start (" .. down(c.go) .. ", " .. down(c.sep) .. ")")
 	local src = slurp("BagSmith/Frames/QuickSetup.lua")
 	-- (what it shows, not its comments, which quote what he asked to drop)
 	local said = {}
@@ -253,13 +262,15 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	QS:Go(99); M.runTimers()
 	t = lines(QS)
 	local set = link(QS, "settings")
-	check(c:IsShown() and c.ask.text == "You're all set" and #t == 1 and t[1].text == "Everything else is in Settings. Quick Setup stays at the top of its list." and go.label.text == "Done", skin .. ": the last page: " .. tostring(c.ask.text))
+	-- (by design since 2.0.0-beta11: the line is his, "you can return to Quick Setup anytime from settings")
+	check(c:IsShown() and c.ask.text == "You're all set" and #t == 1 and t[1].text == "You can return to Quick Setup anytime from Settings." and go.label.text == "Done", skin .. ": the last page: " .. tostring(c.ask.text))
 	check(set and set.label.text == "Open Settings" and set.points[1][1] == "TOP" and set.points[1][4] == 0 and not c.sep:IsShown() and link(QS, "import") == nil and link(QS, "reset") == nil, skin .. ": Open Settings, a link under Done's middle")
 	check(B.back:IsShown() and not B.next:IsShown() and not B.skip:IsShown() and QS.count.text == "", skin .. ": Back alone in the footer")
-	-- its measure: one line (two lines of text), so it starts lower; the one link straight under Done
-	local tall2 = 20 + 12 + (28 + 8) + 18 + 32 + 16 + 18
+	-- its measure: one line, so it starts lower; the one link straight under Done
+	-- (by design since 2.0.0-beta11: his line for this page is one line of text; the line it had took two)
+	local tall2 = 20 + 12 + (14 + 8) + 18 + 32 + 16 + 18
 	local y2 = math.floor((500 - tall2) * 0.42)
-	check(c.top == y2 and -c.ask.points[1][5] == y2 and -t[1].points[1][5] == y2 + 32 and -go.points[1][5] == y2 + 32 + 36 + 18 and -set.points[1][5] == y2 + 32 + 36 + 18 + 32 + 16,
+	check(c.top == y2 and -c.ask.points[1][5] == y2 and -t[1].points[1][5] == y2 + 32 and -go.points[1][5] == y2 + 32 + 22 + 18 and -set.points[1][5] == y2 + 32 + 22 + 18 + 32 + 16,
 		skin .. ": the last page from the top: " .. tostring(c.top) .. ", " .. tostring(-t[1].points[1][5]) .. ", " .. tostring(-go.points[1][5]) .. ", " .. tostring(-set.points[1][5]))
 	-- Settings again: nothing of the centered page is left
 	click(M, set)
@@ -315,7 +326,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(BagSmithCharDB.quickResume == false, skin .. ": nothing is kept while the game is running")
 	local n2, M2, P2, QS2, enter = again(M, "reload")
 	local kept = BagSmithCharDB.quickResume
-	check(type(kept) == "table" and kept.step == 4 and #kept.picked == 2 and kept.picked[1] == 1 and kept.picked[2] == 3 and kept.new == false, skin .. ": the reload keeps the step and the steps gone through, for this character")
+	check(type(kept) == "table" and kept.step == 4 and #kept.picked == 2 and kept.picked[1] == 1 and kept.picked[2] == 3 and kept.new == nil, skin .. ": the reload keeps the step and the steps gone through, for this character (by design since 2.0.0-beta11: and nothing else)")
 	check(P2.wizard == nil, skin .. ": (nothing opens before the interface is up)")
 	enter()
 	check(P2.wizard == QS2 and P2.frame:IsShown() and QS2.step == 4 and QS2.opened == "resume", skin .. ": after the reload Quick Setup is back on step 4")
@@ -353,7 +364,7 @@ do
 	local n2, M2, P2, QS2, enter = again(M, "reload")
 	check(type(BagSmithCharDB.quickResume) == "table" and BagSmithCharDB.quickResume.step == 0, "a reload on the first page is kept as that")
 	enter()
-	check(P2.wizard == QS2 and QS2.step == 0 and QS2.center:IsShown() and QS2.center.ask.text == "Welcome to BagSmith" and #lines(QS2) == 3, "and comes back on the first page")
+	check(P2.wizard == QS2 and QS2.step == 0 and QS2.center:IsShown() and QS2.center.ask.text == "Welcome to BagSmith" and #lines(QS2) == 2, "and comes back on the first page")   -- (by design since 2.0.0-beta11: two lines)
 	QS2:Go(99); M2.runTimers()
 	local n3, M3, P3, QS3, enter3 = again(M2, "reload")
 	enter3()
@@ -376,10 +387,11 @@ do
 	click(M, rowOf(P, "skin").cards[2])
 	check(n.db.skin == "classic" and QS.step == 1, "(setup) Classic picked on step 1, as the question was asked")
 	local n2, M2, P2, QS2, enter = again(M, "reload")
-	check(BagSmithCharDB.quickResume.new == true and BagSmithCharDB.quickResume.step == 1, "the reload keeps that this is someone new")
+	-- (by design since 2.0.0-beta11: whether this is someone new is not kept; the first page no longer has a line for it)
+	check(BagSmithCharDB.quickResume.new == nil and BagSmithCharDB.quickResume.step == 1, "the reload keeps the step, and no longer whether this is someone new")
 	enter()
 	check(P2.wizard == QS2 and QS2.step == 1 and QS2.opened == "resume" and n2.db.skin == "classic" and rowOf(P2, "skin").cards[2].active == true, "after the reload they are back on step 1, in the Classic skin they picked")
-	check(QS2.new == true, "still someone new to Quick Setup")
+	check(QS2.new == false, "(by design since 2.0.0-beta11: the offer having opened, they are not counted as new after the reload; nothing they see depends on it)")
 	click(M2, QS2.buttons.back)
 	check(QS2.step == 0 and #lines(QS2) == 2, "so the first page does not tell them they are already set up")
 	M2.runTimers(); M2.runTimers()
@@ -431,14 +443,15 @@ do
 	end
 	local fresh0 = loaded(nil)
 	check(fresh0 == false, "a character with nothing saved: nowhere to come back to")
+	-- (by design since 2.0.0-beta11: beta10 also wrote whether this was someone new; one it saved loads without that)
 	local ok = loaded({ step = 4, picked = { 1, 3 }, new = true })
-	check(type(ok) == "table" and ok.step == 4 and #ok.picked == 2 and ok.picked[2] == 3 and ok.new == true, "what Quick Setup wrote loads as written")
+	check(type(ok) == "table" and ok.step == 4 and #ok.picked == 2 and ok.picked[2] == 3 and ok.new == nil, "what Quick Setup wrote loads as written (and what beta10 wrote, without its mark for someone new)")
 	for _, bad in ipairs({ "step 3", 3, true, {}, { step = "3" }, { step = 0 / 0 }, { picked = { 1 } } }) do
 		local v = loaded(bad)
 		check(v == false, "damaged (" .. type(bad) .. "): nowhere to come back to")
 	end
 	local odd = loaded({ step = 7.6, picked = { 2, "x", 2.5, -1, 0, 9, 99, 4 }, new = "yes", extra = "x" })
-	check(type(odd) == "table" and odd.step == 7 and table.concat(odd.picked, ",") == "2,9,4" and odd.new == false and odd.extra == nil, "a step with a fraction is rounded down; marks that are not step numbers are dropped; nothing else is kept")
+	check(type(odd) == "table" and odd.step == 7 and table.concat(odd.picked, ",") == "2,9,4" and odd.new == nil and odd.extra == nil, "a step with a fraction is rounded down; marks that are not step numbers are dropped; nothing else is kept")
 	local far = loaded({ step = 999, picked = "all" })
 	check(type(far) == "table" and far.step == 50 and #far.picked == 0, "a step far past the end is held to 50")
 	local neg = loaded({ step = -4 })

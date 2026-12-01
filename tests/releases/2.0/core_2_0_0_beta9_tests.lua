@@ -30,6 +30,15 @@
 -- count is in the footer, not beside the title; Your Setup is one line a step, 235 wide; and every word of its own is
 -- the plainer one he approved ("they seem better"). What each check is about is unchanged. beta10's own set
 -- (core_2_0_0_beta10_tests.lua) holds what is new there.
+--
+-- (by design since 2.0.0-beta11, on his look at beta10 in the game) The first page has two lines and is the same for
+-- everyone ("we can get rid of the already setup language, that's implied"), with his words for the second; the last
+-- page's line is his ("you can return to Quick Setup anytime from settings"); inside Quick Setup, Reload Interface
+-- beside the Skin choice, and Back and Skip Step, are links ("reload interface should be a blue/silver link inside
+-- setup" / "skip step and back as well"); three rows' words changed (Currency Drawer Opens to the; Rarity Frames'
+-- hint; how to pin a section); and a line under a setting that runs past its width breaks between its sentences
+-- ("instead start second sentence on a new line"), which in the mock's letter widths puts a line break in several
+-- of the help lines read here.
 
 local function slurp(p) local f = assert(io.open(p, "r")); local s = f:read("*a"); f:close(); return s end
 local function boot(skin, profile, saved)
@@ -85,7 +94,8 @@ local function says(w)
 	for _, c in ipairs(w.pills or {}) do if c:IsShown() then opts[#opts + 1] = tostring(c.label and c.label.text or "?") .. ((c.checked or c.on) and "*" or "") .. (c.disabled and "!" or "") end end
 	parts[#parts + 1] = table.concat(opts, "/")
 	parts[#parts + 1] = tostring(w.help and w.help:IsShown() and w.help.text or (w.info and w.info:IsShown() and w.info.lines and w.info.lines[1]) or "")
-	parts[#parts + 1] = tostring(w.extraBtn and w.extraBtn:IsShown() and w.extraBtn.label.text or "")
+	-- (by design since 2.0.0-beta11: inside Quick Setup it is a link, with the same words)
+	parts[#parts + 1] = tostring((w.extraBtn and w.extraBtn:IsShown() and w.extraBtn.label.text) or (w.extraLink and w.extraLink:IsShown() and w.extraLink.label.text) or "")
 	if w.box and w.box.GetChecked then parts[#parts + 1] = tostring(w.box:GetChecked()) end
 	return table.concat(parts, " | ")
 end
@@ -141,9 +151,10 @@ local STEPS = {
 		rows = "seg:sort > check:autoSellJunk > toggles:Open My Bags At > check:minimap", where = "Find these later in Settings > Sorting & Filters, Automations and General." },
 }
 local WELCOME1 = "Let's set up your bags."
-local WELCOME2 = "Your bags are open beside this window, so you'll see each change as you make it."
-local AGAIN = "Already set up? Each step shows what you have now. Change what you want and skip the rest."
-local DONE = "Everything else is in Settings. Quick Setup stays at the top of its list."
+-- (by design since 2.0.0-beta11: his words for the second line and for the last page; no line for someone who has
+-- used BagSmith before)
+local WELCOME2 = "Your bags have been opened so you can preview your choices."
+local DONE = "You can return to Quick Setup anytime from Settings."
 local FRESH_COLUMN = "Skin=Modern; View=List; Windows=Scalable; Sections=By Section; Item Icons=All; Tabs=Names; Tab Position=Bottom; Finishing Touches=; A Few More="
 
 ------------------------------------------------------------------------
@@ -238,15 +249,19 @@ do
 		view = "pick | Start In | List*/Icons |  | ",
 		iconLayout = "pick | Icons View Layout | Full Width*/Split View/Compact View | Each section spans the full width of the window. | ",
 		sizeMode = "pick | Window Size | Fit to Items/Scalable* | Stays the size you set. Drag the corner to resize it. | ",
-		side = "pick | Opens to the | Left*/Right | Switches sides when there isn't room. | ",
+		-- (by design since 2.0.0-beta11: it names what opens, since no card above it does in Quick Setup)
+		side = "pick | Currency Drawer Opens to the | Left*/Right | Switches sides when there isn't room. | ",
 		grp = "pick | Open with Sections | None/By Section*/By Bag |  | ",
 		-- (by design since 2.0.0-beta10, Shweep: "we should refer to it as Reagent Bag Slot, since you can put other things like Soul Bag in it")
 		reagent = "pick | Reagent Bag Slot (Sections: All) | Mixed In/Own Section* | By Section sorts this slot's items by type; By Bag shows each bag as a section. | ",
-		pinnedHighlight = "pick | Highlight Pinned Sections | Highlighted/Off* | A light background in your accent color behind each pinned section. | ",
-		border = "pick | Rarity Frames | All*/Green and Up/Off |  | ",
+		-- (by design since 2.0.0-beta11: how to pin a section, his sentence, on a line of its own by the sentence rule;
+		-- and Rarity Frames' hint at Icon Frame Weight)
+		pinnedHighlight = "pick | Highlight Pinned Sections | Highlighted/Off* | A light background in your accent color behind each pinned section.\nPin a section by right-clicking it and selecting Pin Section. | ",
+		border = "pick | Rarity Frames | All*/Green and Up/Off | To make frames stand out more, set Icon Frame Weight to Bold. | ",
 		questFrame = "pick | Gold Frame for Quest Items | Gold Frame*/Off | Shows a gold frame on quest items. | ",
 		borderWeight = "pick | Icon Frame Weight | Normal*/Bold | Bold makes frames brighter in the Classic skin and thicker in the Modern skin. | ",
-		tabStyle = "pick | Tab Type | Names*/Icons | With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon. | ",
+		-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences; in the mock's letters this one is)
+		tabStyle = "pick | Tab Type | Names*/Icons | With icons, a tab's name shows when you point at it.\nRight-click any tab to choose its icon. | ",
 		tabPosition = "pick | Tab Position | Bottom*/[Left]/[Right] | To put your tabs on the left or right, set Tab Type to Icons. | ",
 		tabBottom = "pick | Along the Bottom | Below the Window/Inside the Window* |  | ",
 		sort = "seg | Open Sorted By | Rarity*/A-Z/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags. | ",
@@ -255,10 +270,11 @@ do
 		minimap = "check | Show Minimap Button |  | With it off, you can still open BagSmith with /bs or from the game's addon list. |  | true",
 	}
 	local VARIED = {
-		iconLayout = "pick | Icons View Layout | Full Width/Split View*/Compact View | Sections side by side in two columns. Works with By Section or By Bag when the window is wide enough. | ",
-		sizeMode = "pick | Window Size | Fit to Items*/Scalable | Shrinks to fit your items, up to the max size under Size Limits. Dragging the corner sets the max size. | ",
+		-- (by design since 2.0.0-beta11: each breaks between its two sentences; Window Size's is the one his screenshot showed with "size." alone on its second line)
+		iconLayout = "pick | Icons View Layout | Full Width/Split View*/Compact View | Sections side by side in two columns.\nWorks with By Section or By Bag when the window is wide enough. | ",
+		sizeMode = "pick | Window Size | Fit to Items*/Scalable | Shrinks to fit your items, up to the max size under Size Limits.\nDragging the corner sets the max size. | ",
 		questFrame = "pick | Gold Frame for Quest Items | Gold Frame/Off* | Shows a gold frame on quest items. | ",
-		tabStyle = "pick | Tab Type | Names/Icons* | With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon. | ",
+		tabStyle = "pick | Tab Type | Names/Icons* | With icons, a tab's name shows when you point at it.\nRight-click any tab to choose its icon. | ",
 		tabPosition = "pick | Tab Position | Bottom/Left*/Right |  | ",
 		tabBottom = "pick | Along the Bottom | [Below the Window]/[Inside the Window] | This applies when your tabs are along the bottom. | ",
 		sort = "seg | Open Sorted By | Rarity/A-Z*/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags. | ",
@@ -332,10 +348,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- the first page (by design since 2.0.0-beta10: centered lines of the window's own, not rows of the page)
 	local c = QS.center
 	local t = lines(QS)
-	check(c:IsShown() and c.ask.text == "Welcome to BagSmith" and #t == 3 and t[1].text == WELCOME1 and t[2].text == WELCOME2 and t[3].text == AGAIN and #texts(P) == 0 and #shown(P, "ptitle") == 0,
-		skin .. ": the welcome, its two lines, and a third for someone who has used BagSmith before")
+	-- (by design since 2.0.0-beta11: "we can get rid of the already setup language, that's implied": two lines, for someone who has used BagSmith before too)
+	check(c:IsShown() and c.ask.text == "Welcome to BagSmith" and #t == 2 and t[1].text == WELCOME1 and t[2].text == WELCOME2 and QS.WELCOME.again == nil and #texts(P) == 0 and #shown(P, "ptitle") == 0,
+		skin .. ": the welcome and its two lines, with no third for someone who has used BagSmith before")
 	local xr, xg, xb = n.Skins:Color("text")
-	check(same(t[1].textColor, xr, xg, xb) and same(t[2].textColor, mr, mg, mb) and same(t[3].textColor, mr, mg, mb), skin .. ": its first line in the text color, the others quiet")
+	check(same(t[1].textColor, xr, xg, xb) and same(t[2].textColor, mr, mg, mb), skin .. ": its first line in the text color, the other quiet")
 	check(rows(P) == "" and #shown(P, "card") == 0, skin .. ": no settings on the first page")
 	check(buttons(QS) == "Start | Import a profile code | Reset to defaults", skin .. ": what there is to press: " .. buttons(QS))
 	local B = QS.buttons
@@ -386,8 +403,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		check(QS.bar.done == i and QS.bar.fill:IsShown() and math.abs(QS.bar.fill.w - (820 - 24) * i / 9) < 1e-6, S .. "the bar is " .. i .. " ninths full")
 		check(buttons(QS) == "Back | Skip Step | Next" and not QS.center:IsShown(), S .. "its buttons: " .. buttons(QS))
 		local B = QS.buttons
-		check(B.next.points[1][1] == "RIGHT" and B.next.points[1][2] == f.foot and B.skip.points[1][2] == B.next and B.back.points[1][2] == B.skip and B.next.primary == true and not B.skip.primary and not B.back.primary,
-			S .. "Back, Skip Step and Next at the right, Next last and the one that stands out")
+		-- (by design since 2.0.0-beta11, Shweep: "skip step and back as well": Back and Skip Step are links, either side of a divider, before Next)
+		check(B.next.points[1][1] == "RIGHT" and B.next.points[1][2] == f.foot and B.skip.points[1][2] == B.next and QS.sep:IsShown() and QS.sep.points[1][2] == B.skip and B.back.points[1][2] == QS.sep
+			and B.next.primary == true and not B.skip.primary and not B.back.primary and B.skip.isLink and B.back.isLink and not B.next.isLink,
+			S .. "Back, a divider, Skip Step and Next at the right, Next last and the one button")
 		click(M, QS.buttons.next)
 	end
 	check(QS.step == 10 and (n.errors or 0) == 0, skin .. ": after the ninth, the last page; no errors")
@@ -627,7 +646,8 @@ do
 	local P2, QS2 = n2.SettingsPanel, n2.QuickSetup
 	check(P2.wizard == nil and not (P2.frame and P2.frame:IsShown()) and BagSmithDB.quickOffered == true and QS2.new == false, "the next login: it does not open by itself")
 	P2:Show(); M2.runTimers(); click(M2, P2.frame.quick)
-	check(#lines(QS2) == 3 and lines(QS2)[3].text == AGAIN and QS2.opened == "hand", "opened by hand then, it knows they have used BagSmith before")
+	-- (by design since 2.0.0-beta11: the first page is the same for everyone; that they are not new still shows in QS.new)
+	check(#lines(QS2) == 2 and lines(QS2)[2].text == WELCOME2 and QS2.new == false and QS2.opened == "hand", "opened by hand then, the first page is the same two lines")
 	check((n2.errors or 0) == 0, "no errors")
 end
 do

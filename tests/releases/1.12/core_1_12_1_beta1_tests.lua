@@ -340,8 +340,8 @@ do
 	end
 	local n, M = wn("1.12.0", "1.12.1-beta1")
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
-	check(e.v == "1.12.1" and e.heading == "BagSmith 1.12.1" and #e.items == 2 and not e.opens and WN.ENTRIES[2].v == "1.12.0", "What's New: 1.12.1's entry is first, two bullets, an ordinary update above the 1.12 card")
+	local e = WN.ENTRIES[2]   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New; under the version this set runs as, newer cards are left out, so it is still the first one shown)
+	check(e.v == "1.12.1" and e.heading == "BagSmith 1.12.1" and #e.items == 2 and not e.opens and WN.ENTRIES[3].v == "1.12.0", "What's New: 1.12.1's entry is first, two bullets, an ordinary update above the 1.12 card")   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	check(plain(e.items[1]) == "Sorting Stays Where You Chose It: Global Inventory no longer borrows a sort from your bags for a column it doesn't have, such as Pawn or Favorite, and your bags no longer borrow one from it. Each uses its own sort, and yours is still there when you switch back.", "its first bullet")
 	check(plain(e.items[2]) == "Unticked Columns: untick a column you had sorted by and the list goes back to your usual sort. Tick it again and its sort returns.", "its second bullet")
 	local lead, dash = true, false
@@ -356,7 +356,7 @@ do
 	local n2 = wn("1.11.0", "1.12.1-beta1")
 	local unseen = n2.WhatsNew:UnseenReleases()
 	check(#unseen == 1 and unseen[1].v == "1.12.0" and n2.WhatsNew:Pending(), "coming from 1.11.0: the 1.12 card is still what opens")
-	check(n.SettingsPanel.NEW.release == "1.11" and not (n.SettingsPanel.NEW.added and n.SettingsPanel.NEW.added["1.12.1"]), "Settings: the patch adds no setting, so nothing is tagged NEW for it")
+	check(n.SettingsPanel.NEW.release == "2.0" and not (n.SettingsPanel.NEW.added and n.SettingsPanel.NEW.added["1.12.1"]), "Settings: the patch adds no setting, so nothing is tagged NEW for it")   -- (by design since 2.0.0-beta11: Settings' NEW list is 2.0's, it was 1.11's; it has nothing added for 1.12.1 either)
 	local toc = slurp("BagSmith/BagSmith.toc")
 	-- (by design since 1.12.2 too: the hotfix moved the version on from 1.12.1 on its own line of releases, and widened
 	-- this check the same way there; it read toc:find("\n## Version: 1%.12%.1"))

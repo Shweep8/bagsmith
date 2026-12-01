@@ -122,14 +122,21 @@ end
 -- editor and New Section..., Sections for All Items; 1.10.1's Auto-Close Bags I Opened, which 1.11 moved). The
 -- Auto-Open and Auto-Close card and its When I Leave choice on Automations; the Special Bag list on Item Icons;
 -- Sections on a Sheet... on Custom Sections. No page is new.
+-- (2.0.0-beta11) 2.0's list, with its What's New card (1.11's: the Auto-Open and Auto-Close card and its When I Leave
+-- choice, the Special Bag list, Sections on a Sheet...). Icons on the tabs: Tab Type, Tab Position and Along the
+-- Bottom on Style, and the folded card that holds them, named by its key (the page, a slash, its title), so Style
+-- wears a tag in the list and the card on its line. And Quick Setup, the button above the list: it is no page, so its
+-- tag is kept under a name of its own ("quicksetup") and goes once Quick Setup has been opened (Shweep, asked how it
+-- would fit: "yes centered is fine": the tag inside the button at its right end, the words staying centered).
 Panel.NEW = {
-	release = "1.11",
+	release = "2.0",
 	pages = {},
-	heads = { ["Auto-Open and Auto-Close"] = "automation" },
-	keys = { closeOnLeave = "automation", bagKindPick = "icons" },
-	buttons = { ["Sections on a Tab..."] = "custom" },
+	heads = { ["look/Tabs"] = "look" },
+	keys = { tabStyle = "look", tabPosition = "look", tabBottom = "look" },
+	buttons = { ["Quick Setup"] = "quicksetup" },
 	added = {},
 }
+Panel.NEW_QUICK = "quicksetup"   -- what Quick Setup's tag is remembered under (not a page of Settings)
 local NEW_KINDS = { "heads", "keys", "buttons" }   -- what a page holds besides itself
 Panel.NEW_COLOR = { 0.55, 0.78, 1 }   -- the soft blue of What's New's links
 -- (2.0.0-beta2, Shweep on beta1: "Can we give these maybe a Silver color or something to help them standout a little?")
@@ -264,6 +271,35 @@ local function newTag(owner, show, anchor, x)
 end
 Panel.NewTag = newTag
 Panel.NewTagWidth = tagWidth   -- (1.9.8-beta3) What's New wraps its update buttons by their real widths
+
+-- (2.0.0-beta10, Shweep on Quick Setup's first page: "maybe should just be bold blue/silver color links?") A plain
+-- link: words in the soft blue of BagSmith's links, brighter and underlined under the pointer. The same in both
+-- skins. Its go is what a click does, its tip what it says when pointed at. (2.0.0-beta11) Made here, where Settings'
+-- rows can use it too: inside Quick Setup, Reload Interface beside the Skin choice is one, and so are Back and Skip
+-- Step.
+function Panel.Link(parent)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetHeight(18)
+	b.label = fs(b, "GameFontNormal", "CENTER"); b.label:SetPoint("CENTER")
+	b.line = b:CreateTexture(nil, "ARTWORK"); b.line:SetTexture("Interface\\Buttons\\WHITE8X8"); b.line:SetHeight(1)
+	b.line:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -1); b.line:SetPoint("TOPRIGHT", b.label, "BOTTOMRIGHT", 0, -1)
+	b.isLink = true
+	function b:Paint(hot)
+		local c = Panel.NEW_COLOR
+		if hot then self.label:SetTextColor(0.82, 0.92, 1) else self.label:SetTextColor(c[1], c[2], c[3]) end
+		self.line:SetVertexColor(0.82, 0.92, 1, 1); self.line:SetShown(hot and true or false)
+	end
+	b:SetScript("OnEnter", function(self)
+		self:Paint(true)
+		if self.tip and ns.HelpTipsOK and ns.HelpTipsOK() then
+			GameTooltip:SetOwner(self, "ANCHOR_TOP"); ns.TipText(GameTooltip, self.tip); GameTooltip:Show()
+		end
+	end)
+	b:SetScript("OnLeave", function(self) self:Paint(false); GameTooltip:Hide() end)
+	b:SetScript("OnClick", function(self) if self.go then self.go(self) end end)
+	b:Paint(false)
+	return b
+end
 
 local PARENT, HAS_SUBS = {}, {}
 for _, p in ipairs(PAGES) do if p[3] then PARENT[p[1]] = p[3]; HAS_SUBS[p[3]] = true end end
@@ -553,8 +589,17 @@ function Panel:SyncWhatsNewTag()
 		if b.label then b.label:ClearAllPoints(); b.label:SetPoint("CENTER", b, "CENTER", 0, 0) end
 	end
 end
+-- (2.0.0-beta11) NEW on the Quick Setup button while this release's Quick Setup has not been opened: inside the
+-- button, 6 from its right edge, the words staying in its middle.
+function Panel:SyncQuickTag()
+	local b = self.frame and self.frame.quick
+	if not b then return end
+	newTag(b, b.ready and self:IsNew("buttons", "Quick Setup") or false, b, 0)
+	if b.newTag and b.newTag:IsShown() then newTag(b, true, b, (b:GetWidth() or (NAV_W - 10)) - tagWidth(b.newTag) - 6) end
+end
 function Panel:SyncNav()
 	self:SyncWhatsNewTag()
+	self:SyncQuickTag()
 	local s = Skins:Current()
 	-- Sub-pages show under their page while it or one of them is open (not while searching).
 	local open = not self.query and (PARENT[self.page] or (HAS_SUBS[self.page] and self.page)) or nil
@@ -761,12 +806,65 @@ function Panel:Indented(fn)
 end
 local FONT_H = 14
 
+-- (2.0.0-beta11, Shweep, of Window Size's help with "size." alone on its second line: "when a line break is
+-- unappealing such as the word "size" here being orphaned, instead start second sentence on a new line") A line that
+-- runs past its width breaks between its sentences, when that takes no more lines than plain wrapping would: each
+-- sentence starts a line of its own, sentences sharing a line while they fit. Left as it is: text that fits on one
+-- line, a single sentence, text with a line break of its own, and text with a sentence too long for one line or that
+-- would stand taller broken this way. measure(s): how wide s is drawn on one line.
+function Panel.SentenceBreaks(text, width, measure)
+	if type(text) ~= "string" or text:find("\n", 1, true) or text:find("|n", 1, true) then return text end
+	-- a sentence ends at a full stop, question mark or exclamation mark followed by a space and a capital, a figure or
+	-- an opening quote (so "e.g. this" and "il>20, boe" hold together)
+	local parts, from, at = {}, 1, 1
+	while true do
+		local a, b = text:find("[%.%?!]%s+", at)
+		if not a then break end
+		local nextChar = text:sub(b + 1, b + 1)
+		if nextChar:find("[%u%d\"'(]") then parts[#parts + 1] = text:sub(from, a); from = b + 1 end
+		at = b + 1
+	end
+	parts[#parts + 1] = text:sub(from)
+	if #parts < 2 then return text end
+	local total = measure(text)
+	-- (a text that fits comes out of this as its one line, unchanged; so does one given no width at all, since no
+	-- sentence fits in nothing)
+	local lines, cur = {}, nil
+	for _, p in ipairs(parts) do
+		if measure(p) > width then return text end
+		if cur and measure(cur .. " " .. p) <= width then cur = cur .. " " .. p
+		else
+			if cur then lines[#lines + 1] = cur end
+			cur = p
+		end
+	end
+	lines[#lines + 1] = cur
+	if #lines > math.ceil(total / width) then return text end
+	return table.concat(lines, "\n")
+end
+-- How wide a text draws on one line, in fs's own font (fs is left holding s; the caller sets its text after).
+local function unwrapped(fs, s)
+	fs:SetText(s)
+	if fs.GetUnboundedStringWidth then return fs:GetUnboundedStringWidth() or 0 end
+	fs:SetWidth(0)
+	return fs:GetStringWidth() or 0
+end
 local function wrapText(fs, width)
+	-- (2.0.0-beta11) between sentences first; a text this already broke is measured again from its own words (a row
+	-- can be laid out twice, at two widths)
+	local text = fs:GetText()
+	if text ~= nil and text == fs.bsBroken then text = fs.bsPlain end
+	if type(text) == "string" and text ~= "" then
+		local broken = Panel.SentenceBreaks(text, width, function(s) return unwrapped(fs, s) end)
+		fs:SetText(broken)
+		fs.bsPlain, fs.bsBroken = text, broken ~= text and broken or nil
+	end
 	fs:SetWidth(width)
 	fs:SetWordWrap(true)
 	fs:SetNonSpaceWrap(false)
 	return math.max(FONT_H, fs:GetStringHeight() or FONT_H)
 end
+Panel.WrapText = wrapText   -- (2.0.0-beta11) Quick Setup's centered lines wrap by the same rule
 
 -- info (1.5.0-beta3): an optional { title, lines, keywords } for an info icon beside the heading; its words are
 -- searchable.
@@ -1738,14 +1836,29 @@ function Panel:Pick(key, label, options, help, extra)
 			s.extraBtn:SetHeight(22)
 		end
 		local e = s.extraBtn
-		e.onExtra = extra.onClick
-		e.label:SetText(extra.label)
-		e:SetWidth(math.max(44, math.ceil(e.label:GetStringWidth() or 0) + 16))
+		-- (2.0.0-beta11, Shweep: "reload interface should be a blue/silver link inside setup") inside Quick Setup it
+		-- is a link, as that window's other lesser things to press are; in Settings it is the button it was
+		if self.wizard then
+			e:Hide()
+			if not s.extraLink then s.extraLink = Panel.Link(s) end
+			e = s.extraLink
+			e.go = extra.onClick
+			e.label:SetText(extra.label)
+			e:SetWidth(math.ceil(e.label:GetStringWidth() or 0) + 4)
+			e:SetHeight(22)
+			e:Paint(false)
+		else
+			if s.extraLink then s.extraLink:Hide() end
+			e.onExtra = extra.onClick
+			e.label:SetText(extra.label)
+			e:SetWidth(math.max(44, math.ceil(e.label:GetStringWidth() or 0) + 16))
+		end
 		e:ClearAllPoints(); e:SetPoint("TOPRIGHT", s, "TOPRIGHT", 0, -(y + 4))
 		e:Show()
 		extraW = e:GetWidth() + 10
-	elseif s.extraBtn then
-		s.extraBtn:Hide()
+	else
+		if s.extraBtn then s.extraBtn:Hide() end
+		if s.extraLink then s.extraLink:Hide() end
 	end
 	if help and help ~= "" then
 		s.help:ClearAllPoints(); s.help:SetPoint("TOPLEFT", 2, -(y + 6 + (extra and 3 or 0)))
@@ -1803,8 +1916,12 @@ function Panel:More(title, summary, fn, also, head)
 	m:SetWidth(ROW_W)
 	m.key, m.title, m.summary, m.open = key, title, summary, open
 	m.text:SetText(title); m.text:SetTextColor(Skins:Color("heading"))
+	-- (2.0.0-beta11) NEW after a folded card's name while it holds something new this release (Panel.NEW.heads names
+	-- the card by its key): folded, its settings' own tags are out of sight
+	newTag(m, self:IsNew("heads", key), m.text, (m.text:GetStringWidth() or 0) + 6)
+	local tagW = (m.newTag and m.newTag:IsShown()) and (tagWidth(m.newTag) + 6) or 0
 	m.sum:SetText(summary or ""); m.sum:SetTextColor(Skins:Color("muted"))
-	m.sum:SetWidth(math.max(40, ROW_W - 10 - 10 - 8 - (m.text:GetStringWidth() or 0) - 24))
+	m.sum:SetWidth(math.max(40, ROW_W - 10 - 10 - 8 - (m.text:GetStringWidth() or 0) - tagW - 24))
 	m.arrow:SetTexture("Interface\\AddOns\\BagSmith\\Media\\" .. (open and "ui-chev-down.tga" or "ui-chev-right.tga"))
 	m.arrow:SetVertexColor(Skins:Color("muted"))
 	local classic = ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn()
@@ -2713,7 +2830,11 @@ Panel.ROWS = {
 		options = function(db) local _, side = tabsNow(db); return { { "below", "Below the Window", off = side ~= nil }, { "inside", "Inside the Window", off = side ~= nil } } end,
 		help = function(db) local _, side = tabsNow(db); return side and "This applies when your tabs are along the bottom." or nil end },
 	-- Item Icons
-	border = { page = "icons", kind = "Pick", key = "border", label = "Rarity Frames", options = { { "all", "All" }, { "unc", "Green and Up" }, { "off", "Off" } } },
+	-- (2.0.0-beta11, Shweep: "a reminder that you can change the thickness of icon frames would be helpful, similar to
+	-- the hint about how to change icons for tabs via right click"; of where, the Item Icons step: "Yes") Not "thicker":
+	-- Bold is thicker in the Modern skin and brighter in the Classic one.
+	border = { page = "icons", kind = "Pick", key = "border", label = "Rarity Frames", options = { { "all", "All" }, { "unc", "Green and Up" }, { "off", "Off" } },
+		help = "To make frames stand out more, set Icon Frame Weight to Bold." },
 	-- (2.0.0-beta7, Shweep on "Quest items get a gold frame, whatever Rarity Borders is set to.": "the second half of
 	-- that is so confusing"; of three offered: "Go with 2")
 	questFrame = { page = "icons", kind = "Pick", key = "questFrame", label = "Gold Frame for Quest Items", options = { { true, "Gold Frame" }, { false, "Off" } },
@@ -2724,7 +2845,9 @@ Panel.ROWS = {
 	view = { page = "window", kind = "Pick", key = "view", label = "Start In", options = { { "list", "List" }, { "icons", "Icons" } } },
 	sizeMode = { page = "window", kind = "Pick", key = "sizeMode", label = "Window Size", options = { { "auto", "Fit to Items" }, { "fixed", "Scalable" } },
 		help = function(db) return db.sizeMode == "auto" and "Shrinks to fit your items, up to the max size under Size Limits. Dragging the corner sets the max size." or "Stays the size you set. Drag the corner to resize it." end },
-	side = { page = "window", kind = "Pick", key = "side", label = "Opens to the", options = { { "left", "Left" }, { "right", "Right" } },
+	-- (2.0.0-beta11) "Currency Drawer Opens to the" ("Opens to the" until then): in Quick Setup no card above it says
+	-- what opens (asked whether it should name the drawer, Shweep: "Yes")
+	side = { page = "window", kind = "Pick", key = "side", label = "Currency Drawer Opens to the", options = { { "left", "Left" }, { "right", "Right" } },
 		help = "Switches sides when there isn't room." },
 	-- Sections
 	grp = { page = "sections", kind = "Pick", key = "grp", label = "Open with Sections", options = { { "none", "None" }, { "type", "By Section" }, { "bag", "By Bag" } } },
@@ -2734,7 +2857,9 @@ Panel.ROWS = {
 		help = "By Section sorts this slot's items by type; By Bag shows each bag as a section." },
 	-- (1.7.0-beta2, Shweep) the pins' highlight
 	pinnedHighlight = { page = "sections", kind = "Pick", key = "pinnedHighlight", label = "Highlight Pinned Sections", options = { { true, "Highlighted" }, { false, "Off" } },
-		help = "A light background in your accent color behind each pinned section." },
+		-- (2.0.0-beta11, Shweep: "we should explain how to pin a section when you see that in setup, since a new player
+		-- will not understand how that works") his sentence; the menu's item is Pin Section
+		help = "A light background in your accent color behind each pinned section. Pin a section by right-clicking it and selecting Pin Section." },
 	-- Sorting & Filters
 	sort = { page = "sorting", kind = "Seg", key = "sort", label = "Open Sorted By",
 		options = { { "quality", "Rarity" }, { "name", "A-Z" }, { "ilvl", "iLvl" }, { "newest", "New" }, { "oldest", "Old" }, { "off", "Off" } },

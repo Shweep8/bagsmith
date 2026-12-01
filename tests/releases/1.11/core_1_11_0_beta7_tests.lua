@@ -527,7 +527,7 @@ end
 do
 	-- the What's New bullet says where the switch is now
 	local n = hBoot(function(M) put(M, 1, BOOTS) end)
-	local items = n.WhatsNew.ENTRIES[3].items   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local items = n.WhatsNew.ENTRIES[4].items   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	check(#items == 8 and items[8]:find("click the Held Back line at the end of its list", 1, true) and not items[8]:find("Show beside", 1, true), "the card's eighth bullet points at the Held Back line: " .. plain(items[8]))
 end
 

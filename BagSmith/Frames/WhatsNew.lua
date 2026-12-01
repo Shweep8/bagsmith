@@ -24,6 +24,18 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
+	-- (2.0.0-beta11) the 2.0 card, in Shweep's own words (30 Nov: "want these more like this... also tabs inside and
+	-- outside bottom is missing"; the sixth is the one he found missing, written in the same voice). Eight bullets.
+	{ v = "2.0.0", heading = "BagSmith 2.0", items = {
+		"|cfffac775A New Look for Settings:|r enjoy a redesigned and improved settings experience.",
+		"|cfffac775Quick Setup:|r onboarding is now here for both new and existing BagSmith users. Open it any time from the top of Settings.",
+		"|cfffac775Graphical Selections:|r choices that change how things look, like Skin and Window Size, show a small example of each option.",
+		"|cfffac775Icons on Your Tabs:|r set Tab Type to Icons in Settings > Style > Tabs. Right-click any tab to choose its icon.",
+		"|cfffac775Tabs on the Left or Right:|r with icons on your tabs, Tab Position moves them to the window's left or right edge.",
+		"|cfffac775Tabs Below or Inside the Window:|r with your tabs along the bottom, Along the Bottom places them below the window or inside it.",
+		"|cfffac775New Uniform Naming:|r sheets are now simply called tabs, borders are universally called frames, and the reagent bag is the Reagent Bag Slot.",
+		"|cfffac775Loot Helper and Disenchant Helper Have Their Own Pages:|r find them under Helpers in Settings.",
+	} },
 	-- (1.12.1-beta1) drafted with the beta for Shweep to keep, change or strike. An update under 1.12's tab: it never
 	-- opens the card by itself.
 	{ v = "1.12.1", heading = "BagSmith 1.12.1", items = {

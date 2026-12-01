@@ -179,7 +179,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local cards = {}
 	for _, c in ipairs(r and r.cards or {}) do if c:IsShown() then cards[#cards + 1] = c.label.text .. (c.active and "*" or "") end end
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
-	check(more(P, "Tabs").open and r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*|Icons" and r.help.text == "With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon.",
+	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the row shows this help with
+	-- a line break where the space between its two sentences was)
+	check(more(P, "Tabs").open and r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*|Icons" and r.help.text == "With icons, a tab's name shows when you point at it.\nRight-click any tab to choose its icon.",
 		skin .. ": opened, it holds what Tabs held: the row now named Tab Type, its two picture cards and its help")   -- (by design since 2.0.0-beta4, Shweep: "rename Tabs Show to Tab Type (no S)")
 	click(M, card(P, "tabStyle", "icons"))
 	check(n.db.tabStyle == "icons" and more(P, "Tabs").summary == "Icons, along the bottom" and more(P, "Tabs").open, skin .. ": its line follows the choice")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)

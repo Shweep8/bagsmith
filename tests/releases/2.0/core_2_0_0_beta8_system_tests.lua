@@ -249,19 +249,22 @@ local MEDIA = "Interface\\AddOns\\BagSmith\\Media\\"
 local LOOKS = { "modern", "classic" }
 
 -- ---- the words of the six pages
+-- (by design since 2.0.0-beta11: sentence breaks: a line that runs past its width breaks between its sentences, so ten of
+-- these hold a line break where they had a space between two sentences, as the row or text now shows them. Each is marked.
+-- The words themselves are unchanged.)
 local GENERAL_TEXT = "How BagSmith opens, what it adds to tooltips, and what it tells you."
 local BAG_NAME = "Open with the Bag Keybind (B)"
-local BAG_HELP = "Turn off to keep Blizzard's bags on B. You can still open BagSmith from the minimap button or /bs."
+local BAG_HELP = "Turn off to keep Blizzard's bags on B.\nYou can still open BagSmith from the minimap button or /bs."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local MINIMAP_HELP = "With it off, you can still open BagSmith with /bs or from the game's addon list."
 local FADE_HELP = "The button only appears when you point at the minimap."
 local TIP_INV_HELP = "Any item's tooltip lists how many your characters on this realm have, in their bags, bank and gear, with the total."
 local TIP_AH_HELP = "Your items' tooltips show their auction house price each, and how old it is. Needs Auctionator or Blackthornes Tradeskills."
-local HELP_TIPS_HELP = "Explains BagSmith's buttons, columns and marks when you point at them. Item tooltips always show."
+local HELP_TIPS_HELP = "Explains BagSmith's buttons, columns and marks when you point at them.\nItem tooltips always show."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local BANK_HELP = "Opens your bank in a BagSmith window instead of Blizzard's."
 local NO_BANK_TEXT = "This game version can't replace the bank window. Your bank opens in Blizzard's window, and you can still see it on BagSmith's Bank tab."
-local BAR_HELP = "Hides the game's row of bag buttons. BagSmith's bag strip, the button beside your slot count, does the same job."
+local BAR_HELP = "Hides the game's row of bag buttons.\nBagSmith's bag strip, the button beside your slot count, does the same job."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local QUIET_HELP = "Stops BagSmith's hello in chat when you log in."
-local WHATSNEW_HELP = "After a big update, shows what's new the first time you open your bags. The What's New button shows it any time."
+local WHATSNEW_HELP = "After a big update, shows what's new the first time you open your bags.\nThe What's New button shows it any time."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local KEYS_TEXT = "Click Set Key and press a key. Shift, Ctrl and Alt combinations work, and Esc cancels. These are also in the game's Keybindings under BagSmith."
 local MENU_TEXT = "Alt+Left-click an item opens BagSmith's item menu (Move to Section, Favorite, Mark as Junk, Track as Currency)."
 local ADDONS_TEXT = "BagSmith works with these addons when you have them. None are required."
@@ -273,17 +276,18 @@ local TREE_LOOT_HELP = "Won't offer an item ItemTree says to keep, or one it has
 local TREE_DE_HELP = "Won't offer a piece ItemTree says to keep, or one it hasn't answered about yet. Gear it keeps for its dust is still offered."
 local PAWN_TEXT = "Knows which gear is an upgrade for you. Its green arrows show on your icons."
 local PAWN_COLUMN_TEXT = "In List view it can have a column of its own, showing how much of an upgrade each item is: tick Pawn in Settings > Bag Columns or Bank Columns."
-local PAWN_OFF_TEXT = "Pawn's bag upgrade advisor is off, so it marks no upgrades for now. You can turn it on in Pawn's options."
+local PAWN_OFF_TEXT = "Pawn's bag upgrade advisor is off, so it marks no upgrades for now.\nYou can turn it on in Pawn's options."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local PAWN_HELP = "Won't offer a piece Pawn says is an upgrade."
-local PROFILE_TEXT = "A profile is a saved set of settings. Every character uses Default unless you pick another."
-local ASSIGN_TEXT = "Assign gives this character that profile's settings. Copy brings another profile's settings into the one this character uses. Deleting a profile moves anyone using it back to Default."
-local SHARED_TEXT = "Characters on this profile share everything checked below. Uncheck something to let each character keep its own."
-local CODES_TEXT = "A profile code holds all of a profile's settings, including saved tabs. Share yours, or import one to add it as a new profile."   -- (by design since 2.0.0-beta10: sheets are called tabs: it said "including saved sheets")
+local PROFILE_TEXT = "A profile is a saved set of settings.\nEvery character uses Default unless you pick another."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
+local ASSIGN_TEXT = "Assign gives this character that profile's settings.\nCopy brings another profile's settings into the one this character uses.\nDeleting a profile moves anyone using it back to Default."   -- (by design since 2.0.0-beta11: sentence breaks: each of the three sentences on a line of its own)
+local SHARED_TEXT = "Characters on this profile share everything checked below.\nUncheck something to let each character keep its own."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
+-- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
+local CODES_TEXT = "A profile code holds all of a profile's settings, including saved tabs.\nShare yours, or import one to add it as a new profile."   -- (by design since 2.0.0-beta10: sheets are called tabs: it said "including saved sheets")
 local PLUGINS_TEXT = "Optional add-ons that build on BagSmith."
 local NO_PLUGINS_TEXT = "No plugins installed yet. See Featured plugins below."   -- (it went on to say what plugins are; the page's opening line says that now)
 local FEATURED_TITLE = "BagSmith Gamepad: coming soon"
 local FEATURED_TEXT = "Browse your bags from a gamepad or controller: friendly and easy to use, just like with a keyboard and mouse. It's in alpha testing now; when it reaches beta we'll be looking for testers. Interested? Join the Discord."
-local BUILD_TEXT = "Want to build on BagSmith? The guide and a starter example are in the docs/plugins folder of the source."
+local BUILD_TEXT = "Want to build on BagSmith?\nThe guide and a starter example are in the docs/plugins folder of the source."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local ADVANCED_TEXT = "For when something looks wrong, or you want to start over."
 local RESET_TEXT = "Puts every setting in this profile back the way BagSmith came, including columns, tabs, and colors."   -- (by design since 2.0.0-beta10: sheets are called tabs: it said "including columns, sheets, and colors")
 
@@ -743,7 +747,8 @@ do
 	go(P, M, "addons")
 	click(M, more(P, "Auction Prices"))
 	local dd = row(P, "dropdown", "priceSource")
-	check(dd and dd.btn.label.text == "Blackthornes Tradeskills (not installed)" and dd.help.text == SOURCE_HELP .. " Blackthornes Tradeskills isn't installed, so BagSmith uses Auctionator." and more(P, "Auction Prices").summary == "Using Auctionator",
+	-- (by design since 2.0.0-beta11: sentence breaks: the help's second sentence starts a new line)
+	check(dd and dd.btn.label.text == "Blackthornes Tradeskills (not installed)" and dd.help.text == SOURCE_HELP .. "\nBlackthornes Tradeskills isn't installed, so BagSmith uses Auctionator." and more(P, "Auction Prices").summary == "Using Auctionator",
 		"a chosen source that's gone: the row says so, and the card's line says what BagSmith uses instead")
 	click(M, more(P, "Pawn"))
 	want = L(top3, "+ Auction Prices = Using Auctionator", "+ " .. A_M2, "- Pawn = Installed, bag upgrade advisor off", "T: " .. PAWN_TEXT, "T: " .. PAWN_COLUMN_TEXT, "T: " .. PAWN_OFF_TEXT, PAWN[3], PAWN[4])
@@ -906,18 +911,24 @@ do
 	go(P, M, "general")
 	local function bagRow() return row(P, "check", "replaceBlizzardBags") end
 	local name, help = n.KeyBinds:BagKeyWords()
-	check(name == "Open with the Bag Keybind (B)" and help == BAG_HELP and bagRow().text.text == name and bagRow().help.text == help, "the bags on B: the switch is named for B, with B in its help")
+	-- (by design since 2.0.0-beta11: sentence breaks: the words the keys give are as they were, with a space; the row shows
+	-- them with the second sentence on a new line, which is what BAG_HELP holds now. The same in the two checks after this.)
+	check(name == "Open with the Bag Keybind (B)" and help == "Turn off to keep Blizzard's bags on B. You can still open BagSmith from the minimap button or /bs." and bagRow().text.text == name and bagRow().help.text == BAG_HELP, "the bags on B: the switch is named for B, with B in its help")
 	binds.B = nil; binds["SHIFT-B"] = "OPENALLBAGS"; binds.TAB = "TOGGLEBACKPACK"
 	M.fire("UPDATE_BINDINGS"); M.runTimers()
 	name, help = n.KeyBinds:BagKeyWords()
+	-- (by design since 2.0.0-beta11: sentence breaks: the row shows the second sentence on a new line)
 	check(name == "Open with the Bag Keybind (TAB)" and help == "Turn off to keep Blizzard's bags on TAB and your other bag keys. You can still open BagSmith from the minimap button or /bs."
-		and bagRow().text.text == name and bagRow().help:IsShown() and bagRow().help.text == help, "the bags moved to another key while the page is open: the switch follows, and says there are other keys: " .. tostring(bagRow().text.text))
+		and bagRow().text.text == name and bagRow().help:IsShown() and bagRow().help.text == "Turn off to keep Blizzard's bags on TAB and your other bag keys.\nYou can still open BagSmith from the minimap button or /bs.", "the bags moved to another key while the page is open: the switch follows, and says there are other keys: " .. tostring(bagRow().text.text))
 	binds["SHIFT-B"] = nil; binds.TAB = nil
 	M.fire("UPDATE_BINDINGS"); M.runTimers()
 	name, help = n.KeyBinds:BagKeyWords()
+	-- (by design since 2.0.0-beta11: sentence breaks: the row shows each of the three sentences on a line of its own; the
+	-- words the keys give are as they were)
+	local helpShown = "No key opens your bags right now.\nSet one in the game's Key Bindings, under Toggle Backpack or Open All Bags.\nYou can still open BagSmith from the minimap button or /bs."
 	check(name == "Open with the Bag Keybind (Not Set)" and help == "No key opens your bags right now. Set one in the game's Key Bindings, under Toggle Backpack or Open All Bags. You can still open BagSmith from the minimap button or /bs."
-		and bagRow().text.text == name and bagRow().help.text == help, "no bag key at all: the switch says Not Set and where to set one")
-	check(outline(P) == L("<General>", "T: " .. GENERAL_TEXT, "[x] replaceBlizzardBags: " .. name .. " // " .. help, G_MINIMAP, G_FADE, "(More)", "+ " .. G_M1, "+ " .. G_M2, "+ " .. G_M3), "and the rest of the page is as it was")
+		and bagRow().text.text == name and bagRow().help.text == helpShown, "no bag key at all: the switch says Not Set and where to set one")
+	check(outline(P) == L("<General>", "T: " .. GENERAL_TEXT, "[x] replaceBlizzardBags: " .. name .. " // " .. helpShown, G_MINIMAP, G_FADE, "(More)", "+ " .. G_M1, "+ " .. G_M2, "+ " .. G_M3), "and the rest of the page is as it was")
 	-- it still saves the same setting
 	tick(M, bagRow(), false)
 	check(n.db.replaceBlizzardBags == false and bagRow().box:GetChecked() == false, "unticked, it saves replaceBlizzardBags off whatever it is named")

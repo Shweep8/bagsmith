@@ -36,6 +36,13 @@ local ADDON, ns = ...
 --     you along, and nothing sits beside the title.
 --   * Your Setup is one line a step: its name at the left, what it is set to at the right.
 --   * A reload of the interface brings it back on the step it was on (QS:Keep, QS.Resume).
+--
+-- (2.0.0-beta11) On his look at beta10 in the game (30 Nov): the first page's lines ("simplify that to something more
+-- like Your bags have been opened so you can preview your choices in this setup. - we can get rid of the already
+-- setup language, that's implied"), the last page's line ("remove the part about quick setup on done page or simplify
+-- it to something like "you can return to Quick Setup anytime from settings. ""), and what is a button and what a
+-- link ("reload interface should be a blue/silver link inside setup" / "skip step and back as well"): on a step Next
+-- is the only button.
 local Panel = ns.SettingsPanel
 local Skins = ns.Skins
 local QS = {}
@@ -78,16 +85,16 @@ QS.STEPS = {
 }
 QS.WELCOME = {
 	ask = "Welcome to BagSmith",
+	-- (2.0.0-beta11) his second line, without "in this setup" so it stays on one line. The line that told someone who
+	-- has used BagSmith before that each step shows what they have ("Already set up? ...") is gone: "that's implied".
 	lines = {
 		"Let's set up your bags.",
-		"Your bags are open beside this window, so you'll see each change as you make it.",
+		"Your bags have been opened so you can preview your choices.",
 	},
-	-- only for someone who has used BagSmith before: every step opens on what they have
-	again = "Already set up? Each step shows what you have now. Change what you want and skip the rest.",
 }
 QS.DONE = {
 	ask = "You're all set",
-	line = "Everything else is in Settings. Quick Setup stays at the top of its list.",
+	line = "You can return to Quick Setup anytime from Settings.",   -- (2.0.0-beta11) his words
 	imported = "Your imported profile, %s, is in use.",
 }
 QS.BUTTONS = {
@@ -155,11 +162,8 @@ local function fs(parent, template, justify)
 	return t
 end
 local function fit(b, least) b:SetWidth(math.max(least or 56, math.ceil(b.label:GetStringWidth() or 0) + 22)) end
-local function wrapped(t, width)
-	t:SetWidth(width)
-	if t.SetWordWrap then t:SetWordWrap(true) end
-	return math.max(12, math.ceil(t:GetStringHeight() or 12))
-end
+-- (2.0.0-beta11) by Settings' own rule: between sentences where that is no taller (Panel.WrapText)
+local function wrapped(t, width) return math.ceil(Panel.WrapText(t, width)) end
 
 -- (2.0.0-beta10, Shweep: "basically Start button needs to stand out") The one button that moves you on: filled with
 -- the accent color in the Modern skin, gold letters on the game's own button in Classic.
@@ -178,29 +182,10 @@ local function primary(b)
 	b:SetActive(false)
 	return b
 end
--- (2.0.0-beta10, Shweep: "maybe should just be bold blue/silver color links?") A plain link: words in the soft blue
--- of BagSmith's links, brighter and underlined under the pointer. The same in both skins.
+-- A plain link (Panel.Link, in Settings' file since 2.0.0-beta11), named for what it does.
 local function link(parent, key, onClick)
-	local b = CreateFrame("Button", nil, parent)
-	b:SetHeight(18)
-	b.label = fs(b, "GameFontNormal", "CENTER"); b.label:SetPoint("CENTER")
-	b.line = b:CreateTexture(nil, "ARTWORK"); b.line:SetTexture("Interface\\Buttons\\WHITE8X8"); b.line:SetHeight(1)
-	b.line:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -1); b.line:SetPoint("TOPRIGHT", b.label, "BOTTOMRIGHT", 0, -1)
-	b.key, b.isLink = key, true
-	function b:Paint(hot)
-		local c = Panel.NEW_COLOR
-		if hot then self.label:SetTextColor(0.82, 0.92, 1) else self.label:SetTextColor(c[1], c[2], c[3]) end
-		self.line:SetVertexColor(0.82, 0.92, 1, 1); self.line:SetShown(hot and true or false)
-	end
-	b:SetScript("OnEnter", function(self)
-		self:Paint(true)
-		if self.tip and ns.HelpTipsOK and ns.HelpTipsOK() then
-			GameTooltip:SetOwner(self, "ANCHOR_TOP"); ns.TipText(GameTooltip, self.tip); GameTooltip:Show()
-		end
-	end)
-	b:SetScript("OnLeave", function(self) self:Paint(false); GameTooltip:Hide() end)
-	b:SetScript("OnClick", function(self) if self.go then self.go(self) end end)
-	b:Paint(false)
+	local b = Panel.Link(parent)
+	b.key, b.go = key, onClick
 	return b
 end
 
@@ -253,19 +238,21 @@ function QS:Build()
 	c.sep = fs(c, "GameFontNormal", "CENTER"); c.sep:SetText("|")
 	self.center = c
 	-- the footer: how far along at the left, moving on at the right
+	-- (2.0.0-beta11, Shweep: "skip step and back as well") Next is the one button; Back and Skip Step are links, either
+	-- side of a divider, before it
 	local foot = f.foot
 	self.count = fs(foot); self.count:SetPoint("LEFT", 2, -1)
 	local B = {}
-	local function button(key, onClick)
-		local b = ns.TextButton(foot, QS.BUTTONS[key], 60, onClick)
-		b:SetHeight(22); b.tip = QS.TIPS[key]; b.key = key
-		B[key] = b
-		return b
+	local next = ns.TextButton(foot, QS.BUTTONS.next, 60, function() QS:Next() end)
+	next:SetHeight(22); next.key = "next"
+	B.next = primary(next)
+	for _, key in ipairs({ "skip", "back" }) do
+		local l = link(foot, key, key == "skip" and function() QS:Skip() end or function() QS:Back() end)
+		l.label:SetText(QS.BUTTONS[key]); l.tip = QS.TIPS[key]
+		B[key] = l
 	end
-	primary(button("next", function() QS:Next() end))
-	button("skip", function() QS:Skip() end)
-	button("back", function() QS:Back() end)
 	self.buttons = B
+	self.sep = fs(foot, "GameFontNormal", "CENTER"); self.sep:SetText("|")
 end
 
 -- Settings' own pieces step aside while Quick Setup runs, and come back as they were when it ends.
@@ -314,6 +301,7 @@ function QS:Chrome(on)
 	if not on then self.center:Hide() end
 	self.count:SetShown(on)
 	for _, b in pairs(self.buttons) do b:Hide() end
+	self.sep:Hide()
 	f.title:SetText(on and QS.TITLE or "BagSmith Settings")
 	-- the Classic skin's own title strip says the same
 	if ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn() and Panel.classicSpec then
@@ -419,7 +407,6 @@ function QS:Sync()
 	-- the first and the last page
 	if step <= 0 then
 		local lines = { { QS.WELCOME.lines[1], "text" }, { QS.WELCOME.lines[2] } }
-		if not QS.new then lines[#lines + 1] = { QS.WELCOME.again } end
 		self:Center({ key = "welcome", ask = QS.WELCOME.ask, lines = lines,
 			button = { QS.BUTTONS.start, function() QS:Next() end },
 			links = { { "import", function() QS:Import() end }, { "reset", function(btn) Panel.ResetToDefaults(btn) end } } })
@@ -433,23 +420,28 @@ function QS:Sync()
 	else
 		self:Center(nil)
 	end
-	-- the footer: the count at the left, the buttons that move you along at the right
+	-- the footer: the count at the left; at the right Back | Skip Step as links, then Next, the one button
 	local B = self.buttons
 	for _, b in pairs(B) do b:Hide(); b:ClearAllPoints() end
+	self.sep:Hide(); self.sep:ClearAllPoints()
 	local foot = Panel.frame.foot
-	local function right(b, before)
-		fit(b, b.primary and 72 or nil)
-		if before then b:SetPoint("RIGHT", before, "LEFT", -6, 0) else b:SetPoint("RIGHT", foot, "RIGHT", 0, -1) end
-		b:Show()
-		return b
+	local function asLink(l)
+		l:SetWidth(math.ceil(l.label:GetStringWidth() or 0) + 4)
+		l:Paint(false); l:Show()
+		return l
 	end
 	local inStep = step >= 1 and step <= n
 	self.count:SetText(inStep and QS.COUNT:format(step, n) or "")
 	self.count:SetTextColor(Skins:Color("muted"))
 	if inStep then
-		right(B.back, right(B.skip, right(B.next)))
+		fit(B.next, 72)
+		B.next:SetPoint("RIGHT", foot, "RIGHT", 0, -1); B.next:Show()
+		asLink(B.skip):SetPoint("RIGHT", B.next, "LEFT", -16, 0)
+		self.sep:SetPoint("RIGHT", B.skip, "LEFT", -10, 0)
+		self.sep:SetTextColor(Skins:Color("muted")); self.sep:Show()
+		asLink(B.back):SetPoint("RIGHT", self.sep, "LEFT", -10, 0)
 	elseif step > n then
-		right(B.back)
+		asLink(B.back):SetPoint("RIGHT", foot, "RIGHT", -4, -1)
 	end
 	if ns.Classic then ns.Classic:DressButtons(Panel.frame) end
 	B.next:SetActive(false); self.center.go:SetActive(false)   -- (after the skin's own dressing: they stand out in both)
@@ -471,6 +463,7 @@ function QS:Open(auto, at)
 		for _, i in ipairs(at.picked or {}) do if QS.STEPS[i] then self.picked[i] = true end end
 	end
 	self.opened = auto and "auto" or (at and "resume" or "hand")
+	if Panel.MarkPageSeen then Panel:MarkPageSeen(Panel.NEW_QUICK) end   -- (2.0.0-beta11) its NEW tag goes, from the next time Settings opens
 	Panel:ApplyPosition()
 	self:Chrome(true)
 	f:Show()
@@ -578,22 +571,20 @@ end
 
 -- (2.0.0-beta10, Shweep: "if you click reload interface when at Skin step (first step) would it kick you out of Step 1
 -- on reload and you lose ability to keep onboarding?" It did.) Where Quick Setup is, kept for this character while
--- the interface reloads: the step, the steps gone through with Next, and whether this is someone new. Written when
--- the game writes the saved data (a reload sends PLAYER_LOGOUT too), and used once: by the login that follows if it
--- is a reload, and dropped by any other login.
+-- the interface reloads: the step and the steps gone through with Next. Written when the game writes the saved data
+-- (a reload sends PLAYER_LOGOUT too), and used once: by the login that follows if it is a reload, and dropped by any
+-- other login. (Until 2.0.0-beta11 it also kept whether this was someone new, for a line of the first page that is
+-- gone: the first page is the same for everyone now.)
 function QS:Keep()
 	if not ns.cdb then return end
 	local f = Panel.frame
 	if Panel.wizard ~= self or not (f and f:IsShown()) then ns.cdb.quickResume = false return end
 	local picked = {}
 	for i in ipairs(QS.STEPS) do if self.picked[i] then picked[#picked + 1] = i end end
-	ns.cdb.quickResume = { step = self.step, picked = picked, new = QS.new and true or false }
+	ns.cdb.quickResume = { step = self.step, picked = picked }
 end
 function QS.Resume(at)
-	whenCalm(function()
-		QS.new = at.new and true or false
-		QS:Open(false, at)
-	end)
+	whenCalm(function() QS:Open(false, at) end)
 end
 
 ns:OnSignal("ADDON_READY", function()

@@ -304,7 +304,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		return table.concat(t, "\n")
 	end
 	local function button(label) for _, b in ipairs(P.pools.btn or {}) do if b:IsShown() and b.label.text == label then return b end end end
-	check(texts():find("Or start from an example. It opens filled in for you to look over, and nothing is made until you create it:", 1, true), S0 .. "the page offers examples, and says nothing is made until you create it")
+	-- (by design since 2.0.0-beta11: sentence breaks: the line runs past its width, so it holds a line break where the
+	-- space between its two sentences was; its words are the same)
+	check(texts():find("Or start from an example.\nIt opens filled in for you to look over, and nothing is made until you create it:", 1, true), S0 .. "the page offers examples, and says nothing is made until you create it")
 	local row
 	for _, label in ipairs({ "Cloth", "Herbs", "Gear to Sell", "Food and Drink" }) do
 		local b = button(label)

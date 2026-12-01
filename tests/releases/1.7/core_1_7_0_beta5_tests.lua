@@ -257,7 +257,8 @@
 		check(#heads == 0 and cards[1] == "Move, Pin and Hide Sections", S .. "the card's name: Move, Pin and Hide Sections (" .. tostring(cards[1]) .. ")")
 		local first
 		for _, w in ipairs(P.pools.text) do if w:IsShown() and w.text.text:find("^Your sections show in this order") then first = w end end
-		check(first and first.text.text == "Your sections show in this order, dynamic and custom ones included. Use the arrows to move one.", S .. "its first line")
+		-- (by design since 2.0.0-beta11: sentence breaks; a line past its width breaks between its sentences, so the widget holds a line break where this space was)
+		check(first and first.text.text == "Your sections show in this order, dynamic and custom ones included.\nUse the arrows to move one.", S .. "its first line")
 		local function count(pool) local c = 0; for _, w in ipairs(P.pools[pool]) do if w:IsShown() then c = c + 1 end end return c end
 		for _, q in ipairs({ { "vendor", true }, { "highlight", false }, { "opacity", false }, { "highlight opacity", false }, { "order", true }, { "arrange", true } }) do
 			P:SetQuery(q[1]); M.runTimers()

@@ -141,17 +141,24 @@ local HELPERS = {}
 
 -- (by design since 2.0.0-beta8: Columns' opening line begins by saying its columns are List view's; it was "Choose and
 -- order each window's columns in Bag Columns and Bank Columns." alone)
-local COLUMNS_TEXT = "The columns of List view. Choose and order each window's columns in Bag Columns and Bank Columns."
+-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the page shows this line with a
+-- line break where the space between its two sentences was; the words are the same)
+local COLUMNS_TEXT = "The columns of List view.\nChoose and order each window's columns in Bag Columns and Bank Columns."
 local MENU_HELP = "Adds three dots to each List view row that open the item menu, like Alt+Left-click."
 -- (by design since 2.0.0-beta8: Bag Columns' and Bank Columns' opening lines say "columns in List view"; they said
 -- "Your bags window's columns (its Bank tab uses them too). ..." and "Your bank window's columns. ...")
-local BAG_COLS_TEXT = "Your bags window's columns in List view (its Bank tab uses them too). Tick a column to show it. Item is always shown, but you can move it."
-local BANK_COLS_TEXT = "Your bank window's columns in List view. Tick a column to show it. Item is always shown, but you can move it."
+-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, sentences sharing a line while they
+-- fit: the bags' line is shown with a line break after its first sentence, the bank's after its second, each where a
+-- space was; the words are the same)
+local BAG_COLS_TEXT = "Your bags window's columns in List view (its Bank tab uses them too).\nTick a column to show it. Item is always shown, but you can move it."
+local BANK_COLS_TEXT = "Your bank window's columns in List view. Tick a column to show it.\nItem is always shown, but you can move it."
 local RESIZE_TEXT = "To resize columns, drag the line between two headers: the two columns beside it trade width, and Item fills the rest of the row. Double-click a line to reset both."
 local NARROW_TEXT = "When the window is too narrow for every column, the ticked ones are set aside first, top to bottom. The rest shrink to fit."
 local ALWAYS_TEXT = "Item and Qty are always shown."
 local GLOBAL_TEXT = "For Global Inventory (the globe), on every character. These settings live outside your profiles: switching profile or character doesn't change them."
-local GLOBAL_COLS_TEXT = "Item, Who, Where and Vendor always show, in that order. Tick other columns to show them after; the arrows reorder them."
+-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the card shows this text with a
+-- line break where the space between its two sentences was; the words are the same)
+local GLOBAL_COLS_TEXT = "Item, Who, Where and Vendor always show, in that order.\nTick other columns to show them after; the arrows reorder them."
 -- (by design since 2.0.0-beta10: sheets are called tabs: it said "your own sheets belong to your profile")
 local GLOBAL_SHEETS_TEXT = "Tick a tab to show it in Global Inventory. All is always shown, but you can move it. Only these built-in tabs show there: tabs of your own belong to your profile. Bank shows what's in your characters' banks."
 local GLOBAL_ICONS_TEXT = "Global Inventory's tabs wear the same icons as your bags' tabs."

@@ -75,7 +75,9 @@ local TRAVEL = { { "travelLeaveBank", "Bank", "Leave Travel Mode at the Bank", "
 	{ "travelLeaveVendor", "Vendors", "Leave Travel Mode at Vendors", "Turns it back on when you close the vendor." },
 	{ "travelLeaveTaxi", "Flight Paths", "Leave Travel Mode During Flight Paths", "Turns it back on when you land." },
 	{ "travelLeaveTrade", "Trading", "Leave Travel Mode When Trading", "Turns it back on when the trade is finished or canceled." } }
-local LEAVE_HELP = "Always Close closes your bags when you leave, even if you already had them open. Close If Auto-Opened leaves bags you already had open. Never Close leaves them all open."
+-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the row shows this help with a
+-- line break where each of the two spaces between its three sentences was; the words are the same)
+local LEAVE_HELP = "Always Close closes your bags when you leave, even if you already had them open.\nClose If Auto-Opened leaves bags you already had open.\nNever Close leaves them all open."
 local CLEAN_HELP = "Tidies your bags each time you open them, except in combat, at the bank or at a vendor."
 local SELL_HELP = "Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12."
 -- (by design since 2.0.0-beta6: the same words in two places, who it is for under the row and the rest behind its (i))
@@ -481,7 +483,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	tl = texts(P)
 	check(#tl == 2 and tl[2] == "Some actions ask yes or no first, like equipping gear that binds or replacing an enchant. BagSmith can answer Yes for you on the kinds you choose. Hold Shift to answer yourself.", skin .. ": Prompts opens with its text, as it was")
 	local ac = row(P, "check", "autoConfirm")
-	check(ac and ac.text.text == "Auto-Confirm Prompts From BagSmith Actions" and ac.help:IsShown() and ac.help.text == "Answers Yes only right after you do one of these in BagSmith. Each one is noted in chat.", skin .. ": Auto-Confirm, with its help")
+	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the row shows this help with
+	-- a line break where the space between its two sentences was)
+	check(ac and ac.text.text == "Auto-Confirm Prompts From BagSmith Actions" and ac.help:IsShown() and ac.help.text == "Answers Yes only right after you do one of these in BagSmith.\nEach one is noted in chat.", skin .. ": Auto-Confirm, with its help")
 	local src = {}
 	for _, key in ipairs({ "autoConfirmSrcGear", "autoConfirmSrcItem", "autoConfirmSrcJunk", "autoConfirmSrcDE" }) do local w = row(P, "check", key); src[#src + 1] = w and (w.text.text .. "@" .. (w.points[1][4] - ac.points[1][4])) or "?" end
 	check(table.concat(src, "|") == "Equipping a Gear Set@18|Clicking an Item in the Bag@18|Selling Junk at a Vendor@18|The Disenchant Helper@18", skin .. ": its four sources, indented under it: " .. table.concat(src, "|"))

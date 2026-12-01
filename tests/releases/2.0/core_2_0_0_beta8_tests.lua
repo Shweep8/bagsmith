@@ -61,7 +61,9 @@ local function same(c, r, g, b, a) return c and math.abs(c[1] - r) < 1e-9 and ma
 
 local NOTE = "How an Item Finds Its Section"
 local LINE = "An item goes to the first one that fits, so it is only ever in one section."
-local RECENT = " Recent Items is the one exception: it lists what you just picked up as well."
+-- (by design since 2.0.0-beta11: sentence breaks: the callout's line runs past its width, so its second sentence starts
+-- a new line: a line break before it where there was a space. The words are unchanged.)
+local RECENT = "\nRecent Items is the one exception: it lists what you just picked up as well."
 
 ------------------------------------------------------------------------
 -- 1. The callout: How an Item Finds Its Section, at the foot of Sections and of Custom Sections
@@ -331,8 +333,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(not keysShown(P).pinnedHighlight and not keysShown(P).pinnedHighlightAlpha, skin .. ": folded, its setting is not on the page")
 	click(M, m)
 	local r = row(P, "pick", "pinnedHighlight")
+	-- (by design since 2.0.0-beta11: three rows' words: its help has a second sentence, how to pin a section; and
+	-- sentence breaks: the row shows that sentence on a new line)
 	check(more(P, "Pinned Sections").open and r and r.text.text == "Highlight Pinned Sections" and cardNames(r) == "Highlighted|Off*" and r.cards[1].value == true and r.cards[2].value == false
-		and r.help:IsShown() and r.help.text == "A light background in your accent color behind each pinned section.", skin .. ": it opens to Highlight Pinned Sections as two picture cards, with the help it had: " .. cardNames(r))
+		and r.help:IsShown() and r.help.text == "A light background in your accent color behind each pinned section.\nPin a section by right-clicking it and selecting Pin Section.", skin .. ": it opens to Highlight Pinned Sections as two picture cards, with the help it had and how to pin a section: " .. cardNames(r))
 	check(row(P, "check", "pinnedHighlight") == nil and not keysShown(P).pinnedHighlightAlpha and #shown(P, "step") == 0, skin .. ": no switch any more, and no opacity while it is off")
 	check(r.cards[1].drawn == #P.PICTURES.pinnedHighlight[true]() and r.cards[2].drawn == #P.PICTURES.pinnedHighlight[false]() and r.cards[1].drawn == r.cards[2].drawn + 1, skin .. ": each card with its drawing")
 	click(M, card(P, "pinnedHighlight", true))
@@ -432,11 +436,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(#bare >= 20, skin .. ": and no other page's title has one, even opened right after a tagged page (" .. #bare .. " pages)")
 	-- the opening lines name the view
 	P:ShowPage("columns"); M.runTimers()
-	check(texts(P)[1].text.text == "The columns of List view. Choose and order each window's columns in Bag Columns and Bank Columns.", skin .. ": Columns' opening line: " .. texts(P)[1].text.text)
+	-- (by design since 2.0.0-beta11: sentence breaks: each of the three opening lines runs past the page's width, so it
+	-- breaks between two sentences: a line break where there was a space. Bag Columns' and Bank Columns' have three
+	-- sentences and take two lines: the sentences that fit a line together share it.)
+	check(texts(P)[1].text.text == "The columns of List view.\nChoose and order each window's columns in Bag Columns and Bank Columns.", skin .. ": Columns' opening line: " .. texts(P)[1].text.text)
 	P:ShowPage("bagcols"); M.runTimers()
-	check(texts(P)[1].text.text == "Your bags window's columns in List view (its Bank tab uses them too). Tick a column to show it. Item is always shown, but you can move it.", skin .. ": Bag Columns': " .. texts(P)[1].text.text)
+	check(texts(P)[1].text.text == "Your bags window's columns in List view (its Bank tab uses them too).\nTick a column to show it. Item is always shown, but you can move it.", skin .. ": Bag Columns': " .. texts(P)[1].text.text)   -- (by design since 2.0.0-beta11: sentence breaks: after the first sentence)
 	P:ShowPage("bankcols"); M.runTimers()
-	check(texts(P)[1].text.text == "Your bank window's columns in List view. Tick a column to show it. Item is always shown, but you can move it.", skin .. ": Bank Columns': " .. texts(P)[1].text.text)
+	check(texts(P)[1].text.text == "Your bank window's columns in List view. Tick a column to show it.\nItem is always shown, but you can move it.", skin .. ": Bank Columns': " .. texts(P)[1].text.text)   -- (by design since 2.0.0-beta11: sentence breaks: after the second sentence)
 	-- two rows of Item Icons
 	P.moreOpen = setmetatable({}, { __index = function() return true end })
 	P:ShowPage("icons"); M.runTimers()

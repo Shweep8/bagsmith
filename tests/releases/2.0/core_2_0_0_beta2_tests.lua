@@ -580,7 +580,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for _, c in ipairs(r and r.cards or {}) do if c:IsShown() then cards[#cards + 1] = c.label.text .. (c.active and "*" or "") .. ":" .. tostring(c.drawn and c.drawn > 5) end end
 	-- (by design since 2.0.0-beta4, Shweep: "rename Tabs Show to Tab Type (no S)")
 	check(r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*:true|Icons:true", skin .. ": Tab Type, two picture cards, each with a drawing: " .. table.concat(cards, "|"))
-	check(r.help.text == "With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon." and not (r.extraBtn and r.extraBtn:IsShown()), skin .. ": its help line, and no button of Skin's on it")
+	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the row shows this help with
+	-- a line break where the space between its two sentences was)
+	check(r.help.text == "With icons, a tab's name shows when you point at it.\nRight-click any tab to choose its icon." and not (r.extraBtn and r.extraBtn:IsShown()), skin .. ": its help line, and no button of Skin's on it")
 	click(M, card(P, "tabStyle", "icons"))
 	check(n.db.tabStyle == "icons" and more(P, "Tabs").summary == "Icons, along the bottom" and card(P, "tabStyle", "icons").active and tab(V, "All").tabIconID == 133652 and tab(V, "All").label.text == "", skin .. ": Icons: saved, the card says so, and the open window's tabs change at once")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	click(M, card(P, "tabStyle", "text"))

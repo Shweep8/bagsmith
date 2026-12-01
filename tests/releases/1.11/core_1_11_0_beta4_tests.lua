@@ -344,8 +344,21 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(P.frame.title.text == "BagSmith Settings" and (n.errors or 0) == 0, skin .. ": the title is as it was")
 end
 do
+	-- (by design since 2.0.0-beta11: Settings' NEW list is 2.0's now, as each release's replaces the last one's. This
+	-- block puts 1.11's back, as it shipped, to go on checking how 1.11's tags behave under a 1.11 version;
+	-- tests/releases/1.9 and 1.10 do the same with NEW19 and NEW110. Each boot loads the addon afresh, so the shipped
+	-- list is back for everything after this block.)
+	local function NEW111()
+		return { release = "1.11",
+			pages = {},
+			heads = { ["Auto-Open and Auto-Close"] = "automation" },
+			keys = { closeOnLeave = "automation", bagKindPick = "icons" },
+			buttons = { ["Sections on a Tab..."] = "custom" },
+			added = {} }
+	end
 	local M, n = boot({ profile = {} })
 	local P = n.SettingsPanel
+	P.NEW = NEW111()   -- (by design since 2.0.0-beta11: the shipped NEW list is 2.0's now; 1.11's, for this block's checks of 1.11's tags)
 	check(P.NEW.release == "1.11" and next(P.NEW.pages) == nil and next(P.NEW.added) == nil, "the NEW list is 1.11's: no new page, no point release yet")
 	P:Show(); P:ShowPage("automation"); M.runTimers()
 	check(P:IsNew("heads", "Auto-Open and Auto-Close") and P:IsNew("keys", "closeOnLeave") and P:NewPage("automation"), "someone coming from 1.10: Auto-Open and Auto-Close and When I Leave are NEW, and so is Automations in the list")
@@ -372,6 +385,7 @@ do
 	-- a first install sees none
 	M, n = boot({ profile = {} })
 	P = n.SettingsPanel
+	P.NEW = NEW111()   -- (by design since 2.0.0-beta11: the shipped NEW list is 2.0's now; 1.11's again after this fresh load, so a first install is asked about 1.11's tags as before)
 	P:MarkAllNewSeen(); P:Show(); P:ShowPage("automation"); M.runTimers()
 	-- (by design since 2.0.0-beta10: sheets are called tabs; the button is "Sections on a Tab..." in the NEW list, so
 	-- that is the name asked about here: under its old name this would hold whatever a first install saw)
@@ -381,7 +395,7 @@ end
 do
 	local M, n = boot({ profile = {} })
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[3]   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local e = WN.ENTRIES[4]   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	-- (by design since 1.11.0-beta6: an eighth bullet, last, for the held-back rows; the seven here keep their places)
 	check(e.v == "1.11.0" and e.heading == "BagSmith 1.11" and #e.items == 8 and not e.opens and not e.remind, "What's New opens with 1.11's card: seven bullets, and beta6's eighth")
 	local WANT = {
@@ -396,7 +410,7 @@ do
 	for i, want in ipairs(WANT) do check(plain(e.items[i]) == want, ("bullet %d, word for word: %s"):format(i, plain(e.items[i] or ""))) end
 	check(not table.concat(e.items, " "):find("\226\128\148"), "no dashes")
 	-- 1.10.1's entry stays as it was written (Shweep: "Leave as history")
-	local old = WN.ENTRIES[4]   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local old = WN.ENTRIES[5]   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	check(old.v == "1.10.1" and plain(old.items[2]) == "Auto-Close Bags I Opened: a new switch in Settings > General. Turn it off and bags you opened yourself stay open when you leave a vendor or the mailbox.", "1.10.1's entry is left as history, under it")
 	-- coming from 1.10.1 (the seed's whatsNewSeen is 1.10.0, with 1.10.1 an update under it), 1.11 is a release to show
 	check(WN:Pending() and #WN:UnseenReleases() >= 1 and WN:UnseenReleases()[1].v == "1.11.0", "someone updating has 1.11's card waiting")

@@ -425,7 +425,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n, M, P = open({ prices = { auctionator = true }, prof = { priceSource = "blackthornes" } })
 	dd = row(P, "dropdown", "priceSource")
 	-- (by design since 2.0.0-beta8: here and below the card's state is its More card's summary; it was the heading's state)
-	check(dd.btn.label.text == "Blackthornes Tradeskills (not installed)" and dd.help.text == "Automatic uses the first one you have, in the order listed. Blackthornes Tradeskills isn't installed, so BagSmith uses Auctionator."
+	-- (by design since 2.0.0-beta11: sentence breaks: a line past its width breaks between its sentences, so the help
+	-- holds a line break where the space between its two sentences was; its words are the same)
+	check(dd.btn.label.text == "Blackthornes Tradeskills (not installed)" and dd.help.text == "Automatic uses the first one you have, in the order listed.\nBlackthornes Tradeskills isn't installed, so BagSmith uses Auctionator."
 		and head(P, "Auction Prices").summary == "Using Auctionator" and head(P, "Auction Prices").sum.text == "Using Auctionator", S0 .. "a chosen source that's gone: the row says so, and what BagSmith uses instead")
 	P:Hide()
 	-- both price addons
@@ -447,7 +449,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 
 	-- Pawn there, its bag upgrade advisor off
 	n, M, P = open({ pawn = { upgrades = {}, advisor = false } })
-	check(outline(P):find("[Pawn | Installed, bag upgrade advisor off] " .. PAWN .. " \"Pawn's bag upgrade advisor is off, so it marks no upgrades for now. You can turn it on in Pawn's options.\" " .. HOLD_L .. "=on " .. HOLD_D .. "=off", 1, true),
+	-- (by design since 2.0.0-beta11: sentence breaks: the line about the advisor runs past its width, so it holds a line
+	-- break where the space between its two sentences was; its words are the same)
+	check(outline(P):find("[Pawn | Installed, bag upgrade advisor off] " .. PAWN .. " \"Pawn's bag upgrade advisor is off, so it marks no upgrades for now.\nYou can turn it on in Pawn's options.\" " .. HOLD_L .. "=on " .. HOLD_D .. "=off", 1, true),
 		S0 .. "Pawn's advisor off: the state says so, a line says where to turn it on, and the rows stay (" .. outline(P) .. ")")
 	P:Hide()
 

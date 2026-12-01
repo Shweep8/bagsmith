@@ -323,7 +323,7 @@ do
 	local labels, active = {}, nil
 	for _, b in ipairs(s.btns) do if b:IsShown() then labels[#labels + 1] = b.label.text; if b.active then active = b.label.text end end end
 	check(table.concat(labels, " | ") == "Always Close | Close If Auto-Opened | Never Close", "its three choices: " .. table.concat(labels, " | "))
-	check(s.help.text == "Always Close closes your bags when you leave, even if you already had them open. Close If Auto-Opened leaves bags you already had open. Never Close leaves them all open.",
+	check(s.help.text == "Always Close closes your bags when you leave, even if you already had them open.\nClose If Auto-Opened leaves bags you already had open.\nNever Close leaves them all open.",   -- (by design since 2.0.0-beta11: sentence breaks: this help runs past its width, so each of its three sentences starts a line; a line break where each space between two sentences was)
 		"its help, word for word: " .. tostring(s.help.text))
 	check(not (s.help.text .. table.concat(labels)):find("\226\128\148"), "no dashes")
 	check(n.db.closeOnLeave == "always", "(Always Close is the one in use)")

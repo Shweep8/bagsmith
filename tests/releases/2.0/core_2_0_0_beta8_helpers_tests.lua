@@ -193,7 +193,9 @@ local RANK_HELP = "The prices it goes by. Where there's no AH price, it uses the
 local ASK_HELP = "Asks before destroying anything. Junk always goes in one click."
 local RARE_HELP = "Blue and purple items always ask first, as they do in the game."
 local NEVER, PROT, FIRST = "Loot Exclusion List", "Protected Items", "What Shows Up First"
-local NEVER_TEXTS = { "Items the Loot Helper won't make room for. This list only affects the Loot Helper.", "The helpers never destroy or disenchant favorites, but junk selling still sells grey favorites." }
+-- (by design since 2.0.0-beta11: sentence breaks: the first text runs past its width, so its second sentence starts a
+-- new line: a line break where there was a space between the two. The words are unchanged.)
+local NEVER_TEXTS = { "Items the Loot Helper won't make room for.\nThis list only affects the Loot Helper.", "The helpers never destroy or disenchant favorites, but junk selling still sells grey favorites." }
 local NEVER_EMPTY = "Your Loot Exclusion List is empty. Use Exclude in the Loot Helper to add items."
 local PROT_TEXT = "Items in your bags the Loot Helper won't suggest destroying, without making them favorites. This list only affects the Loot Helper."
 local PROT_EMPTY = "Nothing is protected yet. Use Protect in the Loot Helper to add items."
@@ -216,7 +218,7 @@ local LEVEL_HELP = "While you're leveling, materials count at full value and dis
 local EPICS_HELP = "Lets the helper list epic items too."
 local SKIP_HELP = "Leaves out items you could still return or trade to your group."
 local SUGGESTS, DE_NEVER, LEARNED, OPT = "What It Suggests", "DE Exclusion List", "Learned Results", "Opt-in"
-local DE_NEVER_TEXT = "Favorites and gear-set items are always left out. The DE Exclusion List only affects this helper."
+local DE_NEVER_TEXT = "Favorites and gear-set items are always left out.\nThe DE Exclusion List only affects this helper."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local DE_NEVER_EMPTY = "Your DE Exclusion List is empty. Use Exclude in the helper to add items."
 local LEARN_TEXT = "Estimates start from typical disenchant results. After 20 disenchants of the same kind of item, BagSmith uses your own results instead. Your characters share them, so a disenchant on any of them counts for all."
 local OPT_TEXT = "Characters with Enchanting are offered the helper once, the first time they open their bags."

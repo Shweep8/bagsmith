@@ -208,8 +208,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(#shown(P, "head") == 0 and shown(P, "text")[1].text.text == "How your bags open and sit on your screen.", skin .. ": Windows opens with its line, and no headed card")
 	local v, z = row(P, "pick", "view"), row(P, "pick", "sizeMode")
 	check(v and v.text.text == "Start In" and card(P, "view", "list") and card(P, "view", "icons") and card(P, "view", n.db.view).active, skin .. ": Start In is two picture cards")
+	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the row shows this help with
+	-- a line break where the space between its two sentences was)
 	check(z and z.text.text == "Window Size" and card(P, "sizeMode", "auto").active and card(P, "sizeMode", "auto").label.text == "Fit to Items" and card(P, "sizeMode", "fixed").label.text == "Scalable"
-		and z.help.text == "Shrinks to fit your items, up to the max size under Size Limits. Dragging the corner sets the max size.", skin .. ": Window Size is two picture cards, its help saying where the max size is now")
+		and z.help.text == "Shrinks to fit your items, up to the max size under Size Limits.\nDragging the corner sets the max size.", skin .. ": Window Size is two picture cards, its help saying where the max size is now")
 	local lock = row(P, "check", "lockWindows")
 	check(lock and lock.info and lock.info:IsShown() and lock.info.lines[1] == "Your bags, bank and individual bag windows and the Loot and Disenchant Helpers can't be moved or resized." and not lock.help:IsShown(), skin .. ": Lock Windows' help is behind an (i)")
 	check(mores(P) == "Size Limits = Up to 720 wide and 600 tall | Opacity and Fading = Solid, and no fading | Individual Bag Windows = Open Main Window Only | Currency Drawer = Opens to the left | Free Slot Count = Exclude Special Bags",
@@ -227,7 +229,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(more(P, "Individual Bag Windows").summary == "Auto-Open Reagent Bag Slot" and more(P, "Free Slot Count").summary == "All Free Slots", skin .. ": the other lines follow their settings")
 	-- the drawer's side: picture cards inside its More card
 	click(M, more(P, "Currency Drawer"))
-	check(card(P, "side", "left").active and card(P, "side", "left").label.text == "Left" and row(P, "pick", "side").text.text == "Opens to the", skin .. ": Currency Drawer opens to its two picture cards")
+	-- (by design since 2.0.0-beta11: the row is named "Currency Drawer Opens to the"; it was "Opens to the")
+	check(card(P, "side", "left").active and card(P, "side", "left").label.text == "Left" and row(P, "pick", "side").text.text == "Currency Drawer Opens to the", skin .. ": Currency Drawer opens to its two picture cards")
 	click(M, card(P, "side", "right"))
 	check(n.db.side == "right" and more(P, "Currency Drawer").summary == "Opens to the right", skin .. ": pressing Right sets it")
 	-- every setting Windows had is still there, under the same key
@@ -371,9 +374,14 @@ do
 	check(entries == 24 and newN == 11 and changedN == 11 and fixedN == 2 and not long and not dash, "eleven new, eleven changed, two fixed; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
-	check(WN.ENTRIES[1].v == "1.12.1", "What's New has no 2.0 card yet: it comes with the candidate")
-	check(#WN:UnseenReleases() == 0 and not WN:Pending(), "so nothing opens by itself for this beta")
-	check(P.NEW.release == "1.11", "and Settings tags nothing NEW yet")
+	-- (by design since 2.0.0-beta11: What's New has a 2.0 card on top; until then 1.12.1's entry led, the 2.0 card
+	-- being left for the candidate)
+	check(WN.ENTRIES[1].v == "2.0.0", "What's New has its 2.0 card, on top")
+	-- (by design since 2.0.0-beta11: with the 2.0 card there, it is the one release unseen by someone updating from
+	-- 1.12, as this boot is, and it is waiting to open; until then none was)
+	check(#WN:UnseenReleases() == 1 and WN:Pending(), "so it is waiting to open for someone updating from 1.12")
+	-- (by design since 2.0.0-beta11: Settings' NEW list is 2.0's; it was still 1.11's)
+	check(P.NEW.release == "2.0", "and Settings' NEW list is 2.0's")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	check(toc:find("\n## Version: 2%.0%.0"), "the TOC version is 2.0.0's (the exact one is pinned in tests/run.lua)")
 	check(not toc:find("X%-BagSmith%-Dev"), "no development marker in the TOC")

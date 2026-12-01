@@ -169,7 +169,10 @@ local function titled(n, P, page, name)
 end
 
 local SKINS = { "modern", "classic" }
-local OPENING = "Group your items into sections. Click a header to collapse it, and drag headers to reorder them."
+-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences. Where that happens to a text or a
+-- help line this set reads from a widget, the constant holds a line break where the space between two sentences was,
+-- as the widget now does, with a note on it; the words are the same. This one is the first.)
+local OPENING = "Group your items into sections.\nClick a header to collapse it, and drag headers to reorder them."
 local VALUES_HELP = "Each section's header shows what its items are worth: V for vendor, and AH while the AH Price column is on. Turn it off to keep headers clean; you can still hover a section's name to see them. At smaller widths this is displayed as a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t."
 -- (by design since 2.0.0-beta8: the callout's line, on Sections and on Custom Sections, and what it adds while Recent
 -- Items is on; and the order above it as steps. Sections' own sentence, in the folded card Which Section an Item Goes
@@ -177,7 +180,9 @@ local VALUES_HELP = "Each section's header shows what its items are worth: V for
 -- the section you moved it to, one of your sections whose rules it fits, or its usual section.")
 local FINDS = "How an Item Finds Its Section"
 local FINDS_TEXT = "An item goes to the first one that fits, so it is only ever in one section."
-local FINDS_RECENT = " Recent Items is the one exception: it lists what you just picked up as well."
+-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences: the callout's second sentence
+-- starts a line of its own, so this begins with a line break where it began with a space)
+local FINDS_RECENT = "\nRecent Items is the one exception: it lists what you just picked up as well."
 local WHICH_TEXT = FINDS_TEXT .. FINDS_RECENT
 -- (by design since 2.0.0-beta10: the callout's steps: the last is "Default section"; it was "Its default section")
 local STEPS = "Junk > Favorites > Moved by hand > Your sections > Default section"
@@ -185,18 +190,25 @@ local KEYS_HELP = "By Section always gives keys their own section."
 -- (by design since 2.0.0-beta10: Reagent Bag Slot: its help says "this slot's items"; it said "reagent-bag items")
 local REAGENT_HELP = "By Section sorts this slot's items by type; By Bag shows each bag as a section."
 -- (the two help texts that changed a word in this beta: "Untick a type" and "a kind you untick" before)
-local CONS_HELP = "Splits Consumables into Food, Drink, Potions and more. Turn a type off to keep it in Consumables."
+-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences: a line break where the space
+-- between this help's two sentences was)
+local CONS_HELP = "Splits Consumables into Food, Drink, Potions and more.\nTurn a type off to keep it in Consumables."
 local GEAR_HELP = "Splits Gear into Gear: Soulbound and Gear: BoE. Gear that binds when used, or doesn't bind, stays in Gear: Other, and so does a kind you turn off."
 local FOOD_HELP = "Includes items that are both food and drink."
 local SOULBOUND_HELP = "Bind on pickup, and bind on equip once it's bound to you."
 local BOE_HELP = "Bind on equip, not yet bound: you can still trade it or sell it on the AH."
 local ORDER_TEXTS = {
-	"Your sections show in this order, dynamic and custom ones included. Use the arrows to move one.",
-	"Pin shows a section ahead of your other sections, just under Recent. You can also pin one by right-clicking its title. By Bag ignores pins.",
+	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, sentences sharing a line while
+	-- they fit: the first two of these four each have a line break where the space after the first sentence was; the
+	-- other two are shown as they were)
+	"Your sections show in this order, dynamic and custom ones included.\nUse the arrows to move one.",
+	"Pin shows a section ahead of your other sections, just under Recent.\nYou can also pin one by right-clicking its title. By Bag ignores pins.",
 	"All Items is the list you see with Sections: All. There, a pinned or dynamic section shows above it or below it by its place in this list.",
 	"Untick Vendor or AH to hide a section while you're at a vendor or the auction house. It comes back when you leave. Hiding doesn't stop Blizzard's Sell All Junk button from selling them.",
 }
-local HIGHLIGHT_HELP = "A light background in your accent color behind each pinned section."
+-- (by design since 2.0.0-beta11: Highlight Pinned Sections' help has a second sentence, how to pin a section; and, a
+-- line past its width breaking between its sentences, the row shows it on a line of its own)
+local HIGHLIGHT_HELP = "A light background in your accent color behind each pinned section.\nPin a section by right-clicking it and selecting Pin Section."
 -- (by design since 2.0.0-beta8: still five, but Which Section an Item Goes To, the first, is gone, the others are each
 -- one place up, and Pinned Sections is new, the fourth. They were "Which Section an Item Goes To", "Keys & Reagent
 -- Bag", "Consumables", "Gear", "Move, Pin and Hide Sections", and the first one's line "The first one that fits".)
@@ -1096,12 +1108,16 @@ local DYN_OPENING = "Sections that fill themselves: what you just picked up, wha
 -- (by design since 2.0.0-beta8: "default sections"; it said "The items stay in their usual sections too")
 local RECENT_HELP = "What you've picked up since logging in, newest first. The items stay in their default sections too, and Clear Recent empties the list."
 local FAV_HELP = "Starred items get their own section at the top. Grey favorites can still be sold as junk."
-local FROM_HELP = "Since Login: everything you've picked up since you logged in on this character. A /reload doesn't reset it. Use Clear Recent in the section's header to start it over."
+-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences: a line break where each of the
+-- two spaces between this help's three sentences was)
+local FROM_HELP = "Since Login: everything you've picked up since you logged in on this character.\nA /reload doesn't reset it.\nUse Clear Recent in the section's header to start it over."
 local NO_SETS = "This game client doesn't have equipment sets."
 local SETS_TEXT = "Each of your equipment sets gets its own section, with an Equip button. Items in a set can't be marked as junk and are never suggested for selling or destroying."
 -- (by design since 2.0.0-beta8: "default sections"; it said "set items stay in their usual sections")
 local SETS_HELP = "When off, set items stay in their default sections and are still kept safe."
-local NO_SETS_YET = "No gear sets yet. New Gear Set... saves what you're wearing now (shirt and tabard left out)."
+-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences: a line break where the space
+-- between this text's two sentences was)
+local NO_SETS_YET = "No gear sets yet.\nNew Gear Set... saves what you're wearing now (shirt and tabard left out)."
 local SETS_MANAGED = "Gear Sets are managed in Blizzard's Equipment Manager."
 local DYN_FRESH = "Recent Items Options = Since login, all shown | Gear Sets = Not in this game client"
 for _, skin in ipairs(SKINS) do
@@ -1211,10 +1227,14 @@ end
 local CUSTOM_OPENING = "Make your own sections. Drag an item onto a section's title, or Alt+Left-click it, to move it there. Every copy of the item moves with it."
 local EMPTY_HELP = "Shows your sections even when they're empty, so you can drag items onto them."
 local NONE_YET = "No sections yet. New Section... makes one."
-local ORDER_NOTE = "If an item fits more than one of your sections, the higher one gets it. Use the arrows to change their order."
+-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences: a line break where the space
+-- between this text's two sentences was)
+local ORDER_NOTE = "If an item fits more than one of your sections, the higher one gets it.\nUse the arrows to change their order."
 local NOT_MOVED = "No items moved yet. Drag an item onto a section title, or Alt+Left-click it."
 local FILL_TEXTS = { "A section can also fill itself. Give it rules with the pencil beside it, or Alt+Left-click an item and pick New Section From This Item.",
-	"Or start from an example. It opens filled in for you to look over, and nothing is made until you create it:" }
+	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences: the second of these two has a
+	-- line break where the space between its two sentences was; the first is shown as it was)
+	"Or start from an example.\nIt opens filled in for you to look over, and nothing is made until you create it:" }
 -- (by design since 2.0.0-beta8: the callout's line, the one Sections has, with what it adds while Recent Items is on. As
 -- the last line of the folded card How an Item Finds Its Section it was "The first one that fits wins, so an item is
 -- only ever in one section.")
