@@ -2518,7 +2518,13 @@ pages.globalsheets = function(self, db)
 	for _, t in ipairs(G.hiddenTabs) do hidden[t] = true end
 	local items = {}
 	for _, id in ipairs(G.tabOrder) do
-		items[#items + 1] = { id = id, label = ns.TAB_LABEL[id] or id, checked = (id ~= "All") and not hidden[id] or nil }
+		-- (1.12.3, a player's report passed on by Shweep: "When you uncheck these, the check box disappears... It
+		-- doesn't on the Bank / Bag ones above it.") A row's tick: nil for All, which is always shown and has no
+		-- checkbox; true or false for every other tab. It was written (id ~= "All") and not hidden[id] or nil, which
+		-- is nil for a hidden tab as well, so an unticked tab lost its checkbox and could not be ticked again.
+		local checked
+		if id ~= "All" then checked = not hidden[id] end
+		items[#items + 1] = { id = id, label = ns.TAB_LABEL[id] or id, checked = checked }
 	end
 	self:List(items,
 		function(id, on)
