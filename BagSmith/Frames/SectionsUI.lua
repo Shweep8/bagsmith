@@ -58,6 +58,17 @@ function ns.MenuFace(fs, path, object)
 		elseif C_Timer and C_Timer.After then faceTicks = 0; C_Timer.After(0.5, retryFaces) end
 	end
 end
+-- (2.0.0-beta13) The art for a menu row's box to tick: the game's own menu box and its tick, each where this client
+-- has it (nil where it has not, and the old checkbox is drawn instead).
+function ns.MenuBoxArt()
+	local function has(name)
+		if type(C_Texture) ~= "table" or type(C_Texture.GetAtlasInfo) ~= "function" then return nil end
+		local ok, info = pcall(C_Texture.GetAtlasInfo, name)
+		return (ok and info) and name or nil
+	end
+	local box = has("common-dropdown-ticksquare")
+	return box, box and has("common-dropdown-icon-checkmark-yellow") or nil
+end
 function ns.ShowMenu(items, anchor, keepPlace)
 	local m = ns.menuFrame
 	if not m then
@@ -270,6 +281,27 @@ function ns.ShowMenu(items, anchor, keepPlace)
 				r.check:SetSize(12, 12); r.check:SetShown(it.checked and true or false)
 			end
 			r.radio = it.radio and true or nil
+			-- (2.0.0-beta13, Shweep, of the bag sorting menus: "we could use some boxes to check in those menus for
+			-- this, otherwise it's not a good UX") a toggle that asks for one (it.box) has a box to tick, empty when
+			-- off: the game's own menu box and tick where the client has them, its old checkbox otherwise (whose
+			-- picture has a margin, so it is drawn a little larger and further left).
+			local boxed = (it.box and not it.radio) and true or nil
+			r.check:ClearAllPoints()
+			if boxed then
+				if not r.box then r.box = r:CreateTexture(nil, "ARTWORK") end
+				local boxAtlas, tickAtlas = ns.MenuBoxArt()
+				local size = boxAtlas and 14 or 20
+				r.box:ClearAllPoints(); r.box:SetPoint("LEFT", boxAtlas and 4 or 1, 0); r.box:SetSize(size, size)
+				if boxAtlas then r.box:SetAtlas(boxAtlas) else r.box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up"); r.box:SetTexCoord(0, 1, 0, 1) end
+				if tickAtlas then r.check:SetAtlas(tickAtlas) end
+				r.check:SetSize(size, size)
+				r.check:SetPoint("CENTER", r.box, "CENTER", boxAtlas and 1 or 0, boxAtlas and 1 or 0)
+				r.box:Show()
+			else
+				if r.box then r.box:Hide() end
+				r.check:SetPoint("LEFT", 6, 0)
+			end
+			r.boxed = boxed
 			r.fn = (not it.disabled and not it.title) and it.onClick or nil
 			r.tipTitle, r.tipNote, r.tipText = it.text, it.tipNote, it.tip
 			r:EnableMouse(r.fn ~= nil or it.tip ~= nil)

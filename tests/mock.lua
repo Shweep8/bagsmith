@@ -479,13 +479,38 @@ _G.C_Container.SortBankBags = noop
 -- (2.0.0-beta12) The game's sorting choices for a bag, as Forever has them (Shweep's dumps of 30 Nov): the flags, what
 -- reads and sets them for a bag, and the backpack's two of its own. A scenario reads back what was set in M.bagFlags
 -- ([bag][flag] = true) and M.backpackFlags (cleanup, sellJunk), and sets them there to stand for what a player chose
--- on the game's own bags. Nothing is set to start with. (The game also sends BAG_SLOT_FLAGS_UPDATED with the bag; a
--- scenario that wants it fires it.)
+-- on the game's own bags. Nothing is set to start with.
 _G.Enum.BagSlotFlags = { DisableAutoSort = 1, ClassEquipment = 2, ClassConsumables = 4, ClassProfessionGoods = 8, ClassJunk = 16,
 	ClassQuestItems = 32, ExcludeJunkSell = 64, ClassReagents = 128, ExpansionCurrent = 256, ExpansionLegacy = 512 }
 M.bagFlags, M.backpackFlags = {}, {}
 _G.C_Container.GetBagSlotFlag = function(bag, flag) return (M.bagFlags[bag] and M.bagFlags[bag][flag]) and true or false end
-_G.C_Container.SetBagSlotFlag = function(bag, flag, on) M.bagFlags[bag] = M.bagFlags[bag] or {}; M.bagFlags[bag][flag] = on and true or nil end
+-- (2.0.0-beta13) The game answers late. Shweep, in game on Forever, 30 Nov, flipping a flag and reading it back:
+-- "was true / right after true / a second later false". SetBagSlotFlag only asks the server; GetBagSlotFlag gives
+-- the old answer until the reply comes, and BAG_SLOT_FLAGS_UPDATED comes with it. So what is asked waits in
+-- M.bagAsks until a scenario calls M.bagReply(): every ask answered in order, each with its event.
+-- M.bagReply(refuse, count): refuse(bag, flag, on) true means the game does not take that one (its event still
+-- comes); count answers only the first so many asks and leaves the rest waiting.
+-- M.bagFlagsAtOnce = true is the game the beta12 set was written against: an answer at once, and no event.
+M.bagAsks = {}
+_G.C_Container.SetBagSlotFlag = function(bag, flag, on)
+	if M.bagFlagsAtOnce then M.bagFlags[bag] = M.bagFlags[bag] or {}; M.bagFlags[bag][flag] = on and true or nil; return end
+	M.bagAsks[#M.bagAsks + 1] = { bag, flag, on and true or false }
+end
+function M.bagReply(refuse, count)
+	local asks, rest = M.bagAsks, {}
+	count = count or #asks
+	for i = count + 1, #asks do rest[#rest + 1] = asks[i] end
+	M.bagAsks = rest
+	for i = 1, math.min(count, #asks) do
+		local a = asks[i]
+		if not (refuse and refuse(a[1], a[2], a[3])) then
+			M.bagFlags[a[1]] = M.bagFlags[a[1]] or {}
+			M.bagFlags[a[1]][a[2]] = a[3] or nil
+		end
+		M.fire("BAG_SLOT_FLAGS_UPDATED", a[1])
+	end
+	return math.min(count, #asks)
+end
 _G.C_Container.GetBackpackAutosortDisabled = function() return M.backpackFlags.cleanup and true or false end
 _G.C_Container.SetBackpackAutosortDisabled = function(on) M.backpackFlags.cleanup = on and true or nil end
 _G.C_Container.GetBackpackSellJunkDisabled = function() return M.backpackFlags.sellJunk and true or false end

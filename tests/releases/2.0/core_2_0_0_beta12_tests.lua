@@ -28,6 +28,10 @@ local function boot(skin, profile, o)
 	o = o or {}
 	package.loaded.mock = nil
 	local M = require("mock")
+	-- (by design since 2.0.0-beta13) This set is about which bags have which choices, where they are reached and what
+	-- is asked of the game; it was written against a game that answers at once, and keeps that game. The game in
+	-- fact answers a moment late (Shweep, in game, 30 Nov), which is the beta13 set's whole subject.
+	M.bagFlagsAtOnce = true
 	M.put(0, 1, { id = 2589, name = "Linen Cloth", q = 1, count = 5, class = 7, subclass = 5, price = 13 })
 	if o.stock then o.stock(M) end
 	if o.before then o.before(M) end
@@ -234,11 +238,16 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n.menuFrame:Hide()
 	-- a bag with no choices opens nothing
 	check(BS:Menu(4, broom) == false and BS:Menu(6, broom) == false and BS:Menu(nil, broom) == false and menu(n) == "(closed)", skin .. ": an empty slot or a bank bag opens nothing")
-	-- the menu shows what the game says, not what was asked: a tick the game does not take stays unticked
+	-- (by design since 2.0.0-beta13: the game answers a moment late, so a click shows what was asked at once and the
+	-- game's own word when it answers or a short wait ends. beta12 read the game straight back here, which is what
+	-- left its menu a step behind in the game. A choice the game does not take shows as asked for the length of the
+	-- wait and then as the game has it; and Set answers whether the game was asked, no longer whether it agreed.)
 	local realSet = C_Container.SetBagSlotFlag
 	C_Container.SetBagSlotFlag = function() end
 	BS:Menu(3, broom)
-	check(pick(n, M, "Consumables") and menu(n):find("Consumables%*") == nil and flags(M, 3) == "" and BS:Set(3, "consumables", true) == false, skin .. ": a choice the game does not take is not shown as taken")
+	check(pick(n, M, "Consumables") and menu(n):find("Consumables%*") ~= nil and flags(M, 3) == "", skin .. ": a choice the game does not take shows as asked while its answer is waited for")
+	M.elapse(); M.runTimers()
+	check(menu(n):find("Consumables%*") == nil and menu(n) ~= "(closed)" and flags(M, 3) == "" and not BS:Has(3, "consumables"), skin .. ": a choice the game does not take is not shown as taken once the wait ends")
 	C_Container.SetBagSlotFlag = realSet
 	n.menuFrame:Hide()
 	-- after a tick the menu is still its window's: it stays while that is on screen, and goes when the bags close

@@ -101,10 +101,9 @@ function BS:BagLabel(bag)
 end
 
 local function kindOf(key) for _, k in ipairs(BS.KINDS) do if k.key == key then return k end end end
--- Is a choice on for a bag: a kind's key, "cleanup" (the bag is left alone by Cleanup) or "sellJunk" (its junk is
--- not sold). Asked of the game each time; false where the game cannot say.
-function BS:Has(bag, what)
-	if not self:Available() or type(bag) ~= "number" then return false end
+-- What the game says of a choice, asked of it now: a kind's key, "cleanup" (the bag is left alone by Cleanup) or
+-- "sellJunk" (its junk is not sold). False where the game cannot say.
+local function fromGame(bag, what)
 	local ok, v
 	if what == "cleanup" then
 		if bag == ns.BACKPACK then local g = fn("GetBackpackAutosortDisabled"); if not g then return false end; ok, v = pcall(g)
@@ -120,24 +119,84 @@ function BS:Has(bag, what)
 	end
 	return ok and v and true or false
 end
--- Turn a choice on or off. Says whether the game now has it as asked.
+
+--[[ (2.0.0-beta13) The game answers late.
+	Shweep, of beta12 in the game: "if I set an assignment to a bag and then uncheck that - it seems to be there when
+	I go back and look". Asked there to flip a flag and read it back, the game said: "was true right after true / a
+	second later false". Setting a choice only asks the server; until its reply comes (BAG_SLOT_FLAGS_UPDATED with
+	it) the game still gives the old answer. beta12 drew the menu again at once from that old answer, so the menu
+	was one step behind on every click, and the click that followed put back what had just been taken off.
+	So what is asked here is remembered, and counts as the answer wherever a bag's choices are read, until the game
+	says the same or a short wait ends (a choice the game does not take then shows as it really is). The game's own
+	bag menu does likewise: it keeps its own copy of what was asked until the game reports the bag's flags.
+	A choice clicked on and off again before any answer has two answers on their way, on and then off: the game's
+	word is waited for through both, in the order asked, so the first answer is not taken for the last. ]]
+BS.WAIT = 2   -- seconds an answer is waited for
+-- [bag][what] = { on = what was asked last, path = what was asked and is not yet the game's answer, oldest first,
+-- timer = the wait's end }
+local asked = {}
+local settle       -- (below, with the menus) what is shown catches up
+local function forget(bag, what)
+	local a = asked[bag] and asked[bag][what]
+	if not a then return end
+	if a.timer then a.timer:Cancel() end
+	asked[bag][what] = nil
+	if next(asked[bag]) == nil then asked[bag] = nil end
+end
+local function wait(bag, what, on)
+	if not (C_Timer and C_Timer.NewTimer) then return end   -- nothing could end the wait: the game's word as it stands
+	asked[bag] = asked[bag] or {}
+	local a = asked[bag][what]
+	if not a then a = { path = {} }; asked[bag][what] = a end
+	a.on = on
+	a.path[#a.path + 1] = on
+	if a.timer then a.timer:Cancel() end   -- (a newer ask: the wait starts again)
+	a.timer = C_Timer.NewTimer(BS.WAIT, function()
+		a.timer = nil
+		forget(bag, what)   -- no such answer came: the game's own word again, whatever it is
+		settle()
+	end)
+end
+-- Is anything asked of the game for this bag still unanswered?
+function BS:Waiting(bag) return asked[bag] ~= nil end
+-- Is a choice on for a bag: a kind's key, "cleanup" or "sellJunk". What was just asked here counts until the game
+-- answers; otherwise it is the game's word, asked each time.
+function BS:Has(bag, what)
+	if not self:Available() or type(bag) ~= "number" then return false end
+	local real = fromGame(bag, what)
+	local a = asked[bag] and asked[bag][what]
+	if a then
+		if real == a.path[1] then table.remove(a.path, 1) end   -- the game has come as far as this answer
+		if #a.path > 0 then return a.on end
+		forget(bag, what)   -- the game says what was asked last
+	end
+	return real
+end
+-- Turn a choice on or off. Says whether the game was asked (its answer comes a moment later).
 function BS:Set(bag, what, on)
 	if not self:Covers(bag) then return false end
 	on = on and true or false
-	if what == "cleanup" then
-		if bag == ns.BACKPACK then local s = fn("SetBackpackAutosortDisabled"); if s then pcall(s, on) end
-		else local f = flag("DisableAutoSort"); if f then pcall(C_Container.SetBagSlotFlag, bag, f, on) end end
-	elseif what == "sellJunk" then
-		if bag == ns.BACKPACK then local s = fn("SetBackpackSellJunkDisabled"); if s then pcall(s, on) end
-		else local f = flag("ExcludeJunkSell"); if f then pcall(C_Container.SetBagSlotFlag, bag, f, on) end end
+	local ok
+	if what == "cleanup" or what == "sellJunk" then
+		if bag == ns.BACKPACK then
+			local s = fn(what == "cleanup" and "SetBackpackAutosortDisabled" or "SetBackpackSellJunkDisabled")
+			ok = s and pcall(s, on)
+		else
+			local f = flag(what == "cleanup" and "DisableAutoSort" or "ExcludeJunkSell")
+			if not f then return false end
+			ok = pcall(C_Container.SetBagSlotFlag, bag, f, on)
+		end
 	else
 		local k = kindOf(what)
 		local f = k and flag(k.flag)
 		if not f or not self:CanAssign(bag) then return false end
-		pcall(C_Container.SetBagSlotFlag, bag, f, on)
+		ok = pcall(C_Container.SetBagSlotFlag, bag, f, on)
 	end
+	if not ok then return false end
+	wait(bag, what, on)
+	self:Has(bag, what)   -- (a game that answers at once has answered: nothing is waited for)
 	ns:Fire("BAG_SORTING_CHANGED", bag)
-	return self:Has(bag, what) == on
+	return true
 end
 -- The kinds a bag is assigned to, in the game's order: their labels, and the kinds themselves.
 function BS:Kinds(bag)
@@ -183,14 +242,15 @@ function BS:KeepsJunk(bag) return self:Available() and self:Has(bag, "sellJunk")
 -- The menus
 ------------------------------------------------------------------------
 -- A bag's choices. fromList: opened from the Sorting list, so it has a Back row. A tick stays where it is: the menu
--- opens again in place with what the game now says, so several can be set one after another.
+-- opens again in place, so several can be set one after another. Each choice has a box to tick (2.0.0-beta13,
+-- Shweep: "we could use some boxes to check in those menus for this, otherwise it's not a good UX").
 function BS:Menu(bag, anchor, fromList, keepPlace)
 	if not ns.ShowMenu or not self:Covers(bag) then return false end
 	local W = BS.Words()
 	local items = { { text = self:BagLabel(bag), title = true, gap = true } }
 	local function again() if BS:Covers(bag) then BS:Menu(bag, anchor, fromList, true) end end
 	local function tick(text, what, last)
-		items[#items + 1] = { text = text, checked = self:Has(bag, what), gap = last, sorting = what,
+		items[#items + 1] = { text = text, checked = self:Has(bag, what), box = true, gap = last, sorting = what,
 			onClick = function() BS:Set(bag, what, not BS:Has(bag, what)); again() end }
 	end
 	if self:CanAssign(bag) then
@@ -203,7 +263,7 @@ function BS:Menu(bag, anchor, fromList, keepPlace)
 	tick(W.cleanup, "cleanup")
 	tick(W.sellJunk, "sellJunk", fromList and true or nil)
 	if fromList then items[#items + 1] = { text = BS.BACK, sorting = "back", onClick = function() BS:ListMenu(anchor, true) end } end
-	self.open = { bag = bag, anchor = anchor, fromList = fromList and true or false }
+	self.open = { bag = bag, anchor = anchor, fromList = fromList and true or false, items = items }
 	return ns.ShowMenu(items, anchor, keepPlace) and true or false
 end
 -- "Sorting": every bag with choices, each opening its own; beside a bag's name, what it is set to.
@@ -219,13 +279,35 @@ function BS:ListMenu(anchor, keepPlace)
 		items[#items + 1] = { text = self:BagLabel(bag) .. (#set > 0 and ("  (" .. table.concat(set, ", ") .. ")") or ""), sorting = bag,
 			onClick = function() BS:Menu(bag, anchor, true, true) end }
 	end
-	self.open = { list = true, anchor = anchor }
+	self.open = { list = true, anchor = anchor, items = items }
 	return ns.ShowMenu(items, anchor, keepPlace) and true or false
 end
 
--- The game says a bag's choices changed (set here, or anywhere else): whatever shows them catches up.
+-- The Sorting menu, if it is the menu that is open, drawn again where it is with what is now known.
+local function redraw()
+	local o, m = BS.open, ns.menuFrame
+	if not (o and m and m.IsShown and m:IsShown() and m.items == o.items) then return end
+	if o.list then
+		if not BS:ListMenu(o.anchor, true) then m:Hide() end
+	elseif not BS:Menu(o.bag, o.anchor, o.fromList, true) then
+		m:Hide()   -- the bag has no choices any more (another character's bags are shown)
+	end
+end
+-- A bag's choices changed: the windows that show them catch up.
 local function changed(bag)
 	if ns.Window and ns.Window.main and ns.RefreshViews then ns:RefreshViews(true, "bag sorting") end
 end
+settle = function() changed(); redraw() end
 ns:OnSignal("BAG_SORTING_CHANGED", changed)
-ns:On("BAG_SLOT_FLAGS_UPDATED", function(bag) changed(bag) end)
+-- The game reports a bag's choices (its answer to what was asked here, or a change made in its own bag menu or by
+-- another addon): what was asked and is now so is no longer waited for, and whatever shows the choices catches up.
+ns:On("BAG_SLOT_FLAGS_UPDATED", function(bag)
+	for b, whats in pairs(asked) do
+		if bag == nil or b == bag then
+			local names = {}
+			for what in pairs(whats) do names[#names + 1] = what end
+			for _, what in ipairs(names) do BS:Has(b, what) end
+		end
+	end
+	settle()
+end)
