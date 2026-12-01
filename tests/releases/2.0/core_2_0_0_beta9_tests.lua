@@ -262,7 +262,9 @@ do
 		questFrame = "pick | Gold Frame for Quest Items | Gold Frame*/Off | Shows a gold frame on quest items. | ",
 		borderWeight = "pick | Icon Frame Weight | Normal*/Bold | Bold makes frames brighter in the Classic skin and thicker in the Modern skin. | ",
 		-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences; in the mock's letters this one is)
-		tabStyle = "pick | Tab Type | Names*/Icons | With icons, a tab's name shows when you point at it.\nRight-click any tab to choose its icon. | ",
+		-- (by design since 2.0.0-beta15, Shweep: "and not point at it, but name shows in a tooltip on mouseover"; here and
+		-- in the varied profile below)
+		tabStyle = "pick | Tab Type | Names*/Icons | With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon. | ",
 		tabPosition = "pick | Tab Position | Bottom*/[Left]/[Right] | To put your tabs on the left or right, set Tab Type to Icons. | ",
 		tabBottom = "pick | Along the Bottom | Below the Window/Inside the Window* |  | ",
 		sort = "seg | Open Sorted By | Rarity*/A-Z/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags. | ",
@@ -275,7 +277,7 @@ do
 		iconLayout = "pick | Icons View Layout | Full Width/Split View*/Compact View | Sections side by side in two columns.\nWorks with By Section or By Bag when the window is wide enough. | ",
 		sizeMode = "pick | Window Size | Fit to Items*/Scalable | Shrinks to fit your items, up to the max size under Size Limits.\nDragging the corner sets the max size. | ",
 		questFrame = "pick | Gold Frame for Quest Items | Gold Frame/Off* | Shows a gold frame on quest items. | ",
-		tabStyle = "pick | Tab Type | Names/Icons* | With icons, a tab's name shows when you point at it.\nRight-click any tab to choose its icon. | ",
+		tabStyle = "pick | Tab Type | Names/Icons* | With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon. | ",
 		tabPosition = "pick | Tab Position | Bottom/Left*/Right |  | ",
 		tabBottom = "pick | Along the Bottom | [Below the Window]/[Inside the Window] | This applies when your tabs are along the bottom. | ",
 		sort = "seg | Open Sorted By | Rarity/A-Z*/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags. | ",

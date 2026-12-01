@@ -2822,7 +2822,8 @@ Panel.ROWS = {
 	-- bottom, so with Names the Left and Right cards are greyed and a line says how to get them; and a third row, for
 	-- tabs along the bottom: below the window or inside it, greyed while they stand on a side.
 	tabStyle = { page = "look", kind = "Pick", key = "tabStyle", label = "Tab Type", options = { { "text", "Names" }, { "icons", "Icons" } },
-		help = "With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon." },
+		-- (2.0.0-beta15, Shweep: "and not point at it, but name shows in a tooltip on mouseover")
+		help = "With icons, a tab's name shows in a tooltip on mouseover. Right-click any tab to choose its icon." },
 	tabPosition = { page = "look", kind = "Pick", key = "tabPosition", label = "Tab Position",
 		options = function(db) local icons = tabsNow(db); return { { "bottom", "Bottom" }, { "left", "Left", off = not icons }, { "right", "Right", off = not icons } } end,
 		help = function(db) local icons = tabsNow(db); return (not icons) and "To put your tabs on the left or right, set Tab Type to Icons." or nil end },
@@ -3085,6 +3086,24 @@ pages.look = function(self, db)
 	local layout = Panel.IconLayout()
 	self:Row("iconLayout")
 	self:Caption("More")
+	-- (2.0.0-beta15, Shweep, with a screenshot of this page: "also move Tabs just under More") Tabs is the first of
+	-- this page's folded cards. It stood third, after Size and Text and List View Rows.
+	-- (2.0.0-beta2, Shweep's icon tabs: "This should live inside style") what a tab shows; names stay the default
+	-- (2.0.0-beta3, settled with Shweep on 29 Nov, after beta2 in the game) the card is named Sheet Tabs. It was Tabs,
+	-- and a search or a link that names the old heading still lands on it.
+	-- (2.0.0-beta3) and where they stand (Shweep, 29 Nov: "choose where their tabs are (bottom - default, left or
+	-- right)"). The card's line says both: what the tabs show and where.
+	-- (2.0.0-beta4) The row is Tab Type (Shweep: "rename Tabs Show to Tab Type"). Names are only shown along the
+	-- bottom, so with Names the Left and Right cards are greyed and a line says how to get them; and a third row, for
+	-- tabs along the bottom: below the window or inside it, greyed while they stand on a side.
+	local tabIcons = Panel.IconTabsOn()
+	local tabSide = tabIcons and (db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or nil
+	local tabsWhere = (tabSide == "left" and "on the left") or (tabSide == "right" and "on the right") or "along the bottom"
+	self:More("Tabs", (tabIcons and "Icons" or "Names") .. ", " .. tabsWhere, function()   -- (2.0.0-beta10) it was "Sheet Tabs"
+		self:Row("tabStyle")
+		self:Row("tabPosition")
+		self:Row("tabBottom")
+	end, { "Sheet Tabs" })   -- (2.0.0-beta10) the name it had: a link that says it still lands here
 	self:More("Size and Text", ("Scale %d%%, text %d%%, %s"):format(pct(db.scale), pct(db.textScale), fontLabel(db)), function()
 		self:Step("scale", "Scale", 0.05, "%d%%", "The size of your bags, bank and helpers. Settings keeps its own size.")
 		-- (1.8.0, Shweep's plan of 10 Nov) the item windows' text: bags, bank, bag windows, the Loot and Disenchant Helpers
@@ -3102,22 +3121,6 @@ pages.look = function(self, db)
 		self:Check("dense", "Compact Rows", "Shorter rows in List view")
 		self:Check("rtext", "Color Item Names by Rarity")
 	end)
-	-- (2.0.0-beta2, Shweep's icon tabs: "This should live inside style") what a tab shows; names stay the default
-	-- (2.0.0-beta3, settled with Shweep on 29 Nov, after beta2 in the game) the card is named Sheet Tabs. It was Tabs,
-	-- and a search or a link that names the old heading still lands on it.
-	-- (2.0.0-beta3) and where they stand (Shweep, 29 Nov: "choose where their tabs are (bottom - default, left or
-	-- right)"). The card's line says both: what the tabs show and where.
-	-- (2.0.0-beta4) The row is Tab Type (Shweep: "rename Tabs Show to Tab Type"). Names are only shown along the
-	-- bottom, so with Names the Left and Right cards are greyed and a line says how to get them; and a third row, for
-	-- tabs along the bottom: below the window or inside it, greyed while they stand on a side.
-	local tabIcons = Panel.IconTabsOn()
-	local tabSide = tabIcons and (db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or nil
-	local tabsWhere = (tabSide == "left" and "on the left") or (tabSide == "right" and "on the right") or "along the bottom"
-	self:More("Tabs", (tabIcons and "Icons" or "Names") .. ", " .. tabsWhere, function()   -- (2.0.0-beta10) it was "Sheet Tabs"
-		self:Row("tabStyle")
-		self:Row("tabPosition")
-		self:Row("tabBottom")
-	end, { "Sheet Tabs" })   -- (2.0.0-beta10) the name it had: a link that says it still lands here
 	self:More("Icons View Extras", db.emptySlots and "Empty slots shown" or "Empty slots hidden", function()
 		self:Check("emptySlots", "Show Empty Slots", "Shows your free bag spaces as empty squares in Icons view. Not shown in By Section.")
 		-- greyed (not hidden) while Full Width leaves Recent nothing to span

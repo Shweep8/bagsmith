@@ -171,7 +171,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta3, settled with Shweep on 29 Nov, with no words of his to quote: that card is named
 	-- Sheet Tabs; it was Tabs)
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so that card is named Tabs again; it was Sheet Tabs)
-	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Tabs = Names, along the bottom | Icons View Extras = Empty slots shown", skin .. ": four More cards and what each holds: " .. mores(P))   -- (by design since 2.0.0-beta3: the Sheet Tabs card holds Tab Position too, and its line says what the tabs show and where; it read "Names on your tabs")
+	-- (by design since 2.0.0-beta15, Shweep: "also move Tabs just under More": Tabs is the first of Style's folded cards; it stood third)
+	check(mores(P) == "Tabs = Names, along the bottom | Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Icons View Extras = Empty slots shown", skin .. ": four More cards and what each holds: " .. mores(P))   -- (by design since 2.0.0-beta3: the Sheet Tabs card holds Tab Position too, and its line says what the tabs show and where; it read "Names on your tabs")
 	local k = keysShown(P)
 	check(not k.scale and not k.rowHeight and not k.emptySlots and not k.fontName and k.skin and k.accent and k.iconLayout, skin .. ": closed, their settings are not on the page")
 	click(M, more(P, "List View Rows"))

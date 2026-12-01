@@ -766,7 +766,8 @@ do
 	P:ShowPage("look"); M.runTimers()
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so Style's third More card, Sheet Tabs, is named Tabs;
 	-- what it holds and its line are as they were)
-	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Tabs = Names, along the bottom | Icons View Extras = Empty slots shown"
+	-- (by design since 2.0.0-beta15, Shweep: "also move Tabs just under More": Tabs is the first of Style's folded cards; it stood third)
+	check(mores(P) == "Tabs = Names, along the bottom | Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Icons View Extras = Empty slots shown"
 		and #shown(P, "toggles") == 0 and texts(P)[1] == "The look of your bags, bank and helpers.", "Style is as it was: " .. mores(P))
 	P:ShowPage("window"); M.runTimers()
 	check(#shown(P, "more") == 5 and #shown(P, "toggles") == 0 and row(P, "check", "lockWindows") ~= nil, "so is Windows")

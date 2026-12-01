@@ -22,7 +22,8 @@ New:
   the places BagSmith opens your bags at and the places Travel Mode steps aside for. On Sections, the types that
   Split Consumables and Split Gear split out.
 - Icons on your tabs: in Settings > Style > Tabs, set Tab Type to Icons and each tab shows an icon in place of its
-  name. Point at a tab to see its name. Tabs show names until you choose otherwise.
+  name, with its name in a tooltip on mouseover. A new install starts with icon tabs on the left. If you are
+  updating, your tabs stay as they were until you choose otherwise.
 - Tabs on the left or right: with icons on your tabs, Settings > Style > Tabs > Tab Position moves the tabs of
   your bags, bank and Global Inventory to the window's left or right edge. In the Classic skin they look like the
   Professions window's tabs.

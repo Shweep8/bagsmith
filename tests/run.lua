@@ -6758,7 +6758,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta14\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta14, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta15\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta15, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -9218,7 +9218,8 @@ end)()
 	-- (by design since 2.0.0-beta3, settled with Shweep on 29 Nov, with no words of his to quote: that card is named
 	-- Sheet Tabs; it was Tabs)
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card "Sheet Tabs" is "Tabs" again)
-	check(table.concat(order, " > ") == "Size and Text > List View Rows > Tabs > Icons View Extras", "Style is grouped as a plain card and Size and Text, List View Rows, Tabs, Icons View Extras (1.5.0: the item-picture settings moved to Item Icons) (" .. table.concat(order, " > ") .. ")")
+	-- (by design since 2.0.0-beta15, Shweep: "also move Tabs just under More": Tabs is the first of Style's folded cards; it stood third)
+	check(table.concat(order, " > ") == "Tabs > Size and Text > List View Rows > Icons View Extras", "Style is grouped as a plain card and Tabs, Size and Text, List View Rows, Icons View Extras (1.5.0: the item-picture settings moved to Item Icons) (" .. table.concat(order, " > ") .. ")")
 	check(#cards == #heads + 1, "every sub-section sits on a card (" .. #cards .. " cards for the plain one and " .. #heads .. " More cards)")
 	-- Each More card's settings start under its line and end before the next line, with a small gap.
 	table.sort(cards, function(a, b) return a.points[1][5] > b.points[1][5] end)

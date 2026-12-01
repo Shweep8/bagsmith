@@ -247,6 +247,12 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			r.arrow:SetTexture(it.arrow < 0 and "Interface\\ChatFrame\\UI-ChatIcon-ScrollUp-Up" or "Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
 			r.arrow:SetAlpha(it.enabled and 1 or 0.25); r.arrow:Show()
 			r.text:SetText(""); r.check:Hide(); r.icon:Hide()
+			-- (2.0.0-beta15, Shweep, of an item's menu in beta14: "what's this checkbox box here for at top?") the row
+			-- may last have been a choice with a box (a section's Show at Vendor sits on the row the up arrow takes
+			-- here), or a pick-one row: an arrow's row wears none of it
+			if r.box then r.box:Hide() end
+			if r.ring then r.ring:Hide() end
+			r.boxed, r.radio, r.ringed = nil, nil, nil
 			r.fn = nil
 			r:SetHeight(16)
 			r:EnableMouse(it.enabled and true or false)
@@ -281,6 +287,20 @@ function ns.ShowMenu(items, anchor, keepPlace)
 				r.check:SetSize(12, 12); r.check:SetShown(it.checked and true or false)
 			end
 			r.radio = it.radio and true or nil
+			-- (2.0.0-beta15, Shweep, of the filled mark in beta14's pick-one lists: "these radio buttons when selected
+			-- don't have a circle around them like the empty") the game's filled mark is the dot alone, made to sit
+			-- on its ring: the ring is drawn under it, where the empty mark's ring is
+			local ringed = (it.radio and it.checked) and true or nil
+			if ringed then
+				if not r.ring then
+					r.ring = r:CreateTexture(nil, "ARTWORK"); r.ring:SetTexture("Interface\\Buttons\\UI-RadioButton")
+					r.ring:SetTexCoord(0, 0.25, 0, 1); r.ring:SetSize(14, 14); r.ring:SetPoint("LEFT", 6, 0)
+				end
+				r.ring:Show()
+			elseif r.ring then
+				r.ring:Hide()
+			end
+			r.ringed = ringed
 			-- (2.0.0-beta13, Shweep, of the bag sorting menus: "we could use some boxes to check in those menus for
 			-- this, otherwise it's not a good UX") a toggle that asks for one (it.box) has a box to tick, empty when
 			-- off: the game's own menu box and tick where the client has them, its old checkbox otherwise (whose

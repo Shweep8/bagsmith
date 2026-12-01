@@ -171,7 +171,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so this card is named Tabs again and none is named Sheet
 	-- Tabs: the two names have changed places. Through this section the card is found and read by the name Tabs; a
 	-- link or a search that names Sheet Tabs, the name it had from 2.0.0-beta3, still lands on it.)
-	check(table.concat(order, "|") == "Size and Text|List View Rows|Tabs|Icons View Extras" and not more(P, "Sheet Tabs"), skin .. ": Style's More cards; the third is named Tabs, and none is named Sheet Tabs: " .. table.concat(order, "|"))
+	-- (by design since 2.0.0-beta15, Shweep: "also move Tabs just under More": Tabs is the first of Style's folded cards; it stood third)
+	check(table.concat(order, "|") == "Tabs|Size and Text|List View Rows|Icons View Extras" and not more(P, "Sheet Tabs"), skin .. ": Style's More cards; one is named Tabs (the first, since beta15), and none is named Sheet Tabs: " .. table.concat(order, "|"))
 	local m = more(P, "Tabs")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	check(m and not m.open and m.text.text == "Tabs" and m.summary == "Names, along the bottom" and m.sum.text == "Names, along the bottom" and m.key == "look/Tabs" and not row(P, "pick", "tabStyle"), skin .. ": folded, it reads Tabs and Names, along the bottom")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	click(M, m)
@@ -181,7 +182,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the row shows this help with
 	-- a line break where the space between its two sentences was)
-	check(more(P, "Tabs").open and r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*|Icons" and r.help.text == "With icons, a tab's name shows when you point at it.\nRight-click any tab to choose its icon.",
+	check(more(P, "Tabs").open and r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*|Icons" and r.help.text == "With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon.",   -- (by design since 2.0.0-beta15, Shweep: "and not point at it, but name shows in a tooltip on mouseover")
 		skin .. ": opened, it holds what Tabs held: the row now named Tab Type, its two picture cards and its help")   -- (by design since 2.0.0-beta4, Shweep: "rename Tabs Show to Tab Type (no S)")
 	click(M, card(P, "tabStyle", "icons"))
 	check(n.db.tabStyle == "icons" and more(P, "Tabs").summary == "Icons, along the bottom" and more(P, "Tabs").open, skin .. ": its line follows the choice")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)

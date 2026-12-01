@@ -402,6 +402,13 @@ function M.loadAddon(root)
 	-- M.greetNew = true before loading the addon. What Quick Setup does for someone new, and for everyone else, is
 	-- tested for itself in tests/releases/2.0/core_2_0_0_beta9_tests.lua, which sets it every time.
 	if ns.QuickSetup and not M.greetNew then ns.QuickSetup.asked = true end
+	-- (2.0.0-beta15) Someone new starts with icon tabs on the left (Shweep: "for new players, have icon tabs on left
+	-- be the default"). As with Quick Setup's greeting, the many older scenarios that start with no saved data only
+	-- because that is the plainest start were written for the tabs of their day, names along the bottom, and keep
+	-- them: the addon's defaults for the two settings are put back to what they were unless the scenario is about
+	-- someone new (M.greetNew = true), which then gets both. What a new install, an update and a new profile get is
+	-- tested for itself in tests/releases/2.0/core_2_0_0_beta15_tests.lua.
+	if ns.DEFAULTS and not M.greetNew then ns.DEFAULTS.tabStyle, ns.DEFAULTS.tabPosition = "text", "bottom" end
 	return ns
 end
 

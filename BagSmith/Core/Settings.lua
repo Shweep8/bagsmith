@@ -205,12 +205,16 @@ local DEFAULTS = {
 	laneOrder = { "~recent", "~fav", "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Other", "Junk", "~all", "~ky", "~rb", "~gs" },
 	tabOrder = { "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "GearSets", "Bank" },
 	hiddenTabs = {},
-	-- (2.0.0-beta2, Shweep's icon tabs) text | icons: what a tab shows. Text stays the default, so an update changes
-	-- nobody's bags. tabIcons: the icons chosen for BagSmith's own tabs, by tab (a file number each); a tab not in it
-	-- shows its default (Core/TabIcons.lua). A sheet of the player's own keeps its icon on its own record (i).
-	tabStyle = "text",
+	-- (2.0.0-beta2, Shweep's icon tabs) text | icons: what a tab shows. tabIcons: the icons chosen for BagSmith's own
+	-- tabs, by tab (a file number each); a tab not in it shows its default (Core/TabIcons.lua). A sheet of the
+	-- player's own keeps its icon on its own record (i).
+	-- (2.0.0-beta15, Shweep: "and let's, for new players, have icon tabs on left be the default") Someone new starts
+	-- with icons on the left: a first install, and any profile made or reset from here on. An update still changes
+	-- nobody's bags: a profile saved without these two (1.12 and earlier had no such choice) is given what it had,
+	-- names along the bottom, when it is read (validateProfile). Until beta15 the defaults were "text" and "bottom".
+	tabStyle = "icons",
 	tabIcons = {},
-	tabPosition = "bottom",    -- (2.0.0-beta3) where the tabs stand: "bottom", "left" or "right" (a side needs icons: beta4)
+	tabPosition = "left",      -- (2.0.0-beta3) where the tabs stand: "bottom", "left" or "right" (a side needs icons: beta4)
 	-- (2.0.0-beta4) along the bottom, whether the tabs hang below the window or sit inside it: "auto" is the look's own
 	-- way (Classic below, Modern inside), until the player picks "below" or "inside"
 	tabBottom = "auto",
@@ -860,6 +864,13 @@ end
 local OLD_ASIDE = { "t", "age", "v", "ah", "w", "sl", "rq", "il", "bd", "fv", "cc", "jk" }
 local function validateProfile(saved)
 	renameClashingSheets(saved)
+	-- (2.0.0-beta15) Icon tabs on the left are the default for someone new. A profile that was saved before it could
+	-- say what its tabs show or where they stand had names along the bottom, and keeps them: an old profile, an
+	-- import of an old code. (A profile saved by any 2.0 beta says both, and is read as it is.)
+	if type(saved) == "table" then
+		if saved.tabStyle == nil then saved.tabStyle = "text" end
+		if saved.tabPosition == nil then saved.tabPosition = "bottom" end
+	end
 	-- (1.11.0-beta2) 1.10.1's Auto-Close Bags I Opened is the "when I leave" choice now: off becomes Close If
 	-- Auto-Opened, on is Always Close, the default.
 	if type(saved) == "table" and saved.autoCloseOwnBags ~= nil then

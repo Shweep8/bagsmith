@@ -573,7 +573,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(P.page == "look" and m and not m.open and m.summary == "Names, along the bottom" and not row(P, "pick", "tabStyle"), skin .. ": Style has a folded Tabs card: Names, along the bottom")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	local order = {}
 	for _, w in ipairs(shown(P, "more")) do order[#order + 1] = w.title end
-	check(table.concat(order, "|") == "Size and Text|List View Rows|Tabs|Icons View Extras", skin .. ": between List View Rows and Icons View Extras: " .. table.concat(order, "|"))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	-- (by design since 2.0.0-beta15, Shweep: "also move Tabs just under More": Tabs is the first of Style's folded cards; it stood third)
+	check(table.concat(order, "|") == "Tabs|Size and Text|List View Rows|Icons View Extras", skin .. ": Tabs is among Style's four cards (first, since beta15; it came in between List View Rows and Icons View Extras): " .. table.concat(order, "|"))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	click(M, m)
 	local r = row(P, "pick", "tabStyle")
 	local cards = {}
@@ -582,7 +583,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*:true|Icons:true", skin .. ": Tab Type, two picture cards, each with a drawing: " .. table.concat(cards, "|"))
 	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the row shows this help with
 	-- a line break where the space between its two sentences was)
-	check(r.help.text == "With icons, a tab's name shows when you point at it.\nRight-click any tab to choose its icon." and not (r.extraBtn and r.extraBtn:IsShown()), skin .. ": its help line, and no button of Skin's on it")
+	-- (by design since 2.0.0-beta15, Shweep: "and not point at it, but name shows in a tooltip on mouseover")
+	check(r.help.text == "With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon." and not (r.extraBtn and r.extraBtn:IsShown()), skin .. ": its help line, and no button of Skin's on it")
 	click(M, card(P, "tabStyle", "icons"))
 	check(n.db.tabStyle == "icons" and more(P, "Tabs").summary == "Icons, along the bottom" and card(P, "tabStyle", "icons").active and tab(V, "All").tabIconID == 133652 and tab(V, "All").label.text == "", skin .. ": Icons: saved, the card says so, and the open window's tabs change at once")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	click(M, card(P, "tabStyle", "text"))
@@ -774,7 +776,10 @@ do
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the changelog's two entries say "Settings > Style >
 	-- Tabs" and "Settings > Tabs > Bag Tabs or Bank Tabs"; they said "Settings > Style > Sheet Tabs" and "Settings >
 	-- Sheets > Bag Sheets or Bank Sheets")
-	check(flat:find("\n- Icons on your tabs: in Settings > Style > Tabs, set Tab Type to Icons and each tab shows an icon in place of its name. Point at a tab to see its name. Tabs show names until you choose otherwise.\n", 1, true), "New: icons on your tabs")
+	-- (by design since 2.0.0-beta15, Shweep: "for new players, have icon tabs on left be the default", and of the
+	-- name, "shows in a tooltip on mouseover": the entry says who starts with what; it said "Point at a tab to see its
+	-- name. Tabs show names until you choose otherwise.")
+	check(flat:find("\n- Icons on your tabs: in Settings > Style > Tabs, set Tab Type to Icons and each tab shows an icon in place of its name, with its name in a tooltip on mouseover. A new install starts with icon tabs on the left. If you are updating, your tabs stay as they were until you choose otherwise.\n", 1, true), "New: icons on your tabs")
 	check(flat:find("\n- Right-click any tab to choose its icon, or click its icon in Settings > Tabs > Bag Tabs or Bank Tabs. The chooser suggests icons from the items on that tab, lets you browse by kind of item, searches by the name of an item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a Wowhead link.\n", 1, true), "New: the chooser")
 	check(flat:find("\n- Icon Layout is named Icons View Layout, since it changes Icons view only.\n", 1, true) and flat:find("\n- Reload Interface sits beside the Skin choice it belongs to.\n", 1, true), "Changed: the new name, and Reload Interface's place")
 	local long, dash = false, false
