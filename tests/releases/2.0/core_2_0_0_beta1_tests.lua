@@ -50,7 +50,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta3, Shweep: "General under System.. I feel like that belongs at the top above Look as a
 	-- dedicated spot": General is the first row, above the Look heading, with no heading of its own, and System starts
 	-- at Keybindings; General was the first page under System)
-	check(table.concat(rows, "|") == "General|[Look]|Style|Item Icons|Windows|[Organize]|Sections|Columns|Sheets|Sorting & Filters|[Helpers]|Automations|Loot Helper|Disenchant Helper|[System]|Keybindings|Addon Sources|Profile|Plugins|Advanced",
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the page Sheets is listed as Tabs)
+	check(table.concat(rows, "|") == "General|[Look]|Style|Item Icons|Windows|[Organize]|Sections|Columns|Tabs|Sorting & Filters|[Helpers]|Automations|Loot Helper|Disenchant Helper|[System]|Keybindings|Addon Sources|Profile|Plugins|Advanced",
 		skin .. ": the list: General, then its four groups: " .. table.concat(rows, "|"))
 	local by, tops = {}, {}
 	for _, b in ipairs(P.navButtons) do by[b.page] = b end
@@ -169,7 +170,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta2: a fourth More card, Tabs, for what a tab shows)
 	-- (by design since 2.0.0-beta3, settled with Shweep on 29 Nov, with no words of his to quote: that card is named
 	-- Sheet Tabs; it was Tabs)
-	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Sheet Tabs = Names, along the bottom | Icons View Extras = Empty slots shown", skin .. ": four More cards and what each holds: " .. mores(P))   -- (by design since 2.0.0-beta3: the Sheet Tabs card holds Tab Position too, and its line says what the tabs show and where; it read "Names on your tabs")
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so that card is named Tabs again; it was Sheet Tabs)
+	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Tabs = Names, along the bottom | Icons View Extras = Empty slots shown", skin .. ": four More cards and what each holds: " .. mores(P))   -- (by design since 2.0.0-beta3: the Sheet Tabs card holds Tab Position too, and its line says what the tabs show and where; it read "Names on your tabs")
 	local k = keysShown(P)
 	check(not k.scale and not k.rowHeight and not k.emptySlots and not k.fontName and k.skin and k.accent and k.iconLayout, skin .. ": closed, their settings are not on the page")
 	click(M, more(P, "List View Rows"))
@@ -221,7 +223,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n:Set("bgOpacity", 1); n:Set("fadeMoving", false); M.runTimers()
 	check(more(P, "Opacity and Fading").summary == "Solid, fades in combat", skin .. ": and solid with one")
 	n:Set("__openWindows", "reagent"); n:Set("bagSlotCount", "all"); M.runTimers()
-	check(more(P, "Individual Bag Windows").summary == "Auto-Open Reagent Bag" and more(P, "Free Slot Count").summary == "All Free Slots", skin .. ": the other lines follow their settings")
+	-- (by design since 2.0.0-beta10: Reagent Bag Slot, so the choice reads "Auto-Open Reagent Bag Slot")
+	check(more(P, "Individual Bag Windows").summary == "Auto-Open Reagent Bag Slot" and more(P, "Free Slot Count").summary == "All Free Slots", skin .. ": the other lines follow their settings")
 	-- the drawer's side: picture cards inside its More card
 	click(M, more(P, "Currency Drawer"))
 	check(card(P, "side", "left").active and card(P, "side", "left").label.text == "Left" and row(P, "pick", "side").text.text == "Opens to the", skin .. ": Currency Drawer opens to its two picture cards")
@@ -363,7 +366,9 @@ do
 	-- Shared Between Characters; it was 21 entries, two of them fixed. By design since 1.12.2 was published, 30 Nov:
 	-- that fix went out in 1.12.2 first, so it is listed there and no longer under 2.0.0: 21 entries, two fixed, again.
 	-- By design since 2.0.0-beta9: Quick Setup is one more under New: 22 entries, eleven of them new.)
-	check(entries == 22 and newN == 11 and changedN == 9 and fixedN == 2 and not long and not dash, "eleven new, nine changed, two fixed; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
+	-- (by design since 2.0.0-beta10: the changelog's 2.0.0 section has two more Changed entries, tabs for sheets and
+	-- the Reagent Bag Slot: 24 entries, eleven of them changed; it was 22 and nine)
+	check(entries == 24 and newN == 11 and changedN == 11 and fixedN == 2 and not long and not dash, "eleven new, eleven changed, two fixed; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
 	check(WN.ENTRIES[1].v == "1.12.1", "What's New has no 2.0 card yet: it comes with the candidate")

@@ -252,7 +252,9 @@
 		-- More cards are read, and the page has no headings. It was the last heading on the page.)
 		local cards = {}
 		for _, w in ipairs(P.pools.more or {}) do if w:IsShown() then cards[#cards + 1] = w.title end end
-		check(#heads == 0 and cards[#cards] == "Move, Pin and Hide Sections", S .. "the card's name: Move, Pin and Hide Sections (" .. tostring(cards[#cards]) .. ")")
+		-- (by design since 2.0.0-beta10: the order of the More cards on Sections: this card is the first of them; it was the
+		-- last)
+		check(#heads == 0 and cards[1] == "Move, Pin and Hide Sections", S .. "the card's name: Move, Pin and Hide Sections (" .. tostring(cards[1]) .. ")")
 		local first
 		for _, w in ipairs(P.pools.text) do if w:IsShown() and w.text.text:find("^Your sections show in this order") then first = w end end
 		check(first and first.text.text == "Your sections show in this order, dynamic and custom ones included. Use the arrows to move one.", S .. "its first line")

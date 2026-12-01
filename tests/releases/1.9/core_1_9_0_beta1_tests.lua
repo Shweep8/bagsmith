@@ -221,6 +221,9 @@ end)()
 	-- (by design since 1.9.0-beta5) and Style, for Icon Layout; (beta6) Sections, Columns and Sheets, for their Global pages
 	-- (by design since 1.9.0-beta8) the Global Inv pages' longer names, with their icons, reach the tag: their pages
 	-- above and their headings show NEW instead
-	check(table.concat(tags, ",") == "columns,general,icons,look,sections,sheets,window", "NEW beside General, Item Icons, Style, Windows, Sections, Columns and Sheets: " .. table.concat(tags, ","))
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the page "Global Inv Sheets" is "Global Inv Tabs", a
+	-- shorter name that no longer reaches the tag, so that page's own tag shows in the list too. The other two Global
+	-- Inv pages' names still reach it. The page ids, "sheets" and "globalsheets", are unchanged.)
+	check(table.concat(tags, ",") == "columns,general,globalsheets,icons,look,sections,sheets,window", "NEW beside General, Item Icons, Style, Windows, Sections, Columns, Tabs and Global Inv Tabs: " .. table.concat(tags, ","))
 	check((n.errors or 0) == 0, "no errors")
 end)()

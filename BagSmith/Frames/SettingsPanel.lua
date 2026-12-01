@@ -28,7 +28,7 @@ end
 local NAV_W, WIN_W, WIN_H = 170, 757, 656   -- (1.9.0-beta6, Shweep) 5% taller (was 560): the Global sub-pages; (2.0.0-beta1) 656 (was 612): the grouped list
 local FOOT_H = 34   -- (2.0.0-beta1, Shweep: "instead of in header what about a fixed footer?") the bar along the bottom: version, What's New, About & Support
 local SEARCH_W = 200   -- NAV_W fits the longest page name (1.9.0-beta22: "Automations & Actions" is "Automations")
-Panel.NAV_W, Panel.WIN_W, Panel.FOOT_H = NAV_W, WIN_W, FOOT_H   -- (2.0.0-beta9) Quick Setup lays itself out in this window
+Panel.NAV_W, Panel.WIN_W, Panel.WIN_H, Panel.FOOT_H = NAV_W, WIN_W, WIN_H, FOOT_H   -- (2.0.0-beta9) Quick Setup lays itself out in this window; (beta10) and gives it back its size
 -- A third field names the page an entry sits under: it's listed (indented)
 -- only while that page or one of its sub-pages is open.
 local PAGES = {
@@ -42,7 +42,9 @@ local PAGES = {
 	{ "look", "Style" }, { "icons", "Item Icons" }, { "window", "Windows" },
 	{ "sections", "Sections" }, { "dynamic", "Dynamic Sections", "sections" }, { "custom", "Custom Sections", "sections" }, { "globalsections", "Global Inv Sections", "sections" },
 	{ "columns", "Columns" }, { "bagcols", "Bag Columns", "columns" }, { "bankcols", "Bank Columns", "columns" }, { "globalcols", "Global Inv Columns", "columns" },
-	{ "sheets", "Sheets" }, { "bagsheets", "Bag Sheets", "sheets" }, { "banksheets", "Bank Sheets", "sheets" }, { "globalsheets", "Global Inv Sheets", "sheets" },
+	-- (2.0.0-beta10, Shweep: "change all language to simply Tabs as it is more universally understood") these four
+	-- pages were Sheets, Bag Sheets, Bank Sheets and Global Inv Sheets; their ids and what they save are unchanged
+	{ "sheets", "Tabs" }, { "bagsheets", "Bag Tabs", "sheets" }, { "banksheets", "Bank Tabs", "sheets" }, { "globalsheets", "Global Inv Tabs", "sheets" },
 	{ "sorting", "Sorting & Filters" },
 	{ "automation", "Automations" }, { "loothelper", "Loot Helper" }, { "dehelper", "Disenchant Helper" },
 	-- (1.10.0-beta9, Shweep: "own page") the page for what BagSmith does with other addons
@@ -95,6 +97,11 @@ function Panel:PageLabels()
 		local WAS_UNDER = { loothelper = "automation", dehelper = "automation" }
 		for _, p in ipairs(PAGES) do self.labels[#self.labels + 1] = WAS_UNDER[p[1]] and { p[1], p[2], WAS_UNDER[p[1]] } or p end
 		self.labels[#self.labels + 1] = { "about", "About & Support" }
+		-- (2.0.0-beta10) and the four pages named for sheets until then: older notes that say "Settings > Sheets > Bag
+		-- Sheets" still open them
+		for _, old in ipairs({ { "sheets", "Sheets" }, { "bagsheets", "Bag Sheets", "sheets" }, { "banksheets", "Bank Sheets", "sheets" }, { "globalsheets", "Global Inv Sheets", "sheets" } }) do
+			self.labels[#self.labels + 1] = old
+		end
 	end
 	return self.labels
 end
@@ -120,7 +127,7 @@ Panel.NEW = {
 	pages = {},
 	heads = { ["Auto-Open and Auto-Close"] = "automation" },
 	keys = { closeOnLeave = "automation", bagKindPick = "icons" },
-	buttons = { ["Sections on a Sheet..."] = "custom" },
+	buttons = { ["Sections on a Tab..."] = "custom" },
 	added = {},
 }
 local NEW_KINDS = { "heads", "keys", "buttons" }   -- what a page holds besides itself
@@ -1251,7 +1258,11 @@ end
 -- (2.0.0-beta8) A row of steps for a callout: each a small outlined chip with its name, an arrow between one and the
 -- next, in the order given, going on to a new line when the row is full. Not a control: nothing can be clicked. Like
 -- a text, it shows in search results only with its whole card.
-Panel.STEP_H, Panel.STEP_PAD, Panel.STEP_GAP = 22, 8, 18
+-- (2.0.0-beta10, Shweep: "if we get rid of both "it's" will it fit one line?") With a gear set's step there are six.
+-- Measured on his screenshot of beta8 (Friz Quadrata at the game's small size: the six names come to about 43, 22, 45,
+-- 77, 66 and 75 wide), six steps need the padding at 7 (was 8) and the gap at 12 (was 18) to end near 474 of the 488
+-- a callout's row has; at 8 and 14 they still ran about 8 past it.
+Panel.STEP_H, Panel.STEP_PAD, Panel.STEP_GAP = 22, 7, 12
 function Panel:Steps(list)
 	local w = acquire(self, "steps", function(p) local f = CreateFrame("Frame", nil, p); f:SetSize(ROW_W, Panel.STEP_H); f.chips, f.arrows = {}, {}; return f end)
 	w.steps = list
@@ -2717,8 +2728,10 @@ Panel.ROWS = {
 		help = "Switches sides when there isn't room." },
 	-- Sections
 	grp = { page = "sections", kind = "Pick", key = "grp", label = "Open with Sections", options = { { "none", "None" }, { "type", "By Section" }, { "bag", "By Bag" } } },
-	reagent = { page = "sections", kind = "Pick", key = "reagent", label = "Reagent Bag (Sections: All)", options = { { "inline", "Mixed In" }, { "lane", "Own Section" } },
-		help = "By Section sorts reagent-bag items by type; By Bag shows each bag as a section." },
+	-- (2.0.0-beta10, Shweep: "we should refer to it as Reagent Bag Slot, since you can put other things like Soul Bag
+	-- in it")
+	reagent = { page = "sections", kind = "Pick", key = "reagent", label = "Reagent Bag Slot (Sections: All)", options = { { "inline", "Mixed In" }, { "lane", "Own Section" } },
+		help = "By Section sorts this slot's items by type; By Bag shows each bag as a section." },
 	-- (1.7.0-beta2, Shweep) the pins' highlight
 	pinnedHighlight = { page = "sections", kind = "Pick", key = "pinnedHighlight", label = "Highlight Pinned Sections", options = { { true, "Highlighted" }, { false, "Off" } },
 		help = "A light background in your accent color behind each pinned section." },
@@ -2811,7 +2824,7 @@ pages.profile = function(self, db)
 		for _, part in ipairs(ns.PROFILE_PARTS) do self:Check("share" .. part.key, part.label, part.help) end
 	end)
 	self:More("Profile Codes", "Share yours, or import one", function()   -- (1.8.0-beta8, Shweep) was "Share", too close to "Shared Between Characters"
-		self:Text("A profile code holds all of a profile's settings, including saved sheets. Share yours, or import one to add it as a new profile.")
+		self:Text("A profile code holds all of a profile's settings, including saved tabs. Share yours, or import one to add it as a new profile.")
 		self:Button("Share This Profile", function() ns.ShareWindow("share") end, 160)
 		self:Button("Import Profile", function() ns.ShareWindow("import") end, 160)
 	end)
@@ -2977,11 +2990,11 @@ pages.look = function(self, db)
 	local tabIcons = Panel.IconTabsOn()
 	local tabSide = tabIcons and (db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or nil
 	local tabsWhere = (tabSide == "left" and "on the left") or (tabSide == "right" and "on the right") or "along the bottom"
-	self:More("Sheet Tabs", (tabIcons and "Icons" or "Names") .. ", " .. tabsWhere, function()
+	self:More("Tabs", (tabIcons and "Icons" or "Names") .. ", " .. tabsWhere, function()   -- (2.0.0-beta10) it was "Sheet Tabs"
 		self:Row("tabStyle")
 		self:Row("tabPosition")
 		self:Row("tabBottom")
-	end, { "Tabs" })
+	end, { "Sheet Tabs" })   -- (2.0.0-beta10) the name it had: a link that says it still lands here
 	self:More("Icons View Extras", db.emptySlots and "Empty slots shown" or "Empty slots hidden", function()
 		self:Check("emptySlots", "Show Empty Slots", "Shows your free bag spaces as empty squares in Icons view. Not shown in By Section.")
 		-- greyed (not hidden) while Full Width leaves Recent nothing to span
@@ -3309,7 +3322,7 @@ end
 -- (2.0.0-beta1) Windows, redone to the settled pattern: how the bags open and how big they are as picture cards on a
 -- plain card with Lock Windows, and the rest in five folded cards. Every setting keeps its key, name and help. (It had
 -- five headed cards: Main Window, Opacity, Combat, Individual Bag Windows, Currency Drawer.)
-local OPEN_WINDOWS = { main = "Open Main Window Only", all = "Auto-Open All Bags", reagent = "Auto-Open Reagent Bag" }
+local OPEN_WINDOWS = { main = "Open Main Window Only", all = "Auto-Open All Bags", reagent = "Auto-Open Reagent Bag Slot" }
 pages.window = function(self, db)
 	self:Text("How your bags open and sit on your screen.")
 	self:Card("Main Window")   -- (1.8.0-beta5, Shweep) its name where one is needed: search results, and links to it
@@ -3358,7 +3371,7 @@ pages.window = function(self, db)
 	-- (1.8.0-beta5, Shweep) was "Bag Windows": each bag in its own small window
 	self:More("Individual Bag Windows", OPEN_WINDOWS[db.bagWindows and "all" or (db.reagentWindow and "reagent" or "main")], function()
 		self:Seg("__openWindows", "When the Main Window Opens",
-			{ { "main", "Open Main Window Only" }, { "all", "Auto-Open All Bags" }, { "reagent", "Auto-Open Reagent Bag" } },
+			{ { "main", "Open Main Window Only" }, { "all", "Auto-Open All Bags" }, { "reagent", "Auto-Open Reagent Bag Slot" } },
 			"The footer buttons open or close individual bag windows anytime.", true)
 		self:Step("bagCols", "Icons per Row in Individual Bag Windows", 1, "%d")
 		self:Step("bagScale", "Individual Bag Window Scale", 0.05, "%d%%", "On top of Scale in Style. 100% matches the main window.")
@@ -3410,12 +3423,14 @@ function Panel:SectionOrderNote(db)
 	self:Note("How an Item Finds Its Section", function()
 		local steps = {}
 		local GS = ns.GearSets
-		if GS and GS:Available() and GS:Showing() then steps[#steps + 1] = "Its gear set" end
+		if GS and GS:Available() and GS:Showing() then steps[#steps + 1] = "Gear set" end
 		steps[#steps + 1] = "Junk"
 		if db.favSection then steps[#steps + 1] = "Favorites" end
 		steps[#steps + 1] = "Moved by hand"
 		steps[#steps + 1] = "Your sections"
-		steps[#steps + 1] = "Its default section"
+		-- (2.0.0-beta10, Shweep: "if we get rid of both "it's" will it fit one line?") "Gear set" and "Default section";
+		-- with the gap between steps at 14 they fit one line in his game (measured on his screenshot)
+		steps[#steps + 1] = "Default section"
 		self:Steps(steps)
 		self:Text("An item goes to the first one that fits, so it is only ever in one section."
 			.. (db.recentSection and " Recent Items is the one exception: it lists what you just picked up as well." or ""))
@@ -3433,27 +3448,32 @@ pages.sections = function(self, db)
 	-- coin drawn inline, the header coin's own texture at the text's height
 	self:Check("sectionValues", "Show Section Values", "Each section's header shows what its items are worth: V for vendor, and AH while the AH Price column is on. Turn it off to keep headers clean; you can still hover a section's name to see them. At smaller widths this is displayed as a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t.", { info = true })
 	self:Caption("More")
-	-- (2.0.0-beta8) Which Section an Item Goes To, a folded card that held one sentence, is the callout at the page's foot
-	self:More("Keys & Reagent Bag", (db.keys and "Keys on their own" or "Keys mixed in") .. ", " .. (db.reagent == "lane" and "reagent bag on its own" or "reagent bag mixed in"), function()
-		self:Check("keys", "Keys in Their Own Section (All and By Bag)", "By Section always gives keys their own section.")
-		self:Row("reagent")
-	end)
-	-- (1.5.0-beta9) Split Consumables
-	local consN = db.splitCons and splitCount(db, ns.CONS_KINDS, "splitConsTypes") or 0
-	self:More("Consumables", consN == 0 and "Not split" or (consN == 1 and "Split into 1 type" or ("Split into %d types"):format(consN)), function()
-		self:Check("splitCons", "Split Consumables by Type", "Splits Consumables into Food, Drink, Potions and more. Turn a type off to keep it in Consumables.")
-		if db.splitCons then splitPills(self, db, ns.CONS_KINDS, ns.CONS_LABEL, "splitConsTypes", { Food = "Includes items that are both food and drink." }) end
-	end)
-	-- (1.7.0-beta6, Shweep) Split Gear by Binding
-	local gearN = db.splitGear and splitCount(db, ns.GEAR_KINDS, "splitGearTypes") or 0
-	self:More("Gear", gearN == 0 and "Not split" or "Split by binding", function()
-		self:Check("splitGear", "Split Gear by Binding", "Splits Gear into Gear: Soulbound and Gear: BoE. Gear that binds when used, or doesn't bind, stays in Gear: Other, and so does a kind you turn off.",
-			{ keywords = "bind binding bound soulbound boe bop bou equip pickup" })
-		if db.splitGear then
-			splitPills(self, db, ns.GEAR_KINDS, ns.GEAR_LABEL, "splitGearTypes",
-				{ Soulbound = "Bind on pickup, and bind on equip once it's bound to you.", BoE = "Bind on equip, not yet bound: you can still trade it or sell it on the AH." })
-		end
-	end)
+	-- (2.0.0-beta10, Shweep: "pinned sections and move, pin and hide sections should be at top of "More" under
+	-- Sections"; of which first: "Sure change it") The two cards about order and pins lead, Move, Pin and Hide Sections
+	-- first; these three, about what gets a section of its own, follow them. They are drawn by this function, below.
+	local function splitCards()
+		-- (2.0.0-beta8) Which Section an Item Goes To, a folded card that held one sentence, is the callout at the page's foot
+		self:More("Keys & Reagent Bag Slot", (db.keys and "Keys on their own" or "Keys mixed in") .. ", " .. (db.reagent == "lane" and "reagent bag slot on its own" or "reagent bag slot mixed in"), function()
+			self:Check("keys", "Keys in Their Own Section (All and By Bag)", "By Section always gives keys their own section.")
+			self:Row("reagent")
+		end, { "Keys & Reagent Bag" })   -- (2.0.0-beta10) the name it had: a link that says it still lands here
+		-- (1.5.0-beta9) Split Consumables
+		local consN = db.splitCons and splitCount(db, ns.CONS_KINDS, "splitConsTypes") or 0
+		self:More("Consumables", consN == 0 and "Not split" or (consN == 1 and "Split into 1 type" or ("Split into %d types"):format(consN)), function()
+			self:Check("splitCons", "Split Consumables by Type", "Splits Consumables into Food, Drink, Potions and more. Turn a type off to keep it in Consumables.")
+			if db.splitCons then splitPills(self, db, ns.CONS_KINDS, ns.CONS_LABEL, "splitConsTypes", { Food = "Includes items that are both food and drink." }) end
+		end)
+		-- (1.7.0-beta6, Shweep) Split Gear by Binding
+		local gearN = db.splitGear and splitCount(db, ns.GEAR_KINDS, "splitGearTypes") or 0
+		self:More("Gear", gearN == 0 and "Not split" or "Split by binding", function()
+			self:Check("splitGear", "Split Gear by Binding", "Splits Gear into Gear: Soulbound and Gear: BoE. Gear that binds when used, or doesn't bind, stays in Gear: Other, and so does a kind you turn off.",
+				{ keywords = "bind binding bound soulbound boe bop bou equip pickup" })
+			if db.splitGear then
+				splitPills(self, db, ns.GEAR_KINDS, ns.GEAR_LABEL, "splitGearTypes",
+					{ Soulbound = "Bind on pickup, and bind on equip once it's bound to you.", BoE = "Bind on equip, not yet bound: you can still trade it or sell it on the AH." })
+			end
+		end)
+	end
 	-- (1.7.0-beta4, Shweep: "extremely long scrollable lists") one table: each section once, in Section Order, with its
 	-- pin and its vendor and auction house hiding on the same row (before: three lists of every section)
 	-- (1.7.0-beta5, Shweep) named for what the card does: "Section Order" before
@@ -3476,7 +3496,7 @@ pages.sections = function(self, db)
 		elseif it.id == "~gs" and not db.gearSetSections then
 			off = "Gear Sets is off. Tick Show Gear Sets as Sections in Settings > Dynamic Sections to turn it on."
 		elseif it.id == "~rb" and db.reagent ~= "lane" then
-			off = "Your reagent bag's items are mixed in with your other items. Set Reagent Bag to Own Section, under Keys & Reagent Bag, above."
+			off = "Your reagent bag slot's items are mixed in with your other items. Set Reagent Bag Slot to Own Section, under Keys & Reagent Bag Slot."
 		end
 		if off then it.label, it.dim, it.tip = it.label .. " (off)", true, off end
 		-- (1.10.0-beta10) All Items: its place matters in Sections: All only
@@ -3510,14 +3530,6 @@ pages.sections = function(self, db)
 	end
 	local orderLine = (pinned > 0 and hidden > 0 and ("%d pinned, %d hidden at a vendor or the AH"):format(pinned, hidden)) or (pinned > 0 and ("%d pinned"):format(pinned))
 		or (hidden > 0 and ("%d hidden at a vendor or the AH"):format(hidden)) or "None pinned or hidden"
-	-- (2.0.0-beta8, Shweep on beta7: "highlight pinned sections seems a bit buried and could be another skeleton";
-	-- "Pinned highlight: its own folded card") It sat last in the card below, under the whole list of sections.
-	self:More("Pinned Sections", db.pinnedHighlight and "Highlighted" or "Not highlighted", function()
-		self:Row("pinnedHighlight")
-		if db.pinnedHighlight then
-			self:Indented(function() self:Step("pinnedHighlightAlpha", "Highlight Opacity", 0.05, "%d%%") end)
-		end
-	end)
 	self:More("Move, Pin and Hide Sections", orderLine, function()
 		self:Text("Your sections show in this order, dynamic and custom ones included. Use the arrows to move one.")
 		-- (1.10.0-beta10) pins and All Items: "at the top" no longer says it
@@ -3528,6 +3540,15 @@ pages.sections = function(self, db)
 		self:List(orderItems,
 			nil, function(id, delta) local i = ns.IndexOf(db.laneOrder, id); if ns.Move(db.laneOrder, i, i + delta) then ns:Fire("SETTINGS_CHANGED", "laneOrder") end end, cols)
 	end, nil, { noIcon = true, keywords = "order section order sort arrange pin pinned top hide hidden show vendor vendors auction house ah" })
+	-- (2.0.0-beta8, Shweep on beta7: "highlight pinned sections seems a bit buried and could be another skeleton";
+	-- "Pinned highlight: its own folded card") It sat last in the card below, under the whole list of sections.
+	self:More("Pinned Sections", db.pinnedHighlight and "Highlighted" or "Not highlighted", function()
+		self:Row("pinnedHighlight")
+		if db.pinnedHighlight then
+			self:Indented(function() self:Step("pinnedHighlightAlpha", "Highlight Opacity", 0.05, "%d%%") end)
+		end
+	end)
+	splitCards()
 	self:SectionOrderNote(db)
 end
 
@@ -3583,7 +3604,7 @@ pages.custom = function(self, db)
 	-- (1.10.0-beta3) New Section... opens the editor: a name, and rules if you want them
 	self:Button("New Section...", function() ns.Sections:EditSection() end)
 	-- (1.11.0-beta2) several sections to a sheet at once
-	self:Button("Sections on a Sheet...", function() ns.Sections:OpenSheetSections() end)
+	self:Button("Sections on a Tab...", function() ns.Sections:OpenSheetSections() end)
 	self:Check("showEmptySections", "Show Empty Custom Sections", "Shows your sections even when they're empty, so you can drag items onto them.")
 	local customs = ns.Sections:Customs()
 	if #customs == 0 then
@@ -3711,15 +3732,15 @@ Panel.IconTabsOn = iconTabsOn   -- (2.0.0-beta3, for the tests)
 
 -- (2.0.0-beta7) The Sheets pages, redone to the settled pattern: a line saying what the page is for, then its card.
 pages.sheets = function(self, db)
-	self:Text("Choose and order each window's tabs in Bag Sheets and Bank Sheets.")
-	self:Card("Sheets")
-	self:Check("sheetViews", "Sheets Remember Their View", "Each tab keeps its own view, sort and sections. The All tab uses the window's.")
+	self:Text("Choose and order each window's tabs in Bag Tabs and Bank Tabs.")
+	self:Card("Tabs", { "Sheets" })   -- (2.0.0-beta10) "Sheets" until then: a link that names it still lands here
+	self:Check("sheetViews", "Tabs Remember Their View", "Each tab keeps its own view, sort and sections. The All tab uses the window's.")
 	-- (2.0.0-beta3) icons on tabs, said where the tabs are set up: how to change one when they show, and where to turn
 	-- them on when they don't
 	if iconTabsOn() then
-		self:Text("Your tabs show icons. To change one, click its icon in Bag Sheets or Bank Sheets, or right-click the tab itself.")
+		self:Text("Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself.")
 	else
-		self:Text("Want icons instead of names? Settings > Style > Sheet Tabs.")
+		self:Text("Want icons instead of names? Settings > Style > Tabs.")
 	end
 end
 -- Each window's tabs and saved sheets: one list, like Columns.
@@ -3727,9 +3748,9 @@ end
 -- the icon opens the chooser for that tab, as right-clicking the tab does. With names on the tabs the page is as it was.
 local function sheetsPage(self, db, bank)
 	local icons = iconTabsOn()
-	self:Text((bank and "Your bank window's tabs." or "Your bags window's tabs.") .. " Tick a sheet to show its tab. All is always shown, but you can move it. Save your own sheets from the Filter panel."
+	self:Text((bank and "Your bank window's tabs." or "Your bags window's tabs.") .. " Tick a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
 		.. (icons and " Click a tab's icon to change it." or ""))
-	self:Card(bank and "Bank Sheets" or "Bag Sheets")
+	self:Card(bank and "Bank Tabs" or "Bag Tabs", { bank and "Bank Sheets" or "Bag Sheets" })   -- (2.0.0-beta10) the names they had: links still land
 	local orderKey, hiddenKey = bank and "bankTabOrder" or "tabOrder", bank and "bankHiddenTabs" or "hiddenTabs"
 	local order, hiddenList = db[orderKey], db[hiddenKey]
 	local ui = bank and ns.uiBank or ns.ui
@@ -3772,10 +3793,11 @@ pages.bagsheets = function(self, db) sheetsPage(self, db, false) end
 -- thing it says (1.9.0-beta6, Shweep: "each needs a header ... explaining that these setting live outside the profile").
 -- An opening line stands before any card, and a search shows no text that is not part of a card.
 local GLOBAL_LINE = "For Global Inventory (the globe), on every character. These settings live outside your profiles: switching profile or character doesn't change them."
-function Panel:GlobalHead(title)
+-- also (2.0.0-beta10): a name the card had, so a link that says it still lands here
+function Panel:GlobalHead(title, _, also)
 	if self.filter then self:Card(title); self:Text(GLOBAL_LINE); return end
 	self:Text(GLOBAL_LINE)
-	self:Card(title)
+	self:Card(title, also)
 end
 local function globalRefresh() ns:Fire("SETTINGS_CHANGED", "globalInv"); ns:RefreshViews(true) end
 pages.globalsections = function(self, db)
@@ -3822,8 +3844,8 @@ pages.globalcols = function(self, db)
 	self:Button("Reset Global Column Widths", function() G.colWidths = {}; globalRefresh() end)
 end
 pages.globalsheets = function(self, db)
-	self:GlobalHead("Global Inv Sheets", "globalsheets")
-	self:Text("Tick a tab to show it in Global Inventory. All is always shown, but you can move it. Only these built-in tabs show there: your own sheets belong to your profile. Bank shows what's in your characters' banks.")
+	self:GlobalHead("Global Inv Tabs", "globalsheets", { "Global Inv Sheets" })   -- (2.0.0-beta10) the name it had: links still land
+	self:Text("Tick a tab to show it in Global Inventory. All is always shown, but you can move it. Only these built-in tabs show there: tabs of your own belong to your profile. Bank shows what's in your characters' banks.")
 	-- (2.0.0-beta3) its tabs have no icons of their own to choose: they show the ones chosen for the bags' tabs
 	if iconTabsOn() then self:Text("Global Inventory's tabs wear the same icons as your bags' tabs.") end
 	local G = ns.Inventory:Settings()
@@ -3855,7 +3877,7 @@ pages.sorting = function(self, db)
 	self:Text("Click a column header to sort by it. Click again to reverse the order.")
 	if self.filter then self:Head("Filters") end
 	self:Check("mergeStacks", "Merge Stacks", "Shows each item once, with its total count")
-	self:Check("hideJunk", "Hide Junk on the All Sheet", "Junk stays on its own sheet")
+	self:Check("hideJunk", "Hide Junk on the All Tab", "Junk stays on its own tab")
 	self:Text("Search shortcuts: boe, bop, new, q:rare, t:herb, il>20.")
 end
 
@@ -3873,7 +3895,7 @@ pages.advanced = function(self, db)
 		self:Command("/bs dump", "Lists every item with its category")
 	end)
 	self:More("Reset", "Puts this profile back the way BagSmith came", function()
-		self:Text("Puts every setting in this profile back the way BagSmith came, including columns, sheets, and colors.")
+		self:Text("Puts every setting in this profile back the way BagSmith came, including columns, tabs, and colors.")
 		self:Button("Reset to Defaults", Panel.ResetToDefaults)   -- (2.0.0-beta9) Quick Setup's first page has it too
 	end)
 end
@@ -4370,7 +4392,7 @@ local function plain(s) return (tostring(s or ""):gsub("|T.-|t", ""):gsub("|c%x%
 -- the two are one word, everywhere: a typed "border" also finds what says "frame", and the other way round. A plural
 -- stays a plural, and the first four letters are enough ("bord" is already looking for frames), so the results do not
 -- come and go while the word is being typed.
-Panel.SEARCH_SAME = { { "border", "frame" } }
+Panel.SEARCH_SAME = { { "border", "frame" }, { "sheet", "tab" } }   -- (2.0.0-beta10) sheets are called tabs everywhere
 function Panel.SearchAlike(word)
 	for _, pair in ipairs(Panel.SEARCH_SAME) do
 		for i = 1, 2 do

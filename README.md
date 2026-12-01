@@ -16,7 +16,7 @@ are on CurseForge and under this repository's Releases.
 - **List or Icons view**, in a Classic look that matches the game or a flat Modern one.
 - **Sections:** items grouped by type, by bag, or all together; sections of your own that you fill by hand or
   with rules, pinned sections, and an optional split of Consumables into Food, Drink, Potions and more.
-- **Sorting, Merge Stacks and search,** with filters and saved views as tabs (sheets).
+- **Sorting, Merge Stacks and search,** with filters and saved views as tabs of your own.
 - **Your bank and other characters,** including their bags, gold and currencies.
 - **Item icons that tell you more:** item level, junk, gear sets, Pawn upgrades and cooldowns, with Icon Corners
   to choose what shows where, and marks from other addons too.

@@ -119,7 +119,7 @@ function ns:BagName(bag)
 		if name and ns:IsBankBag(bag) and (name:find("%(DNT%)") or name:find("Bank Tab Bag")) then return "Default" end
 		if name and name ~= "" then return name end
 	end
-	if ns:IsReagentBag(bag) then return "Reagent bag" end
+	if ns:IsReagentBag(bag) then return "Reagent bag slot" end
 	if ns:IsBankBag(bag) then return ("Bank bag %d"):format(bag - ns.NUM_BAGS) end
 	return ("Bag %d"):format(bag)
 end

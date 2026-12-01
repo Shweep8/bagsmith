@@ -19,64 +19,94 @@ local ADDON, ns = ...
 --   * A step is one entry of QS.STEPS: its name, its question, one line, and the ids of its rows. Adding a setting
 --     later is one id here (and its row in Panel.ROWS if it is not there yet).
 --   * The demo is the player's own bags, opened beside the window.
+--
+-- (2.0.0-beta10) The second pass, on Shweep's look at beta9 (30 Nov): "it feel really tall, especially since the
+-- first screen is so blank ... usually these kinds of screens are more wide than tall"; "the wording sounds VERY ai
+-- and not human friendly"; "Don't think we need "Exit Quick Setup" since we have close button"; ""have a profile
+-- code? import it" and "reset to defaults" maybe should just be bold blue/silver color links? basically Start button
+-- needs to stand out"; ""A few more" seems off centered since ones above it are two lines"; "7 quick steps feels like
+-- an after thought at the top"; of the three lesser picks a shorter window had no room for, "don't want to remove
+-- those"; "don't need "seven quick steps, about a minute""; and, asked whether a reload of the interface should bring
+-- Quick Setup back where it was, "yes".
+--   * The window takes a shape of its own while Quick Setup runs (QS.WIN_W by QS.WIN_H: wider than Settings and a
+--     good deal shorter), and Settings' own when it ends.
+--   * Nine steps, none taller than two rows of picture cards.
+--   * The first and the last page are a few centered lines, one button that stands out, and plain links under it.
+--   * No Exit button: the X closes it. The count ("Step 2 of 9") sits in the footer beside the buttons that move
+--     you along, and nothing sits beside the title.
+--   * Your Setup is one line a step: its name at the left, what it is set to at the right.
+--   * A reload of the interface brings it back on the step it was on (QS:Keep, QS.Resume).
 local Panel = ns.SettingsPanel
 local Skins = ns.Skins
 local QS = {}
 ns.QuickSetup = QS
 
 QS.TITLE = "BagSmith Quick Setup"
-QS.SETUP_W = 172   -- the Your Setup column: what the window has to the right of a page as wide as Settings' own
+-- (2.0.0-beta10) its own shape: Settings is 757 by 656. The page keeps Settings' width (the rows are Settings' own),
+-- so the extra width is all Your Setup's.
+QS.WIN_W, QS.WIN_H = 820, 520
+QS.SETUP_W = 235   -- the Your Setup column (172 until 2.0.0-beta10: one line a step needs the room)
 QS.BAR_H = 3
+QS.ROW_H = 26      -- a step's line in Your Setup
+QS.CENTER_W = 430  -- how wide the first and last page's lines run before they wrap
+QS.GO_W, QS.GO_H = 170, 32   -- the first and last page's one button
 
--- The steps. name: the step in the Your Setup column. ask and line: its question and the one line under it (the
--- 1.12 mockup's words where it had them). rows: Settings' rows, by their ids in Panel.ROWS. says: the rows whose
--- choice the column shows under the step's name.
+-- The steps. name: the step in the Your Setup column. ask and line: its question and the one line under it (a step
+-- whose rows say it all has no line). rows: Settings' rows, by their ids in Panel.ROWS. says: the row whose choice
+-- the column shows beside the step's name.
+-- (2.0.0-beta10) nine (seven until then), so no step is taller than two rows of picture cards: Tab Position and
+-- Finishing Touches are new, and take the rows that made Sections, Item Icons and Tabs three rows tall.
 QS.STEPS = {
-	{ name = "Skin", ask = "Pick a look", line = "Modern is flat and quiet. Classic matches the game's own windows.",
+	{ name = "Skin", ask = "Pick a look", line = "Modern is flat. Classic looks like the game's own windows.",
 		rows = { "skin" }, says = { "skin" } },
-	{ name = "View", ask = "How should your bags open?", line = "A list with details beside each item, or a grid of icons. This is only where they start: the view button at the top of your bags switches any time.",
+	{ name = "View", ask = "List or icons?", line = "You can switch any time from the top of your bags.",
 		rows = { "view", "iconLayout" }, says = { "view" } },
-	{ name = "Windows", ask = "How big should the window be?", line = "It can hug your items, or stay the size you drag it to.",
+	{ name = "Windows", ask = "How big?",
 		rows = { "sizeMode", "side" }, says = { "sizeMode" } },
-	{ name = "Sections", ask = "How should your items be grouped?", line = "All together, in sections like Gear and Consumables, or by the bag they are in.",
-		rows = { "grp", "reagent", "pinnedHighlight" }, says = { "grp" } },
-	{ name = "Item Icons", ask = "What should item icons show?", line = "A frame in the color of an item's rarity, and a gold one on quest items.",
-		rows = { "border", "questFrame", "borderWeight" }, says = { "border" } },
-	{ name = "Sheet Tabs", ask = "Where should your tabs go?", line = "Tabs switch between your sheets, like All, Gear and Consumables.",
-		rows = { "tabStyle", "tabPosition", "tabBottom" }, says = { "tabStyle", "tabPosition" } },
-	{ name = "A Few More", ask = "A few more questions", line = "These are about what BagSmith does for you. Each one stays as it is until you change it.",
+	{ name = "Sections", ask = "Group your items?", line = "By type, by bag, or not at all.",
+		rows = { "grp", "reagent" }, says = { "grp" } },
+	{ name = "Item Icons", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
+		rows = { "border", "questFrame" }, says = { "border" } },
+	{ name = "Tabs", ask = "Names or icons on your tabs?",
+		rows = { "tabStyle" }, says = { "tabStyle" } },
+	{ name = "Tab Position", ask = "Where do your tabs go?",
+		rows = { "tabPosition", "tabBottom" }, says = { "tabPosition" } },
+	{ name = "Finishing Touches", ask = "Two finishing touches",
+		rows = { "pinnedHighlight", "borderWeight" } },
+	{ name = "A Few More", ask = "A few extras",
 		rows = { "sort", "autoSellJunk", "openAt", "minimap" } },
 }
 QS.WELCOME = {
 	ask = "Welcome to BagSmith",
 	lines = {
-		"A few quick picks and your bags are set up the way you like. Each one shows you what it looks like, and your bags are open next to this window so you can watch them change.",
-		"Stop whenever you like. What you picked is kept, and everything here is in Settings too.",
+		"Let's set up your bags.",
+		"Your bags are open beside this window, so you'll see each change as you make it.",
 	},
 	-- only for someone who has used BagSmith before: every step opens on what they have
-	again = "You've used BagSmith before, so each step starts on what you have now. Change what you like and skip the rest.",
+	again = "Already set up? Each step shows what you have now. Change what you want and skip the rest.",
 }
 QS.DONE = {
 	ask = "You're all set",
-	line = "Run Quick Setup again any time from the top of Settings. Everything else is in Settings when you want it.",
+	line = "Everything else is in Settings. Quick Setup stays at the top of its list.",
 	imported = "Your imported profile, %s, is in use.",
 }
 QS.BUTTONS = {
-	exit = "Exit Quick Setup", import = "Have a profile code? Import it", reset = "Reset to Defaults",
+	import = "Import a profile code", reset = "Reset to defaults",
 	back = "Back", skip = "Skip Step", next = "Next", start = "Start", done = "Done", settings = "Open Settings",
 }
 QS.TIPS = {
-	exit = "Closes Quick Setup. What you picked so far is kept.",
 	skip = "Leaves this step as it is and goes to the next.",
 	import = "Paste a profile code someone gave you, and use that profile instead of setting up here.",
 }
+QS.COUNT = "Step %d of %d"
+QS.WHERE = "Find %s later in Settings > %s."
 
 -- step 0 is the welcome, 1 to #STEPS the steps, #STEPS + 1 the last page
 QS.step = 0
 QS.picked = {}   -- [step] = true once it was left with Next (a step left with Skip Step is not marked)
 
--- "You can change these any time in Settings, under Windows and Style.": the pages the step's rows live on, by
--- their names in Settings' own list.
+-- "Find these later in Settings > Windows and Style.": the pages the step's rows live on, by their names in
+-- Settings' own list.
 function QS.Where(step)
 	local names, seen = {}, {}
 	for _, id in ipairs(step.rows) do
@@ -87,9 +117,9 @@ function QS.Where(step)
 	local list = names[1]
 	if #names == 2 then list = names[1] .. " and " .. names[2]
 	elseif #names > 2 then list = table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names] end
-	return ("You can change %s any time in Settings, under %s."):format(#step.rows == 1 and "this" or "these", list)
+	return QS.WHERE:format(#step.rows == 1 and "this" or "these", list)
 end
--- What a step is set to, for the column: its rows' choices in their own words ("Names, Bottom").
+-- What a step is set to, for the column: its row's choice in its own words ("Fit to Items").
 function QS.Says(step)
 	local t = {}
 	for _, id in ipairs(step.says or {}) do local v = Panel.RowValue(id); if v then t[#t + 1] = v end end
@@ -101,46 +131,84 @@ end
 ------------------------------------------------------------------------
 function QS:Draw(P, db)
 	local n = #QS.STEPS
-	local f = P.frame
-	if self.step <= 0 then
-		f.sub:SetText(("%d quick steps"):format(n))
-		P:PageTitle(QS.WELCOME.ask)
-		for _, line in ipairs(QS.WELCOME.lines) do P:Text(line) end
-		if not QS.new then P:Text(QS.WELCOME.again, "text") end
-	elseif self.step > n then
-		f.sub:SetText("")
-		P:PageTitle(QS.DONE.ask)
-		if self.importedName then P:Text(QS.DONE.imported:format(self.importedName), "text") end
-		P:Text(QS.DONE.line)
-	else
+	P.frame.sub:SetText("")   -- (2.0.0-beta10) nothing beside the title: the count is in the footer
+	if self.step >= 1 and self.step <= n then
 		local s = QS.STEPS[self.step]
-		f.sub:SetText(("Step %d of %d"):format(self.step, n))
 		P:PageTitle(s.ask)
-		P:Text(s.line)
+		if s.line then P:Text(s.line) end
 		P:Card(s.name)
 		for _, id in ipairs(s.rows) do P:Row(id) end
 		P:CloseCard()
 		local where = QS.Where(s)
 		if where then P:Text(where) end
 	end
+	-- (the first and the last page are the window's own centered lines: QS:Sync)
 	self:Sync()
 end
 
 ------------------------------------------------------------------------
--- The window's own pieces: the column, the progress bar, the footer's buttons
+-- The window's own pieces: the column, the progress bar, the centered pages, the footer's buttons
 ------------------------------------------------------------------------
-local function fs(parent, template)
+local function fs(parent, template, justify)
 	local t = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
-	t:SetJustifyH("LEFT")
+	t:SetJustifyH(justify or "LEFT")
 	return t
 end
-local function fit(b) b:SetWidth(math.max(56, math.ceil(b.label:GetStringWidth() or 0) + 22)) end
+local function fit(b, least) b:SetWidth(math.max(least or 56, math.ceil(b.label:GetStringWidth() or 0) + 22)) end
+local function wrapped(t, width)
+	t:SetWidth(width)
+	if t.SetWordWrap then t:SetWordWrap(true) end
+	return math.max(12, math.ceil(t:GetStringHeight() or 12))
+end
+
+-- (2.0.0-beta10, Shweep: "basically Start button needs to stand out") The one button that moves you on: filled with
+-- the accent color in the Modern skin, gold letters on the game's own button in Classic.
+local function primary(b)
+	local base = b.SetActive
+	b.primary = true
+	function b:SetActive(on)
+		base(self, on)
+		if self.classicOn then self.label:SetTextColor(1, 0.82, 0) return end
+		local ar, ag, ab = Skins:Accent()
+		local k = self.hover and 0.44 or 0.32
+		self:SetBackdropColor(ar * k, ag * k, ab * k, 1)
+		self:SetBackdropBorderColor(ar, ag, ab, 1)
+		self.label:SetTextColor(Skins:Color("heading"))
+	end
+	b:SetActive(false)
+	return b
+end
+-- (2.0.0-beta10, Shweep: "maybe should just be bold blue/silver color links?") A plain link: words in the soft blue
+-- of BagSmith's links, brighter and underlined under the pointer. The same in both skins.
+local function link(parent, key, onClick)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetHeight(18)
+	b.label = fs(b, "GameFontNormal", "CENTER"); b.label:SetPoint("CENTER")
+	b.line = b:CreateTexture(nil, "ARTWORK"); b.line:SetTexture("Interface\\Buttons\\WHITE8X8"); b.line:SetHeight(1)
+	b.line:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -1); b.line:SetPoint("TOPRIGHT", b.label, "BOTTOMRIGHT", 0, -1)
+	b.key, b.isLink = key, true
+	function b:Paint(hot)
+		local c = Panel.NEW_COLOR
+		if hot then self.label:SetTextColor(0.82, 0.92, 1) else self.label:SetTextColor(c[1], c[2], c[3]) end
+		self.line:SetVertexColor(0.82, 0.92, 1, 1); self.line:SetShown(hot and true or false)
+	end
+	b:SetScript("OnEnter", function(self)
+		self:Paint(true)
+		if self.tip and ns.HelpTipsOK and ns.HelpTipsOK() then
+			GameTooltip:SetOwner(self, "ANCHOR_TOP"); ns.TipText(GameTooltip, self.tip); GameTooltip:Show()
+		end
+	end)
+	b:SetScript("OnLeave", function(self) self:Paint(false); GameTooltip:Hide() end)
+	b:SetScript("OnClick", function(self) if self.go then self.go(self) end end)
+	b:Paint(false)
+	return b
+end
 
 function QS:Build()
 	if self.built then return end
 	local f = Panel.frame
 	self.built = true
-	-- Your Setup, down the right side
+	-- Your Setup, down the right side: one line a step
 	local col = CreateFrame("Frame", nil, f)
 	col.line = col:CreateTexture(nil, "ARTWORK"); col.line:SetWidth(1)
 	col.line:SetPoint("TOPLEFT", -10, 0); col.line:SetPoint("BOTTOMLEFT", -10, 0)
@@ -148,15 +216,18 @@ function QS:Build()
 	col.rows = {}
 	for i, step in ipairs(QS.STEPS) do
 		local b = CreateFrame("Button", nil, col)
-		b:SetHeight(34); b:SetPoint("TOPLEFT", 0, -(32 + (i - 1) * 36)); b:SetPoint("RIGHT", col, "RIGHT", 0, 0)
+		b:SetHeight(QS.ROW_H - 2); b:SetPoint("TOPLEFT", 0, -(32 + (i - 1) * QS.ROW_H)); b:SetPoint("RIGHT", col, "RIGHT", 0, 0)
 		b.bar = b:CreateTexture(nil, "ARTWORK"); b.bar:SetTexture("Interface\\Buttons\\WHITE8X8"); b.bar:SetWidth(3)
-		b.bar:SetPoint("TOPLEFT", 0, -3); b.bar:SetPoint("BOTTOMLEFT", 0, 3)
+		b.bar:SetPoint("TOPLEFT", 0, -2); b.bar:SetPoint("BOTTOMLEFT", 0, 2)
 		b.wash = b:CreateTexture(nil, "BACKGROUND"); b.wash:SetAllPoints(); b.wash:SetTexture("Interface\\Buttons\\WHITE8X8")
 		-- a small mark before the name of a step that was gone through with Next
 		b.mark = b:CreateTexture(nil, "ARTWORK"); b.mark:SetTexture("Interface\\Buttons\\WHITE8X8"); b.mark:SetSize(5, 5)
-		b.mark:SetPoint("TOPLEFT", 9, -9)
-		b.name = fs(b); b.name:SetPoint("TOPLEFT", 20, -4)
-		b.value = fs(b, "GameFontHighlightSmall"); b.value:SetPoint("TOPLEFT", 20, -18)
+		b.mark:SetPoint("LEFT", 9, 0)
+		b.name = fs(b); b.name:SetPoint("LEFT", 20, 0)
+		-- what it is set to, at the right end of the same line; a long one shortens before it reaches the name
+		b.value = fs(b, "GameFontHighlightSmall", "RIGHT"); b.value:SetPoint("RIGHT", -8, 0)
+		b.value:SetPoint("LEFT", b.name, "RIGHT", 8, 0)
+		if b.value.SetWordWrap then b.value:SetWordWrap(false) end
 		b:SetHighlightTexture("Interface\\Buttons\\WHITE8X8"); b:GetHighlightTexture():SetVertexColor(1, 1, 1, 0.05)
 		b.step = i
 		b:SetScript("OnClick", function(btn) QS:Go(btn.step) end)
@@ -170,8 +241,20 @@ function QS:Build()
 	bar.fill = bar:CreateTexture(nil, "ARTWORK"); bar.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
 	bar.fill:SetPoint("TOPLEFT"); bar.fill:SetPoint("BOTTOMLEFT")
 	self.bar = bar
-	-- the footer: leaving on the left, moving on the right
+	-- the first and the last page: centered lines, one button that stands out, plain links under it
+	local c = CreateFrame("Frame", nil, f)
+	c.ask = fs(c, "GameFontNormalLarge", "CENTER")
+	c.lines = {}
+	for i = 1, 3 do c.lines[i] = fs(c, "GameFontHighlight", "CENTER") end
+	c.go = primary(ns.TextButton(c, "", QS.GO_W, function(btn) if btn.go then btn.go(btn) end end))
+	c.go:SetHeight(QS.GO_H)
+	if c.go.label.SetFontObject then c.go.label:SetFontObject("GameFontNormal") end
+	c.links = { link(c), link(c) }
+	c.sep = fs(c, "GameFontNormal", "CENTER"); c.sep:SetText("|")
+	self.center = c
+	-- the footer: how far along at the left, moving on at the right
 	local foot = f.foot
+	self.count = fs(foot); self.count:SetPoint("LEFT", 2, -1)
 	local B = {}
 	local function button(key, onClick)
 		local b = ns.TextButton(foot, QS.BUTTONS[key], 60, onClick)
@@ -179,13 +262,9 @@ function QS:Build()
 		B[key] = b
 		return b
 	end
-	button("exit", function() QS:Exit() end)
-	button("import", function() QS:Import() end)
-	button("reset", function(btn) Panel.ResetToDefaults(btn) end)
-	button("next", function() QS:Next() end)
+	primary(button("next", function() QS:Next() end))
 	button("skip", function() QS:Skip() end)
 	button("back", function() QS:Back() end)
-	button("settings", function() QS:OpenSettings() end)
 	self.buttons = B
 end
 
@@ -196,6 +275,8 @@ function QS:Chrome(on)
 	self:Build()
 	local nav, scroll, shade = Panel.nav, Panel.scroll, f.headShade
 	local FOOT = Panel.FOOT_H + 12
+	-- (2.0.0-beta10) its own shape while it runs; the window keeps the point it hangs from
+	if on then f:SetSize(QS.WIN_W, QS.WIN_H) else f:SetSize(Panel.WIN_W, Panel.WIN_H) end
 	nav:SetShown(not on)
 	f.search:SetShown(not on)
 	f.version:SetShown(not on); f.whatsNew:SetShown(not on); f.about:SetShown(not on)
@@ -209,8 +290,13 @@ function QS:Chrome(on)
 		self.col:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, FOOT)
 		self.bar:ClearAllPoints()
 		self.bar:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 0)
-		self.bar:SetWidth(Panel.WIN_W - 24)
+		self.bar:SetWidth(QS.WIN_W - 24)
 		self.bar:SetFrameLevel(scroll:GetFrameLevel() + 55)
+		-- the centered pages lie over the page's own place
+		self.center:ClearAllPoints()
+		self.center:SetPoint("TOPLEFT", scroll, "TOPLEFT", 0, 0)
+		self.center:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 22, 0)
+		self.center:SetFrameLevel(scroll:GetFrameLevel() + 20)
 	else
 		scroll:SetPoint("TOPLEFT", nav, "TOPRIGHT", 16, 0)
 		scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -34, FOOT)
@@ -225,6 +311,8 @@ function QS:Chrome(on)
 		shade.fade:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 0, 0)
 	end
 	self.col:SetShown(on); self.bar:SetShown(on)
+	if not on then self.center:Hide() end
+	self.count:SetShown(on)
 	for _, b in pairs(self.buttons) do b:Hide() end
 	f.title:SetText(on and QS.TITLE or "BagSmith Settings")
 	-- the Classic skin's own title strip says the same
@@ -234,7 +322,72 @@ function QS:Chrome(on)
 	end
 end
 
--- The column, the bar and the buttons, as the step in hand has them.
+-- The first and the last page, laid out from the top: the title, its lines, the button, the links.
+function QS:Center(page)
+	local c = self.center
+	if not page then c:Hide() return end
+	c:Show()
+	c.page = page.key
+	local h = (c.GetHeight and c:GetHeight()) or 0
+	if h <= 0 then h = QS.WIN_H - 96 end
+	-- how tall it all is, so it sits a little above the middle of the page
+	c.ask:SetText(page.ask); c.ask:SetTextColor(Skins:Color("heading"))
+	local tall = 20 + 12
+	for i, t in ipairs(c.lines) do
+		local text = page.lines[i]
+		t:SetShown(text ~= nil)
+		t.h = 0
+		if text then
+			t:SetText(text[1]); t:SetTextColor(Skins:Color(text[2] or "muted"))
+			t.h = wrapped(t, QS.CENTER_W)
+			tall = tall + t.h + 8
+		else
+			t:SetText("")
+		end
+	end
+	tall = tall + 18 + QS.GO_H + 16 + 18
+	local y = math.max(16, math.floor((h - tall) * 0.42))
+	c.top = y
+	c.ask:ClearAllPoints(); c.ask:SetPoint("TOP", c, "TOP", 0, -y)
+	y = y + 20 + 12
+	for _, t in ipairs(c.lines) do
+		if t.h > 0 then
+			t:ClearAllPoints(); t:SetPoint("TOP", c, "TOP", 0, -y)
+			y = y + t.h + 8
+		end
+	end
+	y = y + 18
+	c.go.label:SetText(page.button[1]); c.go.go = page.button[2]
+	c.go:ClearAllPoints(); c.go:SetPoint("TOP", c, "TOP", 0, -y)
+	c.go:SetActive(false)
+	y = y + QS.GO_H + 16
+	-- one link sits under the button's middle; two stand either side of a divider
+	local widths = {}
+	for i, b in ipairs(c.links) do
+		local l = page.links[i]
+		b:SetShown(l ~= nil)
+		b:ClearAllPoints()
+		if l then
+			b.label:SetText(QS.BUTTONS[l[1]]); b.key, b.go, b.tip = l[1], l[2], QS.TIPS[l[1]]
+			widths[i] = math.ceil(b.label:GetStringWidth() or 0) + 4
+			b:SetWidth(widths[i]); b:Paint(false)
+		end
+	end
+	c.sep:SetShown(#page.links == 2)
+	c.sep:SetTextColor(Skins:Color("muted"))
+	c.sep:ClearAllPoints()
+	if #page.links == 2 then
+		-- the pair is centered as one: the divider stands where the two widths balance
+		local off = (widths[1] - widths[2]) / 2
+		c.sep:SetPoint("TOP", c, "TOP", off, -y - 2)
+		c.links[1]:SetPoint("RIGHT", c.sep, "LEFT", -10, 0)
+		c.links[2]:SetPoint("LEFT", c.sep, "RIGHT", 10, 0)
+	elseif #page.links == 1 then
+		c.links[1]:SetPoint("TOP", c, "TOP", 0, -y)
+	end
+end
+
+-- The column, the bar, the centered pages and the buttons, as the step in hand has them.
 function QS:Sync()
 	if not self.built then return end
 	local n = #QS.STEPS
@@ -256,54 +409,68 @@ function QS:Sync()
 		b.value:SetTextColor(Skins:Color("muted"))
 		b.here, b.picked = here, picked and true or false
 	end
-	-- the bar: how far along. Empty on the welcome, a seventh for each step reached, full on the last page.
+	-- the bar: how far along. Empty on the welcome, a ninth for each step reached, full on the last page.
 	local done = math.max(0, math.min(n, step))
 	self.bar.track:SetVertexColor(1, 1, 1, 0.06)
 	self.bar.fill:SetVertexColor(ar, ag, ab, 1)
-	self.bar.fill:SetWidth(math.max(0.001, (Panel.WIN_W - 24) * (done / n)))
+	self.bar.fill:SetWidth(math.max(0.001, (QS.WIN_W - 24) * (done / n)))
 	self.bar.fill:SetShown(done > 0)
 	self.bar.done, self.bar.of = done, n
-	-- the buttons: leaving at the left, moving on at the right
+	-- the first and the last page
+	if step <= 0 then
+		local lines = { { QS.WELCOME.lines[1], "text" }, { QS.WELCOME.lines[2] } }
+		if not QS.new then lines[#lines + 1] = { QS.WELCOME.again } end
+		self:Center({ key = "welcome", ask = QS.WELCOME.ask, lines = lines,
+			button = { QS.BUTTONS.start, function() QS:Next() end },
+			links = { { "import", function() QS:Import() end }, { "reset", function(btn) Panel.ResetToDefaults(btn) end } } })
+	elseif step > n then
+		local lines = {}
+		if self.importedName then lines[#lines + 1] = { QS.DONE.imported:format(self.importedName), "text" } end
+		lines[#lines + 1] = { QS.DONE.line }
+		self:Center({ key = "done", ask = QS.DONE.ask, lines = lines,
+			button = { QS.BUTTONS.done, function() QS:Exit() end },
+			links = { { "settings", function() QS:OpenSettings() end } } })
+	else
+		self:Center(nil)
+	end
+	-- the footer: the count at the left, the buttons that move you along at the right
 	local B = self.buttons
 	for _, b in pairs(B) do b:Hide(); b:ClearAllPoints() end
 	local foot = Panel.frame.foot
-	local function left(b, after)
-		fit(b)
-		if after then b:SetPoint("LEFT", after, "RIGHT", 6, 0) else b:SetPoint("LEFT", foot, "LEFT", 0, -1) end
-		b:Show()
-		return b
-	end
 	local function right(b, before)
-		fit(b)
+		fit(b, b.primary and 72 or nil)
 		if before then b:SetPoint("RIGHT", before, "LEFT", -6, 0) else b:SetPoint("RIGHT", foot, "RIGHT", 0, -1) end
 		b:Show()
 		return b
 	end
-	local exit = left(B.exit)
-	if step <= 0 then
-		left(B.reset, left(B.import, exit))
-		B.next.label:SetText(QS.BUTTONS.start); right(B.next)
-	elseif step > n then
-		B.next.label:SetText(QS.BUTTONS.done)
-		right(B.back, right(B.settings, right(B.next)))
-	else
-		B.next.label:SetText(QS.BUTTONS.next)
+	local inStep = step >= 1 and step <= n
+	self.count:SetText(inStep and QS.COUNT:format(step, n) or "")
+	self.count:SetTextColor(Skins:Color("muted"))
+	if inStep then
 		right(B.back, right(B.skip, right(B.next)))
+	elseif step > n then
+		right(B.back)
 	end
 	if ns.Classic then ns.Classic:DressButtons(Panel.frame) end
+	B.next:SetActive(false); self.center.go:SetActive(false)   -- (after the skin's own dressing: they stand out in both)
 end
 
 ------------------------------------------------------------------------
 -- Opening, moving through it, leaving
 ------------------------------------------------------------------------
-function QS:Open(auto)
+-- at (2.0.0-beta10): where a reload of the interface left it, { step, picked = { step numbers } }
+function QS:Open(auto, at)
 	Panel:Create()
 	local f = Panel.frame
 	-- a search under way in Settings ends
 	if Panel.query then Panel.query = nil; if f.search then f.search:SetText("") end end
 	Panel.wizard = self
 	self.step, self.picked, self.importedName = 0, {}, nil
-	self.opened = auto and "auto" or "hand"
+	if type(at) == "table" then
+		self.step = math.max(0, math.min(#QS.STEPS + 1, tonumber(at.step) or 0))
+		for _, i in ipairs(at.picked or {}) do if QS.STEPS[i] then self.picked[i] = true end end
+	end
+	self.opened = auto and "auto" or (at and "resume" or "hand")
 	Panel:ApplyPosition()
 	self:Chrome(true)
 	f:Show()
@@ -350,7 +517,7 @@ function QS:Go(step)
 end
 -- Next: this step is done. Skip Step: it is left as it is. Both go on to the one after.
 function QS:Next()
-	if self.step > #QS.STEPS then return self:Exit() end
+	if self.step > #QS.STEPS then return self:Exit() end   -- (the last page has no Next since 2.0.0-beta10: Done closes)
 	if self.step >= 1 then self.picked[self.step] = true end
 	self:Go(self.step + 1)
 end
@@ -393,23 +560,61 @@ end
 -- which draws the step in hand.
 
 ------------------------------------------------------------------------
--- By itself, once, for someone new
+-- By itself: once for someone new, and again after a reload of the interface
 ------------------------------------------------------------------------
+-- Opening by itself waits for a fight to end.
+local function whenCalm(fn)
+	if InCombatLockdown and InCombatLockdown() then QS.afterCombat = fn return false end
+	fn()
+	return true
+end
 local function offer()
 	if type(BagSmithDB) ~= "table" or BagSmithDB.quickOffered ~= false then return end
-	if InCombatLockdown and InCombatLockdown() then QS.afterCombat = true return end
-	BagSmithDB.quickOffered = true
-	QS:Open(true)
+	whenCalm(function()
+		BagSmithDB.quickOffered = true
+		QS:Open(true)
+	end)
 end
+
+-- (2.0.0-beta10, Shweep: "if you click reload interface when at Skin step (first step) would it kick you out of Step 1
+-- on reload and you lose ability to keep onboarding?" It did.) Where Quick Setup is, kept for this character while
+-- the interface reloads: the step, the steps gone through with Next, and whether this is someone new. Written when
+-- the game writes the saved data (a reload sends PLAYER_LOGOUT too), and used once: by the login that follows if it
+-- is a reload, and dropped by any other login.
+function QS:Keep()
+	if not ns.cdb then return end
+	local f = Panel.frame
+	if Panel.wizard ~= self or not (f and f:IsShown()) then ns.cdb.quickResume = false return end
+	local picked = {}
+	for i in ipairs(QS.STEPS) do if self.picked[i] then picked[#picked + 1] = i end end
+	ns.cdb.quickResume = { step = self.step, picked = picked, new = QS.new and true or false }
+end
+function QS.Resume(at)
+	whenCalm(function()
+		QS.new = at.new and true or false
+		QS:Open(false, at)
+	end)
+end
+
 ns:OnSignal("ADDON_READY", function()
 	-- someone new: no saved data before this login, or Quick Setup never got to open for them
 	QS.new = type(BagSmithDB) == "table" and BagSmithDB.quickOffered == false
 end)
-ns:On("PLAYER_ENTERING_WORLD", function()
+ns:On("PLAYER_LOGOUT", function() pcall(QS.Keep, QS) end)
+ns:On("PLAYER_ENTERING_WORLD", function(isInitialLogin, isReloadingUi)
+	-- where a reload left Quick Setup: back there, a moment after the interface is up
+	local at = ns.cdb and ns.cdb.quickResume
+	if ns.cdb then ns.cdb.quickResume = false end
+	if isReloadingUi and type(at) == "table" then
+		QS.asked = true
+		if C_Timer and C_Timer.After then C_Timer.After(0.5, function() QS.Resume(at) end) else QS.Resume(at) end
+		return
+	end
 	if QS.asked or not QS.new then return end
 	QS.asked = true
 	if C_Timer and C_Timer.After then C_Timer.After(2, offer) else offer() end
 end)
 ns:On("PLAYER_REGEN_ENABLED", function()
-	if QS.afterCombat then QS.afterCombat = nil; offer() end
+	local fn = QS.afterCombat
+	if fn then QS.afterCombat = nil; fn() end
 end)

@@ -180,7 +180,7 @@ function ns.ShareWindow(mode, mode2)
 	elseif mode == "share" then
 		local code, err = ns.Share:Export()
 		f.title:SetText("Share Profile: " .. ns.profileName); if ns.Classic then ns.Classic:RefreshTitle(f) end
-		f.help:SetText("This code holds the profile's settings and saved sheets. Copy it to keep it, or give it to someone; they import it in Settings > Profile.")
+		f.help:SetText("This code holds the profile's settings and saved tabs. Copy it to keep it, or give it to someone; they import it in Settings > Profile.")
 		f.locked = code or ""
 		f.edit:SetText(code or "")
 		f.hint:SetText(code and ((IsMacClient and IsMacClient()) and "Press Cmd+C to copy" or "Press Ctrl+C to copy") or ("|cffff6060" .. tostring(err) .. "|r"))
@@ -392,7 +392,7 @@ function Popups:BuildFilters(view)
 	search:SetScript("OnEscapePressed", function(box) box:ClearFocus() end)
 	f.search = search
 	local shint = fs(f); shint:SetPoint("TOPLEFT", FPAD, y - 28); tint(shint, "muted")
-	shint:SetText("Words match names and types. Shortcuts: boe, bop, new, q:rare, t:herb, il>20. A saved sheet keeps its search.")
+	shint:SetText("Words match names and types. Shortcuts: boe, bop, new, q:rare, t:herb, il>20. A saved tab keeps its search.")
 	shint:SetWidth(FW - FPAD * 2); shint:SetWordWrap(true)
 	y = y - 28 - 32
 
@@ -510,7 +510,7 @@ function Popups:BuildFilters(view)
 	box:SetScript("OnEnterPressed", function() Popups:CommitSheet() end)
 	box:SetScript("OnEscapePressed", function(b) b:ClearFocus() end)
 	f.sheetBox = box
-	local save = ns.TextButton(tail, "Save as Sheet", 116, function() Popups:CommitSheet() end)
+	local save = ns.TextButton(tail, "Save as Tab", 116, function() Popups:CommitSheet() end)
 	save:SetHeight(24); save:SetPoint("LEFT", box, "RIGHT", 8, 0)
 	f.saveBtn = save
 	local section = ns.TextButton(tail, "Save as Section...", 132, function() Popups:SaveAsSection(f) end)
@@ -521,10 +521,10 @@ function Popups:BuildFilters(view)
 	hint:SetWidth(FW - FPAD * 2); hint:SetWordWrap(true)
 	f.saveHint = hint
 	ty = ty - 30 - 34
-	f.deleteBtn = ns.TextButton(tail, "Delete Sheet", 100, function(btn)
+	f.deleteBtn = ns.TextButton(tail, "Delete Tab", 100, function(btn)
 		local v, name = Popups.view, Popups.editing
 		if not name then return end
-		ns.Confirm(btn, ("Delete the sheet \"%s\"?"):format(name), function()
+		ns.Confirm(btn, ("Delete the tab \"%s\"?"):format(name), function()
 			ns:DeleteSheet(name, v); f:Hide()
 		end)
 	end)
@@ -713,16 +713,16 @@ function Popups:SyncFilters()
 	local what = v.isBank and "Bank" or ((v.isMain and ns.ui.global) and "Global Inventory" or "Bags")
 	f.where:SetText(("%s, on the %s tab"):format(what, tab))
 	if self.editing then
-		f.title:SetText((v.isBank and "Bank Sheet: " or "Sheet: ") .. self.editing)
-		f.sheetLabel:SetText("Edit Sheet")
+		f.title:SetText((v.isBank and "Bank Tab: " or "Tab: ") .. self.editing)
+		f.sheetLabel:SetText("Edit Tab")
 		f.saveBtn.label:SetText("Save Changes")
 		f.saveHint:SetText("Change the name or the filters above, then save. Delete removes the tab.")
 		f.deleteBtn:Show()
 	else
 		f.title:SetText(v.isBank and "Bank Filters" or "Filters")
 		f.sheetLabel:SetText("Keep these filters:")
-		f.saveBtn.label:SetText("Save as Sheet")
-		f.saveHint:SetText("A sheet is a tab that shows only these items. A section groups them together wherever they show.")
+		f.saveBtn.label:SetText("Save as Tab")
+		f.saveHint:SetText("A tab shows only these items. A section groups them together wherever they show.")
 		f.deleteBtn:Hide()
 	end
 	ns.Classic:Retitle(f, f.title:GetText())

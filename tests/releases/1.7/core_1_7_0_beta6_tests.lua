@@ -106,7 +106,10 @@
 		for _, w in ipairs(P.pools.more or {}) do if w:IsShown() then cards[#cards + 1] = w.title end end
 		for _, w in ipairs(P.pools.pagetitle or {}) do if w:IsShown() then title = w.text.text end end
 		for _, w in ipairs(P.pools.note or {}) do if w:IsShown() then notes[#notes + 1] = w.title end end
-		check(#heads == 0 and title == "Sections" and table.concat(cards, "|") == "Keys & Reagent Bag|Consumables|Gear|Pinned Sections|Move, Pin and Hide Sections" and table.concat(notes, "|") == "How an Item Finds Its Section",
+		-- (by design since 2.0.0-beta10: the order of the More cards on Sections, Move, Pin and Hide Sections and Pinned
+		-- Sections first, with Gear still right after Consumables; and the card "Keys & Reagent Bag" is "Keys & Reagent
+		-- Bag Slot". It was "Keys & Reagent Bag|Consumables|Gear|Pinned Sections|Move, Pin and Hide Sections".)
+		check(#heads == 0 and title == "Sections" and table.concat(cards, "|") == "Move, Pin and Hide Sections|Pinned Sections|Keys & Reagent Bag Slot|Consumables|Gear" and table.concat(notes, "|") == "How an Item Finds Its Section",
 			S .. "a Gear card after Consumables: " .. table.concat(cards, "|") .. " (headings: " .. table.concat(heads, "|") .. "; callouts: " .. table.concat(notes, "|") .. ")")
 		local function box(key) for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == key then return w end end end
 		-- (by design since 2.0.0-beta7: each kind is a round toggle, a pill, on the row named Split Out under the switch,

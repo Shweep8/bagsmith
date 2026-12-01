@@ -162,7 +162,9 @@ do
 	check(A("bor") == nil and A("fra") == nil and A("b") == nil and A("") == nil, "three letters or fewer are not")
 	check(A("bordering") == nil and A("framed") == nil and A("frameset") == nil and A("borderss") == nil, "a longer word that only starts the same is left alone")
 	check(A("rarity") == nil and A("weight") == nil and A("gold") == nil, "and so is every other word")
-	check(#P.SEARCH_SAME == 1 and P.SEARCH_SAME[1][1] == "border" and P.SEARCH_SAME[1][2] == "frame", "one pair of words is treated so")
+	-- (by design since 2.0.0-beta10: sheets are called tabs: a second pair, sheet and tab, so that a search for "sheet"
+	-- finds what "tab" finds; until then border and frame were the one pair)
+	check(#P.SEARCH_SAME == 2 and P.SEARCH_SAME[1][1] == "border" and P.SEARCH_SAME[1][2] == "frame" and P.SEARCH_SAME[2][1] == "sheet" and P.SEARCH_SAME[2][2] == "tab", "two pairs of words are treated so: border and frame, and sheet and tab")
 end
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
@@ -493,9 +495,22 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (b) an indented setting that is the first match of its page: everything in line
 	rows = find("elixirs")
 	local sec = pageRows(rows, "Sections")
-	check(sec[1] and sec[1].x == 0 and sec[2] and sec[2].pool == "head" and sec[2].name == "Consumables" and sec[2].x == 0, skin .. ": elixirs: the page's name and the card's heading at the left edge: " .. line(sec, 1, 4))
+	-- (by design since 2.0.0-beta10: the order of More on Sections: Move, Pin and Hide Sections is the first folded card, and
+	-- its list has a row for Elixirs while Consumables are split, so in these results its heading and its list come
+	-- before Consumables: Consumables' heading is the fourth row of the page's results, its switch the fifth and Split
+	-- Out the sixth. They were the second, third and fourth, with Move, Pin and Hide Sections after them. So for this
+	-- word the indented match is no longer the first of its page; "highlight opacity", "combat" and "loot rolls", below,
+	-- still are.)
+	check(sec[1] and sec[1].x == 0 and sec[4] and sec[4].pool == "head" and sec[4].name == "Consumables" and sec[4].x == 0, skin .. ": elixirs: the page's name and the card's heading at the left edge: " .. line(sec, 1, 6))
+	check(sec[5] and sec[5].pool == "check" and sec[5].name == "Split Consumables by Type" and sec[5].x == 10 and sec[5].w:GetWidth() == 493, skin .. ": the setting the match belongs to on the card, one step out from it")
+	check(sec[6] and sec[6].pool == "toggles" and sec[6].name == "Split Out" and sec[6].x == 28 and sec[6].w:GetWidth() == 475 and sec[6].y > sec[5].y, skin .. ": the match itself indented under it, 18 further in")
+	-- (2.0.0-beta10) and the case this block is about, kept with words only Split Out's Food toggle has: the indented
+	-- match is the first of its page again, as "elixirs" was until Move, Pin and Hide Sections came first
+	rows = find("both food and drink")
+	sec = pageRows(rows, "Sections")
+	check(sec[1] and sec[1].x == 0 and sec[2] and sec[2].pool == "head" and sec[2].name == "Consumables" and sec[2].x == 0, skin .. ": both food and drink: the page's name and the card's heading at the left edge: " .. line(sec, 1, 4))
 	check(sec[3] and sec[3].pool == "check" and sec[3].name == "Split Consumables by Type" and sec[3].x == 10 and sec[3].w:GetWidth() == 493, skin .. ": the setting the match belongs to on the card, one step out from it")
-	check(sec[4] and sec[4].pool == "toggles" and sec[4].name == "Split Out" and sec[4].x == 28 and sec[4].w:GetWidth() == 475 and sec[4].y > sec[3].y, skin .. ": the match itself indented under it, 18 further in")
+	check(sec[4] and sec[4].pool == "toggles" and sec[4].name == "Split Out" and sec[4].x == 28 and sec[4].w:GetWidth() == 475 and sec[4].y > sec[3].y and #sec == 4, skin .. ": the match itself indented under it, 18 further in, and nothing else of the page")
 	rows = find("highlight opacity")
 	sec = pageRows(rows, "Sections")
 	-- (by design since 2.0.0-beta8: Highlight Pinned Sections is a picture row in a folded card of its own, Pinned
@@ -557,7 +572,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local title = P.PageTitle
 	local calls = 0
 	P.PageTitle = function(self, text) calls = calls + 1; if calls == 2 then error("boom") end return title(self, text) end
-	local okSearch = pcall(function() P:SetQuery("elixirs") end)
+	-- (by design since 2.0.0-beta10: the order of More on Sections. "elixirs" now finds Move, Pin and Hide Sections'
+	-- list first, outside any indent, so the words searched are ones only Split Out's Food toggle has: the page's
+	-- title is drawn for an indented match again, which is the case this check is about)
+	local okSearch = pcall(function() P:SetQuery("both food and drink") end)
 	P.PageTitle = title
 	P.query = nil
 	P.moreOpen = setmetatable({}, { __index = function() return true end })
@@ -604,7 +622,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	P:Show(); M.runTimers()
 	local function texts() local t = {}; for _, w in ipairs(shown(P, "text")) do t[#t + 1] = w end; table.sort(t, function(a, b) return top(a) < top(b) end); return t end
-	for _, page in ipairs({ { "globalsections", "Global Inv Sections" }, { "globalcols", "Global Inv Columns" }, { "globalsheets", "Global Inv Sheets" } }) do
+	-- (by design since 2.0.0-beta10: sheets are called tabs: the third page's name is Global Inv Tabs; it was Global Inv Sheets)
+	for _, page in ipairs({ { "globalsections", "Global Inv Sections" }, { "globalcols", "Global Inv Columns" }, { "globalsheets", "Global Inv Tabs" } }) do
 		P:SetQuery(""); P:ShowPage(page[1]); M.runTimers()
 		local t = texts()
 		local cardF = shown(P, "card")[1]
@@ -633,7 +652,7 @@ do
 		if not (t.icon.texture == P.PAGE_ICON[page] and tp[2] == t.icon and tp[1] == "LEFT" and tp[3] == "RIGHT") then at[#at] = at[#at] .. "!" end
 	end
 	check(table.concat(at, " ") == "bagcols:LEFT,2,-1/7,1 bagsheets:LEFT,2,-1/7,1 bankcols:LEFT,2,0/7,0 sections:LEFT,2,0/7,0 general:LEFT,2,0/7,0 dynamic:LEFT,2,0/7,0",
-		"the mark sits a pixel lower on Bag Columns' and Bag Sheets' titles, their names on the middle line; no other page's icon is moved, before or after them: " .. table.concat(at, " "))
+		"the mark sits a pixel lower on Bag Columns' and Bag Tabs' titles, their names on the middle line; no other page's icon is moved, before or after them: " .. table.concat(at, " "))   -- (by design since 2.0.0-beta10: sheets are called tabs: the message names the page Bag Sheets as it is now, Bag Tabs)
 	check(P.ICON_NUDGE[P.PAGE_ICON.bagcols] == -1 and P.PAGE_ICON.bagcols == P.PAGE_ICON.bagsheets and P.ICON_NUDGE[P.PAGE_ICON.bankcols] == nil, "(the mark is the one icon that is nudged)")
 	check((n.errors or 0) == 0, "no errors")
 end

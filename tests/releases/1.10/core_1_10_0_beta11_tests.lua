@@ -360,10 +360,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local head, headed = nil, 0
 	for _, w in ipairs(P.pools.note or {}) do if w:IsShown() and w.title == "How an Item Finds Its Section" then head = w end end
 	for _, w in ipairs(P.pools.head or {}) do if w:IsShown() then headed = headed + 1 end end
-	check(head ~= nil and head.text.text == "How an Item Finds Its Section" and headed == 0 and steps() == "Junk  >  Favorites  >  Moved by hand  >  Your sections  >  Its default section"
+	-- (by design since 2.0.0-beta10: the callout's steps; "Its default section" is "Default section")
+	check(head ~= nil and head.text.text == "How an Item Finds Its Section" and headed == 0 and steps() == "Junk  >  Favorites  >  Moved by hand  >  Your sections  >  Default section"
 		and ("\n" .. texts() .. "\n"):find("\nAn item goes to the first one that fits, so it is only ever in one section.\n", 1, true), S0 .. "How an Item Finds Its Section: the order, and that the first one wins (" .. steps() .. ")")
 	n:Set("favSection", false); pump(M)
-	check(steps() == "Junk  >  Moved by hand  >  Your sections  >  Its default section" and not steps():find("Favorites", 1, true), S0 .. "with Favorites off as a section, it isn't in the order (" .. steps() .. ")")
+	-- (by design since 2.0.0-beta10: the callout's steps; "Its default section" is "Default section")
+	check(steps() == "Junk  >  Moved by hand  >  Your sections  >  Default section" and not steps():find("Favorites", 1, true), S0 .. "with Favorites off as a section, it isn't in the order (" .. steps() .. ")")
 	n:Set("favSection", true); pump(M)
 	-- the Sections page's own sentence has your sections in it
 	-- (by design since 2.0.0-beta8: Sections has the same callout as Custom Sections, so its order names your sections as
@@ -372,7 +374,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:ShowPage("sections"); M.runTimers()
 	head = nil
 	for _, w in ipairs(P.pools.note or {}) do if w:IsShown() and w.title == "How an Item Finds Its Section" then head = w end end
-	check(head ~= nil and steps() == "Junk  >  Favorites  >  Moved by hand  >  Your sections  >  Its default section"
+	-- (by design since 2.0.0-beta10: the callout's steps; "Its default section" is "Default section")
+	check(head ~= nil and steps() == "Junk  >  Favorites  >  Moved by hand  >  Your sections  >  Default section"
 		and ("\n" .. texts() .. "\n"):find("\nAn item goes to the first one that fits, so it is only ever in one section.\n", 1, true), S0 .. "Settings > Sections: its sentence names your sections' rules too (" .. steps() .. ")")
 	P:Hide()
 	check((n.errors or 0) == 0, S0 .. "no errors")
@@ -401,7 +404,9 @@ end
 			for _, c in ipairs(w.chips) do if c:IsShown() then t[#t + 1] = c.label.text end end
 		end
 	end
-	check(rows == 1 and table.concat(t, "  >  ") == "Its gear set  >  Junk  >  Favorites  >  Moved by hand  >  Your sections  >  Its default section", "with gear sets showing as sections, an item's gear set comes first (" .. table.concat(t, "  >  ") .. ")")
+	-- (by design since 2.0.0-beta10: the callout's steps; "Its gear set" is "Gear set" and "Its default section" is
+	-- "Default section")
+	check(rows == 1 and table.concat(t, "  >  ") == "Gear set  >  Junk  >  Favorites  >  Moved by hand  >  Your sections  >  Default section", "with gear sets showing as sections, an item's gear set comes first (" .. table.concat(t, "  >  ") .. ")")
 	P:Hide()
 	M.removeEquipmentSets()
 end)()

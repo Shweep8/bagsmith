@@ -600,7 +600,8 @@ do
 	check(#shown(P, "head") == 0 and mores(P) == "Tooltips = All three on | Blizzard's Interface = Bank window replaced, bag bar shown | Notices = Login message on, What's New on"
 		and #shown(P, "toggles") == 0 and #shown(P, "card") == 1 and row(P, "check", "replaceBlizzardBags") ~= nil, "General is redone since beta8: no headed cards, three More cards: " .. mores(P))
 	P:ShowPage("look"); M.runTimers()
-	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Sheet Tabs = Names, along the bottom | Icons View Extras = Empty slots shown", "Style is as it was: " .. mores(P))
+	-- (by design since 2.0.0-beta10: sheets are called tabs: Style's folded card "Sheet Tabs" is "Tabs")
+	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Tabs = Names, along the bottom | Icons View Extras = Empty slots shown", "Style is as it was: " .. mores(P))
 	P:ShowPage("window"); M.runTimers()
 	check(#shown(P, "more") == 5 and row(P, "check", "lockWindows") ~= nil, "so is Windows")
 	P:ShowPage("icons"); M.runTimers()

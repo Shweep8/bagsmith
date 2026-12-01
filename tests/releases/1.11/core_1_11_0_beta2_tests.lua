@@ -366,12 +366,14 @@ do
 	local leather = S:CreateWithRules("Leather", { mode = "all", rows = { { k = "type", v = { "7:6" } } } })
 	check(cloth and herbs and leather, "(set up: three sections of the player's own, by rule)")
 	-- the setting, from the sheet's side
-	check(S:SheetNote(cloth, "TradeGoods") == "every sheet" and not S:SetToSheet(cloth, "TradeGoods"), "a section with no sheets set shows on every sheet")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "every sheet" is "every tab")
+	check(S:SheetNote(cloth, "TradeGoods") == "every tab" and not S:SetToSheet(cloth, "TradeGoods"), "a section with no tabs set shows on every tab")
 	check(S:SetOnSheet(cloth, "TradeGoods", true) and S:SetToSheet(cloth, "TradeGoods") and S:SheetNote(cloth, "TradeGoods") == "only here", "set to a sheet: it shows there only")
 	check(S:SheetNote(cloth, "Gear") == "only on Trade Goods", "from another sheet: \"only on Trade Goods\"")
 	check(S:SetOnSheet(cloth, "Gear", true) and S:SheetNote(cloth, "TradeGoods") == "here and Gear" and S:SheetNote(cloth, "Bank") == "only on Trade Goods and Gear", "a second sheet: \"here and Gear\"")
 	check(S:SetOnSheet(cloth, "Gear", false) and S:SheetNote(cloth, "TradeGoods") == "only here", "taken off one: only the other")
-	check(S:SetOnSheet(cloth, "TradeGoods", false) and S:Sheets(cloth) == nil and S:SheetNote(cloth, "TradeGoods") == "every sheet", "taken off its last sheet: every sheet again")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "every sheet" is "every tab")
+	check(S:SetOnSheet(cloth, "TradeGoods", false) and S:Sheets(cloth) == nil and S:SheetNote(cloth, "TradeGoods") == "every tab", "taken off its last tab: every tab again")
 	check(S:SetOnSheet(cloth, "TradeGoods", false) and S:Sheets(cloth) == nil, "taking off what isn't on changes nothing")
 	local many = {}
 	for i = 1, 24 do many[i] = "Sheet " .. i end
@@ -379,7 +381,8 @@ do
 	-- (by design since 1.11.0-beta5, the beta4 audit's B4-1: a section is only put on a sheet there is, so the 25th
 	-- here is one of BagSmith's own tabs; it was "One More", a name that is no sheet)
 	local ok, why = S:SetOnSheet(herbs, "Gear", true)
-	check(ok == false and why == "A section can be set to 24 sheets at most." and #S:Sheets(herbs) == 24, "a 25th sheet is refused, with why: " .. tostring(why))
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the line that says why names tabs)
+	check(ok == false and why == "A section can be set to 24 tabs at most." and #S:Sheets(herbs) == 24, "a 25th tab is refused, with why: " .. tostring(why))
 	S:SetSheets(herbs, nil)
 	check(S:SetOnSheet("nope", "TradeGoods", true) == false and S:SetOnSheet(cloth, "", true) == false, "no such section, or no sheet: refused")
 
@@ -388,11 +391,14 @@ do
 	n.Window.main:SetSheet("TradeGoods"); for _ = 1, 5 do M.runTimers() end
 	local f = S:OpenSheetSections()
 	check(f:IsShown() and f.sheet == "TradeGoods" and f.pick.label.text == "Trade Goods", "Sections on a Sheet opens on the tab the bags are on: " .. tostring(f.pick.label.text))
-	check(f.title.text == "Sections on a Sheet" and f.intro.text == "Tick the sections that should show on this sheet only. A section you leave unticked keeps showing where it does now.", "its title and its one line of help")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "Sections on a Sheet" is "Sections on a Tab", and its line
+	-- of help says "this tab")
+	check(f.title.text == "Sections on a Tab" and f.intro.text == "Tick the sections that should show on this tab only. A section you leave unticked keeps showing where it does now.", "its title and its one line of help")
 	local function rows() local t = {}; for _, r in ipairs(f.rows) do if r:IsShown() then t[#t + 1] = r end end return t end
 	local function rowOf(name) for _, r in ipairs(rows()) do if r.name.text == name then return r end end end
 	check(#rows() == 3 and rowOf("Cloth") and rowOf("Herbs") and rowOf("Leather"), "it lists the player's three sections")
-	check(rowOf("Cloth").check:GetChecked() == false and rowOf("Cloth").note.text == "every sheet", "each unticked, \"every sheet\"")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "every sheet" is "every tab")
+	check(rowOf("Cloth").check:GetChecked() == false and rowOf("Cloth").note.text == "every tab", "each unticked, \"every tab\"")
 	check(not f.empty:IsShown() and not f.scroll.ScrollBar:IsShown(), "(no empty note, no scroll bar for three)")
 	-- tick three, one after the other, without closing: that is the point
 	for _, name in ipairs({ "Cloth", "Herbs", "Leather" }) do local r = rowOf(name); r:GetScript("OnClick")(r) end
@@ -404,7 +410,8 @@ do
 	-- the tick box itself works as the row does
 	local c = rowOf("Leather").check
 	c:GetScript("OnClick")(c)
-	check(not S:SetToSheet(leather, "TradeGoods") and rowOf("Leather").note.text == "every sheet", "unticking takes it off the sheet: every sheet again")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "every sheet" is "every tab")
+	check(not S:SetToSheet(leather, "TradeGoods") and rowOf("Leather").note.text == "every tab", "unticking takes it off the tab: every tab again")
 	-- another sheet
 	S:PickSheetMenu(f.pick)
 	local m = n.menuFrame
@@ -421,7 +428,8 @@ do
 	S:Delete(herbs); for _ = 1, 5 do M.runTimers() end
 	check(#rows() == 2 and not rowOf("Herbs"), "a section deleted elsewhere leaves the list")
 	local made = S:Create("Gems"); for _ = 1, 5 do M.runTimers() end
-	check(#rows() == 3 and rowOf("Gems") and rowOf("Gems").note.text == "every sheet", "and a new one joins it")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "every sheet" is "every tab")
+	check(#rows() == 3 and rowOf("Gems") and rowOf("Gems").note.text == "every tab", "and a new one joins it")
 	f.done:GetScript("OnClick")(f.done)
 	check(not f:IsShown(), "Done closes it")
 	-- asked for a sheet by name; a sheet that isn't one falls back to the first
@@ -451,8 +459,10 @@ do
 	-- from a section's menu in the bags
 	S:SectionMenu(first, n.Window.main.frame)
 	local entry
-	for _, it in ipairs(n.menuFrame.items) do if it.text == "Sections on This Sheet..." then entry = it end end
-	check(entry and entry.tip == "Choose which of your sections show on this sheet only, several at once.", "a section's menu in the bags has Sections on This Sheet...")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "Sections on This Sheet..." is "Sections on This Tab...",
+	-- and its tooltip says "this tab")
+	for _, it in ipairs(n.menuFrame.items) do if it.text == "Sections on This Tab..." then entry = it end end
+	check(entry and entry.tip == "Choose which of your sections show on this tab only, several at once.", "a section's menu in the bags has Sections on This Tab...")
 	n.menuFrame:Hide(); entry.onClick()
 	check(S.sheetFrame:IsShown() and S.sheetFrame.sheet == "All", "it opens the window for the tab the bags are on")
 	S.sheetFrame:Hide()
@@ -460,8 +470,9 @@ do
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("custom"); M.runTimers()
 	local btn
-	for _, b in ipairs(P.pools.btn or {}) do if b:IsShown() and b.label.text == "Sections on a Sheet..." then btn = b end end
-	check(btn ~= nil, "Settings > Custom Sections has Sections on a Sheet...")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the button "Sections on a Sheet..." is "Sections on a Tab...")
+	for _, b in ipairs(P.pools.btn or {}) do if b:IsShown() and b.label.text == "Sections on a Tab..." then btn = b end end
+	check(btn ~= nil, "Settings > Custom Sections has Sections on a Tab...")
 	btn:GetScript("OnClick")(btn)
 	check(S.sheetFrame:IsShown(), "and it opens the window")
 	check((n.errors or 0) == 0, "no errors")

@@ -721,7 +721,8 @@ M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 if not main:IsShown() then ToggleAllBags() end
 ns.ui.filters = ns.EmptyFilters(); main:SetSheet("All")
 main.tabAdd.scripts.OnClick(main.tabAdd)
-check(ns.Popups.filter:IsShown() and ns.Popups.view == main and not ns.Popups.editing and ns.Popups.filter.saveBtn.label.text == "Save as Sheet", "plus opens the filter panel in new-sheet mode")
+-- (by design since 2.0.0-beta10: sheets are called tabs, so "Save as Sheet" is "Save as Tab")
+check(ns.Popups.filter:IsShown() and ns.Popups.view == main and not ns.Popups.editing and ns.Popups.filter.saveBtn.label.text == "Save as Tab", "plus opens the filter panel in new-tab mode")
 ns.Popups.filter.sheetBox:SetText("Greens"); ns.ui.filters.q[2] = true
 ns.Popups:CommitSheet()
 check(ns.ui.sheet == "Greens" and #ns.db.sheets == 1 and not ns.Popups.filter:IsShown(), "saving from the panel creates and selects the sheet")
@@ -3299,9 +3300,15 @@ end)()
 	-- it was the last row inside that card. The list wanted was: Sections, Open with Sections, Remember Which Sections
 	-- Are Collapsed, Which Section an Item Goes To, Keys & Reagent Bag, Keys in Their Own Section (All and By Bag),
 	-- Reagent Bag (Sections: All), Move, Pin and Hide Sections.)
+	-- (by design since 2.0.0-beta10: the order of the More cards on Sections, Move, Pin and Hide Sections and Pinned
+	-- Sections first, then Keys & Reagent Bag Slot; and the Reagent Bag Slot: the card "Keys & Reagent Bag" is "Keys &
+	-- Reagent Bag Slot", its row "Reagent Bag (Sections: All)" is "Reagent Bag Slot (Sections: All)". The list wanted
+	-- was: Sections, Open with Sections, Remember Which Sections Are Collapsed, Keys & Reagent Bag, Keys in Their Own
+	-- Section (All and By Bag), Reagent Bag (Sections: All), Pinned Sections, Highlight Pinned Sections, Move, Pin and
+	-- Hide Sections, How an Item Finds Its Section.)
 	local want = { "Sections", "Open with Sections", "Remember Which Sections Are Collapsed",
-		"Keys & Reagent Bag", "Keys in Their Own Section (All and By Bag)", "Reagent Bag (Sections: All)",
-		"Pinned Sections", "Highlight Pinned Sections", "Move, Pin and Hide Sections", "How an Item Finds Its Section" }   -- (1.7.0-beta5, by design: the card's name)   -- (1.7.0-beta4, by design: Vendors & AH are columns of Section Order)
+		"Move, Pin and Hide Sections", "Pinned Sections", "Highlight Pinned Sections",
+		"Keys & Reagent Bag Slot", "Keys in Their Own Section (All and By Bag)", "Reagent Bag Slot (Sections: All)", "How an Item Finds Its Section" }   -- (1.7.0-beta5, by design: the card's name)   -- (1.7.0-beta4, by design: Vendors & AH are columns of Section Order)
 	local pos, ok = 0, true
 	for _, label in ipairs(want) do
 		local found
@@ -3310,7 +3317,7 @@ end)()
 		pos = found
 	end
 	for _, label in ipairs(order) do if label == "Which Section an Item Goes To" then ok = false end end
-	check(ok, "Standard Sections page: Sections, Keys & Reagent Bag, Pinned Sections, Move, Pin and Hide Sections, then the rule as a callout at the foot, in that order: " .. text)
+	check(ok, "Standard Sections page: Sections, Move, Pin and Hide Sections, Pinned Sections, Keys & Reagent Bag Slot, then the rule as a callout at the foot, in that order: " .. text)
 	P:ShowPage("dynamic")
 	-- (by design since 2.0.0-beta7: Dynamic Sections is redone. Recent's two options are no longer indented under Recent
 	-- Items on its card: they sit in a folded card of their own, Recent Items Options, below the plain card that holds
@@ -3634,7 +3641,8 @@ end)()
 	nP.ui.sheet = "Bank"; nP:RefreshViews(true)
 	local dbg = table.concat(MP.log, " | ")
 	nP.db.debug = false; nP.ui.sheet = "All"; nP.ui.bagWindows = false; nP:RefreshViews(true)
-	check(dbg:find("not shown: the Bank sheet is showing"), "/bs debug explains a bag window that isn't showing: " .. dbg:sub(1, 200))
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the line says "the Bank tab is showing")
+	check(dbg:find("not shown: the Bank tab is showing"), "/bs debug explains a bag window that isn't showing: " .. dbg:sub(1, 200))
 end)()
 
 ;(function()
@@ -3819,16 +3827,19 @@ end)()
 		for _, l in ipairs(P.pools.list) do if l:IsShown() then for _, r in ipairs(l.rows) do if r:IsShown() and r.text.text:find("^" .. label) then return r end end end end
 	end
 	P:Show(); P:ShowPage("sections")
-	local rec, keys, rb = orderRow("Recent Items"), orderRow("Keys"), orderRow("Reagent Bag")
-	check(rec and rec.text.text == "Recent Items" and not rec.tip and keys.text.text == "Keys" and rb.text.text == "Reagent Bag",
-		"new players: Recent, Keys and Reagent Bag are all active, nothing dimmed")
+	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: the section "Reagent Bag" is "Reagent Bag Slot", here, in its
+	-- row dimmed two checks down, and in that row's tooltip)
+	local rec, keys, rb = orderRow("Recent Items"), orderRow("Keys"), orderRow("Reagent Bag Slot")
+	check(rec and rec.text.text == "Recent Items" and not rec.tip and keys.text.text == "Keys" and rb.text.text == "Reagent Bag Slot",
+		"new players: Recent, Keys and Reagent Bag Slot are all active, nothing dimmed")
 	nT:Set("recentSection", false); nT:Set("keys", false); nT:Set("reagent", "inline"); P:ShowPage("sections")
-	rec, keys, rb = orderRow("Recent Items"), orderRow("Keys"), orderRow("Reagent Bag")
+	rec, keys, rb = orderRow("Recent Items"), orderRow("Keys"), orderRow("Reagent Bag Slot")
 	local muted = { nT.Skins:Color("muted") }
 	check(rec.text.text == "Recent Items (off)" and rec.text.textColor[1] == muted[1] and rec.tip:find("Tick Recent Items in Settings > Dynamic Sections", 1, true),
 		"Recent off: dimmed, (off), and the tooltip says how to turn it on")
 	check(keys.text.text == "Keys" and not keys.tip, "Keys off: not dimmed (By Type always gives keys their section)")
-	check(rb.text.text == "Reagent Bag (off)" and rb.tip:find("^Your reagent bag's items are mixed in") and rb.tip:find("Own Section"), "Reagent Bag mixed in: its own wording")
+	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: "Reagent Bag Slot (off)", and "Your reagent bag slot's items")
+	check(rb.text.text == "Reagent Bag Slot (off)" and rb.tip:find("^Your reagent bag slot's items are mixed in") and rb.tip:find("Own Section"), "Reagent Bag Slot mixed in: its own wording")
 	-- Dimmed rows still move.
 	local before = nT.IndexOf(nT.db.laneOrder, "~recent")
 	rec = orderRow("Recent Items"); rec.down:GetScript("OnClick")(rec.down)
@@ -3906,7 +3917,8 @@ end)()
 	local row
 	for _, w in ipairs(P.pools.seg) do if w:IsShown() and w.key == "__openWindows" then row = w end end
 	local b1, b2, b3 = row and row.btns[1], row and row.btns[2], row and row.btns[3]
-	check(row and b1.label.text == "Open Main Window Only" and b2.label.text == "Auto-Open All Bags" and b3.label.text == "Auto-Open Reagent Bag"
+	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: "Auto-Open Reagent Bag" is "Auto-Open Reagent Bag Slot")
+	check(row and b1.label.text == "Open Main Window Only" and b2.label.text == "Auto-Open All Bags" and b3.label.text == "Auto-Open Reagent Bag Slot"
 		and b1.points[1][5] == b2.points[1][5] and b2.points[1][5] == b3.points[1][5]
 		and b1.points[1][4] == 0 and b2.points[1][4] > b1.points[1][4] and b3.points[1][4] > b2.points[1][4]
 		and b1.points[1][5] < (row.help.points[1] and row.help.points[1][5] or 0),
@@ -4744,7 +4756,9 @@ end)()
 	-- (by design since 2.0.0-beta3, Shweep: "General under System.. I feel like that belongs at the top above Look as a
 	-- dedicated spot": General is the first page of the list, above the Look heading; Style follows it, and the last
 	-- group starts at Keybindings)
-	check(table.concat(order, "|") == "General|Style|Item Icons|Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns|Bag Columns|Bank Columns|Global Inv Columns|Sheets|Bag Sheets|Bank Sheets|Global Inv Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced",
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the pages Sheets, Bag Sheets, Bank Sheets and Global Inv
+	-- Sheets are Tabs, Bag Tabs, Bank Tabs and Global Inv Tabs)
+	check(table.concat(order, "|") == "General|Style|Item Icons|Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns|Bag Columns|Bank Columns|Global Inv Columns|Tabs|Bag Tabs|Bank Tabs|Global Inv Tabs|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced",
 		"Settings pages: General first, then Style with Item Icons right after it (1.5.0), the two Helpers after Automations, Keybindings first of the last group, Plugins just above Advanced")
 	local stray = false
 	for _, it in ipairs(items) do if it.kind == "text" and it.label:find("^Taller bags") then stray = true end end
@@ -6744,7 +6758,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta9\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta9, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta10\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta10, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -7546,7 +7560,8 @@ end)()
 	for _, w in ipairs(P.pools.note) do if w:IsShown() then ruleTitle = (ruleTitle and (ruleTitle .. "|") or "") .. w.title end end
 	for _, w in ipairs(P.pools.steps) do if w:IsShown() then for _, c in ipairs(w.chips) do if c:IsShown() then ruleSteps[#ruleSteps + 1] = c.name end end end end
 	for _, s in ipairs(txt) do if s:find("^An item goes to") then ruleText = s end end
-	check(ruleTitle == "How an Item Finds Its Section" and table.concat(ruleSteps, " > ") == "Junk > Favorites > Moved by hand > Your sections > Its default section"
+	-- (by design since 2.0.0-beta10: the callout's last step "Its default section" is "Default section")
+	check(ruleTitle == "How an Item Finds Its Section" and table.concat(ruleSteps, " > ") == "Junk > Favorites > Moved by hand > Your sections > Default section"
 		and ruleText == "An item goes to the first one that fits, so it is only ever in one section. Recent Items is the one exception: it lists what you just picked up as well."
 		and not alltxt:find("usual section", 1, true) and movedText:find(("moved %d item"):format(S:MoveCount())),
 		"Settings explains how an item finds its section, and counts the moved items (" .. tostring(ruleTitle) .. ": " .. table.concat(ruleSteps, " > ") .. " / " .. tostring(ruleText) .. ")")
@@ -8458,7 +8473,9 @@ end)()
 	for _, sh in ipairs(n.db.sheets) do if sh.n == "Herb Sheet" then herb = sh elseif sh.n == "Mixed" then mixed = sh end end
 	check(not next(herb.f.cat) and mixed.f.cat.Gear and not mixed.f.cat[h2], "deleting a section removes it from saved sheets' filters")
 	local said = table.concat(M.log, " ")
-	check(said:find('Sheet "Herb Sheet" was filtered by the section Herbs; it now shows every category') and not said:find('"Mixed"'), "chat names a sheet that now shows every category (not one with other filters left)")
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the chat line starts "The tab"; "Herb Sheet" is the name
+	-- this test gave its saved tab)
+	check(said:find('The tab "Herb Sheet" was filtered by the section Herbs; it now shows every category') and not said:find('"Mixed"'), "chat names a tab that now shows every category (not one with other filters left)")
 	-- F7: the menu budgets wrapped rows by their real height.
 	local ids = {}
 	for i = 1, 30 do ids[i] = S:Create(string.rep("W", 38) .. ("%02d"):format(i)) end
@@ -9139,9 +9156,10 @@ end)()
 	-- (by design since 2.0.0-beta8: the rule is the callout How an Item Finds Its Section at the foot of the page, after
 	-- Keys & Reagent Bag and every other folded card, so it is the last of these. It was the folded card Which Section
 	-- an Item Goes To, the first of them, before Keys & Reagent Bag; no card of that name is left.)
-	check(pos["How an Item Finds Its Section"] and pos["Keys & Reagent Bag"] and pos["Keys & Reagent Bag"] < pos["How an Item Finds Its Section"] and pos["How an Item Finds Its Section"] == #heads
+	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: the card "Keys & Reagent Bag" is "Keys & Reagent Bag Slot")
+	check(pos["How an Item Finds Its Section"] and pos["Keys & Reagent Bag Slot"] and pos["Keys & Reagent Bag Slot"] < pos["How an Item Finds Its Section"] and pos["How an Item Finds Its Section"] == #heads
 		and not pos["Which Section an Item Goes To"] and not pos["Layout"],
-		"on Standard Sections, the rule comes after Keys & Reagent Bag and every folded card, at the foot, and Layout is gone (" .. table.concat(heads, " > ") .. ")")
+		"on Standard Sections, the rule comes after Keys & Reagent Bag Slot and every folded card, at the foot, and Layout is gone (" .. table.concat(heads, " > ") .. ")")
 	-- Custom Sections: empty state, then the reworked rows.
 	P:ShowPage("custom")
 	local texts = {}
@@ -9195,7 +9213,8 @@ end)()
 	-- (by design since 2.0.0-beta2: a fourth More card, Tabs, for whether a tab shows its name or an icon)
 	-- (by design since 2.0.0-beta3, settled with Shweep on 29 Nov, with no words of his to quote: that card is named
 	-- Sheet Tabs; it was Tabs)
-	check(table.concat(order, " > ") == "Size and Text > List View Rows > Sheet Tabs > Icons View Extras", "Style is grouped as a plain card and Size and Text, List View Rows, Sheet Tabs, Icons View Extras (1.5.0: the item-picture settings moved to Item Icons) (" .. table.concat(order, " > ") .. ")")
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card "Sheet Tabs" is "Tabs" again)
+	check(table.concat(order, " > ") == "Size and Text > List View Rows > Tabs > Icons View Extras", "Style is grouped as a plain card and Size and Text, List View Rows, Tabs, Icons View Extras (1.5.0: the item-picture settings moved to Item Icons) (" .. table.concat(order, " > ") .. ")")
 	check(#cards == #heads + 1, "every sub-section sits on a card (" .. #cards .. " cards for the plain one and " .. #heads .. " More cards)")
 	-- Each More card's settings start under its line and end before the next line, with a small gap.
 	table.sort(cards, function(a, b) return a.points[1][5] > b.points[1][5] end)
@@ -10089,7 +10108,9 @@ end)()
 	for _, w in ipairs(P.pools.pick) do if w:IsShown() and w.key == "reagent" then reagent, reagentHelp = w.text.text, w.help:IsShown() and w.help.text end end
 	for _, w in ipairs(P.pools.list) do for _, r in ipairs(w.rows or {}) do if r:IsShown() and r.text.text == "Keys (off)" then off = true end end end
 	check(keysLabel == "Keys in Their Own Section (All and By Bag)" and keysHelp == "By Section always gives keys their own section.", "the Keys setting says where it applies")
-	check(reagent == "Reagent Bag (Sections: All)" and reagentHelp == "By Section sorts reagent-bag items by type; By Bag shows each bag as a section.", "the Reagent Bag setting says where it applies")
+	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: the row is "Reagent Bag Slot (Sections: All)", and its help
+	-- says "this slot's items"; it said "reagent-bag items")
+	check(reagent == "Reagent Bag Slot (Sections: All)" and reagentHelp == "By Section sorts this slot's items by type; By Bag shows each bag as a section.", "the Reagent Bag Slot setting says where it applies")
 	check(not off, "Section Order no longer shows Keys as off")
 	P:Hide()
 end)()
@@ -10380,7 +10401,10 @@ end)()
 	-- the foot. Highlight Pinned Sections has a folded card of its own, Pinned Sections, just above Move, Pin and Hide
 	-- Sections. It was folded() == "Which Section an Item Goes To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and
 	-- Hide Sections".)
-	check(heads() == "" and title() == "Sections" and folded() == "Keys & Reagent Bag|Consumables|Gear|Pinned Sections|Move, Pin and Hide Sections" and callouts() == "How an Item Finds Its Section",
+	-- (by design since 2.0.0-beta10: the order of the More cards on Sections, Move, Pin and Hide Sections and Pinned
+	-- Sections first; and the card "Keys & Reagent Bag" is "Keys & Reagent Bag Slot". It was folded() == "Keys & Reagent
+	-- Bag|Consumables|Gear|Pinned Sections|Move, Pin and Hide Sections".)
+	check(heads() == "" and title() == "Sections" and folded() == "Move, Pin and Hide Sections|Pinned Sections|Keys & Reagent Bag Slot|Consumables|Gear" and callouts() == "How an Item Finds Its Section",
 		"Standard Sections: " .. title() .. " > " .. folded() .. " > " .. callouts() .. " (headings: " .. heads() .. ")")   -- (1.7.0-beta5, by design: the card's name; 1.7.0-beta6: the Gear card)
 	-- (by design since 2.0.0-beta7: Reagent Bag is a row of picture cards; it was written buttons, in P.pools.seg)
 	check(shown("check", "keys") and shown("pick", "reagent") and not shown("check", "recentSection") and #P.pools.csec == 0 or not P.pools.csec[1]:IsShown(), "keys and the reagent bag are here; Recent and custom sections aren't")
@@ -10634,17 +10658,21 @@ end)()
 	-- (by design since 2.0.0-beta3, Shweep: "General under System.. I feel like that belongs at the top above Look as a
 	-- dedicated spot": General is the first row of the list, here and in the search's folded list further down; it was
 	-- the first page of the last group)
-	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced" and not gap,
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the page Sheets is Tabs, here and in the three lists
+	-- read further down)
+	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Tabs|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced" and not gap,
 		"the list is folded: sub-pages hidden, no gaps: " .. list)
 	local function nav(label) for _, b in ipairs(P.navButtons) do if b.text.text == label then return b end end end
 	check(nav("Sections").arrow:IsShown() and nav("Sections").arrow.texture:find("chev%-right") and not nav("General").arrow, "pages with sub-pages show a folded arrow")
 	P:ShowPage("columns")
 	list = visible()
-	check(list:find("Columns|Bag Columns|Bank Columns|Global Inv Columns|Sheets", 1, true) and not list:find("Dynamic Sections", 1, true) and nav("Columns").arrow.texture:find("chev%-down"),
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the page after the Columns pages is Tabs)
+	check(list:find("Columns|Bag Columns|Bank Columns|Global Inv Columns|Tabs", 1, true) and not list:find("Dynamic Sections", 1, true) and nav("Columns").arrow.texture:find("chev%-down"),
 		"opening Columns unfolds its pages (1.9.0-beta6, by design: three, with Global Inv Columns): " .. list)
 	P:ShowPage("bankcols")
 	list = visible()
-	check(list:find("Columns|Bag Columns|Bank Columns|Global Inv Columns|Sheets", 1, true) and nav("Bank Columns").bar:IsShown(), "on a sub-page, its siblings stay listed")
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the page after the Columns pages is Tabs)
+	check(list:find("Columns|Bag Columns|Bank Columns|Global Inv Columns|Tabs", 1, true) and nav("Bank Columns").bar:IsShown(), "on a sub-page, its siblings stay listed")
 	-- Columns: the parent has the Item Menu Button only; each window has its own page
 	local function onPage(page)
 		P:ShowPage(page)
@@ -10693,7 +10721,8 @@ end)()
 	local text, rows = search("bank")
 	local bankList = false
 	for i, r in ipairs(rows) do if r.label == "Bank Columns" and r.kind == "ptitle" then for j = i + 1, math.min(i + 4, #rows) do if rows[j].kind == "list" then bankList = true end end end end
-	check(text:find("Bank Columns | Bank Columns", 1, true) and text:find("Bank Sheets | Bank Sheets", 1, true) and bankList, "a page whose name matches shows whole (Bank Columns with its list): " .. text)
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the page Bank Sheets, and its card, are Bank Tabs)
+	check(text:find("Bank Columns | Bank Columns", 1, true) and text:find("Bank Tabs | Bank Tabs", 1, true) and bankList, "a page whose name matches shows whole (Bank Columns with its list): " .. text)
 	text = search("since login")
 	-- (by design since 2.0.0-beta7: Recent Items From is no longer indented under Recent Items. It sits in the folded
 	-- card Recent Items Options, which heads it in the results, so this search has no indented setting left to show.
@@ -10717,7 +10746,8 @@ end)()
 	-- (by design since 1.9.0-beta22, Shweep: "rename to Automations"; was "Automations & Actions")
 	-- (by design since 2.0.0-beta3, Shweep: "General under System.. I feel like that belongs at the top above Look as a
 	-- dedicated spot": General first, as in the folded list above)
-	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced", "while searching the list is folded")   -- (by design since 2.0.0-beta1: as above)
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the page Sheets is Tabs, as in the folded list above)
+	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Tabs|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced", "while searching the list is folded")   -- (by design since 2.0.0-beta1: as above)
 	box:SetText(""); box:GetScript("OnTextChanged")(box, true)
 	P:Hide()
 end)()
@@ -10951,6 +10981,18 @@ end)()
 	P:Show()
 	local names = { "About & Support" }
 	for _, b in ipairs(P.navButtons) do names[#names + 1] = b.text.text end
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the pages Sheets, Bag Sheets, Bank Sheets and Global Inv
+	-- Sheets are Tabs, Bag Tabs, Bank Tabs and Global Inv Tabs in the list. What's New's notes for older versions are
+	-- history and were not changed: 0.11.0's still says "Settings > Sheets". Each of those four names still names a real
+	-- page here, but only while Panel:PageLabels, where What's New's links find their pages, leads from it to a page
+	-- that is in the list.)
+	local listed = {}
+	for _, b in ipairs(P.navButtons) do listed[b.page] = true end
+	for _, p in ipairs(P:PageLabels()) do
+		for _, was in ipairs({ "Sheets", "Bag Sheets", "Bank Sheets", "Global Inv Sheets" }) do
+			if p[2] == was and listed[p[1]] then names[#names + 1] = was end
+		end
+	end
 	table.sort(names, function(a, b) return #a > #b end)   -- longest first ("Dynamic Sections" before "Sections")
 	local bad = {}
 	for _, entry in ipairs(WN.ENTRIES) do

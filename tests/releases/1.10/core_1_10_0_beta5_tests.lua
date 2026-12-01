@@ -167,8 +167,9 @@ end)()
 	M.log = {}
 	n:DeleteSheet("Materials", main); M.runTimers()
 	local said
-	for _, line in ipairs(M.log) do if line:find("The section \"Cloth\" was only shown on the sheet Materials; it now shows on every sheet.", 1, true) then said = true end end
-	check(S:Sheets(cloth) == nil and said and linen.cat == cloth, "the sheet deleted: the section shows on every sheet again, and chat says so")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the chat line names the tab, and says "every tab")
+	for _, line in ipairs(M.log) do if line:find("The section \"Cloth\" was only shown on the tab Materials; it now shows on every tab.", 1, true) then said = true end end
+	check(S:Sheets(cloth) == nil and said and linen.cat == cloth, "the tab deleted: the section shows on every tab again, and chat says so")
 	check((n.errors or 0) == 0, "no errors")
 end)()
 
@@ -202,19 +203,23 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n:SaveSheet("Mats", main); main:SetSheet("All"); M.runTimers()
 	local cloth = S:CreateWithRules("Cloth", typeRule(CLOTH)); M.runTimers()
 	local f = S:EditSection(cloth); M.runTimers()
-	check(f.scopeLabel:IsShown() and f.scopeLabel.text == "Show this section on" and f.scopeAll.label.text == "every sheet" and f.scopeSome.label.text == "only some sheets" and f.scopeAll.active and not f.scopeSome.active,
-		S0 .. "Show this section on [every sheet] [only some sheets], every sheet to start with")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "every sheet" and "only some sheets" are "every tab" and
+	-- "only some tabs")
+	check(f.scopeLabel:IsShown() and f.scopeLabel.text == "Show this section on" and f.scopeAll.label.text == "every tab" and f.scopeSome.label.text == "only some tabs" and f.scopeAll.active and not f.scopeSome.active,
+		S0 .. "Show this section on [every tab] [only some tabs], every tab to start with")
 	check(not f.scopeNote:IsShown() and not (f.sheetChips[1] and f.sheetChips[1]:IsShown()) and f.shownSub.text == "Looking at your bags and bank" and #E.shown.here == 4, S0 .. "every sheet: no tabs to tick; the list counts your bags and bank (4 cloths)")
 	local h0 = f.rulesHeight
 	click(f.scopeSome); M.runTimers()
 	local chips = {}
 	for _, c in ipairs(f.sheetChips) do if c:IsShown() then chips[#chips + 1] = c.label.text .. (c.active and "*" or "") end end
 	check(f.scopeSome.active and table.concat(chips, ", ") == "All, Gear, Consumables, Trade Goods, Quest, Junk, Bank, Mats", S0 .. "only some sheets: your tabs to tick, BagSmith's and yours (" .. table.concat(chips, ", ") .. ")")
-	check(f.scopeNote:IsShown() and f.scopeNote.text == "Tick at least one, or this section shows on every sheet." and f.rulesHeight > h0 and #E.shown.here == 4, S0 .. "none ticked yet: it says so, and nothing changes")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the note says "every tab")
+	check(f.scopeNote:IsShown() and f.scopeNote.text == "Tick at least one, or this section shows on every tab." and f.rulesHeight > h0 and #E.shown.here == 4, S0 .. "none ticked yet: it says so, and nothing changes")
 	local function chipFor(label) for _, c in ipairs(f.sheetChips) do if c:IsShown() and c.label.text == label then return c end end end
 	click(chipFor("Trade Goods")); M.runTimers()
 	-- (by design since 2.0.0-beta8: "default section"; the line said "these items stay in their usual section.")
-	check(chipFor("Trade Goods").active and f.scopeNote.text == "On your other sheets, these items stay in their default section." and f.shownSub.text == "Looking at your bags and bank, on Trade Goods", S0 .. "Trade Goods ticked: On your other sheets, these items stay in their default section.")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the note says "On your other tabs")
+	check(chipFor("Trade Goods").active and f.scopeNote.text == "On your other tabs, these items stay in their default section." and f.shownSub.text == "Looking at your bags and bank, on Trade Goods", S0 .. "Trade Goods ticked: On your other tabs, these items stay in their default section.")
 	check(#E.shown.here == 4, S0 .. "the list: the cloth on that tab, the bank's too")
 	click(chipFor("Bank")); M.runTimers()
 	check(f.shownSub.text == "Looking at your bags and bank, on Trade Goods and Bank" and #E.shown.here == 4, S0 .. "Bank ticked too: named in the line above the list")

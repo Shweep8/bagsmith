@@ -767,7 +767,9 @@ do
 	-- or more headed cards, no More cards. It still has no picture rows.)
 	check(#shown(P, "head") == 0 and #shown(P, "more") == 3 and #shown(P, "card") == 1 and #shown(P, "pick") == 0 and #shown(P, "pagetitle") == 1, "General is redone too, since beta8: a plain card and three More cards, no picture rows")
 	P:ShowPage("look"); M.runTimers()
-	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Sheet Tabs = Names, along the bottom | Icons View Extras = Empty slots shown",
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so Style's third More card, Sheet Tabs, is named Tabs;
+	-- what it holds and its line are as they were)
+	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Tabs = Names, along the bottom | Icons View Extras = Empty slots shown",
 		"Style's four More cards are as they were: " .. mores(P))
 	-- its picture rows still find their drawings under their own keys
 	check(card(P, "skin", "modern").drawn == #P.PICTURES.skin.modern() and card(P, "skin", "classic").drawn == #P.PICTURES.skin.classic() and card(P, "iconLayout", "compact").drawn == #P.PICTURES.iconLayout.compact(),

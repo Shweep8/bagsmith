@@ -760,7 +760,9 @@ do
 		and #shown(P, "toggles") == 0 and #shown(P, "pagetitle") == 1 and #shown(P, "card") == 1 and row(P, "check", "replaceBlizzardBags") ~= nil and texts(P)[1] == "How BagSmith opens, what it adds to tooltips, and what it tells you.",
 		"General is redone since beta8: no headed cards, three More cards, no round toggles: " .. mores(P))
 	P:ShowPage("look"); M.runTimers()
-	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Sheet Tabs = Names, along the bottom | Icons View Extras = Empty slots shown"
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so Style's third More card, Sheet Tabs, is named Tabs;
+	-- what it holds and its line are as they were)
+	check(mores(P) == "Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Tabs = Names, along the bottom | Icons View Extras = Empty slots shown"
 		and #shown(P, "toggles") == 0 and texts(P)[1] == "The look of your bags, bank and helpers.", "Style is as it was: " .. mores(P))
 	P:ShowPage("window"); M.runTimers()
 	check(#shown(P, "more") == 5 and #shown(P, "toggles") == 0 and row(P, "check", "lockWindows") ~= nil, "so is Windows")

@@ -958,7 +958,7 @@ function View:Build()
 			local b = ns.SessionWindows(); ns.ui.bagWindows = not b; ns.ui.closedBags = {}; self:SyncTools(); ns:RefreshViews(true)
 		end)
 		-- Side by side: [reagent button] 6px [bags button]
-		self.btnReagent = countButton(footer, "Interface\\AddOns\\BagSmith\\Media\\ui-leaf.tga", "Show the reagent bag in its own small window", function()
+		self.btnReagent = countButton(footer, "Interface\\AddOns\\BagSmith\\Media\\ui-leaf.tga", "Show the bag in your reagent bag slot in its own small window", function()
 			local _, r = ns.SessionWindows(); ns.ui.reagentWindow = not r
 			self:SyncTools(); ns:RefreshViews(true)
 		end)
@@ -1780,7 +1780,7 @@ function View:SyncTools()
 	for _, b in ipairs({ self.btnBags, self.btnReagent }) do
 		if b and b.isCount then
 			b.baseTip = b.baseTip or b.tip
-			View.GlobalOff(b, gbl, b == self.btnReagent and "Reagent Bag Window" or "Bag Windows", View.GLOBAL_WHY.bagWindows)
+			View.GlobalOff(b, gbl, b == self.btnReagent and "Reagent Bag Slot Window" or "Bag Windows", View.GLOBAL_WHY.bagWindows)
 			if gbl then
 				b.tip = b.baseTip   -- (beta5) its reason is GlobalOff's
 			elseif browsing then
@@ -1927,9 +1927,9 @@ function View:UpdateTabs()
 	-- sheet. Modern uses small icon buttons (sized on every pass, so a size
 	-- from Classic can never stick); Classic uses tab-style ones.
 	if not self.tabAdd then
-		self.tabAdd = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-plus.tga", "New sheet: save a search and filters as a tab", function() ns.Popups:OpenFilters(self, "new") end)
+		self.tabAdd = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-plus.tga", "New tab: save a search and its filters as a tab of your own", function() ns.Popups:OpenFilters(self, "new") end)
 		self.tabAdd.tex:SetSize(12, 12)
-		self.tabEdit = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-pencil.tga", "Edit this sheet: rename, change its filters, or delete it", function() ns.Popups:OpenFilters(self, "edit", self.st.sheet) end)
+		self.tabEdit = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-pencil.tga", "Edit this tab: rename, change its filters, or delete it", function() ns.Popups:OpenFilters(self, "edit", self.st.sheet) end)
 		self.tabEdit.tex:SetSize(13, 13)
 	end
 	-- (1.6.0-beta5) the "»" tab: the tabs that don't fit, and New Sheet...
@@ -1939,12 +1939,12 @@ function View:UpdateTabs()
 			for _, id in ipairs(self.tabFolded or {}) do
 				items[#items + 1] = { text = ns.TAB_LABEL[id] or id, checked = self.st.sheet == id, onClick = function() self:SetSheet(id) end }
 			end
-			if not (self.isMain and ns.ui.global) then items[#items + 1] = { text = "New Sheet...", gap = true, onClick = function() ns.Popups:OpenFilters(self, "new") end } end
+			if not (self.isMain and ns.ui.global) then items[#items + 1] = { text = "New Tab...", gap = true, onClick = function() ns.Popups:OpenFilters(self, "new") end } end
 			ns.ShowMenu(items, b)
 		end)
-		self.tabMore.tip = "More Sheets"
+		self.tabMore.tip = "More Tabs"
 		self.tabMore.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
-		self.tabMore.tipSub = "The tabs that don't fit, and New Sheet..."
+		self.tabMore.tipSub = "The tabs that don't fit, and New Tab..."
 	end
 	-- (2.0.0-beta3) icon tabs are laid out by themselves, along the bottom or down a side
 	if iconTabs then return self:LayoutIconTabs(widths, labels, side, G, gbl, below) end
@@ -2367,6 +2367,15 @@ function View.TabSide()
 	local p = db and db.tabStyle == "icons" and db.tabPosition
 	return (p == "left" or p == "right") and p or nil
 end
+-- (2.0.0-beta10, Shweep: "when DE helper opens on side it doesn't respect tabs being on that side and move more to
+-- accommodate them") How far this window's tabs reach past its left or right edge, in the window's own units: their
+-- strip's width while they stand on that side, 0 otherwise. Whatever opens beside the window starts past them: the
+-- Currency Drawer (since 2.0.0-beta4), and since this beta the Disenchant Helper, the What's New card and the
+-- individual bag windows' first places.
+function View:TabsPast(side)
+	if not (side and self.tabsSide == side) then return 0 end
+	return (self.tabs and self.tabs.GetWidth and self.tabs:GetWidth()) or 0
+end
 -- whether the windows' tabs show icons right now (beta3 also said yes for tabs on a side; that now needs icons)
 if ns.TabIcons then
 	function ns.TabIcons:On() return ns.db ~= nil and ns.db.tabStyle == "icons" end
@@ -2526,8 +2535,8 @@ function View:LayoutIconTabs(widths, labels, side, G, gbl, below)
 	if self.tabAddTab then self.tabAddTab:Hide(); self.tabEditTab:Hide() end
 	self.tabMore:Hide()
 	if not self.tabMoreI then
-		self.tabMoreI = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-chev-right.tga", "More Sheets", function(b) self.tabMore:GetScript("OnClick")(b) end)
-		self.tabMoreI.tipSub = "The tabs that don't fit, and New Sheet..."
+		self.tabMoreI = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-chev-right.tga", "More Tabs", function(b) self.tabMore:GetScript("OnClick")(b) end)
+		self.tabMoreI.tipSub = "The tabs that don't fit, and New Tab..."
 	end
 	local add, edit, more = self.tabAdd, self.tabEdit, self.tabMoreI
 	add:SetSize(TOOL, TOOL); edit:SetSize(TOOL, TOOL); more:SetSize(TOOL, TOOL)
@@ -2805,7 +2814,7 @@ function View:TabMenu(btn)
 		items[#items + 1] = { text = "Use Default Icon", onClick = function() ns.TabIcons:Set(id, nil, self) end }
 	end
 	if not ns.TAB_LABEL[id] then
-		items[#items + 1] = { text = "Edit Sheet...", gap = true, onClick = function() self:SetSheet(id); ns.Popups:OpenFilters(self, "edit", id) end }
+		items[#items + 1] = { text = "Edit Tab...", gap = true, onClick = function() self:SetSheet(id); ns.Popups:OpenFilters(self, "edit", id) end }
 	end
 	ns.ShowMenu(items, btn)
 end

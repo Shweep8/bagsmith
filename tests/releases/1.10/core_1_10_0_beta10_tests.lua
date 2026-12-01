@@ -295,7 +295,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta3, Shweep: "General under System.. I feel like that belongs at the top above Look as a
 	-- dedicated spot": General is the first page of the list, above the Look heading, and no longer leads the last
 	-- group, which starts at Keybindings. What this check is about still holds.)
-	check(table.concat(names, "|") == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced",
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the page "Sheets" is "Tabs". What this check is about
+	-- still holds.)
+	check(table.concat(names, "|") == "General|Style|Item Icons|Windows|Sections|Columns|Tabs|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced",
 		S0 .. "Settings' pages: Addon Sources after Keybindings, Plugins just above Advanced (" .. table.concat(names, "|") .. ")")
 	P:Show(); P:ShowPage("addons"); M.runTimers()
 	txt = {}

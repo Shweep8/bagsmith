@@ -127,7 +127,9 @@ local MEDIA = "Interface\\AddOns\\BagSmith\\Media\\"
 local PAGES = { { "general", "General" }, { "look", "Style" }, { "icons", "Item Icons" }, { "window", "Windows" },
 	{ "sections", "Sections" }, { "dynamic", "Dynamic Sections" }, { "custom", "Custom Sections" }, { "globalsections", "Global Inv Sections" },
 	{ "columns", "Columns" }, { "bagcols", "Bag Columns" }, { "bankcols", "Bank Columns" }, { "globalcols", "Global Inv Columns" },
-	{ "sheets", "Sheets" }, { "bagsheets", "Bag Sheets" }, { "banksheets", "Bank Sheets" }, { "globalsheets", "Global Inv Sheets" },
+	-- (by design since 2.0.0-beta10: sheets are called tabs: these four pages were named Sheets, Bag Sheets, Bank Sheets
+	-- and Global Inv Sheets; their ids are unchanged)
+	{ "sheets", "Tabs" }, { "bagsheets", "Bag Tabs" }, { "banksheets", "Bank Tabs" }, { "globalsheets", "Global Inv Tabs" },
 	{ "sorting", "Sorting & Filters" }, { "automation", "Automations" }, { "loothelper", "Loot Helper" }, { "dehelper", "Disenchant Helper" },
 	{ "keys", "Keybindings" }, { "addons", "Addon Sources" }, { "profile", "Profile" }, { "plugins", "Plugins" }, { "advanced", "Advanced" } }
 -- the nine pages under another, in the list's order, each with its icon's file
@@ -150,21 +152,25 @@ local NARROW_TEXT = "When the window is too narrow for every column, the ticked 
 local ALWAYS_TEXT = "Item and Qty are always shown."
 local GLOBAL_TEXT = "For Global Inventory (the globe), on every character. These settings live outside your profiles: switching profile or character doesn't change them."
 local GLOBAL_COLS_TEXT = "Item, Who, Where and Vendor always show, in that order. Tick other columns to show them after; the arrows reorder them."
-local GLOBAL_SHEETS_TEXT = "Tick a tab to show it in Global Inventory. All is always shown, but you can move it. Only these built-in tabs show there: your own sheets belong to your profile. Bank shows what's in your characters' banks."
+-- (by design since 2.0.0-beta10: sheets are called tabs: it said "your own sheets belong to your profile")
+local GLOBAL_SHEETS_TEXT = "Tick a tab to show it in Global Inventory. All is always shown, but you can move it. Only these built-in tabs show there: tabs of your own belong to your profile. Bank shows what's in your characters' banks."
 local GLOBAL_ICONS_TEXT = "Global Inventory's tabs wear the same icons as your bags' tabs."
 local GLOBAL_SECTIONS_TEXT = "Global Inventory always uses BagSmith's standard sections in their standard order. Consumables and Gear aren't split, and custom sections, moved items, pinned sections, Favorites, Recent and gear sets don't appear there. Your own section settings apply to your bags and bank."
-local SHEETS_TEXT = "Choose and order each window's tabs in Bag Sheets and Bank Sheets."
+-- (by design since 2.0.0-beta10: sheets are called tabs: the pages are Bag Tabs and Bank Tabs, Style's card is Tabs,
+-- and the lists' opening lines say "Tick a tab to show it" and "Save tabs of your own". These five lines said "Bag
+-- Sheets and Bank Sheets", "Settings > Style > Sheet Tabs", "Tick a sheet to show its tab" and "Save your own sheets".)
+local SHEETS_TEXT = "Choose and order each window's tabs in Bag Tabs and Bank Tabs."
 local VIEWS_HELP = "Each tab keeps its own view, sort and sections. The All tab uses the window's."
-local NAMES_TEXT = "Want icons instead of names? Settings > Style > Sheet Tabs."
-local ICONS_TEXT = "Your tabs show icons. To change one, click its icon in Bag Sheets or Bank Sheets, or right-click the tab itself."
-local BAG_SHEETS_TEXT = "Your bags window's tabs. Tick a sheet to show its tab. All is always shown, but you can move it. Save your own sheets from the Filter panel."
-local BANK_SHEETS_TEXT = "Your bank window's tabs. Tick a sheet to show its tab. All is always shown, but you can move it. Save your own sheets from the Filter panel."
+local NAMES_TEXT = "Want icons instead of names? Settings > Style > Tabs."
+local ICONS_TEXT = "Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself."
+local BAG_SHEETS_TEXT = "Your bags window's tabs. Tick a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
+local BANK_SHEETS_TEXT = "Your bank window's tabs. Tick a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
 local ICON_SENTENCE = " Click a tab's icon to change it."
 local SORTING_TEXT = "How your items are sorted and filtered."
 local SORT_HELP = "Off keeps items in bag order, where they sit in your bags."
 local HEADER_TEXT = "Click a column header to sort by it. Click again to reverse the order."
 local MERGE_HELP = "Shows each item once, with its total count"
-local JUNK_HELP = "Junk stays on its own sheet"
+local JUNK_HELP = "Junk stays on its own tab"   -- (by design since 2.0.0-beta10: sheets are called tabs: it was "Junk stays on its own sheet")
 local SHORTCUTS_TEXT = "Search shortcuts: boe, bop, new, q:rare, t:herb, il>20."
 local ITEM_TIP = "Item is always shown. You can still move it, like the other columns."
 local AH_HINT = "Install Auctionator or Blackthornes Tradeskills to enable this column. It shows prices from your auction house scans."
@@ -206,8 +212,9 @@ local GLOBAL_TABS = "All:All:v Gear:Gear+^v Consumables:Consumables+^v TradeGood
 local BAG_ICONS = "All=133652 Gear=132686 Consumables=3615514 TradeGoods=4624660 Quest=134331 Junk=133788 GearSets=1398087 Bank=901746 Cloth=132889"
 local BANK_ICONS = "All=133652 Gear=132686 Consumables=3615514 TradeGoods=4624660 Quest=134331 Junk=133788 Vault=134400"
 local SHEETS = {
-	{ page = "bagsheets", name = "Bag Sheets", text = BAG_SHEETS_TEXT, order = "tabOrder", hidden = "hiddenTabs", rows = BAG_TABS, icons = BAG_ICONS, n = 9, own = "Cloth", ui = "ui" },
-	{ page = "banksheets", name = "Bank Sheets", text = BANK_SHEETS_TEXT, order = "bankTabOrder", hidden = "bankHiddenTabs", rows = BANK_TABS, icons = BANK_ICONS, n = 7, own = "Vault", ui = "uiBank" },
+	-- (by design since 2.0.0-beta10: sheets are called tabs: the two pages' names were Bag Sheets and Bank Sheets)
+	{ page = "bagsheets", name = "Bag Tabs", text = BAG_SHEETS_TEXT, order = "tabOrder", hidden = "hiddenTabs", rows = BAG_TABS, icons = BAG_ICONS, n = 9, own = "Cloth", ui = "ui" },
+	{ page = "banksheets", name = "Bank Tabs", text = BANK_SHEETS_TEXT, order = "bankTabOrder", hidden = "bankHiddenTabs", rows = BANK_TABS, icons = BANK_ICONS, n = 7, own = "Vault", ui = "uiBank" },
 }
 
 ------------------------------------------------------------------------
@@ -679,10 +686,12 @@ for _, skin in ipairs(LOOKS) do
 	local n, M, P = boot(skin)
 	go(P, M, "sheets")
 	local t, tx, cardF = shown(P, "pagetitle"), shown(P, "text"), shown(P, "card")[1]
-	check(#t == 1 and t[1].text.text == "Sheets" and t[1].icon.texture == MEDIA .. "ui-set-sheets.tga" and #shown(P, "head") == 0, skin .. ": Sheets has its title and no heading")
+	-- (by design since 2.0.0-beta10: sheets are called tabs: the page "Sheets" is "Tabs"; its id and its icon's file are unchanged)
+	check(#t == 1 and t[1].text.text == "Tabs" and t[1].icon.texture == MEDIA .. "ui-set-sheets.tga" and #shown(P, "head") == 0, skin .. ": Tabs has its title and no heading")
 	check(said(P) == SHEETS_TEXT .. " // " .. NAMES_TEXT, skin .. ": its opening line, and the line about icons: " .. said(P))
 	local c = row(P, "check", "sheetViews")
-	check(keyList(P) == "sheetViews" and c.text.text == "Sheets Remember Their View" and c.help:IsShown() and c.help.text == VIEWS_HELP, skin .. ": Sheets Remember Their View, with its help")
+	-- (by design since 2.0.0-beta10: sheets are called tabs: "Sheets Remember Their View" is "Tabs Remember Their View")
+	check(keyList(P) == "sheetViews" and c.text.text == "Tabs Remember Their View" and c.help:IsShown() and c.help.text == VIEWS_HELP, skin .. ": Tabs Remember Their View, with its help")
 	check(#shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 0 and #shown(P, "btn") == 0 and #shown(P, "sep") == 1, skin .. ": one plain card, nothing folded")
 	check(left(tx[1]) == 0 and bottom(tx[1]) == top(cardF) and top(c) == top(cardF) + 6 and left(c) == 10 and top(tx[2]) == bottom(c) and left(tx[2]) == 10 and bottom(cardF) == bottom(tx[2]) + 6,
 		skin .. ": the opening line above the card; on it the switch, then the line about icons")
@@ -770,7 +779,8 @@ for _, skin in ipairs(LOOKS) do
 	-- Global Inv Sheets
 	go(P, M, "globalsheets")
 	local t, tx, cardF, l = shown(P, "pagetitle"), shown(P, "text"), shown(P, "card")[1], list(P)
-	check(#t == 1 and t[1].text.text == "Global Inv Sheets" and #shown(P, "head") == 0, skin .. ": Global Inv Sheets has its title and no heading")
+	-- (by design since 2.0.0-beta10: sheets are called tabs: the page "Global Inv Sheets" is "Global Inv Tabs")
+	check(#t == 1 and t[1].text.text == "Global Inv Tabs" and #shown(P, "head") == 0, skin .. ": Global Inv Tabs has its title and no heading")
 	check(said(P) == GLOBAL_TEXT .. " // " .. GLOBAL_SHEETS_TEXT, skin .. ": it opens saying these live outside your profiles, then what its tabs are: " .. said(P))
 	check(#shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 1 and #shown(P, "btn") == 0 and keyList(P) == "" and #shown(P, "sep") == 1, skin .. ": one plain card, nothing folded")
 	check(left(tx[1]) == 0 and bottom(tx[1]) == top(cardF) and top(tx[2]) == top(cardF) + 6 and left(tx[2]) == 10 and top(l) == bottom(tx[2]) and left(l) == 10 and bottom(cardF) == bottom(l) + 16,
@@ -848,7 +858,7 @@ for _, skin in ipairs(LOOKS) do
 	local s, ms, hj = row(P, "seg", "sort"), row(P, "check", "mergeStacks"), row(P, "check", "hideJunk")
 	check(keyList(P) == "hideJunk,mergeStacks,sort" and #shown(P, "seg") == 1 and #shown(P, "check") == 2 and #shown(P, "pick") == 0, skin .. ": three settings on it: " .. keyList(P))
 	check(s.text.text == "Open Sorted By" and seg(s) == "quality=Rarity*,name=A-Z,ilvl=iLvl,newest=New,oldest=Old,off=Off" and s.help:IsShown() and s.help.text == SORT_HELP, skin .. ": Open Sorted By, six written buttons, with its help: " .. seg(s))
-	check(ms.text.text == "Merge Stacks" and ms.help:IsShown() and ms.help.text == MERGE_HELP and hj.text.text == "Hide Junk on the All Sheet" and hj.help:IsShown() and hj.help.text == JUNK_HELP, skin .. ": Merge Stacks and Hide Junk on the All Sheet, each with its help")
+	check(ms.text.text == "Merge Stacks" and ms.help:IsShown() and ms.help.text == MERGE_HELP and hj.text.text == "Hide Junk on the All Tab" and hj.help:IsShown() and hj.help.text == JUNK_HELP, skin .. ": Merge Stacks and Hide Junk on the All Tab, each with its help")   -- (by design since 2.0.0-beta10: sheets are called tabs: it was "Hide Junk on the All Sheet")
 	-- in order down the one card
 	check(left(tx[1]) == 0 and bottom(tx[1]) == top(cardF) and top(s) == top(cardF) + 6 and top(tx[2]) == bottom(s) and top(ms) == bottom(tx[2]) and top(hj) == bottom(ms) and top(tx[3]) == bottom(hj) and bottom(cardF) == bottom(tx[3]) + 6,
 		skin .. ": the opening line above the card; on it Open Sorted By, the text about headers, Merge Stacks, Hide Junk, the search shortcuts")
@@ -868,7 +878,7 @@ for _, skin in ipairs(LOOKS) do
 	tick(M, ms, true)
 	check(n.db.mergeStacks == true and n.db.hideJunk == false and row(P, "check", "mergeStacks").box:GetChecked() == true, skin .. ": ticking Merge Stacks turns it on, and only that")
 	tick(M, row(P, "check", "hideJunk"), true)
-	check(n.db.hideJunk == true and row(P, "check", "hideJunk").box:GetChecked() == true, skin .. ": ticking Hide Junk on the All Sheet turns it on")
+	check(n.db.hideJunk == true and row(P, "check", "hideJunk").box:GetChecked() == true, skin .. ": ticking Hide Junk on the All Tab turns it on")   -- (by design since 2.0.0-beta10: sheets are called tabs: the message names the row as it is now)
 	tick(M, row(P, "check", "mergeStacks"), false); tick(M, row(P, "check", "hideJunk"), false)
 	check(n.db.mergeStacks == false and n.db.hideJunk == false, skin .. ": and both off again")
 	check((n.errors or 0) == 0, skin .. ": no errors")
@@ -884,12 +894,14 @@ local WAS = {
 	{ "bagcols", rows = {}, lists = 2, btns = "Reset Bags Column Widths" },
 	{ "bankcols", rows = {}, lists = 2, btns = "Reset Bank Column Widths" },
 	{ "globalcols", rows = {}, lists = 1, btns = "Reset Global Column Widths" },
-	{ "sheets", rows = { { "check", "sheetViews", "Sheets Remember Their View", VIEWS_HELP } }, lists = 0, btns = "" },
+	-- (by design since 2.0.0-beta10: sheets are called tabs: the two names below were "Sheets Remember Their View" and
+	-- "Hide Junk on the All Sheet"; their keys and what they save are unchanged)
+	{ "sheets", rows = { { "check", "sheetViews", "Tabs Remember Their View", VIEWS_HELP } }, lists = 0, btns = "" },
 	{ "bagsheets", rows = {}, lists = 1, btns = "" },
 	{ "banksheets", rows = {}, lists = 1, btns = "" },
 	{ "globalsheets", rows = {}, lists = 1, btns = "" },
 	{ "globalsections", rows = { { "pick", "__globalGrp", "Open with Sections" } }, lists = 0, btns = "" },
-	{ "sorting", rows = { { "seg", "sort", "Open Sorted By", SORT_HELP }, { "check", "mergeStacks", "Merge Stacks", MERGE_HELP }, { "check", "hideJunk", "Hide Junk on the All Sheet", JUNK_HELP } }, lists = 0, btns = "" },
+	{ "sorting", rows = { { "seg", "sort", "Open Sorted By", SORT_HELP }, { "check", "mergeStacks", "Merge Stacks", MERGE_HELP }, { "check", "hideJunk", "Hide Junk on the All Tab", JUNK_HELP } }, lists = 0, btns = "" },
 }
 for _, skin in ipairs(LOOKS) do
 	local n, M, P = boot(skin)
@@ -984,17 +996,22 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 	-- Sheets
 	k = find("sheets remember")
 	w = row(P, "check", "sheetViews")
-	check(k.sheetViews == "check" and under(P, w) == "Sheets" and onPage(P, w) == "Sheets" and titles(P) == "Results:|Sheets", "Sheets Remember Their View is found by its name, under Sheets: " .. heads(P))
+	-- (by design since 2.0.0-beta10: sheets are called tabs: the row is Tabs Remember Their View, on the page and the card
+	-- named Tabs; the words typed here, "sheets remember", still find it, since "sheet" finds what "tab" finds)
+	check(k.sheetViews == "check" and under(P, w) == "Tabs" and onPage(P, w) == "Tabs" and titles(P) == "Results:|Tabs", "Tabs Remember Their View is found by the name it had, under Tabs: " .. heads(P))
 	k = find("keeps its own view")
-	check(k.sheetViews == "check" and titles(P) == "Results:|Sheets", "and by its help")
+	check(k.sheetViews == "check" and titles(P) == "Results:|Tabs", "and by its help")   -- (by design since 2.0.0-beta10: sheets are called tabs: the page Sheets is Tabs)
 	k = find("trade goods")
 	local found = {}
 	for _, l in ipairs(shown(P, "list")) do found[#found + 1] = tostring(onPage(P, l)) .. ">" .. tostring(under(P, l)) end
-	check(table.concat(found, ","):find("Bag Sheets>Bag Sheets,Bank Sheets>Bank Sheets,Global Inv Sheets>Global Inv Sheets", 1, true) ~= nil, "a tab's name finds each window's list of tabs, under the page's name: " .. table.concat(found, ","))
+	-- (by design since 2.0.0-beta10: sheets are called tabs: the three pages and their cards are Bag Tabs, Bank Tabs and Global Inv Tabs)
+	check(table.concat(found, ","):find("Bag Tabs>Bag Tabs,Bank Tabs>Bank Tabs,Global Inv Tabs>Global Inv Tabs", 1, true) ~= nil, "a tab's name finds each window's list of tabs, under the page's name: " .. table.concat(found, ","))
 	k = find("global inv sheets")
 	-- (the three Global Inventory pages keep their explanation in search results, as the card's first line: Shweep's
 	-- 1.9.0-beta6 request that each says its settings live outside the profile)
-	check(titles(P) == "Results:|Global Inv Sheets" and heads(P) == "Global Inv Sheets" and said(P) == GLOBAL_TEXT .. " // " .. GLOBAL_SHEETS_TEXT and tabs(list(P)) == GLOBAL_TABS, "Global Inv Sheets, by name: its card whole, under the page's name, the explanation first: " .. said(P))
+	-- (by design since 2.0.0-beta10: sheets are called tabs: the page and its card are Global Inv Tabs; the words typed
+	-- above, "global inv sheets", still find it, since "sheet" finds what "tab" finds)
+	check(titles(P) == "Results:|Global Inv Tabs" and heads(P) == "Global Inv Tabs" and said(P) == GLOBAL_TEXT .. " // " .. GLOBAL_SHEETS_TEXT and tabs(list(P)) == GLOBAL_TABS, "Global Inv Tabs, by the name it had: its card whole, under the page's name, the explanation first: " .. said(P))
 	-- Global Inv Sections
 	k = find("open with sections")
 	w = row(P, "pick", "__globalGrp")
@@ -1014,7 +1031,9 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 	check(k.mergeStacks == "check" and heads(P) == "Filters", "and by its help")
 	k = find("hide junk on the all sheet")
 	w = row(P, "check", "hideJunk")
-	check(k.hideJunk == "check" and not k.mergeStacks and under(P, w) == "Filters" and titles(P) == "Results:|Sorting & Filters", "Hide Junk on the All Sheet is found under Filters too: " .. heads(P))
+	-- (by design since 2.0.0-beta10: sheets are called tabs: the row is Hide Junk on the All Tab, and the message says so;
+	-- the words typed above, "hide junk on the all sheet", still find it, since "sheet" finds what "tab" finds)
+	check(k.hideJunk == "check" and not k.mergeStacks and under(P, w) == "Filters" and titles(P) == "Results:|Sorting & Filters", "Hide Junk on the All Tab is found by the name it had, under Filters too: " .. heads(P))
 	k = find("junk stays")
 	check(k.hideJunk == "check" and under(P, row(P, "check", "hideJunk")) == "Filters", "and by its help")
 	-- a row in the results is the real thing

@@ -138,7 +138,8 @@
 			-- the menu
 			V.tabMore:GetScript("OnClick")(V.tabMore)
 			local items = n.menuFrame.items
-			check(#items == #V.tabFolded + 1 and items[1].text == (n.TAB_LABEL[V.tabFolded[1]] or V.tabFolded[1]) and items[#items].text == "New Sheet...", tag .. ": its menu lists them, with New Sheet... at the bottom")
+			-- (by design since 2.0.0-beta10: sheets are called tabs, so "New Sheet..." is "New Tab...")
+			check(#items == #V.tabFolded + 1 and items[1].text == (n.TAB_LABEL[V.tabFolded[1]] or V.tabFolded[1]) and items[#items].text == "New Tab...", tag .. ": its menu lists them, with New Tab... at the bottom")
 			n.menuFrame:Hide()
 		end
 		-- choosing a folded tab: it comes into view, at the end

@@ -62,7 +62,8 @@ end
 	P:Show()
 	local by = {}
 	for _, b in ipairs(P.navButtons) do by[b.page] = b end
-	check(by.globalsections.text.text == "Global Inv Sections" and by.globalcols.text.text == "Global Inv Columns" and by.globalsheets.text.text == "Global Inv Sheets",
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the page "Global Inv Sheets" is "Global Inv Tabs")
+	check(by.globalsections.text.text == "Global Inv Sections" and by.globalcols.text.text == "Global Inv Columns" and by.globalsheets.text.text == "Global Inv Tabs",
 		"the Global Inv page names")
 	local want = { dynamic = "ui%-dynamic", custom = "ui%-sliders", globalsections = "ui%-globe", bagcols = "mark%.tga", bankcols = "ui%-bank",
 		globalcols = "ui%-globe", bagsheets = "mark%.tga", banksheets = "ui%-bank", globalsheets = "ui%-globe", loothelper = "ui%-pouch", dehelper = "ui%-disenchant%.tga" }

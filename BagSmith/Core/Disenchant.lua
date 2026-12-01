@@ -2464,15 +2464,21 @@ function DE:Show()
 		local main = ns.Window and ns.Window.main and ns.Window.main.frame
 		local mLeft, mTop, mRight = main and main:IsShown() and main.GetLeft and main:GetLeft(), main and main.GetTop and main:GetTop(), main and main.GetRight and main:GetRight()
 		-- GetLeft and friends answer in the bags window's own scale; the helper hangs on UIParent at its scale
+		local k = 1
 		if mLeft and mTop and mRight then
 			local ms = main.GetEffectiveScale and main:GetEffectiveScale() or 1
 			local hs = f.GetEffectiveScale and f:GetEffectiveScale() or 1
-			if ms ~= hs and hs > 0 then local k = ms / hs; mLeft, mTop, mRight = mLeft * k, mTop * k, mRight * k end
+			if ms ~= hs and hs > 0 then k = ms / hs; mLeft, mTop, mRight = mLeft * k, mTop * k, mRight * k end
 		end
 		if mLeft and mTop and mRight then
 			local gap, w = 12, f:GetWidth()
-			if mLeft - gap - w >= 0 then f:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", mLeft - gap, mTop)
-			else f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", mRight + gap, mTop) end
+			-- (2.0.0-beta10, Shweep: "it doesn't respect tabs being on that side") the bags' tabs can stand on their left
+			-- or right edge, outside the window: the helper opens past them, and counts them when it looks for room
+			local W = ns.Window.main
+			local pastL = (W.TabsPast and W:TabsPast("left") or 0) * k
+			local pastR = (W.TabsPast and W:TabsPast("right") or 0) * k
+			if mLeft - pastL - gap - w >= 0 then f:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", mLeft - pastL - gap, mTop)
+			else f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", mRight + pastR + gap, mTop) end
 		else f:SetPoint("CENTER", UIParent, "CENTER", 0, 60) end
 	end
 	self.skipped = self.skipped or {}

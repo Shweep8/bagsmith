@@ -103,7 +103,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			S .. "its box holds its title, the steps and the line, in that order")
 		check(left(st) == 13 and left(tx) == 13 and st:GetWidth() == 513 - 23 and tx:GetWidth() == 513 - 23, S .. "its rows start 13 in: the card's inset and the bar")
 		-- the steps, on a fresh profile: no gear sets here, Favorites on
-		check(stepNames(st) == "Junk > Favorites > Moved by hand > Your sections > Its default section", S .. "the steps, in order: " .. stepNames(st))
+		-- (by design since 2.0.0-beta10: the callout's steps: the last is "Default section"; it was "Its default section")
+		check(stepNames(st) == "Junk > Favorites > Moved by hand > Your sections > Default section", S .. "the steps, in order: " .. stepNames(st))
 		check(tx.text.text == LINE .. RECENT, S .. "the line, with Recent Items' exception while it is on: " .. tx.text.text)
 		-- opening a folded card leaves it where it is in the order, still showing
 		local first = shown(P, "more")[1]
@@ -120,16 +121,18 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local function steps() return stepNames(shown(P, "steps")[1]) end
 	local function line() for _, t in ipairs(texts(P)) do if t.text.text:find("^An item goes to the first one that fits") then return t.text.text end end end
 	n:Set("favSection", false); M.runTimers()
-	check(steps() == "Junk > Moved by hand > Your sections > Its default section", skin .. ": Favorites off: no Favorites step: " .. steps())
+	-- (by design since 2.0.0-beta10: the callout's steps: "Gear set" and "Default section" in the three checks of the
+	-- steps below; they were "Its gear set" and "Its default section")
+	check(steps() == "Junk > Moved by hand > Your sections > Default section", skin .. ": Favorites off: no Favorites step: " .. steps())
 	n:Set("favSection", true); M.runTimers()
 	local GS = n.GearSets
 	local avail, showing = GS.Available, GS.Showing
 	GS.Available = function() return true end; GS.Showing = function() return true end
 	P:Refresh(); M.runTimers()
-	check(steps() == "Its gear set > Junk > Favorites > Moved by hand > Your sections > Its default section", skin .. ": gear sets showing as sections: the gear set comes first: " .. steps())
+	check(steps() == "Gear set > Junk > Favorites > Moved by hand > Your sections > Default section", skin .. ": gear sets showing as sections: the gear set comes first: " .. steps())
 	GS.Showing = function() return false end
 	P:Refresh(); M.runTimers()
-	check(steps() == "Junk > Favorites > Moved by hand > Your sections > Its default section", skin .. ": gear sets there but not shown as sections: no step for them")
+	check(steps() == "Junk > Favorites > Moved by hand > Your sections > Default section", skin .. ": gear sets there but not shown as sections: no step for them")
 	GS.Available, GS.Showing = avail, showing
 	-- the exception is said only while Recent Items is on
 	n:Set("recentSection", false); M.runTimers()
@@ -138,10 +141,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(line() == LINE .. RECENT, skin .. ": on again: the exception is back")
 	-- the words: default, not usual; nothing about winning
 	local all = steps() .. " " .. line()
-	check(not all:lower():find("usual", 1, true) and not all:lower():find("win", 1, true) and all:find("Its default section", 1, true) ~= nil, skin .. ": it says default section, and nothing wins")
+	-- (by design since 2.0.0-beta10: the callout's steps: the step that says it is "Default section"; it was "Its default section")
+	check(not all:lower():find("usual", 1, true) and not all:lower():find("win", 1, true) and all:find("Default section", 1, true) ~= nil, skin .. ": it says default section, and nothing wins")
 	-- the same on Custom Sections
 	P:ShowPage("custom"); M.runTimers()
-	check(steps() == "Junk > Favorites > Moved by hand > Your sections > Its default section" and line() == LINE .. RECENT, skin .. ": Custom Sections' callout says the same")
+	-- (by design since 2.0.0-beta10: the callout's steps: "Default section" on Custom Sections too)
+	check(steps() == "Junk > Favorites > Moved by hand > Your sections > Default section" and line() == LINE .. RECENT, skin .. ": Custom Sections' callout says the same")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 for _, skin in ipairs({ "modern", "classic" }) do
@@ -149,7 +154,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	P:ShowPage("sections"); M.runTimers()
 	check(more(P, "Which Section an Item Goes To") == nil and mores(P):find("first one that fits", 1, true) == nil, skin .. ": Sections has no folded card Which Section an Item Goes To any more")
-	check(mores(P) == "Keys & Reagent Bag = Keys on their own, reagent bag on its own | Consumables = Not split | Gear = Not split | Pinned Sections = Not highlighted | Move, Pin and Hide Sections = None pinned or hidden",
+	-- (by design since 2.0.0-beta10: the order of More on Sections, and Reagent Bag Slot: Move, Pin and Hide Sections and
+	-- Pinned Sections lead, and Keys & Reagent Bag is Keys & Reagent Bag Slot, its line saying "reagent bag slot". It was
+	-- "Keys & Reagent Bag = Keys on their own, reagent bag on its own | Consumables = Not split | Gear = Not split | Pinned
+	-- Sections = Not highlighted | Move, Pin and Hide Sections = None pinned or hidden".)
+	check(mores(P) == "Move, Pin and Hide Sections = None pinned or hidden | Pinned Sections = Not highlighted | Keys & Reagent Bag Slot = Keys on their own, reagent bag slot on its own | Consumables = Not split | Gear = Not split",
 		skin .. ": Sections' folded cards: " .. mores(P))
 	P:ShowPage("custom"); M.runTimers()
 	check(more(P, NOTE) == nil and mores(P) == "Sections That Fill Themselves = Rules, and 4 examples to start from", skin .. ": Custom Sections' one folded card: " .. mores(P))
@@ -175,7 +184,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	end
 	find("priority")
 	check(heads(P):find(NOTE, 1, true) ~= nil, skin .. ": its old search word, priority, still finds it")
-	find("its default section")
+	find("default section")   -- (by design since 2.0.0-beta10: the callout's steps: the step's name is "Default section"; "its default section" was typed here)
 	check(heads(P):find(NOTE, 1, true) ~= nil or #shown(P, "steps") == 0, skin .. ": (a step's name alone is not a search word; default is one of the callout's)")
 	find("default")
 	check(heads(P):find(NOTE, 1, true) ~= nil, skin .. ": default finds it")
@@ -245,9 +254,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local w = shown(P, "steps")[1]
 	local c = w.chips
 	check(stepNames(w) == "One > Two > Three" and c[1].label.text == "One" and c[3].label.text == "Three", skin .. ": a step for each name, in order")
-	check(P.STEP_H == 22 and P.STEP_PAD == 8 and P.STEP_GAP == 18 and c[1]:GetHeight() == 22 and c[1]:GetWidth() == 3 * 6 + 16 and c[3]:GetWidth() == 5 * 6 + 16, skin .. ": each as wide as its name and 8 either side, 22 high")
-	check(c[1].points[1][4] == 2 and c[2].points[1][4] == 2 + c[1]:GetWidth() + 18 and c[3].points[1][4] == c[2].points[1][4] + c[2]:GetWidth() + 18 and c[1].points[1][5] == -4 and c[3].points[1][5] == -4,
-		skin .. ": side by side on one line, 18 apart")
+	-- (by design since 2.0.0-beta10: the steps' padding 7 and gap 12, so six fit one line: a step is its name and 7 either
+	-- side, so its width is its text's and 14, and the next starts 12 after it. The padding was 8 and the gap 18.)
+	check(P.STEP_H == 22 and P.STEP_PAD == 7 and P.STEP_GAP == 12 and c[1]:GetHeight() == 22 and c[1]:GetWidth() == 3 * 6 + 14 and c[3]:GetWidth() == 5 * 6 + 14, skin .. ": each as wide as its name and 7 either side, 22 high")
+	check(c[1].points[1][4] == 2 and c[2].points[1][4] == 2 + c[1]:GetWidth() + 12 and c[3].points[1][4] == c[2].points[1][4] + c[2]:GetWidth() + 12 and c[1].points[1][5] == -4 and c[3].points[1][5] == -4,
+		skin .. ": side by side on one line, 12 apart")
 	local arrows = 0
 	for i, a in ipairs(w.arrows) do if a:IsShown() then arrows = arrows + 1; if not (a.texture == "Interface\\AddOns\\BagSmith\\Media\\ui-chev-right.tga" and a.points[1][2] == c[i] and a.points[1][1] == "LEFT" and a.points[1][3] == "RIGHT") then arrows = -99 end end end
 	check(arrows == 2 and #w.arrows == 2, skin .. ": an arrow after each step but the last, in the gap; none is made for the last")
@@ -277,7 +288,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	narrow(22, function() P:Steps({ "Alpha", "Beta", "Gamma", "Delta" }) end)
 	w = shown(P, "steps")[1]
 	c = w.chips
-	check(w:GetWidth() == 117 and c[1].points[1][4] == 2 and c[2].points[1][4] == 2 + 46 + 18 and c[2].points[1][5] == -4 and c[3].points[1][4] == 2 and c[3].points[1][5] == -32 and c[4].points[1][4] == 66 and c[4].points[1][5] == -32 and w:GetHeight() == 58,
+	-- (by design since 2.0.0-beta10: the steps' padding 7 and gap 12, so six fit one line: Alpha and Gamma are 44 wide
+	-- where they were 46, and the second step of a line starts at 2 + 44 + 12 = 58 where it started at 2 + 46 + 18 = 66.
+	-- Still two to a line: Gamma would end at 152 of the row's 117.)
+	check(w:GetWidth() == 117 and c[1].points[1][4] == 2 and c[2].points[1][4] == 2 + 44 + 12 and c[2].points[1][5] == -4 and c[3].points[1][4] == 2 and c[3].points[1][5] == -32 and c[4].points[1][4] == 58 and c[4].points[1][5] == -32 and w:GetHeight() == 58,
 		skin .. ": with room for two, two to a line: a step moves down only when it would pass the row's end")
 	P:Refresh(); M.runTimers()
 	-- a step wider than the row itself stays where it is: nothing is gained by an empty line above it
@@ -309,8 +323,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local m = more(P, "Pinned Sections")
 	local order = {}
 	for _, x in ipairs(shown(P, "more")) do order[#order + 1] = x.title end
-	check(m and not m.open and m.summary == "Not highlighted" and table.concat(order, "|") == "Keys & Reagent Bag|Consumables|Gear|Pinned Sections|Move, Pin and Hide Sections",
-		skin .. ": Pinned Sections, folded, just above Move, Pin and Hide Sections: " .. table.concat(order, "|"))
+	-- (by design since 2.0.0-beta10: the order of More on Sections, and Reagent Bag Slot: Pinned Sections is the second
+	-- card, just under Move, Pin and Hide Sections, which leads; it was the fourth, just above it. The order was "Keys &
+	-- Reagent Bag|Consumables|Gear|Pinned Sections|Move, Pin and Hide Sections".)
+	check(m and not m.open and m.summary == "Not highlighted" and table.concat(order, "|") == "Move, Pin and Hide Sections|Pinned Sections|Keys & Reagent Bag Slot|Consumables|Gear",
+		skin .. ": Pinned Sections, folded, just under Move, Pin and Hide Sections: " .. table.concat(order, "|"))
 	check(not keysShown(P).pinnedHighlight and not keysShown(P).pinnedHighlightAlpha, skin .. ": folded, its setting is not on the page")
 	click(M, m)
 	local r = row(P, "pick", "pinnedHighlight")
@@ -322,7 +339,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(n.db.pinnedHighlight == true and cardNames(row(P, "pick", "pinnedHighlight")) == "Highlighted*|Off" and more(P, "Pinned Sections").summary == "Highlighted" and more(P, "Pinned Sections").open,
 		skin .. ": pressing Highlighted saves true, the card's line follows, and it stays open")
 	local st = row(P, "step", "pinnedHighlightAlpha")
-	check(st and st.text.text == "Highlight Opacity" and left(st) == 28 and top(st) > top(row(P, "pick", "pinnedHighlight")) and top(st) < top(more(P, "Move, Pin and Hide Sections")), skin .. ": Highlight Opacity comes, indented under it, inside the card")
+	-- (by design since 2.0.0-beta10: the order of More on Sections, and Reagent Bag Slot: the card under Pinned Sections,
+	-- which Highlight Opacity must stand above to be inside its own, is Keys & Reagent Bag Slot; it was Move, Pin and
+	-- Hide Sections)
+	check(st and st.text.text == "Highlight Opacity" and left(st) == 28 and top(st) > top(row(P, "pick", "pinnedHighlight")) and top(st) < top(more(P, "Keys & Reagent Bag Slot")), skin .. ": Highlight Opacity comes, indented under it, inside the card")
 	click(M, st.plus)
 	check(n.db.pinnedHighlightAlpha > 0 and row(P, "step", "pinnedHighlightAlpha") ~= nil, skin .. ": and steps as it did")
 	click(M, card(P, "pinnedHighlight", false))
@@ -516,7 +536,8 @@ do
 	check(readme:find("(also kept in its default section)", 1, true) and not readme:lower():find("usual section", 1, true), "the README that ships with the addon says default section too")
 	local vl, se = slurp("BagSmith/Frames/ViewList.lua"), slurp("BagSmith/Frames/SectionEditor.lua")
 	check(vl:find("\"Recent items also appear in their default sections.\"", 1, true) and vl:find("They're also in their default sections; Clear Recent empties this list", 1, true), "Recent Items' two tooltips in the bags say default sections")
-	check(se:find("Everywhere else, its items stay in their default section.\"", 1, true) and se:find("\"On your other sheets, these items stay in their default section.\"", 1, true), "and the section editor's two lines")
+	-- (by design since 2.0.0-beta10: sheets are called tabs: the editor's second line says "On your other tabs"; it said "On your other sheets")
+	check(se:find("Everywhere else, its items stay in their default section.\"", 1, true) and se:find("\"On your other tabs, these items stay in their default section.\"", 1, true), "and the section editor's two lines")
 	-- the Disenchant Helper
 	P:ShowPage("dehelper"); M.runTimers()
 	local lev = row(P, "seg", "deLeveling")
@@ -614,7 +635,9 @@ do
 	-- (by design since 1.12.2 was published, 30 Nov: the fix for unsharing Custom Sections went out in 1.12.2 first,
 	-- so it is listed there and no longer under 2.0.0; it was 22 entries here, three of them fixed. By design since
 	-- 2.0.0-beta9: Quick Setup is one more under New, so 22 again: eleven new, nine changed, two fixed.)
-	check(entries == 22 and not long, "eleven new, nine changed, two fixed; no long line (" .. entries .. ")")
+	-- (by design since 2.0.0-beta10: the changelog's 2.0.0 section has two more under Changed, tabs for sheets and the
+	-- Reagent Bag Slot, so 24: eleven new, eleven changed, two fixed)
+	check(entries == 24 and not long, "eleven new, eleven changed, two fixed; no long line (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	check((beta ~= nil and beta >= 8) or (beta == nil and toc:find("## Version: %d+%.%d+%.%d+\n") ~= nil), "the TOC says 2.0.0-beta8 or a later build")

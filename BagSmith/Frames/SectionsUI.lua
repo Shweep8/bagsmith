@@ -659,8 +659,8 @@ function S:SectionMenu(laneId, owner)
 		items[#items + 1] = { text = "Edit Section...", onClick = function() if same() then S:EditSection(laneId) end end,
 			tip = "Change its name, and the rules that fill it by itself." }
 		-- (1.11.0-beta2) and, from the sheet's side, which of your sections show on the tab you're on
-		items[#items + 1] = { text = "Sections on This Sheet...", onClick = function() if same() then S:OpenSheetSections() end end,
-			tip = "Choose which of your sections show on this sheet only, several at once." }
+		items[#items + 1] = { text = "Sections on This Tab...", onClick = function() if same() then S:OpenSheetSections() end end,
+			tip = "Choose which of your sections show on this tab only, several at once." }
 		items[#items + 1] = { text = "Rename...", onClick = function() if same() then S:PromptRename(laneId) end end }
 		items[#items + 1] = { text = "Delete...", onClick = function() if same() then S:ConfirmDelete(laneId) end end }
 	end
@@ -801,12 +801,12 @@ function S:SheetWindow()
 		t:SetJustifyH("LEFT"); t:SetJustifyV("TOP"); t:SetWidth(width or (SW - SPAD * 2)); t:SetWordWrap(wrap and true or false)
 		return t
 	end
-	f.title = text("GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText("Sections on a Sheet")
-	f.sheetLabel = text(nil, 40); f.sheetLabel:SetPoint("TOPLEFT", SPAD, -46); f.sheetLabel:SetText("Sheet")
+	f.title = text("GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText("Sections on a Tab")
+	f.sheetLabel = text(nil, 40); f.sheetLabel:SetPoint("TOPLEFT", SPAD, -46); f.sheetLabel:SetText("Tab")
 	f.pick = ns.TextButton(f, "", 180, function(b) S:PickSheetMenu(b) end); f.pick:SetHeight(22); f.pick:SetPoint("TOPLEFT", SPAD + 44, -42)
-	f.pick.tip = "The sheet to set sections for."
+	f.pick.tip = "The tab to set sections for."
 	f.intro = text(nil, nil, true); f.intro:SetPoint("TOPLEFT", SPAD, -72)
-	f.intro:SetText("Tick the sections that should show on this sheet only. A section you leave unticked keeps showing where it does now.")
+	f.intro:SetText("Tick the sections that should show on this tab only. A section you leave unticked keeps showing where it does now.")
 	f.scroll = CreateFrame("ScrollFrame", "BagSmithSheetSectionsScroll", f, "UIPanelScrollFrameTemplate")
 	f.scroll:SetPoint("TOPLEFT", SPAD, -112); f.scroll:SetSize(SW - SPAD * 2 - 22, SVIEW * SROW)
 	f.child = CreateFrame("Frame", nil, f.scroll); f.child:SetSize(SW - SPAD * 2 - 22, 1); f.scroll:SetScrollChild(f.child)
@@ -859,7 +859,7 @@ function S:PickSheetMenu(anchor)
 	end
 	return ns.ShowMenu(items, anchor)
 end
-S.SHEET_GONE = "That sheet isn't there any more, so nothing was changed."
+S.SHEET_GONE = "That tab isn't there any more, so nothing was changed."
 function S:TickSheetSection(id)
 	local f = self.sheetFrame
 	if not (f and f.sheet and id) then return end
@@ -914,7 +914,7 @@ function S:SheetListChanged(old, new)
 			local gone = f.sheet == old and not self:IsTabChoice(old)
 			if gone and new and self:IsTabChoice(new) then f.sheet, gone = new, false; f.err:SetText("") end
 			self:RefreshSheetSections()
-			if gone then f.err:SetText(("The sheet \"%s\" is gone. Now on \"%s\"."):format(tostring(old), self:TabLabel(f.sheet))) end
+			if gone then f.err:SetText(("The tab \"%s\" is gone. Now on \"%s\"."):format(tostring(old), self:TabLabel(f.sheet))) end
 		end
 	end
 	local E = ns.SectionEditor

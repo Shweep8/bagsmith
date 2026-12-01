@@ -282,7 +282,7 @@ local commands = {
 		local W = ns.Window
 		if W and W.bagViews then
 			local sb, sr = ns.SessionWindows()
-			ns:Print("Bag windows: switched on %s   Reagent window %s   Bags window open %s   Sheet %s%s", sb and "yes" or "no", sr and "yes" or "no",
+			ns:Print("Bag windows: switched on %s   Reagent window %s   Bags window open %s   Tab %s%s", sb and "yes" or "no", sr and "yes" or "no",
 				(W.main and W.main:IsShown()) and "yes" or "no", tostring(ns.ui.sheet), ns.ui.owner and "   (browsing another character)" or "")
 			local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
 			local bags = {}

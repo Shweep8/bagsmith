@@ -182,8 +182,9 @@ do
 	local r2, w2 = T:Set("All", 0, V)
 	local r3, w3 = T:Set("Nowhere", 135000, V)
 	local r4 = T:Set("Plain", 2.5, V)
-	check(r1 == false and w1 == "That isn't an icon." and r2 == false and r4 == false and r3 == false and w3 == "No sheet named Nowhere." and n.db.tabIcons.All == nil and n.db.sheets[2].i == nil and #fired == before,
-		"something that isn't an icon, or a sheet that isn't there, is refused with a reason and changes nothing")
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the reason reads "No tab named Nowhere.")
+	check(r1 == false and w1 == "That isn't an icon." and r2 == false and r4 == false and r3 == false and w3 == "No tab named Nowhere." and n.db.tabIcons.All == nil and n.db.sheets[2].i == nil and #fired == before,
+		"something that isn't an icon, or a tab that isn't there, is refused with a reason and changes nothing")
 	-- the last ones chosen, newest first, each once, twelve at most
 	check(table.concat(T.recent, ",") == "135006,135005,132089", "picked lately, newest first: " .. table.concat(T.recent, ","))
 	T:Set("All", 135005, V)
@@ -308,8 +309,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(menuClick(n, M, "Use Default Icon") and n.db.tabIcons.Gear == nil, skin .. ": Use Default Icon undoes the choice")
 	-- a sheet of your own: its editor too
 	b = tab(V, "Cloth"); b:GetScript("OnMouseUp")(b, "RightButton")
-	check(menu(n) == "Cloth | Choose Icon... | Edit Sheet...", skin .. ": right-click on a sheet of your own: " .. menu(n))
-	check(menuClick(n, M, "Edit Sheet...") and V.st.sheet == "Cloth" and n.Popups.filter and n.Popups.filter:IsShown() and n.Popups.editing == "Cloth", skin .. ": Edit Sheet... opens that sheet and its editor")
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the menu's Edit Sheet... is Edit Tab..., in this check and the next)
+	check(menu(n) == "Cloth | Choose Icon... | Edit Tab...", skin .. ": right-click on a tab of your own: " .. menu(n))
+	check(menuClick(n, M, "Edit Tab...") and V.st.sheet == "Cloth" and n.Popups.filter and n.Popups.filter:IsShown() and n.Popups.editing == "Cloth", skin .. ": Edit Tab... opens that tab and its editor")   -- (by design since 2.0.0-beta10: sheets are called tabs)
 	n.Popups.filter:Hide()
 	-- right-click works with names on the tabs as with icons
 	n:Set("tabStyle", "icons"); settle(M)
@@ -563,13 +565,15 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta3, settled with Shweep on 29 Nov, with no words of his to quote: the card is named
 	-- Sheet Tabs, in this check and the three after it; it was Tabs. Its place, its line and what it holds are as
 	-- they were.)
-	local m = more(P, "Sheet Tabs")
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card is named Tabs again, in this check and the
+	-- three after it; it was Sheet Tabs. Its place, its line and what it holds are as they were.)
+	local m = more(P, "Tabs")
 	-- (by design since 2.0.0-beta3: the card holds Tab Position too, so its line says what the tabs show and where:
 	-- "Names, along the bottom", "Icons, along the bottom"; it read "Names on your tabs", "Icons on your tabs")
-	check(P.page == "look" and m and not m.open and m.summary == "Names, along the bottom" and not row(P, "pick", "tabStyle"), skin .. ": Style has a folded Sheet Tabs card: Names, along the bottom")
+	check(P.page == "look" and m and not m.open and m.summary == "Names, along the bottom" and not row(P, "pick", "tabStyle"), skin .. ": Style has a folded Tabs card: Names, along the bottom")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	local order = {}
 	for _, w in ipairs(shown(P, "more")) do order[#order + 1] = w.title end
-	check(table.concat(order, "|") == "Size and Text|List View Rows|Sheet Tabs|Icons View Extras", skin .. ": between List View Rows and Icons View Extras: " .. table.concat(order, "|"))
+	check(table.concat(order, "|") == "Size and Text|List View Rows|Tabs|Icons View Extras", skin .. ": between List View Rows and Icons View Extras: " .. table.concat(order, "|"))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	click(M, m)
 	local r = row(P, "pick", "tabStyle")
 	local cards = {}
@@ -578,9 +582,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*:true|Icons:true", skin .. ": Tab Type, two picture cards, each with a drawing: " .. table.concat(cards, "|"))
 	check(r.help.text == "With icons, a tab's name shows when you point at it. Right-click any tab to choose its icon." and not (r.extraBtn and r.extraBtn:IsShown()), skin .. ": its help line, and no button of Skin's on it")
 	click(M, card(P, "tabStyle", "icons"))
-	check(n.db.tabStyle == "icons" and more(P, "Sheet Tabs").summary == "Icons, along the bottom" and card(P, "tabStyle", "icons").active and tab(V, "All").tabIconID == 133652 and tab(V, "All").label.text == "", skin .. ": Icons: saved, the card says so, and the open window's tabs change at once")
+	check(n.db.tabStyle == "icons" and more(P, "Tabs").summary == "Icons, along the bottom" and card(P, "tabStyle", "icons").active and tab(V, "All").tabIconID == 133652 and tab(V, "All").label.text == "", skin .. ": Icons: saved, the card says so, and the open window's tabs change at once")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	click(M, card(P, "tabStyle", "text"))
-	check(n.db.tabStyle == "text" and more(P, "Sheet Tabs").summary == "Names, along the bottom" and tab(V, "All").label.text == "All", skin .. ": Names: back again")
+	check(n.db.tabStyle == "text" and more(P, "Tabs").summary == "Names, along the bottom" and tab(V, "All").label.text == "All", skin .. ": Names: back again")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	-- found by search, from any page
 	P:ShowPage("general"); M.runTimers()
 	P:SetQuery("tab type"); M.runTimers()   -- (by design since 2.0.0-beta4: its new name; it was searched as "tabs show")
@@ -699,9 +703,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(opened(P) == "List View Rows" and not row(P, "step", "scale") and row(P, "check", "dense") ~= nil, skin .. ": opening another folds the one open before it: " .. opened(P))
 	-- (by design since 2.0.0-beta3, settled with Shweep on 29 Nov, with no words of his to quote: the Tabs card is
 	-- named Sheet Tabs, here and in the link below, which still names the old heading and still lands on it)
-	click(M, more(P, "Sheet Tabs"))
-	check(opened(P) == "Sheet Tabs", skin .. ": and again: " .. opened(P))
-	click(M, more(P, "Sheet Tabs"))
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card is named Tabs again, in the five lines here
+	-- that find it or read its name; the link below names the heading it has now)
+	click(M, more(P, "Tabs"))
+	check(opened(P) == "Tabs", skin .. ": and again: " .. opened(P))
+	click(M, more(P, "Tabs"))
 	check(opened(P) == "", skin .. ": a click on the open one folds it")
 	-- a page's open card is its own: another page's stays as it was left
 	click(M, more(P, "List View Rows"))
@@ -714,8 +720,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(opened(P) == "List View Rows", skin .. ": Style's open card is still open on coming back")
 	-- a link to a setting inside a folded card opens that card, and folds the other
 	P:Open("look", "Tabs"); M.runTimers()
-	check(opened(P) == "Sheet Tabs" and row(P, "pick", "tabStyle") ~= nil, skin .. ": going to a heading inside a folded card opens it and folds the one that was open: " .. opened(P))
-	click(M, more(P, "Sheet Tabs"))
+	check(opened(P) == "Tabs" and row(P, "pick", "tabStyle") ~= nil, skin .. ": going to a heading inside a folded card opens it and folds the one that was open: " .. opened(P))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	click(M, more(P, "Tabs"))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	-- the list: silver headings, in both looks; 4 px above Quick Setup
 	local heads, silver = 0, true
 	for _, b in ipairs(P.navRows) do
@@ -763,8 +769,11 @@ do
 	-- (by design since 2.0.0-beta3: the card is named Sheet Tabs, an icon fills its tab and is no longer small, an icon
 	-- can also be chosen from the Sheets pages, and the link the chooser reads is said to be a Wowhead link)
 	-- (by design since 2.0.0-beta4: the row is named Tab Type, and the entry says "set Tab Type to Icons"; it said "choose Icons")
-	check(flat:find("\n- Icons on your tabs: in Settings > Style > Sheet Tabs, set Tab Type to Icons and each tab shows an icon in place of its name. Point at a tab to see its name. Tabs show names until you choose otherwise.\n", 1, true), "New: icons on your tabs")
-	check(flat:find("\n- Right-click any tab to choose its icon, or click its icon in Settings > Sheets > Bag Sheets or Bank Sheets. The chooser suggests icons from the items on that tab, lets you browse by kind of item, searches by the name of an item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a Wowhead link.\n", 1, true), "New: the chooser")
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the changelog's two entries say "Settings > Style >
+	-- Tabs" and "Settings > Tabs > Bag Tabs or Bank Tabs"; they said "Settings > Style > Sheet Tabs" and "Settings >
+	-- Sheets > Bag Sheets or Bank Sheets")
+	check(flat:find("\n- Icons on your tabs: in Settings > Style > Tabs, set Tab Type to Icons and each tab shows an icon in place of its name. Point at a tab to see its name. Tabs show names until you choose otherwise.\n", 1, true), "New: icons on your tabs")
+	check(flat:find("\n- Right-click any tab to choose its icon, or click its icon in Settings > Tabs > Bag Tabs or Bank Tabs. The chooser suggests icons from the items on that tab, lets you browse by kind of item, searches by the name of an item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a Wowhead link.\n", 1, true), "New: the chooser")
 	check(flat:find("\n- Icon Layout is named Icons View Layout, since it changes Icons view only.\n", 1, true) and flat:find("\n- Reload Interface sits beside the Skin choice it belongs to.\n", 1, true), "Changed: the new name, and Reload Interface's place")
 	local long, dash = false, false
 	for line in (top .. "\n"):gmatch("(.-)\n") do

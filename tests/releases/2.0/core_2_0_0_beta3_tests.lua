@@ -155,7 +155,8 @@ do
 	check(ids(V) == "All Gear Consumables Cloth" and V.tabMoreI:IsShown() and not V.tabAdd:IsShown() and V.tabEdit:IsShown() and at(V, V.tabMoreI) == "TOPLEFT,tabs,TOPLEFT,194,-8", "240 px of bar: three tabs and the open one, then the small more: " .. ids(V))
 	check(table.concat(V.tabFolded, " ") == "TradeGoods Quest Junk Bank", "the rest are folded, in their order")
 	V.tabMoreI:GetScript("OnClick")(V.tabMoreI)
-	check(menu(n) == "Trade Goods | Quest | Junk | Bank | New Sheet...", "the small more opens the same menu as the more tab: " .. menu(n))
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the menu's last line is New Tab...; it was New Sheet...)
+	check(menu(n) == "Trade Goods | Quest | Junk | Bank | New Tab...", "the small more opens the same menu as the more tab: " .. menu(n))
 	n.menuFrame:Hide()
 	-- the fold is worked out with the icon tabs' own gap and the small more's size, not the word tabs': at 332 px five
 	-- icon tabs fit beside the more and the pencil (six of the word tabs' spacing would)
@@ -410,8 +411,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local function row(key) for _, w in ipairs(P.pools.pick or {}) do if w:IsShown() and w.key == key then return w end end end
 	local function card(key, value) local r = row(key); for _, c in ipairs(r and r.cards or {}) do if c:IsShown() and c.value == value then return c end end end
 	local function press(w) w:GetScript("OnClick")(w); settle(M) end
-	local m = more("Sheet Tabs")
-	check(m and not m.open and m.summary == "Icons, along the bottom" and not row("tabPosition"), skin .. ": the folded Sheet Tabs card says what the tabs show and where: " .. tostring(m and m.summary))
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs, here and in the
+	-- four checks below that find it by its name)
+	local m = more("Tabs")
+	check(m and not m.open and m.summary == "Icons, along the bottom" and not row("tabPosition"), skin .. ": the folded Tabs card says what the tabs show and where: " .. tostring(m and m.summary))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	press(m)
 	local show, pos = row("tabStyle"), row("tabPosition")
 	local cards = {}
@@ -420,12 +423,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(not pos.help:IsShown() or (pos.help.text or "") == "", skin .. ": with icons chosen it needs no line under it")
 	check(show and show.text.text == "Tab Type" and show.points[1][5] > pos.points[1][5], skin .. ": under Tab Type")
 	press(card("tabPosition", "left"))
-	check(n.db.tabPosition == "left" and V.tabsSide == "left" and more("Sheet Tabs").summary == "Icons, on the left" and card("tabPosition", "left").active and not card("tabPosition", "bottom").active,
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	check(n.db.tabPosition == "left" and V.tabsSide == "left" and more("Tabs").summary == "Icons, on the left" and card("tabPosition", "left").active and not card("tabPosition", "bottom").active,
 		skin .. ": Left: saved, the open window's tabs move at once, and the card's line says Icons, on the left")
 	press(card("tabPosition", "right"))
-	check(n.db.tabPosition == "right" and V.tabsSide == "right" and more("Sheet Tabs").summary == "Icons, on the right", skin .. ": Right")
+	check(n.db.tabPosition == "right" and V.tabsSide == "right" and more("Tabs").summary == "Icons, on the right", skin .. ": Right")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	press(card("tabPosition", "bottom"))
-	check(n.db.tabPosition == "bottom" and V.tabsSide == nil and more("Sheet Tabs").summary == "Icons, along the bottom" and V.tabButtons[1].label.text == "", skin .. ": Bottom: back")
+	check(n.db.tabPosition == "bottom" and V.tabsSide == nil and more("Tabs").summary == "Icons, along the bottom" and V.tabButtons[1].label.text == "", skin .. ": Bottom: back")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	-- found by search from another page
 	P:ShowPage("general"); settle(M)
 	P:SetQuery("tab position"); settle(M)
@@ -463,9 +467,14 @@ do
 	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.2\n") or ""   -- (by design since 1.12.2 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.1's heading)
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta4: a side needs icons on the tabs, and the entry says so; it said the tabs show icons there)
-	check(flat:find("\n- Tabs on the left or right: with icons on your tabs, Settings > Style > Sheet Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory to the window's left or right edge. In the Classic skin they look like the Professions window's tabs.\n", 1, true), "New: tabs on the left or right")
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the changelog's entry says "Settings > Style > Tabs >
+	-- Tab Position"; it said "Settings > Style > Sheet Tabs > Tab Position")
+	check(flat:find("\n- Tabs on the left or right: with icons on your tabs, Settings > Style > Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory to the window's left or right edge. In the Classic skin they look like the Professions window's tabs.\n", 1, true), "New: tabs on the left or right")
 	-- (by design since 2.0.0-beta4: the drawer opens past the tabs on its own side, and the entry says so)
-	check(flat:find("\n- The Currency Drawer opens just past your tabs when they stand on its side of the window.\n", 1, true), "Changed: the Currency Drawer and the tabs")
+	-- (by design since 2.0.0-beta10: the changelog's Currency Drawer line speaks of every window that opens beside the
+	-- bags, the Disenchant Helper among them; it read "The Currency Drawer opens just past your tabs when they stand
+	-- on its side of the window.")
+	check(flat:find("\n- Windows that open beside your bags, like the Currency Drawer and the Disenchant Helper, open just past your tabs when they stand on that side.\n", 1, true), "Changed: the Currency Drawer, the other windows beside the bags, and the tabs")
 	local long, dash = false, false
 	for line in (top .. "\n"):gmatch("(.-)\n") do
 		if #line > 120 then long = true end

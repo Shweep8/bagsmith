@@ -29,7 +29,7 @@ for _, k in ipairs(ns.GEAR_KINDS) do S.BUILTIN[#S.BUILTIN + 1] = ns.GEAR_ID[k] e
 local BUILTIN_SET = {}
 for _, id in ipairs(S.BUILTIN) do BUILTIN_SET[id] = true end
 S.BUILTIN_SET = BUILTIN_SET
-local SPECIAL_LABEL = { ["~recent"] = "Recent Items", ["~fav"] = "Favorites", ["~gs"] = "Gear Sets", ["~ky"] = "Keys", ["~rb"] = "Reagent Bag", Junk = "Junk",
+local SPECIAL_LABEL = { ["~recent"] = "Recent Items", ["~fav"] = "Favorites", ["~gs"] = "Gear Sets", ["~ky"] = "Keys", ["~rb"] = "Reagent Bag Slot", Junk = "Junk",
 	["~all"] = "All Items" }   -- (1.10.0-beta10) All Items has a place in Section Order
 
 function S:Customs() return (ns.db and ns.db.customSections) or {} end
@@ -242,8 +242,8 @@ function S:SetOnSheet(id, sheet, on)
 	if on and not at then
 		-- (1.11.0-beta5, the beta4 audit's B4-1) only onto a sheet there is: a window left open on one that was since
 		-- renamed or deleted writes nothing (taking a name off a list is always allowed)
-		if not self:IsTabChoice(sheet) then return false, "That sheet isn't there any more, so nothing was changed." end
-		if #list >= S.MAX_SHEETS then return false, ("A section can be set to %d sheets at most."):format(S.MAX_SHEETS) end
+		if not self:IsTabChoice(sheet) then return false, "That tab isn't there any more, so nothing was changed." end
+		if #list >= S.MAX_SHEETS then return false, ("A section can be set to %d tabs at most."):format(S.MAX_SHEETS) end
 		list[#list + 1] = sheet
 	elseif not on and at then
 		table.remove(list, at)
@@ -255,7 +255,7 @@ end
 -- Where a section shows, said from one sheet: "every sheet", "only here", "here and Gear", "only on Gear and Bank".
 function S:SheetNote(id, sheet)
 	local list = self:Sheets(id)
-	if not list then return "every sheet" end
+	if not list then return "every tab" end
 	local others, here = {}, false
 	for _, name in ipairs(list) do if name == sheet then here = true else others[#others + 1] = name end end
 	if here and #others == 0 then return "only here" end
@@ -371,7 +371,7 @@ function S:SheetDeleted(name)
 			for i = #c.sheets, 1, -1 do if c.sheets[i] == name then table.remove(c.sheets, i); changed = true end end
 			if #c.sheets == 0 then
 				c.sheets = nil
-				ns:Print("The section \"%s\" was only shown on the sheet %s; it now shows on every sheet.", c.name, name)
+				ns:Print("The section \"%s\" was only shown on the tab %s; it now shows on every tab.", c.name, name)
 			end
 		end
 	end
@@ -628,7 +628,7 @@ function S:Delete(id)
 	for _, key in ipairs({ "sheets", "bankSheets" }) do
 		for _, sh in ipairs(ns.db[key] or {}) do
 			if type(sh.f) == "table" and ns.DropFilterSection(sh.f, id) then
-				ns:Print("Sheet \"%s\" was filtered by the section %s; it now shows every category.", sh.n or "?", label)
+				ns:Print("The tab \"%s\" was filtered by the section %s; it now shows every category.", sh.n or "?", label)
 			end
 		end
 	end

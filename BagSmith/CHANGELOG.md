@@ -3,9 +3,9 @@
 New:
 - Settings has a new look. General sits at the top of its list, the other pages are grouped under Look, Organize,
   Helpers and System, and a bar along the bottom shows your version with What's New and About & Support.
-- Quick Setup: a few quick picks that set your bags up the way you like, each with a small drawing of what it
-  does. It opens by itself the first time you install BagSmith, and any time from the top of Settings. Your bags
-  open beside it so you can watch them change, and you can stop whenever you like and keep what you picked.
+- Quick Setup: nine short steps to set up your bags, each with a small drawing of what it does. It opens by itself
+  the first time you install BagSmith, and any time from the top of Settings. Your bags open beside it, so you see
+  each change as you make it. Close it whenever you want: what you picked is kept.
 - Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size,
   show a small drawing of each option instead of a written button.
 - Calmer pages: every page shows what most players change, and the rest sits in folded More cards that say in a
@@ -17,14 +17,14 @@ New:
 - Round toggles: switches that belong together are rows of round toggles you switch on and off. On Automations,
   the places BagSmith opens your bags at and the places Travel Mode steps aside for. On Sections, the types that
   Split Consumables and Split Gear split out.
-- Icons on your tabs: in Settings > Style > Sheet Tabs, set Tab Type to Icons and each tab shows an icon in place
-  of its name. Point at a tab to see its name. Tabs show names until you choose otherwise.
-- Tabs on the left or right: with icons on your tabs, Settings > Style > Sheet Tabs > Tab Position moves the tabs
-  of your bags, bank and Global Inventory to the window's left or right edge. In the Classic skin they look like
-  the Professions window's tabs.
-- Tabs below or inside the window: with your tabs along the bottom, Settings > Style > Sheet Tabs > Along the
-  Bottom hangs them below the window or sits them inside it, in either skin.
-- Right-click any tab to choose its icon, or click its icon in Settings > Sheets > Bag Sheets or Bank Sheets. The
+- Icons on your tabs: in Settings > Style > Tabs, set Tab Type to Icons and each tab shows an icon in place of its
+  name. Point at a tab to see its name. Tabs show names until you choose otherwise.
+- Tabs on the left or right: with icons on your tabs, Settings > Style > Tabs > Tab Position moves the tabs of
+  your bags, bank and Global Inventory to the window's left or right edge. In the Classic skin they look like the
+  Professions window's tabs.
+- Tabs below or inside the window: with your tabs along the bottom, Settings > Style > Tabs > Along the Bottom
+  hangs them below the window or sits them inside it, in either skin.
+- Right-click any tab to choose its icon, or click its icon in Settings > Tabs > Bag Tabs or Bank Tabs. The
   chooser suggests icons from the items on that tab, lets you browse by kind of item, searches by the name of an
   item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a
   Wowhead link.
@@ -35,7 +35,8 @@ Changed:
 - Settings is a little taller, to fit the grouped list.
 - Icon Layout is named Icons View Layout, since it changes Icons view only.
 - Reload Interface sits beside the Skin choice it belongs to.
-- The Currency Drawer opens just past your tabs when they stand on its side of the window.
+- Windows that open beside your bags, like the Currency Drawer and the Disenchant Helper, open just past your tabs
+  when they stand on that side.
 - About & Support thanks Jeor for the code contributed to BagSmith.
 - BagSmith says "frame" for the edge around an item icon everywhere now. Rarity Borders is named Rarity Frames, and
   Icon Border Weight is named Icon Frame Weight. What you chose carries over, and searching Settings for "border"
@@ -44,6 +45,10 @@ Changed:
   choice.
 - The section an item goes to when nothing else claims it is called its default section everywhere. It was also
   called its usual section.
+- Sheets are called tabs everywhere now. Settings > Sheets is Settings > Tabs, with Bag Tabs, Bank Tabs and Global
+  Inv Tabs under it, and Save as Sheet is Save as Tab. Your saved tabs carry over, and searching Settings for
+  "sheet" still finds them.
+- The reagent bag is called the Reagent Bag Slot, since other bags, like a Soul Bag, can go in it.
 
 Fixed:
 - Classic skin: the red tint on items you can't use no longer shows past the cut corners of the icon's frame.

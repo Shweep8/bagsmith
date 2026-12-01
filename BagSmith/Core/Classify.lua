@@ -616,7 +616,7 @@ end
 ------------------------------------------------------------------------
 -- Returns lane id and label for a record under the given grouping.
 function ns:LaneOf(rec, grp, opts)
-	if opts.reagentLane and ns:IsReagentBag(rec.bag) then return "~rb", opts.reagentName or "Reagent Bag", true end
+	if opts.reagentLane and ns:IsReagentBag(rec.bag) then return "~rb", opts.reagentName or "Reagent Bag Slot", true end
 	-- Keys: their own section in By Type always (at their Section Order place);
 	-- in All and By Bag only with Keys in Their Own Section.
 	if rec.cat == "Keys" and (ns.db.keys or grp == "type") then return "~ky", "Keys", true end

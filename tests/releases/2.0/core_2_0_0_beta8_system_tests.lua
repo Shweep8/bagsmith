@@ -278,14 +278,14 @@ local PAWN_HELP = "Won't offer a piece Pawn says is an upgrade."
 local PROFILE_TEXT = "A profile is a saved set of settings. Every character uses Default unless you pick another."
 local ASSIGN_TEXT = "Assign gives this character that profile's settings. Copy brings another profile's settings into the one this character uses. Deleting a profile moves anyone using it back to Default."
 local SHARED_TEXT = "Characters on this profile share everything checked below. Uncheck something to let each character keep its own."
-local CODES_TEXT = "A profile code holds all of a profile's settings, including saved sheets. Share yours, or import one to add it as a new profile."
+local CODES_TEXT = "A profile code holds all of a profile's settings, including saved tabs. Share yours, or import one to add it as a new profile."   -- (by design since 2.0.0-beta10: sheets are called tabs: it said "including saved sheets")
 local PLUGINS_TEXT = "Optional add-ons that build on BagSmith."
 local NO_PLUGINS_TEXT = "No plugins installed yet. See Featured plugins below."   -- (it went on to say what plugins are; the page's opening line says that now)
 local FEATURED_TITLE = "BagSmith Gamepad: coming soon"
 local FEATURED_TEXT = "Browse your bags from a gamepad or controller: friendly and easy to use, just like with a keyboard and mouse. It's in alpha testing now; when it reaches beta we'll be looking for testers. Interested? Join the Discord."
 local BUILD_TEXT = "Want to build on BagSmith? The guide and a starter example are in the docs/plugins folder of the source."
 local ADVANCED_TEXT = "For when something looks wrong, or you want to start over."
-local RESET_TEXT = "Puts every setting in this profile back the way BagSmith came, including columns, sheets, and colors."
+local RESET_TEXT = "Puts every setting in this profile back the way BagSmith came, including columns, tabs, and colors."   -- (by design since 2.0.0-beta10: sheets are called tabs: it said "including columns, sheets, and colors")
 
 -- ---- the six pages as outlines: what stands on each, folded, on a fresh profile with no other addon and no plugin
 local G_BAG = "[x] replaceBlizzardBags: " .. BAG_NAME .. " // " .. BAG_HELP
@@ -311,7 +311,9 @@ local P_SHARED = { "T: " .. SHARED_TEXT, "[ ] shareFavorites: Favorites // The i
 	"[x] shareSectionOrder: Section Order and Hidden Sections // The order of your sections, and the ones you've hidden.",
 	"[ ] shareCurrencies: Custom Currencies // The items you track as currencies.",
 	"[ ] sharePinnedCurrencies: Pinned Currencies // The currencies pinned to the footer, and the ones you've unpinned.",
-	"[x] shareSheets: Custom Sheets // Your saved sheets for the bags and the bank, and the order of the tabs." }
+	-- (by design since 2.0.0-beta10: sheets are called tabs: the profile part "Custom Sheets" is "Custom Tabs", with a new
+	-- help line; it was "Your saved sheets for the bags and the bank, and the order of the tabs." Its key is unchanged.)
+	"[x] shareSheets: Custom Tabs // The tabs you saved for the bags and the bank, and the order of all your tabs." }
 local P_CODES = { "T: " .. CODES_TEXT, "[Share This Profile]", "[Import Profile]" }
 local V_TOP = { "<Advanced>", "T: " .. ADVANCED_TEXT, "[ ] debug: Debug Messages in Chat", "(More)" }
 local V_M1, V_M2 = "Troubleshooting Commands = /bs check, /bs errors, /bs dump", "Reset = Puts this profile back the way BagSmith came"
@@ -774,7 +776,9 @@ local WAS = {
 		{ "check", "shareFavorites", "Favorites", "The items you've starred." }, { "check", "shareSections", "Custom Sections", "Your own sections, and the items you've moved from one section to another." },
 		{ "check", "sharePinnedSections", "Pinned Sections", "Which sections are pinned to the top." }, { "check", "shareSectionOrder", "Section Order and Hidden Sections", "The order of your sections, and the ones you've hidden." },
 		{ "check", "shareCurrencies", "Custom Currencies", "The items you track as currencies." }, { "check", "sharePinnedCurrencies", "Pinned Currencies", "The currencies pinned to the footer, and the ones you've unpinned." },
-		{ "check", "shareSheets", "Custom Sheets", "Your saved sheets for the bags and the bank, and the order of the tabs." } }, btns = "Import Profile|Share This Profile" },
+		-- (by design since 2.0.0-beta10: sheets are called tabs: "Custom Sheets" is "Custom Tabs", with a new help line; it
+		-- was "Your saved sheets for the bags and the bank, and the order of the tabs.")
+		{ "check", "shareSheets", "Custom Tabs", "The tabs you saved for the bags and the bank, and the order of all your tabs." } }, btns = "Import Profile|Share This Profile" },
 	{ "plugins", rows = {}, btns = "" },
 	{ "advanced", rows = { { "check", "debug", "Debug Messages in Chat", nil } }, btns = "Reset to Defaults" },
 }

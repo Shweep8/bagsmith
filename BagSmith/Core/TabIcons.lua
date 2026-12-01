@@ -54,7 +54,7 @@ function T:Set(id, icon, view)
 		ns.db.tabIcons[id] = icon
 	else
 		local s = sheetRecord(id, view)
-		if not s then return false, "No sheet named " .. tostring(id) .. "." end
+		if not s then return false, "No tab named " .. tostring(id) .. "." end
 		s.i = icon
 	end
 	if icon then

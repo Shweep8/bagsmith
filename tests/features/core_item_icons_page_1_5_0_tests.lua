@@ -47,7 +47,8 @@
 		-- (by design since 2.0.0-beta2: a fourth More card, Tabs, for whether a tab shows its name or an icon)
 		-- (by design since 2.0.0-beta3, settled with Shweep on 29 Nov, with no words of his to quote: that card is named
 		-- Sheet Tabs; it was Tabs)
-		check(styleHeads == "Size and Text > List View Rows > Sheet Tabs > Icons View Extras", skin .. ": Style keeps the window: " .. styleHeads)
+		-- (by design since 2.0.0-beta10: sheets are called tabs, so the card "Sheet Tabs" is "Tabs" again)
+		check(styleHeads == "Size and Text > List View Rows > Tabs > Icons View Extras", skin .. ": Style keeps the window: " .. styleHeads)
 		check(not styleKeys.border and not styleKeys.iconSize and not styleKeys.dimJunk and not styleKeys.newdot and not styleKeys.iconItemLevel and styleKeys.scale and styleKeys.rowHeight and styleKeys.iconLayout, skin .. ": the item-picture settings left Style; scale, rows and layout stayed")
 		local iconHeads, iconKeys, iconText = page("icons")
 		-- (1.8.0-beta5, by design) Special Bag Slot Indicators (the glow per kind of bag; beta7: renamed) joins before Icon Corners

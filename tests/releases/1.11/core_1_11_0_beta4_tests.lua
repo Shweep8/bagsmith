@@ -353,7 +353,9 @@ do
 	for _, w in ipairs(P.pools.seg or {}) do if w:IsShown() and w.key == "closeOnLeave" then seg = w end end
 	check(seg and seg.newTag and seg.newTag:IsShown(), "When I Leave wears the tag")
 	check(not P:IsNew("keys", "autoOpenVendor") and not P:IsNew("keys", "cleanOnOpen"), "the card's own switches and the page's older settings wear none")
-	check(P:IsNew("keys", "bagKindPick") and P:NewPage("icons") and P:IsNew("buttons", "Sections on a Sheet...") and P:NewPage("custom"), "the Special Bag list and Sections on a Sheet... are NEW")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the button "Sections on a Sheet..." is "Sections on a Tab...",
+	-- and the NEW list names it so)
+	check(P:IsNew("keys", "bagKindPick") and P:NewPage("icons") and P:IsNew("buttons", "Sections on a Tab...") and P:NewPage("custom"), "the Special Bag list and Sections on a Tab... are NEW")
 	check(not P:IsNew("keys", "useItemTree") and not P:NewPage("addons") and not P:IsNew("buttons", "New Section...") and not P:IsNew("keys", "autoCloseOwnBags"), "nothing of 1.10's list is")
 	P:ShowPage("icons"); M.runTimers()
 	local drop
@@ -361,8 +363,9 @@ do
 	check(drop and drop.newTag and drop.newTag:IsShown(), "the Special Bag list wears the tag")
 	P:ShowPage("custom"); M.runTimers()
 	local btn
-	for _, b in ipairs(P.pools.btn or {}) do if b:IsShown() and b.label.text == "Sections on a Sheet..." then btn = b end end
-	check(btn and btn.newTag and btn.newTag:IsShown(), "and so does Sections on a Sheet...")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the button "Sections on a Sheet..." is "Sections on a Tab...")
+	for _, b in ipairs(P.pools.btn or {}) do if b:IsShown() and b.label.text == "Sections on a Tab..." then btn = b end end
+	check(btn and btn.newTag and btn.newTag:IsShown(), "and so does Sections on a Tab...")
 	-- opened once, they go from the next time Settings opens
 	P:Hide(); P:Show(); P:ShowPage("automation"); M.runTimers()
 	check(not P:IsNew("heads", "Auto-Open and Auto-Close") and not P:NewPage("automation"), "a page opened once shows none the next time Settings opens")
@@ -370,7 +373,9 @@ do
 	M, n = boot({ profile = {} })
 	P = n.SettingsPanel
 	P:MarkAllNewSeen(); P:Show(); P:ShowPage("automation"); M.runTimers()
-	check(not P:IsNew("heads", "Auto-Open and Auto-Close") and not P:IsNew("keys", "bagKindPick") and not P:IsNew("buttons", "Sections on a Sheet..."), "a first install sees no NEW tags")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the button is "Sections on a Tab..." in the NEW list, so
+	-- that is the name asked about here: under its old name this would hold whatever a first install saw)
+	check(not P:IsNew("heads", "Auto-Open and Auto-Close") and not P:IsNew("keys", "bagKindPick") and not P:IsNew("buttons", "Sections on a Tab..."), "a first install sees no NEW tags")
 	check((n.errors or 0) == 0, "no errors")
 end
 do

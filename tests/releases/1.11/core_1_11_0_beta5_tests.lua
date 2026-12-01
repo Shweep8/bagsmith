@@ -39,7 +39,8 @@ local function boot(opt)
 end
 local function names(S, id) local l = S:Sheets(id); return l and table.concat(l, ",") or "every sheet" end
 local function rowFor(f, id) for _, r in ipairs(f.rows) do if r:IsShown() and r.id == id then return r end end end
-local GONE = "That sheet isn't there any more, so nothing was changed."
+-- (by design since 2.0.0-beta10: sheets are called tabs; the line that says a sheet went says "That tab")
+local GONE = "That tab isn't there any more, so nothing was changed."
 
 do
 	-- the auditor's first case: a sheet no section is set to, deleted elsewhere with the window open
@@ -50,7 +51,8 @@ do
 	check(f:IsShown() and f.sheet == "Audit Scratch" and f.pick.label.text == "Audit Scratch" and S:Sheets(id) == nil, "(Sections on a Sheet is open on it, and no section is set to it)")
 	n:DeleteSheet("Audit Scratch")
 	check(f.sheet ~= "Audit Scratch" and f.sheet == "All" and f.pick.label.text == "All", "the sheet is deleted elsewhere: the window moves off it at once (it stayed, in beta4): " .. tostring(f.sheet))
-	check(f.err.text == "The sheet \"Audit Scratch\" is gone. Now on \"All\".", "and says so: " .. tostring(f.err.text))
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the line says "The tab")
+	check(f.err.text == "The tab \"Audit Scratch\" is gone. Now on \"All\".", "and says so: " .. tostring(f.err.text))
 	S:TickSheetSection(id)
 	check(names(S, id) == "All", "a tick now is for the sheet the window shows, never the deleted one: " .. names(S, id))
 	check(f.err.text == "", "(the note clears with the next tick)")
@@ -88,9 +90,11 @@ do
 	local from = #M.log + 1
 	n:DeleteSheet("Raid Night")
 	local said
-	for i = from, #M.log do if plain(M.log[i]):find("The section \"Cloth\" was only shown on the sheet Raid Night; it now shows on every sheet.", 1, true) then said = true end end
-	check(names(S, a) == "every sheet" and said, "its sheet deleted: the section shows on every sheet again and chat says so, as before")
-	check(f.sheet == "All" and f.err.text == "The sheet \"Raid Night\" is gone. Now on \"All\"." and not rowFor(f, a).check:GetChecked(), "and the window has moved off it, saying so")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the chat line names the tab and says "every tab", and the
+	-- window's line says "The tab". names() answers "every sheet" in this file's own words, not the addon's.)
+	for i = from, #M.log do if plain(M.log[i]):find("The section \"Cloth\" was only shown on the tab Raid Night; it now shows on every tab.", 1, true) then said = true end end
+	check(names(S, a) == "every sheet" and said, "its tab deleted: the section shows on every tab again and chat says so, as before")
+	check(f.sheet == "All" and f.err.text == "The tab \"Raid Night\" is gone. Now on \"All\"." and not rowFor(f, a).check:GetChecked(), "and the window has moved off it, saying so")
 	check((n.errors or 0) == 0, "no errors")
 end
 do
@@ -110,7 +114,8 @@ do
 	S:TickSheetSection(other)
 	check(names(S, other) == "Twin", "a tick for Twin is still good: it is a sheet")
 	n:DeleteSheet("Twin", bank)
-	check(f.sheet == "All" and f.err.text == "The sheet \"Twin\" is gone. Now on \"All\".", "the bank's Twin deleted too: now it is gone, and the window moves")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the line says "The tab")
+	check(f.sheet == "All" and f.err.text == "The tab \"Twin\" is gone. Now on \"All\".", "the bank's Twin deleted too: now it is gone, and the window moves")
 	check(names(S, id) == "Twin Two" and names(S, other) == "every sheet", "the sections let go of it")
 	-- deleted in one while the other keeps it
 	check(n:SaveSheet("Pair") and n:SaveSheet("Pair", bank), "(another pair)")

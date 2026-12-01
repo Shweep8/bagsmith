@@ -909,7 +909,13 @@ function WN:Open(entries, sel)
 	local settings = ns.SettingsPanel and ns.SettingsPanel.frame
 	local main = ns.Window and ns.Window.main and ns.Window.main.frame
 	if settings and settings:IsShown() then f:SetPoint("TOPLEFT", settings, "TOPRIGHT", 10, 0)
-	elseif main and main:IsShown() then f:SetPoint("TOPRIGHT", main, "TOPLEFT", -10, 0)
+	elseif main and main:IsShown() then
+		-- (2.0.0-beta10) past the bags' tabs when they stand on the left edge (in this card's own units)
+		local W = ns.Window.main
+		local past = W.TabsPast and W:TabsPast("left") or 0
+		local ms, cs = main.GetEffectiveScale and main:GetEffectiveScale() or 1, f.GetEffectiveScale and f:GetEffectiveScale() or 1
+		if past > 0 and cs > 0 then past = past * ms / cs end
+		f:SetPoint("TOPRIGHT", main, "TOPLEFT", -10 - past, 0)
 	else f:SetPoint("CENTER", UIParent, "CENTER", 0, 80) end
 	f:Show()
 	-- Settings brings itself to the front when shown; the card does the same.

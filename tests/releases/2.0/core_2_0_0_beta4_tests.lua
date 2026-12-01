@@ -85,7 +85,7 @@ local function settingsOpen(n, M)
 		return table.concat(t, "|")
 	end
 	function S.help(key) local r = S.row(key); return (r and r.help:IsShown() and r.help.text) or "" end
-	S.press(S.more("Sheet Tabs"))
+	S.press(S.more("Tabs"))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	return P, S
 end
 
@@ -168,7 +168,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	S.press(S.card("tabStyle", "icons"))
 	check(S.cards("tabPosition") == "Bottom*|Left|Right" and S.help("tabPosition") == "" and S.card("tabPosition", "left"):GetAlpha() == 1, skin .. ": with icons, Left and Right can be chosen and no line is needed: " .. S.cards("tabPosition"))
 	S.press(S.card("tabPosition", "left"))
-	check(n.db.tabPosition == "left" and V.tabsSide == "left" and S.more("Sheet Tabs").summary == "Icons, on the left", skin .. ": Left: the tabs move")
+	check(n.db.tabPosition == "left" and V.tabsSide == "left" and S.more("Tabs").summary == "Icons, on the left", skin .. ": Left: the tabs move")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	-- on a side, Along the Bottom is greyed; the choice is kept and in force again at the bottom
 	check(S.cards("tabBottom") == "Below the Window(off)|Inside the Window(off)" and S.help("tabBottom") == "This applies when your tabs are along the bottom." and n.db.tabBottom == own, skin .. ": on a side, Along the Bottom is greyed, says why, and keeps what was chosen: " .. S.cards("tabBottom"))
 	S.press(S.card("tabBottom", other))
@@ -177,11 +177,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(S.cards("tabBottom") == (own == "below" and "Below the Window*|Inside the Window" or "Below the Window|Inside the Window*") and V.tabsOut == (own == "below"), skin .. ": back at the bottom: the choice is in force again")
 	-- names chosen while on a side, from the cards
 	S.press(S.card("tabPosition", "right")); S.press(S.card("tabStyle", "text"))
-	check(n.db.tabPosition == "bottom" and S.cards("tabPosition") == "Bottom*|Left(off)|Right(off)" and S.more("Sheet Tabs").summary == "Names, along the bottom" and V.tabsSide == nil, skin .. ": Names picked while the tabs stand on the right: Bottom, the cards greyed again: " .. S.more("Sheet Tabs").summary)
+	check(n.db.tabPosition == "bottom" and S.cards("tabPosition") == "Bottom*|Left(off)|Right(off)" and S.more("Tabs").summary == "Names, along the bottom" and V.tabsSide == nil, skin .. ": Names picked while the tabs stand on the right: Bottom, the cards greyed again: " .. S.more("Tabs").summary)   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	-- a side written beside names, by whatever means: the card reads as the tabs stand, along the bottom
 	n.db.tabStyle, n.db.tabPosition = "text", "left"
 	P:Refresh(); settle(M)
-	check(S.more("Sheet Tabs").summary == "Names, along the bottom" and S.cards("tabBottom"):find("(off)", 1, true) == nil, skin .. ": the card's line and Along the Bottom go by where the tabs stand, not by a side saved beside names")
+	check(S.more("Tabs").summary == "Names, along the bottom" and S.cards("tabBottom"):find("(off)", 1, true) == nil, skin .. ": the card's line and Along the Bottom go by where the tabs stand, not by a side saved beside names")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	n.db.tabPosition = "bottom"
 	-- found by search
 	P:ShowPage("general"); settle(M)
@@ -376,8 +376,13 @@ do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.2\n") or ""   -- (by design since 1.12.2 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.1's heading)
 	local flat = top:gsub("\n  ", " ")
-	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Style > Sheet Tabs > Along the Bottom hangs them below the window or sits them inside it, in either skin.\n", 1, true), "New: tabs below or inside the window")
-	check(flat:find("\n- The Currency Drawer opens just past your tabs when they stand on its side of the window.\n", 1, true), "Changed: the Currency Drawer and the tabs")
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the changelog's entry says "Settings > Style > Tabs >
+	-- Along the Bottom"; it said "Settings > Style > Sheet Tabs > Along the Bottom")
+	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Style > Tabs > Along the Bottom hangs them below the window or sits them inside it, in either skin.\n", 1, true), "New: tabs below or inside the window")
+	-- (by design since 2.0.0-beta10: the changelog's Currency Drawer line speaks of every window that opens beside the
+	-- bags, the Disenchant Helper among them; it read "The Currency Drawer opens just past your tabs when they stand
+	-- on its side of the window.")
+	check(flat:find("\n- Windows that open beside your bags, like the Currency Drawer and the Disenchant Helper, open just past your tabs when they stand on that side.\n", 1, true), "Changed: the Currency Drawer, the other windows beside the bags, and the tabs")
 	check(flat:find("set Tab Type to Icons", 1, true) and not flat:find("Tabs Show", 1, true), "the section says Tab Type, and Tabs Show nowhere")
 	local long, dash = false, false
 	for line in (top .. "\n"):gmatch("(.-)\n") do

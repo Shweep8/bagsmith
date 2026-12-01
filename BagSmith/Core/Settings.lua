@@ -239,6 +239,7 @@ local DEFAULTS = {
 }
 local CHAR_DEFAULTS = { version = 1, realm = "", realmFor = "", own = {}, firstSeen = {}, seen = {}, seenSlots = {}, recentSince = 0, recentSticky = {}, junkMarks = {}, makeRoomNever = {}, makeRoomProtect = {}, professionMats = {},
 	deNever = {}, deResults = {}, deResultsVersion = 0, deOfferDeclined = false,
+	quickResume = false,   -- (2.0.0-beta10) where Quick Setup was when the interface reloaded: false, or { step, picked, new }
 	deMaterials = {},   -- (1.8.0) the Disenchant Helper's learned materials: item ID -> true
 	blizzPicksSeen = {} }   -- (1.7.0-beta14) currency ID -> true: the game's Show on Backpack picks already pinned once   -- the Disenchant Helper's per-character data (1.2.0): the never list, learned results and their schema version, the declined offer   -- recentSince: start of the Recent section's session (0 = not set)   -- seen: guid -> count at dismissal; seenSlots: "bag:slot" -> "itemID:count"
 
@@ -460,6 +461,18 @@ local validators = {
 	end,
 	deResultsVersion = function(v) return finite(v) and v or nil end,
 	deOfferDeclined = function(v) return v == true or false end,
+	-- (2.0.0-beta10) Quick Setup's place across a reload of the interface (Frames/QuickSetup.lua, QS:Keep): the step,
+	-- the steps gone through with Next, and whether this is someone new. Anything else is "nowhere".
+	quickResume = function(v)
+		if type(v) ~= "table" or type(v.step) ~= "number" or v.step ~= v.step then return false end
+		local out = { step = clamp(math.floor(v.step), 0, 50), picked = {}, new = v.new == true }
+		if type(v.picked) == "table" then
+			for _, i in ipairs(v.picked) do
+				if type(i) == "number" and i == math.floor(i) and i >= 1 and i <= 50 and #out.picked < 50 then out.picked[#out.picked + 1] = i end
+			end
+		end
+		return out
+	end,
 	bankSheets = sheetsValidator,
 	tabStyle = oneOf("text", "icons"), tabIcons = tabIconsValidator,   -- (2.0.0-beta2)
 	tabPosition = oneOf("bottom", "left", "right"),   -- (2.0.0-beta3)
@@ -658,7 +671,7 @@ ns.PROFILE_PARTS = {
 	{ key = "SectionOrder", label = "Section Order and Hidden Sections", help = "The order of your sections, and the ones you've hidden.", keys = { "laneOrder", "sectionHide" } },
 	{ key = "Currencies", label = "Custom Currencies", help = "The items you track as currencies.", keys = { "customCurrencies" }, shared = false },
 	{ key = "PinnedCurrencies", label = "Pinned Currencies", help = "The currencies pinned to the footer, and the ones you've unpinned.", keys = { "fav", "blizzUnpinned" }, shared = false },
-	{ key = "Sheets", label = "Custom Sheets", help = "Your saved sheets for the bags and the bank, and the order of the tabs.", keys = { "sheets", "bankSheets", "tabOrder", "hiddenTabs", "bankTabOrder", "bankHiddenTabs", "tabIcons" } },   -- (2.0.0-beta2) tabIcons: the icons of BagSmith's own tabs go with the sheets
+	{ key = "Sheets", label = "Custom Tabs", help = "The tabs you saved for the bags and the bank, and the order of all your tabs.", keys = { "sheets", "bankSheets", "tabOrder", "hiddenTabs", "bankTabOrder", "bankHiddenTabs", "tabIcons" } },   -- (2.0.0-beta2) tabIcons: the icons of BagSmith's own tabs go with the sheets
 }
 -- (beta8, Shweep) Favorites, Pinned Sections, Custom Currencies and Pinned Currencies are each character's own unless
 -- the profile shares them; the rest are shared. A profile saved before 1.8 has no choice saved, so it takes these: on
