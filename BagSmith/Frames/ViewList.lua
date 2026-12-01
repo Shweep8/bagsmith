@@ -1549,7 +1549,10 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		shardActions[lane] = shardHere
 		return shardHere
 	end
-	local function placeLane(lane, x0, colW, y0, across)
+	-- asCompact: this section is drawn as Compact View draws one (its coin in place of its value, a long title cut
+	-- short), though the window as a whole is not in Compact View: a pinned section sharing a row in All (beta16)
+	local function placeLane(lane, x0, colW, y0, across, asCompact)
+		local compact = compact or asCompact
 		local y = y0
 		if lane.pinnedSection and db.pinnedHighlight then
 			pinIdx = pinIdx + 1
@@ -1829,7 +1832,8 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		return y
 	end
 
-	if compact then
+	-- Compact View's rows for these sections: each as wide as its items need, sharing rows, the rows filled.
+	local function placeCompact(list, asCompact)
 		-- Measure in the same font objects as the existing name and count.
 		if not self.compactMeasure then
 			self.compactMeasure = host:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontNormal"))
@@ -1837,7 +1841,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			self.compactMeasure:Hide(); self.compactCountMeasure:Hide()
 		end
 		local boxes = {}
-		for i, lane in ipairs(lanes) do
+		for i, lane in ipairs(list) do
 			local n = 0
 			for _, r in ipairs(lane.items) do
 				if not r.empty then n = n + 1 end
@@ -1855,30 +1859,63 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			if rowIndex > 1 then y = y + 8 end
 			local x, bottom = 0, y
 			for _, p in ipairs(row) do
-				bottom = math.max(bottom, placeLane(lanes[p.index], x, p.width, y, p.across))
+				bottom = math.max(bottom, placeLane(list[p.index], x, p.width, y, p.across, asCompact))
 				x = x + p.width + COL_GAP
 			end
 			y = bottom
 		end
+	end
+	-- (2.0.0-beta16, Shweep, of a player's report: "Full Width Pinned, when unchecked pinned sections are still full
+	-- width if set to Split View or Compact View"; the player "has it in All tab and set to All"; of the two ways
+	-- offered, the first "was the right call") In All the two layouts arrange nothing else (every section there is a
+	-- row of its own), so the switch looked live and did nothing. With Full-Width Pinned off, the pinned sections
+	-- there follow the layout among themselves: two to a row in Split View (one left over keeps the full width, having
+	-- nothing to share with), as wide as their items in Compact View. All Items and the rest keep the full width.
+	local pinShare = iconMode and self.big and grp == "none" and not db.splitViewPinnedWide
+	local pinCompact = pinShare and db.compactCategories == true
+	local pinPairs = pinShare and not pinCompact and db.splitView and math.floor((halfW + GAP) / (cell + GAP)) >= MIN_HALF_ICONS
+	self.pinnedShare = (pinCompact and "compact") or (pinPairs and "split") or nil
+	if compact then
+		placeCompact(lanes)
 	else
 		local inRow, rowTop, rowBottom = false, y, y
-		for _, lane in ipairs(lanes) do
-			-- (1.7.0-beta2, Shweep) Full-Width Recent: in Split View, Recent spans both columns, a row of its own;
-			-- (1.9.1-beta2, Shweep) Full-Width Pinned: each pinned section the same
-			if twoCol and ((lane.recent and db.splitViewRecentWide) or (lane.pinnedSection and db.splitViewPinnedWide)) then
-				if inRow then y = rowBottom; inRow = false end
-				y = placeLane(lane, 0, width, y)
-			elseif not twoCol then
-				if inRow then y = rowBottom; inRow = false end
-				y = placeLane(lane, 0, width, y)
-			elseif not inRow then
-				rowTop = y
-				rowBottom = placeLane(lane, 0, halfW, rowTop)
-				inRow = true
+		local i = 1
+		while i <= #lanes do
+			local lane = lanes[i]
+			if pinCompact and lane.pinnedSection then
+				-- the pinned sections from here to the next section that is not pinned, planned together
+				local run = {}
+				while lanes[i] and lanes[i].pinnedSection do run[#run + 1] = lanes[i]; i = i + 1 end
+				placeCompact(run, true)
 			else
-				rowBottom = math.max(rowBottom, placeLane(lane, halfW + COL_GAP, halfW, rowTop))
-				y = rowBottom
-				inRow = false
+				-- (1.7.0-beta2, Shweep) Full-Width Recent: in Split View, Recent spans both columns, a row of its own;
+				-- (1.9.1-beta2, Shweep) Full-Width Pinned: each pinned section the same
+				if twoCol and ((lane.recent and db.splitViewRecentWide) or (lane.pinnedSection and db.splitViewPinnedWide)) then
+					if inRow then y = rowBottom; inRow = false end
+					y = placeLane(lane, 0, width, y)
+				elseif pinPairs and lane.pinnedSection and (inRow or (lanes[i + 1] and lanes[i + 1].pinnedSection)) then
+					if not inRow then
+						rowTop = y
+						rowBottom = placeLane(lane, 0, halfW, rowTop)
+						inRow = true
+					else
+						rowBottom = math.max(rowBottom, placeLane(lane, halfW + COL_GAP, halfW, rowTop))
+						y = rowBottom
+						inRow = false
+					end
+				elseif not twoCol then
+					if inRow then y = rowBottom; inRow = false end
+					y = placeLane(lane, 0, width, y)
+				elseif not inRow then
+					rowTop = y
+					rowBottom = placeLane(lane, 0, halfW, rowTop)
+					inRow = true
+				else
+					rowBottom = math.max(rowBottom, placeLane(lane, halfW + COL_GAP, halfW, rowTop))
+					y = rowBottom
+					inRow = false
+				end
+				i = i + 1
 			end
 		end
 		if inRow then y = rowBottom end

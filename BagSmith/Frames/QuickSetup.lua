@@ -66,7 +66,7 @@ QS.GO_W, QS.GO_H = 170, 32   -- the first and last page's one button
 QS.STEPS = {
 	{ name = "Skin", ask = "Pick a look", line = "Modern is flat. Classic looks like the game's own windows.",
 		rows = { "skin" }, says = { "skin" } },
-	{ name = "View", ask = "List or icons?", line = "You can switch any time from the top of your bags.",
+	{ name = "View", ask = "List or icons?", line = "You can switch anytime from the top of your bags.",
 		rows = { "view", "iconLayout" }, says = { "view" } },
 	{ name = "Windows", ask = "How big?",
 		rows = { "sizeMode", "side" }, says = { "sizeMode" } },
@@ -74,7 +74,8 @@ QS.STEPS = {
 		rows = { "grp", "reagent" }, says = { "grp" } },
 	{ name = "Item Icons", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
 		rows = { "border", "questFrame" }, says = { "border" } },
-	{ name = "Tabs", ask = "Names or icons on your tabs?",
+	-- (2.0.0-beta16) Tab Type has a third choice, No Tabs: the question names it
+	{ name = "Tabs", ask = "Names, icons or no tabs?",
 		rows = { "tabStyle" }, says = { "tabStyle" } },
 	{ name = "Tab Position", ask = "Where do your tabs go?",
 		rows = { "tabPosition", "tabBottom" }, says = { "tabPosition" } },

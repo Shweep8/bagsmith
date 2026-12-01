@@ -7,6 +7,8 @@ local ADDON, ns = ...
 local Skins = ns.Skins
 local Popups = {}
 ns.Popups = Popups
+-- (2.0.0-beta16) said under Save as Tab while the tabs are hidden (Settings > Style > Tabs > Tab Type: No Tabs)
+Popups.TABS_HIDDEN_HINT = "Tabs are hidden right now. Turn them on in Settings > Style > Tabs to see this one."
 
 local function fs(parent, template, justify)
 	local s = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
@@ -722,7 +724,13 @@ function Popups:SyncFilters()
 		f.title:SetText(v.isBank and "Bank Filters" or "Filters")
 		f.sheetLabel:SetText("Keep these filters:")
 		f.saveBtn.label:SetText("Save as Tab")
-		f.saveHint:SetText("A tab shows only these items. A section groups them together wherever they show.")
+		-- (2.0.0-beta16, Shweep, of Save as Tab while the tabs are hidden: it "stays available ... the saved tab waits
+		-- until tabs are shown. (but has a warning that tabs are set to hidden currently - if applicable)")
+		if ns.db and ns.db.tabsHidden then
+			f.saveHint:SetText(Popups.TABS_HIDDEN_HINT)
+		else
+			f.saveHint:SetText("A tab shows only these items. A section groups them together wherever they show.")
+		end
 		f.deleteBtn:Hide()
 	end
 	ns.Classic:Retitle(f, f.title:GetText())

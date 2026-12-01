@@ -4,7 +4,7 @@ New:
 - Settings has a new look. General sits at the top of its list, the other pages are grouped under Look, Organize,
   Helpers and System, and a bar along the bottom shows your version with What's New and About & Support.
 - Quick Setup: nine short steps to set up your bags, each with a small drawing of what it does. It opens by itself
-  the first time you install BagSmith, and any time from the top of Settings. Your bags open beside it, so you see
+  the first time you install BagSmith, and anytime from the top of Settings. Your bags open beside it, so you see
   each change as you make it. Close it whenever you want: what you picked is kept.
 - Choose what goes in each bag: the game's own sorting choices for a bag are in BagSmith. Assign a bag to
   Equipment, Consumables, Profession Goods, Junk, Quest Items or Reagents, or have Cleanup and Sell Junk ignore it.
@@ -27,8 +27,11 @@ New:
 - Tabs on the left or right: with icons on your tabs, Settings > Style > Tabs > Tab Position moves the tabs of
   your bags, bank and Global Inventory to the window's left or right edge. In the Classic skin they look like the
   Professions window's tabs.
-- Tabs below or inside the window: with your tabs along the bottom, Settings > Style > Tabs > Along the Bottom
-  hangs them below the window or sits them inside it, in either skin.
+- Tabs below or inside the window: with your tabs along the bottom, Settings > Style > Tabs > Bottom Tab
+  Placement hangs them below the window or sits them inside it, in either skin.
+- No tabs: Tab Type has a third choice, No Tabs, for bags, a bank and a Global Inventory with no tab bar at all.
+  The Gear Sets and Bank buttons at the top of your bags still open those views, and your tabs are as you left
+  them when you turn them back on.
 - Right-click any tab to choose its icon, or click its icon in Settings > Tabs > Bag Tabs or Bank Tabs. The
   chooser suggests icons from the items on that tab, lets you browse by kind of item, searches by the name of an
   item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a
@@ -61,6 +64,8 @@ Fixed:
 - Classic skin: the red tint on items you can't use no longer shows past the cut corners of the icon's frame.
 - Settings search: a result that sits under another setting lines up under it, with the page's name and the card's
   heading at the left edge. Custom Sections' example buttons no longer show up in unrelated results.
+- Full-Width Pinned works in All too. With it off, pinned sections there share rows in Split View and Compact
+  View. Each took a full row whatever it was set to.
 
 ## 1.12.3
 

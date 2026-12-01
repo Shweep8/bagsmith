@@ -1955,6 +1955,9 @@ function View:UpdateTabs()
 	-- Row height: Blizzard's tabs are taller in Classic. Everything is still
 	-- created at its Modern size; only this pass's layout uses rowH.
 	local db = ns.db
+	-- (2.0.0-beta16) No Tabs: the bar is not drawn at all; shown again, it is laid out afresh below
+	if View.TabsHidden() then return self:TabsGone() end
+	if self.tabsGone then self.tabsGone = nil; self.tabs:Show() end
 	-- (2.0.0-beta4) along the bottom the tabs hang below the window or sit inside it (View.TabsBelow: each look has its
 	-- own way until the player picks). Classic's tabs for words wear the game's tab art below the window, as always,
 	-- and the game's plain button art inside it, where that tab art would have nothing to hang from.
@@ -2433,8 +2436,27 @@ end
 -- tabs stand on a side: with names on the tabs they are along the bottom, whatever tabPosition holds.
 function View.TabSide()
 	local db = ns.db
+	if db and db.tabsHidden then return nil end   -- (2.0.0-beta16) no tabs: nothing stands on a side
 	local p = db and db.tabStyle == "icons" and db.tabPosition
 	return (p == "left" or p == "right") and p or nil
+end
+-- (2.0.0-beta16, Shweep, of a player's ask: "an option to have no tabs (hide tabs) - meaning it is just the all tab and
+-- no \"+\" tab either") Tab Type's third choice, No Tabs (db.tabsHidden): the bags, the bank and Global Inventory draw
+-- no tab bar at all, no plus and no pencil. What the tabs showed and where they stood (tabStyle, tabPosition) are kept
+-- as they were, so showing them again brings back what was there. A window shows All; the header's Gear Sets and
+-- Bank buttons still open those two views (his: "Gear Sets and Bank would still \"open\" if their icons are clicked
+-- in header"), and a second click on either is the way back to All. Global Inventory follows the same choice (his:
+-- "it could not hurt to just listen to the setting and hide the tabs if the profile is set to hide them").
+function View.TabsHidden() return ns.db ~= nil and ns.db.tabsHidden == true end
+-- the views a window can still be on with no tabs to pick from: All, and the two the bags' header opens (the bank's
+-- window has no tab of either name)
+function View.SheetWithoutTabs(sheet)
+	return sheet == nil or sheet == "All" or sheet == "GearSets" or sheet == "Bank"
+end
+function View:TabsGone()
+	self:PlaceTabs(nil, true)   -- nothing on a side, nothing kept clear of the screen's edge, and the list ends at the footer
+	self.tabs:Hide()
+	self.tabsGone = true
 end
 -- (2.0.0-beta10, Shweep: "when DE helper opens on side it doesn't respect tabs being on that side and move more to
 -- accommodate them") How far this window's tabs reach past its left or right edge, in the window's own units: their
@@ -2457,6 +2479,16 @@ function View.TabsBelow(classic)
 	if v == "below" then return true elseif v == "inside" then return false end
 	return classic and true or false
 end
+-- (2.0.0-beta16) the tabs hidden while a window is on one that can no longer be reached (Gear, a tab of the player's
+-- own): it goes to All, as it does when its tab is unticked. Looked at whenever a setting changes or a profile is put
+-- in place: with the tabs hidden a window is only ever on a view it can keep, so there is nothing to do but then.
+ns:OnSignal("SETTINGS_CHANGED", function()
+	if not View.TabsHidden() then return end
+	local W = ns.Window
+	for _, v in ipairs({ W and W.main or false, W and W.bank or false }) do
+		if v and v.st and not View.SheetWithoutTabs(v.st.sheet) then v:SetSheet("All") end   -- (a tab of the player's own takes its filters with it)
+	end
+end)
 -- names chosen while the tabs stand on a side: they go back along the bottom, and that is what is saved
 ns:OnSignal("SETTINGS_CHANGED", function(key)
 	local db = ns.db

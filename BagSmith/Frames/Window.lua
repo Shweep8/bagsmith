@@ -428,7 +428,9 @@ function ns:SaveSheet(name, view)
 	-- (1.10.0-beta4) saved the way an older version reads it, wherever the filters only use what it knows
 	table.insert(list, { n = name, f = ns.UnfoldFilters(view.st.filters) })
 	table.insert(order, name)
-	view.st.sheet = name
+	-- (2.0.0-beta16, Shweep, of Save as Tab with the tabs hidden: "the saved tab waits until tabs are shown") the
+	-- window goes to its new tab only when there are tabs to go to; hidden, it stays where it is, its filters as set
+	if not ns.db.tabsHidden then view.st.sheet = name end
 	ns:RefreshViews(true)
 	return true
 end

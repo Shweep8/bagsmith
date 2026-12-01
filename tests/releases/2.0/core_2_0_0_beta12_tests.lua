@@ -586,7 +586,8 @@ do
 		if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
 	end
 	-- (by design since 2.0.0-beta14: one more under Changed, menus showing what kind of choice a row is: 26, twelve changed)
-	check(nNew == 12 and nAll == 26 and not long and not dash, "twelve new, 26 in all; no long line, no dashes (" .. nNew .. ", " .. nAll .. ")")
+	-- (by design since 2.0.0-beta16: one more under New, No Tabs, and one more under Fixed, Full-Width Pinned in All: 28, thirteen new, three fixed)
+	check(nNew == 13 and nAll == 28 and not long and not dash, "thirteen new, 28 in all; no long line, no dashes (" .. nNew .. ", " .. nAll .. ")")
 	-- the version and the load order
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))

@@ -580,7 +580,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local cards = {}
 	for _, c in ipairs(r and r.cards or {}) do if c:IsShown() then cards[#cards + 1] = c.label.text .. (c.active and "*" or "") .. ":" .. tostring(c.drawn and c.drawn > 5) end end
 	-- (by design since 2.0.0-beta4, Shweep: "rename Tabs Show to Tab Type (no S)")
-	check(r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*:true|Icons:true", skin .. ": Tab Type, two picture cards, each with a drawing: " .. table.concat(cards, "|"))
+	-- (by design since 2.0.0-beta16, Shweep, of a player's ask to hide the tabs: "yes a third skeleton": Tab Type has a third picture, No Tabs)
+	check(r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*:true|Icons:true|No Tabs:true", skin .. ": Tab Type, its picture cards (two then, three since beta16), each with a drawing: " .. table.concat(cards, "|"))
 	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the row shows this help with
 	-- a line break where the space between its two sentences was)
 	-- (by design since 2.0.0-beta15, Shweep: "and not point at it, but name shows in a tooltip on mouseover")
@@ -624,7 +625,8 @@ do
 	-- (by design since 2.0.0-beta7: seven more drawings, for the Sections pages: Open with Sections' three, Global
 	-- Inventory's two and Reagent Bag's two; it was thirty-one)
 	-- (by design since 2.0.0-beta8: two more drawings, Highlight Pinned Sections' two; it was thirty-eight)
-	check(count == 40 and inside and pics.tabStyle and pics.tabStyle.text and pics.tabStyle.icons, "forty drawings (the two for tabs were new in this beta), every piece inside the 120 by 56 field")
+	-- (by design since 2.0.0-beta16: forty-one with Tab Type's third, No Tabs; it was forty)
+	check(count == 41 and inside and pics.tabStyle and pics.tabStyle.text and pics.tabStyle.icons, "forty-one drawings (the two for tabs were new in this beta), every piece inside the 120 by 56 field")
 	local spec = pics.skin.classic()
 	local rounds, square, circle = 0, true, false
 	for _, r in ipairs(spec) do if r[6] then rounds = rounds + 1; if r[3] ~= r[4] then square = false end; if r[5] == "circle" then circle = true end end end

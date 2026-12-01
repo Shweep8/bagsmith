@@ -403,7 +403,8 @@ do
 	for _, spec in ipairs({ on, off }) do for _, r in ipairs(spec) do if r[1] < 0 or r[2] < 0 or r[1] + r[3] > 120 or r[2] + r[4] > 56 or r[6] or r[7] then inside = false end end end
 	local count = 0
 	for _, values in pairs(P.PICTURES) do for _ in pairs(values) do count = count + 1 end end
-	check(inside and count == 40, "both inside the 120 by 56 field, square and flat; forty drawings in all")
+	-- (by design since 2.0.0-beta16: forty-one with Tab Type's third, No Tabs; it was forty)
+	check(inside and count == 41, "both inside the 120 by 56 field, square and flat; forty-one drawings in all")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -646,7 +647,8 @@ do
 	-- Reagent Bag Slot, so 24: eleven new, eleven changed, two fixed)
 	-- (by design since 2.0.0-beta12: one more under New, the game's bag sorting choices in BagSmith: 25, twelve new)
 	-- (by design since 2.0.0-beta14: one more under Changed, menus showing what kind of choice a row is: 26, twelve changed)
-	check(entries == 26 and not long, "twelve new, twelve changed, two fixed; no long line (" .. entries .. ")")
+	-- (by design since 2.0.0-beta16: one more under New, No Tabs, and one more under Fixed, Full-Width Pinned in All: 28, thirteen new, three fixed)
+	check(entries == 28 and not long, "thirteen new, twelve changed, three fixed; no long line (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	check((beta ~= nil and beta >= 8) or (beta == nil and toc:find("## Version: %d+%.%d+%.%d+\n") ~= nil), "the TOC says 2.0.0-beta8 or a later build")

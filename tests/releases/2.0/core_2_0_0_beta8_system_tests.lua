@@ -264,7 +264,8 @@ local BANK_HELP = "Opens your bank in a BagSmith window instead of Blizzard's."
 local NO_BANK_TEXT = "This game version can't replace the bank window. Your bank opens in Blizzard's window, and you can still see it on BagSmith's Bank tab."
 local BAR_HELP = "Hides the game's row of bag buttons.\nBagSmith's bag strip, the button beside your slot count, does the same job."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local QUIET_HELP = "Stops BagSmith's hello in chat when you log in."
-local WHATSNEW_HELP = "After a big update, shows what's new the first time you open your bags.\nThe What's New button shows it any time."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
+-- (by design since 2.0.0-beta16, Shweep: "\"anytime\" not \"any time\"", and "yes fix \"anytime\" everywhere")
+local WHATSNEW_HELP = "After a big update, shows what's new the first time you open your bags.\nThe What's New button shows it anytime."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local KEYS_TEXT = "Click Set Key and press a key. Shift, Ctrl and Alt combinations work, and Esc cancels. These are also in the game's Keybindings under BagSmith."
 local MENU_TEXT = "Alt+Left-click an item opens BagSmith's item menu (Move to Section, Favorite, Mark as Junk, Track as Currency)."
 local ADDONS_TEXT = "BagSmith works with these addons when you have them. None are required."

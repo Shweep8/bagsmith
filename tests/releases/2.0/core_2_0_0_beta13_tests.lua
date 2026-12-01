@@ -507,6 +507,7 @@ do
 	local entries = select(2, sec:gsub("\n%- ", ""))
 	-- (by design since 2.0.0-beta14: 26. beta13's mend added none, which is what this was about; beta14 added one
 	-- under Changed, menus showing what kind of choice a row is)
-	check(entries == 26, "the 2.0.0 changelog has the entries beta12 left and beta14's one: a fault mended within a beta added none (" .. entries .. ")")
+	-- (by design since 2.0.0-beta16: one more under New, No Tabs, and one more under Fixed, Full-Width Pinned in All: 28, thirteen new, three fixed)
+	check(entries == 28, "the 2.0.0 changelog has the entries beta12 left, beta14's one and beta16's two: a fault mended within a beta added none (" .. entries .. ")")
 	check(not sec:find("\226\128\148", 1, true), "(no em dash in it)")
 end

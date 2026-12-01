@@ -402,7 +402,8 @@ do
 		"See What Your Disenchants Gave You: the Disenchant Helper has a new Results button. This Session and All Time show how many items you broke down, the materials you got and what they're worth at the auction house now, and whether selling the items would have paid more.",
 		"Auto-Open Where You Want It: choose where your bags open by themselves (vendors, the mailbox, trades, the auction house, the bank and the guild bank) and what happens when you leave: Always Close, Close If Auto-Opened or Never Close. Find it in Settings > Automations.",
 		"Auto-Close Bags I Opened Has Moved: that switch from 1.10.1 is now the When I Leave choice in Settings > Automations, and what you had carries over. Always Close now covers trades and the guild bank too.",
-		"Gear Sets From Your Bags: make a new gear set any time from the Gear Sets tab, and rename or delete one from its menu, without a trip to Settings.",
+		-- (by design since 2.0.0-beta16, Shweep: "\"anytime\" not \"any time\"", and "yes fix \"anytime\" everywhere")
+		"Gear Sets From Your Bags: make a new gear set anytime from the Gear Sets tab, and rename or delete one from its menu, without a trip to Settings.",
 		"Sections on a Sheet: pick a tab and tick the sections of yours that should show there, several at once. It's in Settings > Custom Sections and in each section's menu.",
 		"More Ways to Start a Section: New Section From This Item now offers the kind of consumable, quest items, crafting materials and whether you can use it.",
 		"Shorter Special Bag Settings: Special Bag Slot Indicators in Settings > Item Icons is one short list now. Pick a kind of bag, then set it up.",

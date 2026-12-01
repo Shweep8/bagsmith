@@ -1533,6 +1533,9 @@ local PICTURES = {
 			o[#o + 1] = { 8, 38, 14, 12, "accentfill" }; frameOf(o, 8, 38, 14, 12, "accent"); o[#o + 1] = { 12, 41, 6, 6, "bar" }
 			for i = 1, 5 do local x = 8 + i * 17; frameOf(o, x, 38, 14, 12, "edge"); o[#o + 1] = { x + 4, 41, 6, 6, "block" } end
 			return o end,
+		-- (2.0.0-beta16) No Tabs: the same window, a row of items more where the tabs were, and nothing under it
+		none = function() local o = { { 2, 2, 116, 48, "panel" } }; frameOf(o, 2, 2, 116, 48, "edge"); grid(o, 8, 8, 9, 3, 7, 3)
+			return o end,
 	},
 	-- (2.0.0-beta3) where the tabs stand: a window with its tabs along the bottom, or down its left or right edge
 	tabPosition = {
@@ -1760,6 +1763,7 @@ local function pickCurrent(key)
 	if key == "__globalGrp" then return ns.Inventory and ns.Inventory:Settings().grp or "type" end
 	if key == "questFrame" then return ns.db.questFrame ~= false end   -- (2.0.0-beta6) on unless turned off, as the bags read it
 	if key == "pinnedHighlight" then return ns.db.pinnedHighlight and true or false end   -- (2.0.0-beta8) a switch shown as two picture cards
+	if key == "tabStyle" and ns.db.tabsHidden then return "none" end   -- (2.0.0-beta16) No Tabs, a switch of its own behind Tab Type
 	-- (2.0.0-beta4) along the bottom, below or inside: the one in force ("auto" is the look's own way)
 	if key == "tabBottom" then
 		local v = ns.db.tabBottom
@@ -2800,10 +2804,13 @@ local LAYOUT_HELP = { full = "Each section spans the full width of the window.",
 	split = "Sections side by side in two columns. Works with By Section or By Bag when the window is wide enough.",
 	compact = "Sections share rows, each as wide as its items need. Works with By Section." }
 -- icons on the tabs, and the side they stand on when they do (nil: along the bottom)
+-- (2.0.0-beta16) and whether the tabs are hidden altogether (Tab Type: No Tabs), which greys the other two rows
 local function tabsNow(db)
 	local icons = Panel.IconTabsOn()
-	return icons, icons and (db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or nil
+	return icons, icons and (db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or nil, db.tabsHidden == true
 end
+Panel.TABS_HIDDEN = "Your tabs are hidden. Turn them on in Style > Tabs."   -- (Shweep: "yes, it's fine but only when it makes sense to show")
+Panel.TABS_HIDDEN_ROW = "This applies when your tabs are shown."
 Panel.ROWS = {
 	-- General
 	minimap = { page = "general", kind = "Check", key = "minimap", label = "Show Minimap Button",
@@ -2821,15 +2828,39 @@ Panel.ROWS = {
 	-- (2.0.0-beta4) The row is Tab Type (Shweep: "rename Tabs Show to Tab Type"). Names are only shown along the
 	-- bottom, so with Names the Left and Right cards are greyed and a line says how to get them; and a third row, for
 	-- tabs along the bottom: below the window or inside it, greyed while they stand on a side.
-	tabStyle = { page = "look", kind = "Pick", key = "tabStyle", label = "Tab Type", options = { { "text", "Names" }, { "icons", "Icons" } },
+	-- (2.0.0-beta16, Shweep, of a player's ask for "an option to have no tabs (hide tabs)": "yes a third skeleton") A
+	-- third choice, No Tabs. It is a switch of its own behind this row (tabsHidden; ns.Set and pickCurrent below), so
+	-- Names or Icons and the tabs' place are still there when they are shown again. While it is chosen the two rows
+	-- under this one are greyed (his: "tab position should be disabled when set to no tabs").
+	tabStyle = { page = "look", kind = "Pick", key = "tabStyle", label = "Tab Type", options = { { "text", "Names" }, { "icons", "Icons" }, { "none", "No Tabs" } },
 		-- (2.0.0-beta15, Shweep: "and not point at it, but name shows in a tooltip on mouseover")
-		help = "With icons, a tab's name shows in a tooltip on mouseover. Right-click any tab to choose its icon." },
+		help = function(db)
+			if db.tabsHidden then return "Your bags, bank and Global Inventory show no tabs. The Gear Sets and Bank buttons at the top of your bags still open those." end
+			return "With icons, a tab's name shows in a tooltip on mouseover. Right-click any tab to choose its icon."
+		end },
 	tabPosition = { page = "look", kind = "Pick", key = "tabPosition", label = "Tab Position",
-		options = function(db) local icons = tabsNow(db); return { { "bottom", "Bottom" }, { "left", "Left", off = not icons }, { "right", "Right", off = not icons } } end,
-		help = function(db) local icons = tabsNow(db); return (not icons) and "To put your tabs on the left or right, set Tab Type to Icons." or nil end },
-	tabBottom = { page = "look", kind = "Pick", key = "tabBottom", label = "Along the Bottom",
-		options = function(db) local _, side = tabsNow(db); return { { "below", "Below the Window", off = side ~= nil }, { "inside", "Inside the Window", off = side ~= nil } } end,
-		help = function(db) local _, side = tabsNow(db); return side and "This applies when your tabs are along the bottom." or nil end },
+		options = function(db)
+			local icons, _, hidden = tabsNow(db)
+			return { { "bottom", "Bottom", off = hidden }, { "left", "Left", off = hidden or not icons }, { "right", "Right", off = hidden or not icons } }
+		end,
+		help = function(db)
+			local icons, _, hidden = tabsNow(db)
+			if hidden then return Panel.TABS_HIDDEN_ROW end
+			return (not icons) and "To put your tabs on the left or right, set Tab Type to Icons." or nil
+		end },
+	-- (2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\""; of the three names offered, "#1") Bottom Tab
+	-- Placement. It was Along the Bottom, and a search for that still finds it (keywords, read by the search).
+	tabBottom = { page = "look", kind = "Pick", key = "tabBottom", label = "Bottom Tab Placement",
+		options = function(db)
+			local _, side, hidden = tabsNow(db)
+			local off = side ~= nil or hidden
+			return { { "below", "Below the Window", off = off }, { "inside", "Inside the Window", off = off }, keywords = "along the bottom" }
+		end,
+		help = function(db)
+			local _, side, hidden = tabsNow(db)
+			if hidden then return Panel.TABS_HIDDEN_ROW end
+			return side and "This applies when your tabs are along the bottom." or nil
+		end },
 	-- Item Icons
 	-- (2.0.0-beta12) no line under it. beta11 gave it a hint at Icon Frame Weight on his ask; seen in the game, Shweep:
 	-- "talking about the Frame weight here was a bad choice, it's really confusing. go back to what it was before".
@@ -2905,7 +2936,8 @@ function Panel.RowValue(id)
 	if not (r and (r.kind == "Pick" or r.kind == "Seg")) then return nil end
 	local options = rowParts(r, ns.db)
 	local current = pickCurrent(r.key)
-	for _, o in ipairs(options) do if o[1] == current then return o[2] end end
+	-- (2.0.0-beta16) a choice that is greyed out right now is not said: Tab Position while the tabs are hidden
+	for _, o in ipairs(options) do if o[1] == current then return (not o.off) and o[2] or nil end end
 	return nil
 end
 -- The page a row lives on, by its name in the list ("Style").
@@ -3064,7 +3096,7 @@ pages.general = function(self, db)
 	end)
 	self:More("Notices", (db.quiet and "Login message off" or "Login message on") .. ", " .. (db.whatsNew and "What's New on" or "What's New off"), function()
 		self:Check("quiet", "Hide the Login Message", "Stops BagSmith's hello in chat when you log in.")
-		self:Check("whatsNew", "Show What's New After Updates", "After a big update, shows what's new the first time you open your bags. The What's New button shows it any time.")
+		self:Check("whatsNew", "Show What's New After Updates", "After a big update, shows what's new the first time you open your bags. The What's New button shows it anytime.")
 	end)
 end
 
@@ -3099,7 +3131,8 @@ pages.look = function(self, db)
 	local tabIcons = Panel.IconTabsOn()
 	local tabSide = tabIcons and (db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or nil
 	local tabsWhere = (tabSide == "left" and "on the left") or (tabSide == "right" and "on the right") or "along the bottom"
-	self:More("Tabs", (tabIcons and "Icons" or "Names") .. ", " .. tabsWhere, function()   -- (2.0.0-beta10) it was "Sheet Tabs"
+	-- (2.0.0-beta16) with the tabs hidden the line says so, and nothing of where they would be
+	self:More("Tabs", db.tabsHidden and "No tabs" or ((tabIcons and "Icons" or "Names") .. ", " .. tabsWhere), function()   -- (2.0.0-beta10) it was "Sheet Tabs"
 		self:Row("tabStyle")
 		self:Row("tabPosition")
 		self:Row("tabBottom")
@@ -3857,13 +3890,27 @@ end
 Panel.IconTabsOn = iconTabsOn   -- (2.0.0-beta3, for the tests)
 
 -- (2.0.0-beta7) The Sheets pages, redone to the settled pattern: a line saying what the page is for, then its card.
+-- (2.0.0-beta16, Shweep, of No Tabs: "we'll want to make sure there is a disclaimer in the tabs part of settings that
+-- they are hidden in Style > Tabs and need to be turned on - if a player goes into any area of Tabs (or its sub
+-- settings) under Organize"; of the words, "yes, it's fine but only when it makes sense to show") While the tabs are
+-- hidden, each of the four Tabs pages opens with that line and a button that goes there. Global Inv Tabs too: Global
+-- Inventory hides its tabs with the rest. Not while the tabs are shown, and not among search results.
+local function tabsHiddenNotice(self)
+	if not ns.db.tabsHidden or self.filter then return false end
+	self:Text(Panel.TABS_HIDDEN, "heading")
+	self:Button("Open Style > Tabs", function() Panel:Open("look", "Tabs") end)
+	return true
+end
 pages.sheets = function(self, db)
+	local hidden = tabsHiddenNotice(self)
 	self:Text("Choose and order each window's tabs in Bag Tabs and Bank Tabs.")
 	self:Card("Tabs", { "Sheets" })   -- (2.0.0-beta10) "Sheets" until then: a link that names it still lands here
 	self:Check("sheetViews", "Tabs Remember Their View", "Each tab keeps its own view, sort and sections. The All tab uses the window's.")
 	-- (2.0.0-beta3) icons on tabs, said where the tabs are set up: how to change one when they show, and where to turn
 	-- them on when they don't
-	if iconTabsOn() then
+	if hidden then
+		-- (2.0.0-beta16) neither line makes sense with no tabs to look at: the notice above says where they went
+	elseif iconTabsOn() then
 		self:Text("Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself.")
 	else
 		self:Text("Want icons instead of names? Settings > Style > Tabs.")
@@ -3874,6 +3921,7 @@ end
 -- the icon opens the chooser for that tab, as right-clicking the tab does. With names on the tabs the page is as it was.
 local function sheetsPage(self, db, bank)
 	local icons = iconTabsOn()
+	tabsHiddenNotice(self)
 	self:Text((bank and "Your bank window's tabs." or "Your bags window's tabs.") .. " Tick a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
 		.. (icons and " Click a tab's icon to change it." or ""))
 	self:Card(bank and "Bank Tabs" or "Bag Tabs", { bank and "Bank Sheets" or "Bag Sheets" })   -- (2.0.0-beta10) the names they had: links still land
@@ -3970,6 +4018,7 @@ pages.globalcols = function(self, db)
 	self:Button("Reset Global Column Widths", function() G.colWidths = {}; globalRefresh() end)
 end
 pages.globalsheets = function(self, db)
+	tabsHiddenNotice(self)
 	self:GlobalHead("Global Inv Tabs", "globalsheets", { "Global Inv Sheets" })   -- (2.0.0-beta10) the name it had: links still land
 	self:Text("Tick a tab to show it in Global Inventory. All is always shown, but you can move it. Only these built-in tabs show there: tabs of your own belong to your profile. Bank shows what's in your characters' banks.")
 	-- (2.0.0-beta3) its tabs have no icons of their own to choose: they show the ones chosen for the bags' tabs
@@ -4475,6 +4524,12 @@ function ns:Set(key, value, silent)
 		origSet(self, "bagWindows", value == "all", true)
 		return origSet(self, "reagentWindow", value == "all" or value == "reagent", silent)
 	end
+	-- (2.0.0-beta16) Tab Type's third choice: No Tabs sets the switch and leaves the type as it was; Names or Icons
+	-- clears the switch first (quietly: setting the type, changed or not, has everything drawn once)
+	if key == "tabStyle" then
+		if value == "none" then return origSet(self, "tabsHidden", true, silent) end
+		if ns.db.tabsHidden then origSet(self, "tabsHidden", false, true) end
+	end
 	return origSet(self, key, value, silent)
 end
 
@@ -4599,6 +4654,7 @@ local SEARCHED = {
 	Pick = function(_, label, options, help, extra)   -- (2.0.0-beta1) as Seg; (beta2) and its small button's name
 		local t = {}
 		for _, o in ipairs(type(options) == "table" and options or {}) do t[#t + 1] = o[2] end
+		if type(options) == "table" and options.keywords then t[#t + 1] = options.keywords end   -- (2.0.0-beta16) a name the row had
 		return label, help, table.concat(t, " ") .. (type(extra) == "table" and (" " .. tostring(extra.label)) or "")
 	end,
 	Step = function(_, label, _, _, help, info, opts)

@@ -205,7 +205,8 @@ do
 	local b = log:find("\n## ", a + 5, true)
 	local sec = log:sub(a, b)
 	local entries = select(2, sec:gsub("\n%- ", ""))
-	check(entries == 26, "the 2.0.0 changelog has its 26 entries: two small mends within the betas add none (" .. entries .. ")")
+	-- (by design since 2.0.0-beta16: one more under New, No Tabs, and one more under Fixed, Full-Width Pinned in All: 28, thirteen new, three fixed)
+	check(entries == 28, "the 2.0.0 changelog has the 26 entries it had then and beta16's two: the two small mends of beta15 added none (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\r\n]+)")
 	local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))
@@ -259,7 +260,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- the line under Tab Type, in his words
 	local r = rowOf(P, "tabStyle")
 	check(r ~= nil and (r.help.text or ""):gsub("\n", " ") == HELP, skin .. ": the line under Tab Type: " .. tostring(r and r.help.text))
-	check(n.SettingsPanel.ROWS.tabStyle.help == HELP and not HELP:find("point at", 1, true), skin .. ": (written once, for Settings and Quick Setup alike; it no longer says point at)")
+	-- (by design since 2.0.0-beta16: the row's line is worked out, since it says something else while the tabs are
+	-- hidden; with tabs shown it is the same words)
+	check(n.SettingsPanel.ROWS.tabStyle.help(n.db) == HELP and not HELP:find("point at", 1, true), skin .. ": (written once, for Settings and Quick Setup alike; it no longer says point at)")
 	-- Quick Setup's Tabs step shows the same row, so the same line
 	P.frame.quick:GetScript("OnClick")(P.frame.quick); M.runTimers()
 	n.QuickSetup:Go(6); M.runTimers()

@@ -243,7 +243,8 @@ do
 	local nNew, nChanged, nFixed = count(cNew, cChanged), count(cChanged, cFixed), count(cFixed, #sec)
 	local long = false
 	for line in sec:gmatch("[^\n]+") do if #line > 116 then long = true end end
-	check(nNew == 12 and nChanged == 12 and nFixed == 2 and not long and not sec:find("\226\128\148", 1, true), "twelve new, twelve changed, two fixed: 26 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
+	-- (by design since 2.0.0-beta16: one more under New, No Tabs, and one more under Fixed, Full-Width Pinned in All: 28, thirteen new, three fixed)
+	check(nNew == 13 and nChanged == 12 and nFixed == 3 and not long and not sec:find("\226\128\148", 1, true), "thirteen new, twelve changed, three fixed: 28 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
 	local at = sec:find("- Menus show what kind of choice a row is.", 1, true)
 	check(at ~= nil and at > cChanged and at < cFixed, "(the new entry is the last under Changed)")
 

@@ -305,7 +305,7 @@ do
 	check(flat:find("\n- The reagent bag is called the Reagent Bag Slot, since other bags, like a Soul Bag, can go in it.\n", 1, true), "Changed: the Reagent Bag Slot")
 	check(flat:find("\n- Windows that open beside your bags, like the Currency Drawer and the Disenchant Helper, open just past your tabs when they stand on that side.\n", 1, true), "Changed: windows beside the bags and the tabs")
 	check(flat:find("\n- Quick Setup: nine short steps to set up your bags, each with a small drawing of what it does.", 1, true), "New: Quick Setup, nine steps")
-	check(flat:find("Settings > Style > Tabs, set Tab Type to Icons", 1, true) and flat:find("Settings > Style > Tabs > Tab Position", 1, true) and flat:find("Settings > Style > Tabs > Along the Bottom", 1, true)
+	check(flat:find("Settings > Style > Tabs, set Tab Type to Icons", 1, true) and flat:find("Settings > Style > Tabs > Tab Position", 1, true) and flat:find("Settings > Style > Tabs > Bottom Tab Placement", 1, true)   -- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement)
 		and flat:find("Settings > Tabs > Bag Tabs or Bank Tabs", 1, true), "the entries that send you to the tabs' settings name them as they are now")
 	-- the only "Sheet" left in 2.0.0's notes is the entry that says what they were called
 	local n = 0
@@ -322,7 +322,8 @@ do
 	end
 	-- (by design since 2.0.0-beta12: 25 in all, one more under New for the bag sorting choices)
 	-- (by design since 2.0.0-beta14: one more under Changed, menus showing what kind of choice a row is: 26, twelve changed)
-	check(nChanged == 12 and nAll == 26 and not long and not dash, "twelve changed, 26 in all; no long line, no dashes (" .. nChanged .. ", " .. nAll .. ")")
+	-- (by design since 2.0.0-beta16: one more under New, No Tabs, and one more under Fixed, Full-Width Pinned in All: 28, thirteen new, three fixed)
+	check(nChanged == 12 and nAll == 28 and not long and not dash, "twelve changed, 28 in all; no long line, no dashes (" .. nChanged .. ", " .. nAll .. ")")
 	local readme = slurp("README.md")
 	check(readme:find("- **Sorting, Merge Stacks and search,** with filters and saved views as tabs of your own.", 1, true) and not readme:find("(sheets)", 1, true), "the README speaks of tabs")
 	local toc = slurp("BagSmith/BagSmith.toc")

@@ -151,14 +151,16 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local P, S = settingsOpen(n, M)
 	local own = skin == "classic" and "below" or "inside"
 	-- names: Left and Right greyed, with a line saying how to get them
-	check(S.row("tabStyle").text.text == "Tab Type" and S.cards("tabStyle") == "Names*|Icons", skin .. ": the row is named Tab Type: " .. S.cards("tabStyle"))
+	-- (by design since 2.0.0-beta16, Shweep, of a player's ask to hide the tabs: "yes a third skeleton": Tab Type has a third picture, No Tabs)
+	check(S.row("tabStyle").text.text == "Tab Type" and S.cards("tabStyle") == "Names*|Icons|No Tabs", skin .. ": the row is named Tab Type: " .. S.cards("tabStyle"))
 	check(S.cards("tabPosition") == "Bottom*|Left(off)|Right(off)" and S.help("tabPosition") == "To put your tabs on the left or right, set Tab Type to Icons.", skin .. ": with names, Left and Right are greyed and a line says how to get them: " .. S.cards("tabPosition"))
 	check(S.card("tabPosition", "left"):GetAlpha() == 0.35 and S.card("tabPosition", "bottom"):GetAlpha() == 1, skin .. ": a greyed card is faint")
 	S.press(S.card("tabPosition", "left"))
 	check(n.db.tabPosition == "bottom" and V.tabsSide == nil and S.cards("tabPosition") == "Bottom*|Left(off)|Right(off)", skin .. ": and a click on it does nothing")
 	-- along the bottom: each look starts on its own way, with nothing saved
-	check(S.row("tabBottom").text.text == "Along the Bottom" and S.cards("tabBottom") == (own == "below" and "Below the Window*|Inside the Window" or "Below the Window|Inside the Window*") and n.db.tabBottom == "auto" and S.help("tabBottom") == "",
-		skin .. ": Along the Bottom: the look's own way is the one in use, and nothing is saved: " .. S.cards("tabBottom"))
+	-- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement)
+	check(S.row("tabBottom").text.text == "Bottom Tab Placement" and S.cards("tabBottom") == (own == "below" and "Below the Window*|Inside the Window" or "Below the Window|Inside the Window*") and n.db.tabBottom == "auto" and S.help("tabBottom") == "",
+		skin .. ": the bottom placement (Along the Bottom then): the look's own way is the one in use, and nothing is saved: " .. S.cards("tabBottom"))
 	local other = own == "below" and "inside" or "below"
 	S.press(S.card("tabBottom", other))
 	check(n.db.tabBottom == other and S.card("tabBottom", other).active and V.tabsOut == (other == "below"), skin .. ": the other way picked: saved, and the open window's tabs move at once")
@@ -378,7 +380,8 @@ do
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the changelog's entry says "Settings > Style > Tabs >
 	-- Along the Bottom"; it said "Settings > Style > Sheet Tabs > Along the Bottom")
-	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Style > Tabs > Along the Bottom hangs them below the window or sits them inside it, in either skin.\n", 1, true), "New: tabs below or inside the window")
+	-- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement)
+	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Style > Tabs > Bottom Tab Placement hangs them below the window or sits them inside it, in either skin.\n", 1, true), "New: tabs below or inside the window")
 	-- (by design since 2.0.0-beta10: the changelog's Currency Drawer line speaks of every window that opens beside the
 	-- bags, the Disenchant Helper among them; it read "The Currency Drawer opens just past your tabs when they stand
 	-- on its side of the window.")

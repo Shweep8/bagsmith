@@ -30,11 +30,11 @@ WN.ENTRIES = {
 	-- drafted in the same voice for him to keep, change or strike; before the naming and the helpers' pages.
 	{ v = "2.0.0", heading = "BagSmith 2.0", items = {
 		"|cfffac775A New Look for Settings:|r enjoy a redesigned and improved settings experience.",
-		"|cfffac775Quick Setup:|r onboarding is now here for both new and existing BagSmith users. Open it any time from the top of Settings.",
+		"|cfffac775Quick Setup:|r onboarding is now here for both new and existing BagSmith users. Open it anytime from the top of Settings.",
 		"|cfffac775Graphical Selections:|r choices that change how things look, like Skin and Window Size, show a small example of each option.",
 		"|cfffac775Icons on Your Tabs:|r set Tab Type to Icons in Settings > Style > Tabs. Right-click any tab to choose its icon.",
 		"|cfffac775Tabs on the Left or Right:|r with icons on your tabs, Tab Position moves them to the window's left or right edge.",
-		"|cfffac775Tabs Below or Inside the Window:|r with your tabs along the bottom, Along the Bottom places them below the window or inside it.",
+		"|cfffac775Tabs Below or Inside the Window:|r with your tabs along the bottom, Bottom Tab Placement puts them below the window or inside it.",
 		"|cfffac775Choose What Goes in Each Bag:|r assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a By Bag section to set it.",
 		"|cfffac775New Uniform Naming:|r sheets are now simply called tabs, borders are universally called frames, and the reagent bag is the Reagent Bag Slot.",
 		"|cfffac775Loot Helper and Disenchant Helper Have Their Own Pages:|r find them under Helpers in Settings.",
@@ -60,7 +60,7 @@ WN.ENTRIES = {
 		"|cfffac775See What Your Disenchants Gave You:|r the Disenchant Helper has a new Results button. This Session and All Time show how many items you broke down, the materials you got and what they're worth at the auction house now, and whether selling the items would have paid more.",
 		"|cfffac775Auto-Open Where You Want It:|r choose where your bags open by themselves (vendors, the mailbox, trades, the auction house, the bank and the guild bank) and what happens when you leave: Always Close, Close If Auto-Opened or Never Close. Find it in Settings > Automations.",
 		"|cfffac775Auto-Close Bags I Opened Has Moved:|r that switch from 1.10.1 is now the When I Leave choice in Settings > Automations, and what you had carries over. Always Close now covers trades and the guild bank too.",
-		"|cfffac775Gear Sets From Your Bags:|r make a new gear set any time from the Gear Sets tab, and rename or delete one from its menu, without a trip to Settings.",
+		"|cfffac775Gear Sets From Your Bags:|r make a new gear set anytime from the Gear Sets tab, and rename or delete one from its menu, without a trip to Settings.",
 		"|cfffac775Sections on a Sheet:|r pick a tab and tick the sections of yours that should show there, several at once. It's in Settings > Custom Sections and in each section's menu.",
 		"|cfffac775More Ways to Start a Section:|r New Section From This Item now offers the kind of consumable, quest items, crafting materials and whether you can use it.",
 		"|cfffac775Shorter Special Bag Settings:|r Special Bag Slot Indicators in Settings > Item Icons is one short list now. Pick a kind of bag, then set it up.",

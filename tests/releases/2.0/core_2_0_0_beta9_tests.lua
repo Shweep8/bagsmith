@@ -133,7 +133,8 @@ end
 local STEPS = {
 	{ name = "Skin", ask = "Pick a look", line = "Modern is flat. Classic looks like the game's own windows.",
 		rows = "pick:skin", where = "Find this later in Settings > Style." },
-	{ name = "View", ask = "List or icons?", line = "You can switch any time from the top of your bags.",
+	-- (by design since 2.0.0-beta16, Shweep: "yes fix \"anytime\" everywhere")
+	{ name = "View", ask = "List or icons?", line = "You can switch anytime from the top of your bags.",
 		rows = "pick:view > pick:iconLayout", where = "Find these later in Settings > Windows and Style." },
 	{ name = "Windows", ask = "How big?",
 		rows = "pick:sizeMode > pick:side", where = "Find these later in Settings > Windows." },
@@ -141,7 +142,8 @@ local STEPS = {
 		rows = "pick:grp > pick:reagent", where = "Find these later in Settings > Sections." },
 	{ name = "Item Icons", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
 		rows = "pick:border > pick:questFrame", where = "Find these later in Settings > Item Icons." },
-	{ name = "Tabs", ask = "Names or icons on your tabs?",
+	-- (by design since 2.0.0-beta16: Tab Type has a third choice, No Tabs, and the question names it)
+	{ name = "Tabs", ask = "Names, icons or no tabs?",
 		rows = "pick:tabStyle", where = "Find this later in Settings > Style." },
 	{ name = "Tab Position", ask = "Where do your tabs go?",
 		rows = "pick:tabPosition > pick:tabBottom", where = "Find these later in Settings > Style." },
@@ -216,8 +218,8 @@ do
 	local QS = open(n, M, P)
 	QS:Go(7); M.runTimers()   -- (by design since 2.0.0-beta10: Tab Position is a step of its own, the seventh)
 	_, t = rows(P)
-	check(says(t[1]) == "pick | Tab Position | Bottom/Left*/Right |  | " and says(t[2]) == "pick | Along the Bottom | [Below the Window]/[Inside the Window] | This applies when your tabs are along the bottom. | ",
-		"a row that depends on other settings says the same here: Tab Position with icons on, Along the Bottom greyed with its line (" .. says(t[1]) .. " ;; " .. says(t[2]) .. ")")
+	check(says(t[1]) == "pick | Tab Position | Bottom/Left*/Right |  | " and says(t[2]) == "pick | Bottom Tab Placement | [Below the Window]/[Inside the Window] | This applies when your tabs are along the bottom. | ",   -- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": Bottom Tab Placement)
+		"a row that depends on other settings says the same here: Tab Position with icons on, the bottom placement greyed with its line (" .. says(t[1]) .. " ;; " .. says(t[2]) .. ")")
 	QS:Go(9); M.runTimers()   -- (A Few More is the ninth)
 	_, t = rows(P)
 	check(says(t[1]):find("^seg | Open Sorted By | Rarity%*/A%-Z/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags%.") ~= nil, "Open Sorted By, in full: " .. says(t[1]))
@@ -264,9 +266,11 @@ do
 		-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences; in the mock's letters this one is)
 		-- (by design since 2.0.0-beta15, Shweep: "and not point at it, but name shows in a tooltip on mouseover"; here and
 		-- in the varied profile below)
-		tabStyle = "pick | Tab Type | Names*/Icons | With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon. | ",
+		-- (by design since 2.0.0-beta16: Tab Type's third picture, No Tabs, and the row under Tab Position named Bottom
+		-- Tab Placement; here and in the varied profile below)
+		tabStyle = "pick | Tab Type | Names*/Icons/No Tabs | With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon. | ",
 		tabPosition = "pick | Tab Position | Bottom*/[Left]/[Right] | To put your tabs on the left or right, set Tab Type to Icons. | ",
-		tabBottom = "pick | Along the Bottom | Below the Window/Inside the Window* |  | ",
+		tabBottom = "pick | Bottom Tab Placement | Below the Window/Inside the Window* |  | ",
 		sort = "seg | Open Sorted By | Rarity*/A-Z/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags. | ",
 		autoSellJunk = "check | Sell Junk Automatically at Vendors |  | Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12. |  | false",
 		openAt = "toggles | Open My Bags At | Vendors*/Mailbox*/Trading*/Auction House*/Bank*/Guild Bank* | BagSmith opens your bags when you visit these, and closes them when you leave. | ",
@@ -277,9 +281,9 @@ do
 		iconLayout = "pick | Icons View Layout | Full Width/Split View*/Compact View | Sections side by side in two columns.\nWorks with By Section or By Bag when the window is wide enough. | ",
 		sizeMode = "pick | Window Size | Fit to Items*/Scalable | Shrinks to fit your items, up to the max size under Size Limits.\nDragging the corner sets the max size. | ",
 		questFrame = "pick | Gold Frame for Quest Items | Gold Frame/Off* | Shows a gold frame on quest items. | ",
-		tabStyle = "pick | Tab Type | Names/Icons* | With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon. | ",
+		tabStyle = "pick | Tab Type | Names/Icons*/No Tabs | With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon. | ",
 		tabPosition = "pick | Tab Position | Bottom/Left*/Right |  | ",
-		tabBottom = "pick | Along the Bottom | [Below the Window]/[Inside the Window] | This applies when your tabs are along the bottom. | ",
+		tabBottom = "pick | Bottom Tab Placement | [Below the Window]/[Inside the Window] | This applies when your tabs are along the bottom. | ",
 		sort = "seg | Open Sorted By | Rarity/A-Z*/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags. | ",
 		autoSellJunk = "check | Sell Junk Automatically at Vendors |  | Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12. |  | true",
 		-- with the bag key left to the game, only the Bank can open the bags: the others are greyed, showing what is saved
@@ -420,7 +424,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		QS:Go(i); M.runTimers()
 		for _, w in ipairs(shown(P, "pick")) do for _, c in ipairs(w.cards) do if c:IsShown() then cards = cards + 1 end end end
 	end
-	check(cards == 32, skin .. ": the first eight steps show 32 picture cards, fourteen kinds: the skeletons (" .. cards .. ")")
+	-- (by design since 2.0.0-beta16: 33 with Tab Type's third card, No Tabs)
+	check(cards == 33, skin .. ": the first eight steps show 33 picture cards, fourteen kinds: the skeletons (" .. cards .. ")")
 	local kinds = {}
 	for i = 1, 8 do for _, id in ipairs(QS.STEPS[i].rows) do kinds[#kinds + 1] = id end end
 	local have = 0
@@ -810,7 +815,7 @@ do
 	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta10: nine steps, and the plainer words its pages got)
-	check(flat:find("\n- Quick Setup: nine short steps to set up your bags, each with a small drawing of what it does. It opens by itself the first time you install BagSmith, and any time from the top of Settings. Your bags open beside it, so you see each change as you make it. Close it whenever you want: what you picked is kept.\n", 1, true),
+	check(flat:find("\n- Quick Setup: nine short steps to set up your bags, each with a small drawing of what it does. It opens by itself the first time you install BagSmith, and anytime from the top of Settings. Your bags open beside it, so you see each change as you make it. Close it whenever you want: what you picked is kept.\n", 1, true),
 		"New: Quick Setup")
 	local newAt, calm = flat:find("\n- Quick Setup:", 1, true), flat:find("\n- Picture cards:", 1, true)
 	check(newAt and calm and newAt < calm and flat:find("\n- Settings has a new look.", 1, true) < newAt, "it stands second under New, after the new look")
@@ -823,7 +828,8 @@ do
 	-- (by design since 2.0.0-beta10: two more under Changed, tabs for sheets and the Reagent Bag Slot)
 	-- (by design since 2.0.0-beta12: one more under New, the bag sorting choices)
 	-- (by design since 2.0.0-beta14: one more under Changed, menus showing what kind of choice a row is: 26, twelve changed)
-	check(entries == 26 and not long and not dash, "twelve new, twelve changed, two fixed; no long line, no dashes (" .. entries .. ")")
+	-- (by design since 2.0.0-beta16: one more under New, No Tabs, and one more under Fixed, Full-Width Pinned in All: 28, thirteen new, three fixed)
+	check(entries == 28 and not long and not dash, "thirteen new, twelve changed, three fixed; no long line, no dashes (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	local final = toc:find("## Version: 2%.0%.%d+\n") ~= nil or toc:find("## Version: [3-9]%.") ~= nil or toc:find("## Version: 2%.[1-9]") ~= nil

@@ -299,11 +299,13 @@ do
 	check(e.v == "2.0.0" and e.heading == "BagSmith 2.0" and #e.items == 9, "the 2.0 card leads What's New, nine bullets")
 	local WANT = {
 		"A New Look for Settings: enjoy a redesigned and improved settings experience.",
-		"Quick Setup: onboarding is now here for both new and existing BagSmith users. Open it any time from the top of Settings.",
+		-- (by design since 2.0.0-beta16, Shweep: "\"anytime\" not \"any time\"", and "yes fix \"anytime\" everywhere")
+		"Quick Setup: onboarding is now here for both new and existing BagSmith users. Open it anytime from the top of Settings.",
 		"Graphical Selections: choices that change how things look, like Skin and Window Size, show a small example of each option.",
 		"Icons on Your Tabs: set Tab Type to Icons in Settings > Style > Tabs. Right-click any tab to choose its icon.",
 		"Tabs on the Left or Right: with icons on your tabs, Tab Position moves them to the window's left or right edge.",
-		"Tabs Below or Inside the Window: with your tabs along the bottom, Along the Bottom places them below the window or inside it.",
+		-- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement) ("puts them", where "places them" would have followed "Placement")
+		"Tabs Below or Inside the Window: with your tabs along the bottom, Bottom Tab Placement puts them below the window or inside it.",
 		-- (by design since 2.0.0-beta14, Shweep: "the What's New doesn't say you can right click bag icons also for Bag
 		-- Assignment"; of the two wordings offered he took the first, all three ways to reach it)
 		"Choose What Goes in Each Bag: assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a By Bag section to set it.",

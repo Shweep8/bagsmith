@@ -213,6 +213,10 @@ local DEFAULTS = {
 	-- nobody's bags: a profile saved without these two (1.12 and earlier had no such choice) is given what it had,
 	-- names along the bottom, when it is read (validateProfile). Until beta15 the defaults were "text" and "bottom".
 	tabStyle = "icons",
+	-- (2.0.0-beta16, Shweep, of a player's ask: "an option to have no tabs (hide tabs)") Tab Type's third choice, No
+	-- Tabs, is this switch: the bags, the bank and Global Inventory draw no tab bar. A switch of its own, so the type
+	-- and the place the tabs had stay as they were for when they are shown again.
+	tabsHidden = false,
 	tabIcons = {},
 	tabPosition = "left",      -- (2.0.0-beta3) where the tabs stand: "bottom", "left" or "right" (a side needs icons: beta4)
 	-- (2.0.0-beta4) along the bottom, whether the tabs hang below the window or sit inside it: "auto" is the look's own
