@@ -337,10 +337,13 @@ do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local sec = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""
 	local flat = sec:gsub("\n  ", " ")
+	-- (by design since 2.0.0-beta18: a fourth line, that Sections: All is called Combined; and the pinned line names the
+	-- switch's new choice and where Full-Width Pinned is now, Shweep: "sounds good")
 	local WANT = "\n*Heads up:*\n"
 		.. "- *Restart the game fully after updating, not just /reload. 2.0 adds files.*\n"
 		.. "- *Sell Junk: if you told the game to have Sell Junk ignore a bag, BagSmith's junk selling now leaves that bag alone too.*\n"
-		.. "- *In All with Split View or Compact View, pinned sections now share rows. Turn on Full-Width Pinned to give each a row of its own again.*\n"
+		.. "- *Sections: All is now called Combined, so it isn't mixed up with the All tab.*\n"
+		.. "- *With Sections set to Combined and Split View or Compact View, pinned sections now share rows. Turn on Full-Width Pinned in Settings > Sections > Pinned Sections to give each a row of its own again.*\n"
 		.. "\nNew:\n"
 	check(flat:sub(1, #WANT) == WANT, "the 2.0.0 section opens with the Heads up list, in italics, his three lines as settled, above New")
 	check(select(2, flat:gsub("Heads up", "")) == 1 and not flat:find("tells you if part of it has not loaded", 1, true), "once, and without the words he struck")
@@ -354,7 +357,8 @@ do
 		if #line > 116 then long = true end
 		if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
 	end
-	check(nHeads == 3 and nNew == 14 and nChanged == 12 and nFixed == 3 and not long and not dash, "three heads up, then fourteen new, twelve changed, three fixed: 29 entries; no long line, no dashes (" .. nHeads .. ", " .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
+	-- (by design since 2.0.0-beta18: four heads up, and two more under Changed, the rename and the icon buttons)
+	check(nHeads == 4 and nNew == 14 and nChanged == 14 and nFixed == 3 and not long and not dash, "four heads up, then fourteen new, fourteen changed, three fixed: 31 entries; no long line, no dashes (" .. nHeads .. ", " .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
 	-- every Heads up line is in italics from its first letter to its last, across a wrapped line too
 	local italic = true
 	for item in (flat:sub(cHeads or 1, (flat:find("\nNew:\n", 1, true) or 1))):gmatch("\n%- ([^\n]+)") do

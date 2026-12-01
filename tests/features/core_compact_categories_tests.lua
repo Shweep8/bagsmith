@@ -270,8 +270,14 @@ for _, skin in ipairs({"classic", "modern"}) do
 		error("Missing layout choice: " .. name)
 	end
 	local function recentRow()
+		-- (by design since 2.0.0-beta18, Shweep: "Should Full Width Recent go into Dynamic Sections > Recent Item Options?")
+		-- the row is on that card now, with Recent Items' other choices; the layout is still chosen here on Style
+		n:Set("recentSection", true)
+		P:Open("dynamic", "Recent Items Options"); M.runTimers()
 		local c = control("check", "splitViewRecentWide")
-		return c, c and c.box:IsEnabled()
+		local on = c and c.box:IsEnabled()
+		P:ShowPage("look"); M.runTimers()
+		return c, on
 	end
 	assert(seg(), "Icon Layout selector missing")
 	local labels = {}

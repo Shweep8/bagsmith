@@ -10,20 +10,24 @@
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.Window:Show(); M.runTimers(); M.runTimers()
 		local V = n.Window.main
-		local lbl, box
-		for i, it in ipairs(V.toolItems) do if it.isLabel and it.frame.text == "View" then lbl, box = it, V.toolItems[i + 1] end end
-		check(lbl and box, skin .. ": (setup) the View label and its List / Icons group")
+		-- (by design since 2.0.0-beta18, Shweep: List / Icons "could replace the words when not in travel mode (both places a
+		-- square button)") The View label and its List / Icons group are gone: List / Icons is its icon button, which is the
+		-- toolbar's last control and ends at the row's right end, as the group did. The one label left, Sections, still
+		-- hides in a narrow toolbar.
+		local lbl
+		for _, it in ipairs(V.toolItems) do if it.isLabel and it.frame.text == "View" then lbl = it end end
+		check(lbl == nil and V.toolItems[#V.toolItems].frame == V.btnViewIcon, skin .. ": (setup) no View label; List / Icons is the toolbar's last control")
 		local function x(f) return select(4, f:GetPoint(1)) end
 		for _, W in ipairs({ 700, 900, 1100 }) do
 			V.tools.w = W; V:LayoutTools()
 			local who = ("%s, a %d px toolbar"):format(skin, W)
-			check(V.toolsLevel == 0 and lbl.frame:IsShown(), who .. ": (setup) the labels show")
-			check(x(box.frame) + box.width == W, who .. ": List / Icons ends at the row's right end")
-			check(math.abs(x(lbl.frame) + lbl.width + lbl.gap - x(box.frame)) < 0.01,
-				who .. ": \"View\" sits right before it, 6 px apart (" .. tostring(x(lbl.frame)) .. " / " .. tostring(x(box.frame)) .. ")")
-			check(x(lbl.frame) > x(V.btnMerge) + V.btnMerge:GetWidth(), who .. ": and no longer back after Merge Stacks")
+			check(V.toolsLevel == 0, who .. ": (setup) the full toolbar")
+			check(x(V.btnViewIcon) + V.btnViewIcon:GetWidth() == W, who .. ": List / Icons ends at the row's right end")
+			check(x(V.btnViewIcon) > x(V.btnMergeIcon) + V.btnMergeIcon:GetWidth(), who .. ": and stands clear of Merge Stacks")
 		end
-		V.tools.w = 416; V:LayoutTools()
-		check(V.toolsLevel >= 1 and not lbl.frame:IsShown(), skin .. ", a narrow toolbar: the label is hidden, as before")
+		local sections
+		for _, it in ipairs(V.toolItems) do if it.isLabel then sections = it end end
+		V.tools.w = V:ToolsTotal(0) - 1; V:LayoutTools()
+		check(V.toolsLevel >= 1 and sections and not sections.frame:IsShown(), skin .. ", a narrow toolbar: the label is hidden, as before")
 	end
 end)()

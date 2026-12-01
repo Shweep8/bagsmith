@@ -600,8 +600,17 @@ function View:Build()
 		self.btnClean:SetPoint("RIGHT", self.btnBank, "LEFT", 0, 0)
 		-- (1.5.5) Travel Mode hides the toolbar and its Collapse All Sections button: a twin sits at the right end of
 		-- Travel Mode's search box, just before the broom (Shweep's choice), showing only there and only with sections.
+		-- (2.0.0-beta18, Shweep: "in Travel Mode ... to have an icon for swapping between list and icon view"; "this would live
+		-- to the right of the open close sections arrows in travel mode") The List / Icons button, as on the toolbar: it
+		-- shows the view you're in and switches to the other. It sits just before the broom, the arrows before it, and
+		-- shows only in Travel Mode. In Modern the search box gives up its room (or folds into its icon a little sooner):
+		-- his choice, "accept it folds sooner".
+		self.btnViewTravel = iconButton(title, MEDIA .. "ui-list.tga", "List View", function() self:ToggleListIcons() end)
+		self.btnViewTravel.tipSub = function() return self:Pref("view") == "list" and "Click to switch to Icons" or "Click to switch to List" end
+		self.btnViewTravel:SetPoint("RIGHT", self.btnClean, "LEFT", -2, 0)
+		self.btnViewTravel:Hide()
 		self.btnLanesTravel = iconButton(title, MEDIA .. "ui-collapse.tga", "Collapse or Expand All Sections", function() self:ToggleAllLanes() end)
-		self.btnLanesTravel:SetPoint("RIGHT", self.btnClean, "LEFT", -2, 0)
+		self.btnLanesTravel:SetPoint("RIGHT", self.btnViewTravel, "LEFT", 0, 0)
 		self.btnLanesTravel:Hide()
 
 		-- Character picker
@@ -753,7 +762,9 @@ function View:Build()
 			sync()
 			return sync
 		end
-		self.syncGrp = seg("Sections", { { "none", "All", 38 }, { "type", "By Section", 64 }, { "bag", "By Bag", 54 } }, function() return self:Pref("grp") end, function(v) self:SetPref("grp", v) end)
+		-- (2.0.0-beta18, Shweep: "wonder if All was ever the best name?"; "Combined") the first choice is Combined (it was All,
+		-- beside the All tab); its button is wider to fit, and a narrow window steps down a little sooner
+		self.syncGrp = seg("Sections", { { "none", "Combined", 60 }, { "type", "By Section", 64 }, { "bag", "By Bag", 54 } }, function() return self:Pref("grp") end, function(v) self:SetPref("grp", v) end)
 		self.grpSegBtns = self.segBoxes[#self.segBoxes].btns   -- (1.9.0-beta17) By Bag, greyed in Global Inventory
 		self.toolItems[#self.toolItems].hideAt = 3
 		-- (1.6.0) For narrow windows: Sections as one button with a menu (from the fourth step), then, at the fifth,
@@ -808,18 +819,20 @@ function View:Build()
 		self.btnMerge = textButton(tools, "Merge Stacks", 92, toggleMerge)
 		self.btnMerge.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
 		self.btnMerge.tip = "Combine stacks of the same item into one, with the total count: one row in List view, one icon in Icons"
-		self.toolItems[#self.toolItems + 1] = { frame = self.btnMerge, width = 92, gap = 12, compactText = "Merge", fullText = "Merge Stacks", compactWidth = 56, hideAt = 4 }
+		-- (2.0.0-beta18, Shweep: "merge can also become an icon (not in travel mode, just in reg mode) and that could be an
+		-- icon button"; of the icons, "origin merge": its own) Merge Stacks is its icon button at every width; the words
+		-- were the toolbar's until its narrowest step. The worded button is kept, never shown (the Classic skin dresses it).
+		self.btnMerge:Hide()
 		self.btnMergeIcon = iconButton(tools, MEDIA .. "ui-merge.tga", "Merge Stacks", toggleMerge)
 		self.btnMergeIcon.tipSub = function() return self:Pref("mergeStacks") and "On: each item shows once, with its total count" or "Off: click to show each item once, with its total count" end
-		self.toolItems[#self.toolItems + 1] = { frame = self.btnMergeIcon, width = 24, gap = 4, onlyAt = 4, live = true }
-		self.syncView = seg("View", { { "list", "List", 46 }, { "icons", "Icons", 50 } }, function() return self:Pref("view") end, function(v) self:SetPref("view", v) end)
-		self.viewSegBtns = self.segBoxes[#self.segBoxes].btns   -- (1.9.0-beta5) Icons, greyed in Global Inventory
-		self.toolItems[#self.toolItems].hideAt = 4
-		self.btnViewIcon = iconButton(tools, MEDIA .. "ui-list.tga", "List View", function()
-			self:SetPref("view", self:Pref("view") == "list" and "icons" or "list"); self.syncView(); self:SyncTools(); ns:RefreshViews(true)
-		end)
+		self.toolItems[#self.toolItems + 1] = { frame = self.btnMergeIcon, width = 24, gap = 4, live = true }
+		-- (2.0.0-beta18, Shweep: "honestly could replace the words when not in travel mode (both places a square button)")
+		-- List / Icons is its icon button at every width too: the list icon in List view, a grid of four filled squares in
+		-- Icons view ("filled grid, the list you showed"). The worded switch and its "View" label are gone.
+		self.syncView = function() end
+		self.btnViewIcon = iconButton(tools, MEDIA .. "ui-list.tga", "List View", function() self:ToggleListIcons() end)
 		self.btnViewIcon.tipSub = function() return self:Pref("view") == "list" and "Click to switch to Icons" or "Click to switch to List" end
-		self.toolItems[#self.toolItems + 1] = { frame = self.btnViewIcon, width = 24, gap = 0, onlyAt = 4, live = true }
+		self.toolItems[#self.toolItems + 1] = { frame = self.btnViewIcon, width = 24, gap = 0, live = true }
 		title.band:ClearAllPoints()
 		title.band:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -4)
 		title.band:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
@@ -1146,7 +1159,7 @@ end
 -- Sections becomes one button with a menu (the widest piece goes first); last, for the narrowest windows, Sort drops
 -- "Sort:", and Merge Stacks and List / Icons become icons. (beta5, Shweep) The last control (List / Icons) sits at the
 -- row's right end, so the toolbar and the search row above it both end at the window's edge, at every width.
-View.GRP_CHOICES = { { "none", "All" }, { "type", "By Section" }, { "bag", "By Bag" } }
+View.GRP_CHOICES = { { "none", "Combined" }, { "type", "By Section" }, { "bag", "By Bag" } }   -- (2.0.0-beta18) Combined, was All
 View.TOOL_LEVELS = 4
 local function toolShown(it, level)
 	if it.isLabel and level >= 1 then return false end
@@ -1237,11 +1250,17 @@ function View:SyncGrpMenu()
 	local cur = self:Pref("grp")
 	for _, it in ipairs(View.GRP_CHOICES) do if it[1] == cur then self.btnGrpMenu.label:SetText(it[2]) end end
 	if self.btnMergeIcon then self.btnMergeIcon:SetActive(self:Pref("mergeStacks") and true or false) end
-	if self.btnViewIcon then
-		local list = self:Pref("view") == "list"
-		self.btnViewIcon.tex:SetTexture("Interface\\AddOns\\BagSmith\\Media\\" .. (list and "ui-list.tga" or "ui-grid.tga"))
-		self.btnViewIcon.tip = list and "List View" or "Icons View"
+	local list = self:Pref("view") == "list"
+	for _, b in ipairs({ self.btnViewIcon or false, self.btnViewTravel or false }) do   -- (2.0.0-beta18) and Travel Mode's
+		if b then
+			b.tex:SetTexture("Interface\\AddOns\\BagSmith\\Media\\" .. (list and "ui-list.tga" or "ui-grid.tga"))
+			b.tip = list and "List View" or "Icons View"
+		end
 	end
+end
+-- (2.0.0-beta18) the List / Icons button's click, on the toolbar and in Travel Mode
+function View:ToggleListIcons()
+	self:SetPref("view", self:Pref("view") == "list" and "icons" or "list"); self:SyncTools(); ns:RefreshViews(true)
 end
 
 -- (1.6.0-beta6) The header tooltip's line about columns a narrow window has set aside, or nil when none are.
@@ -1293,7 +1312,9 @@ function View:PlaceSearch()
 		-- (1.6.0-beta11) after the note while it shows, else where it would start (12 past the title either way)
 		if self.subText:IsShown() then self.search:SetPoint("LEFT", self.subText, "RIGHT", 12, 0)
 		else self.search:SetPoint("LEFT", self.subText, "LEFT", 4, 0) end
+		-- (2.0.0-beta18) else at Travel Mode's List / Icons button
 		if T and T:IsShown() then self.search:SetPoint("RIGHT", T, "LEFT", -6, 0)
+		elseif self.btnViewTravel and self.btnViewTravel:IsShown() then self.search:SetPoint("RIGHT", self.btnViewTravel, "LEFT", -6, 0)
 		else self.search:SetPoint("RIGHT", self.btnClean, "LEFT", -8, 0) end
 		self.search:SetHeight(22)
 	else
@@ -1352,6 +1373,7 @@ function View:ApplyTravel()
 		if ns.Classic and ns.Classic.SyncDropdown then ns.Classic.SyncDropdown(self) end
 		if self.btnBagBar then self.btnBagBar:SetShown(self.st.sheet ~= "Bank" and not ns.ui.owner) end   -- stays in Travel Mode
 		if self.btnLanesTravel then self.btnLanesTravel:SetShown(on and #(self.laneIds or {}) > 0) end   -- (1.5.5)
+		if self.btnViewTravel then self.btnViewTravel:SetShown(on) end   -- (2.0.0-beta18)
 		self:PlaceSearch()
 		local above = on and self.title or self.tools
 		self:PlaceHeader(on)
@@ -1654,7 +1676,8 @@ function View:LayoutTitleRow()
 	local classic = self.classicApplied and self.classicTitle and true or false
 	local travel = self:TravelOn()
 	local T = self.btnLanesTravel
-	local edge = (travel and T and T:IsShown()) and T or self.btnClean
+	local V = self.btnViewTravel   -- (2.0.0-beta18) Travel Mode's List / Icons button, between the arrows and the broom
+	local edge = (travel and T and T:IsShown()) and T or (travel and V and V:IsShown()) and V or self.btnClean
 	local right = edge and fromRight(edge, self.title)
 	self.titleFit = nil
 	if avail <= 50 or not right then
@@ -1866,10 +1889,6 @@ function View:SyncTools()
 		View.GlobalOff(bb, gbl, "Bag Bar", View.GLOBAL_WHY.bagBar)
 	end
 	-- (1.9.0-beta5, Shweep) Merge Stacks and Icons greyed in Global Inventory, saying why
-	if self.btnMerge then
-		self.btnMerge:SetActive(not gbl and self:Pref("mergeStacks")); self.btnMerge.label:SetText((self.toolsLevel or 0) >= 2 and "Merge" or "Merge Stacks")
-		View.GlobalOff(self.btnMerge, gbl, "Merge Stacks", View.GLOBAL_WHY.merge)
-	end
 	View.GlobalOff(self.btnMergeIcon, gbl, "Merge Stacks", View.GLOBAL_WHY.merge)
 	for _, b in ipairs(self.viewSegBtns or {}) do
 		View.GlobalOff(b, gbl and b.value == "icons", "Icons View", View.GLOBAL_WHY.icons)

@@ -93,7 +93,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local lines = texts(P)
 	check(#lines == 1 and lines[1] == "Things BagSmith does for you automatically." and #shown(P, "head") == 0 and #shown(P, "pagetitle") == 1,
 		skin .. ": Automations opens with a line saying what the page is for, under its title, and no headed card: " .. tostring(lines[1]))
-	check(#shown(P, "card") == 1 and #shown(P, "caption") == 1 and shown(P, "caption")[1].label == "More", skin .. ": one plain card, then a quiet More")
+	-- (by design since 2.0.0-beta18, Shweep: "Agreed": the plain card is two, Cleanup & Junk (Clean Up, Sell Junk, Soul
+-- Shards to Keep) and Opening & Closing (Open My Bags At, When I Leave). It was one card, Bag Cleanup.)
+	check(#shown(P, "card") == 2 and #shown(P, "caption") == 1 and shown(P, "caption")[1].label == "More", skin .. ": two plain cards, then a quiet More")
 	-- Clean Up Bags When Opened: its help behind an (i)
 	local c = row(P, "check", "cleanOnOpen")
 	check(c and c.text.text == "Clean Up Bags When Opened" and c.info and c.info:IsShown() and c.info.title == "Clean Up Bags When Opened" and #c.info.lines == 1 and c.info.lines[1] == CLEAN_HELP
@@ -146,15 +148,20 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, s.btns[2])
 	check(n.db.closeOnLeave == "auto" and row(P, "seg", "closeOnLeave").btns[2].active, skin .. ": pressing Close If Auto-Opened sets it")
 	-- in order down the card, all inside it
-	local cardF = shown(P, "card")[1]
+	-- (by design since 2.0.0-beta18: on two cards, the first three rows on the first and the other two on the second)
+	local cards2 = shown(P, "card")
+	table.sort(cards2, function(x, y) return top(x) < top(y) end)
+	local cardF, cardG = cards2[1], cards2[2]
 	local a, b2, c2, d = top(row(P, "check", "cleanOnOpen")), top(row(P, "check", "autoSellJunk")), top(toggles(P, "Open My Bags At")), top(row(P, "seg", "closeOnLeave"))
 	-- (by design since 2.0.0-beta6: Soul Shards to Keep is the card's third row, so five rows and four hairlines; it was four and three)
 	local sk = row(P, "step", "shardKeep")
 	check(sk and sk.text.text == "Soul Shards to Keep" and sk.help:IsShown() and sk.help.text == SHARD_HELP and sk.info and sk.info:IsShown() and sk.info.title == "Soul Shards to Keep" and #sk.info.lines == 1 and sk.info.lines[1] == SHARD_INFO,
 		skin .. ": Soul Shards to Keep says who it is for under it, and the rest is behind an (i)")
-	check(top(cardF) < a and a < b2 and b2 < top(sk) and top(sk) < c2 and c2 < d and d + row(P, "seg", "closeOnLeave"):GetHeight() <= top(cardF) + cardF:GetHeight() and top(cardF) + cardF:GetHeight() < top(shown(P, "caption")[1]) + 22,
+	check(top(cardF) < a and a < b2 and b2 < top(sk) and top(sk) + sk:GetHeight() <= top(cardF) + cardF:GetHeight() and top(cardF) + cardF:GetHeight() <= top(cardG)
+		and top(cardG) < c2 and c2 < d and d + row(P, "seg", "closeOnLeave"):GetHeight() <= top(cardG) + cardG:GetHeight() and top(cardG) + cardG:GetHeight() < top(shown(P, "caption")[1]) + 22,
 		skin .. ": Clean Up, Sell Junk, Soul Shards to Keep, Open My Bags At, When I Leave, in that order on the card")
-	check(#shown(P, "sep") == 4, skin .. ": a hairline between one row and the next")
+	-- (by design since 2.0.0-beta18: on two cards, a hairline between rows of one card: two and one; it was four on one card)
+	check(#shown(P, "sep") == 3, skin .. ": a hairline between one row and the next on each card")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -460,7 +467,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		if not (want and b.key == want[1] and b.label.text == want[2] and b.tip == want[3] and b.tipHelp == want[4] and not b.disabled) then ok = false end
 	end
 	check(ok, skin .. ": each with its setting, its short name, and the name and help its row had, word for word")
-	check(top(more(P, "Auto Travel Mode")) < top(r) and top(r) + r:GetHeight() < top(more(P, "Prompts")) and #shown(P, "card") == 2, skin .. ": on a card hanging from Auto Travel Mode's line, above Prompts")
+	check(top(more(P, "Auto Travel Mode")) < top(r) and top(r) + r:GetHeight() < top(more(P, "Prompts")) and #shown(P, "card") == 3, skin .. ": on a card hanging from Auto Travel Mode's line, above Prompts")   -- (by design since 2.0.0-beta18: the two plain cards and this one)
 	click(M, pill(P, "travelLeaveAH"))
 	check(n.db.travelLeaveAH == false and pill(P, "travelLeaveAH").on == false and more(P, "Auto Travel Mode").summary == "Full bags at 5 of six places" and more(P, "Auto Travel Mode").open,
 		skin .. ": a click on Auction House turns Leave Travel Mode at the Auction House off, the card's line follows, and it stays open")
@@ -509,7 +516,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(n.db.autoConfirmKey == "always" and #shown(P, "bind") == 0, skin .. ": and Always takes it away")
 	-- pressed again, it folds
 	click(M, more(P, "Prompts"))
-	check(not more(P, "Prompts").open and not keysShown(P).autoConfirm and #shown(P, "card") == 1, skin .. ": pressed again, Prompts folds")
+	check(not more(P, "Prompts").open and not keysShown(P).autoConfirm and #shown(P, "card") == 2, skin .. ": pressed again, Prompts folds")   -- (by design since 2.0.0-beta18: the two plain cards)
 
 	-- Soul Shards to Keep (by design since 2.0.0-beta6: on the plain card with nothing to open; it was the third folded card)
 	local st = row(P, "step", "shardKeep")
@@ -536,8 +543,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for _, o in ipairs(OPEN) do
 		local k = find(o[3])
 		local r = toggles(P, "Open My Bags At")
-		if not (k[o[1]] == "pill" and r and #pills(r) == 6 and titles(P) == "Results:|Automations" and heads(P) == "Auto-Open and Auto-Close" and #shown(P, "more") == 0) then ok = false; missed[#missed + 1] = o[3] end
+		if not (k[o[1]] == "pill" and r and #pills(r) == 6 and titles(P) == "Results:|Automations" and heads(P) == "Opening & Closing" and #shown(P, "more") == 0) then ok = false; missed[#missed + 1] = o[3] end
 	end
+	-- (by design since 2.0.0-beta18: under its card's name, Opening & Closing; it was found under Auto-Open and Auto-Close,
+	-- the heading it had until 2.0, which still finds it, below)
 	check(ok, skin .. ": from another page, each Auto-Open row's old name finds the Open My Bags At row, whole, under Automations " .. table.concat(missed, ", "))
 	ok, missed = true, {}
 	for _, t in ipairs(TRAVEL) do
@@ -556,7 +565,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	k = find("mailbox")
 	check(k.autoOpenMail == "pill" and not k.travelLeaveBank, skin .. ": Mailbox finds Open My Bags At and not Step Aside At")
 	k = find("guild bank")
-	check(k.autoOpenGuildBank == "pill" and k.travelLeaveGuildBank == "pill" and heads(P):find("Auto-Open and Auto-Close", 1, true) and heads(P):find("Auto Travel Mode", 1, true), skin .. ": Guild Bank finds both rows")
+	check(k.autoOpenGuildBank == "pill" and k.travelLeaveGuildBank == "pill" and heads(P):find("Opening & Closing", 1, true) and heads(P):find("Auto Travel Mode", 1, true), skin .. ": Guild Bank finds both rows")
 	-- by the row's own name and its help line
 	k = find("open my bags at")
 	check(k.autoOpenBank == "pill" and not k.travelLeaveBank and not k.closeOnLeave, skin .. ": Open My Bags At, by its name")
@@ -588,7 +597,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	k = find("while holding ctrl")
 	check(k.autoConfirmKey == "seg", skin .. ": the Confirm buttons by an option's name")
 	k = find("clean up bags when opened")
-	check(k.cleanOnOpen == "check" and heads(P) == "Bag Cleanup", skin .. ": Clean Up Bags When Opened, under the plain card's name")
+	check(k.cleanOnOpen == "check" and heads(P) == "Cleanup & Junk", skin .. ": Clean Up Bags When Opened, under the plain card's name (by design since 2.0.0-beta18: Cleanup & Junk, was Bag Cleanup)")
 	k = find("except in combat")
 	check(k.cleanOnOpen == "check" and row(P, "check", "cleanOnOpen").info:IsShown(), skin .. ": and by its help, though the help is behind an (i)")
 	k = find("sell junk")
@@ -596,17 +605,17 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	k = find("buy back")
 	check(k.autoSellJunk == "check", skin .. ": and by its help")
 	k = find("when i leave")
-	check(k.closeOnLeave == "seg" and heads(P):find("^Auto%-Open and Auto%-Close") and not k.cleanOnOpen, skin .. ": When I Leave, under the heading it had: " .. heads(P))
+	check(k.closeOnLeave == "seg" and heads(P):find("^Opening & Closing") and not k.cleanOnOpen, skin .. ": When I Leave, under its card's name (by design since 2.0.0-beta18: Opening & Closing): " .. heads(P))
 	k = find("close if auto-opened")
 	check(k.closeOnLeave == "seg", skin .. ": and by an option's name")
 	-- the headings the page had
 	k = find("auto-open and auto-close")
-	check(k.autoOpenVendor == "pill" and k.closeOnLeave == "seg" and not k.cleanOnOpen and heads(P) == "Auto-Open and Auto-Close", skin .. ": the old heading Auto-Open and Auto-Close finds its two rows, as it did")
+	check(k.autoOpenVendor == "pill" and k.closeOnLeave == "seg" and not k.cleanOnOpen and heads(P) == "Opening & Closing", skin .. ": the old heading Auto-Open and Auto-Close finds its two rows, as it did (by design since 2.0.0-beta18: under Opening & Closing)")
 	k = find("auto-close")
 	check(k.autoOpenVendor == "pill" and k.closeOnLeave == "seg", skin .. ": so does auto-close alone, a word no row has")
 	k = find("bag cleanup")
 	-- (while searching, Sell Junk keeps the heading it had, Vendors, as the two rows under it keep theirs)
-	check(k.cleanOnOpen == "check" and not k.autoSellJunk and not k.closeOnLeave and not k.autoOpenVendor and heads(P) == "Bag Cleanup", skin .. ": Bag Cleanup finds Clean Up, the row that heading always held")
+	check(k.cleanOnOpen == "check" and not k.autoSellJunk and not k.closeOnLeave and not k.autoOpenVendor and heads(P) == "Cleanup & Junk", skin .. ": Bag Cleanup finds Clean Up, the row that heading always held (by design since 2.0.0-beta18: under Cleanup & Junk)")
 	k = find("vendors")
 	check(k.autoSellJunk == "check" and ("|" .. heads(P) .. "|"):find("|Vendors|", 1, true) ~= nil, skin .. ": Vendors finds Sell Junk under its old heading: " .. heads(P))
 	k = find("vendors")
@@ -616,7 +625,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	k = find("automations")
 	local every = true
 	for _, key in ipairs({ "cleanOnOpen", "autoSellJunk", "autoOpenVendor", "closeOnLeave", "travelLeaveTaxi", "autoConfirm", "autoConfirmRoll", "shardKeep" }) do if not k[key] then every = false end end
-	check(every and heads(P) == "Bag Cleanup|Vendors|Clear Soul Shards|Auto-Open and Auto-Close|Auto Travel Mode|Prompts", skin .. ": the page's name finds all of it, under the headings it always had, in the 1.9.1 order (by design since 2.0.0-beta6: Clear Soul Shards third; beta5 had Soul Shards last): " .. heads(P))
+	-- (by design since 2.0.0-beta18: the two cards' names, Cleanup & Junk and Opening & Closing)
+	check(every and heads(P) == "Cleanup & Junk|Vendors|Clear Soul Shards|Opening & Closing|Auto Travel Mode|Prompts", skin .. ": the page's name finds all of it, under the headings it always had, in the 1.9.1 order (by design since 2.0.0-beta6: Clear Soul Shards third; beta5 had Soul Shards last): " .. heads(P))
 	-- nothing of the page for a word it does not have, and the search ends as before
 	k = find("zzqx")
 	check(next(k) == nil, skin .. ": (a word no setting has finds nothing)")
@@ -653,15 +663,21 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	local cardTop
 	-- (by design since 2.0.0-beta6: Clear Soul Shards lands on the plain card with the others; it opened a folded card)
-	for _, h in ipairs({ "Bag Cleanup", "Vendors", "Clear Soul Shards", "Auto-Open and Auto-Close", "auto-open and auto-close" }) do
+	-- (by design since 2.0.0-beta18: the plain card is two; the headings of the first land on the first, Auto-Open and
+	-- Auto-Close on the second, Opening & Closing, as do the two cards' own names)
+	local second
+	for _, h in ipairs({ "Bag Cleanup", "Vendors", "Clear Soul Shards", "Cleanup & Junk", "Auto-Open and Auto-Close", "auto-open and auto-close", "Opening & Closing" }) do
 		P:ShowPage("look"); M.runTimers()
 		local ok, y = P:Open("automation", h)
 		M.runTimers()
-		local c = shown(P, "card")[1]
-		check(ok and y and P.page == "automation" and c and y == top(c) and #shown(P, "card") == 1 and not more(P, "Auto Travel Mode").open and not more(P, "Prompts").open,
-			skin .. ": a link to Automations > " .. h .. " lands on the plain card, and opens nothing")
-		cardTop = cardTop or y
-		check(y == cardTop, skin .. ": (the same place for each: " .. tostring(y) .. ")")
+		local cs = shown(P, "card")
+		table.sort(cs, function(x, z) return top(x) < top(z) end)
+		local isSecond = h:lower():find("auto%-open") ~= nil or h == "Opening & Closing"
+		local c = cs[isSecond and 2 or 1]
+		check(ok and y and P.page == "automation" and c and y == top(c) and #cs == 2 and not more(P, "Auto Travel Mode").open and not more(P, "Prompts").open,
+			skin .. ": a link to Automations > " .. h .. " lands on the " .. (isSecond and "second" or "first") .. " plain card, and opens nothing")
+		if isSecond then second = second or y; check(y == second, skin .. ": (the same place for each on the second: " .. tostring(y) .. ")")
+		else cardTop = cardTop or y; check(y == cardTop, skin .. ": (the same place for each: " .. tostring(y) .. ")") end
 	end
 	for _, link in ipairs({ { "Prompts", "Prompts" }, { "Auto Travel Mode", "Auto Travel Mode" } }) do
 		P:ShowPage("look"); M.runTimers()
@@ -734,7 +750,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		and row(P, "seg", "closeOnLeave").help.text == LEAVE_HELP and toggles(P, "Open My Bags At").help.text == "BagSmith opens your bags when you visit these, and closes them when you leave.",
 		skin .. ": every help text of the card, Soul Shards to Keep's among them, is still there, word for word")
 	-- both open at once (a test's doing): each on its own card, in order (by design since 2.0.0-beta6: three cards with the plain one, Soul Shards to Keep on that; it was four)
-	check(#shown(P, "card") == 3 and top(row(P, "step", "shardKeep")) < top(toggles(P, "Open My Bags At")) and top(toggles(P, "Step Aside At")) < top(row(P, "check", "autoConfirm")), skin .. ": (both held open: Auto Travel Mode, then Prompts, each on its card)")
+	check(#shown(P, "card") == 4 and top(row(P, "step", "shardKeep")) < top(toggles(P, "Open My Bags At")) and top(toggles(P, "Step Aside At")) < top(row(P, "check", "autoConfirm")), skin .. ": (both held open: Auto Travel Mode, then Prompts, each on its card)")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 do
@@ -767,7 +783,10 @@ do
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so Style's third More card, Sheet Tabs, is named Tabs;
 	-- what it holds and its line are as they were)
 	-- (by design since 2.0.0-beta15, Shweep: "also move Tabs just under More": Tabs is the first of Style's folded cards; it stood third)
-	check(mores(P) == "Tabs = Names, along the bottom | Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Icons View Extras = Empty slots shown"
+	-- (by design since 2.0.0-beta18, Shweep's notes of 1 Dec: Tabs to the Tabs page, List View Rows to Columns, Full-Width
+	-- Recent and Pinned to the sections they act on, Show Empty Slots under Icons View Layout, and "Size and Text" renamed
+	-- ("#3 and can use an ampersand"): Style keeps one More card)
+	check(mores(P) == "Scale, Text Size & Font = Scale 100%, text 100%, Default Font"
 		and #shown(P, "toggles") == 0 and texts(P)[1] == "The look of your bags, bank and helpers.", "Style is as it was: " .. mores(P))
 	P:ShowPage("window"); M.runTimers()
 	check(#shown(P, "more") == 5 and #shown(P, "toggles") == 0 and row(P, "check", "lockWindows") ~= nil, "so is Windows")

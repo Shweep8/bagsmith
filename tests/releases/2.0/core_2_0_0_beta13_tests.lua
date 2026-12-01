@@ -511,6 +511,8 @@ do
 	-- (by design since 2.0.0-beta17: one more under New, the restart reminder: 29 entries, fourteen new. The section also
 	-- opens with a Heads up list of three lines, Shweep: "the idea is a good idea to add to our 2.0 notes", which a count
 	-- of every "- " line takes in: 32 lines)
-	check(entries == 32, "the 2.0.0 changelog has the entries beta12 left, beta14's one, beta16's two, beta17's one and its three Heads up lines: a fault mended within a beta added none (" .. entries .. ")")
+	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
+	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
+	check(entries == 35, "the 2.0.0 changelog has the entries beta12 left, beta14's one, beta16's two, beta17's one, beta18's two and its four Heads up lines: a fault mended within a beta added none (" .. entries .. ")")
 	check(not sec:find("\226\128\148", 1, true), "(no em dash in it)")
 end

@@ -186,9 +186,12 @@ local FINDS_RECENT = "\nRecent Items is the one exception: it lists what you jus
 local WHICH_TEXT = FINDS_TEXT .. FINDS_RECENT
 -- (by design since 2.0.0-beta10: the callout's steps: the last is "Default section"; it was "Its default section")
 local STEPS = "Junk > Favorites > Moved by hand > Your sections > Default section"
-local KEYS_HELP = "By Section always gives keys their own section."
+-- (by design since 2.0.0-beta18, Shweep: "when we say things like \"By Section\" at end of a sentence it's hard to know it
+-- is speaking of a function": these lines name the Sections switch; and All is Combined ("wonder if All was ever the
+-- best name?"). Keys in Their Own Section's name lost "(All and By Bag)", which its line says now.)
+local KEYS_HELP = "When Sections is set to Combined or By Bag.\nBy Section always gives keys their own section."   -- (its two sentences on two lines: the beta11 rule)
 -- (by design since 2.0.0-beta10: Reagent Bag Slot: its help says "this slot's items"; it said "reagent-bag items")
-local REAGENT_HELP = "By Section sorts this slot's items by type; By Bag shows each bag as a section."
+local REAGENT_HELP = "When Sections is set to By Section, this slot's items are sorted by type.\nBy Bag shows each bag as a section."
 -- (the two help texts that changed a word in this beta: "Untick a type" and "a kind you untick" before)
 -- (by design since 2.0.0-beta11: a line past its width breaks between its sentences: a line break where the space
 -- between this help's two sentences was)
@@ -202,8 +205,8 @@ local ORDER_TEXTS = {
 	-- they fit: the first two of these four each have a line break where the space after the first sentence was; the
 	-- other two are shown as they were)
 	"Your sections show in this order, dynamic and custom ones included.\nUse the arrows to move one.",
-	"Pin shows a section ahead of your other sections, just under Recent.\nYou can also pin one by right-clicking its title. By Bag ignores pins.",
-	"All Items is the list you see with Sections: All. There, a pinned or dynamic section shows above it or below it by its place in this list.",
+	"Pin shows a section ahead of your other sections, just under Recent.\nYou can also pin one by right-clicking its title.\nPins don't apply when Sections is set to By Bag.",   -- (by design since 2.0.0-beta18, as noted above KEYS_HELP)
+	"All Items is the list you see when Sections is set to Combined. There, a pinned or dynamic section shows above it or below it by its place in this list.",   -- (by design since 2.0.0-beta18)
 	"Untick Vendor or AH to hide a section while you're at a vendor or the auction house. It comes back when you leave. Hiding doesn't stop Blizzard's Sell All Junk button from selling them.",
 }
 -- (by design since 2.0.0-beta11: Highlight Pinned Sections' help has a second sentence, how to pin a section; and, a
@@ -242,7 +245,8 @@ for _, skin in ipairs(SKINS) do
 		skin .. ": one plain card under the line, holding Open with Sections, Remember Which Sections Are Collapsed and Show Section Values, in that order: " .. rowsOn(P, c))
 	check(keyList(P) == "grp,remember,sectionValues" and #shown(P, "pick") == 1 and #shown(P, "check") == 2 and #shown(P, "seg") == 0, skin .. ": and no other setting is on the page while its cards are folded: " .. keyList(P))
 	local g, rem, val = row(P, "pick", "grp"), row(P, "check", "remember"), row(P, "check", "sectionValues")
-	check(g.text.text == "Open with Sections" and cardNames(g) == "None|By Section*|By Bag" and not g.help:IsShown() and left(g) == 10, skin .. ": Open with Sections is three picture cards, the one in use marked: " .. cardNames(g))
+	-- (by design since 2.0.0-beta18: the first picture is Combined; it was None)
+	check(g.text.text == "Open with Sections" and cardNames(g) == "Combined|By Section*|By Bag" and not g.help:IsShown() and left(g) == 10, skin .. ": Open with Sections is three picture cards, the one in use marked: " .. cardNames(g))
 	check(rem.text.text == "Remember Which Sections Are Collapsed" and not rem.help:IsShown() and not (rem.info and rem.info:IsShown()) and rem.box:GetChecked() == true and left(rem) == 10,
 		skin .. ": Remember Which Sections Are Collapsed, on as it starts, with no help as before")
 	check(val.text.text == "Show Section Values" and val.info and val.info:IsShown() and val.info.title == "Show Section Values" and #val.info.lines == 1 and val.info.lines[1] == VALUES_HELP
@@ -442,11 +446,11 @@ for _, skin in ipairs(SKINS) do
 	check(openOnes(P) == TITLES[3] and rowsOn(P, hung(P, m)) == "check:keys > pick:reagent" and keyList(P) == "grp,keys,reagent,remember,sectionValues" and #shown(P, "text") == 2,
 		skin .. ": Keys & Reagent Bag Slot opens to its two rows, on a card hanging from its line: " .. rowsOn(P, hung(P, m)) .. " / " .. openOnes(P))
 	local ky, rb = row(P, "check", "keys"), row(P, "pick", "reagent")
-	check(ky.text.text == "Keys in Their Own Section (All and By Bag)" and ky.help:IsShown() and ky.help.text == KEYS_HELP and ky.box:GetChecked() == true and left(ky) == 10 and top(ky) == top(m) + 36,
+	check(ky.text.text == "Keys in Their Own Section" and ky.help:IsShown() and ky.help.text == KEYS_HELP and ky.box:GetChecked() == true and left(ky) == 10 and top(ky) == top(m) + 36,
 		skin .. ": Keys in Their Own Section, with its help, on as it starts")
 	-- (by design since 2.0.0-beta10: Reagent Bag Slot: the row is "Reagent Bag Slot (Sections: All)", it was "Reagent Bag
 	-- (Sections: All)"; and in the two checks after it the card is TITLES[3] and its line says "reagent bag slot")
-	check(rb.text.text == "Reagent Bag Slot (Sections: All)" and cardNames(rb) == "Mixed In|Own Section*" and rb.help:IsShown() and rb.help.text == REAGENT_HELP and left(rb) == 10 and row(P, "seg", "reagent") == nil,
+	check(rb.text.text == "Reagent Bag Slot (Sections: Combined)" and cardNames(rb) == "Mixed In|Own Section*" and rb.help:IsShown() and rb.help.text == REAGENT_HELP and left(rb) == 10 and row(P, "seg", "reagent") == nil,
 		skin .. ": Reagent Bag Slot is two picture cards with its help: " .. cardNames(rb))
 	tick(M, ky, false)
 	check(n.db.keys == false and more(P, TITLES[3]).open and more(P, TITLES[3]).summary == "Keys mixed in, reagent bag slot on its own", skin .. ": unticking Keys turns it off, the card's line follows, and it stays open")
@@ -517,18 +521,21 @@ for _, skin in ipairs(SKINS) do
 	click(M, more(P, TITLES[2]))
 	m = more(P, TITLES[2])
 	local hl = row(P, "pick", "pinnedHighlight")
-	check(openOnes(P) == TITLES[2] and rowsOn(P, hung(P, m)) == "pick:pinnedHighlight" and keyList(P) == "grp,pinnedHighlight,remember,sectionValues" and row(P, "check", "pinnedHighlight") == nil and #shown(P, "list") == 0
+	-- (by design since 2.0.0-beta18, Shweep: "Should full width pinned go into Sections > Pinned Sections?" Yes: Full-Width
+	-- Pinned is the card's last row, under the highlight and its opacity, and the card's line says it while it applies)
+	local pinLine = function(hl) return (hl and "Highlighted" or "Not highlighted") .. (P.IconLayout() == "full" and "" or (n.db.splitViewPinnedWide and ", full width" or ", sharing rows")) end
+	check(openOnes(P) == TITLES[2] and rowsOn(P, hung(P, m)) == "pick:pinnedHighlight > check:splitViewPinnedWide" and keyList(P) == "grp,pinnedHighlight,remember,sectionValues,splitViewPinnedWide" and row(P, "check", "pinnedHighlight") == nil and #shown(P, "list") == 0
 		and hl.text.text == "Highlight Pinned Sections" and hl.help:IsShown() and hl.help.text == HIGHLIGHT_HELP and left(hl) == 10 and top(hl) == top(m) + 36 and cardNames(hl) == "Highlighted|Off*" and options(hl) == "true=Highlighted,false=Off" and #shown(P, "step") == 0,
 		skin .. ": Highlight Pinned Sections, with its help, and no opacity while it is off")
 	click(M, card(P, "pinnedHighlight", true))
 	m = more(P, TITLES[2])
 	local st = row(P, "step", "pinnedHighlightAlpha")
-	check(n.db.pinnedHighlight == true and m.open and m.summary == "Highlighted" and cardNames(row(P, "pick", "pinnedHighlight")) == "Highlighted*|Off" and rowsOn(P, hung(P, m)) == "pick:pinnedHighlight > step:pinnedHighlightAlpha"
+	check(n.db.pinnedHighlight == true and m.open and m.summary == pinLine(true) and cardNames(row(P, "pick", "pinnedHighlight")) == "Highlighted*|Off" and rowsOn(P, hung(P, m)) == "pick:pinnedHighlight > step:pinnedHighlightAlpha > check:splitViewPinnedWide"
 		and st and st.text.text == "Highlight Opacity" and left(st) == 28 and st.value.text == "15", skin .. ": Highlighted pressed, Highlight Opacity comes under it, indented: " .. rowsOn(P, hung(P, m)))
 	click(M, st.plus)
 	check(math.abs(n.db.pinnedHighlightAlpha - 0.20) < 1e-9 and row(P, "step", "pinnedHighlightAlpha").value.text == "20" and more(P, TITLES[2]).open, skin .. ": a step up sets it, the card still open")
 	click(M, card(P, "pinnedHighlight", false))
-	check(n.db.pinnedHighlight == false and more(P, TITLES[2]).open and more(P, TITLES[2]).summary == "Not highlighted" and row(P, "step", "pinnedHighlightAlpha") == nil and math.abs(n.db.pinnedHighlightAlpha - 0.20) < 1e-9,
+	check(n.db.pinnedHighlight == false and more(P, TITLES[2]).open and more(P, TITLES[2]).summary == pinLine(false) and row(P, "step", "pinnedHighlightAlpha") == nil and math.abs(n.db.pinnedHighlightAlpha - 0.20) < 1e-9,
 		skin .. ": pressing Off turns the highlight off: its opacity goes from the card and stays saved")
 	click(M, card(P, "pinnedHighlight", true))
 	click(M, more(P, TITLES[1]))   -- (by design since 2.0.0-beta10: the order of More on Sections: Move, Pin and Hide Sections is TITLES[1]; it was TITLES[5])
@@ -547,14 +554,15 @@ for _, skin in ipairs(SKINS) do
 	click(M, more(P, TITLES[1]))
 	check(openOnes(P) == "" and keyList(P) == "grp,remember,sectionValues" and #shown(P, "card") == 1 and #shown(P, "list") == 0 and #shown(P, "text") == 2 and note(P, FINDS) ~= nil, skin .. ": pressed again, it folds: " .. keyList(P))
 	-- a card open on another page is left alone: the fold is each page's own
+	-- (by design since 2.0.0-beta18: Style's one card is Scale, Text Size & Font; List View Rows went to Settings > Columns)
 	P:ShowPage("look"); M.runTimers()
-	click(M, more(P, "List View Rows"))
+	click(M, more(P, "Scale, Text Size & Font"))
 	P:ShowPage("sections"); M.runTimers()
 	-- (by design since 2.0.0-beta10: the order of More on Sections: the card opened here is the one it was, Keys & Reagent
 	-- Bag Slot, TITLES[3] here and in the check that it is still open; it was TITLES[1])
 	click(M, more(P, TITLES[3]))
 	P:ShowPage("look"); M.runTimers()
-	check(more(P, "List View Rows").open, skin .. ": opening a card here leaves Style's open card alone")
+	check(more(P, "Scale, Text Size & Font").open, skin .. ": opening a card here leaves Style's open card alone")
 	P:ShowPage("sections"); M.runTimers()
 	check(openOnes(P) == TITLES[3], skin .. ": and Style's leaves this page's")
 	check((n.errors or 0) == 0, skin .. ": no errors")
@@ -574,7 +582,9 @@ for _, skin in ipairs(SKINS) do
 	end
 	P:ShowPage("sections"); M.runTimers()
 	local g = row(P, "pick", "grp")
-	check(g and row(P, "seg", "grp") == nil and options(g) == "none=None,type=By Section,bag=By Bag" and g.btns == g.cards, skin .. ": Open with Sections keeps its three options and their names, as picture cards that answer as its written buttons did: " .. options(g))
+	-- (by design since 2.0.0-beta18, Shweep, of names for All: "Combined": the choice is Combined in Settings, on Sections and
+	-- on Global Inv Sections; it was None on one and All on the other)
+	check(g and row(P, "seg", "grp") == nil and options(g) == "none=Combined,type=By Section,bag=By Bag" and g.btns == g.cards, skin .. ": Open with Sections keeps its three options and their names, as picture cards that answer as its written buttons did: " .. options(g))
 	local c1, c2, c3 = g.cards[1], g.cards[2], g.cards[3]
 	check(c1:GetWidth() == 132 and c1:GetHeight() == 86 and left(c1) == 0 and left(c2) == 140 and left(c3) == 280 and c1.points[1][5] == -26 and c2.points[1][5] == -26 and c1.canvas:GetWidth() == 120 and c1.canvas:GetHeight() == 56,
 		skin .. ": the cards sit side by side under the row's name, each 132 wide with a 120 by 56 drawing")
@@ -595,7 +605,7 @@ for _, skin in ipairs(SKINS) do
 	for _, v in ipairs({ "none", "bag", "type" }) do
 		local other = v == "type" and "none" or "type"
 		n:Set("grp", other); M.runTimers()
-		local wrote = written("grp", "Open with Sections", { { "none", "None" }, { "type", "By Section" }, { "bag", "By Bag" } }, v) and n.db.grp
+		local wrote = written("grp", "Open with Sections", { { "none", "Combined" }, { "type", "By Section" }, { "bag", "By Bag" } }, v) and n.db.grp
 		n:Set("grp", other); M.runTimers()
 		click(M, card(P, "grp", v))
 		check(wrote == v and n.db.grp == v and card(P, "grp", v).active and not card(P, "grp", other).active, skin .. ": pressing the " .. v .. " card saves " .. v .. ", as its written button did, and the accent moves to it")
@@ -624,7 +634,7 @@ for _, skin in ipairs(SKINS) do
 	P:ShowPage("globalsections"); M.runTimers()
 	local G = n.Inventory:Settings()
 	local gg = row(P, "pick", "__globalGrp")
-	check(gg and row(P, "seg", "__globalGrp") == nil and gg.text.text == "Open with Sections" and options(gg) == "none=All,type=By Section" and cardNames(gg) == "All|By Section*" and gg.btns == gg.cards and not gg.help:IsShown(),
+	check(gg and row(P, "seg", "__globalGrp") == nil and gg.text.text == "Open with Sections" and options(gg) == "none=Combined,type=By Section" and cardNames(gg) == "Combined|By Section*" and gg.btns == gg.cards and not gg.help:IsShown(),
 		skin .. ": Global Inv Sections' Open with Sections is two picture cards, All and By Section, the one Global Inventory uses marked: " .. cardNames(gg))
 	check(G.grp == "type" and card(P, "__globalGrp", "none").drawn == #pics.grp.none() and card(P, "__globalGrp", "type").drawn == #pics.grp.type() and card(P, "__globalGrp", "none").drawn == 44,
 		skin .. ": each with its drawing, the ones Open with Sections has for the same two")
@@ -633,7 +643,7 @@ for _, skin in ipairs(SKINS) do
 	for _, v in ipairs({ "none", "type" }) do
 		local other = v == "type" and "none" or "type"
 		G.grp = other; P:Refresh(); M.runTimers()
-		local wrote = written("__globalGrp", "Open with Sections", { { "none", "All" }, { "type", "By Section" } }, v) and G.grp
+		local wrote = written("__globalGrp", "Open with Sections", { { "none", "Combined" }, { "type", "By Section" } }, v) and G.grp
 		G.grp = other; P:Refresh(); M.runTimers()
 		fired = 0
 		click(M, card(P, "__globalGrp", v))
@@ -643,20 +653,20 @@ for _, skin in ipairs(SKINS) do
 	check(n.db.grp == "type" and n.db.__globalGrp == nil and BagSmithDB.profiles.Default.__globalGrp == nil, skin .. ": your profile's Open with Sections is untouched, and nothing is saved in the profile under the row's key")
 	click(M, card(P, "__globalGrp", "none"))
 	P:ShowPage("sections"); M.runTimers()
-	check(cardNames(row(P, "pick", "grp")) == "None|By Section*|By Bag", skin .. ": and Sections' own row shows your profile's, not Global Inventory's")
+	check(cardNames(row(P, "pick", "grp")) == "Combined|By Section*|By Bag", skin .. ": and Sections' own row shows your profile's, not Global Inventory's")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 do
 	-- Global Inventory's choice starts from the profile's the first time, By Bag as By Section, and shows what it holds
 	local n, M, P = boot("modern", { grp = "none" })
 	P:ShowPage("globalsections"); M.runTimers()
-	check(cardNames(row(P, "pick", "__globalGrp")) == "All*|By Section" and n.Inventory:Settings().grp == "none", "a profile that opens with no sections: Global Inventory starts on All")
+	check(cardNames(row(P, "pick", "__globalGrp")) == "Combined*|By Section" and n.Inventory:Settings().grp == "none", "a profile that opens with no sections: Global Inventory starts on All")
 	n, M, P = boot("modern", { grp = "bag" })
 	P:ShowPage("globalsections"); M.runTimers()
-	check(cardNames(row(P, "pick", "__globalGrp")) == "All|By Section*" and n.Inventory:Settings().grp == "type" and card(P, "__globalGrp", "bag") == nil, "a profile that opens By Bag: By Section, and there is no By Bag card")
+	check(cardNames(row(P, "pick", "__globalGrp")) == "Combined|By Section*" and n.Inventory:Settings().grp == "type" and card(P, "__globalGrp", "bag") == nil, "a profile that opens By Bag: By Section, and there is no By Bag card")
 	check(n:Set("__globalGrp", "bag") == false and n.Inventory:Settings().grp == "type", "By Bag is refused for Global Inventory, as before")
 	P:ShowPage("sections"); M.runTimers()
-	check(cardNames(row(P, "pick", "grp")) == "None|By Section|By Bag*", "(and Sections' own row marks By Bag)")
+	check(cardNames(row(P, "pick", "grp")) == "Combined|By Section|By Bag*", "(and Sections' own row marks By Bag)")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -1164,7 +1174,9 @@ for _, skin in ipairs(SKINS) do
 	-- open: the two choices that sat indented under Recent Items
 	click(M, more(P, "Recent Items Options"))
 	local m = more(P, "Recent Items Options")
-	check(openOnes(P) == "Recent Items Options" and rowsOn(P, hung(P, m)) == "seg:recentWindow > seg:recentMax" and keyList(P) == "favSection,recentMax,recentSection,recentWindow" and #shown(P, "card") == 2,
+	-- (by design since 2.0.0-beta18, Shweep: "Should Full Width Recent go into Dynamic Sections > Recent Item Options?" Yes: it
+	-- is the card's third row)
+	check(openOnes(P) == "Recent Items Options" and rowsOn(P, hung(P, m)) == "seg:recentWindow > seg:recentMax > check:splitViewRecentWide" and keyList(P) == "favSection,recentMax,recentSection,recentWindow,splitViewRecentWide" and #shown(P, "card") == 2,
 		skin .. ": Recent Items Options opens to its two choices: " .. rowsOn(P, hung(P, m)))
 	local from, max = row(P, "seg", "recentWindow"), row(P, "seg", "recentMax")
 	check(from.text.text == "Recent Items From" and options(from) == "session=Since Login,1h=Last Hour,15m=Last 15 Min" and from.btns[1].active and from.help:IsShown() and from.help.text == FROM_HELP and left(from) == 10 and top(from) == top(m) + 36,
@@ -1392,19 +1404,24 @@ local WAS = {
 		{ "grp", "seg", "Open with Sections" },
 		{ "remember", "check", "Remember Which Sections Are Collapsed" },
 		{ "sectionValues", "check", "Show Section Values", VALUES_HELP },
-		{ "keys", "check", "Keys in Their Own Section (All and By Bag)", KEYS_HELP },
+		-- (by design since 2.0.0-beta18: the switch named in its line, and its name without "(All and By Bag)"; the reagent row
+		-- says Combined; and Full-Width Pinned is on this page now, which was on Style)
+		{ "keys", "check", "Keys in Their Own Section", KEYS_HELP },
 		-- (by design since 2.0.0-beta10: Reagent Bag Slot: the row is named "Reagent Bag Slot (Sections: All)" and its help
 		-- says "this slot's items"; it was "Reagent Bag (Sections: All)". Its key and what it saves are unchanged.)
-		{ "reagent", "seg", "Reagent Bag Slot (Sections: All)", REAGENT_HELP },
+		{ "reagent", "seg", "Reagent Bag Slot (Sections: Combined)", REAGENT_HELP },
 		{ "splitCons", "check", "Split Consumables by Type", CONS_HELP },
 		{ "splitGear", "check", "Split Gear by Binding", GEAR_HELP },
 		{ "pinnedHighlight", "check", "Highlight Pinned Sections", HIGHLIGHT_HELP },
 		{ "pinnedHighlightAlpha", "step", "Highlight Opacity" },
+		{ "splitViewPinnedWide", "check", "Full-Width Pinned", "Gives each pinned section its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style." },
 	} },
 	{ "dynamic", {
 		{ "recentSection", "check", "Recent Items", RECENT_HELP },
 		{ "recentWindow", "seg", "Recent Items From", FROM_HELP },
 		{ "recentMax", "seg", "Recent Items Shown" },
+		-- (by design since 2.0.0-beta18: Full-Width Recent is with Recent Items' options now, which was on Style)
+		{ "splitViewRecentWide", "check", "Full-Width Recent", "Gives Recent Items its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style." },
 		{ "favSection", "check", "Favorites", FAV_HELP },
 		{ "gearSetSections", "check", "Show Gear Sets as Sections", SETS_HELP },
 	} },
@@ -1464,13 +1481,13 @@ for _, skin in ipairs(SKINS) do
 				end
 			end
 			check(okPills and count == 11 and #shown(P, "toggles") == 2, skin .. ": sections: the eleven types are there once each as pills, each with the name and the help its tick box had")
-			check(options(row(P, "pick", "grp")) == "none=None,type=By Section,bag=By Bag" and options(row(P, "pick", "reagent")) == "inline=Mixed In,lane=Own Section", skin .. ": sections: the two choices keep their options and their names")
+			check(options(row(P, "pick", "grp")) == "none=Combined,type=By Section,bag=By Bag" and options(row(P, "pick", "reagent")) == "inline=Mixed In,lane=Own Section", skin .. ": sections: the two choices keep their options and their names")
 			-- (since 2.0.0-beta8) the highlight's two cards stand for the switch's on and off
 			check(options(row(P, "pick", "pinnedHighlight")) == "true=Highlighted,false=Off" and cardNames(row(P, "pick", "pinnedHighlight")) == "Highlighted*|Off", skin .. ": sections: Highlight Pinned Sections' two cards are its on and its off, the one saved marked")
 		elseif page[1] == "dynamic" then
 			check(options(row(P, "seg", "recentWindow")) == "session=Since Login,1h=Last Hour,15m=Last 15 Min" and options(row(P, "seg", "recentMax")) == "0=All,8=8,16=16,32=32", skin .. ": dynamic: the two choices keep their options and their names")
 		elseif page[1] == "globalsections" then
-			check(options(row(P, "pick", "__globalGrp")) == "none=All,type=By Section", skin .. ": globalsections: its choice keeps its options and their names")
+			check(options(row(P, "pick", "__globalGrp")) == "none=Combined,type=By Section", skin .. ": globalsections: its choice keeps its options and their names")
 		end
 		P.moreOpen = {}
 	end
@@ -1551,7 +1568,9 @@ for _, skin in ipairs(SKINS) do
 	check(settings() == "keys", skin .. ": and by its help")
 	k = find("mixed in")
 	check(settings() == "reagent" and heads(P) == "Keys & Reagent Bag Slot" and card(P, "reagent", "lane").drawn == #pics.reagent.lane(), skin .. ": Reagent Bag Slot by an option's name, with its drawings: " .. settings())
-	k = find("sorts this slot's")
+	-- (by design since 2.0.0-beta18: its help names the Sections switch, "this slot's items are sorted by type"; the words
+	-- typed were "sorts this slot's")
+	k = find("slot's items are sorted")
 	check(settings() == "reagent", skin .. ": and by its help")
 	k = find("keys & reagent bag")
 	check(settings() == "keys,reagent" and heads(P) == "Keys & Reagent Bag Slot", skin .. ": the card's name finds its two rows: " .. settings())
@@ -1659,11 +1678,11 @@ for _, skin in ipairs(SKINS) do
 	k = find("recent items shown")
 	check(settings() == "recentMax" and heads(P) == "Recent Items Options", skin .. ": Recent Items Shown, by its name")
 	k = find("recent items options")
-	check(settings() == "recentMax,recentWindow" and heads(P) == "Recent Items Options", skin .. ": the card's name finds its two rows: " .. settings())
+	check(settings() == "recentMax,recentWindow,splitViewRecentWide" and heads(P) == "Recent Items Options", skin .. ": the card's name finds its rows (by design since 2.0.0-beta18: three): " .. settings())
 	k = find("gear sets")
 	check(head(P, "Gear Sets") and hasText(P, NO_SETS) and under(P, hasText(P, NO_SETS)) == "Gear Sets", skin .. ": Gear Sets finds its card, as it did when it was a heading")
 	k = find("dynamic sections")
-	check(heads(P) == "Dynamic Sections|Recent Items Options|Gear Sets" and settings() == "favSection,recentMax,recentSection,recentWindow" and titles(P) == "Results:|Dynamic Sections", skin .. ": the page's name finds it whole: " .. heads(P))
+	check(heads(P) == "Dynamic Sections|Recent Items Options|Gear Sets" and settings() == "favSection,recentMax,recentSection,recentWindow,splitViewRecentWide" and titles(P) == "Results:|Dynamic Sections", skin .. ": the page's name finds it whole: " .. heads(P))
 	n:Set("recentSection", false); M.runTimers()
 	k = find("recent items from")
 	check(next(k) == nil and not head(P, "Recent Items Options"), skin .. ": with Recent Items off its options are not on the page, so they are not found, as before")

@@ -440,7 +440,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta11: sentence breaks: each of the three opening lines runs past the page's width, so it
 	-- breaks between two sentences: a line break where there was a space. Bag Columns' and Bank Columns' have three
 	-- sentences and take two lines: the sentences that fit a line together share it.)
-	check(texts(P)[1].text.text == "The columns of List view.\nChoose and order each window's columns in Bag Columns and Bank Columns.", skin .. ": Columns' opening line: " .. texts(P)[1].text.text)
+	-- (by design since 2.0.0-beta18: Columns holds List view's rows too, and its line says so: "How List view looks: its rows
+	-- and its columns."; it said "The columns of List view.")
+	check(texts(P)[1].text.text == "How List view looks: its rows and its columns.\nChoose and order each window's columns in Bag Columns and Bank Columns.", skin .. ": Columns' opening line: " .. texts(P)[1].text.text)
 	P:ShowPage("bagcols"); M.runTimers()
 	check(texts(P)[1].text.text == "Your bags window's columns in List view (its Bank tab uses them too).\nTick a column to show it. Item is always shown, but you can move it.", skin .. ": Bag Columns': " .. texts(P)[1].text.text)   -- (by design since 2.0.0-beta11: sentence breaks: after the first sentence)
 	P:ShowPage("bankcols"); M.runTimers()
@@ -463,7 +465,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			for _, pool in ipairs({ "check", "step" }) do for _, w in ipairs(shown(P, pool)) do if tagOf(w) then elsewhere[#elsewhere + 1] = b.page .. ":" .. tostring(w.key) end end end
 		end
 	end
-	check(#elsewhere == 0, skin .. ": and no row of any other page: six tags in all (" .. table.concat(elsewhere, ",") .. ")")
+	-- (by design since 2.0.0-beta18: three more rows wear the Icons view tag, each where it went: Show Empty Slots on Style,
+	-- Full-Width Pinned on Sections, Full-Width Recent on Dynamic Sections; they were untagged on Style's Icons View Extras)
+	table.sort(elsewhere)
+	check(table.concat(elsewhere, ",") == "dynamic:splitViewRecentWide,look:emptySlots,sections:splitViewPinnedWide", skin .. ": and on other pages only the three that moved this beta: nine tags in all (" .. table.concat(elsewhere, ",") .. ")")
 	P.moreOpen = {}
 	-- search: the tag's words are the row's, and the old name still finds Icon Size
 	P:ShowPage("general"); M.runTimers()
@@ -635,7 +640,8 @@ do
 		"New: calmer pages, on every page now")
 	check(flat:find("\n- Callouts: explanations that aren't settings, like how an item finds its section, stand in a box of their own at the foot of the page.\n", 1, true), "New: callouts")
 	check(flat:find("\n- A small \"List view\" or \"Icons view\" tag marks the pages and settings that apply to one view only.\n", 1, true), "New: the view tags")
-	check(flat:find("\n- Highlight Pinned Sections has a folded card of its own on Sections, Pinned Sections, with a drawing of each choice.\n", 1, true), "Changed: Pinned Sections")
+	-- (by design since 2.0.0-beta18: the entry says Full-Width Pinned is there too, and where Full-Width Recent is)
+	check(flat:find("\n- Highlight Pinned Sections has a folded card of its own on Sections, Pinned Sections, with a drawing of each choice. Full-Width Pinned is there too, and Full-Width Recent is with Recent Items' options on Dynamic Sections.\n", 1, true), "Changed: Pinned Sections")
 	check(flat:find("\n- The section an item goes to when nothing else claims it is called its default section everywhere. It was also called its usual section.\n", 1, true), "Changed: default section")
 	local entries, long = 0, false
 	for _ in ("\n" .. top):gmatch("\n%- ") do entries = entries + 1 end
@@ -651,7 +657,9 @@ do
 	-- (by design since 2.0.0-beta17: one more under New, the restart reminder: 29 entries, fourteen new. The section also
 	-- opens with a Heads up list of three lines, Shweep: "the idea is a good idea to add to our 2.0 notes", which a count
 	-- of every "- " line takes in: 32 lines)
-	check(entries == 32 and not long, "fourteen new, twelve changed, three fixed, under three Heads up lines; no long line (" .. entries .. ")")
+	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
+	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
+	check(entries == 35 and not long, "fourteen new, fourteen changed, three fixed, under four Heads up lines; no long line (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	check((beta ~= nil and beta >= 8) or (beta == nil and toc:find("## Version: %d+%.%d+%.%d+\n") ~= nil), "the TOC says 2.0.0-beta8 or a later build")

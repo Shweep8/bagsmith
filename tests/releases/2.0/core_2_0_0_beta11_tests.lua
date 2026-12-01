@@ -104,16 +104,17 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:Show(); M.runTimers()
 	openAll(P)
 	P:ShowPage("window"); M.runTimers()
-	local want = "Shrinks to fit your items, up to the max size under Size Limits.\nDragging the corner sets the max size."
+	-- (by design since 2.0.0-beta18: the card that holds the max size is Width & Height; it was Size Limits)
+	local want = "Shrinks to fit your items, up to the max size under Width & Height.\nDragging the corner sets the max size."
 	local r = rowOf(P, "sizeMode")
 	check(r and r.help.text == want, skin .. ": Settings > Windows: Window Size's help breaks between its sentences: " .. tostring(r and r.help.text):gsub("\n", " // "))
 	local h = r.help
-	check(h.bsPlain == "Shrinks to fit your items, up to the max size under Size Limits. Dragging the corner sets the max size." and h.bsBroken == want, skin .. ": (the line remembers its own words, for the next time it is laid out)")
+	check(h.bsPlain == "Shrinks to fit your items, up to the max size under Width & Height. Dragging the corner sets the max size." and h.bsBroken == want, skin .. ": (the line remembers its own words, for the next time it is laid out)")
 	-- laid out again at another width, it is measured from its own words, not from the broken text
 	local tall = P.WrapText(h, 489)
 	check(h.text == want and tall == 28, skin .. ": laid out again at the same width: the same two lines (" .. tostring(tall) .. ")")
 	P.WrapText(h, 900)
-	check(h.text == "Shrinks to fit your items, up to the max size under Size Limits. Dragging the corner sets the max size." and h.bsPlain == h.text and h.bsBroken == nil, skin .. ": at a width it fits, it is one line again, in its own words")
+	check(h.text == "Shrinks to fit your items, up to the max size under Width & Height. Dragging the corner sets the max size." and h.bsPlain == h.text and h.bsBroken == nil, skin .. ": at a width it fits, it is one line again, in its own words")
 	P.WrapText(h, 489)
 	check(h.text == want, skin .. ": and broken again at the narrower one")
 	-- Scalable's help is two short sentences that fit: untouched
@@ -302,13 +303,14 @@ do
 		-- (by design since 2.0.0-beta16, Shweep: "\"anytime\" not \"any time\"", and "yes fix \"anytime\" everywhere")
 		"Quick Setup: onboarding is now here for both new and existing BagSmith users. Open it anytime from the top of Settings.",
 		"Graphical Selections: choices that change how things look, like Skin and Window Size, show a small example of each option.",
-		"Icons on Your Tabs: set Tab Type to Icons in Settings > Style > Tabs. Right-click any tab to choose its icon.",
+		-- (by design since 2.0.0-beta18: Tab Type is on Settings > Tabs; and bullet 7 names the Sections switch)
+		"Icons on Your Tabs: set Tab Type to Icons in Settings > Tabs. Right-click any tab to choose its icon.",
 		"Tabs on the Left or Right: with icons on your tabs, Tab Position moves them to the window's left or right edge.",
 		-- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement) ("puts them", where "places them" would have followed "Placement")
 		"Tabs Below or Inside the Window: with your tabs along the bottom, Bottom Tab Placement puts them below the window or inside it.",
 		-- (by design since 2.0.0-beta14, Shweep: "the What's New doesn't say you can right click bag icons also for Bag
 		-- Assignment"; of the two wordings offered he took the first, all three ways to reach it)
-		"Choose What Goes in Each Bag: assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a By Bag section to set it.",
+		"Choose What Goes in Each Bag: assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",
 		"New Uniform Naming: sheets are now simply called tabs, borders are universally called frames, and the reagent bag is the Reagent Bag Slot.",
 		"Loot Helper and Disenchant Helper Have Their Own Pages: find them under Helpers in Settings.",
 	}
@@ -323,9 +325,9 @@ do
 	check(lead and not dash, "each bullet leads with its name in the accent; no dashes")
 	-- the one that names a place in Settings is a link to it
 	local linked = WN.Linkify(e.items[4])
-	check(linked ~= e.items[4] and linked:find("look", 1, true) ~= nil and linked:find("Tabs", 1, true) ~= nil, "Settings > Style > Tabs in the fourth is a link to Style: " .. plain(linked))
-	local okLink = n.SettingsPanel:Open("look", "Tabs"); M.runTimers()
-	check(okLink and more(n.SettingsPanel, "Tabs").open == true and rowOf(n.SettingsPanel, "tabStyle") ~= nil, "which opens Style at its Tabs card, where Tab Type is")
+	check(linked ~= e.items[4] and linked:find("bagsmith:settings:sheets", 1, true) ~= nil and linked:find("Tabs", 1, true) ~= nil, "Settings > Tabs in the fourth is a link to the Tabs page (by design since 2.0.0-beta18: was Style > Tabs): " .. plain(linked))
+	local okLink = WN.OnLink("bagsmith:settings:sheets:"); M.runTimers()
+	check(okLink and n.SettingsPanel.page == "sheets" and rowOf(n.SettingsPanel, "tabStyle") ~= nil, "which opens the Tabs page, where Tab Type is")
 	n.SettingsPanel:Hide(); M.runTimers()
 	-- 1.12.1's and 1.12's are under it, as they were
 	check(WN.ENTRIES[2].v == "1.12.1" and #WN.ENTRIES[2].items == 2 and WN.ENTRIES[3].v == "1.12.0" and #WN.ENTRIES[3].items == 4, "1.12.1's and 1.12's cards are under it, as they were")
@@ -353,9 +355,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P, QS = boot(skin, nil, { version = "2.0.0-beta11" })
 	local N = P.NEW
 	local function count(t) local c = 0; for _ in pairs(t) do c = c + 1 end; return c end
-	check(N.release == "2.0" and count(N.pages) == 0 and count(N.heads) == 1 and N.heads["look/Tabs"] == "look" and count(N.keys) == 3 and N.keys.tabStyle == "look" and N.keys.tabPosition == "look" and N.keys.tabBottom == "look"
+	-- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs and put it at top of that page as
+	-- the primary settings": the three rows and their NEW tags are on the Tabs page, on its plain card, so no folded card is
+	-- named in the list; it named Style's Tabs card. Below, the Tabs page wears what Style wore.)
+	check(N.release == "2.0" and count(N.pages) == 0 and count(N.heads) == 0 and count(N.keys) == 3 and N.keys.tabStyle == "sheets" and N.keys.tabPosition == "sheets" and N.keys.tabBottom == "sheets"
 		and count(N.buttons) == 1 and N.buttons["Quick Setup"] == "quicksetup" and P.NEW_QUICK == "quicksetup" and count(N.added) == 0,
-		skin .. ": 2.0's list: Tab Type, Tab Position, Along the Bottom, the card that holds them, and Quick Setup")
+		skin .. ": 2.0's list: Tab Type, Tab Position and Bottom Tab Placement on the Tabs page, and Quick Setup")
 	P:Show(); M.runTimers()
 	local f = P.frame
 	local q = f.quick
@@ -366,28 +371,24 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- room between the words and the tag
 	local wordsEnd = 160 / 2 + (#"Quick Setup" * 6) / 2
 	check(q.newTag.points[1][4] - wordsEnd >= 10, skin .. ": with room between them (" .. (q.newTag.points[1][4] - wordsEnd) .. ")")
-	-- the page list: Style, and no other page
+	-- the page list: Tabs, and no other page
 	local tagged = {}
 	for _, b in ipairs(P.navButtons) do if tagOn(b) then tagged[#tagged + 1] = b.page .. "@" .. tostring(b.newTag.points[1][4]) end end
-	check(table.concat(tagged, ",") == "look@" .. (160 - tw), skin .. ": in the list Style wears one, at the row's right edge, and no other page: " .. table.concat(tagged, ","))
-	-- Style: the folded Tabs card on its line, and no other card
-	P.page = "general"   -- (not Style yet)
+	check(table.concat(tagged, ",") == "sheets@" .. (160 - tw), skin .. ": in the list Tabs wears one, at the row's right edge, and no other page: " .. table.concat(tagged, ","))
+	-- Style: no card of its wears one
+	P.page = "general"   -- (not Tabs yet)
 	P:ShowPage("general"); M.runTimers()
 	P.moreOpen = {}
 	P:ShowPage("look"); M.runTimers()
-	local t = more(P, "Tabs")
 	local tagsOn = {}
 	for _, m in ipairs(shown(P, "more")) do if tagOn(m) then tagsOn[#tagsOn + 1] = m.title end end
-	check(table.concat(tagsOn, ",") == "Tabs" and t.newTag.points[1][2] == t.text and t.newTag.points[1][4] == #"Tabs" * 6 + 6, skin .. ": on Style the folded Tabs card wears one after its name, and no other card: " .. table.concat(tagsOn, ","))
-	-- its summary gives the tag room
-	local plainW = 513 - 10 - 10 - 8 - #"Tabs" * 6 - 24
-	check(t.sum.width == plainW - (tw + 6) and more(P, "Size and Text").sum.width == 513 - 10 - 10 - 8 - #"Size and Text" * 6 - 24, skin .. ": its line of what it holds stops short of the tag")
-	-- opened: its three settings wear theirs, the others on the page do not
-	click(M, t)
+	check(#tagsOn == 0 and more(P, "Tabs") == nil, skin .. ": on Style no card wears one: " .. table.concat(tagsOn, ","))
+	-- the Tabs page: its three tab rows wear theirs, Tabs Remember Their View does not
+	P:ShowPage("sheets"); M.runTimers()
 	local keys = {}
 	for _, pool in ipairs({ "pick", "seg", "check" }) do for _, w in ipairs(shown(P, pool)) do if tagOn(w) then keys[#keys + 1] = w.key end end end
 	table.sort(keys)
-	check(table.concat(keys, ",") == "tabBottom,tabPosition,tabStyle" and not tagOn(rowOf(P, "skin")), skin .. ": opened, Tab Type, Tab Position and Along the Bottom wear NEW: " .. table.concat(keys, ","))
+	check(table.concat(keys, ",") == "tabBottom,tabPosition,tabStyle" and not tagOn(rowOf(P, "sheetViews")), skin .. ": on the Tabs page, Tab Type, Tab Position and Bottom Tab Placement wear NEW: " .. table.concat(keys, ","))
 	-- searching "new" finds them all release long
 	P:SetQuery("new"); M.runTimers()
 	local found = {}
@@ -396,10 +397,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:SetQuery(""); M.runTimers()
 	-- seen: from the next time Settings opens, Style's are gone; Quick Setup's stays until Quick Setup has been opened
 	P:Hide(); M.runTimers(); P:Show(); M.runTimers()
-	P:ShowPage("look"); M.runTimers()
+	P:ShowPage("sheets"); M.runTimers()
 	local left = 0
 	for _, b in ipairs(P.navButtons) do if tagOn(b) then left = left + 1 end end
-	check(left == 0 and not tagOn(more(P, "Tabs")) and tagOn(q), skin .. ": Style opened once: next time its tags are gone, and Quick Setup still wears its own")
+	check(left == 0 and not tagOn(rowOf(P, "tabStyle")) and tagOn(q), skin .. ": the Tabs page opened once: next time its tags are gone, and Quick Setup still wears its own")
 	click(M, q)
 	check(P.wizard == QS and BagSmithDB.newSeen["2.0"].quicksetup ~= nil and tagOn(q), skin .. ": Quick Setup opened: remembered (the tag stays while this window is open)")
 	P:Hide(); M.runTimers(); P:Show(); M.runTimers()
@@ -407,26 +408,27 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(q.label.points[1][1] == "CENTER", skin .. ": (the words where they were)")
 	-- /bs new reset: all of them again
 	P:ResetNewForTesting(); M.runTimers()
-	check(tagOn(q) and P:NewPage("look") and P:IsNew("heads", "look/Tabs") and P:IsNew("keys", "tabStyle"), skin .. ": /bs new reset shows them all again")
+	check(tagOn(q) and P:NewPage("sheets") and P:IsNew("keys", "tabStyle") and P:IsNew("keys", "tabBottom"), skin .. ": /bs new reset shows them all again")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 do
 	-- Quick Setup opened before Style has been looked at: only Quick Setup's own tag goes
 	local n, M, P, QS = boot("modern", nil, { version = "2.0.0-beta11" })
 	P:Show(); M.runTimers()
-	check(P.page ~= "look" and tagOn(P.frame.quick) and P:NewPage("look"), "(setup) Settings open on another page: Quick Setup and Style both wear NEW")
+	check(P.page ~= "sheets" and tagOn(P.frame.quick) and P:NewPage("sheets"), "(setup) Settings open on another page: Quick Setup and the Tabs page both wear NEW (by design since 2.0.0-beta18: Tabs, was Style)")
 	click(M, P.frame.quick)
 	P:Hide(); M.runTimers(); P:Show(); M.runTimers()
 	local styleTag = false
-	for _, b in ipairs(P.navButtons) do if b.page == "look" and tagOn(b) then styleTag = true end end
-	check(not tagOn(P.frame.quick) and styleTag and P:NewPage("look") and BagSmithDB.newSeen["2.0"].look == nil, "Quick Setup opened and closed: its tag is gone, Style's is not")
+	for _, b in ipairs(P.navButtons) do if b.page == "sheets" and tagOn(b) then styleTag = true end end
+	check(not tagOn(P.frame.quick) and styleTag and P:NewPage("sheets") and BagSmithDB.newSeen["2.0"].sheets == nil, "Quick Setup opened and closed: its tag is gone, the Tabs page's is not")
 	-- a folded card is named in the list by its key (page, slash, title), not by its title alone
 	local shipped = P.NEW
-	P.NEW = { release = "2.0", pages = {}, heads = { ["Size and Text"] = "look", ["look/List View Rows"] = "look" }, keys = {}, buttons = {}, added = {} }
+	-- (by design since 2.0.0-beta18: tried on Windows, whose folded cards are several; Style has one left)
+	P.NEW = { release = "2.0", pages = {}, heads = { ["Width & Height"] = "window", ["window/Opacity, Fading & Combat"] = "window" }, keys = {}, buttons = {}, added = {} }
 	P.moreOpen = {}
 	P:SnapshotNew()
-	P:ShowPage("look"); M.runTimers()
-	check(not tagOn(more(P, "Size and Text")) and tagOn(more(P, "List View Rows")) and not tagOn(more(P, "Tabs")), "a folded card wears NEW when the list names its key, not when it names only its title")
+	P:ShowPage("window"); M.runTimers()
+	check(not tagOn(more(P, "Width & Height")) and tagOn(more(P, "Opacity, Fading & Combat")) and not tagOn(more(P, "Currency Drawer")), "a folded card wears NEW when the list names its key, not when it names only its title")
 	P.NEW = shipped
 	check((n.errors or 0) == 0, "no errors")
 end
@@ -436,7 +438,8 @@ do
 	P:Show(); M.runTimers()
 	local any = tagOn(P.frame.quick)
 	for _, b in ipairs(P.navButtons) do if tagOn(b) then any = true end end
-	check(not any and BagSmithDB.newSeen and BagSmithDB.newSeen["2.0"] and BagSmithDB.newSeen["2.0"].quicksetup ~= nil and BagSmithDB.newSeen["2.0"].look ~= nil, "a first install: nothing is new to them, Quick Setup's tag included")
+	-- (by design since 2.0.0-beta18: the page marked seen is Tabs, which holds the release's new rows now; it was Style)
+	check(not any and BagSmithDB.newSeen and BagSmithDB.newSeen["2.0"] and BagSmithDB.newSeen["2.0"].quicksetup ~= nil and BagSmithDB.newSeen["2.0"].sheets ~= nil, "a first install: nothing is new to them, Quick Setup's tag included")
 	local n2, M2, P2 = boot("modern", nil, { version = "2.1.0" })
 	P2:Show(); M2.runTimers()
 	any = tagOn(P2.frame.quick)
@@ -444,7 +447,7 @@ do
 	check(not any and not P2:IsNew("buttons", "Quick Setup"), "another release (2.1): 2.0's list shows nothing")
 	local n3, M3, P3 = boot("modern", nil, { version = "2.0.0" })
 	P3:Show(); M3.runTimers()
-	check(tagOn(P3.frame.quick) and P3:NewPage("look"), "the release itself (2.0.0): they show, as in its betas")
+	check(tagOn(P3.frame.quick) and P3:NewPage("sheets"), "the release itself (2.0.0): they show, as in its betas (by design since 2.0.0-beta18: on the Tabs page)")
 	P3.frame.quick.ready = false
 	P3:SyncNav()
 	check(not tagOn(P3.frame.quick), "(a Quick Setup button that can do nothing wears no tag)")

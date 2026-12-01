@@ -190,13 +190,20 @@
 	for _, w in ipairs(SP.pools.check) do if w:IsShown() and w.key == "deEnabled" then dh = true end end
 	for _, w in ipairs(SP.pools.btn) do if w:IsShown() and w.label.text == "Ask Again" then ask = true end end
 	check(dh and not ask, "the Disenchant Helper sub-page has its setting and no Ask Again while the offer is not declined")
-	local function optin() for _, w in ipairs(SP.pools.text) do if w:IsShown() and (w.text.text:find("opted in", 1, true) or w.text.text:find("opted out", 1, true) or w.text.text:find("hasn't been asked", 1, true)) then return w.text.text end end end
-	check(optin() == "This character has already opted in.", "Opt-in: with the helper on, the character has opted in")
+	-- (by design since 2.0.0-beta18, Shweep: "I've also thought we could improve that opt-in one to make more sense..
+	-- especially once an opt-in has occured"; the title his, "Helper Opt-In") the card shows only while it has something
+	-- to say. It said "This character has already opted in." whenever the helper was on, which is the profile's switch.
+	-- (Here the character has Enchanting: IsSpellKnown above.)
+	local function optin() for _, w in ipairs(SP.pools.text) do if w:IsShown() and (w.text.text:find("opted in", 1, true) or w.text.text:find("Don't Ask Again", 1, true) or w.text.text:find("offers the helper", 1, true)) then return w.text.text end end end
+	local function card() for _, w in ipairs(SP.pools.more or {}) do if w:IsShown() and (w.title == "Helper Opt-In" or w.title == "Opt-in") then return w end end end
+	check(optin() == nil and card() == nil, "Opt-in: with the helper on, no offer card, and nothing says this character opted in")
 	n:Set("deEnabled", false); n.cdb.deOfferDeclined = true; SP:Refresh()
 	ask = false; for _, w in ipairs(SP.pools.btn) do if w:IsShown() and w.label.text == "Ask Again" then ask = true end end
-	check(ask and optin() == "This character opted out (Don't Ask Again).", "opted out: the sub-page says so and offers Ask Again")
+	check(ask and card() and card().title == "Helper Opt-In" and optin() == "This character chose Don't Ask Again when BagSmith offered the helper. Ask Again brings the offer back the next time you open your bags, or turn it on above.", "opted out: the sub-page says so and offers Ask Again")
 	n.cdb.deOfferDeclined = nil; SP:Refresh()
-	check(optin():find("hasn't been asked", 1, true) ~= nil, "neither: not asked yet, or Ask Later")
+	local later = DE.offeredThisSession and true or false
+	check(card() and card().summary == (later and "Offered at your next login" or "Offered when you open your bags") and optin() == (later and "This character has Enchanting, so BagSmith offers the helper again the next time you log in. Or turn it on above." or "This character has Enchanting, so BagSmith offers the helper the next time you open your bags. Or turn it on above."),
+		"neither, on this enchanter: the offer still to come, and when")
 	n:Set("deEnabled", true); SP:Refresh()
 	-- the never list's Manage window
 	DE:Never()[7002] = true; SP:Refresh()

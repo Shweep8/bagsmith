@@ -69,7 +69,10 @@ local function card(r, label) for _, c in ipairs(r and r.cards or {}) do if c:Is
 local function texts(P) local t = {}; for _, w in ipairs(shown(P, "text")) do t[#t + 1] = (w.text.text or ""):gsub("\n", " ") end; return t end
 local function hasText(P, s) for _, x in ipairs(texts(P)) do if x == s then return true end end return false end
 local function button(P, label) for _, b in ipairs(shown(P, "btn")) do if b.label.text == label then return b end end end
-local HIDDEN = "Your tabs are hidden. Turn them on in Style > Tabs."
+-- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs and put it at top of that page as
+-- the primary settings": the notice says Settings > Tabs and its button is Open Tabs; the Tabs page itself, which has the
+-- switch, has no notice. They said Style > Tabs and Open Style > Tabs, on all four pages.)
+local HIDDEN = "Your tabs are hidden. Turn them on in Settings > Tabs."
 
 ------------------------------------------------------------------------
 -- 1. No Tabs in the windows
@@ -207,7 +210,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(none ~= nil and (none.drawn or 0) > 5 and none.value == "none", skin .. ": with a drawing of its own")
 	check(card(r, "Names"):GetWidth() == none:GetWidth() and none.points[1][#none.points[1] - 1] > card(r, "Icons").points[1][#card(r, "Icons").points[1] - 1], skin .. ": (three cards of one width, No Tabs last)")
 	check(cards(rowOf(P, "tabPosition")) == "Bottom|Left*|Right" and cards(rowOf(P, "tabBottom")) == "(Below the Window)|(Inside the Window)", skin .. ": (setup) Tab Position live, the bottom placement greyed for tabs on a side")
-	check(more(P, "Tabs").summary == "Icons, on the left", skin .. ": (setup) the card's line: " .. tostring(more(P, "Tabs").summary))
+	check(P.page == "sheets" and more(P, "Tabs") == nil, skin .. ": (setup) a link to Style's Tabs lands on the Tabs page, its rows on its plain card (by design since 2.0.0-beta18)")
 	-- picked
 	click(M, none)
 	r = rowOf(P, "tabStyle")
@@ -220,7 +223,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(pos.help.text == "This applies when your tabs are shown." and bot.help.text == "This applies when your tabs are shown.", skin .. ": each says when it applies")
 	click(M, card(pos, "Right")); click(M, card(pos, "Bottom")); click(M, card(bot, "Below the Window"))
 	check(n.db.tabPosition == "left" and n.db.tabBottom == "auto" and n.db.tabsHidden == true, skin .. ": and a click on a greyed card does nothing")
-	check(more(P, "Tabs").summary == "No tabs", skin .. ": the card's line: " .. tostring(more(P, "Tabs").summary))
+	check(cards(rowOf(P, "tabStyle")) == "Names|Icons|No Tabs*", skin .. ": the row says it (by design since 2.0.0-beta18: no folded card, so no card's line)")
 	-- No Tabs clicked again changes nothing
 	click(M, card(rowOf(P, "tabStyle"), "No Tabs"))
 	check(n.db.tabsHidden == true and n.db.tabStyle == "icons", skin .. ": No Tabs clicked again: still hidden, the type untouched")
@@ -259,36 +262,38 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local any = false
 	for _, page in ipairs({ "sheets", "bagsheets", "banksheets", "globalsheets" }) do
 		P:ShowPage(page); M.runTimers()
-		if hasText(P, HIDDEN) or button(P, "Open Style > Tabs") then any = true end
+		if hasText(P, HIDDEN) or button(P, "Open Tabs") then any = true end
 	end
 	check(not any, skin .. ": with the tabs shown, no Tabs page says anything of it")
 	P:ShowPage("sheets"); M.runTimers()
 	check(hasText(P, "Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself."), skin .. ": (setup) the Tabs page has its line about icons")
 	n:Set("tabStyle", "none"); M.runTimers()
-	-- hidden: each of the four pages opens with the notice and its button
-	for _, page in ipairs({ "sheets", "bagsheets", "banksheets", "globalsheets" }) do
+	-- hidden: each of the three pages under Tabs opens with the notice and its button; the Tabs page has the switch itself
+	for _, page in ipairs({ "bagsheets", "banksheets", "globalsheets" }) do
 		P:ShowPage(page); M.runTimers()
 		local first = shown(P, "text")[1]
 		check(first ~= nil and (first.text.text or ""):gsub("\n", " ") == HIDDEN and first.emphasis == "heading", skin .. ": " .. page .. ": the page opens with the notice, in the heading color: " .. tostring(first and first.text.text))
-		check(button(P, "Open Style > Tabs") ~= nil, skin .. ": " .. page .. ": and a button to go there")
+		check(button(P, "Open Tabs") ~= nil, skin .. ": " .. page .. ": and a button to go there")
 	end
+	P:ShowPage("sheets"); M.runTimers()
+	check(not hasText(P, HIDDEN) and button(P, "Open Tabs") == nil and cards(rowOf(P, "tabStyle")) == "Names|Icons|No Tabs*", skin .. ": sheets: no notice, the switch being right there, No Tabs chosen on it")
 	-- the Tabs page's two lines about icons make no sense then, and are not shown
 	P:ShowPage("sheets"); M.runTimers()
 	check(not hasText(P, "Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself.") and not hasText(P, "Want icons instead of names? Settings > Style > Tabs."), skin .. ": the Tabs page's lines about icons step aside")
-	-- the button goes to Style, with the Tabs card open
+	-- the button goes to the Tabs page, where the switch is
 	P:ShowPage("bagsheets"); M.runTimers()
-	click(M, button(P, "Open Style > Tabs"))
-	check(P.page == "look" and more(P, "Tabs") ~= nil and more(P, "Tabs").open and rowOf(P, "tabStyle") ~= nil, skin .. ": the button opens Style, at the Tabs card, open")
+	click(M, button(P, "Open Tabs"))
+	check(P.page == "sheets" and rowOf(P, "tabStyle") ~= nil, skin .. ": the button opens the Tabs page, Tab Type on it")
 	-- a search shows nothing of the notice
 	P:SetQuery("bag tabs"); M.runTimers()
-	check(not hasText(P, HIDDEN) and not button(P, "Open Style > Tabs"), skin .. ": a search's results carry no notice")
-	P:SetQuery("open style"); M.runTimers()
-	check(not hasText(P, HIDDEN) and not button(P, "Open Style > Tabs"), skin .. ": not even a search for its button's own words")
+	check(not hasText(P, HIDDEN) and not button(P, "Open Tabs"), skin .. ": a search's results carry no notice")
+	P:SetQuery("open tabs"); M.runTimers()
+	check(not hasText(P, HIDDEN) and not button(P, "Open Tabs"), skin .. ": not even a search for its button's own words")
 	P:SetQuery(""); M.runTimers()
 	-- the Filter panel: Save as Tab still there, with its warning
 	n.Popups:OpenFilters(V, "browse"); M.runTimers()
 	local F = n.Popups.filter
-	check(F:IsShown() and F.saveBtn:IsShown() and F.saveBtn.label.text == "Save as Tab" and F.saveHint.text == "Tabs are hidden right now. Turn them on in Settings > Style > Tabs to see this one.", skin .. ": the Filter panel still saves a tab, and warns that tabs are hidden: " .. tostring(F.saveHint.text))
+	check(F:IsShown() and F.saveBtn:IsShown() and F.saveBtn.label.text == "Save as Tab" and F.saveHint.text == "Tabs are hidden right now. Turn them on in Settings > Tabs to see this one.", skin .. ": the Filter panel still saves a tab, and warns that tabs are hidden: " .. tostring(F.saveHint.text))
 	-- and it does save: the tab waits
 	F.search:SetText("linen"); M.runTimers()
 	F.sheetBox:SetText("Linens")
@@ -519,8 +524,10 @@ do
 	local sec = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""
 	local flat = sec:gsub("\n  ", " ")
 	check(flat:find("\n- No tabs: Tab Type has a third choice, No Tabs, for bags, a bank and a Global Inventory with no tab bar at all. The Gear Sets and Bank buttons at the top of your bags still open those views, and your tabs are as you left them when you turn them back on.\n", 1, true) ~= nil, "New: no tabs")
-	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Style > Tabs > Bottom Tab Placement hangs them below the window or sits them inside it, in either skin.\n", 1, true) ~= nil, "New: tabs below or inside, by the row's new name")
-	check((flat .. "\n"):find("\n- Full-Width Pinned works in All too. With it off, pinned sections there share rows in Split View and Compact View. Each took a full row whatever it was set to.\n", 1, true) ~= nil, "Fixed: Full-Width Pinned in All")
+	-- (by design since 2.0.0-beta18: the entry says Settings > Tabs > Bottom Tab Placement)
+	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Tabs > Bottom Tab Placement hangs them below the window or sits them inside it, in either skin.\n", 1, true) ~= nil, "New: tabs below or inside, by the row's new name")
+	-- (by design since 2.0.0-beta18: the entry names the Sections switch and its new choice, Combined; it said "in All")
+	check((flat .. "\n"):find("\n- Full-Width Pinned works with Sections set to Combined too. With it off, pinned sections there share rows in Split View and Compact View. Each took a full row whatever it was set to.\n", 1, true) ~= nil, "Fixed: Full-Width Pinned in All")
 	check(flat:find("It opens by itself the first time you install BagSmith, and anytime from the top of Settings.", 1, true) ~= nil and not sec:find("any time", 1, true) and not sec:find("Along the Bottom", 1, true), "Quick Setup's entry says anytime, and nothing in 2.0.0's section says \"any time\" or Along the Bottom")
 	local cNew, cChanged, cFixed = ("\n" .. sec):find("\nNew:\n", 1, true), ("\n" .. sec):find("\nChanged:\n", 1, true), ("\n" .. sec):find("\nFixed:\n", 1, true)
 	local body = "\n" .. sec .. "\n"
@@ -533,7 +540,9 @@ do
 	end
 	-- (by design since 2.0.0-beta17: one more under New, the restart reminder: fourteen new, 29 entries. The Heads up list
 	-- the section opens with since then stands above New and is in none of the three counts)
-	check(nNew == 14 and nChanged == 12 and nFixed == 3 and not long and not dash, "fourteen new, twelve changed, three fixed: 29 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
+	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
+	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
+	check(nNew == 14 and nChanged == 14 and nFixed == 3 and not long and not dash, "fourteen new, fourteen changed, three fixed: 31 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
 	-- older releases' sections are left as they were written
 	check(log:find("- Gear sets can be made from your bags any time.", 1, true) ~= nil, "(1.11.0's own section is left as it was written)")
 	local toc = slurp("BagSmith/BagSmith.toc")

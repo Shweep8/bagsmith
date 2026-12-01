@@ -268,8 +268,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta11: sentence breaks: the line about pins runs past its width, so it holds a line break
 	-- where the space after its first sentence was; its other two sentences share the second line, and its words are
 	-- the same)
-	check(all:find("Pin shows a section ahead of your other sections, just under Recent.\nYou can also pin one by right-clicking its title. By Bag ignores pins.", 1, true)
-		and all:find("All Items is the list you see with Sections: All. There, a pinned or dynamic section shows above it or below it by its place in this list.", 1, true)
+	-- (by design since 2.0.0-beta18, Shweep: "when we say things like \"By Section\" at end of a sentence it's hard to know it is
+	-- speaking of a function": the lines name the Sections switch, and All is Combined ("wonder if All was ever the best
+	-- name?"). The pin line's last sentence is longer, so each of its three sentences has a line of its own.)
+	check(all:find("Pin shows a section ahead of your other sections, just under Recent.\nYou can also pin one by right-clicking its title.\nPins don't apply when Sections is set to By Bag.", 1, true)
+		and all:find("All Items is the list you see when Sections is set to Combined. There, a pinned or dynamic section shows above it or below it by its place in this list.", 1, true)
 		and not all:find("at the top", 1, true), S0 .. "Settings > Sections says what Pin does, and what All Items' place is for")
 	local row, before, after
 	for _, l in ipairs(P.pools.list or {}) do
@@ -283,7 +286,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local o = n.db.laneOrder
 	local at = n.IndexOf(o, "~all")
 	check(row and row.text.text == "All Items" and before and before.id == o[at - 1] and after and after.id == o[at + 1], S0 .. "the list has All Items, in its place in Section Order (after " .. tostring(before and before.id) .. ")")
-	check(row and row.tip == "With Sections: All, the sections above this one in the list show above All Items, and the ones below it show below. By Section and By Bag pass over it.", S0 .. "and pointing at it says what its place does")
+	-- (by design since 2.0.0-beta18: the switch named, and Combined)
+	check(row and row.tip == "When Sections is set to Combined, the sections above this one in the list show above All Items, and the ones below it show below. The other two choices pass over it.", S0 .. "and pointing at it says what its place does")
 	local boxes = 0
 	for _, c in ipairs(row and row.cols or {}) do if c:IsShown() then boxes = boxes + 1 end end
 	check(row and boxes == 0, S0 .. "it has no Pin, Vendor or AH box: there's nothing to pin or hide")

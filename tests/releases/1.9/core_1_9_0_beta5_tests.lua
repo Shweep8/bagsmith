@@ -50,9 +50,11 @@ end
 	for _, b in ipairs(V.viewSegBtns or {}) do if b.value == "icons" then icons = b end end
 	local list
 	for _, b in ipairs(V.viewSegBtns or {}) do if b.value == "list" then list = b end end
+	-- (by design since 2.0.0-beta18, Shweep: Merge Stacks and List / Icons as icon buttons at every width) the worded Merge
+	-- Stacks button and the List / Icons group are gone: the two icon buttons are the controls, greyed here as before
 	local controls = {
-		{ "Merge Stacks", V.btnMerge, "each item once" }, { "Merge Stacks (icon)", V.btnMergeIcon, "each item once" },
-		{ "Icons", icons, "is a list" }, { "Icons (icon)", V.btnViewIcon, "is a list" },
+		{ "Merge Stacks (icon)", V.btnMergeIcon, "each item once" },
+		{ "Icons (icon)", V.btnViewIcon, "is a list" },
 		{ "Gear Sets icon", V.btnGearSets, "Gear sets" }, { "Gear Sets tab", tab("GearSets"), "Gear sets" },
 		{ "bag bar", V.btnBagBar, "bag bar" }, { "bag windows", V.btnBags, "Bag windows" }, { "reagent bag", V.btnReagent, "Bag windows" },
 	}
@@ -70,7 +72,8 @@ end
 		end
 	end
 	n:Set("helpTips", true)
-	check(list and list.active and list:IsEnabled(), "View: List chosen, and usable")
+	-- (by design since 2.0.0-beta18: the List / Icons button shows the view in use, List here, greyed since Icons can't be chosen)
+	check(icons == nil and list == nil and V:Pref("view") == "list" and V.btnViewIcon.tip == "List View", "View: List, the view in use, shown on its button (" .. tostring(V:Pref("view")) .. ", " .. tostring(V.btnViewIcon.tip) .. ")")
 	check(tab("GearSets") ~= nil, "the Gear Sets tab is shown (beta4 hid it)")
 	tab("GearSets"):GetScript("OnClick")(tab("GearSets"))
 	check(V.st.sheet ~= "GearSets", "and can't open")

@@ -561,21 +561,15 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:Show(); M.runTimers()
 	-- (by design since 2.0.0-beta3, Shweep: "yes open on General": Settings opens on General, the first page of its
 	-- list again, so this goes to Style itself; in this beta Settings opened there)
+	-- (by design since 2.0.0-beta18, Shweep: "moving the new settings for Tabs ... to the primary setting page for Tabs and put
+	-- it at top of that page as the primary settings") Style has no Tabs card: Tab Type leads Settings > Tabs, on its
+	-- plain card. What follows reads the row there; its pictures, line and choices are as they were.
 	P:ShowPage("look"); M.runTimers()
-	-- (by design since 2.0.0-beta3, settled with Shweep on 29 Nov, with no words of his to quote: the card is named
-	-- Sheet Tabs, in this check and the three after it; it was Tabs. Its place, its line and what it holds are as
-	-- they were.)
-	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card is named Tabs again, in this check and the
-	-- three after it; it was Sheet Tabs. Its place, its line and what it holds are as they were.)
-	local m = more(P, "Tabs")
-	-- (by design since 2.0.0-beta3: the card holds Tab Position too, so its line says what the tabs show and where:
-	-- "Names, along the bottom", "Icons, along the bottom"; it read "Names on your tabs", "Icons on your tabs")
-	check(P.page == "look" and m and not m.open and m.summary == "Names, along the bottom" and not row(P, "pick", "tabStyle"), skin .. ": Style has a folded Tabs card: Names, along the bottom")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	local order = {}
 	for _, w in ipairs(shown(P, "more")) do order[#order + 1] = w.title end
-	-- (by design since 2.0.0-beta15, Shweep: "also move Tabs just under More": Tabs is the first of Style's folded cards; it stood third)
-	check(table.concat(order, "|") == "Tabs|Size and Text|List View Rows|Icons View Extras", skin .. ": Tabs is among Style's four cards (first, since beta15; it came in between List View Rows and Icons View Extras): " .. table.concat(order, "|"))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
-	click(M, m)
+	check(more(P, "Tabs") == nil and not row(P, "pick", "tabStyle") and table.concat(order, "|") == "Scale, Text Size & Font", skin .. ": Style has no Tabs card (its one card: " .. table.concat(order, "|") .. ")")
+	P:ShowPage("sheets"); M.runTimers()
+	check(P.page == "sheets" and row(P, "pick", "tabStyle") ~= nil and #shown(P, "more") == 0, skin .. ": Tab Type is on Settings > Tabs, on its plain card")
 	local r = row(P, "pick", "tabStyle")
 	local cards = {}
 	for _, c in ipairs(r and r.cards or {}) do if c:IsShown() then cards[#cards + 1] = c.label.text .. (c.active and "*" or "") .. ":" .. tostring(c.drawn and c.drawn > 5) end end
@@ -587,9 +581,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta15, Shweep: "and not point at it, but name shows in a tooltip on mouseover")
 	check(r.help.text == "With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon." and not (r.extraBtn and r.extraBtn:IsShown()), skin .. ": its help line, and no button of Skin's on it")
 	click(M, card(P, "tabStyle", "icons"))
-	check(n.db.tabStyle == "icons" and more(P, "Tabs").summary == "Icons, along the bottom" and card(P, "tabStyle", "icons").active and tab(V, "All").tabIconID == 133652 and tab(V, "All").label.text == "", skin .. ": Icons: saved, the card says so, and the open window's tabs change at once")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	check(n.db.tabStyle == "icons" and card(P, "tabStyle", "icons").active and tab(V, "All").tabIconID == 133652 and tab(V, "All").label.text == "", skin .. ": Icons: saved, the card says so, and the open window's tabs change at once")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	click(M, card(P, "tabStyle", "text"))
-	check(n.db.tabStyle == "text" and more(P, "Tabs").summary == "Names, along the bottom" and tab(V, "All").label.text == "All", skin .. ": Names: back again")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	check(n.db.tabStyle == "text" and card(P, "tabStyle", "text").active and tab(V, "All").label.text == "All", skin .. ": Names: back again")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	-- found by search, from any page
 	P:ShowPage("general"); M.runTimers()
 	P:SetQuery("tab type"); M.runTimers()   -- (by design since 2.0.0-beta4: its new name; it was searched as "tabs show")
@@ -702,32 +696,37 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(row(P, "pick", "iconLayout") ~= nil, skin .. ": and search finds it by its name")
 	P:SetQuery(""); M.runTimers()
 	-- one More card open at a time
-	check(opened(P) == "", skin .. ": Style opens with every More card folded")
-	click(M, more(P, "Size and Text"))
-	check(opened(P) == "Size and Text", skin .. ": one opened")
-	click(M, more(P, "List View Rows"))
-	check(opened(P) == "List View Rows" and not row(P, "step", "scale") and row(P, "check", "dense") ~= nil, skin .. ": opening another folds the one open before it: " .. opened(P))
-	-- (by design since 2.0.0-beta3, settled with Shweep on 29 Nov, with no words of his to quote: the Tabs card is
-	-- named Sheet Tabs, here and in the link below, which still names the old heading and still lands on it)
-	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card is named Tabs again, in the five lines here
-	-- that find it or read its name; the link below names the heading it has now)
-	click(M, more(P, "Tabs"))
-	check(opened(P) == "Tabs", skin .. ": and again: " .. opened(P))
-	click(M, more(P, "Tabs"))
+	-- (by design since 2.0.0-beta18: Style has one More card left, Scale, Text Size & Font (Shweep's notes of 1 Dec moved the
+	-- others to the pages they belong to), so the cards are tried where several are: Windows' five, and Item Icons' for
+	-- another page. What is tried is as it was.)
+	check(opened(P) == "", skin .. ": Style opens with its More card folded")
+	click(M, more(P, "Scale, Text Size & Font"))
+	check(opened(P) == "Scale, Text Size & Font", skin .. ": opened")
+	P:ShowPage("window"); M.runTimers()
+	check(opened(P) == "", skin .. ": Windows opens with every More card folded")
+	click(M, more(P, "Width & Height"))
+	check(opened(P) == "Width & Height", skin .. ": one opened")
+	click(M, more(P, "Opacity, Fading & Combat"))
+	check(opened(P) == "Opacity, Fading & Combat" and not row(P, "step", "maxW") and row(P, "step", "bgOpacity") ~= nil, skin .. ": opening another folds the one open before it: " .. opened(P))
+	click(M, more(P, "Currency Drawer"))
+	check(opened(P) == "Currency Drawer", skin .. ": and again: " .. opened(P))
+	click(M, more(P, "Currency Drawer"))
 	check(opened(P) == "", skin .. ": a click on the open one folds it")
 	-- a page's open card is its own: another page's stays as it was left
-	click(M, more(P, "List View Rows"))
+	click(M, more(P, "Individual Bag Windows"))
+	P:ShowPage("icons"); M.runTimers()
+	click(M, more(P, "Marks"))
+	check(opened(P) == "Marks", skin .. ": Item Icons: one opened there")
+	click(M, more(P, "Icon Size & Dimming"))
+	check(opened(P) == "Icon Size & Dimming", skin .. ": and one at a time there too")
 	P:ShowPage("window"); M.runTimers()
-	click(M, more(P, "Size Limits"))
-	check(opened(P) == "Size Limits", skin .. ": Windows: one opened there")
-	click(M, more(P, "Opacity and Fading"))
-	check(opened(P) == "Opacity and Fading", skin .. ": and one at a time there too")
+	check(opened(P) == "Individual Bag Windows", skin .. ": Windows' open card is still open on coming back")
 	P:ShowPage("look"); M.runTimers()
-	check(opened(P) == "List View Rows", skin .. ": Style's open card is still open on coming back")
+	check(opened(P) == "Scale, Text Size & Font", skin .. ": and Style's")
 	-- a link to a setting inside a folded card opens that card, and folds the other
-	P:Open("look", "Tabs"); M.runTimers()
-	check(opened(P) == "Tabs" and row(P, "pick", "tabStyle") ~= nil, skin .. ": going to a heading inside a folded card opens it and folds the one that was open: " .. opened(P))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
-	click(M, more(P, "Tabs"))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	P:Open("window", "Currency Drawer"); M.runTimers()
+	check(opened(P) == "Currency Drawer" and row(P, "pick", "side") ~= nil, skin .. ": going to a heading inside a folded card opens it and folds the one that was open: " .. opened(P))
+	click(M, more(P, "Currency Drawer"))
 	-- the list: silver headings, in both looks; 4 px above Quick Setup
 	local heads, silver = 0, true
 	for _, b in ipairs(P.navRows) do
@@ -781,7 +780,9 @@ do
 	-- (by design since 2.0.0-beta15, Shweep: "for new players, have icon tabs on left be the default", and of the
 	-- name, "shows in a tooltip on mouseover": the entry says who starts with what; it said "Point at a tab to see its
 	-- name. Tabs show names until you choose otherwise.")
-	check(flat:find("\n- Icons on your tabs: in Settings > Style > Tabs, set Tab Type to Icons and each tab shows an icon in place of its name, with its name in a tooltip on mouseover. A new install starts with icon tabs on the left. If you are updating, your tabs stay as they were until you choose otherwise.\n", 1, true), "New: icons on your tabs")
+-- (by design since 2.0.0-beta18: the tab rows are on Settings > Tabs, so the entry says "in Settings > Tabs"; it said
+-- "in Settings > Style > Tabs")
+	check(flat:find("\n- Icons on your tabs: in Settings > Tabs, set Tab Type to Icons and each tab shows an icon in place of its name, with its name in a tooltip on mouseover. A new install starts with icon tabs on the left. If you are updating, your tabs stay as they were until you choose otherwise.\n", 1, true), "New: icons on your tabs")
 	check(flat:find("\n- Right-click any tab to choose its icon, or click its icon in Settings > Tabs > Bag Tabs or Bank Tabs. The chooser suggests icons from the items on that tab, lets you browse by kind of item, searches by the name of an item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a Wowhead link.\n", 1, true), "New: the chooser")
 	check(flat:find("\n- Icon Layout is named Icons View Layout, since it changes Icons view only.\n", 1, true) and flat:find("\n- Reload Interface sits beside the Skin choice it belongs to.\n", 1, true), "Changed: the new name, and Reload Interface's place")
 	local long, dash = false, false

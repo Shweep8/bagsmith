@@ -43,6 +43,9 @@ local function boot(skin, profile, o)
 	_G.BagSmithWhatsNew = nil
 	_G.Auctionator, _G.BlackthornesTS_API, _G.ItemTreeAPI = nil, nil, nil
 	_G.PawnShouldItemLinkHaveUpgradeArrow, _G.PawnCommon = nil, nil
+	-- (by design since 2.0.0-beta18: the character knows Enchanting, unless o.noEnchanting, so the Disenchant Helper's offer
+	-- card is there to read: Helper Opt-In shows only on a character the offer is for, or one that said no)
+	_G.IsSpellKnown = function(id) return not o.noEnchanting and id == 13262 end
 	local n = M.loadAddon("BagSmith")
 	n.version = "2.0.0-beta8"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
@@ -217,14 +220,20 @@ local AH_HELP = "Selling at the AH is only recommended when, after the auction h
 local LEVEL_HELP = "While you're leveling, materials count at full value and disenchanting is suggested even when it's worth up to 10% less than selling. Automatic does this until your Enchanting reaches its current cap."
 local EPICS_HELP = "Lets the helper list epic items too."
 local SKIP_HELP = "Leaves out items you could still return or trade to your group."
-local SUGGESTS, DE_NEVER, LEARNED, OPT = "What It Suggests", "DE Exclusion List", "Learned Results", "Opt-in"
+-- (by design since 2.0.0-beta18, Shweep: "I've also thought we could improve that opt-in one to make more sense.. especially
+-- once an opt-in has occured"; the title his, "Helper Opt-In") The card is Helper Opt-In, shown only while it has
+-- something to say: the offer still to come on a character with Enchanting, or Don't Ask Again chosen on this
+-- character. With the helper on it is not there (the switch above says it). Its one line says which, and what to do.
+-- It was Opt-in, always there, with a line on when the helper is offered and one on this character's answer.
+local SUGGESTS, DE_NEVER, LEARNED, OPT = "What It Suggests", "DE Exclusion List", "Learned Results", "Helper Opt-In"
 local DE_NEVER_TEXT = "Favorites and gear-set items are always left out.\nThe DE Exclusion List only affects this helper."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local DE_NEVER_EMPTY = "Your DE Exclusion List is empty. Use Exclude in the helper to add items."
 local LEARN_TEXT = "Estimates start from typical disenchant results. After 20 disenchants of the same kind of item, BagSmith uses your own results instead. Your characters share them, so a disenchant on any of them counts for all."
-local OPT_TEXT = "Characters with Enchanting are offered the helper once, the first time they open their bags."
-local OPT_IN, OPT_OUT, OPT_NOT = "This character has already opted in.", "This character opted out (Don't Ask Again).", "This character hasn't been asked yet, or chose Ask Later."
+local OPT_OUT = "This character chose Don't Ask Again when BagSmith offered the helper. Ask Again brings the offer back the next time you open your bags, or turn it on above."
+local OPT_NOT = "This character has Enchanting, so BagSmith offers the helper the next time you open your bags. Or turn it on above."
+local OPT_TEXT = OPT_NOT   -- (the card's one text while the offer is still to come)
 local DE_TITLES = { SUGGESTS, DE_NEVER, LEARNED, OPT }
-local DE_FRESH = "What It Suggests = Disenchanting must beat selling by 10% | DE Exclusion List = Empty | Learned Results = None yet | Opt-in = This character hasn't been asked yet"
+local DE_FRESH = "What It Suggests = Disenchanting must beat selling by 10% | DE Exclusion List = Empty | Learned Results = None yet | Helper Opt-In = Offered when you open your bags"
 local DE_CARD = "check:deEnabled > btn:Open Disenchant Helper"
 local SUGGESTS_CARD = "step:deMargin > step:deAhMargin > seg:deLeveling > check:deIncludeEpics > check:deSkipRefundable"
 local SUGGESTS_KEYS = "deAhMargin,deEnabled,deIncludeEpics,deLeveling,deMargin,deSkipRefundable"
@@ -425,12 +434,13 @@ for _, skin in ipairs(SKINS) do
 	click(M, more(P, PROT))
 	check(openOnes(P) == "" and keyList(P) == LH_KEYS and #shown(P, "card") == 1 and #shown(P, "text") == 4 and top(note(P, FIRST)) == noteAt, skin .. ": pressed again, it folds, and the callout is back where it was")
 	-- a card open on another page is left alone: the fold is each page's own
+	-- (by design since 2.0.0-beta18: Style's one card is Scale, Text Size & Font; List View Rows went to Settings > Columns)
 	go(P, M, "look")
-	click(M, more(P, "List View Rows"))
+	click(M, more(P, "Scale, Text Size & Font"))
 	go(P, M, "loothelper")
 	click(M, more(P, NEVER))
 	go(P, M, "look")
-	check(more(P, "List View Rows").open, skin .. ": opening a card here leaves Style's open card alone")
+	check(more(P, "Scale, Text Size & Font").open, skin .. ": opening a card here leaves Style's open card alone")
 	go(P, M, "dehelper")
 	check(openOnes(P) == "", skin .. ": and opens none on the Disenchant Helper's page")
 	go(P, M, "loothelper")
@@ -602,18 +612,21 @@ for _, skin in ipairs(SKINS) do
 	check(table.concat(said, " / ") == "None yet / 1 disenchant on record / 2 disenchants on record / 21 disenchants on record" and DE:LearnedCount() == 21, skin .. ": Learned Results says how many disenchants are on record, of every kind together: " .. table.concat(said, " / "))
 	DE:ResetLearned(); P:Refresh(); M.runTimers()
 	check(line(P, LEARNED) == "None yet", skin .. ": forgotten: " .. line(P, LEARNED))
-	-- Opt-in: three states
-	check(line(P, OPT) == "This character hasn't been asked yet" and n.db.deEnabled == false and not n.cdb.deOfferDeclined, skin .. ": Opt-in, on a character never asked: " .. line(P, OPT))
+	-- Helper Opt-In: its line in each state, and gone while the helper is on
+	check(line(P, OPT) == "Offered when you open your bags" and n.db.deEnabled == false and not n.cdb.deOfferDeclined, skin .. ": Helper Opt-In, on an enchanter never asked: " .. line(P, OPT))
 	n.cdb.deOfferDeclined = true; P:Refresh(); M.runTimers()
-	check(line(P, OPT) == "This character opted out", skin .. ": after Don't Ask Again: " .. line(P, OPT))
+	check(line(P, OPT) == "You chose Don't Ask Again", skin .. ": after Don't Ask Again: " .. line(P, OPT))
 	n:Set("deEnabled", true); M.runTimers()
-	check(line(P, OPT) == "This character has opted in", skin .. ": with the helper on, whatever was answered before: " .. line(P, OPT))
+	check(more(P, OPT) == nil, skin .. ": with the helper on, whatever was answered before, there is no card")
 	n.cdb.deOfferDeclined = nil; P:Refresh(); M.runTimers()
-	check(line(P, OPT) == "This character has opted in" and more(P, OPT).sum.text == "This character has opted in", skin .. ": and on with no answer on record")
+	check(more(P, OPT) == nil, skin .. ": and none with it on and no answer on record")
 	n:Set("deEnabled", false); M.runTimers()
-	check(line(P, OPT) == "This character hasn't been asked yet", skin .. ": off again, never having said no: " .. line(P, OPT))
+	check(line(P, OPT) == "Offered when you open your bags", skin .. ": off again, never having said no: " .. line(P, OPT))
+	DE.offeredThisSession = true; P:Refresh(); M.runTimers()
+	check(line(P, OPT) == "Offered at your next login", skin .. ": offered this session and put off (Ask Later): " .. line(P, OPT))
+	DE.offeredThisSession = nil
 	n.cdb.deOfferDeclined = false; P:Refresh(); M.runTimers()
-	check(line(P, OPT) == "This character hasn't been asked yet", skin .. ": (an answer saved as false is no opt-out)")
+	check(line(P, OPT) == "Offered when you open your bags", skin .. ": (an answer saved as false is no opt-out)")
 	n.cdb.deOfferDeclined = nil
 	check(mores(P) == DE_FRESH and openOnes(P) == "" and keyList(P) == "deEnabled", skin .. ": back as it started, the cards folded throughout: " .. mores(P))
 	check((n.errors or 0) == 0, skin .. ": no errors")
@@ -700,27 +713,27 @@ for _, skin in ipairs(SKINS) do
 	check(DE:LearnedCount() == 0 and next(DE:Log()) == nil and m.open and m.summary == "None yet" and rowsOn(P, hung(P, m)) == "text" and button(P, "Forget Learned Results") == nil and hasText(P, LEARN_TEXT),
 		skin .. ": Yes forgets them: the card, still open, has its one text again and no button")
 
-	-- Opt-in, in its three states
+	-- Helper Opt-In, in its states
 	click(M, more(P, OPT))
 	m = more(P, OPT); h = hung(P, m)
-	check(openOnes(P) == OPT and rowsOn(P, h) == "text > text" and hasText(P, OPT_TEXT) and top(hasText(P, OPT_TEXT)) == top(m) + 36 and left(hasText(P, OPT_TEXT)) == 10 and hasText(P, OPT_NOT) and top(hasText(P, OPT_NOT)) > top(hasText(P, OPT_TEXT))
-		and button(P, "Ask Again") == nil and #shown(P, "btn") == 1 and #shown(P, "text") == 3, skin .. ": Opt-in opens to when the helper is offered and that this character has not been asked, with no Ask Again: " .. rowsOn(P, h))
+	check(openOnes(P) == OPT and rowsOn(P, h) == "text" and hasText(P, OPT_NOT) and top(hasText(P, OPT_NOT)) == top(m) + 36 and left(hasText(P, OPT_NOT)) == 10
+		and button(P, "Ask Again") == nil and #shown(P, "btn") == 1 and #shown(P, "text") == 2, skin .. ": Helper Opt-In opens to when this enchanter is offered the helper, with no Ask Again: " .. rowsOn(P, h))
 	n.cdb.deOfferDeclined = true; P:Refresh(); M.runTimers()
 	m = more(P, OPT)
 	local again = button(P, "Ask Again")
-	check(m.open and m.summary == "This character opted out" and rowsOn(P, hung(P, m)) == "text > text > btn:Ask Again" and hasText(P, OPT_OUT) and not hasText(P, OPT_NOT) and not hasText(P, OPT_IN) and again and left(again) == 10 and again:GetWidth() == 80,
-		skin .. ": opted out: it says so, and offers Ask Again: " .. rowsOn(P, hung(P, m)))
+	check(m.open and m.summary == "You chose Don't Ask Again" and rowsOn(P, hung(P, m)) == "text > btn:Ask Again" and hasText(P, OPT_OUT) and not hasText(P, OPT_NOT) and again and left(again) == 10 and again:GetWidth() == 80,
+		skin .. ": said no: it says so, and offers Ask Again: " .. rowsOn(P, hung(P, m)))
 	click(M, again)
 	m = more(P, OPT)
-	check(n.cdb.deOfferDeclined == nil and m.open and m.summary == "This character hasn't been asked yet" and rowsOn(P, hung(P, m)) == "text > text" and hasText(P, OPT_NOT) and button(P, "Ask Again") == nil and n.db.deEnabled == false,
-		skin .. ": Ask Again forgets the answer: the card says not asked yet, the button goes, and the helper is not turned on")
+	check(n.cdb.deOfferDeclined == nil and m.open and m.summary == "Offered when you open your bags" and rowsOn(P, hung(P, m)) == "text" and hasText(P, OPT_NOT) and button(P, "Ask Again") == nil and n.db.deEnabled == false,
+		skin .. ": Ask Again forgets the answer: the card says when the offer comes, the button goes, and the helper is not turned on")
 	n.cdb.deOfferDeclined = true
 	tick(M, row(P, "check", "deEnabled"), true)
-	m = more(P, OPT)
-	check(n.db.deEnabled == true and m.open and m.summary == "This character has opted in" and rowsOn(P, hung(P, m)) == "text > text" and hasText(P, OPT_IN) and not hasText(P, OPT_OUT) and button(P, "Ask Again") == nil and n.cdb.deOfferDeclined == true,
-		skin .. ": the switch ticked: opted in, with no Ask Again though an old no is still on record")
+	check(n.db.deEnabled == true and more(P, OPT) == nil and button(P, "Ask Again") == nil and n.cdb.deOfferDeclined == true,
+		skin .. ": the switch ticked: the card goes, though an old no is still on record")
 	tick(M, row(P, "check", "deEnabled"), false)
-	check(n.db.deEnabled == false and hasText(P, OPT_OUT) and button(P, "Ask Again") ~= nil and line(P, OPT) == "This character opted out", skin .. ": unticked: the old no counts again")
+	check(n.db.deEnabled == false and more(P, OPT) ~= nil and line(P, OPT) == "You chose Don't Ask Again", skin .. ": unticked: the old no counts again")
+	check(more(P, OPT).open and hasText(P, OPT_OUT) and button(P, "Ask Again") ~= nil, skin .. ": (still open, it offers Ask Again again)")
 	n.cdb.deOfferDeclined = nil; P:Refresh(); M.runTimers()
 
 	-- one open at a time; left as it was when the page is opened again; pressed again, it folds
@@ -746,7 +759,9 @@ end
 -- 9. Disenchant Helper: its six settings save what they saved, and its button opens the helper
 ------------------------------------------------------------------------
 for _, skin in ipairs(SKINS) do
-	local n, M, P = boot(skin)
+	-- (by design since 2.0.0-beta18: a character without Enchanting here, as every character of this set was: one that has
+	-- it gets the helper's Disenchant button, which this test client can't guard in combat, and says so)
+	local n, M, P = boot(skin, nil, { noEnchanting = true })
 	local DE = n.Disenchant
 	go(P, M, "dehelper")
 	local MINE = { "deEnabled", "deMargin", "deAhMargin", "deLeveling", "deIncludeEpics", "deSkipRefundable" }
@@ -794,7 +809,7 @@ for _, skin in ipairs(SKINS) do
 	-- a profile saved otherwise shows as saved
 	n, M, P = boot(skin, { deEnabled = true, deMargin = 0.4, deAhMargin = 0.05, deLeveling = "never", deIncludeEpics = true, deSkipRefundable = false })
 	go(P, M, "dehelper")
-	check(row(P, "check", "deEnabled").box:GetChecked() == true and mores(P):find("^What It Suggests = Disenchanting must beat selling by 40%% | DE Exclusion List = Empty | Learned Results = None yet | Opt%-in = This character has opted in$") ~= nil,
+	check(row(P, "check", "deEnabled").box:GetChecked() == true and mores(P):find("^What It Suggests = Disenchanting must beat selling by 40%% | DE Exclusion List = Empty | Learned Results = None yet$") ~= nil,
 		skin .. ": a profile saved otherwise: the switch on, and the lines say so: " .. mores(P))
 	click(M, more(P, SUGGESTS))
 	check(row(P, "step", "deMargin").value.text == "40" and row(P, "step", "deAhMargin").value.text == "5" and seg(row(P, "seg", "deLeveling")) == "auto=Automatic,always=Always,never=Never*" and row(P, "check", "deIncludeEpics").box:GetChecked() == true
@@ -862,10 +877,11 @@ for _, skin in ipairs(SKINS) do
 		skin .. ": Loot Helper's texts are all there, word for word, each once: " .. had.loothelper.texts)
 	check(had.loothelper.btns == "Manage...|Clear All|Manage...|Clear All" and had.loothelper.mores == 2 and had.loothelper.cards == 3 and had.loothelper.heads == 0 and had.loothelper.subs == 0 and had.loothelper.notes == FIRST
 		and had.loothelper.open == "Loot Exclusion List|Protected Items", skin .. ": and its buttons, a Manage... and a Clear All for each list: " .. had.loothelper.btns)
-	check(had.dehelper.texts == table.concat({ DE_OPENING, DE_NEVER_TEXT, "DE Exclusion List: 1 item", LEARN_TEXT, "Disenchants on record, shared by all your characters: 2.", OPT_TEXT, OPT_OUT }, "\n"),
+	-- (by design since 2.0.0-beta18: Helper Opt-In, said no to, has one text, which says so; Opt-in had two)
+	check(had.dehelper.texts == table.concat({ DE_OPENING, DE_NEVER_TEXT, "DE Exclusion List: 1 item", LEARN_TEXT, "Disenchants on record, shared by all your characters: 2.", OPT_OUT }, "\n"),
 		skin .. ": Disenchant Helper's texts too: " .. had.dehelper.texts)
 	check(had.dehelper.btns == "Open Disenchant Helper|Manage...|Clear All|Forget Learned Results|Ask Again" and had.dehelper.mores == 4 and had.dehelper.cards == 5 and had.dehelper.heads == 0 and had.dehelper.subs == 0 and had.dehelper.notes == ""
-		and had.dehelper.open == "What It Suggests|DE Exclusion List|Learned Results|Opt-in", skin .. ": and its five buttons, each once, Open Disenchant Helper first: " .. had.dehelper.btns)
+		and had.dehelper.open == "What It Suggests|DE Exclusion List|Learned Results|Helper Opt-In", skin .. ": and its five buttons, each once, Open Disenchant Helper first: " .. had.dehelper.btns)
 	-- folded, only the plain card's rows and the callout's texts are on the page
 	check(had["loothelper folded"].texts == 4 and had["loothelper folded"].btns == "" and had["loothelper folded"].keys == LH_KEYS, skin .. ": folded, the Loot Helper's page has its four settings, four texts and no button")
 	check(had["dehelper folded"].texts == 1 and had["dehelper folded"].btns == "Open Disenchant Helper" and had["dehelper folded"].keys == "deEnabled", skin .. ": folded, the Disenchant Helper's has its switch, its button and its opening line")
@@ -882,7 +898,7 @@ do
 	check(table.concat(texts(P), "\n") == table.concat({ LH_OPENING, NEVER_TEXTS[1], NEVER_TEXTS[2], NEVER_EMPTY, PROT_TEXT, PROT_EMPTY, FIRST_TEXTS[1], FIRST_TEXTS[2], FIRST_TEXTS[3] }, "\n") and buttons(P) == "",
 		"with nothing on its lists, the Loot Helper's page says each is empty, and has no button")
 	go(P, M, "dehelper")
-	check(table.concat(texts(P), "\n") == table.concat({ DE_OPENING, DE_NEVER_TEXT, DE_NEVER_EMPTY, LEARN_TEXT, OPT_TEXT, OPT_NOT }, "\n") and buttons(P) == "Open Disenchant Helper",
+	check(table.concat(texts(P), "\n") == table.concat({ DE_OPENING, DE_NEVER_TEXT, DE_NEVER_EMPTY, LEARN_TEXT, OPT_NOT }, "\n") and buttons(P) == "Open Disenchant Helper",   -- (by design since 2.0.0-beta18: Helper Opt-In's one text)
 		"and the Disenchant Helper's: an empty list, nothing on record, not asked, and its one button")
 	check((n.errors or 0) == 0, "no errors")
 end
@@ -1040,14 +1056,15 @@ for _, skin in ipairs(SKINS) do
 	k = find("forget learned")
 	check(next(k) == nil and heads(P) == LEARNED and titles(P) == "Results:|Disenchant Helper" and buttons(P) == "Forget Learned Results" and left(button(P, "Forget Learned Results")) == 10 and #shown(P, "text") == 0, skin .. ": Forget Learned Results, by its own name, alone under that heading")
 	k = find("opt-in")
-	check(next(k) == nil and heads(P) == OPT and titles(P) == "Results:|Disenchant Helper" and under(P, hasText(P, OPT_TEXT)) == OPT and hasText(P, OPT_OUT) and buttons(P) == "Ask Again" and under(P, button(P, "Ask Again")) == OPT, skin .. ": Opt-in, by its name: its two texts and Ask Again: " .. heads(P))
+	-- (by design since 2.0.0-beta18: "opt-in", the card's old name and in its new one, finds Helper Opt-In: its one text and Ask Again)
+	check(next(k) == nil and heads(P) == OPT and titles(P) == "Results:|Disenchant Helper" and under(P, hasText(P, OPT_OUT)) == OPT and buttons(P) == "Ask Again" and under(P, button(P, "Ask Again")) == OPT, skin .. ": Opt-in, by its name: its text and Ask Again: " .. heads(P))
 	k = find("ask again")
 	check(buttons(P) == "Ask Again" and under(P, button(P, "Ask Again")) == OPT and onPage(P, button(P, "Ask Again")) == "Disenchant Helper" and #shown(P, "text") == 0, skin .. ": Ask Again, by its name, alone under Opt-in")
 	click(M, button(P, "Ask Again"))
 	check(n.cdb.deOfferDeclined == nil and P:Searching() and button(P, "Ask Again") == nil and hasText(P, NOTHING), skin .. ": pressed in the results it forgets the answer, and with it the button goes from them")
 	n.cdb.deOfferDeclined = true
 	k = find("disenchant helper")
-	check(heads(P):find("^Disenchant Helper|What It Suggests|DE Exclusion List|Learned Results|Opt%-in") ~= nil and titles(P):find("^Results:|Disenchant Helper") ~= nil and k.deEnabled and k.deMargin and k.deAhMargin and k.deLeveling and k.deIncludeEpics and k.deSkipRefundable
+	check(heads(P):find("^Disenchant Helper|What It Suggests|DE Exclusion List|Learned Results|Helper Opt%-In") ~= nil and titles(P):find("^Results:|Disenchant Helper") ~= nil and k.deEnabled and k.deMargin and k.deAhMargin and k.deLeveling and k.deIncludeEpics and k.deSkipRefundable
 		and hasText(P, OPT_OUT) and buttons(P):find("Open Disenchant Helper|Manage...|Clear All|Forget Learned Results|Ask Again", 1, true) == 1, skin .. ": the page's name finds it whole, each card's name a heading, in the page's order: " .. heads(P))
 	check(not hasText(P, DE_OPENING), skin .. ": (its opening line is not part of the results either)")
 	check(under(P, row(P, "check", "deEnabled")) == "Disenchant Helper" and under(P, row(P, "step", "deMargin")) == SUGGESTS and under(P, button(P, "Ask Again")) == OPT and left(row(P, "check", "deSkipRefundable")) == 10, skin .. ": each row under its own card's heading")

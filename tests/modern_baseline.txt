@@ -59,6 +59,12 @@
 # 2.0.0-beta2 (Shweep on 2.0.0-beta1: "Can we give these maybe a Silver color or something to help them standout a little?"): the Settings list's four group headings (settings.3.2, .6, .11 and .15, r1) are silver, 0.78,0.80,0.84 at full strength (were the skin's muted color at 0.80). Nothing else differs, in all three scenarios.
 # 2.0.0-beta3 (Shweep on 2.0.0-beta2: General "belongs at the top above Look as a dedicated spot"): General is the first row of the Settings list, above the Look heading, so every row from Look down to the System heading is one child later (settings.3.2 to .16); 24 lines, all in the page list, the same in all three scenarios. Nothing else differs.
 # 2.0.0-beta9 (Quick Setup is built): the Quick Setup button above the Settings list (settings.3.1) is no longer dimmed, so its line loses "alpha=0.50". Every scenario checked to differ by that one line only, then that line changed here.
+# 2.0.0-beta18 (Shweep: Merge Stacks "could be an icon button" and List / Icons "could replace the words when not in travel mode (both
+# places a square button)"; and of names for All, "Combined"): the toolbar's Merge Stacks and List / Icons are their icon buttons at
+# every width (main.5.4, main.5.5, bank.5.3, bank.5.4: a 24 px button with its icon), the View label and the List / Icons group are
+# gone (main.5.r2, bank.5.r2 and their buttons), and the Sections group's first button reads Combined, 60 wide (was All, 38), so Sort
+# and what follows sit 22 px further right. The worded Merge Stacks button is never laid out. Every scenario checked to differ in
+# the toolbar rows only (main.5, bank.5, btnSort, btnMerge), against beta17's dump; then re-recorded.
 title | w=nil h=26 shown=true | TOPLEFT,window,TOPLEFT,12,-12 ; TOPRIGHT,window,TOPRIGHT,-12,-12
 scroll | w=nil h=nil shown=true | TOPLEFT,header,BOTTOMLEFT,0,-2 ; BOTTOMRIGHT,tabs,TOPRIGHT,0,4
 tabs | w=nil h=22 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,40 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,40
@@ -66,8 +72,8 @@ tabAdd | w=20 h=20 shown=true | TOPLEFT,tabs,TOPLEFT,386,-0
 tabEdit | w=20 h=20 shown=true | 
 footer | w=nil h=26 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,6 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,6
 header | w=nil h=20 shown=true | TOPLEFT,tools,BOTTOMLEFT,0,-4 ; TOPRIGHT,tools,BOTTOMRIGHT,0,-4
-btnSort | w=96 h=20 shown=true | LEFT,tools,LEFT,250,0
-btnMerge | w=92 h=20 shown=true | LEFT,tools,LEFT,354,0
+btnSort | w=96 h=20 shown=true | LEFT,tools,LEFT,272,0
+btnMerge | w=92 h=20 shown=true | 
 btnFilter | w=64 h=22 shown=true | LEFT,BagSmithFrameSearch,RIGHT,6,0
 scrollbar | w=nil h=nil shown=true | TOPLEFT,scroll,TOPRIGHT,6,-2 ; BOTTOMLEFT,scroll,BOTTOMRIGHT,6,2
 search | w=nil h=26 shown=true | TOPLEFT,title,BOTTOMLEFT,4,-2 ; TOPRIGHT,title,BOTTOMLEFT,530,-2
@@ -116,7 +122,6 @@ look main.2.8.r4 color=0.62,0.60,0.55,1.00
 look main.4 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look main.4.r1 text=0.56,0.55,0.51,1.00
 look main.5.r1 text=0.56,0.55,0.51,1.00
-look main.5.r2 text=0.56,0.55,0.51,1.00
 look main.5.1 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look main.5.1.r1 color=0.23,0.22,0.20,1.00
 look main.5.1.r2 color=0.23,0.22,0.20,1.00
@@ -129,14 +134,8 @@ look main.5.1.3.r1 text=0.56,0.55,0.51,1.00
 look main.5.2.r1 color=0.62,0.60,0.55,1.00
 look main.5.3 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look main.5.3.r1 text=0.56,0.55,0.51,1.00
-look main.5.4 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
-look main.5.4.r1 text=0.56,0.55,0.51,1.00
-look main.5.5 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
-look main.5.5.r1 color=0.23,0.22,0.20,1.00
-look main.5.5.1 bg=0.23,0.22,0.19,1.00 border=0.98,0.78,0.46,0.90
-look main.5.5.1.r1 text=0.93,0.91,0.88,1.00
-look main.5.5.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00
-look main.5.5.2.r1 text=0.56,0.55,0.51,1.00
+look main.5.4.r1 color=0.62,0.60,0.55,1.00
+look main.5.5.r1 color=0.62,0.60,0.55,1.00
 look main.6.r1 color=0.23,0.22,0.20,1.00
 look main.6.r2 color=1.00,1.00,1.00,0.08
 look main.6.r3 color=1.00,1.00,1.00,0.08
@@ -329,7 +328,6 @@ look bank.2.1.r1 color=0.62,0.60,0.55,1.00
 look bank.4 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look bank.4.r1 text=0.56,0.55,0.51,1.00
 look bank.5.r1 text=0.56,0.55,0.51,1.00
-look bank.5.r2 text=0.56,0.55,0.51,1.00
 look bank.5.1 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look bank.5.1.r1 color=0.23,0.22,0.20,1.00
 look bank.5.1.r2 color=0.23,0.22,0.20,1.00
@@ -341,14 +339,8 @@ look bank.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00
 look bank.5.1.3.r1 text=0.56,0.55,0.51,1.00
 look bank.5.2 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look bank.5.2.r1 text=0.56,0.55,0.51,1.00
-look bank.5.3 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
-look bank.5.3.r1 text=0.56,0.55,0.51,1.00
-look bank.5.4 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
-look bank.5.4.r1 color=0.23,0.22,0.20,1.00
-look bank.5.4.1 bg=0.23,0.22,0.19,1.00 border=0.98,0.78,0.46,0.90
-look bank.5.4.1.r1 text=0.93,0.91,0.88,1.00
-look bank.5.4.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00
-look bank.5.4.2.r1 text=0.56,0.55,0.51,1.00
+look bank.5.3.r1 color=0.62,0.60,0.55,1.00
+look bank.5.4.r1 color=0.62,0.60,0.55,1.00
 look bank.6 bg=1.00,1.00,1.00,0.04 border=1.00,1.00,1.00,0.08
 look bank.6.r1 text=0.98,0.78,0.46,1.00
 look bank.6.r2 text=0.56,0.55,0.51,1.00

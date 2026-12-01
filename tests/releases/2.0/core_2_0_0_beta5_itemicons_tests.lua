@@ -75,7 +75,10 @@ local function tones(c)
 	return t
 end
 local KINDS = { "ammo", "cooking", "enchanting", "engineering", "herb", "leatherworking", "mining", "quiver", "reagent", "soul", "fishing", "trinket" }
-local TITLES = { "Special Bag Slot Indicators", "Size and Dimming", "Marks", "Icon Corners" }
+-- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": the second card is Icon Size & Dimming; it
+-- was Size and Dimming. Through this set the card is found and read by its new name; a search or a link that says the old
+-- one, "size and dimming", still finds it, as tried below.)
+local TITLES = { "Special Bag Slot Indicators", "Icon Size & Dimming", "Marks", "Icon Corners" }
 local CORNERS_LINE = "Choose what shows in each corner of an icon"
 local WEIGHT_HELP = "Bold makes frames brighter in the Classic skin and thicker in the Modern skin."   -- (by design since 2.0.0-beta7: the note at the top)
 local QUEST_HELP = "Shows a gold frame on quest items."   -- (by design since 2.0.0-beta7: the note at the top)
@@ -147,7 +150,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	P:ShowPage("icons"); M.runTimers()
 	-- a fresh profile
-	check(mores(P) == "Special Bag Slot Indicators = None on | Size and Dimming = Icons at 37, junk not dimmed | Marks = Green dot on new items | Icon Corners = " .. CORNERS_LINE,
+-- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": Icon Size & Dimming, was Size and Dimming)
+	check(mores(P) == "Special Bag Slot Indicators = None on | Icon Size & Dimming = Icons at 37, junk not dimmed | Marks = Green dot on new items | Icon Corners = " .. CORNERS_LINE,
 		skin .. ": four More cards, in order, and what each holds on a fresh profile: " .. mores(P))
 	local closed, down = true, true
 	for i, t in ipairs(TITLES) do
@@ -183,7 +187,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(bags() == "None on", skin .. ": a kind's style and color do not make it on: " .. bags())
 
 	-- Size and Dimming: the icon size, and junk dimmed or not
-	local function size() return more(P, "Size and Dimming").summary end
+	local function size() return more(P, "Icon Size & Dimming").summary end
 	n:Set("dimJunk", true); M.runTimers()
 	check(size() == "Icons at 37, junk dimmed", skin .. ": junk dimmed: " .. size())
 	n:Set("iconSize", 41); M.runTimers()
@@ -220,7 +224,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- Icon Corners: always the same words
 	n.Corners:ClearCorner("top_left"); P:Refresh(); M.runTimers()
 	check(more(P, "Icon Corners").summary == CORNERS_LINE, skin .. ": Icon Corners' line is always the same")
-	check(mores(P) == "Special Bag Slot Indicators = None on | Size and Dimming = Icons at 24, junk not dimmed | Marks = None on | Icon Corners = " .. CORNERS_LINE, skin .. ": the four together: " .. mores(P))
+	check(mores(P) == "Special Bag Slot Indicators = None on | Icon Size & Dimming = Icons at 24, junk not dimmed | Marks = None on | Icon Corners = " .. CORNERS_LINE, skin .. ": the four together: " .. mores(P))
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -335,12 +339,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
 	check(openOnes() == "" and keyList(P) == "border,borderWeight,questFrame", skin .. ": pressed again, it folds: " .. keyList(P))
 	-- a card open on another page stays open: the fold is each page's own
+	-- (by design since 2.0.0-beta18: Style's card for this is Scale, Text Size & Font, its one card; List View Rows went to
+	-- Settings > Columns)
 	P:ShowPage("look"); M.runTimers()
-	click(M, more(P, "List View Rows"))
+	click(M, more(P, "Scale, Text Size & Font"))
 	P:ShowPage("icons"); M.runTimers()
 	click(M, more(P, TITLES[3]))
 	P:ShowPage("look"); M.runTimers()
-	check(more(P, "List View Rows").open, skin .. ": opening a card here leaves Style's open card alone")
+	check(more(P, "Scale, Text Size & Font").open, skin .. ": opening a card here leaves Style's open card alone")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -355,7 +361,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local g = row(P, "pick", "questFrame")
 	check(g and #shown(P, "check") == 0 and g.text.text == "Gold Frame for Quest Items" and g.help.text == QUEST_HELP and card(P, "questFrame", true).active,
 		skin .. ": Gold Frame for Quest Items is at the top of the page, with its name and help, and on")
-	click(M, more(P, "Size and Dimming"))
+	click(M, more(P, "Icon Size & Dimming"))
 	check(row(P, "check", "questFrame") == nil, skin .. ": not under Size and Dimming, with the rest of what Appearance held")
 	click(M, more(P, "Marks"))
 	check(row(P, "check", "questFrame") == nil and #shown(P, "check") == 3, skin .. ": nor under Marks any more: the green dot, Clear Recent and the item level")
@@ -507,12 +513,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local function search(q) P:SetQuery(q); M.runTimers(); return keysShown(P) end
 	-- a row in each folded card, under its card's name as a heading
 	local k = search("dim junk")
-	check(k.dimJunk == "check" and under(P, row(P, "check", "dimJunk")) == "Size and Dimming" and #shown(P, "more") == 0 and #shown(P, "caption") == 0, skin .. ": Dim Junk is found, under Size and Dimming as a heading: " .. heads(P))
+	check(k.dimJunk == "check" and under(P, row(P, "check", "dimJunk")) == "Icon Size & Dimming" and #shown(P, "more") == 0 and #shown(P, "caption") == 0, skin .. ": Dim Junk is found, under Size and Dimming as a heading: " .. heads(P))
 	k = search("green dot")
 	check(k.newdot == "check" and k.newdotClearRecent == "check" and under(P, row(P, "check", "newdot")) == "Marks" and #shown(P, "more") == 0, skin .. ": Green Dot on New Items under Marks: " .. heads(P))
 	k = search("gold frame")
 	-- (by design since 2.0.0-beta6: under Appearance, the plain card's name, where it sits again; it was under Marks)
-	check(k.questFrame == "pick" and under(P, row(P, "pick", "questFrame")) == "Appearance" and not heads(P):find("Marks", 1, true), skin .. ": Gold Frame for Quest Items under Appearance, where it sits now: " .. heads(P))
+	check(k.questFrame == "pick" and under(P, row(P, "pick", "questFrame")) == "Frames" and not heads(P):find("Marks", 1, true), skin .. ": Gold Frame for Quest Items under Frames (by design since 2.0.0-beta18, was Appearance), where it sits now: " .. heads(P))
 	k = search("empty herb")
 	check(k.glowEmpty_herb == "pick" and k.glow_herb == "check" and under(P, row(P, "pick", "glowEmpty_herb")) == "Special Bag Slot Indicators", skin .. ": Empty Herb Bag Slots under Special Bag Slot Indicators, with the switch it belongs to: " .. heads(P))
 	k = search("inner glow")
@@ -527,7 +533,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(n1 == 1 and #shown(P, "cornerCards") == 1 and #shown(P, "btn") == 1 and k.iconItemLevel == "check", skin .. ": searched by name, its heading shows once, with the editor and Reset under it (and Item Level, whose help names it)")
 	-- the plain card: its name as a heading, its picture rows found by name, option and help
 	k = search("rarity borders")
-	check(k.border == "pick" and under(P, row(P, "pick", "border")) == "Appearance", skin .. ": Rarity Borders under Appearance, the plain card's name: " .. heads(P))
+	check(k.border == "pick" and under(P, row(P, "pick", "border")) == "Frames", skin .. ": Rarity Borders under Frames (by design since 2.0.0-beta18, was Appearance), the plain card's name: " .. heads(P))
 	k = search("green and up")
 	check(k.border == "pick" and not k.borderWeight, skin .. ": found by an option's name")
 	-- (by design since 2.0.0-beta7: its help's new words; it was found by "thickens modern")
@@ -537,7 +543,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(k.border == "pick" and k.borderWeight == "pick" and not k.iconSize and k.questFrame == "pick", skin .. ": the card's name finds its three rows (by design since 2.0.0-beta6: the gold frame is one of them)")
 	-- a card's name finds the whole card
 	k = search("size and dimming")
-	check(k.iconSize == "step" and k.dimJunk == "check" and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step" and not k.border and under(P, row(P, "step", "unusableOverlayOpacity")) == "Size and Dimming", skin .. ": Size and Dimming finds its four rows")
+	check(k.iconSize == "step" and k.dimJunk == "check" and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step" and not k.border and under(P, row(P, "step", "unusableOverlayOpacity")) == "Icon Size & Dimming", skin .. ": Size and Dimming finds its four rows")
 	k = search("cooldown")
 	check(k.iconSize == "step", skin .. ": Icon Size is still found by what its (i) says")
 	-- every kind's rows are listed, though the page shows one kind at a time
@@ -573,7 +579,7 @@ do
 	ok, y = P:Open("icons", "Appearance")
 	check(ok and y and y == top(row(P, "pick", "border")) - 6 and y < top(more(P, "Special Bag Slot Indicators")) and openOnes() == "Icon Corners", "Item Icons > Appearance lands on the plain card, and opens nothing")
 	ok, y = P:Open("icons", "size and dimming")
-	check(ok and y and openOnes() == "Size and Dimming", "a card's own name, in any case, opens it")
+	check(ok and y and openOnes() == "Icon Size & Dimming", "a card's own name, in any case, opens it")
 	ok, y = P:Open("icons", "No Such Heading")
 	check(ok and y == nil, "(a heading the page does not have leaves it at the top, as before)")
 	ok, y = P:Open("icons")
@@ -776,7 +782,10 @@ do
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so Style's third More card, Sheet Tabs, is named Tabs;
 	-- what it holds and its line are as they were)
 	-- (by design since 2.0.0-beta15, Shweep: "also move Tabs just under More": Tabs is the first of Style's folded cards; it stood third)
-	check(mores(P) == "Tabs = Names, along the bottom | Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Icons View Extras = Empty slots shown",
+	-- (by design since 2.0.0-beta18, Shweep's notes of 1 Dec: Tabs to the Tabs page, List View Rows to Columns, Full-Width
+	-- Recent and Pinned to the sections they act on, Show Empty Slots under Icons View Layout, and "Size and Text" renamed
+	-- ("#3 and can use an ampersand"): Style keeps one More card)
+	check(mores(P) == "Scale, Text Size & Font = Scale 100%, text 100%, Default Font",
 		"Style's four More cards are as they were: " .. mores(P))
 	-- its picture rows still find their drawings under their own keys
 	check(card(P, "skin", "modern").drawn == #P.PICTURES.skin.modern() and card(P, "skin", "classic").drawn == #P.PICTURES.skin.classic() and card(P, "iconLayout", "compact").drawn == #P.PICTURES.iconLayout.compact(),

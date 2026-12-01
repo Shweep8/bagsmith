@@ -144,9 +144,9 @@ local STEPS = {
 		rows = "pick:border > pick:questFrame", where = "Find these later in Settings > Item Icons." },
 	-- (by design since 2.0.0-beta16: Tab Type has a third choice, No Tabs, and the question names it)
 	{ name = "Tabs", ask = "Names, icons or no tabs?",
-		rows = "pick:tabStyle", where = "Find this later in Settings > Style." },
+		rows = "pick:tabStyle", where = "Find this later in Settings > Tabs." },   -- (by design since 2.0.0-beta18: was Style)
 	{ name = "Tab Position", ask = "Where do your tabs go?",
-		rows = "pick:tabPosition > pick:tabBottom", where = "Find these later in Settings > Style." },
+		rows = "pick:tabPosition > pick:tabBottom", where = "Find these later in Settings > Tabs." },   -- (by design since 2.0.0-beta18: was Style)
 	{ name = "Finishing Touches", ask = "Two finishing touches",
 		rows = "pick:pinnedHighlight > pick:borderWeight", where = "Find these later in Settings > Sections and Item Icons." },
 	{ name = "A Few More", ask = "A few extras",
@@ -163,7 +163,8 @@ local FRESH_COLUMN = "Skin=Modern; View=List; Windows=Scalable; Sections=By Sect
 -- 1. The shared rows: written once, the same in Settings and in Quick Setup
 ------------------------------------------------------------------------
 local ROW_IDS = { "skin", "view", "iconLayout", "sizeMode", "side", "grp", "reagent", "pinnedHighlight", "border", "questFrame", "borderWeight", "tabStyle", "tabPosition", "tabBottom", "sort", "autoSellJunk", "openAt", "minimap" }
-local ROW_PAGE = { skin = "look", iconLayout = "look", tabStyle = "look", tabPosition = "look", tabBottom = "look", view = "window", sizeMode = "window", side = "window",
+-- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs": their page is Tabs, "sheets")
+local ROW_PAGE = { skin = "look", iconLayout = "look", tabStyle = "sheets", tabPosition = "sheets", tabBottom = "sheets", view = "window", sizeMode = "window", side = "window",
 	grp = "sections", reagent = "sections", pinnedHighlight = "sections", border = "icons", questFrame = "icons", borderWeight = "icons", sort = "sorting",
 	autoSellJunk = "automation", openAt = "automation", minimap = "general" }
 for _, skin in ipairs({ "modern", "classic" }) do
@@ -253,9 +254,10 @@ do
 		sizeMode = "pick | Window Size | Fit to Items/Scalable* | Stays the size you set. Drag the corner to resize it. | ",
 		-- (by design since 2.0.0-beta11: it names what opens, since no card above it does in Quick Setup)
 		side = "pick | Currency Drawer Opens to the | Left*/Right | Switches sides when there isn't room. | ",
-		grp = "pick | Open with Sections | None/By Section*/By Bag |  | ",
+		-- (by design since 2.0.0-beta18, Shweep: "Combined", where it said None; and the switch named in the reagent row's line)
+		grp = "pick | Open with Sections | Combined/By Section*/By Bag |  | ",
 		-- (by design since 2.0.0-beta10, Shweep: "we should refer to it as Reagent Bag Slot, since you can put other things like Soul Bag in it")
-		reagent = "pick | Reagent Bag Slot (Sections: All) | Mixed In/Own Section* | By Section sorts this slot's items by type; By Bag shows each bag as a section. | ",
+		reagent = "pick | Reagent Bag Slot (Sections: Combined) | Mixed In/Own Section* | When Sections is set to By Section, this slot's items are sorted by type.\nBy Bag shows each bag as a section. | ",
 		-- (by design since 2.0.0-beta11: how to pin a section, his sentence, on a line of its own by the sentence rule;
 		-- Rarity Frames' own line is the next note's)
 		pinnedHighlight = "pick | Highlight Pinned Sections | Highlighted/Off* | A light background in your accent color behind each pinned section.\nPin a section by right-clicking it and selecting Pin Section. | ",
@@ -278,8 +280,9 @@ do
 	}
 	local VARIED = {
 		-- (by design since 2.0.0-beta11: each breaks between its two sentences; Window Size's is the one his screenshot showed with "size." alone on its second line)
-		iconLayout = "pick | Icons View Layout | Full Width/Split View*/Compact View | Sections side by side in two columns.\nWorks with By Section or By Bag when the window is wide enough. | ",
-		sizeMode = "pick | Window Size | Fit to Items*/Scalable | Shrinks to fit your items, up to the max size under Size Limits.\nDragging the corner sets the max size. | ",
+		-- (by design since 2.0.0-beta18: the switch named in Split View's line, and Width & Height where it said Size Limits)
+		iconLayout = "pick | Icons View Layout | Full Width/Split View*/Compact View | Sections side by side in two columns.\nWorks when Sections is set to By Section or By Bag and the window is wide enough. | ",
+		sizeMode = "pick | Window Size | Fit to Items*/Scalable | Shrinks to fit your items, up to the max size under Width & Height.\nDragging the corner sets the max size. | ",
 		questFrame = "pick | Gold Frame for Quest Items | Gold Frame/Off* | Shows a gold frame on quest items. | ",
 		tabStyle = "pick | Tab Type | Names/Icons*/No Tabs | With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon. | ",
 		tabPosition = "pick | Tab Position | Bottom/Left*/Right |  | ",
@@ -832,7 +835,9 @@ do
 	-- (by design since 2.0.0-beta17: one more under New, the restart reminder: 29 entries, fourteen new. The section also
 	-- opens with a Heads up list of three lines, Shweep: "the idea is a good idea to add to our 2.0 notes", which a count
 	-- of every "- " line takes in: 32 lines)
-	check(entries == 32 and not long and not dash, "fourteen new, twelve changed, three fixed, under three Heads up lines; no long line, no dashes (" .. entries .. ")")
+	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
+	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
+	check(entries == 35 and not long and not dash, "fourteen new, fourteen changed, three fixed, under four Heads up lines; no long line, no dashes (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	local final = toc:find("## Version: 2%.0%.%d+\n") ~= nil or toc:find("## Version: [3-9]%.") ~= nil or toc:find("## Version: 2%.[1-9]") ~= nil

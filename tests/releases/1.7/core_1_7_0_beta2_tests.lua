@@ -278,10 +278,15 @@
 		table.sort(b, function(x, y) return x.points[1][4] < y.points[1][4] end)
 		check(#b == 2 and b[1].points[1][4] == 0 and b[2].points[1][4] > 0 and b[1]:GetWidth() < full * 0.6, S .. "Split View: each pinned section's highlight fills its own column")
 		-- Settings: under Split View, greyed while it's off
-		local P = n.SettingsPanel; P:Show(); P:ShowPage("look"); M.runTimers()
-		local function box() for _, w in ipairs(P.pools.check or {}) do if w:IsShown() and w.key == "splitViewRecentWide" then return w end end end
+		-- (by design since 2.0.0-beta18, Shweep: "Should Full Width Recent go into Dynamic Sections > Recent Item Options?" Yes:
+		-- the row is on that card now; it was on Style)
+		local P = n.SettingsPanel; P:Show()
+		local function box()
+			P:Open("dynamic", "Recent Items Options"); M.runTimers()
+			for _, w in ipairs(P.pools.check or {}) do if w:IsShown() and w.key == "splitViewRecentWide" then return w end end
+		end
 		local c = box()
-		check(c and c.text.text == "Full-Width Recent" and c.box:IsEnabled(), S .. "Settings > Style: Full-Width Recent, under Split View")
+		check(c and c.text.text == "Full-Width Recent" and c.box:IsEnabled(), S .. "Settings > Dynamic Sections > Recent Items Options: Full-Width Recent, under Split View")
 		n:Set("splitView", false); M.runTimers()
 		c = box()
 		-- (1.9.0-beta5, by design) greyed again under Full Width (Shweep: "disabled/greyed out as not used")

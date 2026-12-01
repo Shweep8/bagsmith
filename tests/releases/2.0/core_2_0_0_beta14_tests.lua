@@ -122,11 +122,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local V = open(n, M)
 	local S = n.Sections
 	-- the narrow window's Sections menu
+	-- (by design since 2.0.0-beta18, Shweep, of names for All: "Combined")
 	click(V.btnGrpMenu); M.runTimers()
-	check(marks(n) == "All=round | By Section=round* | By Bag=round", skin .. ": the Sections button's menu: round marks, the one in use filled: " .. marks(n))
+	check(marks(n) == "Combined=round | By Section=round* | By Bag=round", skin .. ": the Sections button's menu: round marks, the one in use filled: " .. marks(n))
 	click(row(n, "By Bag")); M.runTimers()
 	click(V.btnGrpMenu); M.runTimers()
-	check(marks(n) == "All=round | By Section=round | By Bag=round*" and n.db.grp == "bag", skin .. ": picking another moves the filled mark: " .. marks(n))
+	check(marks(n) == "Combined=round | By Section=round | By Bag=round*" and n.db.grp == "bag", skin .. ": picking another moves the filled mark: " .. marks(n))
 	n.menuFrame:Hide()
 	n:Set("grp", "type"); M.runTimers()
 	-- the menu of tabs that do not fit
@@ -228,7 +229,9 @@ do
 	local WN = n.WhatsNew
 	local e = WN.ENTRIES[1]
 	check(e.v == "2.0.0" and #e.items == 9, "the 2.0 card still has nine bullets (" .. #e.items .. ")")
-	check(e.items[7] == "|cfffac775Choose What Goes in Each Bag:|r assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a By Bag section to set it.",
+	-- (by design since 2.0.0-beta18, Shweep: "when we say things like \"By Section\" at end of a sentence it's hard to know it is
+	-- speaking of a function": the bullet names the Sections switch, "a bag's section (Sections: By Bag)")
+	check(e.items[7] == "|cfffac775Choose What Goes in Each Bag:|r assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",
 		"the seventh names all three ways to reach it, in the words he chose: " .. tostring(e.items[7]))
 	check(not table.concat(e.items, " "):find("\226\128\148", 1, true), "(no em dash on the card)")
 
@@ -246,7 +249,9 @@ do
 	-- (by design since 2.0.0-beta16: one more under New, No Tabs, and one more under Fixed, Full-Width Pinned in All: 28, thirteen new, three fixed)
 	-- (by design since 2.0.0-beta17: one more under New, the restart reminder: fourteen new, 29 entries. The Heads up list
 	-- the section opens with since then stands above New and is in none of the three counts)
-	check(nNew == 14 and nChanged == 12 and nFixed == 3 and not long and not sec:find("\226\128\148", 1, true), "fourteen new, twelve changed, three fixed: 29 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
+	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
+	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
+	check(nNew == 14 and nChanged == 14 and nFixed == 3 and not long and not sec:find("\226\128\148", 1, true), "fourteen new, fourteen changed, three fixed: 31 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
 	local at = sec:find("- Menus show what kind of choice a row is.", 1, true)
 	check(at ~= nil and at > cChanged and at < cFixed, "(the new entry is the last under Changed)")
 

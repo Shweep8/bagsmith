@@ -143,7 +143,9 @@ local HELPERS = {}
 -- order each window's columns in Bag Columns and Bank Columns." alone)
 -- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the page shows this line with a
 -- line break where the space between its two sentences was; the words are the same)
-local COLUMNS_TEXT = "The columns of List view.\nChoose and order each window's columns in Bag Columns and Bank Columns."
+-- (by design since 2.0.0-beta18, Shweep: "List View Rows, I think we could move this to Settings > Columns": the page holds List
+-- view's rows too, and its line says so)
+local COLUMNS_TEXT = "How List view looks: its rows and its columns.\nChoose and order each window's columns in Bag Columns and Bank Columns."
 local MENU_HELP = "Adds three dots to each List view row that open the item menu, like Alt+Left-click."
 -- (by design since 2.0.0-beta8: Bag Columns' and Bank Columns' opening lines say "columns in List view"; they said
 -- "Your bags window's columns (its Bank tab uses them too). ..." and "Your bank window's columns. ...")
@@ -166,7 +168,9 @@ local GLOBAL_SECTIONS_TEXT = "Global Inventory always uses BagSmith's standard s
 -- (by design since 2.0.0-beta10: sheets are called tabs: the pages are Bag Tabs and Bank Tabs, Style's card is Tabs,
 -- and the lists' opening lines say "Tick a tab to show it" and "Save tabs of your own". These five lines said "Bag
 -- Sheets and Bank Sheets", "Settings > Style > Sheet Tabs", "Tick a sheet to show its tab" and "Save your own sheets".)
-local SHEETS_TEXT = "Choose and order each window's tabs in Bag Tabs and Bank Tabs."
+-- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs and put it at top of that page as
+-- the primary settings": the page's line says so first, and with names no line sends you to Style for icons)
+local SHEETS_TEXT = "How your tabs look and where they sit.\nChoose and order each window's tabs in Bag Tabs and Bank Tabs."
 local VIEWS_HELP = "Each tab keeps its own view, sort and sections. The All tab uses the window's."
 local NAMES_TEXT = "Want icons instead of names? Settings > Style > Tabs."
 local ICONS_TEXT = "Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself."
@@ -320,13 +324,21 @@ for _, skin in ipairs(LOOKS) do
 	check(said(P) == COLUMNS_TEXT, skin .. ": Columns opens with one line saying what the page is for: " .. said(P))
 	local mr, mg, mb = n.Skins:Color("muted")
 	check(same(line.text.textColor, mr, mg, mb) and left(line) == 0 and line:GetWidth() == 513, skin .. ": the line is quiet text, the page's full width (it is above the card, not on it)")
-	check(#shown(P, "head") == 0 and #shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 0 and #shown(P, "btn") == 0 and #shown(P, "sep") == 0,
-		skin .. ": no heading; one plain card, and nothing folded")
+	-- (by design since 2.0.0-beta18: two plain cards, Rows (Row Height, Compact Rows, Color Item Names by Rarity) and then
+	-- Columns (Item Menu Button); it was one card holding Item Menu Button)
+	local cs = shown(P, "card")
+	table.sort(cs, function(x, z) return top(x) < top(z) end)
+	cardF = cs[2]
+	check(#shown(P, "head") == 0 and #cs == 2 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 0 and #shown(P, "btn") == 0 and #shown(P, "sep") == 2,
+		skin .. ": no heading; two plain cards, and nothing folded")
 	local c = row(P, "check", "itemMenuButton")
-	check(keyList(P) == "itemMenuButton" and c and c.text.text == "Item Menu Button" and c.help:IsShown() and c.help.text == MENU_HELP and not (c.info and c.info:IsShown()),
-		skin .. ": the card holds Item Menu Button, with its help under it")
-	check(top(t[1]) < top(line) and bottom(line) == top(cardF) and top(c) == top(cardF) + 6 and left(c) == 10 and c:GetWidth() == 493 and bottom(cardF) == bottom(c) + 6 and left(cardF) == 0 and cardF:GetWidth() == 513,
-		skin .. ": the title, the line, then the card straight under it with the switch on it")
+	local rh, de, rt = row(P, "step", "rowHeight"), row(P, "check", "dense"), row(P, "check", "rtext")
+	check(keyList(P) == "dense,itemMenuButton,rowHeight,rtext" and c and c.text.text == "Item Menu Button" and c.help:IsShown() and c.help.text == MENU_HELP and not (c.info and c.info:IsShown()),
+		skin .. ": the second card holds Item Menu Button, with its help under it")
+	check(rh and de and rt and rh.text.text == "Row Height" and top(cs[1]) < top(rh) and top(rh) < top(de) and top(de) < top(rt) and bottom(rt) <= bottom(cs[1]),
+		skin .. ": the first holds List view's rows: Row Height, Compact Rows, Color Item Names by Rarity")
+	check(top(t[1]) < top(line) and bottom(line) == top(cs[1]) and bottom(cs[1]) <= top(cardF) and top(c) == top(cardF) + 6 and left(c) == 10 and c:GetWidth() == 493 and bottom(cardF) == bottom(c) + 6 and left(cardF) == 0 and cardF:GetWidth() == 513,
+		skin .. ": the title, the line, the Rows card, then the Columns card with the switch on it")
 	-- the card's own wash follows the look
 	local f = cardF.fill.color
 	if skin == "classic" then check(f[1] == 0 and f[4] == 0.18, skin .. ": the card is a dark wash in the Classic look")
@@ -695,13 +707,14 @@ for _, skin in ipairs(LOOKS) do
 	local t, tx, cardF = shown(P, "pagetitle"), shown(P, "text"), shown(P, "card")[1]
 	-- (by design since 2.0.0-beta10: sheets are called tabs: the page "Sheets" is "Tabs"; its id and its icon's file are unchanged)
 	check(#t == 1 and t[1].text.text == "Tabs" and t[1].icon.texture == MEDIA .. "ui-set-sheets.tga" and #shown(P, "head") == 0, skin .. ": Tabs has its title and no heading")
-	check(said(P) == SHEETS_TEXT .. " // " .. NAMES_TEXT, skin .. ": its opening line, and the line about icons: " .. said(P))
+	-- (by design since 2.0.0-beta18: the card leads with Tab Type, Tab Position and Bottom Tab Placement, then Tabs Remember
+	-- Their View; with names there is no second line, and with icons the line about changing one follows the switch)
+	check(said(P) == SHEETS_TEXT, skin .. ": its opening line, and with names nothing more: " .. said(P))
 	local c = row(P, "check", "sheetViews")
-	-- (by design since 2.0.0-beta10: sheets are called tabs: "Sheets Remember Their View" is "Tabs Remember Their View")
-	check(keyList(P) == "sheetViews" and c.text.text == "Tabs Remember Their View" and c.help:IsShown() and c.help.text == VIEWS_HELP, skin .. ": Tabs Remember Their View, with its help")
-	check(#shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 0 and #shown(P, "btn") == 0 and #shown(P, "sep") == 1, skin .. ": one plain card, nothing folded")
-	check(left(tx[1]) == 0 and bottom(tx[1]) == top(cardF) and top(c) == top(cardF) + 6 and left(c) == 10 and top(tx[2]) == bottom(c) and left(tx[2]) == 10 and bottom(cardF) == bottom(tx[2]) + 6,
-		skin .. ": the opening line above the card; on it the switch, then the line about icons")
+	check(keyList(P) == "sheetViews,tabBottom,tabPosition,tabStyle" and c.text.text == "Tabs Remember Their View" and c.help:IsShown() and c.help.text == VIEWS_HELP, skin .. ": Tab Type, Tab Position, Bottom Tab Placement and Tabs Remember Their View, with its help")
+	check(#shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 0 and #shown(P, "btn") == 0 and #shown(P, "sep") == 3, skin .. ": one plain card, nothing folded")
+	check(left(tx[1]) == 0 and bottom(tx[1]) == top(cardF) and top(row(P, "pick", "tabStyle")) == top(cardF) + 6 and top(row(P, "pick", "tabBottom")) < top(c) and left(c) == 10 and bottom(cardF) == bottom(c) + 6,
+		skin .. ": the opening line above the card; on it the three tab rows, then the switch")
 	check(n.db.sheetViews == false and c.box:GetChecked() == false, skin .. ": it is off, as it starts")
 	tick(M, c, true)
 	check(n.db.sheetViews == true and row(P, "check", "sheetViews").box:GetChecked() == true, skin .. ": ticking it turns it on")
@@ -711,7 +724,7 @@ for _, skin in ipairs(LOOKS) do
 	n:Set("tabStyle", "icons"); M.runTimers()
 	check(said(P) == SHEETS_TEXT .. " // " .. ICONS_TEXT and top(shown(P, "text")[2]) == bottom(row(P, "check", "sheetViews")), skin .. ": with icons on the tabs the card's line says how to change one: " .. said(P))
 	n:Set("tabStyle", "text"); M.runTimers()
-	check(said(P) == SHEETS_TEXT .. " // " .. NAMES_TEXT, skin .. ": and with names again, where to turn icons on")
+	check(said(P) == SHEETS_TEXT, skin .. ": and with names again, nothing more (Tab Type is on this page)")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -799,7 +812,8 @@ for _, skin in ipairs(LOOKS) do
 	check(#t == 1 and t[1].text.text == "Global Inv Sections" and #shown(P, "head") == 0, skin .. ": Global Inv Sections has its title and no heading")
 	check(said(P) == GLOBAL_TEXT .. " // " .. GLOBAL_SECTIONS_TEXT, skin .. ": it opens saying these live outside your profiles; its own text is on the card: " .. said(P))
 	local pk = row(P, "pick", "__globalGrp")
-	check(keyList(P) == "__globalGrp" and pk and pk.text.text == "Open with Sections" and seg(pk) == "none=All,type=By Section*" and not pk.help:IsShown() and #shown(P, "seg") == 0, skin .. ": Open with Sections is two picture cards, the one in use marked: " .. seg(pk))
+	-- (by design since 2.0.0-beta18, Shweep, of names for All: "Combined")
+	check(keyList(P) == "__globalGrp" and pk and pk.text.text == "Open with Sections" and seg(pk) == "none=Combined,type=By Section*" and not pk.help:IsShown() and #shown(P, "seg") == 0, skin .. ": Open with Sections is two picture cards, the one in use marked: " .. seg(pk))
 	check(#shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 0 and #shown(P, "btn") == 0 and #shown(P, "sep") == 1, skin .. ": one plain card, nothing folded")
 	check(left(tx[1]) == 0 and bottom(tx[1]) == top(cardF) and top(pk) == top(cardF) + 6 and left(pk) == 10 and top(tx[2]) == bottom(pk) and left(tx[2]) == 10 and bottom(cardF) == bottom(tx[2]) + 6,
 		skin .. ": the opening line above the card; on it the choice, then its text")
@@ -846,9 +860,9 @@ do
 	local grp0 = n.db.grp
 	local before = #said0
 	click(M, row(P, "pick", "__globalGrp").cards[1])
-	check(G.grp == "none" and n.db.grp == grp0 and seg(row(P, "pick", "__globalGrp")) == "none=All*,type=By Section" and said0[before + 1] == "globalInv", "pressing All sets Global Inventory's own choice, not your profile's")
+	check(G.grp == "none" and n.db.grp == grp0 and seg(row(P, "pick", "__globalGrp")) == "none=Combined*,type=By Section" and said0[before + 1] == "globalInv", "pressing Combined sets Global Inventory's own choice, not your profile's (" .. "by design since 2.0.0-beta18: was All)")
 	click(M, row(P, "pick", "__globalGrp").cards[2])
-	check(G.grp == "type" and n.db.grp == grp0 and seg(row(P, "pick", "__globalGrp")) == "none=All,type=By Section*", "and By Section sets it back")
+	check(G.grp == "type" and n.db.grp == grp0 and seg(row(P, "pick", "__globalGrp")) == "none=Combined,type=By Section*", "and By Section sets it back")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -897,13 +911,15 @@ end
 -- what each page held before this beta: its settings (kind of row, key, name, help), its lists and its buttons. Global
 -- Inv Sections' choice is the one row whose kind changed: written buttons then, picture cards now.
 local WAS = {
-	{ "columns", rows = { { "check", "itemMenuButton", "Item Menu Button", MENU_HELP } }, lists = 0, btns = "" },
+	-- (by design since 2.0.0-beta18, Shweep's notes of 1 Dec: Columns holds List view's three row settings, which were on
+	-- Style; Tabs holds the three tab rows, which were Style's Tabs card)
+	{ "columns", rows = { { "check", "itemMenuButton", "Item Menu Button", MENU_HELP }, { "step", "rowHeight", "Row Height" }, { "check", "dense", "Compact Rows", "Shorter rows in List view" }, { "check", "rtext", "Color Item Names by Rarity" } }, lists = 0, btns = "" },
 	{ "bagcols", rows = {}, lists = 2, btns = "Reset Bags Column Widths" },
 	{ "bankcols", rows = {}, lists = 2, btns = "Reset Bank Column Widths" },
 	{ "globalcols", rows = {}, lists = 1, btns = "Reset Global Column Widths" },
 	-- (by design since 2.0.0-beta10: sheets are called tabs: the two names below were "Sheets Remember Their View" and
 	-- "Hide Junk on the All Sheet"; their keys and what they save are unchanged)
-	{ "sheets", rows = { { "check", "sheetViews", "Tabs Remember Their View", VIEWS_HELP } }, lists = 0, btns = "" },
+	{ "sheets", rows = { { "check", "sheetViews", "Tabs Remember Their View", VIEWS_HELP }, { "pick", "tabStyle", "Tab Type", "With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon." }, { "pick", "tabPosition", "Tab Position", "To put your tabs on the left or right, set Tab Type to Icons." }, { "pick", "tabBottom", "Bottom Tab Placement" } }, lists = 0, btns = "" },
 	{ "bagsheets", rows = {}, lists = 1, btns = "" },
 	{ "banksheets", rows = {}, lists = 1, btns = "" },
 	{ "globalsheets", rows = {}, lists = 1, btns = "" },
@@ -1022,7 +1038,7 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 	-- Global Inv Sections
 	k = find("open with sections")
 	w = row(P, "pick", "__globalGrp")
-	check(k.__globalGrp == "pick" and k.grp == "pick" and under(P, w) == "Global Inv Sections" and onPage(P, w) == "Global Inv Sections" and seg(w) == "none=All,type=By Section*", "Open with Sections finds Global Inventory's choice under Global Inv Sections (and your bags' on Sections)")
+	check(k.__globalGrp == "pick" and k.grp == "pick" and under(P, w) == "Global Inv Sections" and onPage(P, w) == "Global Inv Sections" and seg(w) == "none=Combined,type=By Section*", "Open with Sections finds Global Inventory's choice under Global Inv Sections (and your bags' on Sections)")
 	-- Sorting & Filters: each row under the heading it had
 	k = find("open sorted by")
 	w = row(P, "seg", "sort")
@@ -1078,8 +1094,13 @@ do
 		go(P, M, "general")
 		local ok, y = P:Open(link[1], link[2])
 		M.runTimers()
-		local c = shown(P, "card")[1]
-		check(ok == true and y ~= nil and P.page == link[1] and c and y == top(c) and y == bottom(shown(P, "text")[1]) and openOnes(P) == "" and #shown(P, "card") == 1 and #shown(P, "head") == 0,
+		-- (by design since 2.0.0-beta18: Columns has two plain cards, Rows then Columns, and a link that names Columns lands on
+		-- the second; every other page here has one)
+		local cs = shown(P, "card")
+		table.sort(cs, function(x, z) return top(x) < top(z) end)
+		local two = link[1] == "columns"
+		local c = cs[two and 2 or 1]
+		check(ok == true and y ~= nil and P.page == link[1] and c and y == top(c) and (two or y == bottom(shown(P, "text")[1])) and openOnes(P) == "" and #cs == (two and 2 or 1) and #shown(P, "head") == 0,
 			"a link to " .. link[1] .. " > " .. link[2] .. " lands on the plain card, and opens nothing (" .. tostring(y) .. ")")
 	end
 	-- a heading that is now a folded card: the link opens it, and only it
@@ -1168,7 +1189,9 @@ do
 		"the Loot Helper's page leads with its title since beta8, and has no heading: " .. heads(P) .. " / " .. mores(P))
 	go(P, M, "dehelper")
 	check(heads(P) == "" and #shown(P, "pagetitle") == 1 and shown(P, "pagetitle")[1].text.text == "Disenchant Helper" and row(P, "check", "deEnabled") ~= nil
-		and mores(P) == "What It Suggests = Disenchanting must beat selling by 10% | DE Exclusion List = Empty | Learned Results = None yet | Opt-in = This character hasn't been asked yet", "and the Disenchant Helper's: " .. mores(P))
+		-- (by design since 2.0.0-beta18, Shweep: "I've also thought we could improve that opt-in one to make more sense": its card,
+		-- Helper Opt-In, shows only while it has something to say; this character has no Enchanting and never declined)
+		and mores(P) == "What It Suggests = Disenchanting must beat selling by 10% | DE Exclusion List = Empty | Learned Results = None yet", "and the Disenchant Helper's: " .. mores(P))
 	go(P, M, "advanced")
 	check(heads(P) == "" and #shown(P, "pagetitle") == 1 and #shown(P, "card") == 1 and row(P, "check", "debug") ~= nil
 		and mores(P) == "Troubleshooting Commands = /bs check, /bs errors, /bs dump | Reset = Puts this profile back the way BagSmith came", "Advanced is redone since beta8: " .. mores(P))

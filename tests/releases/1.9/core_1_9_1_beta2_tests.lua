@@ -98,12 +98,20 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check((n.errors or 0) == 0, S .. "Compact View: no errors")
 
 	-- Settings: after Full-Width Recent, greyed under Full Width
-	local P = n.SettingsPanel; P:Show(); P:ShowPage("look"); M.runTimers()
-	local function box(key) for _, w in ipairs(P.pools.check or {}) do if w:IsShown() and w.key == key then return w end end end
-	local c, r = box("splitViewPinnedWide"), box("splitViewRecentWide")
-	check(c and c.text.text == "Full-Width Pinned" and c.help.text == "Gives each pinned section its own full-width row instead of sharing space with other sections." and c.box:IsEnabled(),
-		S .. "Settings > Style: Full-Width Pinned, as worded")
-	check(r and c.points[1][5] < r.points[1][5] and c.points[1][4] == r.points[1][4], S .. "right under Full-Width Recent, indented the same")
+	-- (by design since 2.0.0-beta18, Shweep: "Should full width pinned go into Sections > Pinned Sections?" Yes: it is on that
+	-- card now, after Highlight Pinned Sections, and its line says where its layouts are chosen; it was on Style, right
+	-- under Full-Width Recent, which went to Dynamic Sections > Recent Items Options)
+	local P = n.SettingsPanel; P:Show()
+	local function box(key)
+		P:Open("sections", "Pinned Sections"); M.runTimers()
+		for _, w in ipairs(P.pools.check or {}) do if w:IsShown() and w.key == key then return w end end
+	end
+	local function pick(key) for _, w in ipairs(P.pools.pick or {}) do if w:IsShown() and w.key == key then return w end end end
+	local c = box("splitViewPinnedWide")
+	local r = pick("pinnedHighlight")
+	check(c and c.text.text == "Full-Width Pinned" and c.help.text == "Gives each pinned section its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style." and c.box:IsEnabled(),
+		S .. "Settings > Sections > Pinned Sections: Full-Width Pinned, as worded")
+	check(r and c.points[1][5] < r.points[1][5], S .. "after Highlight Pinned Sections")
 	n.version = "1.9.1-beta2"
 	check(P:InRelease("keys", "splitViewPinnedWide"), S .. "on 1.9's NEW list")
 	n:Set("compactCategories", false); n:Set("splitView", false); M.runTimers()

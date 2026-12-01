@@ -165,49 +165,45 @@ end
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	P:Show(); M.runTimers()
+	-- (by design since 2.0.0-beta18, Shweep: "moving the new settings for Tabs ... to the primary setting page for Tabs and put
+	-- it at top of that page as the primary settings") Style has no Tabs card. Its rows lead the Tabs page, on that page's
+	-- plain card, named Tabs as Style's was; a link that names Style > Tabs or Style > Sheet Tabs (the names it had) lands
+	-- there. Through this section the rows are read on the Tabs page; what is tried is as it was.
 	P:ShowPage("look"); M.runTimers()
 	local order = {}
 	for _, w in ipairs(shown(P, "more")) do order[#order + 1] = w.title end
-	-- (by design since 2.0.0-beta10: sheets are called tabs, so this card is named Tabs again and none is named Sheet
-	-- Tabs: the two names have changed places. Through this section the card is found and read by the name Tabs; a
-	-- link or a search that names Sheet Tabs, the name it had from 2.0.0-beta3, still lands on it.)
-	-- (by design since 2.0.0-beta15, Shweep: "also move Tabs just under More": Tabs is the first of Style's folded cards; it stood third)
-	check(table.concat(order, "|") == "Tabs|Size and Text|List View Rows|Icons View Extras" and not more(P, "Sheet Tabs"), skin .. ": Style's More cards; one is named Tabs (the first, since beta15), and none is named Sheet Tabs: " .. table.concat(order, "|"))
-	local m = more(P, "Tabs")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
-	check(m and not m.open and m.text.text == "Tabs" and m.summary == "Names, along the bottom" and m.sum.text == "Names, along the bottom" and m.key == "look/Tabs" and not row(P, "pick", "tabStyle"), skin .. ": folded, it reads Tabs and Names, along the bottom")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
-	click(M, m)
+	check(table.concat(order, "|") == "Scale, Text Size & Font" and not more(P, "Tabs") and not more(P, "Sheet Tabs"), skin .. ": Style's More cards: none is named Tabs or Sheet Tabs any more: " .. table.concat(order, "|"))
+	P:ShowPage("sheets"); M.runTimers()
 	local r = row(P, "pick", "tabStyle")
 	local cards = {}
 	for _, c in ipairs(r and r.cards or {}) do if c:IsShown() then cards[#cards + 1] = c.label.text .. (c.active and "*" or "") end end
-	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the row shows this help with
 	-- a line break where the space between its two sentences was)
-	check(more(P, "Tabs").open and r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*|Icons|No Tabs" and r.help.text == "With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon.",   -- (by design since 2.0.0-beta16, Shweep, of a player's ask to hide the tabs: "yes a third skeleton": Tab Type has a third picture, No Tabs)   -- (by design since 2.0.0-beta15, Shweep: "and not point at it, but name shows in a tooltip on mouseover")
-		skin .. ": opened, it holds what Tabs held: the row now named Tab Type, its two picture cards and its help")   -- (by design since 2.0.0-beta4, Shweep: "rename Tabs Show to Tab Type (no S)")
+	check(r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*|Icons|No Tabs" and r.help.text == "With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon.",
+		skin .. ": the Tabs page holds what Style's card held: Tab Type, its picture cards and its help")   -- (by design since 2.0.0-beta4, Shweep: "rename Tabs Show to Tab Type (no S)")
 	click(M, card(P, "tabStyle", "icons"))
-	check(n.db.tabStyle == "icons" and more(P, "Tabs").summary == "Icons, along the bottom" and more(P, "Tabs").open, skin .. ": its line follows the choice")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	check(n.db.tabStyle == "icons" and card(P, "tabStyle", "icons").active, skin .. ": a choice there is saved")
 	click(M, card(P, "tabStyle", "text"))
-	click(M, more(P, "Tabs"))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
-	check(n.db.tabStyle == "text" and not more(P, "Tabs").open, skin .. ": and it folds again")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	-- a link that names the old heading lands on it, and so does one that names the new
 	P:ShowPage("general"); M.runTimers()
 	local ok, y = P:Open("look", "Tabs"); M.runTimers()
-	check(ok and y and y > 0 and P.page == "look" and more(P, "Tabs").open and row(P, "pick", "tabStyle") ~= nil, skin .. ": a link to Style > Tabs opens Tabs and scrolls to it")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	check(ok and y and y > 0 and P.page == "sheets" and row(P, "pick", "tabStyle") ~= nil, skin .. ": a link to Style > Tabs opens the Tabs page at its card")
 	P.moreOpen = {}; P:ShowPage("general"); M.runTimers()
 	local ok2, y2 = P:Open("look", "Sheet Tabs"); M.runTimers()
-	check(ok2 and y2 == y and more(P, "Tabs").open and row(P, "pick", "tabStyle") ~= nil, skin .. ": and so does a link to Style > Sheet Tabs")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
-	-- as What's New writes them (its 2.0 note says Settings > Style > Tabs)
+	check(ok2 and y2 == y and P.page == "sheets" and row(P, "pick", "tabStyle") ~= nil, skin .. ": and so does a link to Style > Sheet Tabs")
+	-- as What's New writes them (its 2.0 note said Settings > Style > Tabs until 2.0.0-beta18; it says Settings > Tabs now)
 	local WN = n.WhatsNew
 	local old = WN.Linkify("in Settings > Style > Tabs, choose Icons")
 	local new = WN.Linkify("Want icons? Settings > Style > Sheet Tabs.")
-	check(old:find("|Hbagsmith:settings:look:Tabs|hSettings > Style > Tabs|h|r, choose Icons", 1, true) ~= nil and new:find("|Hbagsmith:settings:look:Sheet Tabs|hSettings > Style > Sheet Tabs|h|r.", 1, true) ~= nil, skin .. ": What's New links both ways of writing it")
+	local now = WN.Linkify("set Tab Type to Icons in Settings > Tabs.")
+	check(old:find("|Hbagsmith:settings:look:Tabs|hSettings > Style > Tabs|h|r, choose Icons", 1, true) ~= nil and new:find("|Hbagsmith:settings:look:Sheet Tabs|hSettings > Style > Sheet Tabs|h|r.", 1, true) ~= nil
+		and now:find("|Hbagsmith:settings:sheets:|hSettings > Tabs|h|r.", 1, true) ~= nil, skin .. ": What's New links every way of writing it: " .. now)
 	P.moreOpen = {}; P:ShowPage("general"); M.runTimers()
-	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card both links open is named Tabs; the link that
-	-- says Tabs names it as it is now, and the one that says Sheet Tabs is the older of the two)
-	check(WN.OnLink("bagsmith:settings:look:Tabs") == true and P.page == "look" and more(P, "Tabs").open, skin .. ": the link that says Tabs, clicked, opens the card")
+	check(WN.OnLink("bagsmith:settings:look:Tabs") == true and P.page == "sheets" and row(P, "pick", "tabStyle") ~= nil, skin .. ": the link that says Style > Tabs, clicked, opens the Tabs page")
 	P.moreOpen = {}; P:ShowPage("general"); M.runTimers()
-	check(WN.OnLink("bagsmith:settings:look:Sheet Tabs") == true and P.page == "look" and more(P, "Tabs").open, skin .. ": and the one that says Sheet Tabs")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
-	click(M, more(P, "Tabs"))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	check(WN.OnLink("bagsmith:settings:look:Sheet Tabs") == true and P.page == "sheets", skin .. ": and the one that says Sheet Tabs")
+	P.moreOpen = {}; P:ShowPage("general"); M.runTimers()
+	check(WN.OnLink("bagsmith:settings:sheets:") == true and P.page == "sheets" and row(P, "pick", "tabStyle") ~= nil, skin .. ": and the one that says Settings > Tabs")
 	-- search: by the old word, by the new name, by the setting's own
 	P:ShowPage("general"); M.runTimers()
 	for _, q in ipairs({ "tabs", "sheet tabs", "tab type", "Sheet Tabs" }) do   -- (by design since 2.0.0-beta4: "tab type", the row's new name; it was "tabs show")
@@ -370,7 +366,8 @@ local BAG_TEXT = "Your bags window's tabs. Tick a tab to show it. All is always 
 local BANK_TEXT = "Your bank window's tabs. Tick a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
 local GLOBAL_TEXT = "For Global Inventory (the globe), on every character. These settings live outside your profiles: switching profile or character doesn't change them."
 	.. " // Tick a tab to show it in Global Inventory. All is always shown, but you can move it. Only these built-in tabs show there: tabs of your own belong to your profile. Bank shows what's in your characters' banks."
-local SHEETS_TEXT = "Choose and order each window's tabs in Bag Tabs and Bank Tabs."
+-- (by design since 2.0.0-beta18: the Tabs page holds the three tab rows now, and its opening line says so first)
+local SHEETS_TEXT = "How your tabs look and where they sit.\nChoose and order each window's tabs in Bag Tabs and Bank Tabs."   -- (its two sentences on two lines: the beta11 rule)
 local BAG_NAMES = "All:All:-:4:- Gear:Gear:x:24:- Consumables:Consumables:x:24:- TradeGoods:Trade Goods:x:24:- Quest:Quest:x:24:- Junk:Junk:x:24:- GearSets:Gear Sets:x:24:- Bank:Bank:x:24:- Cloth:Cloth:x:24:- Plain:Plain:x:24:-"
 local BANK_NAMES = "All:All:-:4:- Gear:Gear:x:24:- Consumables:Consumables:x:24:- TradeGoods:Trade Goods:x:24:- Quest:Quest:x:24:- Junk:Junk:x:24:- Cloth:Cloth:x:24:- Vault:Vault:x:24:-"
 local GLOBAL_NAMES = "All:All:-:4:- Gear:Gear:x:24:- Consumables:Consumables:x:24:- TradeGoods:Trade Goods:x:24:- Quest:Quest:x:24:- Junk:Junk:x:24:- GearSets:Gear Sets:x:24:- Bank:Bank:x:24:-"
@@ -389,14 +386,18 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local tx = shown(P, "text")
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the line says "Settings > Style > Tabs", and the page
 	-- that says it is named Tabs)
-	check(table.concat(texts(P), " // ") == SHEETS_TEXT .. " // Want icons instead of names? Settings > Style > Tabs.", skin .. ": names: Tabs says where icons are turned on: " .. table.concat(texts(P), " // "))
+-- (by design since 2.0.0-beta18: Tab Type is on this page, at its top, so the line "Want icons instead of names?
+-- Settings > Style > Tabs." is gone)
+	check(table.concat(texts(P), " // ") == SHEETS_TEXT and row(P, "pick", "tabStyle") ~= nil, skin .. ": names: Tabs has Tab Type itself, so no line sends you elsewhere for icons: " .. table.concat(texts(P), " // "))
 	-- (by design since 2.0.0-beta7: Sheets is redone. Its name is the page's title and it has no heading; the line
 	-- about Bag Sheets and Bank Sheets opens the page, above the card; Sheets Remember Their View is the card's first
 	-- row and the line about icons its second. It was: the heading Sheets, the switch, then the two lines.)
 	local pt = shown(P, "pagetitle")
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the page's title is Tabs)
-	check(heads(P) == "" and #pt == 1 and pt[1].text.text == "Tabs" and top(pt[1]) < top(tx[1]) and row(P, "check", "sheetViews") and top(tx[1]) < top(row(P, "check", "sheetViews")) and top(row(P, "check", "sheetViews")) < top(tx[2])
-		and #tx == 2 and #shown(P, "card") == 1 and #shown(P, "list") == 0, skin .. ": names: after what the page already had")
+	-- (by design since 2.0.0-beta18: the three tab rows come first on the card, then Tabs Remember Their View; with names
+	-- on the tabs there is no second line)
+	check(heads(P) == "" and #pt == 1 and pt[1].text.text == "Tabs" and top(pt[1]) < top(tx[1]) and row(P, "check", "sheetViews") and top(tx[1]) < top(row(P, "pick", "tabStyle")) and top(row(P, "pick", "tabBottom")) < top(row(P, "check", "sheetViews"))
+		and #tx == 1 and #shown(P, "card") == 1 and #shown(P, "list") == 0, skin .. ": names: after what the page already had")
 	P:ShowPage("bagsheets"); M.runTimers()
 	check(table.concat(texts(P), " // ") == BAG_TEXT and listSig(P) == BAG_NAMES, skin .. ": names: Bag Tabs is as it was, no icon and no added sentence: " .. listSig(P))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the page is named Bag Tabs)
 	local anyBtn = false
@@ -557,7 +558,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		P:ShowPage("globalsheets"); M.runTimers()
 		local glob = (#texts(P) == 3 and texts(P)[3] == "Global Inventory's tabs wear the same icons as your bags' tabs." and "icons") or (#texts(P) == 2 and "names") or "?"
 		-- (by design since 2.0.0-beta10: sheets are called tabs, so the two lines say "in Bag Tabs or Bank Tabs" and "Settings > Style > Tabs")
-		local sheet = (s == "Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself." and "icons") or (s == "Want icons instead of names? Settings > Style > Tabs." and "names") or "?"
+		-- (by design since 2.0.0-beta18: with names the Tabs page has no second line, Tab Type being on it; it said "Want icons
+		-- instead of names? Settings > Style > Tabs.")
+		local sheet = (s == "Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself." and "icons") or (s == nil and "names") or "?"
 		return sheet .. "," .. bag .. "," .. bank .. "," .. glob .. (listSig(P) == GLOBAL_NAMES and "" or ",(icons in Global's list)")
 	end
 	-- no On there: the setting answers

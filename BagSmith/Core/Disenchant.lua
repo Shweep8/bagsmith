@@ -2719,7 +2719,9 @@ function DE:OfferAnswer(what)
 	elseif what == "never" then if ns.cdb then ns.cdb.deOfferDeclined = true end end
 	self.lastOfferAnswer = what
 end
-function DE:AskAgain() if ns.cdb then ns.cdb.deOfferDeclined = nil end end
+-- (2.0.0-beta18) and the offer comes the next time the bags open, as Settings > Disenchant Helper > Helper Opt-In says,
+-- even when Don't Ask Again was chosen this session (that offer had marked the session as offered)
+function DE:AskAgain() if ns.cdb then ns.cdb.deOfferDeclined = nil end; self.offeredThisSession = nil end
 -- Forget what your characters' disenchants taught the helper (1.9.0-beta1: the shared log): the estimates go back to the
 -- typical results.
 function DE:ResetLearned()

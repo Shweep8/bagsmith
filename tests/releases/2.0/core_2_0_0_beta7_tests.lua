@@ -177,7 +177,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local function find(q) P:SetQuery(q); M.runTimers(); return keysShown(P) end
 	-- the old names find the renamed rows
 	local k = find("rarity borders")
-	check(k.border == "pick" and count(k) == 1 and row(P, "pick", "border").text.text == "Rarity Frames" and under(P, row(P, "pick", "border")) == "Appearance" and titles(P) == "Results:|Item Icons",
+	-- (by design since 2.0.0-beta18: the card Rarity Frames is on is named Frames; it was Appearance)
+	check(k.border == "pick" and count(k) == 1 and row(P, "pick", "border").text.text == "Rarity Frames" and under(P, row(P, "pick", "border")) == "Frames" and titles(P) == "Results:|Item Icons",
 		skin .. ": rarity borders finds Rarity Frames, alone, under Item Icons: " .. titles(P))
 	k = find("icon border weight")
 	-- (2.0.0-beta11 gave Rarity Frames a line of help and 2.0.0-beta12 took it out again, by design both times, on
@@ -202,8 +203,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(sameRows and hb == heads(P) and tb == titles(P), skin .. ": border and frame find the same rows, under the same headings (" .. count(kb) .. " and " .. count(kf) .. ")")
 	-- the plurals
 	kb, kf = find("borders"), find("frames")
-	check(kb.border == "pick" and kb.borderWeight == "pick" and not kb.questFrame and count(kb) == count(kf) and kf.border == "pick" and kf.borderWeight == "pick" and not kf.questFrame,
-		skin .. ": borders and frames find the two rows that say frames, and not the one that says only frame")
+	-- (by design since 2.0.0-beta18: the card that holds the three is named Frames, so "frames", and "borders" with it, name the
+	-- card and find it whole, Gold Frame for Quest Items too; they found the two rows that say frames. "frame" and
+	-- "border", above, still find the three by their own words.)
+	check(kb.border == "pick" and kb.borderWeight == "pick" and kb.questFrame == "pick" and count(kb) == count(kf) and kf.border == "pick" and kf.borderWeight == "pick" and kf.questFrame == "pick" and under(P, row(P, "pick", "questFrame")) == "Frames",
+		skin .. ": borders and frames name the Frames card and find its three rows")
 	-- while the word is being typed: nothing from three letters, the rows from four
 	k = find("bor")
 	check(not k.border and not k.borderWeight and not k.questFrame, skin .. ": bor is not yet looking for frames")
@@ -527,13 +531,20 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- Sections, which heads it in the results; it was a switch at the end of Move, Pin and Hide Sections)
 	check(line(sec) == "ptitle@0:Sections | head@0:Pinned Sections | pick@10:Highlight Pinned Sections | step@28:Highlight Opacity", skin .. ": highlight opacity: " .. line(sec))
 	-- the rows after it, on the same card and on later cards, are where they belong
-	rows = find("combat")
+	-- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": the card is Opacity, Fading & Combat, so
+	-- "combat" names the card and finds it whole, below. The word typed here is "fade", which, as "combat" did, first
+	-- matches the indented Whole Window and then rows further down the card, and is not in the card's name.)
+	rows = find("fade")
 	local win = pageRows(rows, "Windows")
-	check(line(win) == "ptitle@0:Windows | head@0:Opacity and Fading | step@10:Background Opacity | check@28:Whole Window | check@10:Fade in Combat | step@28:Opacity in Combat | check@10:Prevent Accidental Clicks in Combat",
-		skin .. ": combat on Windows: the indented first match, then the card's other rows at the card's edge and their own indents: " .. line(win))
+	check(line(win) == "ptitle@0:Windows | head@0:Opacity, Fading & Combat | step@10:Background Opacity | check@28:Whole Window | check@10:Fade While Moving | check@10:Fade in Combat | check@10:Prevent Accidental Clicks in Combat",
+		skin .. ": fade on Windows: the indented first match, then the card's other rows at the card's edge and their own indents: " .. line(win))
 	local widths = {}
 	for i = 3, #win do widths[#widths + 1] = win[i].w:GetWidth() end
-	check(table.concat(widths, ",") == "493,475,493,475,493", skin .. ": each as wide as its place allows: " .. table.concat(widths, ","))
+	check(table.concat(widths, ",") == "493,475,493,493,493", skin .. ": each as wide as its place allows: " .. table.concat(widths, ","))
+	rows = find("combat")
+	win = pageRows(rows, "Windows")
+	check(line(win) == "ptitle@0:Windows | head@0:Opacity, Fading & Combat | sub@10:Always | step@10:Background Opacity | check@28:Whole Window | sub@10:While Moving | check@10:Fade While Moving | step@28:Opacity While Moving | sub@10:In Combat | check@10:Fade in Combat | step@28:Opacity in Combat | check@10:Prevent Accidental Clicks in Combat",
+		skin .. ": combat names the card, and finds it whole, each row at its own indent: " .. line(win))
 	-- two steps in: the setting it belongs to comes one step out from it, as on the page
 	rows = find("loot rolls")
 	local auto = pageRows(rows, "Automations")

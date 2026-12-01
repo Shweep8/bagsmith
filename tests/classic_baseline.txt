@@ -81,6 +81,12 @@
 # 2.0.0-beta3 (Shweep on 2.0.0-beta2: General "belongs at the top above Look as a dedicated spot"): General is the first row of the Settings list, above the Look heading, so every row from Look down to the System heading is one child later (settings.3.2 to .16); 32 lines in each scenario, all in the page list. Nothing else differs.
 # 2.0.0-beta9 (Quick Setup is built): the Quick Setup button above the Settings list (settings.3.1) is no longer dimmed, so its line loses "alpha=0.50". Every scenario checked to differ by that one line only, then that line changed here.
 # 2.0.0-beta12 (the game's bag sorting choices, reached from an individual bag window by a click on its bag's icon; Shweep: "a right or left click of the bag icon on the indiv bag window"): a bag window has one more piece, the place to click over its portrait (bagwin.6: 58 by 58 at the window's top left, -5,7, where the portrait is). Both scenarios checked to differ from 2.0.0-beta11's dump by that one added line and nothing else.
+# 2.0.0-beta18 (Shweep: Merge Stacks "could be an icon button" and List / Icons "could replace the words when not in travel mode (both
+# places a square button)"; and of names for All, "Combined"): the toolbar's Merge Stacks and List / Icons are their icon buttons at
+# every width (main.5.4, main.5.5, bank.5.3, bank.5.4: a 24 px button with its icon), the View label and the List / Icons group are
+# gone (main.5.r2, bank.5.r2 and their buttons), and the Sections group's first button reads Combined, 60 wide (was All, 38), so Sort
+# and what follows sit 22 px further right. The worded Merge Stacks button is never laid out. Every scenario checked to differ in
+# the toolbar rows only (main.5, bank.5, btnSort, btnMerge), against beta17's dump; then re-recorded.
 == classic
 look main bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=620 h=560 at=BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-80,140
 look main.1 w=nil h=54 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
@@ -119,25 +125,23 @@ look main.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,
 look main.4.1 w=nil h=nil at=
 look main.5 w=nil h=26 at=TOPLEFT,main.2,BOTTOMLEFT,-48,-32;TOPRIGHT,main.2,BOTTOMRIGHT,0,-32
 look main.5.r1 text=0.56,0.55,0.51,1.00
-look main.5.r2 text=0.56,0.55,0.51,1.00
-look main.5.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=156 h=24 at=LEFT,main.5,LEFT,54,0
-look main.5.1.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=32 h=22 at=LEFT,main.5.1,LEFT,0,0 level=2
+look main.5.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=178 h=24 at=LEFT,main.5,LEFT,54,0
+look main.5.1.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=60 h=22 at=LEFT,main.5.1,LEFT,0,0 level=2
 look main.5.1.1.1 w=nil h=nil at=
-look main.5.1.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=74 h=22 at=LEFT,main.5.1,LEFT,32,0 level=4
+look main.5.1.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,main.5.1,LEFT,60,0 level=4
 look main.5.1.2.1 w=nil h=nil at=
-look main.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=50 h=22 at=LEFT,main.5.1,LEFT,106,0 level=2
+look main.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=54 h=22 at=LEFT,main.5.1,LEFT,124,0 level=2
 look main.5.1.3.1 w=nil h=nil at=
-look main.5.2 w=24 h=24 at=LEFT,main.5,LEFT,214,0
+look main.5.2 w=24 h=24 at=LEFT,main.5,LEFT,236,0
 look main.5.2.r1 color=0.62,0.60,0.55,1.00 w=16 h=16 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
-look main.5.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,main.5,LEFT,248,0
+look main.5.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,main.5,LEFT,270,0
 look main.5.3.1 w=nil h=nil at=
-look main.5.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=92 h=22 at=LEFT,main.5,LEFT,352,0
-look main.5.4.1 w=nil h=nil at=
-look main.5.5 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=24 at=LEFT,main.5,LEFT,504,0
-look main.5.5.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=45 h=22 at=LEFT,main.5.5,LEFT,0,0 level=4
-look main.5.5.1.1 w=nil h=nil at=
-look main.5.5.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=51 h=22 at=LEFT,main.5.5,LEFT,45,0 level=2
-look main.5.5.2.1 w=nil h=nil at=
+look main.5.4 w=26 h=26 at=LEFT,main.5,LEFT,374,0
+look main.5.4.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
+look main.5.4.r3 w=nil h=nil at= layer=BACKGROUND/nil
+look main.5.5 w=26 h=26 at=LEFT,main.5,LEFT,574,0
+look main.5.5.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
+look main.5.5.r3 w=nil h=nil at= layer=BACKGROUND/nil
 look main.6 w=nil h=20 at=TOPLEFT,main.5,BOTTOMLEFT,0,-4;TOPRIGHT,main.5,BOTTOMRIGHT,0,-4
 look main.6.r1 color=0.32,0.25,0.12,1.00 w=nil h=nil at=BOTTOMLEFT,parent,BOTTOMLEFT,0,0;BOTTOMRIGHT,parent,BOTTOMRIGHT,0,0 layer=ARTWORK/nil
 look main.6.r2 color=1.00,1.00,1.00,0.08 w=nil h=nil at=TOP,main.6,TOPLEFT,42,0;BOTTOM,main.6,BOTTOMLEFT,42,0 layer=ARTWORK/nil
@@ -421,23 +425,21 @@ look bank.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,
 look bank.4.1 w=nil h=nil at=
 look bank.5 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,-48,-32;TOPRIGHT,bank.2,BOTTOMRIGHT,0,-32
 look bank.5.r1 text=0.56,0.55,0.51,1.00
-look bank.5.r2 text=0.56,0.55,0.51,1.00
-look bank.5.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=156 h=24 at=LEFT,bank.5,LEFT,54,0
-look bank.5.1.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=32 h=22 at=LEFT,bank.5.1,LEFT,0,0 level=2
+look bank.5.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=178 h=24 at=LEFT,bank.5,LEFT,54,0
+look bank.5.1.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=60 h=22 at=LEFT,bank.5.1,LEFT,0,0 level=2
 look bank.5.1.1.1 w=nil h=nil at=
-look bank.5.1.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=74 h=22 at=LEFT,bank.5.1,LEFT,32,0 level=4
+look bank.5.1.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,bank.5.1,LEFT,60,0 level=4
 look bank.5.1.2.1 w=nil h=nil at=
-look bank.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=50 h=22 at=LEFT,bank.5.1,LEFT,106,0 level=2
+look bank.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=54 h=22 at=LEFT,bank.5.1,LEFT,124,0 level=2
 look bank.5.1.3.1 w=nil h=nil at=
-look bank.5.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,bank.5,LEFT,248,0
+look bank.5.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,bank.5,LEFT,270,0
 look bank.5.2.1 w=nil h=nil at=
-look bank.5.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=92 h=22 at=LEFT,bank.5,LEFT,352,0
-look bank.5.3.1 w=nil h=nil at=
-look bank.5.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=24 at=LEFT,bank.5,LEFT,504,0
-look bank.5.4.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=45 h=22 at=LEFT,bank.5.4,LEFT,0,0 level=4
-look bank.5.4.1.1 w=nil h=nil at=
-look bank.5.4.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=51 h=22 at=LEFT,bank.5.4,LEFT,45,0 level=2
-look bank.5.4.2.1 w=nil h=nil at=
+look bank.5.3 w=26 h=26 at=LEFT,bank.5,LEFT,374,0
+look bank.5.3.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
+look bank.5.3.r3 w=nil h=nil at= layer=BACKGROUND/nil
+look bank.5.4 w=26 h=26 at=LEFT,bank.5,LEFT,574,0
+look bank.5.4.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
+look bank.5.4.r3 w=nil h=nil at= layer=BACKGROUND/nil
 look bank.6 bg=1.00,1.00,1.00,0.04 border=1.00,1.00,1.00,0.08 w=nil h=48 at=TOPLEFT,bank.5,BOTTOMLEFT,0,-10;TOPRIGHT,bank.5,BOTTOMRIGHT,0,-10
 look bank.6.r1 text=0.98,0.78,0.46,1.00
 look bank.6.r2 text=0.60,0.55,0.45,1.00
@@ -587,25 +589,23 @@ look main.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,
 look main.4.1 w=nil h=nil at=
 look main.5 w=nil h=26 at=TOPLEFT,main.2,BOTTOMLEFT,-48,-32;TOPRIGHT,main.2,BOTTOMRIGHT,0,-32
 look main.5.r1 text=0.56,0.55,0.51,1.00
-look main.5.r2 text=0.56,0.55,0.51,1.00
-look main.5.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=156 h=24 at=LEFT,main.5,LEFT,54,0
-look main.5.1.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=32 h=22 at=LEFT,main.5.1,LEFT,0,0 level=2
+look main.5.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=178 h=24 at=LEFT,main.5,LEFT,54,0
+look main.5.1.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=60 h=22 at=LEFT,main.5.1,LEFT,0,0 level=2
 look main.5.1.1.1 w=nil h=nil at=
-look main.5.1.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=74 h=22 at=LEFT,main.5.1,LEFT,32,0 level=4
+look main.5.1.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,main.5.1,LEFT,60,0 level=4
 look main.5.1.2.1 w=nil h=nil at=
-look main.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=50 h=22 at=LEFT,main.5.1,LEFT,106,0 level=2
+look main.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=54 h=22 at=LEFT,main.5.1,LEFT,124,0 level=2
 look main.5.1.3.1 w=nil h=nil at=
-look main.5.2 w=24 h=24 at=LEFT,main.5,LEFT,214,0
+look main.5.2 w=24 h=24 at=LEFT,main.5,LEFT,236,0
 look main.5.2.r1 color=0.62,0.60,0.55,1.00 w=16 h=16 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
-look main.5.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,main.5,LEFT,248,0
+look main.5.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,main.5,LEFT,270,0
 look main.5.3.1 w=nil h=nil at=
-look main.5.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=92 h=22 at=LEFT,main.5,LEFT,352,0
-look main.5.4.1 w=nil h=nil at=
-look main.5.5 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=24 at=LEFT,main.5,LEFT,504,0
-look main.5.5.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=45 h=22 at=LEFT,main.5.5,LEFT,0,0 level=4
-look main.5.5.1.1 w=nil h=nil at=
-look main.5.5.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=51 h=22 at=LEFT,main.5.5,LEFT,45,0 level=2
-look main.5.5.2.1 w=nil h=nil at=
+look main.5.4 w=26 h=26 at=LEFT,main.5,LEFT,374,0
+look main.5.4.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
+look main.5.4.r3 w=nil h=nil at= layer=BACKGROUND/nil
+look main.5.5 w=26 h=26 at=LEFT,main.5,LEFT,574,0
+look main.5.5.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
+look main.5.5.r3 w=nil h=nil at= layer=BACKGROUND/nil
 look main.6 w=nil h=20 at=TOPLEFT,main.5,BOTTOMLEFT,0,-4;TOPRIGHT,main.5,BOTTOMRIGHT,0,-4
 look main.6.r1 color=0.32,0.25,0.12,1.00 w=nil h=nil at=BOTTOMLEFT,parent,BOTTOMLEFT,0,0;BOTTOMRIGHT,parent,BOTTOMRIGHT,0,0 layer=ARTWORK/nil
 look main.6.r2 color=1.00,1.00,1.00,0.08 w=nil h=nil at=TOP,main.6,TOPLEFT,42,0;BOTTOM,main.6,BOTTOMLEFT,42,0 layer=ARTWORK/nil
@@ -889,23 +889,21 @@ look bank.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,
 look bank.4.1 w=nil h=nil at=
 look bank.5 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,-48,-32;TOPRIGHT,bank.2,BOTTOMRIGHT,0,-32
 look bank.5.r1 text=0.56,0.55,0.51,1.00
-look bank.5.r2 text=0.56,0.55,0.51,1.00
-look bank.5.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=156 h=24 at=LEFT,bank.5,LEFT,54,0
-look bank.5.1.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=32 h=22 at=LEFT,bank.5.1,LEFT,0,0 level=2
+look bank.5.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=178 h=24 at=LEFT,bank.5,LEFT,54,0
+look bank.5.1.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=60 h=22 at=LEFT,bank.5.1,LEFT,0,0 level=2
 look bank.5.1.1.1 w=nil h=nil at=
-look bank.5.1.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=74 h=22 at=LEFT,bank.5.1,LEFT,32,0 level=4
+look bank.5.1.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,bank.5.1,LEFT,60,0 level=4
 look bank.5.1.2.1 w=nil h=nil at=
-look bank.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=50 h=22 at=LEFT,bank.5.1,LEFT,106,0 level=2
+look bank.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=54 h=22 at=LEFT,bank.5.1,LEFT,124,0 level=2
 look bank.5.1.3.1 w=nil h=nil at=
-look bank.5.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,bank.5,LEFT,248,0
+look bank.5.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,bank.5,LEFT,270,0
 look bank.5.2.1 w=nil h=nil at=
-look bank.5.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=92 h=22 at=LEFT,bank.5,LEFT,352,0
-look bank.5.3.1 w=nil h=nil at=
-look bank.5.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=24 at=LEFT,bank.5,LEFT,504,0
-look bank.5.4.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=45 h=22 at=LEFT,bank.5.4,LEFT,0,0 level=4
-look bank.5.4.1.1 w=nil h=nil at=
-look bank.5.4.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=51 h=22 at=LEFT,bank.5.4,LEFT,45,0 level=2
-look bank.5.4.2.1 w=nil h=nil at=
+look bank.5.3 w=26 h=26 at=LEFT,bank.5,LEFT,374,0
+look bank.5.3.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
+look bank.5.3.r3 w=nil h=nil at= layer=BACKGROUND/nil
+look bank.5.4 w=26 h=26 at=LEFT,bank.5,LEFT,574,0
+look bank.5.4.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
+look bank.5.4.r3 w=nil h=nil at= layer=BACKGROUND/nil
 look bank.6 bg=1.00,1.00,1.00,0.04 border=1.00,1.00,1.00,0.08 w=nil h=48 at=TOPLEFT,bank.5,BOTTOMLEFT,0,-10;TOPRIGHT,bank.5,BOTTOMRIGHT,0,-10
 look bank.6.r1 text=0.98,0.78,0.46,1.00
 look bank.6.r2 text=0.60,0.55,0.45,1.00

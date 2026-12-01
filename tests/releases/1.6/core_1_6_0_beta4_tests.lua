@@ -100,11 +100,15 @@
 		n, M, V = boot(skin)
 		local full = V:ToolsTotal(0)
 		check(V:ToolsTotal(4) <= 300, skin .. ": the narrowest toolbar needs about 300 px (" .. V:ToolsTotal(4) .. ")")
-		check(V:ToolsTotal(4) < V:ToolsTotal(3) and V:ToolsTotal(3) < V:ToolsTotal(2) and V:ToolsTotal(2) < V:ToolsTotal(1) and V:ToolsTotal(1) < full, skin .. ": each step is narrower than the one before")
+		-- (by design since 2.0.0-beta18, Shweep: Merge Stacks and List / Icons as icon buttons at every width ("honestly could
+		-- replace the words when not in travel mode")) The second step made Merge Stacks "Merge": with the words gone it has
+		-- nothing to shorten, and is no narrower than the first. Every other step still is.
+		check(V:ToolsTotal(4) < V:ToolsTotal(3) and V:ToolsTotal(3) < V:ToolsTotal(2) and V:ToolsTotal(2) == V:ToolsTotal(1) and V:ToolsTotal(1) < full, skin .. ": each step is narrower than the one before (the second, none now)")
 		V.tools.w = V:ToolsTotal(3) - 1; V:LayoutTools()
 		check(V.toolsLevel == 4, skin .. ": too narrow for the fourth step: the fifth")
 		check(V.btnGrpMenu:IsShown() and V.btnMergeIcon:IsShown() and V.btnViewIcon:IsShown() and V.btnSort:IsShown(), skin .. ": Sections button, Sort, Merge Stacks and List / Icons icons show")
-		check(not V.btnMerge:IsShown() and not V.segBoxes[1]:IsShown() and not V.segBoxes[2]:IsShown(), skin .. ": the joined groups and the Merge Stacks button step aside")
+		-- (by design since 2.0.0-beta18: one joined group is left, Sections; the worded Merge Stacks is never drawn)
+		check(not V.btnMerge:IsShown() and not V.segBoxes[1]:IsShown() and V.segBoxes[2] == nil, skin .. ": the joined group and the Merge Stacks words step aside")
 		check(V.btnGrpMenu.label.text == "By Section" and V.btnSort.label.text == "Quality", skin .. ": the Sections button names the choice; Sort drops \"Sort:\" (" .. tostring(V.btnSort.label.text) .. ")")
 		check(V.btnViewIcon.tex.texture:find("ui%-list") and V.btnViewIcon.tip == "List View", skin .. ": the view icon shows List")
 		-- the Sections menu
@@ -112,7 +116,8 @@
 		local m = n.menuFrame
 		local texts, checked = {}, nil
 		for _, it in ipairs(m.items or {}) do texts[#texts + 1] = it.text; if it.checked then checked = it.text end end
-		check(m:IsShown() and table.concat(texts, "|") == "All|By Section|By Bag" and checked == "By Section", skin .. ": its menu: All, By Section, By Bag, with the current one ticked")
+		-- (by design since 2.0.0-beta18, Shweep: "Combined", where it said All)
+		check(m:IsShown() and table.concat(texts, "|") == "Combined|By Section|By Bag" and checked == "By Section", skin .. ": its menu: Combined, By Section, By Bag, with the current one ticked")
 		m.items[3].onClick(); m:Hide()
 		check(V:Pref("grp") == "bag" and V.btnGrpMenu.label.text == "By Bag", skin .. ": choosing By Bag sets it and the button says so")
 		-- the icons
@@ -125,8 +130,9 @@
 		check(V:Pref("view") == "list", skin .. ": and back to List")
 		-- widening brings everything back
 		V.tools.w = full + 20; V:LayoutTools(); V:SyncTools()
-		check(V.toolsLevel == 0 and V.btnMerge:IsShown() and V.segBoxes[1]:IsShown() and V.segBoxes[2]:IsShown() and V.btnMerge.label.text == "Merge Stacks", skin .. ": room for everything: the full toolbar again")
-		check(not V.btnGrpMenu:IsShown() and not V.btnMergeIcon:IsShown() and not V.btnViewIcon:IsShown() and V.btnSort.label.text == "Sort: Quality", skin .. ": and the narrow controls hide; Sort says \"Sort:\" again")
+		-- (by design since 2.0.0-beta18: the two icon buttons are the full toolbar's too, so they stay)
+		check(V.toolsLevel == 0 and not V.btnMerge:IsShown() and V.segBoxes[1]:IsShown() and V.btnMergeIcon:IsShown() and V.btnViewIcon:IsShown(), skin .. ": room for everything: the full toolbar again, with the two icon buttons")
+		check(not V.btnGrpMenu:IsShown() and V.btnSort.label.text == "Sort: Quality", skin .. ": and the Sections menu hides; Sort says \"Sort:\" again")
 		V.tools.w = nil; V:LayoutTools()
 	end
 
@@ -161,7 +167,10 @@
 				end
 			end
 			check(inside and not overlaps(items), tag .. ": every toolbar control sits inside the row, none overlapping (" .. tostring(overlaps(items) or "none") .. ", level " .. tostring(V.toolsLevel) .. ")")
-			if W == 440 then check(V.toolsLevel >= 3, tag .. ": the Sections menu step or narrower (" .. tostring(V.toolsLevel) .. ")") end
+			-- (by design since 2.0.0-beta18: with Merge Stacks and List / Icons as icon buttons the toolbar is about 170 narrower,
+			-- so the narrowest window keeps the Sections switch whole; at most its label steps aside. It needed the Sections
+			-- menu's step, 3, or narrower)
+			if W == 440 then check(V.toolsLevel <= 1 and V.segBoxes[1]:IsShown(), tag .. ": the full toolbar, or it without its label (" .. tostring(V.toolsLevel) .. ")") end
 			-- the search row ends with the toolbar, inside the window
 			local sl, sr = span(V.search, V.frame)
 			local fl, fr = span(V.btnFilter, V.frame)

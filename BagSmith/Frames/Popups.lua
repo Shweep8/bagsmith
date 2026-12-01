@@ -8,7 +8,7 @@ local Skins = ns.Skins
 local Popups = {}
 ns.Popups = Popups
 -- (2.0.0-beta16) said under Save as Tab while the tabs are hidden (Settings > Style > Tabs > Tab Type: No Tabs)
-Popups.TABS_HIDDEN_HINT = "Tabs are hidden right now. Turn them on in Settings > Style > Tabs to see this one."
+Popups.TABS_HIDDEN_HINT = "Tabs are hidden right now. Turn them on in Settings > Tabs to see this one."   -- (2.0.0-beta18) was Settings > Style > Tabs
 
 local function fs(parent, template, justify)
 	local s = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")

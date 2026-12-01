@@ -111,8 +111,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:ShowPage("sheets"); M.runTimers()
 	local t = texts(P)
 	local tabsCheck = rowOf(P, "sheetViews")
-	check(tabsCheck and tabsCheck.text.text == "Tabs Remember Their View" and has(t, "Choose and order each window's tabs in Bag Tabs and Bank Tabs."), skin .. ": the Tabs page: Tabs Remember Their View, and where to order them")
-	check(has(t, "Want icons instead of names? Settings > Style > Tabs."), skin .. ": it points at Settings > Style > Tabs for icons")
+	-- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs and put it at top of that page as
+	-- the primary settings": the page's line says so first, and Tab Type is on it, so no line points at Style for icons)
+	check(tabsCheck and tabsCheck.text.text == "Tabs Remember Their View" and has(t, "How your tabs look and where they sit.\nChoose and order each window's tabs in Bag Tabs and Bank Tabs."), skin .. ": the Tabs page: Tabs Remember Their View, and where to order them")
+	check(not has(t, "Want icons instead of names? Settings > Style > Tabs.") and rowOf(P, "tabStyle") ~= nil, skin .. ": Tab Type is on it, and nothing points at Style for icons")
 	P:ShowPage("sorting"); M.runTimers()
 	local junk = rowOf(P, "hideJunk")
 	check(junk and junk.text.text == "Hide Junk on the All Tab" and junk.help.text == "Junk stays on its own tab", skin .. ": Sorting & Filters: Hide Junk on the All Tab")
@@ -132,12 +134,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		check(okOld and okNew and type(yNew) == "number" and yOld == yNew, skin .. ": a link to " .. was[2] .. " lands where one to " .. was[3] .. " does (" .. tostring(yOld) .. ", " .. tostring(yNew) .. ")")
 	end
 	-- Style's folded card, and a link that still says Sheet Tabs
+	-- (by design since 2.0.0-beta18: Style has no Tabs card; a link that names Style's Sheet Tabs or Tabs lands on the Tabs page,
+	-- whose card holds the rows)
 	P:ShowPage("look"); M.runTimers()
-	check(more(P, "Tabs") ~= nil and more(P, "Sheet Tabs") == nil and more(P, "Tabs").summary == "Names, along the bottom", skin .. ": Style's folded card is Tabs: " .. mores(P))
+	check(more(P, "Tabs") == nil and more(P, "Sheet Tabs") == nil, skin .. ": Style has no Tabs card: " .. mores(P))
 	local ok = P:Open("look", "Sheet Tabs"); M.runTimers()
-	check(ok and more(P, "Tabs").open == true and rowOf(P, "tabStyle") ~= nil, skin .. ": a link to Style's Sheet Tabs opens the Tabs card")
+	check(ok and P.page == "sheets" and rowOf(P, "tabStyle") ~= nil, skin .. ": a link to Style's Sheet Tabs opens the Tabs page, Tab Type on it")
 	P:Open("look", "Tabs"); M.runTimers()
-	check(more(P, "Tabs").open == true, skin .. ": (and so does one to Tabs)")
+	check(P.page == "sheets" and rowOf(P, "tabStyle") ~= nil, skin .. ": (and so does one to Style's Tabs)")
 	-- search: "sheet" finds what "tab" finds
 	P:SetQuery("sheet"); M.runTimers()
 	local bySheet = {}
@@ -208,7 +212,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	openAll(P)
 	P:ShowPage("sections"); M.runTimers()
 	local r = rowOf(P, "reagent")
-	check(r and r.text.text == "Reagent Bag Slot (Sections: All)" and r.help.text == "By Section sorts this slot's items by type; By Bag shows each bag as a section.", skin .. ": the row: " .. tostring(r and r.text.text))
+	-- (by design since 2.0.0-beta18, Shweep: "Combined", where it said All)
+	check(r and r.text.text == "Reagent Bag Slot (Sections: Combined)" and r.help.text == "When Sections is set to By Section, this slot's items are sorted by type.\nBy Bag shows each bag as a section.", skin .. ": the row: " .. tostring(r and r.text.text))
 	P.moreOpen = {}
 	P:ShowPage("sections"); M.runTimers()
 	local m = more(P, "Keys & Reagent Bag Slot")
@@ -305,7 +310,8 @@ do
 	check(flat:find("\n- The reagent bag is called the Reagent Bag Slot, since other bags, like a Soul Bag, can go in it.\n", 1, true), "Changed: the Reagent Bag Slot")
 	check(flat:find("\n- Windows that open beside your bags, like the Currency Drawer and the Disenchant Helper, open just past your tabs when they stand on that side.\n", 1, true), "Changed: windows beside the bags and the tabs")
 	check(flat:find("\n- Quick Setup: nine short steps to set up your bags, each with a small drawing of what it does.", 1, true), "New: Quick Setup, nine steps")
-	check(flat:find("Settings > Style > Tabs, set Tab Type to Icons", 1, true) and flat:find("Settings > Style > Tabs > Tab Position", 1, true) and flat:find("Settings > Style > Tabs > Bottom Tab Placement", 1, true)   -- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement)
+	-- (by design since 2.0.0-beta18: the tab rows are on Settings > Tabs, and the three entries say so)
+	check(flat:find("Settings > Tabs, set Tab Type to Icons", 1, true) and flat:find("Settings > Tabs > Tab Position", 1, true) and flat:find("Settings > Tabs > Bottom Tab Placement", 1, true)   -- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement)
 		and flat:find("Settings > Tabs > Bag Tabs or Bank Tabs", 1, true), "the entries that send you to the tabs' settings name them as they are now")
 	-- the only "Sheet" left in 2.0.0's notes is the entry that says what they were called
 	local n = 0
@@ -326,7 +332,9 @@ do
 	-- (by design since 2.0.0-beta17: one more under New, the restart reminder: 29 entries, fourteen new. The section also
 	-- opens with a Heads up list of three lines, Shweep: "the idea is a good idea to add to our 2.0 notes", which a count
 	-- of every "- " line takes in: 32 lines)
-	check(nChanged == 12 and nAll == 32 and not long and not dash, "twelve changed, 29 entries in all under three Heads up lines; no long line, no dashes (" .. nChanged .. ", " .. nAll .. ")")
+	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
+	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
+	check(nChanged == 14 and nAll == 35 and not long and not dash, "fourteen changed, 31 entries in all under four Heads up lines; no long line, no dashes (" .. nChanged .. ", " .. nAll .. ")")
 	local readme = slurp("README.md")
 	check(readme:find("- **Sorting, Merge Stacks and search,** with filters and saved views as tabs of your own.", 1, true) and not readme:find("(sheets)", 1, true), "the README speaks of tabs")
 	local toc = slurp("BagSmith/BagSmith.toc")

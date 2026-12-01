@@ -565,7 +565,9 @@ do
 	check(e.v == "2.0.0" and #e.items == 9, "the 2.0 card has nine bullets")
 	-- (by design since 2.0.0-beta14, Shweep: "the What's New doesn't say you can right click bag icons also for Bag
 	-- Assignment": its last sentence names all three ways, the first of the two wordings offered to him)
-	check(plain(e.items[7]) == "Choose What Goes in Each Bag: assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a By Bag section to set it.",
+	-- (by design since 2.0.0-beta18, Shweep: "when we say things like \"By Section\" at end of a sentence it's hard to know it is
+	-- speaking of a function": the bullet names the Sections switch, "a bag's section (Sections: By Bag)")
+	check(plain(e.items[7]) == "Choose What Goes in Each Bag: assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",
 		"the seventh is the bag sorting choices: " .. plain(e.items[7]))
 	check(e.items[7]:find("^|cfffac775Choose What Goes in Each Bag:|r ") ~= nil and plain(e.items[6]):find("^Tabs Below or Inside the Window:") ~= nil and plain(e.items[8]):find("^New Uniform Naming:") ~= nil and plain(e.items[9]):find("^Loot Helper and Disenchant Helper Have Their Own Pages:") ~= nil,
 		"it leads with its name in the accent, between the tabs' bullets and the naming")
@@ -574,7 +576,8 @@ do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
 	local flat = top:gsub("\n  ", " ")
-	check(flat:find("\n- Choose what goes in each bag: the game's own sorting choices for a bag are in BagSmith. Assign a bag to Equipment, Consumables, Profession Goods, Junk, Quest Items or Reagents, or have Cleanup and Sell Junk ignore it. Right-click the Clean Up button, right-click a By Bag section, or click the bag's icon on its own window. BagSmith's junk selling leaves a bag alone when Sell Junk is told to ignore it, and says so.\n", 1, true),
+	-- (by design since 2.0.0-beta18: the changelog's entry names the switch too, "a bag's section when Sections is set to By Bag")
+	check(flat:find("\n- Choose what goes in each bag: the game's own sorting choices for a bag are in BagSmith. Assign a bag to Equipment, Consumables, Profession Goods, Junk, Quest Items or Reagents, or have Cleanup and Sell Junk ignore it. Right-click the Clean Up button, right-click a bag's section when Sections is set to By Bag, or click the bag's icon on its own window. BagSmith's junk selling leaves a bag alone when Sell Junk is told to ignore it, and says so.\n", 1, true),
 		"New: choose what goes in each bag")
 	local newPart = flat:match("\nNew:\n(.-)\n\nChanged:") or ""
 	local nNew, nAll = 0, 0
@@ -590,7 +593,9 @@ do
 	-- (by design since 2.0.0-beta17: one more under New, the restart reminder: 29 entries, fourteen new. The section also
 	-- opens with a Heads up list of three lines, Shweep: "the idea is a good idea to add to our 2.0 notes", which a count
 	-- of every "- " line takes in: 32 lines)
-	check(nNew == 14 and nAll == 32 and not long and not dash, "fourteen new, 29 entries in all under three Heads up lines; no long line, no dashes (" .. nNew .. ", " .. nAll .. ")")
+	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
+	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
+	check(nNew == 14 and nAll == 35 and not long and not dash, "fourteen new, 31 entries in all under four Heads up lines; no long line, no dashes (" .. nNew .. ", " .. nAll .. ")")
 	-- the version and the load order
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))

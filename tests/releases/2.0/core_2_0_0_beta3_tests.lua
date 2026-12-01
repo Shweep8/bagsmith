@@ -406,16 +406,17 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M = boot(skin, { sheets = SHEETS, tabStyle = "icons" })
 	local V = open(n, M)
 	local P = n.SettingsPanel
-	P:Show(); settle(M); P:ShowPage("look"); settle(M)
+	-- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs and put it at top of that page
+	-- as the primary settings": they are on Settings > Tabs, on its plain card, so no card is unfolded and no card's line
+	-- says what they are set to; the rows themselves say it. Below, the card's lines are left out of the checks.)
+	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local function more(title) for _, w in ipairs(P.pools.more or {}) do if w:IsShown() and w.title == title then return w end end end
 	local function row(key) for _, w in ipairs(P.pools.pick or {}) do if w:IsShown() and w.key == key then return w end end end
 	local function card(key, value) local r = row(key); for _, c in ipairs(r and r.cards or {}) do if c:IsShown() and c.value == value then return c end end end
 	local function press(w) w:GetScript("OnClick")(w); settle(M) end
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs, here and in the
 	-- four checks below that find it by its name)
-	local m = more("Tabs")
-	check(m and not m.open and m.summary == "Icons, along the bottom" and not row("tabPosition"), skin .. ": the folded Tabs card says what the tabs show and where: " .. tostring(m and m.summary))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
-	press(m)
+	check(more("Tabs") == nil and row("tabPosition") ~= nil and row("tabStyle") ~= nil, skin .. ": the Tabs page shows Tab Type and Tab Position at once, on its plain card")
 	local show, pos = row("tabStyle"), row("tabPosition")
 	local cards = {}
 	for _, c in ipairs(pos and pos.cards or {}) do if c:IsShown() then cards[#cards + 1] = c.label.text .. (c.active and "*" or "") .. ":" .. tostring(c.drawn and c.drawn > 20) end end
@@ -424,12 +425,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(show and show.text.text == "Tab Type" and show.points[1][5] > pos.points[1][5], skin .. ": under Tab Type")
 	press(card("tabPosition", "left"))
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
-	check(n.db.tabPosition == "left" and V.tabsSide == "left" and more("Tabs").summary == "Icons, on the left" and card("tabPosition", "left").active and not card("tabPosition", "bottom").active,
-		skin .. ": Left: saved, the open window's tabs move at once, and the card's line says Icons, on the left")
+	check(n.db.tabPosition == "left" and V.tabsSide == "left" and card("tabPosition", "left").active and not card("tabPosition", "bottom").active,
+		skin .. ": Left: saved, the open window's tabs move at once, and the row says so")
 	press(card("tabPosition", "right"))
-	check(n.db.tabPosition == "right" and V.tabsSide == "right" and more("Tabs").summary == "Icons, on the right", skin .. ": Right")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	check(n.db.tabPosition == "right" and V.tabsSide == "right" and card("tabPosition", "right").active, skin .. ": Right")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	press(card("tabPosition", "bottom"))
-	check(n.db.tabPosition == "bottom" and V.tabsSide == nil and more("Tabs").summary == "Icons, along the bottom" and V.tabButtons[1].label.text == "", skin .. ": Bottom: back")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	check(n.db.tabPosition == "bottom" and V.tabsSide == nil and card("tabPosition", "bottom").active and V.tabButtons[1].label.text == "", skin .. ": Bottom: back")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	-- found by search from another page
 	P:ShowPage("general"); settle(M)
 	P:SetQuery("tab position"); settle(M)
@@ -469,7 +470,9 @@ do
 	-- (by design since 2.0.0-beta4: a side needs icons on the tabs, and the entry says so; it said the tabs show icons there)
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the changelog's entry says "Settings > Style > Tabs >
 	-- Tab Position"; it said "Settings > Style > Sheet Tabs > Tab Position")
-	check(flat:find("\n- Tabs on the left or right: with icons on your tabs, Settings > Style > Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory to the window's left or right edge. In the Classic skin they look like the Professions window's tabs.\n", 1, true), "New: tabs on the left or right")
+-- (by design since 2.0.0-beta18: the entry says "Settings > Tabs > Tab Position"; it said "Settings > Style > Tabs > Tab
+-- Position")
+	check(flat:find("\n- Tabs on the left or right: with icons on your tabs, Settings > Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory to the window's left or right edge. In the Classic skin they look like the Professions window's tabs.\n", 1, true), "New: tabs on the left or right")
 	-- (by design since 2.0.0-beta4: the drawer opens past the tabs on its own side, and the entry says so)
 	-- (by design since 2.0.0-beta10: the changelog's Currency Drawer line speaks of every window that opens beside the
 	-- bags, the Disenchant Helper among them; it read "The Currency Drawer opens just past your tabs when they stand

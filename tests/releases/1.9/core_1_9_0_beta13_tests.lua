@@ -62,7 +62,9 @@ local function globe(V, M) V.btnGlobal:GetScript("OnClick")(V.btnGlobal); M.runT
 	local found
 	for _, c in ipairs(P.pools.check) do if c:IsShown() and c.key == "globalResize" then found = c end end
 	-- (by design since 1.9.0-beta14: Shweep's name for it)
-	check(found and found.text.text == "Global Inventory: Custom Window Size" and found.box:GetChecked(), "Settings > Windows: Global Inventory: Custom Window Size, ticked")
+	-- (by design since 2.0.0-beta18, Shweep: "a better pattern here is Scale of Individual Bag Windows - etc.": the setting
+	-- first, then what it edits)
+	check(found and found.text.text == "Custom Window Size for Global Inventory" and found.box:GetChecked(), "Settings > Windows: Custom Window Size for Global Inventory, ticked")
 	check((n.errors or 0) == 0, "no errors")
 end)()
 

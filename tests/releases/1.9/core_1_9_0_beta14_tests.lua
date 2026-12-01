@@ -25,7 +25,9 @@
 		return c, w, h
 	end
 	local c, w, h = rows()
-	check(c and c.text.text == "Global Inventory: Custom Window Size", "the name: " .. tostring(c and c.text.text))
+	-- (by design since 2.0.0-beta18, Shweep: "a better pattern here is Scale of Individual Bag Windows - etc.": the setting
+	-- first, then what it edits)
+	check(c and c.text.text == "Custom Window Size for Global Inventory", "the name: " .. tostring(c and c.text.text))
 	check(c and c.help.text == "Opens Global Inventory in a custom window size, then puts your bags back to their previous size when you leave Global Inventory.", "the help, word for word")
 	check(w and h and w.text.text == "Width" and h.text.text == "Height", "Width and Height under it")
 	check(w.value.text == "750" and h.value.text == "620", "preset: 750 and 620")

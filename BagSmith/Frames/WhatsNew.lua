@@ -32,10 +32,10 @@ WN.ENTRIES = {
 		"|cfffac775A New Look for Settings:|r enjoy a redesigned and improved settings experience.",
 		"|cfffac775Quick Setup:|r onboarding is now here for both new and existing BagSmith users. Open it anytime from the top of Settings.",
 		"|cfffac775Graphical Selections:|r choices that change how things look, like Skin and Window Size, show a small example of each option.",
-		"|cfffac775Icons on Your Tabs:|r set Tab Type to Icons in Settings > Style > Tabs. Right-click any tab to choose its icon.",
+		"|cfffac775Icons on Your Tabs:|r set Tab Type to Icons in Settings > Tabs. Right-click any tab to choose its icon.",   -- (2.0.0-beta18) was Settings > Style > Tabs
 		"|cfffac775Tabs on the Left or Right:|r with icons on your tabs, Tab Position moves them to the window's left or right edge.",
 		"|cfffac775Tabs Below or Inside the Window:|r with your tabs along the bottom, Bottom Tab Placement puts them below the window or inside it.",
-		"|cfffac775Choose What Goes in Each Bag:|r assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a By Bag section to set it.",
+		"|cfffac775Choose What Goes in Each Bag:|r assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",   -- (2.0.0-beta18) the switch named
 		"|cfffac775New Uniform Naming:|r sheets are now simply called tabs, borders are universally called frames, and the reagent bag is the Reagent Bag Slot.",
 		"|cfffac775Loot Helper and Disenchant Helper Have Their Own Pages:|r find them under Helpers in Settings.",
 	} },

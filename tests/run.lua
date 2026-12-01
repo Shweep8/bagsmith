@@ -1001,11 +1001,13 @@ ns.Popups.filter:Hide()
 -- Responsive toolbar
 if not main:IsShown() then ToggleAllBags() end
 main.tools.w = 900; main:LayoutTools()
-check(not main.toolsCompact and main.toolItems[1].frame:IsShown() and main.btnMerge.label.text == "Merge Stacks", "wide: full toolbar with labels")
-main.tools.w = 560; main:LayoutTools()
+-- (by design since 2.0.0-beta18, Shweep: Merge Stacks and List / Icons as icon buttons at every width: the toolbar is about 170
+-- narrower, so it fits whole at 560; the step that hides the labels is tried just under the full toolbar's width)
+check(not main.toolsCompact and main.toolItems[1].frame:IsShown() and main.btnMergeIcon:IsShown() and not main.btnMerge:IsShown(), "wide: full toolbar with labels")
+main.tools.w = main:ToolsTotal(0) - 1; main:LayoutTools()
 -- (1.4.1: the toolbar narrows in two steps, labels first, then "Merge"; at 560 the labels are hidden and Merge is
 -- shortened only if it still doesn't fit)
-check(main.toolsCompact and not main.toolItems[1].frame:IsShown() and main.btnMerge.label.text == ((main.toolsLevel or 0) >= 2 and "Merge" or "Merge Stacks") and main.toolsWidth <= 560, ("narrow: compact toolbar fits (%d in %d)"):format(main.toolsWidth, 560))
+check(main.toolsCompact and not main.toolItems[1].frame:IsShown() and main.btnMergeIcon:IsShown() and main.toolsWidth <= main.tools.w, ("narrow: compact toolbar fits (%d in %d)"):format(main.toolsWidth, 560))
 main.tools.w = nil; main:LayoutTools()
 
 -- Ages survive an early empty scan after login
@@ -1464,9 +1466,15 @@ ns:Set("sizeMode", "auto")
 ns.SettingsPanel:Show(); ns.SettingsPanel:ShowPage("look")
 local sc, ic
 -- (1.5.0: Icon Size moved to Item Icons; Row Height is Style's other number box)
-for _, w in ipairs(ns.SettingsPanel.pools.step) do if w:IsShown() then if w.key == "scale" then sc = w elseif w.key == "rowHeight" then ic = w end end end
-check(sc.unit:IsShown() and sc.unit.points[1][2] == sc.value and not ic.unit:IsShown(), "percent rows show a fixed % inside the box; others don't")
-check(sc.value.points[1][4] == ic.value.points[1][4], "boxes line up")
+-- (by design since 2.0.0-beta18: Row Height is on Settings > Columns now, the one number box there; each is read on its page)
+do   -- (its own block: the main chunk is near Lua's limit of 200 locals)
+	local scShown, scAt, scX
+	for _, w in ipairs(ns.SettingsPanel.pools.step) do if w:IsShown() and w.key == "scale" then sc = w; scShown, scAt, scX = w.unit:IsShown(), w.unit.points[1][2] == w.value, w.value.points[1][4] end end
+	ns.SettingsPanel:ShowPage("columns")
+	for _, w in ipairs(ns.SettingsPanel.pools.step) do if w:IsShown() and w.key == "rowHeight" then ic = w end end
+	check(sc and ic and scShown and scAt and not ic.unit:IsShown(), "percent rows show a fixed % inside the box; others don't")
+	check(ic and scX == ic.value.points[1][4], "boxes line up")
+end
 ns.SettingsPanel:Hide()
 
 -- Round 30: the game's own scroll moves are guarded; holds survive a deferred refresh; numbers centered
@@ -3308,7 +3316,7 @@ end)()
 	-- Hide Sections, How an Item Finds Its Section.)
 	local want = { "Sections", "Open with Sections", "Remember Which Sections Are Collapsed",
 		"Move, Pin and Hide Sections", "Pinned Sections", "Highlight Pinned Sections",
-		"Keys & Reagent Bag Slot", "Keys in Their Own Section (All and By Bag)", "Reagent Bag Slot (Sections: All)", "How an Item Finds Its Section" }   -- (1.7.0-beta5, by design: the card's name)   -- (1.7.0-beta4, by design: Vendors & AH are columns of Section Order)
+		"Keys & Reagent Bag Slot", "Keys in Their Own Section", "Reagent Bag Slot (Sections: Combined)", "How an Item Finds Its Section" }   -- (by design since 2.0.0-beta18: the two names lost "(All and By Bag)" and say Combined)   -- (1.7.0-beta5, by design: the card's name)   -- (1.7.0-beta4, by design: Vendors & AH are columns of Section Order)
 	local pos, ok = 0, true
 	for _, label in ipairs(want) do
 		local found
@@ -4143,13 +4151,16 @@ end)()
 			and rel(main.search, 1) == main.subText
 			-- (1.5.5, by design) it ends at Travel Mode's Collapse All Sections when that shows (with sections), which sits
 			-- just before the broom; otherwise at the broom, as before
-			and ((main.btnLanesTravel and main.btnLanesTravel:IsShown()) and (rel(main.search, 2) == main.btnLanesTravel and rel(main.btnLanesTravel) == main.btnClean)
-				or (not (main.btnLanesTravel and main.btnLanesTravel:IsShown()) and rel(main.search, 2) == main.btnClean))
+			-- (by design since 2.0.0-beta18, Shweep: List / Icons in Travel Mode, "to the right of the open close sections
+			-- arrows": it sits just before the broom, the arrows before it; without the arrows the search ends at it)
+			and main.btnViewTravel:IsShown() and rel(main.btnViewTravel) == main.btnClean
+			and ((main.btnLanesTravel and main.btnLanesTravel:IsShown()) and (rel(main.search, 2) == main.btnLanesTravel and rel(main.btnLanesTravel) == main.btnViewTravel)
+				or (not (main.btnLanesTravel and main.btnLanesTravel:IsShown()) and rel(main.search, 2) == main.btnViewTravel))
 			and rel(main.header, 1) == main.title and ((main.classicApplied and main.classicTitle.text) or main.titleText.text) == "Bags (Travel Mode)" and main.btnTravel.active
 	end
 	local function normalState()
 		return main.tools:IsShown() and main.btnFilter:IsShown() and main.charBtn:IsShown() and rel(main.search, 1) == main.title and rel(main.header, 1) == main.tools
-			and main.titleText.text == "Bags" and not main.btnTravel.active
+			and main.titleText.text == "Bags" and not main.btnTravel.active and not main.btnViewTravel:IsShown()
 	end
 	check(n.db.travelMode == false and main.btnTravel and main.btnTravel.tip == "Travel Mode" and rel(main.btnTravel) == main.closeBtn and not bank.btnTravel,
 		"Travel Mode: off by default; the signpost sits beside the close button; the bank window has none")
@@ -4713,7 +4724,10 @@ end)()
 	-- "Disenchant Helper". What it suggests, its exclusion list and its learned results are folded More cards of their
 	-- own, so the three settings that sat indented under the switch are under What It Suggests. It had two headed
 	-- cards: Disenchant Helper | Opt-in.)
-	grouped("dehelper", "What It Suggests | DE Exclusion List | Learned Results | Opt-in", {
+	-- (by design since 2.0.0-beta18, Shweep: the Opt-in card is called Helper Opt-In and shows only when it has
+	-- something to say: the helper is off and the character chose Don't Ask Again, or has Enchanting. This character
+	-- has neither, so the page has the other three; core_2_0_0_beta18_tests.lua reads it in each state.)
+	grouped("dehelper", "What It Suggests | DE Exclusion List | Learned Results", {
 		deIncludeEpics = "What It Suggests", deSkipRefundable = "What It Suggests", ["Disenchant Must Beat Selling By"] = "What It Suggests",
 	})
 	plainCard("dehelper", "Disenchant Helper", { "deEnabled" })
@@ -4724,9 +4738,12 @@ end)()
 	-- heading, and the rest in five More cards: Size Limits, Opacity and Fading (Opacity's settings, and Combat's one,
 	-- beside the fade it goes with), Individual Bag Windows, Currency Drawer and Free Slot Count. It had five headed
 	-- cards: Main Window | Opacity | Combat | Individual Bag Windows | Currency Drawer.)
-	grouped("window", "Size Limits | Opacity and Fading | Individual Bag Windows | Currency Drawer | Free Slot Count", {
-		__openWindows = "Individual Bag Windows", ["Icons per Row in Individual Bag Windows"] = "Individual Bag Windows", ["Individual Bag Window Scale"] = "Individual Bag Windows", ["Individual Bag Window Max Height"] = "Individual Bag Windows",
-		side = "Currency Drawer", combatFade = "Opacity and Fading", fadeMoving = "Opacity and Fading", combatLock = "Opacity and Fading", bagSlotCount = "Free Slot Count",
+	-- (by design since 2.0.0-beta18, Shweep: Size Limits is called Width & Height and Opacity and Fading is called
+	-- Opacity, Fading & Combat, and the bag window rows read Scale of Individual Bag Windows and Max Height of
+	-- Individual Bag Windows, the pattern Icons per Row in Individual Bag Windows already had)
+	grouped("window", "Width & Height | Opacity, Fading & Combat | Individual Bag Windows | Currency Drawer | Free Slot Count", {
+		__openWindows = "Individual Bag Windows", ["Icons per Row in Individual Bag Windows"] = "Individual Bag Windows", ["Scale of Individual Bag Windows"] = "Individual Bag Windows", ["Max Height of Individual Bag Windows"] = "Individual Bag Windows",
+		side = "Currency Drawer", combatFade = "Opacity, Fading & Combat", fadeMoving = "Opacity, Fading & Combat", combatLock = "Opacity, Fading & Combat", bagSlotCount = "Free Slot Count",
 	})
 	-- (1.6.0, by design) Auction Prices (Price Source, moved from Columns) and Tips (Show Help Tips) on General
 	-- (1.9.0-beta2, by design) the heading reads Tooltips (Shweep), with Show Inventory in Item Tooltips first
@@ -6758,7 +6775,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta17\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta17, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta18\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta18, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -9219,7 +9236,10 @@ end)()
 	-- Sheet Tabs; it was Tabs)
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card "Sheet Tabs" is "Tabs" again)
 	-- (by design since 2.0.0-beta15, Shweep: "also move Tabs just under More": Tabs is the first of Style's folded cards; it stood third)
-	check(table.concat(order, " > ") == "Tabs > Size and Text > List View Rows > Icons View Extras", "Style is grouped as a plain card and Tabs, Size and Text, List View Rows, Icons View Extras (1.5.0: the item-picture settings moved to Item Icons) (" .. table.concat(order, " > ") .. ")")
+	-- (by design since 2.0.0-beta18, Shweep: Tabs moved to the Tabs page, List View Rows to Settings > Columns as its
+	-- Rows card, and Show Empty Slots, Icons View Extras' one setting, to the plain card under Split View; Size and
+	-- Text is called Scale, Text Size & Font. Style has the plain card and that one More card.)
+	check(table.concat(order, " > ") == "Scale, Text Size & Font", "Style is grouped as a plain card and Scale, Text Size & Font (1.5.0: the item-picture settings moved to Item Icons) (" .. table.concat(order, " > ") .. ")")
 	check(#cards == #heads + 1, "every sub-section sits on a card (" .. #cards .. " cards for the plain one and " .. #heads .. " More cards)")
 	-- Each More card's settings start under its line and end before the next line, with a small gap.
 	table.sort(cards, function(a, b) return a.points[1][5] > b.points[1][5] end)
@@ -9241,9 +9261,11 @@ end)()
 	local checks = shown("check")
 	local byKey = {}
 	for _, w in ipairs(checks) do byKey[w.key] = w end
-	check(byKey.dense and byKey.dense.points[1][4] == 10, "rows sit inside the card (inset)")
+	-- (by design since 2.0.0-beta18: Compact Rows moved to Settings > Columns with List View Rows, so the row read for
+	-- the inset is Show Empty Slots, a switch on Style's plain card now)
+	check(byKey.emptySlots and byKey.emptySlots.points[1][4] == 10, "rows sit inside the card (inset)")
 	local layouts = shown("pick"); for _, w in ipairs(layouts) do byKey[w.key] = w end
-	check(byKey.dense and byKey.iconLayout and byKey.emptySlots, "Compact Rows, Split View and Show Empty Slots are on the Style page")
+	check(not byKey.dense and byKey.iconLayout and byKey.emptySlots, "Split View and Show Empty Slots are on the Style page, and Compact Rows is not")
 	local rowsInCards = 0
 	for kind, pool in pairs(P.pools) do
 		-- (1.9.0-beta10, by design) a main page's title sits above its cards, like a heading
@@ -10112,10 +10134,19 @@ end)()
 	-- name and help; it was a row of written buttons, read from P.pools.seg)
 	for _, w in ipairs(P.pools.pick) do if w:IsShown() and w.key == "reagent" then reagent, reagentHelp = w.text.text, w.help:IsShown() and w.help.text end end
 	for _, w in ipairs(P.pools.list) do for _, r in ipairs(w.rows or {}) do if r:IsShown() and r.text.text == "Keys (off)" then off = true end end end
-	check(keysLabel == "Keys in Their Own Section (All and By Bag)" and keysHelp == "By Section always gives keys their own section.", "the Keys setting says where it applies")
+	-- (by design since 2.0.0-beta18, Shweep: "when we say things like 'By Section' at end of a sentence it's hard to
+	-- know it is speaking of a function". The name is the switch's own, and the help names the Sections setting and
+	-- its choices; Sections: All is called Combined. It read "Keys in Their Own Section (All and By Bag)", help "By
+	-- Section always gives keys their own section.")
+	-- (and the help is two sentences, which Settings sets on lines of their own: read as one line)
+	keysHelp = keysHelp and keysHelp:gsub("\n", " ")
+	reagentHelp = reagentHelp and reagentHelp:gsub("\n", " ")
+	check(keysLabel == "Keys in Their Own Section" and keysHelp == "When Sections is set to Combined or By Bag. By Section always gives keys their own section.", "the Keys setting says where it applies")
 	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: the row is "Reagent Bag Slot (Sections: All)", and its help
 	-- says "this slot's items"; it said "reagent-bag items")
-	check(reagent == "Reagent Bag Slot (Sections: All)" and reagentHelp == "By Section sorts this slot's items by type; By Bag shows each bag as a section.", "the Reagent Bag Slot setting says where it applies")
+	-- (by design since 2.0.0-beta18, as for Keys just above: "Reagent Bag Slot (Sections: Combined)", and the help
+	-- names the setting: it said "By Section sorts this slot's items by type; By Bag shows each bag as a section.")
+	check(reagent == "Reagent Bag Slot (Sections: Combined)" and reagentHelp == "When Sections is set to By Section, this slot's items are sorted by type. By Bag shows each bag as a section.", "the Reagent Bag Slot setting says where it applies")
 	check(not off, "Section Order no longer shows Keys as off")
 	P:Hide()
 end)()

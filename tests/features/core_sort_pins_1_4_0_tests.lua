@@ -59,7 +59,8 @@
 	local labels = {}
 	for _, box in ipairs(V.segBoxes or {}) do for _, b in ipairs(box.btns or {}) do if b.label then labels[#labels + 1] = b.label.text end end end
 	local all = table.concat(labels, "|")
-	check(all:find("All|By Section|By Bag", 1, true) and not all:find("By Type", 1, true), "the grouping row reads All, By Section, By Bag (" .. all .. ")")
+	-- (by design since 2.0.0-beta18, Shweep: "wonder if All was ever the best name?"; of the names offered, "Combined")
+	check(all:find("Combined|By Section|By Bag", 1, true) and not all:find("By Type", 1, true), "the grouping row reads Combined, By Section, By Bag (" .. all .. ")")
 
 	-- ---- pinned sections
 	n, M = boot()

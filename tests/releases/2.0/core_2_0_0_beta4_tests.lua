@@ -73,7 +73,10 @@ local EIGHT = "All Gear Consumables TradeGoods Quest Junk Bank Cloth"
 
 local function settingsOpen(n, M)
 	local P = n.SettingsPanel
-	P:Show(); settle(M); P:ShowPage("look"); settle(M)
+	-- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs and put it at top of that page
+	-- as the primary settings": they are on Settings > Tabs' plain card, so nothing is unfolded and no card's line follows
+	-- them; where the checks below read that line, they read the tabs themselves)
+	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local S = {}
 	function S.more(title) for _, w in ipairs(P.pools.more or {}) do if w:IsShown() and w.title == title then return w end end end
 	function S.row(key) for _, w in ipairs(P.pools.pick or {}) do if w:IsShown() and w.key == key then return w end end end
@@ -85,7 +88,6 @@ local function settingsOpen(n, M)
 		return table.concat(t, "|")
 	end
 	function S.help(key) local r = S.row(key); return (r and r.help:IsShown() and r.help.text) or "" end
-	S.press(S.more("Tabs"))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	return P, S
 end
 
@@ -170,7 +172,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	S.press(S.card("tabStyle", "icons"))
 	check(S.cards("tabPosition") == "Bottom*|Left|Right" and S.help("tabPosition") == "" and S.card("tabPosition", "left"):GetAlpha() == 1, skin .. ": with icons, Left and Right can be chosen and no line is needed: " .. S.cards("tabPosition"))
 	S.press(S.card("tabPosition", "left"))
-	check(n.db.tabPosition == "left" and V.tabsSide == "left" and S.more("Tabs").summary == "Icons, on the left", skin .. ": Left: the tabs move")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	check(n.db.tabPosition == "left" and V.tabsSide == "left" and S.card("tabPosition", "left").active, skin .. ": Left: the tabs move")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	-- on a side, Along the Bottom is greyed; the choice is kept and in force again at the bottom
 	check(S.cards("tabBottom") == "Below the Window(off)|Inside the Window(off)" and S.help("tabBottom") == "This applies when your tabs are along the bottom." and n.db.tabBottom == own, skin .. ": on a side, Along the Bottom is greyed, says why, and keeps what was chosen: " .. S.cards("tabBottom"))
 	S.press(S.card("tabBottom", other))
@@ -179,11 +181,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(S.cards("tabBottom") == (own == "below" and "Below the Window*|Inside the Window" or "Below the Window|Inside the Window*") and V.tabsOut == (own == "below"), skin .. ": back at the bottom: the choice is in force again")
 	-- names chosen while on a side, from the cards
 	S.press(S.card("tabPosition", "right")); S.press(S.card("tabStyle", "text"))
-	check(n.db.tabPosition == "bottom" and S.cards("tabPosition") == "Bottom*|Left(off)|Right(off)" and S.more("Tabs").summary == "Names, along the bottom" and V.tabsSide == nil, skin .. ": Names picked while the tabs stand on the right: Bottom, the cards greyed again: " .. S.more("Tabs").summary)   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	check(n.db.tabPosition == "bottom" and S.cards("tabPosition") == "Bottom*|Left(off)|Right(off)" and V.tabsSide == nil, skin .. ": Names picked while the tabs stand on the right: Bottom, the cards greyed again: " .. S.cards("tabPosition"))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	-- a side written beside names, by whatever means: the card reads as the tabs stand, along the bottom
 	n.db.tabStyle, n.db.tabPosition = "text", "left"
 	P:Refresh(); settle(M)
-	check(S.more("Tabs").summary == "Names, along the bottom" and S.cards("tabBottom"):find("(off)", 1, true) == nil, skin .. ": the card's line and Along the Bottom go by where the tabs stand, not by a side saved beside names")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	n:RefreshViews(true); settle(M)
+	check(n.Window.main.tabsSide == nil and S.cards("tabBottom"):find("(off)", 1, true) == nil, skin .. ": the tabs and Along the Bottom go by where the tabs stand, not by a side saved beside names")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	n.db.tabPosition = "bottom"
 	-- found by search
 	P:ShowPage("general"); settle(M)
@@ -381,7 +384,9 @@ do
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the changelog's entry says "Settings > Style > Tabs >
 	-- Along the Bottom"; it said "Settings > Style > Sheet Tabs > Along the Bottom")
 	-- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement)
-	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Style > Tabs > Bottom Tab Placement hangs them below the window or sits them inside it, in either skin.\n", 1, true), "New: tabs below or inside the window")
+-- (by design since 2.0.0-beta18: the entry says "Settings > Tabs > Bottom Tab Placement"; it said "Settings > Style >
+-- Tabs > Bottom Tab Placement")
+	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Tabs > Bottom Tab Placement hangs them below the window or sits them inside it, in either skin.\n", 1, true), "New: tabs below or inside the window")
 	-- (by design since 2.0.0-beta10: the changelog's Currency Drawer line speaks of every window that opens beside the
 	-- bags, the Disenchant Helper among them; it read "The Currency Drawer opens just past your tabs when they stand
 	-- on its side of the window.")

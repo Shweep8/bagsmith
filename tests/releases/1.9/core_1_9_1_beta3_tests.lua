@@ -11,7 +11,11 @@ local function NEW19()
 		heads = {},
 		keys = { tipInventory = "general", tipAHPrice = "general", bagSlotCount = "window", borderWeight = "icons", iconLayout = "look", footerTextScale = "look", globalResize = "window" },
 		added = {
-			["1.9.1"] = { keys = { splitViewPinnedWide = "look" } },
+			-- (by design since 2.0.0-beta18) 1.9.1's entry was Full-Width Pinned, on Style; that row is on Sections > Pinned
+			-- Sections now (Shweep: "Should full width pinned go into Sections > Pinned Sections?"). This set is about how a
+			-- point release's entry is tagged on a page, so a row that is on Style's plain card stands in for it: Show Empty
+			-- Slots. Every check reads as it did, with that row in Full-Width Pinned's place.
+			["1.9.1"] = { keys = { emptySlots = "look" } },
 			["1.9.2"] = { keys = { unusableOverlay = "icons" } },
 			["1.9.4"] = { keys = { sectionValues = "sections" } },
 		} }
@@ -52,13 +56,13 @@ local ALL19 = { general = true, window = true, icons = true, look = true, sectio
 	P:Show(); P:ShowPage("look"); M.runTimers()
 	check(navTag(P, "look"), "Style: NEW again (Full-Width Pinned came in 1.9.1)")
 	check(not navTag(P, "general") and not navTag(P, "window") and not navTag(P, "icons"), "the pages with nothing new since: no tag")
-	check(rowTag(P, "splitViewPinnedWide") == true, "Full-Width Pinned: NEW")
+	check(rowTag(P, "emptySlots") == true, "Full-Width Pinned: NEW")
 	check(rowTag(P, "iconLayout") == false and rowTag(P, "footerTextScale") == false, "Icon Layout and Footer Text Size (1.9.0, seen): no tag")
-	check(P:InRelease("keys", "splitViewPinnedWide") and P:InRelease("keys", "iconLayout"), "searching \"new\" finds both (the whole release)")
+	check(P:InRelease("keys", "emptySlots") and P:InRelease("keys", "iconLayout"), "searching \"new\" finds both (the whole release)")
 	-- seen now: from the next time Settings opens, gone
 	P:Hide(); P:Show(); P:ShowPage("look"); M.runTimers()
 	check(BagSmithDB.newSeen["1.9"].look == "1.9.1", "Style remembers 1.9.1, the version it was opened at")
-	check(not navTag(P, "look") and rowTag(P, "splitViewPinnedWide") == false, "opened again: no tags on Style")
+	check(not navTag(P, "look") and rowTag(P, "emptySlots") == false, "opened again: no tags on Style")
 	check(BagSmithDB.newSeen["1.9"].sheets == true, "pages not opened since keep what they had (Sheets)")
 	P:Hide()
 	-- saved and loaded back: the version kept, junk dropped
@@ -84,7 +88,7 @@ end)()
 	local n, M, P = boot({ ["1.8"] = { look = true } })
 	P:Show(); P:ShowPage("look"); M.runTimers()
 	check(navTag(P, "look") and navTag(P, "general"), "every 1.9 page NEW")
-	check(rowTag(P, "splitViewPinnedWide") == true and rowTag(P, "iconLayout") == true, "1.9.0's settings and 1.9.1's both NEW")
+	check(rowTag(P, "emptySlots") == true and rowTag(P, "iconLayout") == true, "1.9.0's settings and 1.9.1's both NEW")
 	P:Hide()
 	check((n.errors or 0) == 0, "no errors")
 end)()
@@ -95,7 +99,7 @@ end)()
 	for k in pairs(ALL19) do seen[k] = true end
 	local n, M, P = boot({ ["1.9"] = seen }, "1.9.0")
 	P:Show(); P:ShowPage("look"); M.runTimers()
-	check(not navTag(P, "look") and not P:InRelease("keys", "splitViewPinnedWide"), "in 1.9.0, Full-Width Pinned isn't on the list")
+	check(not navTag(P, "look") and not P:InRelease("keys", "emptySlots"), "in 1.9.0, Full-Width Pinned isn't on the list")
 	P:Hide()
 	check((n.errors or 0) == 0, "no errors")
 end)()
@@ -105,10 +109,10 @@ end)()
 	local n, M, P = boot(nil)
 	P:MarkAllNewSeen()
 	P:Show(); P:ShowPage("look"); M.runTimers()
-	check(not navTag(P, "look") and rowTag(P, "splitViewPinnedWide") == false and not navTag(P, "general"), "a first install: nothing NEW")
+	check(not navTag(P, "look") and rowTag(P, "emptySlots") == false and not navTag(P, "general"), "a first install: nothing NEW")
 	check(BagSmithDB.newSeen["1.9"].look == "1.9.1", "(every page marked at 1.9.1)")
 	P:ResetNewForTesting()
-	check(navTag(P, "look") and rowTag(P, "splitViewPinnedWide") == true and rowTag(P, "iconLayout") == true, "/bs new reset: all of 1.9's NEW again")
+	check(navTag(P, "look") and rowTag(P, "emptySlots") == true and rowTag(P, "iconLayout") == true, "/bs new reset: all of 1.9's NEW again")
 	P:Hide()
 	check((n.errors or 0) == 0, "no errors")
 end)()

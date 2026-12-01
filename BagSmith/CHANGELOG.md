@@ -4,8 +4,9 @@
 - *Restart the game fully after updating, not just /reload. 2.0 adds files.*
 - *Sell Junk: if you told the game to have Sell Junk ignore a bag, BagSmith's junk selling now leaves that bag
   alone too.*
-- *In All with Split View or Compact View, pinned sections now share rows. Turn on Full-Width Pinned to give each
-  a row of its own again.*
+- *Sections: All is now called Combined, so it isn't mixed up with the All tab.*
+- *With Sections set to Combined and Split View or Compact View, pinned sections now share rows. Turn on
+  Full-Width Pinned in Settings > Sections > Pinned Sections to give each a row of its own again.*
 
 New:
 - Settings has a new look. General sits at the top of its list, the other pages are grouped under Look, Organize,
@@ -15,7 +16,8 @@ New:
   each change as you make it. Close it whenever you want: what you picked is kept.
 - Choose what goes in each bag: the game's own sorting choices for a bag are in BagSmith. Assign a bag to
   Equipment, Consumables, Profession Goods, Junk, Quest Items or Reagents, or have Cleanup and Sell Junk ignore it.
-  Right-click the Clean Up button, right-click a By Bag section, or click the bag's icon on its own window.
+  Right-click the Clean Up button, right-click a bag's section when Sections is set to By Bag, or click the bag's
+  icon on its own window.
   BagSmith's junk selling leaves a bag alone when Sell Junk is told to ignore it, and says so.
 - Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size,
   show a small drawing of each option instead of a written button.
@@ -28,14 +30,14 @@ New:
 - Round toggles: switches that belong together are rows of round toggles you switch on and off. On Automations,
   the places BagSmith opens your bags at and the places Travel Mode steps aside for. On Sections, the types that
   Split Consumables and Split Gear split out.
-- Icons on your tabs: in Settings > Style > Tabs, set Tab Type to Icons and each tab shows an icon in place of its
-  name, with its name in a tooltip on mouseover. A new install starts with icon tabs on the left. If you are
+- Icons on your tabs: in Settings > Tabs, set Tab Type to Icons and each tab shows an icon in place of its name,
+  with its name in a tooltip on mouseover. A new install starts with icon tabs on the left. If you are
   updating, your tabs stay as they were until you choose otherwise.
-- Tabs on the left or right: with icons on your tabs, Settings > Style > Tabs > Tab Position moves the tabs of
-  your bags, bank and Global Inventory to the window's left or right edge. In the Classic skin they look like the
+- Tabs on the left or right: with icons on your tabs, Settings > Tabs > Tab Position moves the tabs of your bags,
+  bank and Global Inventory to the window's left or right edge. In the Classic skin they look like the
   Professions window's tabs.
-- Tabs below or inside the window: with your tabs along the bottom, Settings > Style > Tabs > Bottom Tab
-  Placement hangs them below the window or sits them inside it, in either skin.
+- Tabs below or inside the window: with your tabs along the bottom, Settings > Tabs > Bottom Tab Placement hangs
+  them below the window or sits them inside it, in either skin.
 - No tabs: Tab Type has a third choice, No Tabs, for bags, a bank and a Global Inventory with no tab bar at all.
   The Gear Sets and Bank buttons at the top of your bags still open those views, and your tabs are as you left
   them when you turn them back on.
@@ -59,7 +61,7 @@ Changed:
   Icon Border Weight is named Icon Frame Weight. What you chose carries over, and searching Settings for "border"
   still finds them.
 - Highlight Pinned Sections has a folded card of its own on Sections, Pinned Sections, with a drawing of each
-  choice.
+  choice. Full-Width Pinned is there too, and Full-Width Recent is with Recent Items' options on Dynamic Sections.
 - The section an item goes to when nothing else claims it is called its default section everywhere. It was also
   called its usual section.
 - Sheets are called tabs everywhere now. Settings > Sheets is Settings > Tabs, with Bag Tabs, Bank Tabs and Global
@@ -68,13 +70,16 @@ Changed:
 - The reagent bag is called the Reagent Bag Slot, since other bags, like a Soul Bag, can go in it.
 - Menus show what kind of choice a row is. A choice you switch on and off, like Show at Vendor, has a box to
   tick. A list you pick one from, like Move to Section, has round marks.
+- The Sections choice All is called Combined, so it isn't mixed up with the All tab.
+- Merge Stacks and the List and Icons switch at the top of your bags are icon buttons now. Travel Mode has the List
+  and Icons button too, beside the collapse arrows.
 
 Fixed:
 - Classic skin: the red tint on items you can't use no longer shows past the cut corners of the icon's frame.
 - Settings search: a result that sits under another setting lines up under it, with the page's name and the card's
   heading at the left edge. Custom Sections' example buttons no longer show up in unrelated results.
-- Full-Width Pinned works in All too. With it off, pinned sections there share rows in Split View and Compact
-  View. Each took a full row whatever it was set to.
+- Full-Width Pinned works with Sections set to Combined too. With it off, pinned sections there share rows in
+  Split View and Compact View. Each took a full row whatever it was set to.
 
 ## 1.12.3
 

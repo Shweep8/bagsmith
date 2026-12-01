@@ -172,35 +172,50 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- Sheet Tabs; it was Tabs)
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so that card is named Tabs again; it was Sheet Tabs)
 	-- (by design since 2.0.0-beta15, Shweep: "also move Tabs just under More": Tabs is the first of Style's folded cards; it stood third)
-	check(mores(P) == "Tabs = Names, along the bottom | Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Icons View Extras = Empty slots shown", skin .. ": four More cards and what each holds: " .. mores(P))   -- (by design since 2.0.0-beta3: the Sheet Tabs card holds Tab Position too, and its line says what the tabs show and where; it read "Names on your tabs")
+	-- (by design since 2.0.0-beta18, Shweep's notes of 1 Dec: Tabs "to the primary setting page for Tabs"; "List View Rows, I
+	-- think we could move this to Settings > Columns"; Full-Width Recent and Pinned to the sections they act on; Show Empty
+	-- Slots under Icons View Layout; "Size and Text" renamed, "#3 and can use an ampersand". One More card is left on
+	-- Style, and what this part tested of the fold (opening, its line following its settings, staying as left, folding
+	-- again) is tested on it.)
+	check(mores(P) == "Scale, Text Size & Font = Scale 100%, text 100%, Default Font", skin .. ": one More card and what it holds: " .. mores(P))
 	local k = keysShown(P)
-	check(not k.scale and not k.rowHeight and not k.emptySlots and not k.fontName and k.skin and k.accent and k.iconLayout, skin .. ": closed, their settings are not on the page")
-	click(M, more(P, "List View Rows"))
+	check(not k.scale and not k.fontName and k.skin and k.accent and k.iconLayout and k.emptySlots == "check", skin .. ": closed, its settings are not on the page; Show Empty Slots is on the plain card")
+	click(M, more(P, "Scale, Text Size & Font"))
 	k = keysShown(P)
-	check(more(P, "List View Rows").open and k.rowHeight == "step" and k.dense == "check" and k.rtext == "check" and not k.scale, skin .. ": List View Rows opens to its three settings; the others stay closed")
-	n:Set("dense", true); n:Set("rtext", false); M.runTimers()
-	check(more(P, "List View Rows").summary == "Compact rows, plain names" and more(P, "List View Rows").open, skin .. ": its line follows the settings, and it stays open")
-	n:Set("emptySlots", false); n:Set("scale", 1.1); M.runTimers()
-	check(more(P, "Icons View Extras").summary == "Empty slots hidden" and more(P, "Size and Text").summary == "Scale 110%, text 100%, Default Font", skin .. ": so do the closed ones': " .. mores(P))
+	check(more(P, "Scale, Text Size & Font").open and k.scale == "step" and k.textScale == "step" and k.footerTextScale == "step" and k.fontName, skin .. ": it opens to its four settings")
+	n:Set("scale", 1.1); M.runTimers()
+	check(more(P, "Scale, Text Size & Font").summary == "Scale 110%, text 100%, Default Font" and more(P, "Scale, Text Size & Font").open, skin .. ": its line follows the settings, and it stays open")
 	P:ShowPage("window"); P:ShowPage("look"); M.runTimers()
-	check(more(P, "List View Rows").open and not more(P, "Size and Text").open, skin .. ": coming back to the page, it is as it was left")
-	click(M, more(P, "List View Rows"))
-	check(not more(P, "List View Rows").open and not keysShown(P).rowHeight, skin .. ": pressed again, it folds")
-	-- every setting Style had is still there, under the same key
+	check(more(P, "Scale, Text Size & Font").open, skin .. ": coming back to the page, it is as it was left")
+	click(M, more(P, "Scale, Text Size & Font"))
+	check(not more(P, "Scale, Text Size & Font").open and not keysShown(P).scale, skin .. ": pressed again, it folds")
+	-- every setting Style had is still there, under the same key: eight on Style, and the five that moved where they went
 	-- (by design since 2.0.0-beta2, Shweep on this beta: opening a More card folds the one open before it. To read the
 	-- page with every card open, as this check does, they are all held open at once.)
 	P.moreOpen = setmetatable({}, { __index = function() return true end }); P:Refresh(); M.runTimers()
 	k = keysShown(P)
 	local all = true
-	for _, key in ipairs({ "skin", "accent", "rtext", "scale", "rowHeight", "dense", "textScale", "footerTextScale", "fontName", "iconLayout", "splitViewRecentWide", "splitViewPinnedWide", "emptySlots" }) do if not k[key] then all = false end end
-	check(all, skin .. ": with every card open, each of Style's thirteen settings is there under its key")
+	for _, key in ipairs({ "skin", "accent", "scale", "textScale", "footerTextScale", "fontName", "iconLayout", "emptySlots" }) do if not k[key] then all = false end end
+	check(all and not k.rtext and not k.rowHeight and not k.dense and not k.splitViewRecentWide and not k.splitViewPinnedWide, skin .. ": with its card open, Style's eight settings are there under their keys")
+	local moved = {}
+	for _, where in ipairs({ { "columns", { "rowHeight", "dense", "rtext" } }, { "dynamic", { "splitViewRecentWide" } }, { "sections", { "splitViewPinnedWide" } } }) do
+		n:Set("recentSection", true)
+		P:ShowPage(where[1]); M.runTimers()
+		local kk = keysShown(P)
+		for _, key in ipairs(where[2]) do if kk[key] then moved[#moved + 1] = key end end
+	end
+	check(#moved == 5, skin .. ": and the five that moved are on Columns, Dynamic Sections and Sections (" .. table.concat(moved, " ") .. ")")
+	P:ShowPage("dynamic"); M.runTimers()
 	local r = row(P, "check", "splitViewRecentWide")
 	check(r and not r.box:IsEnabled(), skin .. ": Full-Width Recent is greyed under Full Width, as before")
+	P:ShowPage("look"); M.runTimers()
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
 ------------------------------------------------------------------------
 -- 3. Windows: picture cards, Lock Windows' (i), five More cards
+-- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": Size Limits is Width & Height, and Opacity
+-- and Fading is Opacity, Fading & Combat. A link that names the old ones still lands on them, as tried below.)
 ------------------------------------------------------------------------
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
@@ -212,19 +227,19 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the row shows this help with
 	-- a line break where the space between its two sentences was)
 	check(z and z.text.text == "Window Size" and card(P, "sizeMode", "auto").active and card(P, "sizeMode", "auto").label.text == "Fit to Items" and card(P, "sizeMode", "fixed").label.text == "Scalable"
-		and z.help.text == "Shrinks to fit your items, up to the max size under Size Limits.\nDragging the corner sets the max size.", skin .. ": Window Size is two picture cards, its help saying where the max size is now")
+		and z.help.text == "Shrinks to fit your items, up to the max size under Width & Height.\nDragging the corner sets the max size.", skin .. ": Window Size is two picture cards, its help saying where the max size is now")
 	local lock = row(P, "check", "lockWindows")
 	check(lock and lock.info and lock.info:IsShown() and lock.info.lines[1] == "Your bags, bank and individual bag windows and the Loot and Disenchant Helpers can't be moved or resized." and not lock.help:IsShown(), skin .. ": Lock Windows' help is behind an (i)")
-	check(mores(P) == "Size Limits = Up to 720 wide and 600 tall | Opacity and Fading = Solid, and no fading | Individual Bag Windows = Open Main Window Only | Currency Drawer = Opens to the left | Free Slot Count = Exclude Special Bags",
+	check(mores(P) == "Width & Height = Up to 720 wide and 600 tall | Opacity, Fading & Combat = Solid, and no fading | Individual Bag Windows = Open Main Window Only | Currency Drawer = Opens to the left | Free Slot Count = Exclude Special Bags",
 		skin .. ": five More cards and what each holds: " .. mores(P))
 	click(M, card(P, "sizeMode", "fixed"))
-	check(n.db.sizeMode == "fixed" and more(P, "Size Limits").summary == ("%d wide and %d tall"):format(n.db.fixW, n.db.fixH) and row(P, "pick", "sizeMode").help.text == "Stays the size you set. Drag the corner to resize it.", skin .. ": Scalable: the card, the help and Size Limits' line follow")
+	check(n.db.sizeMode == "fixed" and more(P, "Width & Height").summary == ("%d wide and %d tall"):format(n.db.fixW, n.db.fixH) and row(P, "pick", "sizeMode").help.text == "Stays the size you set. Drag the corner to resize it.", skin .. ": Scalable: the card, the help and Width & Height' line follow")
 	n:Set("bgOpacity", 0.85); n:Set("fadeMoving", true); M.runTimers()
-	check(more(P, "Opacity and Fading").summary == "Background 85%, fades while moving", skin .. ": Opacity and Fading's line: " .. tostring(more(P, "Opacity and Fading").summary))
+	check(more(P, "Opacity, Fading & Combat").summary == "Background 85%, fades while moving", skin .. ": Opacity and Fading's line: " .. tostring(more(P, "Opacity, Fading & Combat").summary))
 	n:Set("combatFade", true); M.runTimers()
-	check(more(P, "Opacity and Fading").summary == "Background 85%, fades while moving and in combat", skin .. ": and with both fades")
+	check(more(P, "Opacity, Fading & Combat").summary == "Background 85%, fades while moving and in combat", skin .. ": and with both fades")
 	n:Set("bgOpacity", 1); n:Set("fadeMoving", false); M.runTimers()
-	check(more(P, "Opacity and Fading").summary == "Solid, fades in combat", skin .. ": and solid with one")
+	check(more(P, "Opacity, Fading & Combat").summary == "Solid, fades in combat", skin .. ": and solid with one")
 	n:Set("__openWindows", "reagent"); n:Set("bagSlotCount", "all"); M.runTimers()
 	-- (by design since 2.0.0-beta10: Reagent Bag Slot, so the choice reads "Auto-Open Reagent Bag Slot")
 	check(more(P, "Individual Bag Windows").summary == "Auto-Open Reagent Bag Slot" and more(P, "Free Slot Count").summary == "All Free Slots", skin .. ": the other lines follow their settings")
@@ -254,11 +269,13 @@ end
 do
 	local n, M, P = boot("modern")
 	P:ShowPage("look"); M.runTimers()
-	check(not keysShown(P).rowHeight, "(Row Height is in a closed More card)")
-	P:SetQuery("row height"); M.runTimers()
+	-- (by design since 2.0.0-beta18: Row Height is on Settings > Columns' plain card now (Shweep: "List View Rows, I think we
+	-- could move this to Settings > Columns"); Item Text Size, in Style's one closed card, is the setting behind a fold here)
+	check(not keysShown(P).textScale, "(Item Text Size is in a closed More card)")
+	P:SetQuery("item text size"); M.runTimers()
 	local heads = {}
 	for _, h in ipairs(shown(P, "head")) do heads[#heads + 1] = h.text.text end
-	check(keysShown(P).rowHeight == "step" and table.concat(heads, "|"):find("List View Rows", 1, true) and #shown(P, "more") == 0, "searching finds it, under its card's name as a heading: " .. table.concat(heads, "|"))
+	check(keysShown(P).textScale == "step" and table.concat(heads, "|"):find("Scale, Text Size & Font", 1, true) and #shown(P, "more") == 0, "searching finds it, under its card's name as a heading: " .. table.concat(heads, "|"))
 	P:SetQuery("moved or resized"); M.runTimers()
 	check(keysShown(P).lockWindows == "check", "a setting is still found by its help, though the help is behind an (i)")
 	P:SetQuery("split view"); M.runTimers()
@@ -268,12 +285,15 @@ do
 	P:SetQuery(""); M.runTimers()
 	-- links: a card answers to its name and to the headings it took over
 	local ok, y = P:Open("window", "Opacity and Fading")
-	check(ok and y and more(P, "Opacity and Fading").open, "a link to Windows > Opacity and Fading opens that card and scrolls to it")
+	check(ok and y and more(P, "Opacity, Fading & Combat").open, "a link to Windows > Opacity and Fading opens that card and scrolls to it")
 	P.moreOpen = {}
 	ok, y = P:Open("window", "Opacity")
-	check(ok and y and more(P, "Opacity and Fading").open, "so does a link to the heading it replaced, Opacity")
+	check(ok and y and more(P, "Opacity, Fading & Combat").open, "so does a link to the heading it replaced, Opacity")
 	ok, y = P:Open("look", "Size")
-	check(ok and y and more(P, "Size and Text").open and not more(P, "List View Rows").open, "Style > Size opens Size and Text, and only that")
+	-- (by design since 2.0.0-beta18: the card is Scale, Text Size & Font, Style's only one; "Size" and "Size and Text" still land on it)
+	local openCards = 0
+	for _, w in ipairs(shown(P, "more")) do if w.open then openCards = openCards + 1 end end
+	check(ok and y and more(P, "Scale, Text Size & Font").open and openCards == 1, "Style > Size opens Scale, Text Size & Font, and only that")
 	local ok2, y2 = P:Open("look", "Layout")
 	local ok3, y3 = P:Open("window", "Main Window")
 	check(ok2 and y2 and ok3 and y3, "Style > Layout and Windows > Main Window land on the plain card")
@@ -378,7 +398,9 @@ do
 	-- (by design since 2.0.0-beta17: one more under New, the restart reminder: 29 entries, fourteen new. The section also
 	-- opens with a Heads up list of three lines, Shweep: "the idea is a good idea to add to our 2.0 notes", which a count
 	-- of every "- " line takes in: 32 lines)
-	check(entries == 32 and newN == 14 and changedN == 12 and fixedN == 3 and not long and not dash, "fourteen new, twelve changed, three fixed, under three Heads up lines; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
+	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
+	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
+	check(entries == 35 and newN == 14 and changedN == 14 and fixedN == 3 and not long and not dash, "fourteen new, fourteen changed, three fixed, under four Heads up lines; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
 	-- (by design since 2.0.0-beta11: What's New has a 2.0 card on top; until then 1.12.1's entry led, the 2.0 card

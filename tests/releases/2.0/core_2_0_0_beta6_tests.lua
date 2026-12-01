@@ -83,14 +83,18 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:ShowPage("automation"); M.runTimers()
 	local st = row(P, "step", "shardKeep")
 	check(st and #shown(P, "step") == 1 and st.text.text == "Soul Shards to Keep" and st.value.text == "0", skin .. ": Soul Shards to Keep is on the page with every card folded")
-	check(mores(P) == "Auto Travel Mode = Full bags at all six places | Prompts = BagSmith answers none for you" and more(P, "Soul Shards") == nil and #shown(P, "card") == 1,
+	-- (by design since 2.0.0-beta18, Shweep: "Agreed": the plain card is two, Cleanup & Junk and Opening & Closing; Soul Shards
+	-- to Keep is the first card's third and last row, and its search heading and links follow the cards' names)
+	check(mores(P) == "Auto Travel Mode = Full bags at all six places | Prompts = BagSmith answers none for you" and more(P, "Soul Shards") == nil and #shown(P, "card") == 2,
 		skin .. ": and there is no Soul Shards card: the folded ones are Auto Travel Mode and Prompts: " .. mores(P))
 	-- third: after Clean Up and Sell Junk, before the places and When I Leave, all on the one card
-	local cardF = shown(P, "card")[1]
+	local cs = shown(P, "card")
+	table.sort(cs, function(x, z) return top(x) < top(z) end)
+	local cardF, cardG = cs[1], cs[2]
 	local a, b, c, d, e = top(row(P, "check", "cleanOnOpen")), top(row(P, "check", "autoSellJunk")), top(st), top(toggles(P, "Open My Bags At")), top(row(P, "seg", "closeOnLeave"))
-	check(top(cardF) < a and a < b and b < c and c < d and d < e and e < top(cardF) + cardF:GetHeight() and top(cardF) + cardF:GetHeight() <= top(shown(P, "caption")[1]) + 22,
-		skin .. ": it is the card's third row: Clean Up, Sell Junk, Soul Shards to Keep, Open My Bags At, When I Leave")
-	check(c == b + row(P, "check", "autoSellJunk"):GetHeight() and left(st) == left(row(P, "check", "autoSellJunk")) and #shown(P, "sep") == 4, skin .. ": right under Sell Junk, in line with it, a hairline between each row and the next")
+	check(top(cardF) < a and a < b and b < c and c < top(cardF) + cardF:GetHeight() and top(cardF) + cardF:GetHeight() <= top(cardG) and top(cardG) < d and d < e and e < top(cardG) + cardG:GetHeight(),
+		skin .. ": it is the first card's third row: Clean Up, Sell Junk, Soul Shards to Keep; then Open My Bags At, When I Leave on the second")
+	check(c == b + row(P, "check", "autoSellJunk"):GetHeight() and left(st) == left(row(P, "check", "autoSellJunk")) and #shown(P, "sep") == 3, skin .. ": right under Sell Junk, in line with it, a hairline between each row and the next on each card")
 	-- its help: who it is for under the row, the rest behind an (i), and together every word it had
 	check(st.help:IsShown() and st.help.text == SHARD_HELP, skin .. ": under it, who it is for: " .. tostring(st.help.text))
 	check(st.info and st.info:IsShown() and st.info.title == "Soul Shards to Keep" and #st.info.lines == 1 and st.info.lines[1] == SHARD_INFO, skin .. ": and the rest of its help behind an (i)")
@@ -129,7 +133,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	k = find("never cleared")
 	check(k.shardKeep == "step", skin .. ": to the last of them")
 	k = find("automations")
-	check(heads(P) == "Bag Cleanup|Vendors|Clear Soul Shards|Auto-Open and Auto-Close|Auto Travel Mode|Prompts" and k.shardKeep == "step",
+	check(heads(P) == "Cleanup & Junk|Vendors|Clear Soul Shards|Opening & Closing|Auto Travel Mode|Prompts" and k.shardKeep == "step",   -- (by design since 2.0.0-beta18: the cards' names)
 		skin .. ": the whole page in results: Bag Cleanup, Vendors and Clear Soul Shards first, as on 18 Nov: " .. heads(P))
 	k = find("vendors")
 	check(k.autoSellJunk == "check" and not k.shardKeep, skin .. ": Vendors still finds Sell Junk, and not the row under it")
@@ -141,8 +145,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- a link to the heading it had lands on the plain card, with the others, and opens nothing
 	local ok, y = P:Open("automation", "Clear Soul Shards")
 	M.runTimers()
-	local cardF = shown(P, "card")[1]
-	check(ok and y and y == top(cardF) and #shown(P, "card") == 1 and row(P, "step", "shardKeep") ~= nil and not more(P, "Prompts").open and not more(P, "Auto Travel Mode").open,
+	local cs2 = shown(P, "card")
+	table.sort(cs2, function(x, z) return top(x) < top(z) end)
+	local cardF = cs2[1]
+	check(ok and y and y == top(cardF) and #cs2 == 2 and row(P, "step", "shardKeep") ~= nil and not more(P, "Prompts").open and not more(P, "Auto Travel Mode").open,
 		skin .. ": a link to Automations > Clear Soul Shards lands on the plain card and opens nothing")
 	local ok2, y2 = P:Open("automation", "Vendors")
 	check(ok2 and y2 == y, skin .. ": the same place as a link to Vendors")
@@ -207,7 +213,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:ShowPage("look"); M.runTimers()
 	local function find(s) P:SetQuery(s); M.runTimers(); return keysShown(P) end
 	local k = find("gold frame for quest items")
-	check(k.questFrame == "pick" and under(P, row(P, "pick", "questFrame")) == "Appearance" and not k.border and not k.newdot, skin .. ": searched by name it is found alone, under Appearance, the heading it always had: " .. heads(P))
+-- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": the card is Frames, was Appearance, and
+-- that is the heading in results; "appearance" still finds the card, below)
+	check(k.questFrame == "pick" and under(P, row(P, "pick", "questFrame")) == "Frames" and not k.border and not k.newdot, skin .. ": searched by name it is found alone, under its card's name: " .. heads(P))
 	check(cardNames(row(P, "pick", "questFrame")) == "Gold Frame*|Off" and row(P, "pick", "questFrame").cards[1].drawn == 9, skin .. ": in the results it is the same two cards")
 	click(M, card(P, "questFrame", false))
 	check(n.db.questFrame == false and P:Searching(), skin .. ": and a card in the results works")
@@ -602,11 +610,15 @@ do
 	P:ShowPage("look"); M.runTimers()
 	-- (by design since 2.0.0-beta10: sheets are called tabs: Style's folded card "Sheet Tabs" is "Tabs")
 	-- (by design since 2.0.0-beta15, Shweep: "also move Tabs just under More": Tabs is the first of Style's folded cards; it stood third)
-	check(mores(P) == "Tabs = Names, along the bottom | Size and Text = Scale 100%, text 100%, Default Font | List View Rows = Regular rows, names colored by rarity | Icons View Extras = Empty slots shown", "Style is as it was: " .. mores(P))
+	-- (by design since 2.0.0-beta18, Shweep's notes of 1 Dec: Tabs to the Tabs page, List View Rows to Columns, Full-Width
+	-- Recent and Pinned to the sections they act on, Show Empty Slots under Icons View Layout, and "Size and Text" renamed
+	-- ("#3 and can use an ampersand"): Style keeps one More card)
+	check(mores(P) == "Scale, Text Size & Font = Scale 100%, text 100%, Default Font", "Style is as it was: " .. mores(P))
 	P:ShowPage("window"); M.runTimers()
 	check(#shown(P, "more") == 5 and row(P, "check", "lockWindows") ~= nil, "so is Windows")
 	P:ShowPage("icons"); M.runTimers()
-	check(mores(P) == "Special Bag Slot Indicators = None on | Size and Dimming = Icons at 37, junk not dimmed | Marks = Green dot on new items | Icon Corners = Choose what shows in each corner of an icon",
+-- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": Icon Size & Dimming, was Size and Dimming)
+	check(mores(P) == "Special Bag Slot Indicators = None on | Icon Size & Dimming = Icons at 37, junk not dimmed | Marks = Green dot on new items | Icon Corners = Choose what shows in each corner of an icon",
 		"Item Icons' four More cards are the four it had: " .. mores(P))
 	P:ShowPage("automation"); M.runTimers()
 	check(#pills(toggles(P, "Open My Bags At")) == 6 and row(P, "seg", "closeOnLeave") ~= nil and row(P, "check", "cleanOnOpen").info:IsShown() and row(P, "check", "autoSellJunk").help:IsShown(), "Automations' other rows are as they were")

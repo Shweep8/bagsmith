@@ -74,8 +74,10 @@
 		check(V:ToolsTotal(3) <= 420 and V:ToolsTotal(3) < V:ToolsTotal(2), skin .. ": the Sections-menu step needs about 400 px (" .. V:ToolsTotal(3) .. ")")
 		V.tools.w = V:ToolsTotal(2) - 1; V:LayoutTools(); V:SyncTools()
 		check(V.toolsLevel == 3 and V.btnGrpMenu:IsShown() and not V.segBoxes[1]:IsShown(), skin .. ": a little too narrow for the third step: Sections becomes its menu button")
-		check(V.btnSort.label.text == "Sort: Quality" and V.btnMerge:IsShown() and V.btnMerge.label.text == "Merge" and V.segBoxes[2]:IsShown()
-			and not V.btnMergeIcon:IsShown() and not V.btnViewIcon:IsShown(), skin .. ": Sort, Merge and List | Icons stay as they are")
+		-- (by design since 2.0.0-beta18, Shweep: Merge Stacks and List / Icons are their icon buttons at every width ("both
+		-- places a square button"); they were words here, Merge and the List | Icons group)
+		check(V.btnSort.label.text == "Sort: Quality" and not V.btnMerge:IsShown() and V.segBoxes[2] == nil
+			and V.btnMergeIcon:IsShown() and V.btnViewIcon:IsShown(), skin .. ": Sort, and the Merge Stacks and List / Icons buttons, stay as they are")
 		V.tools.w = V:ToolsTotal(3) - 1; V:LayoutTools(); V:SyncTools()
 		check(V.toolsLevel == 4 and V.btnMergeIcon:IsShown() and V.btnViewIcon:IsShown() and V.btnSort.label.text == "Quality", skin .. ": only narrower than that do the icons come in")
 		V.tools.w = nil; V:LayoutTools()

@@ -131,8 +131,10 @@ end
 Panel.NEW = {
 	release = "2.0",
 	pages = {},
-	heads = { ["look/Tabs"] = "look" },
-	keys = { tabStyle = "look", tabPosition = "look", tabBottom = "look" },
+	-- (2.0.0-beta18) the three tab rows moved to the Tabs page's plain card (Shweep: "moving the new settings for Tabs ...
+	-- to the primary setting page for Tabs and put it at top of that page"); they were on Style's folded Tabs card
+	heads = {},
+	keys = { tabStyle = "sheets", tabPosition = "sheets", tabBottom = "sheets" },
 	buttons = { ["Quick Setup"] = "quicksetup" },
 	added = {},
 }
@@ -2800,16 +2802,19 @@ local function reloadInterface()
 	ReloadUI()
 end
 -- (1.9.0-beta5, Jeor's compact layout; Shweep: "a 3-way button with Full Width, Split View and Compact View")
+-- (2.0.0-beta18, Shweep: "when we say things like \"By Section\" at end of a sentence it's hard to know it is speaking
+-- of a function") a help line that names one of the Sections switch's choices names the switch too
 local LAYOUT_HELP = { full = "Each section spans the full width of the window.",
-	split = "Sections side by side in two columns. Works with By Section or By Bag when the window is wide enough.",
-	compact = "Sections share rows, each as wide as its items need. Works with By Section." }
+	split = "Sections side by side in two columns. Works when Sections is set to By Section or By Bag and the window is wide enough.",
+	compact = "Sections share rows, each as wide as its items need. Works when Sections is set to By Section." }
 -- icons on the tabs, and the side they stand on when they do (nil: along the bottom)
 -- (2.0.0-beta16) and whether the tabs are hidden altogether (Tab Type: No Tabs), which greys the other two rows
 local function tabsNow(db)
 	local icons = Panel.IconTabsOn()
 	return icons, icons and (db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or nil, db.tabsHidden == true
 end
-Panel.TABS_HIDDEN = "Your tabs are hidden. Turn them on in Style > Tabs."   -- (Shweep: "yes, it's fine but only when it makes sense to show")
+-- (2.0.0-beta18) the switch is on the Tabs page now; it was in Style > Tabs
+Panel.TABS_HIDDEN = "Your tabs are hidden. Turn them on in Settings > Tabs."   -- (Shweep: "yes, it's fine but only when it makes sense to show")
 Panel.TABS_HIDDEN_ROW = "This applies when your tabs are shown."
 Panel.ROWS = {
 	-- General
@@ -2832,13 +2837,13 @@ Panel.ROWS = {
 	-- third choice, No Tabs. It is a switch of its own behind this row (tabsHidden; ns.Set and pickCurrent below), so
 	-- Names or Icons and the tabs' place are still there when they are shown again. While it is chosen the two rows
 	-- under this one are greyed (his: "tab position should be disabled when set to no tabs").
-	tabStyle = { page = "look", kind = "Pick", key = "tabStyle", label = "Tab Type", options = { { "text", "Names" }, { "icons", "Icons" }, { "none", "No Tabs" } },
+	tabStyle = { page = "sheets", kind = "Pick", key = "tabStyle", label = "Tab Type", options = { { "text", "Names" }, { "icons", "Icons" }, { "none", "No Tabs" } },
 		-- (2.0.0-beta15, Shweep: "and not point at it, but name shows in a tooltip on mouseover")
 		help = function(db)
 			if db.tabsHidden then return "Your bags, bank and Global Inventory show no tabs. The Gear Sets and Bank buttons at the top of your bags still open those." end
 			return "With icons, a tab's name shows in a tooltip on mouseover. Right-click any tab to choose its icon."
 		end },
-	tabPosition = { page = "look", kind = "Pick", key = "tabPosition", label = "Tab Position",
+	tabPosition = { page = "sheets", kind = "Pick", key = "tabPosition", label = "Tab Position",
 		options = function(db)
 			local icons, _, hidden = tabsNow(db)
 			return { { "bottom", "Bottom", off = hidden }, { "left", "Left", off = hidden or not icons }, { "right", "Right", off = hidden or not icons } }
@@ -2850,7 +2855,7 @@ Panel.ROWS = {
 		end },
 	-- (2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\""; of the three names offered, "#1") Bottom Tab
 	-- Placement. It was Along the Bottom, and a search for that still finds it (keywords, read by the search).
-	tabBottom = { page = "look", kind = "Pick", key = "tabBottom", label = "Bottom Tab Placement",
+	tabBottom = { page = "sheets", kind = "Pick", key = "tabBottom", label = "Bottom Tab Placement",
 		options = function(db)
 			local _, side, hidden = tabsNow(db)
 			local off = side ~= nil or hidden
@@ -2874,17 +2879,20 @@ Panel.ROWS = {
 	-- Windows
 	view = { page = "window", kind = "Pick", key = "view", label = "Start In", options = { { "list", "List" }, { "icons", "Icons" } } },
 	sizeMode = { page = "window", kind = "Pick", key = "sizeMode", label = "Window Size", options = { { "auto", "Fit to Items" }, { "fixed", "Scalable" } },
-		help = function(db) return db.sizeMode == "auto" and "Shrinks to fit your items, up to the max size under Size Limits. Dragging the corner sets the max size." or "Stays the size you set. Drag the corner to resize it." end },
+		help = function(db) return db.sizeMode == "auto" and "Shrinks to fit your items, up to the max size under Width & Height. Dragging the corner sets the max size." or "Stays the size you set. Drag the corner to resize it." end },
 	-- (2.0.0-beta11) "Currency Drawer Opens to the" ("Opens to the" until then): in Quick Setup no card above it says
 	-- what opens (asked whether it should name the drawer, Shweep: "Yes")
 	side = { page = "window", kind = "Pick", key = "side", label = "Currency Drawer Opens to the", options = { { "left", "Left" }, { "right", "Right" } },
 		help = "Switches sides when there isn't room." },
 	-- Sections
-	grp = { page = "sections", kind = "Pick", key = "grp", label = "Open with Sections", options = { { "none", "None" }, { "type", "By Section" }, { "bag", "By Bag" } } },
+	-- (2.0.0-beta18, Shweep: "wonder if All was ever the best name?"; of the names offered, "Combined") the choice that
+	-- shows everything in one list is Combined, here, on the window's switch and in Global Inventory. It said None
+	-- here and All there, beside the All tab. The saved value is still "none".
+	grp = { page = "sections", kind = "Pick", key = "grp", label = "Open with Sections", options = { { "none", "Combined" }, { "type", "By Section" }, { "bag", "By Bag" }, keywords = "all none" } },
 	-- (2.0.0-beta10, Shweep: "we should refer to it as Reagent Bag Slot, since you can put other things like Soul Bag
 	-- in it")
-	reagent = { page = "sections", kind = "Pick", key = "reagent", label = "Reagent Bag Slot (Sections: All)", options = { { "inline", "Mixed In" }, { "lane", "Own Section" } },
-		help = "By Section sorts this slot's items by type; By Bag shows each bag as a section." },
+	reagent = { page = "sections", kind = "Pick", key = "reagent", label = "Reagent Bag Slot (Sections: Combined)", options = { { "inline", "Mixed In" }, { "lane", "Own Section" } },
+		help = "When Sections is set to By Section, this slot's items are sorted by type. By Bag shows each bag as a section." },
 	-- (1.7.0-beta2, Shweep) the pins' highlight
 	pinnedHighlight = { page = "sections", kind = "Pick", key = "pinnedHighlight", label = "Highlight Pinned Sections", options = { { true, "Highlighted" }, { false, "Off" } },
 		-- (2.0.0-beta11, Shweep: "we should explain how to pin a section when you see that in setup, since a new player
@@ -3117,27 +3125,16 @@ pages.look = function(self, db)
 	-- two stored switches (splitView, compactCategories) behind one choice, like When the Main Window Opens
 	local layout = Panel.IconLayout()
 	self:Row("iconLayout")
+	-- (2.0.0-beta18, Shweep: "Not sure where Show Empty Slots could go") under the layout: both are how Icons view lays out
+	-- your bags. It was on Icons View Extras with Full-Width Recent and Full-Width Pinned, which went to the sections
+	-- they act on (Dynamic Sections and Sections), so that card is gone.
+	self:Check("emptySlots", "Show Empty Slots", "Shows your free bag spaces as empty squares in Icons view, when Sections is set to Combined or By Bag.", { view = "Icons view" })
 	self:Caption("More")
-	-- (2.0.0-beta15, Shweep, with a screenshot of this page: "also move Tabs just under More") Tabs is the first of
-	-- this page's folded cards. It stood third, after Size and Text and List View Rows.
-	-- (2.0.0-beta2, Shweep's icon tabs: "This should live inside style") what a tab shows; names stay the default
-	-- (2.0.0-beta3, settled with Shweep on 29 Nov, after beta2 in the game) the card is named Sheet Tabs. It was Tabs,
-	-- and a search or a link that names the old heading still lands on it.
-	-- (2.0.0-beta3) and where they stand (Shweep, 29 Nov: "choose where their tabs are (bottom - default, left or
-	-- right)"). The card's line says both: what the tabs show and where.
-	-- (2.0.0-beta4) The row is Tab Type (Shweep: "rename Tabs Show to Tab Type"). Names are only shown along the
-	-- bottom, so with Names the Left and Right cards are greyed and a line says how to get them; and a third row, for
-	-- tabs along the bottom: below the window or inside it, greyed while they stand on a side.
-	local tabIcons = Panel.IconTabsOn()
-	local tabSide = tabIcons and (db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or nil
-	local tabsWhere = (tabSide == "left" and "on the left") or (tabSide == "right" and "on the right") or "along the bottom"
-	-- (2.0.0-beta16) with the tabs hidden the line says so, and nothing of where they would be
-	self:More("Tabs", db.tabsHidden and "No tabs" or ((tabIcons and "Icons" or "Names") .. ", " .. tabsWhere), function()   -- (2.0.0-beta10) it was "Sheet Tabs"
-		self:Row("tabStyle")
-		self:Row("tabPosition")
-		self:Row("tabBottom")
-	end, { "Sheet Tabs" })   -- (2.0.0-beta10) the name it had: a link that says it still lands here
-	self:More("Size and Text", ("Scale %d%%, text %d%%, %s"):format(pct(db.scale), pct(db.textScale), fontLabel(db)), function()
+	-- (2.0.0-beta18, Shweep: "moving the new settings for Tabs ... to the primary setting page for Tabs and put it at top of
+	-- that page as the primary settings") The Tabs card is gone from here: Tab Type, Tab Position and Bottom Tab
+	-- Placement lead Settings > Tabs (pages.sheets). Since No Tabs, Tab Type decides whether the tabs exist at all.
+	-- (2.0.0-beta18, Shweep: "Size and Text, could we improve that name?"; of three offered, "#3 and can use an ampersand")
+	self:More("Scale, Text Size & Font", ("Scale %d%%, text %d%%, %s"):format(pct(db.scale), pct(db.textScale), fontLabel(db)), function()
 		self:Step("scale", "Scale", 0.05, "%d%%", "The size of your bags, bank and helpers. Settings keeps its own size.")
 		-- (1.8.0, Shweep's plan of 10 Nov) the item windows' text: bags, bank, bag windows, the Loot and Disenchant Helpers
 		-- (1.9.0-beta9, Shweep: "just want it to be clear what each is for") Item Text Size (was Text Size)
@@ -3148,22 +3145,9 @@ pages.look = function(self, db)
 		for _, c in ipairs(choices) do c.path = ns.Fonts and ns.Fonts:PathOf(c.key) end
 		-- (1.9.0-beta19) the buttons along the top, the tabs and the character picker too, at their own size
 		self:Dropdown("fontName", "Font", choices, "Your item text and the buttons along the top of your bags in another font: BagSmith's own, the game's, or one another addon shares.")
-	end, { "Size" })
-	self:More("List View Rows", (db.dense and "Compact rows" or "Regular rows") .. ", " .. (db.rtext and "names colored by rarity" or "plain names"), function()
-		self:Step("rowHeight", "Row Height (List View)", 2, "%d")
-		self:Check("dense", "Compact Rows", "Shorter rows in List view")
-		self:Check("rtext", "Color Item Names by Rarity")
-	end)
-	self:More("Icons View Extras", db.emptySlots and "Empty slots shown" or "Empty slots hidden", function()
-		self:Check("emptySlots", "Show Empty Slots", "Shows your free bag spaces as empty squares in Icons view. Not shown in By Section.")
-		-- greyed (not hidden) while Full Width leaves Recent nothing to span
-		self:Check("splitViewRecentWide", "Full-Width Recent", "Gives Recent Items its own full-width row instead of sharing space with other sections.",
-			layout == "full" and { disabled = true, checked = db.splitViewRecentWide } or nil)
-		-- (1.9.1-beta2, Shweep: "let's have pinned also get a sub-setting under icon layout so like recent can decide if
-		-- full width or not")
-		self:Check("splitViewPinnedWide", "Full-Width Pinned", "Gives each pinned section its own full-width row instead of sharing space with other sections.",
-			layout == "full" and { disabled = true, checked = db.splitViewPinnedWide } or nil)
-	end)
+	end, { "Size and Text", "Size" }, { noIcon = true, keywords = "size and text" })
+	-- (2.0.0-beta18, Shweep) List View Rows went to Settings > Columns ("I think we could move this to Settings >
+	-- Columns"), the List view page
 end
 
 -- Item Icons (1.5.0): everything about an item's picture, in either view, and what's drawn on it (marks).
@@ -3179,7 +3163,10 @@ pages.icons = function(self, db)
 	-- around an item icon is a frame wherever a player reads: this line, the two rows' names, and their help. The saved
 	-- keys stay border and borderWeight, so nothing saved changes. A search for border still finds them (matches).
 	self:Text("Frames, marks and corners on your item icons.")
-	self:Card("Appearance")   -- (the heading these sat under: a search or a link that names it still lands here)
+	-- (2.0.0-beta18) Frames: its three rows are all frames since 2.0's renames. It was Appearance, which a search or a
+	-- link still finds (also)
+	if self.filter then self:Head("Frames", { noIcon = true, keywords = "appearance" })   -- (while searching, its old name finds it)
+	else self:Card("Frames", { "Appearance" }) end
 	self:Row("border")       -- (2.0.0-beta9) these three are written once, in Panel.ROWS: Quick Setup shows them too
 	self:Row("questFrame")
 	self:Row("borderWeight")
@@ -3227,7 +3214,7 @@ pages.icons = function(self, db)
 			for _, k in ipairs(kinds) do if k.key == picked then kindRows(k) end end
 		end
 	end)
-	self:More("Size and Dimming", ("Icons at %d, junk %s"):format(math.floor((tonumber(db.iconSize) or 0) + 0.5), db.dimJunk and "dimmed" or "not dimmed"), function()
+	self:More("Icon Size & Dimming", ("Icons at %d, junk %s"):format(math.floor((tonumber(db.iconSize) or 0) + 0.5), db.dimJunk and "dimmed" or "not dimmed"), function()
 		-- (2.0.0-beta8) the view is a tag after its name; it was in the name, "Icon Size (Icons View)", which a search
 		-- still finds (the keywords below)
 		self:Step("iconSize", "Icon Size", 2, "%d", nil, {
@@ -3244,7 +3231,7 @@ pages.icons = function(self, db)
 			-- (1.9.2-beta1, Shweep) "Unusable Item Opacity" (Jeor's "Unusable Overlay Opacity")
 			self:Step("unusableOverlayOpacity", "Unusable Item Opacity", 0.05, "%d%%", "How strong the red tint is on unusable items.", nil, { disabled = not db.unusableOverlay })
 		end)
-	end)
+	end, { "Size and Dimming" }, { noIcon = true, keywords = "size and dimming" })   -- (2.0.0-beta18) the name it had: a link or a search that says it still lands here
 	-- (2.0.0-beta5) the card's line names only the marks that are on
 	local marks = {}
 	if db.newdot then marks[#marks + 1] = "green dot on new items" end
@@ -3280,7 +3267,11 @@ end
 -- again. Its long help is behind an (i), every word of it; the row itself says who it is for.
 pages.automation = function(self, db)
 	self:Text("Things BagSmith does for you automatically.")
-	self:Card("Bag Cleanup", { "Vendors", "Clear Soul Shards", "Auto-Open and Auto-Close" })   -- (the headings it took over: links to them land here)
+	-- (2.0.0-beta18, Shweep: "Agreed") two plain cards: what tidies your bags and sells junk, then where they open and
+	-- close by themselves. It was one card, Bag Cleanup; its name and the headings it took over still find them (also).
+	-- While searching it is the heading its rows are found under, and its old name finds them too.
+	if self.filter then self:Head("Cleanup & Junk", { noIcon = true, keywords = "bag cleanup" })
+	else self:Card("Cleanup & Junk", { "Bag Cleanup", "Vendors", "Clear Soul Shards" }) end
 	-- (1.9.1-beta5, Shweep: "can we cleanup these descriptions") the help lines, shorter
 	self:Check("cleanOnOpen", "Clean Up Bags When Opened", "Tidies your bags each time you open them, except in combat, at the bank or at a vendor.", { info = true })
 	if self.filter then self:Head("Vendors") end   -- (while searching it keeps the heading it had, as the two rows below do)
@@ -3293,7 +3284,10 @@ pages.automation = function(self, db)
 	})
 	-- While searching, a card is a heading, found by its own name only. These two rows were found by theirs, and
 	-- "auto-close" is in neither row's own words, so in search results they keep the heading they had.
-	if self.filter then self:Head("Auto-Open and Auto-Close") end
+	-- (2.0.0-beta18) the second card, Opening & Closing: its name is the heading they are found under while searching, and
+	-- the heading they had, Auto-Open and Auto-Close, still finds them ("auto-close" is still in neither row's words)
+	if self.filter then self:Head("Opening & Closing", { noIcon = true, keywords = "auto-open and auto-close" })
+	else self:Card("Opening & Closing", { "Auto-Open and Auto-Close" }) end
 	-- (1.11.0-beta2, Shweep: "something more like auto open with, and then list out all the places that BagSmith auto
 	-- opens when you go to and default them all to true"; "The lighter version is good"; "Yeah automations is fine for
 	-- that") A switch for each place, and one choice for leaving. Greyed while Blizzard's bags are on the bag key,
@@ -3443,18 +3437,28 @@ pages.dehelper = function(self, db)
 			end)
 		end
 	end)
+	-- (2.0.0-beta18, Shweep: "I've also thought we could improve that opt-in one to make more sense.. especially once an
+	-- opt-in has occured"; the title his, "Helper Opt-In") The card shows only while it has something to say: the offer
+	-- still to come on a character with Enchanting, or Don't Ask Again chosen on this character. It said "This character
+	-- has opted in" whenever the helper was on, but that switch is the profile's: a character never asked, or without
+	-- Enchanting, or one that turned it on by hand, was told it had opted in. It was named Opt-in (also).
 	local declined = ns.cdb and ns.cdb.deOfferDeclined
-	self:More("Opt-in", (db.deEnabled and "This character has opted in") or (declined and "This character opted out") or "This character hasn't been asked yet", function()
-		self:Text("Characters with Enchanting are offered the helper once, the first time they open their bags.")
-		if db.deEnabled then
-			self:Text("This character has already opted in.")
-		elseif declined then
-			self:Text("This character opted out (Don't Ask Again).")
-			self:Button("Ask Again", function() if ns.Disenchant then ns.Disenchant:AskAgain() end; self:Refresh() end)
-		else
-			self:Text("This character hasn't been asked yet, or chose Ask Later.")
-		end
-	end)
+	local DE = ns.Disenchant
+	local enchanter = DE and DE.Known and DE:Known() and true or false
+	if not db.deEnabled and (declined or enchanter) then
+		local later = not declined and DE and DE.offeredThisSession   -- offered this session and put off (Ask Later)
+		local line = (declined and "You chose Don't Ask Again") or (later and "Offered at your next login") or "Offered when you open your bags"
+		self:More("Helper Opt-In", line, function()
+			if declined then
+				self:Text("This character chose Don't Ask Again when BagSmith offered the helper. Ask Again brings the offer back the next time you open your bags, or turn it on above.")
+				self:Button("Ask Again", function() if ns.Disenchant then ns.Disenchant:AskAgain() end; self:Refresh() end)
+			elseif later then
+				self:Text("This character has Enchanting, so BagSmith offers the helper again the next time you log in. Or turn it on above.")
+			else
+				self:Text("This character has Enchanting, so BagSmith offers the helper the next time you open your bags. Or turn it on above.")
+			end
+		end, { "Opt-in" }, { noIcon = true, keywords = "opt-in" })
+	end
 end
 
 -- (2.0.0-beta8) Redone to the settled pattern: how to set a key as the opening line, the keys on a plain card, and
@@ -3491,7 +3495,9 @@ pages.window = function(self, db)
 	self:Check("lockWindows", "Lock Windows", "Your bags, bank and individual bag windows and the Loot and Disenchant Helpers can't be moved or resized.", { info = true })
 	self:Caption("More")
 	local auto = db.sizeMode == "auto"
-	self:More("Size Limits", (auto and "Up to %d wide and %d tall" or "%d wide and %d tall"):format(tonumber(auto and db.maxW or db.fixW) or 0, tonumber(auto and db.maxH or db.fixH) or 0), function()
+	-- (2.0.0-beta18) Width & Height: it also holds the fixed width and height, and Global Inventory's own size. It was
+	-- Size Limits (also)
+	self:More("Width & Height", (auto and "Up to %d wide and %d tall" or "%d wide and %d tall"):format(tonumber(auto and db.maxW or db.fixW) or 0, tonumber(auto and db.maxH or db.fixH) or 0), function()
 		if auto then
 			self:Step("maxW", "Max Width", 20, "%d"); self:Step("maxH", "Max Height", 20, "%d")
 		else
@@ -3499,19 +3505,22 @@ pages.window = function(self, db)
 		end
 		-- (1.9.0-beta13, Shweep: "this can be a setting (Windows) default true"; beta14: his name and words, and "preset width
 		-- and height as sub-settings if checked but let players change it")
-		self:Check("globalResize", "Global Inventory: Custom Window Size", "Opens Global Inventory in a custom window size, then puts your bags back to their previous size when you leave Global Inventory.")
+		-- (2.0.0-beta18, Shweep: "a better pattern here is Scale of Individual Bag Windows - etc.") the setting first, then
+		-- what it edits; it was "Global Inventory: Custom Window Size"
+		self:Check("globalResize", "Custom Window Size for Global Inventory", "Opens Global Inventory in a custom window size, then puts your bags back to their previous size when you leave Global Inventory.")
 		self:Indented(function()
 			local off = not db.globalResize and { disabled = true } or nil
 			self:Step("__globalW", "Width", 20, "%d", nil, nil, off)
 			self:Step("__globalH", "Height", 20, "%d", nil, nil, off)
 		end)
-	end)
+	end, { "Size Limits" }, { noIcon = true, keywords = "size limits" })
 	-- (1.6.0) one Opacity card, in three parts (Shweep): what's always see-through, what dims while moving, what dims in
 	-- combat. Background Opacity alone touches only the frame; moving and combat fade whole windows.
 	local solid = (tonumber(db.bgOpacity) or 1) >= 0.995
 	local fades = (db.fadeMoving and db.combatFade and "fades while moving and in combat") or (db.fadeMoving and "fades while moving") or (db.combatFade and "fades in combat") or nil
 	local look = solid and "Solid" or ("Background %d%%"):format(pct(db.bgOpacity))
-	self:More("Opacity and Fading", (solid and not fades) and "Solid, and no fading" or (look .. ", " .. (fades or "no fading")), function()
+	-- (2.0.0-beta18) Opacity, Fading & Combat: Prevent Accidental Clicks in Combat is here too. It was Opacity and Fading
+	self:More("Opacity, Fading & Combat", (solid and not fades) and "Solid, and no fading" or (look .. ", " .. (fades or "no fading")), function()
 		self:Sub("Always")
 		self:Step("bgOpacity", "Background Opacity", 0.05, "%d%%", "How see-through the frame and background of your bags, bank and individual bag windows are. Your items and text stay solid.")
 		self:Indented(function()
@@ -3526,15 +3535,17 @@ pages.window = function(self, db)
 		-- (1.8.0-beta5, Shweep) a plainer name (was "Ignore Clicks While Faded"); it still works with the combat fade
 		-- (Window.lua: ApplyCombatFade), as before. (2.0.0-beta1) here, beside the fade it goes with; it had a card of its own
 		self:Check("combatLock", "Prevent Accidental Clicks in Combat", "While your BagSmith windows are faded in combat (Fade in Combat, above), clicks on them go to the game instead, so you can't use an item by accident.")
-	end, { "Opacity", "Combat" })
+	end, { "Opacity and Fading", "Opacity", "Combat" }, { noIcon = true, keywords = "opacity and fading" })
 	-- (1.8.0-beta5, Shweep) was "Bag Windows": each bag in its own small window
 	self:More("Individual Bag Windows", OPEN_WINDOWS[db.bagWindows and "all" or (db.reagentWindow and "reagent" or "main")], function()
 		self:Seg("__openWindows", "When the Main Window Opens",
 			{ { "main", "Open Main Window Only" }, { "all", "Auto-Open All Bags" }, { "reagent", "Auto-Open Reagent Bag Slot" } },
 			"The footer buttons open or close individual bag windows anytime.", true)
 		self:Step("bagCols", "Icons per Row in Individual Bag Windows", 1, "%d")
-		self:Step("bagScale", "Individual Bag Window Scale", 0.05, "%d%%", "On top of Scale in Style. 100% matches the main window.")
-		self:Step("bagMaxH", "Individual Bag Window Max Height", 20, "%d", "Taller bags scroll.")
+		-- (2.0.0-beta18, Shweep: "Scale of Individual Bag Windows - etc. - this is beter for skimming but still helps with
+		-- understanding what is being edited") the setting first, then what it edits
+		self:Step("bagScale", "Scale of Individual Bag Windows", 0.05, "%d%%", "On top of Scale in Style. 100% matches the main window.")
+		self:Step("bagMaxH", "Max Height of Individual Bag Windows", 20, "%d", "Taller bags scroll.")
 	end)
 	self:More("Currency Drawer", db.side == "left" and "Opens to the left" or "Opens to the right", function()
 		self:Row("side")
@@ -3613,7 +3624,8 @@ pages.sections = function(self, db)
 	local function splitCards()
 		-- (2.0.0-beta8) Which Section an Item Goes To, a folded card that held one sentence, is the callout at the page's foot
 		self:More("Keys & Reagent Bag Slot", (db.keys and "Keys on their own" or "Keys mixed in") .. ", " .. (db.reagent == "lane" and "reagent bag slot on its own" or "reagent bag slot mixed in"), function()
-			self:Check("keys", "Keys in Their Own Section (All and By Bag)", "By Section always gives keys their own section.")
+			-- (2.0.0-beta18) the switch named; the name was "Keys in Their Own Section (All and By Bag)"
+			self:Check("keys", "Keys in Their Own Section", "When Sections is set to Combined or By Bag. By Section always gives keys their own section.")
 			self:Row("reagent")
 		end, { "Keys & Reagent Bag" })   -- (2.0.0-beta10) the name it had: a link that says it still lands here
 		-- (1.5.0-beta9) Split Consumables
@@ -3659,7 +3671,7 @@ pages.sections = function(self, db)
 		end
 		if off then it.label, it.dim, it.tip = it.label .. " (off)", true, off end
 		-- (1.10.0-beta10) All Items: its place matters in Sections: All only
-		if it.id == "~all" then it.tip = "With Sections: All, the sections above this one in the list show above All Items, and the ones below it show below. By Section and By Bag pass over it." end
+		if it.id == "~all" then it.tip = "When Sections is set to Combined, the sections above this one in the list show above All Items, and the ones below it show below. The other two choices pass over it." end
 	end
 	-- Junk, if it isn't in the order, still gets its pin and hiding (last, where it can't be moved)
 	if not ns.IndexOf(db.laneOrder, "Junk") then orderItems[#orderItems + 1] = { id = "Junk", label = ns.Sections:Label("Junk") or "Junk", noUp = true, noDown = true } end
@@ -3671,7 +3683,7 @@ pages.sections = function(self, db)
 		return not custom(id) or ns.Sections:IsCustom(id)
 	end
 	local cols = {
-		{ key = "pin", head = "Pin", tip = "Pinned: shown ahead of your other sections, just under Recent. In Sections: All it sits above or below All Items by its place here.", keywords = "pin pinned top",
+		{ key = "pin", head = "Pin", tip = "Pinned: shown ahead of your other sections, just under Recent. When Sections is set to Combined, it sits above or below All Items by its place here.", keywords = "pin pinned top",
 			get = function(id) if ns.Sections:Pinnable(id) and (not custom(id) or ns.Sections:IsCustom(id)) then return ns.Sections:Pinned(id) end end,
 			set = function(id, on) ns.Sections:SetPinned(id, on); Panel:Refresh() end },
 		{ key = "vendor", head = "Vendor", tip = "Shown at vendors. Untick to hide it while a vendor is open.", keywords = "show hide vendor vendors",
@@ -3692,8 +3704,8 @@ pages.sections = function(self, db)
 	self:More("Move, Pin and Hide Sections", orderLine, function()
 		self:Text("Your sections show in this order, dynamic and custom ones included. Use the arrows to move one.")
 		-- (1.10.0-beta10) pins and All Items: "at the top" no longer says it
-		self:Text("Pin shows a section ahead of your other sections, just under Recent. You can also pin one by right-clicking its title. By Bag ignores pins.")
-		self:Text("All Items is the list you see with Sections: All. There, a pinned or dynamic section shows above it or below it by its place in this list.")
+		self:Text("Pin shows a section ahead of your other sections, just under Recent. You can also pin one by right-clicking its title. Pins don't apply when Sections is set to By Bag.")
+		self:Text("All Items is the list you see when Sections is set to Combined. There, a pinned or dynamic section shows above it or below it by its place in this list.")
 		self:Text("Untick Vendor or AH to hide a section while you're at a vendor or the auction house. It comes back when you leave. Hiding doesn't stop Blizzard's Sell All Junk button from selling them.")
 		self:ListHeader(cols)
 		self:List(orderItems,
@@ -3701,11 +3713,19 @@ pages.sections = function(self, db)
 	end, nil, { noIcon = true, keywords = "order section order sort arrange pin pinned top hide hidden show vendor vendors auction house ah" })
 	-- (2.0.0-beta8, Shweep on beta7: "highlight pinned sections seems a bit buried and could be another skeleton";
 	-- "Pinned highlight: its own folded card") It sat last in the card below, under the whole list of sections.
-	self:More("Pinned Sections", db.pinnedHighlight and "Highlighted" or "Not highlighted", function()
+	-- (2.0.0-beta18, Shweep: "Should full width pinned go into Sections > Pinned Sections?") Full-Width Pinned is here, beside
+	-- the pins' other setting; it was on Style's Icons View Extras. Greyed, as there, while Icons View Layout is Full
+	-- Width (every section has a row of its own then). The card's line says it while it can apply.
+	local layout = Panel.IconLayout()
+	local pinLine = db.pinnedHighlight and "Highlighted" or "Not highlighted"
+	if layout ~= "full" then pinLine = pinLine .. ", " .. (db.splitViewPinnedWide and "full width" or "sharing rows") end
+	self:More("Pinned Sections", pinLine, function()
 		self:Row("pinnedHighlight")
 		if db.pinnedHighlight then
 			self:Indented(function() self:Step("pinnedHighlightAlpha", "Highlight Opacity", 0.05, "%d%%") end)
 		end
+		self:Check("splitViewPinnedWide", "Full-Width Pinned", "Gives each pinned section its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style.",
+			layout == "full" and { disabled = true, checked = db.splitViewPinnedWide, view = "Icons view" } or { view = "Icons view" })
 	end)
 	splitCards()
 	self:SectionOrderNote(db)
@@ -3725,10 +3745,18 @@ pages.dynamic = function(self, db)
 	self:Caption("More")
 	if db.recentSection then
 		local shown = tonumber(db.recentMax) or 0
-		self:More("Recent Items Options", (RECENT_FROM[db.recentWindow] or "Since login") .. ", " .. (shown > 0 and ("up to %d shown"):format(shown) or "all shown"), function()
+		-- (2.0.0-beta18, Shweep: "Should Full Width Recent go into Dynamic Sections > Recent Item Options?") Full-Width Recent
+		-- is here, with Recent Items' other choices; it was on Style's Icons View Extras. Greyed, as there, while Icons View
+		-- Layout is Full Width. The card's line says it while it can apply.
+		local layout = Panel.IconLayout()
+		local recentLine = (RECENT_FROM[db.recentWindow] or "Since login") .. ", " .. (shown > 0 and ("up to %d shown"):format(shown) or "all shown")
+		if layout ~= "full" and db.splitViewRecentWide then recentLine = recentLine .. ", full width" end
+		self:More("Recent Items Options", recentLine, function()
 			self:Seg("recentWindow", "Recent Items From", { { "session", "Since Login" }, { "1h", "Last Hour" }, { "15m", "Last 15 Min" } },
 				"Since Login: everything you've picked up since you logged in on this character. A /reload doesn't reset it. Use Clear Recent in the section's header to start it over.")
 			self:Seg("recentMax", "Recent Items Shown", { { 0, "All" }, { 8, "8" }, { 16, "16" }, { 32, "32" } })
+			self:Check("splitViewRecentWide", "Full-Width Recent", "Gives Recent Items its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style.",
+				layout == "full" and { disabled = true, checked = db.splitViewRecentWide, view = "Icons view" } or { view = "Icons view" })
 		end)
 	end
 	-- The game's own equipment sets, shown as sections.
@@ -3796,7 +3824,15 @@ end
 pages.columns = function(self, db)
 	-- (2.0.0-beta8, Shweep: "we don't do a good job of explaining all these settings pages really only applies to List
 	-- View") the four Columns pages wear a List view tag on their title, and their opening lines name the view
-	self:Text("The columns of List view. Choose and order each window's columns in Bag Columns and Bank Columns.")
+	-- (2.0.0-beta18, Shweep: "List View Rows, I think we could move this to Settings > Columns") List view's rows lead this
+	-- page, on a plain card of their own; they were Style's List View Rows card. Row Height lost "(List View)", which
+	-- this page's tag says (a search for it still finds the row: its words are in it).
+	self:Text("How List view looks: its rows and its columns. Choose and order each window's columns in Bag Columns and Bank Columns.")
+	if self.filter then self:Head("Rows", { noIcon = true, keywords = "list view rows" })   -- (while searching, its old name finds it)
+	else self:Card("Rows", { "List View Rows" }) end
+	self:Step("rowHeight", "Row Height", 2, "%d")
+	self:Check("dense", "Compact Rows", "Shorter rows in List view")
+	self:Check("rtext", "Color Item Names by Rarity")
 	self:Card("Columns")
 	self:Check("itemMenuButton", "Item Menu Button", "Adds three dots to each List view row that open the item menu, like Alt+Left-click.")
 end
@@ -3890,6 +3926,8 @@ end
 Panel.IconTabsOn = iconTabsOn   -- (2.0.0-beta3, for the tests)
 
 -- (2.0.0-beta7) The Sheets pages, redone to the settled pattern: a line saying what the page is for, then its card.
+-- (2.0.0-beta18) The switch is on the Tabs page itself now, so that page has no notice; Bag Tabs, Bank Tabs and Global
+-- Inv Tabs keep it, and its button goes to the Tabs page (it went to Style > Tabs).
 -- (2.0.0-beta16, Shweep, of No Tabs: "we'll want to make sure there is a disclaimer in the tabs part of settings that
 -- they are hidden in Style > Tabs and need to be turned on - if a player goes into any area of Tabs (or its sub
 -- settings) under Organize"; of the words, "yes, it's fine but only when it makes sense to show") While the tabs are
@@ -3898,22 +3936,24 @@ Panel.IconTabsOn = iconTabsOn   -- (2.0.0-beta3, for the tests)
 local function tabsHiddenNotice(self)
 	if not ns.db.tabsHidden or self.filter then return false end
 	self:Text(Panel.TABS_HIDDEN, "heading")
-	self:Button("Open Style > Tabs", function() Panel:Open("look", "Tabs") end)
+	self:Button("Open Tabs", function() Panel:Open("sheets") end)
 	return true
 end
 pages.sheets = function(self, db)
-	local hidden = tabsHiddenNotice(self)
-	self:Text("Choose and order each window's tabs in Bag Tabs and Bank Tabs.")
-	self:Card("Tabs", { "Sheets" })   -- (2.0.0-beta10) "Sheets" until then: a link that names it still lands here
-	self:Check("sheetViews", "Tabs Remember Their View", "Each tab keeps its own view, sort and sections. The All tab uses the window's.")
-	-- (2.0.0-beta3) icons on tabs, said where the tabs are set up: how to change one when they show, and where to turn
-	-- them on when they don't
-	if hidden then
-		-- (2.0.0-beta16) neither line makes sense with no tabs to look at: the notice above says where they went
-	elseif iconTabsOn() then
+	-- (2.0.0-beta18, Shweep: "moving the new settings for Tabs ... to the primary setting page for Tabs and put it at top of
+	-- that page as the primary settings") Tab Type, Tab Position and Bottom Tab Placement lead the page; Tabs Remember
+	-- Their View follows, greyed while the tabs are hidden. No notice here: the switch that hides them is right above.
+	local hidden = db.tabsHidden == true
+	self:Text("How your tabs look and where they sit. Choose and order each window's tabs in Bag Tabs and Bank Tabs.")
+	self:Card("Tabs", { "Sheets", "Sheet Tabs" })   -- (2.0.0-beta10) "Sheets" until then; "Sheet Tabs", Style's card: links that name them land here
+	self:Row("tabStyle")
+	self:Row("tabPosition")
+	self:Row("tabBottom")
+	self:Check("sheetViews", "Tabs Remember Their View", hidden and Panel.TABS_HIDDEN_ROW or "Each tab keeps its own view, sort and sections. The All tab uses the window's.",
+		hidden and { disabled = true, checked = db.sheetViews } or nil)
+	-- (2.0.0-beta3) icons on tabs, said where the tabs are set up: how to change one when they show
+	if not hidden and iconTabsOn() then
 		self:Text("Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself.")
-	else
-		self:Text("Want icons instead of names? Settings > Style > Tabs.")
 	end
 end
 -- Each window's tabs and saved sheets: one list, like Columns.
@@ -3976,7 +4016,7 @@ end
 local function globalRefresh() ns:Fire("SETTINGS_CHANGED", "globalInv"); ns:RefreshViews(true) end
 pages.globalsections = function(self, db)
 	self:GlobalHead("Global Inv Sections", "globalsections")
-	self:Pick("__globalGrp", "Open with Sections", { { "none", "All" }, { "type", "By Section" } })   -- (2.0.0-beta7) picture cards; it was written buttons
+	self:Pick("__globalGrp", "Open with Sections", { { "none", "Combined" }, { "type", "By Section" }, keywords = "all none" })   -- (2.0.0-beta7) picture cards; it was written buttons
 	self:Text("Global Inventory always uses BagSmith's standard sections in their standard order. Consumables and Gear aren't split, and custom sections, moved items, pinned sections, Favorites, Recent and gear sets don't appear there. Your own section settings apply to your bags and bank.")
 end
 pages.globalcols = function(self, db)
@@ -4471,7 +4511,12 @@ end
 
 -- (1.8.0-beta18) Open Settings on a page, scrolled to a heading on it when one is named (What's New's links). A heading
 -- the page doesn't have leaves it at the top.
+-- (2.0.0-beta18) Headings that left a page for another, so a link written for the old place lands on the new one:
+-- Style's Tabs card (once Sheet Tabs) is the Tabs page's card, and its List View Rows is Columns' Rows card.
+Panel.MOVED = { look = { ["tabs"] = "sheets", ["sheet tabs"] = "sheets", ["list view rows"] = "columns" } }
 function Panel:Open(page, heading)
+	local moved = heading and Panel.MOVED[page] and Panel.MOVED[page][heading:lower()]
+	if moved then page = moved end
 	if not pages[page] then return false end
 	if not (self.frame and self.frame:IsShown()) then self:Show() end
 	if self.frame.Raise then self.frame:Raise() end

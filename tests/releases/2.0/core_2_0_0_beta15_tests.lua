@@ -161,18 +161,19 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local S = n.Sections
 	n:Set("grp", "bag"); M.runTimers()
 	-- his screenshot: the Sections button's menu, By Bag in use
+	-- (by design since 2.0.0-beta18, Shweep, of names for All: "Combined": the menu's first row is Combined, here and below)
 	V.btnGrpMenu:GetScript("OnClick")(V.btnGrpMenu); M.runTimers()
-	check(round(row(n, "All")) == "ring" and round(row(n, "By Section")) == "ring" and round(row(n, "By Bag")) == "ring+dot",
-		skin .. ": the Sections menu, By Bag in use: its dot sits on a ring, like the empty ones' (" .. round(row(n, "All")) .. ", " .. round(row(n, "By Section")) .. ", " .. round(row(n, "By Bag")) .. ")")
+	check(round(row(n, "Combined")) == "ring" and round(row(n, "By Section")) == "ring" and round(row(n, "By Bag")) == "ring+dot",
+		skin .. ": the Sections menu, By Bag in use: its dot sits on a ring, like the empty ones' (" .. round(row(n, "Combined")) .. ", " .. round(row(n, "By Section")) .. ", " .. round(row(n, "By Bag")) .. ")")
 	-- the ring is where the dot is and the same size, and under it
 	local r = row(n, "By Bag")
 	local rp, cp = r.ring.points[1], r.check.points[1]
 	check(r.ring.w == 14 and r.ring.h == 14 and r.check.w == 14 and rp[1] == "LEFT" and cp[1] == "LEFT" and rp[#rp - 1] == 6 and cp[#cp - 1] == 6, skin .. ": the ring is where the dot is, and the same size")
-	check(r.ringed == true and not row(n, "All").ringed and not (row(n, "All").ring and row(n, "All").ring:IsShown()), skin .. ": an empty mark has the one ring it always had")
+	check(r.ringed == true and not row(n, "Combined").ringed and not (row(n, "Combined").ring and row(n, "Combined").ring:IsShown()), skin .. ": an empty mark has the one ring it always had")
 	-- another picked: the ring goes with the dot
-	row(n, "All"):GetScript("OnClick")(row(n, "All")); M.runTimers()
+	row(n, "Combined"):GetScript("OnClick")(row(n, "Combined")); M.runTimers()
 	V.btnGrpMenu:GetScript("OnClick")(V.btnGrpMenu); M.runTimers()
-	check(round(row(n, "All")) == "ring+dot" and round(row(n, "By Section")) == "ring" and round(row(n, "By Bag")) == "ring", skin .. ": another picked: the ring goes with the dot, and the row that had it has one ring again (" .. round(row(n, "By Bag")) .. ")")
+	check(round(row(n, "Combined")) == "ring+dot" and round(row(n, "By Section")) == "ring" and round(row(n, "By Bag")) == "ring", skin .. ": another picked: the ring goes with the dot, and the row that had it has one ring again (" .. round(row(n, "By Bag")) .. ")")
 	n.menuFrame:Hide()
 	-- the same rows used for a menu with no pick-one rows: no ring left over
 	S:SectionMenu("TradeGoods", V.frame); M.runTimers()
@@ -209,7 +210,9 @@ do
 	-- (by design since 2.0.0-beta17: one more under New, the restart reminder: 29 entries, fourteen new. The section also
 	-- opens with a Heads up list of three lines, Shweep: "the idea is a good idea to add to our 2.0 notes", which a count
 	-- of every "- " line takes in: 32 lines)
-	check(entries == 32, "the 2.0.0 changelog has the 26 entries it had then, beta16's two, beta17's one and its three Heads up lines: the two small mends of beta15 added none (" .. entries .. ")")
+	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
+	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
+	check(entries == 35, "the 2.0.0 changelog has the 26 entries it had then, beta16's two, beta17's one, beta18's two and its four Heads up lines: the two small mends of beta15 added none (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\r\n]+)")
 	local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))
@@ -245,21 +248,21 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M = start({}, nil, skin)
 	local P = n.SettingsPanel
 	P:Show(); M.runTimers()
+	-- (by design since 2.0.0-beta18, Shweep: "moving the new settings for Tabs ... to the primary setting page for Tabs and put
+	-- it at top of that page as the primary settings": his beta15 ask, "move Tabs just under More", is now the Tabs page
+	-- leading with them. What was checked of Style's Tabs card is checked of the Tabs page: first there, and a link to
+	-- the card by either name it had still lands on its rows.)
 	P:ShowPage("look"); M.runTimers()
-	local titles, tops = {}, {}
+	local titles = {}
 	for _, w in ipairs(shownIn(P, "more")) do titles[#titles + 1] = w.title end
-	check(table.concat(titles, " | "):find("^Tabs | Size and Text | List View Rows | Icons View Extras") ~= nil, skin .. ": Style's folded cards: Tabs first, then Size and Text and List View Rows: " .. table.concat(titles, " | "))
-	-- first on the page too, not only in the list: it is the card nearest the More heading
-	local byTitle = {}
-	for _, w in ipairs(shownIn(P, "more")) do byTitle[w.title] = w end
-	local function top(w) local p = w.points and w.points[1]; return p and p[#p] end
-	check(top(byTitle["Tabs"]) and top(byTitle["Size and Text"]) and top(byTitle["Tabs"]) > top(byTitle["Size and Text"]) and top(byTitle["Size and Text"]) > top(byTitle["List View Rows"]), skin .. ": and it stands above them on the page")
-	check(byTitle["Tabs"].summary == "Names, along the bottom", skin .. ": (its line still says what the tabs show and where: " .. tostring(byTitle["Tabs"].summary) .. ")")
-	-- a link or a search that names the card still lands on it, under its old name too
+	check(table.concat(titles, " | ") == "Scale, Text Size & Font", skin .. ": Style's folded cards: no Tabs card left: " .. table.concat(titles, " | "))
+	P:ShowPage("sheets"); M.runTimers()
+	local function top(w) local p = w.points and w.points[1]; return p and -p[#p] end
+	local first = rowOf(P, "tabStyle")
+	check(first and top(first) < top(rowOf(P, "tabPosition")) and top(rowOf(P, "tabBottom")) < top(rowOf(P, "sheetViews")), skin .. ": on the Tabs page the tab rows come first, Tab Type at the top")
+	-- a link that names Style's card, by either name it had, lands on the Tabs page
 	local ok = P:Open("look", "Sheet Tabs"); M.runTimers()
-	byTitle = {}
-	for _, w in ipairs(shownIn(P, "more")) do byTitle[w.title] = w end
-	check(ok and byTitle["Tabs"].open, skin .. ": a link to the card still opens it (by the name it had, too)")
+	check(ok and P.page == "sheets" and rowOf(P, "tabStyle") ~= nil, skin .. ": a link to the card still lands on its rows (by the name it had, too)")
 	-- the line under Tab Type, in his words
 	local r = rowOf(P, "tabStyle")
 	check(r ~= nil and (r.help.text or ""):gsub("\n", " ") == HELP, skin .. ": the line under Tab Type: " .. tostring(r and r.help.text))
@@ -366,7 +369,8 @@ do
 	-- the changelog says who gets what
 	local f = assert(io.open("BagSmith/CHANGELOG.md", "r")); local log = f:read("*a"); f:close()
 	local flat = log:gsub("\n  ", " ")
-	check(flat:find("\n- Icons on your tabs: in Settings > Style > Tabs, set Tab Type to Icons and each tab shows an icon in place of its name, with its name in a tooltip on mouseover. A new install starts with icon tabs on the left. If you are updating, your tabs stay as they were until you choose otherwise.\n", 1, true) ~= nil,
+	-- (by design since 2.0.0-beta18: the entry says "in Settings > Tabs"; it said "in Settings > Style > Tabs")
+	check(flat:find("\n- Icons on your tabs: in Settings > Tabs, set Tab Type to Icons and each tab shows an icon in place of its name, with its name in a tooltip on mouseover. A new install starts with icon tabs on the left. If you are updating, your tabs stay as they were until you choose otherwise.\n", 1, true) ~= nil,
 		"the changelog says who starts with what")
 	check(not log:sub(1, 6000):find("Tabs show names until you choose otherwise", 1, true), "(and no longer that tabs show names until you choose otherwise)")
 end
