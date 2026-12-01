@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+ns.filesRead = ns.filesRead or {}; ns.filesRead["Core/BagSorting.lua"] = true   -- (2.0.0-beta17) this file was read: Core/Init.lua's load check
 --[[ (2.0.0-beta12) The game's own sorting choices for a bag, set from BagSmith.
 
 	A player's ask (Shweep's suggestions channel, 30 Nov): "i want some thing to help keep what items i want in each

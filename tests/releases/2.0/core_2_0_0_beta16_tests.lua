@@ -531,7 +531,9 @@ do
 		if #line > 116 then long = true end
 		if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
 	end
-	check(nNew == 13 and nChanged == 12 and nFixed == 3 and not long and not dash, "thirteen new, twelve changed, three fixed: 28 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
+	-- (by design since 2.0.0-beta17: one more under New, the restart reminder: fourteen new, 29 entries. The Heads up list
+	-- the section opens with since then stands above New and is in none of the three counts)
+	check(nNew == 14 and nChanged == 12 and nFixed == 3 and not long and not dash, "fourteen new, twelve changed, three fixed: 29 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
 	-- older releases' sections are left as they were written
 	check(log:find("- Gear sets can be made from your bags any time.", 1, true) ~= nil, "(1.11.0's own section is left as it was written)")
 	local toc = slurp("BagSmith/BagSmith.toc")

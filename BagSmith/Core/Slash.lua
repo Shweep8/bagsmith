@@ -260,6 +260,9 @@ local commands = {
 		ns:Print("Items scanned: %d   Bank items: %d   At bank: %s", #ns.items, #ns.bankItems, tostring(ns.atBank))
 		ns:Print("Replacing Blizzard bags: %s   Hooks installed: %s", tostring(ns.db.replaceBlizzardBags), tostring(ns.Hooks and ns.Hooks.installed))
 		ns:Print("Errors so far: %d", ns.errors or 0)
+		-- (2.0.0-beta17) files an update added that this game has not read yet (it needs a restart, not a /reload)
+		local unread = ns.LoadCheck and ns.LoadCheck:Missing() or {}
+		ns:Print("Files not read: %s", #unread > 0 and table.concat(unread, ", ") or "none")
 		if ns.Tutorials then ns:Print("Blizzard's reagent bag tip: %s", ns.Tutorials:Status()) end
 		ns:Print("Item tooltip placement: %s", type(_G.ContainerFrameItemButton_CalculateItemTooltipAnchors) == "function"
 			and "Blizzard's anchor calculation" or "BagSmith's copy of Blizzard's rule (left of items on the right half of the screen)")
@@ -387,6 +390,8 @@ function ns:CpuProbe(seconds)
 end
 
 SlashCmdList.BAGSMITH = function(msg)
+	-- (2.0.0-beta17) part of BagSmith was not read (Core/Init.lua's load check): said again, then the command as asked
+	if ns.LoadCheck and ns.LoadCheck:Incomplete() then ns.LoadCheck:Say() end
 	local cmd, arg = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
 	cmd = (cmd or ""):lower()
 	if cmd == "" then cmd = "toggle" end

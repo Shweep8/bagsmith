@@ -508,6 +508,9 @@ do
 	-- (by design since 2.0.0-beta14: 26. beta13's mend added none, which is what this was about; beta14 added one
 	-- under Changed, menus showing what kind of choice a row is)
 	-- (by design since 2.0.0-beta16: one more under New, No Tabs, and one more under Fixed, Full-Width Pinned in All: 28, thirteen new, three fixed)
-	check(entries == 28, "the 2.0.0 changelog has the entries beta12 left, beta14's one and beta16's two: a fault mended within a beta added none (" .. entries .. ")")
+	-- (by design since 2.0.0-beta17: one more under New, the restart reminder: 29 entries, fourteen new. The section also
+	-- opens with a Heads up list of three lines, Shweep: "the idea is a good idea to add to our 2.0 notes", which a count
+	-- of every "- " line takes in: 32 lines)
+	check(entries == 32, "the 2.0.0 changelog has the entries beta12 left, beta14's one, beta16's two, beta17's one and its three Heads up lines: a fault mended within a beta added none (" .. entries .. ")")
 	check(not sec:find("\226\128\148", 1, true), "(no em dash in it)")
 end

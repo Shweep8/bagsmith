@@ -965,6 +965,9 @@ end
 -- The first bag open after updating.
 function WN:Check()
 	if not self:Pending() or InCombatLockdown() then return end
+	-- (2.0.0-beta17) part of BagSmith was not read (an update with the game running, then a /reload: Core/Init.lua's
+	-- load check says so): the card would show what is not there yet, and count as seen. It waits for the restart.
+	if ns.LoadCheck and ns.LoadCheck:Incomplete() then return end
 	-- Opens on the newest release you haven't seen (the update you just got).
 	-- (1.9.2-beta1) on that release's own notes ("we always open on the primary"); its updates are a click away
 	local unseen, tabs = self:UnseenReleases(), self:Tabs()

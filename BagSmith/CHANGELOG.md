@@ -1,5 +1,12 @@
 ## 2.0.0
 
+*Heads up:*
+- *Restart the game fully after updating, not just /reload. 2.0 adds files.*
+- *Sell Junk: if you told the game to have Sell Junk ignore a bag, BagSmith's junk selling now leaves that bag
+  alone too.*
+- *In All with Split View or Compact View, pinned sections now share rows. Turn on Full-Width Pinned to give each
+  a row of its own again.*
+
 New:
 - Settings has a new look. General sits at the top of its list, the other pages are grouped under Look, Organize,
   Helpers and System, and a bar along the bottom shows your version with What's New and About & Support.
@@ -36,6 +43,8 @@ New:
   chooser suggests icons from the items on that tab, lets you browse by kind of item, searches by the name of an
   item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a
   Wowhead link.
+- Restart reminder: if you update BagSmith while the game is running and only reload, part of it can't load yet.
+  BagSmith now tells you to exit the game and start it again.
 
 Changed:
 - Loot Helper and Disenchant Helper are pages of their own in Settings, under Helpers. They were listed under

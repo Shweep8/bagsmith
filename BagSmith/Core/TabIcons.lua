@@ -19,6 +19,7 @@
 	Every call into the game here is guarded: a function this client lacks leaves that part empty, never an error.
 --]]
 local ADDON, ns = ...
+ns.filesRead = ns.filesRead or {}; ns.filesRead["Core/TabIcons.lua"] = true   -- (2.0.0-beta17) this file was read: Core/Init.lua's load check
 local T = {}
 ns.TabIcons = T
 

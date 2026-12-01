@@ -11,6 +11,7 @@
 	says where a link comes from, with a button for the address of Wowhead's icons.
 --]]
 local ADDON, ns = ...
+ns.filesRead = ns.filesRead or {}; ns.filesRead["Frames/IconPicker.lua"] = true   -- (2.0.0-beta17) this file was read: Core/Init.lua's load check
 local Skins = ns.Skins
 local T = ns.TabIcons
 local Picker = {}

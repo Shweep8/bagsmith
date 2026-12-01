@@ -323,7 +323,10 @@ do
 	-- (by design since 2.0.0-beta12: 25 in all, one more under New for the bag sorting choices)
 	-- (by design since 2.0.0-beta14: one more under Changed, menus showing what kind of choice a row is: 26, twelve changed)
 	-- (by design since 2.0.0-beta16: one more under New, No Tabs, and one more under Fixed, Full-Width Pinned in All: 28, thirteen new, three fixed)
-	check(nChanged == 12 and nAll == 28 and not long and not dash, "twelve changed, 28 in all; no long line, no dashes (" .. nChanged .. ", " .. nAll .. ")")
+	-- (by design since 2.0.0-beta17: one more under New, the restart reminder: 29 entries, fourteen new. The section also
+	-- opens with a Heads up list of three lines, Shweep: "the idea is a good idea to add to our 2.0 notes", which a count
+	-- of every "- " line takes in: 32 lines)
+	check(nChanged == 12 and nAll == 32 and not long and not dash, "twelve changed, 29 entries in all under three Heads up lines; no long line, no dashes (" .. nChanged .. ", " .. nAll .. ")")
 	local readme = slurp("README.md")
 	check(readme:find("- **Sorting, Merge Stacks and search,** with filters and saved views as tabs of your own.", 1, true) and not readme:find("(sheets)", 1, true), "the README speaks of tabs")
 	local toc = slurp("BagSmith/BagSmith.toc")

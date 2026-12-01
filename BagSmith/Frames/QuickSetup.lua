@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+ns.filesRead = ns.filesRead or {}; ns.filesRead["Frames/QuickSetup.lua"] = true   -- (2.0.0-beta17) this file was read: Core/Init.lua's load check
 -- (2.0.0-beta9) Quick Setup: a few quick picks for someone new, and for anyone who wants to run through the main
 -- choices again. It runs in the Settings window, in that window's place and skin: the page list, the search and
 -- the footer's buttons step aside, the left 70% shows one step at a time, and the right 30% is Your Setup, the

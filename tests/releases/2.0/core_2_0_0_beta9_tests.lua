@@ -829,7 +829,10 @@ do
 	-- (by design since 2.0.0-beta12: one more under New, the bag sorting choices)
 	-- (by design since 2.0.0-beta14: one more under Changed, menus showing what kind of choice a row is: 26, twelve changed)
 	-- (by design since 2.0.0-beta16: one more under New, No Tabs, and one more under Fixed, Full-Width Pinned in All: 28, thirteen new, three fixed)
-	check(entries == 28 and not long and not dash, "thirteen new, twelve changed, three fixed; no long line, no dashes (" .. entries .. ")")
+	-- (by design since 2.0.0-beta17: one more under New, the restart reminder: 29 entries, fourteen new. The section also
+	-- opens with a Heads up list of three lines, Shweep: "the idea is a good idea to add to our 2.0 notes", which a count
+	-- of every "- " line takes in: 32 lines)
+	check(entries == 32 and not long and not dash, "fourteen new, twelve changed, three fixed, under three Heads up lines; no long line, no dashes (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	local final = toc:find("## Version: 2%.0%.%d+\n") ~= nil or toc:find("## Version: [3-9]%.") ~= nil or toc:find("## Version: 2%.[1-9]") ~= nil
