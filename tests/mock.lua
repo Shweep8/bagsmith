@@ -476,6 +476,20 @@ _G.C_CurrencyInfo = {
 	GetBackpackCurrencyInfo = function(i) local id = M.backpackPicks and M.backpackPicks[i]; return id and { currencyTypesID = id } or nil end,
 }
 _G.C_Container.SortBankBags = noop
+-- (2.0.0-beta12) The game's sorting choices for a bag, as Forever has them (Shweep's dumps of 30 Nov): the flags, what
+-- reads and sets them for a bag, and the backpack's two of its own. A scenario reads back what was set in M.bagFlags
+-- ([bag][flag] = true) and M.backpackFlags (cleanup, sellJunk), and sets them there to stand for what a player chose
+-- on the game's own bags. Nothing is set to start with. (The game also sends BAG_SLOT_FLAGS_UPDATED with the bag; a
+-- scenario that wants it fires it.)
+_G.Enum.BagSlotFlags = { DisableAutoSort = 1, ClassEquipment = 2, ClassConsumables = 4, ClassProfessionGoods = 8, ClassJunk = 16,
+	ClassQuestItems = 32, ExcludeJunkSell = 64, ClassReagents = 128, ExpansionCurrent = 256, ExpansionLegacy = 512 }
+M.bagFlags, M.backpackFlags = {}, {}
+_G.C_Container.GetBagSlotFlag = function(bag, flag) return (M.bagFlags[bag] and M.bagFlags[bag][flag]) and true or false end
+_G.C_Container.SetBagSlotFlag = function(bag, flag, on) M.bagFlags[bag] = M.bagFlags[bag] or {}; M.bagFlags[bag][flag] = on and true or nil end
+_G.C_Container.GetBackpackAutosortDisabled = function() return M.backpackFlags.cleanup and true or false end
+_G.C_Container.SetBackpackAutosortDisabled = function(on) M.backpackFlags.cleanup = on and true or nil end
+_G.C_Container.GetBackpackSellJunkDisabled = function() return M.backpackFlags.sellJunk and true or false end
+_G.C_Container.SetBackpackSellJunkDisabled = function(on) M.backpackFlags.sellJunk = on and true or nil end
 M.sizes[-1] = 48
 for i = 6, 13 do M.sizes[i] = 0; M.bags[i] = {} end
 M.bags[-1] = {}

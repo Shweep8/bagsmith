@@ -320,8 +320,19 @@ end
 function J:Sellables(kind)
 	local ready, waiting, skipped = {}, {}, 0
 	local kept = ns.Why:New()   -- junk that stays because it's protected (1.3.0: said in chat)
+	-- (2.0.0-beta12, Shweep, asked whether BagSmith's own junk selling should honour the game's "Ignore this bag: Sell
+	-- Junk": "Yes") a bag set so keeps its junk, and the sale says so. Asked of the game once for each bag.
+	local BS, ignored = ns.BagSorting, {}
+	local function keepsJunk(bag)
+		if ignored[bag] == nil then ignored[bag] = (BS and BS:KeepsJunk(bag)) and true or false end
+		return ignored[bag]
+	end
 	for _, r in ipairs(ns.items or {}) do
-		if r.bag and r.slot and r.itemID and not r.empty then
+		if r.bag and r.slot and r.itemID and not r.empty and keepsJunk(r.bag) then
+			local grey = r.quality == 0
+			local marked = J:Marked(r.itemID)
+			if (kind == "all" and (grey or marked)) or (kind == "marked" and marked and not grey) then ns.Why:Add(kept, "bagKeeps", r.name) end
+		elseif r.bag and r.slot and r.itemID and not r.empty then
 			local grey = r.quality == 0
 			local marked = J:Marked(r.itemID)
 			-- Gear set items are never sold by BagSmith (checked against where

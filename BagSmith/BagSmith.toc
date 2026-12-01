@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: BagSmith
 ## Notes: Spreadsheet-style bags for WoW Forever.
-## Version: 2.0.0-beta11
+## Version: 2.0.0-beta12
 ## X-Date: 2026-11-30
 ## Author: BagSmith
 ## IconTexture: Interface\AddOns\BagSmith\Media\icon.tga
@@ -34,6 +34,7 @@ Core\AH.lua
 Core\Skins.lua
 Core\Fonts.lua
 Core\Why.lua
+Core\BagSorting.lua
 Core\Junk.lua
 Core\Marks.lua
 Core\Pawn.lua

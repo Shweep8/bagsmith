@@ -255,9 +255,10 @@ do
 		-- (by design since 2.0.0-beta10, Shweep: "we should refer to it as Reagent Bag Slot, since you can put other things like Soul Bag in it")
 		reagent = "pick | Reagent Bag Slot (Sections: All) | Mixed In/Own Section* | By Section sorts this slot's items by type; By Bag shows each bag as a section. | ",
 		-- (by design since 2.0.0-beta11: how to pin a section, his sentence, on a line of its own by the sentence rule;
-		-- and Rarity Frames' hint at Icon Frame Weight)
+		-- Rarity Frames' own line is the next note's)
 		pinnedHighlight = "pick | Highlight Pinned Sections | Highlighted/Off* | A light background in your accent color behind each pinned section.\nPin a section by right-clicking it and selecting Pin Section. | ",
-		border = "pick | Rarity Frames | All*/Green and Up/Off | To make frames stand out more, set Icon Frame Weight to Bold. | ",
+		-- (by design since 2.0.0-beta12: beta11's hint at Icon Frame Weight is taken out again, on his look at it in the game)
+		border = "pick | Rarity Frames | All*/Green and Up/Off |  | ",
 		questFrame = "pick | Gold Frame for Quest Items | Gold Frame*/Off | Shows a gold frame on quest items. | ",
 		borderWeight = "pick | Icon Frame Weight | Normal*/Bold | Bold makes frames brighter in the Classic skin and thicker in the Modern skin. | ",
 		-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences; in the mock's letters this one is)
@@ -818,7 +819,8 @@ do
 		if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
 	end
 	-- (by design since 2.0.0-beta10: two more under Changed, tabs for sheets and the Reagent Bag Slot)
-	check(entries == 24 and not long and not dash, "eleven new, eleven changed, two fixed; no long line, no dashes (" .. entries .. ")")
+	-- (by design since 2.0.0-beta12: one more under New, the bag sorting choices)
+	check(entries == 25 and not long and not dash, "twelve new, eleven changed, two fixed; no long line, no dashes (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	local final = toc:find("## Version: 2%.0%.%d+\n") ~= nil or toc:find("## Version: [3-9]%.") ~= nil or toc:find("## Version: 2%.[1-9]") ~= nil

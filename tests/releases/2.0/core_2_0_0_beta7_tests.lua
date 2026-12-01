@@ -111,8 +111,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local texts = shown(P, "text")
 	check(#texts == 1 and texts[1].text.text == "Frames, marks and corners on your item icons.", skin .. ": Item Icons opens with: " .. tostring(texts[1] and texts[1].text.text))
 	local b, q, w = row(P, "pick", "border"), row(P, "pick", "questFrame"), row(P, "pick", "borderWeight")
-	-- (by design since 2.0.0-beta11: Rarity Frames has a help line, pointing at Icon Frame Weight; it had none)
-	check(b and b.text.text == "Rarity Frames" and cardNames(b) == "All*|Green and Up|Off" and b.help:IsShown() and b.help.text == "To make frames stand out more, set Icon Frame Weight to Bold.", skin .. ": Rarity Borders is named Rarity Frames, its three choices as they were: " .. tostring(b and b.text.text))
+	-- (2.0.0-beta11 gave Rarity Frames a line of help and 2.0.0-beta12 took it out again, by design both times, on
+	-- Shweep's word: this check is as it was before the two)
+	check(b and b.text.text == "Rarity Frames" and cardNames(b) == "All*|Green and Up|Off" and not b.help:IsShown(), skin .. ": Rarity Borders is named Rarity Frames, its three choices as they were: " .. tostring(b and b.text.text))
 	check(w and w.text.text == "Icon Frame Weight" and cardNames(w) == "Normal*|Bold" and w.help:IsShown() and w.help.text == WEIGHT_HELP, skin .. ": Icon Border Weight is named Icon Frame Weight, and its help says frames: " .. tostring(w and w.help.text))
 	check(q and q.text.text == "Gold Frame for Quest Items" and cardNames(q) == "Gold Frame*|Off" and q.help:IsShown() and q.help.text == QUEST_HELP, skin .. ": Gold Frame for Quest Items keeps its name, and its help is the line he chose: " .. tostring(q and q.help.text))
 	check(top(b) < top(q) and top(q) < top(w), skin .. ": the three rows in the order they had")
@@ -138,9 +139,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		end
 	end
 	check(pagesRead >= 24 and #said == 0, skin .. ": with every card open, none of Settings' " .. pagesRead .. " pages says border (" .. table.concat(said, ",") .. ")")
-	-- (by design since 2.0.0-beta11: Rarity Frames has a help line, "To make frames stand out more, set Icon Frame Weight
-	-- to Bold.", which says it twice: nine times; it was seven, with two help lines)
-	check(frames == 9, skin .. ": and Item Icons says frame where it means an icon's edge: its line, three names, a card and three help lines, Rarity Frames' saying it twice (" .. frames .. " times)")
+	-- (2.0.0-beta11 gave Rarity Frames a line of help and 2.0.0-beta12 took it out again, by design both times, on
+	-- Shweep's word: this check is as it was before the two)
+	check(frames == 7, skin .. ": and Item Icons says frame where it means an icon's edge: its line, three names, a card and two help lines (" .. frames .. " times)")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 do
@@ -179,17 +180,18 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(k.border == "pick" and count(k) == 1 and row(P, "pick", "border").text.text == "Rarity Frames" and under(P, row(P, "pick", "border")) == "Appearance" and titles(P) == "Results:|Item Icons",
 		skin .. ": rarity borders finds Rarity Frames, alone, under Item Icons: " .. titles(P))
 	k = find("icon border weight")
-	-- (by design since 2.0.0-beta11: Rarity Frames has a help line that names Icon Frame Weight, so a search for those
-	-- words finds that row too: two rows; Icon Frame Weight was found alone)
-	check(k.borderWeight == "pick" and k.border == "pick" and count(k) == 2 and row(P, "pick", "borderWeight").text.text == "Icon Frame Weight", skin .. ": icon border weight finds Icon Frame Weight, and Rarity Frames, whose help names it, and no other")
+	-- (2.0.0-beta11 gave Rarity Frames a line of help and 2.0.0-beta12 took it out again, by design both times, on
+	-- Shweep's word: this check is as it was before the two)
+	check(k.borderWeight == "pick" and count(k) == 1 and row(P, "pick", "borderWeight").text.text == "Icon Frame Weight", skin .. ": icon border weight finds Icon Frame Weight, alone")
 	k = find("Rarity Borders")
 	check(k.border == "pick" and count(k) == 1, skin .. ": in any case")
 	-- and the new names find them, of course
 	k = find("rarity frames")
 	check(k.border == "pick" and count(k) == 1, skin .. ": rarity frames finds it")
 	k = find("icon frame weight")
-	-- (by design since 2.0.0-beta11: and Rarity Frames with it, by its help line, as above; it was found alone)
-	check(k.borderWeight == "pick" and k.border == "pick" and count(k) == 2, skin .. ": icon frame weight finds it, and Rarity Frames, whose help names it")
+	-- (2.0.0-beta11 gave Rarity Frames a line of help and 2.0.0-beta12 took it out again, by design both times, on
+	-- Shweep's word: this check is as it was before the two)
+	check(k.borderWeight == "pick" and count(k) == 1, skin .. ": icon frame weight finds it")
 	-- the one word, either way, finds the same rows
 	local kb = find("border")
 	local hb, tb = heads(P), titles(P)
@@ -215,9 +217,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	k = find("gold border")
 	check(k.questFrame == "pick" and count(k) == 1, skin .. ": gold border finds Gold Frame for Quest Items, alone")
 	k = find("border weight")
-	-- (by design since 2.0.0-beta11: Rarity Frames has a help line that says both frames and Weight, so it is found too;
-	-- until then only Icon Frame Weight had both words)
-	check(k.borderWeight == "pick" and k.border == "pick" and not k.questFrame, skin .. ": border weight finds Icon Frame Weight, and Rarity Frames, whose help says both words, and not Gold Frame for Quest Items")
+	-- (2.0.0-beta11 gave Rarity Frames a line of help and 2.0.0-beta12 took it out again, by design both times, on
+	-- Shweep's word: this check is as it was before the two)
+	check(k.borderWeight == "pick" and not k.border and not k.questFrame, skin .. ": border weight finds Icon Frame Weight and not the others")
 	k = find("border zzqx")
 	check(next(k) == nil, skin .. ": a second word that nothing has still finds nothing")
 	-- everywhere, not only on Item Icons: a frame that is a window's is found by border too

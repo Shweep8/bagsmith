@@ -95,7 +95,7 @@ function ns.ShowMenu(items, anchor, keepPlace)
 	local pad = classic and 14 or 6
 	if m.items ~= items then m.listOffset, m.offset = nil, 0 end
 	m.items, m.pad = items, pad
-	if not keepPlace then m.owner = anchor end
+	if anchor or not keepPlace then m.owner = anchor end   -- (2.0.0-beta12: a menu opened again in place by one of its own rows keeps its owner; a click on a row hides the menu first, which forgets it)
 	-- Width: wide enough for the longest row, up to MENU_MAX; a row still
 	-- too long wraps to two lines.
 	m.measure = m.measure or m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -604,7 +604,15 @@ function S:IntoAllItems(itemID)
 	return true
 end
 function S:SectionMenu(laneId, owner)
-	if not laneId or laneId == "" or laneId == "~all" or laneId:match("^bag:") then return end
+	-- (2.0.0-beta12, Shweep: "also yes the bag section header menus - add it there too") a By Bag section is a bag: its
+	-- menu is that bag's sorting choices, the game's own (Core/BagSorting.lua). It had no menu until then, and has
+	-- none still for a bag the game gives no choices (the bank's, an empty slot's).
+	if type(laneId) == "string" and laneId:match("^bag:") then
+		local bag = tonumber(laneId:match("^bag:(%-?%d+)$"))
+		if bag and ns.BagSorting then return ns.BagSorting:Menu(bag, owner) end
+		return
+	end
+	if not laneId or laneId == "" or laneId == "~all" then return end
 	local items = { { text = S:Label(laneId), title = true, gap = true } }
 	local db = ns.db
 	local function same() return ns.db == db end

@@ -80,6 +80,7 @@
 # 2.0.0-beta2 (Shweep on 2.0.0-beta1: "Quick Setup button could use some space above it, maybe 3-5px" and a silver color for the group headings): Quick Setup (settings.3.1) sits 4 px down, every row of the Settings list under it 4 px lower (from -36, was -32), and the four group headings' text (settings.3.2, .6, .11, .15, r1) is silver, 0.78,0.80,0.84 at full strength. Only those list lines differ, 50 in each scenario.
 # 2.0.0-beta3 (Shweep on 2.0.0-beta2: General "belongs at the top above Look as a dedicated spot"): General is the first row of the Settings list, above the Look heading, so every row from Look down to the System heading is one child later (settings.3.2 to .16); 32 lines in each scenario, all in the page list. Nothing else differs.
 # 2.0.0-beta9 (Quick Setup is built): the Quick Setup button above the Settings list (settings.3.1) is no longer dimmed, so its line loses "alpha=0.50". Every scenario checked to differ by that one line only, then that line changed here.
+# 2.0.0-beta12 (the game's bag sorting choices, reached from an individual bag window by a click on its bag's icon; Shweep: "a right or left click of the bag icon on the indiv bag window"): a bag window has one more piece, the place to click over its portrait (bagwin.6: 58 by 58 at the window's top left, -5,7, where the portrait is). Both scenarios checked to differ from 2.0.0-beta11's dump by that one added line and nothing else.
 == classic
 look main bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=620 h=560 at=BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-80,140
 look main.1 w=nil h=54 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
@@ -409,6 +410,7 @@ look bagwin.4.r1 w=58 h=58 at=TOPLEFT,parent,TOPLEFT,-5,7 layer=OVERLAY/nil
 look bagwin.4.r4 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/2
 look bagwin.4.r5 color=0.07,0.07,0.06,0.35 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/4
 look bagwin.5 w=nil h=nil at=TOPRIGHT,bagwin,TOPRIGHT,-4,-4 level=11
+look bagwin.6 w=58 h=58 at=TOPLEFT,bagwin,TOPLEFT,-5,7 level=21
 look bank bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=620 h=520 at=TOPLEFT,UIParent,TOPLEFT,40,-120
 look bank.1 w=nil h=29 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
 look bank.2 w=nil h=1 at=TOPLEFT,bank,TOPLEFT,60,-26;TOPRIGHT,bank,TOPRIGHT,-10,-26 level=3
@@ -876,6 +878,7 @@ look bagwin.4.r1 w=58 h=58 at=TOPLEFT,parent,TOPLEFT,-5,7 layer=OVERLAY/nil
 look bagwin.4.r4 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/2
 look bagwin.4.r5 color=0.07,0.07,0.06,0.35 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/4
 look bagwin.5 w=nil h=nil at=TOPRIGHT,bagwin,TOPRIGHT,-4,-4 level=11
+look bagwin.6 w=58 h=58 at=TOPLEFT,bagwin,TOPLEFT,-5,7 level=21
 look bank bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=620 h=520 at=TOPLEFT,UIParent,TOPLEFT,40,-120
 look bank.1 w=nil h=29 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
 look bank.2 w=nil h=1 at=TOPLEFT,bank,TOPLEFT,60,-26;TOPRIGHT,bank,TOPRIGHT,-10,-26 level=3

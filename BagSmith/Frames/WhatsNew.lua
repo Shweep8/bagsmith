@@ -26,6 +26,8 @@ ns.WhatsNew = WN
 WN.ENTRIES = {
 	-- (2.0.0-beta11) the 2.0 card, in Shweep's own words (30 Nov: "want these more like this... also tabs inside and
 	-- outside bottom is missing"; the sixth is the one he found missing, written in the same voice). Eight bullets.
+	-- (2.0.0-beta12, Shweep, of the bag sorting choices: "make sure What's New is updated to include this") a ninth,
+	-- drafted in the same voice for him to keep, change or strike; before the naming and the helpers' pages.
 	{ v = "2.0.0", heading = "BagSmith 2.0", items = {
 		"|cfffac775A New Look for Settings:|r enjoy a redesigned and improved settings experience.",
 		"|cfffac775Quick Setup:|r onboarding is now here for both new and existing BagSmith users. Open it any time from the top of Settings.",
@@ -33,6 +35,7 @@ WN.ENTRIES = {
 		"|cfffac775Icons on Your Tabs:|r set Tab Type to Icons in Settings > Style > Tabs. Right-click any tab to choose its icon.",
 		"|cfffac775Tabs on the Left or Right:|r with icons on your tabs, Tab Position moves them to the window's left or right edge.",
 		"|cfffac775Tabs Below or Inside the Window:|r with your tabs along the bottom, Along the Bottom places them below the window or inside it.",
+		"|cfffac775Choose What Goes in Each Bag:|r assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button to set it.",
 		"|cfffac775New Uniform Naming:|r sheets are now simply called tabs, borders are universally called frames, and the reagent bag is the Reagent Bag Slot.",
 		"|cfffac775Loot Helper and Disenchant Helper Have Their Own Pages:|r find them under Helpers in Settings.",
 	} },

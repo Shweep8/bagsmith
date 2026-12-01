@@ -2830,11 +2830,9 @@ Panel.ROWS = {
 		options = function(db) local _, side = tabsNow(db); return { { "below", "Below the Window", off = side ~= nil }, { "inside", "Inside the Window", off = side ~= nil } } end,
 		help = function(db) local _, side = tabsNow(db); return side and "This applies when your tabs are along the bottom." or nil end },
 	-- Item Icons
-	-- (2.0.0-beta11, Shweep: "a reminder that you can change the thickness of icon frames would be helpful, similar to
-	-- the hint about how to change icons for tabs via right click"; of where, the Item Icons step: "Yes") Not "thicker":
-	-- Bold is thicker in the Modern skin and brighter in the Classic one.
-	border = { page = "icons", kind = "Pick", key = "border", label = "Rarity Frames", options = { { "all", "All" }, { "unc", "Green and Up" }, { "off", "Off" } },
-		help = "To make frames stand out more, set Icon Frame Weight to Bold." },
+	-- (2.0.0-beta12) no line under it. beta11 gave it a hint at Icon Frame Weight on his ask; seen in the game, Shweep:
+	-- "talking about the Frame weight here was a bad choice, it's really confusing. go back to what it was before".
+	border = { page = "icons", kind = "Pick", key = "border", label = "Rarity Frames", options = { { "all", "All" }, { "unc", "Green and Up" }, { "off", "Off" } } },
 	-- (2.0.0-beta7, Shweep on "Quest items get a gold frame, whatever Rarity Borders is set to.": "the second half of
 	-- that is so confusing"; of three offered: "Go with 2")
 	questFrame = { page = "icons", kind = "Pick", key = "questFrame", label = "Gold Frame for Quest Items", options = { { true, "Gold Frame" }, { false, "Off" } },

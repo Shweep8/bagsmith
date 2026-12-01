@@ -13,6 +13,11 @@
 --      outside bottom is missing").
 --   6. The NEW tags with it ("Yes"), Quick Setup's inside its button with the words centered ("yes centered is fine").
 --   7. What Quick Setup keeps across a reload no longer says whether someone is new; the version.
+--
+-- (by design since 2.0.0-beta12) Rarity Frames' hint at Icon Frame Weight, part of 2 above, is gone again: seen in
+-- the game, Shweep: "talking about the Frame weight here was a bad choice, it's really confusing. go back to what it
+-- was before if anything was there or if nothing that is fine." The row has no line under it, as before beta11. And
+-- the 2.0 card has a ninth bullet, for the bag sorting choices ("make sure What's New is updated to include this").
 
 local function slurp(p) local f = assert(io.open(p, "r")); local s = f:read("*a"); f:close(); return s end
 local function fresh(greet)
@@ -148,7 +153,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(P.ROWS.pinnedHighlight.help == "A light background in your accent color behind each pinned section. Pin a section by right-clicking it and selecting Pin Section.", skin .. ": (as written: two sentences)")
 	P:ShowPage("icons"); M.runTimers()
 	local frames = rowOf(P, "border")
-	check(frames and frames.help:IsShown() and frames.help.text == "To make frames stand out more, set Icon Frame Weight to Bold." and rowOf(P, "borderWeight") ~= nil, skin .. ": Settings > Item Icons: Rarity Frames points at Icon Frame Weight")
+	-- (by design since 2.0.0-beta12: the hint is taken out; no line under Rarity Frames, as before beta11)
+	check(frames and not frames.help:IsShown() and frames.help.text == "" and P.ROWS.border.help == nil and rowOf(P, "borderWeight") ~= nil, skin .. ": Settings > Item Icons: Rarity Frames has no line under it")
 	P:ShowPage("window"); M.runTimers()
 	local side = rowOf(P, "side")
 	check(side and side.text.text == "Currency Drawer Opens to the" and more(P, "Currency Drawer") ~= nil and more(P, "Currency Drawer").summary == "Opens to the left", skin .. ": Settings > Windows > Currency Drawer: the row names the drawer")
@@ -160,7 +166,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	QS:Go(3); M.runTimers()
 	check(rowOf(P, "side").text.text == "Currency Drawer Opens to the", skin .. ": the Windows step: Currency Drawer Opens to the")
 	QS:Go(5); M.runTimers()
-	check(rowOf(P, "border").help.text == "To make frames stand out more, set Icon Frame Weight to Bold." and QS.col.rows[8].name.text == "Finishing Touches", skin .. ": the Item Icons step: the hint, two steps before Icon Frame Weight")
+	-- (by design since 2.0.0-beta12: no hint here either; it is the same row)
+	check(not rowOf(P, "border").help:IsShown() and rowOf(P, "questFrame") ~= nil and QS.col.rows[8].name.text == "Finishing Touches", skin .. ": the Item Icons step: Rarity Frames with no line under it")
 	QS:Go(8); M.runTimers()
 	check(rowOf(P, "pinnedHighlight").help.text == PIN and rowOf(P, "borderWeight") ~= nil, skin .. ": the Finishing Touches step: how to pin a section")
 	-- every step still fits the window
@@ -288,7 +295,8 @@ do
 	local n, M = boot("modern", nil, { version = "2.0.0-beta11", seen = "1.12.2" })
 	local WN = n.WhatsNew
 	local e = WN.ENTRIES[1]
-	check(e.v == "2.0.0" and e.heading == "BagSmith 2.0" and #e.items == 8, "the 2.0 card leads What's New, eight bullets")
+	-- (by design since 2.0.0-beta12: nine, with the bag sorting choices seventh)
+	check(e.v == "2.0.0" and e.heading == "BagSmith 2.0" and #e.items == 9, "the 2.0 card leads What's New, nine bullets")
 	local WANT = {
 		"A New Look for Settings: enjoy a redesigned and improved settings experience.",
 		"Quick Setup: onboarding is now here for both new and existing BagSmith users. Open it any time from the top of Settings.",
@@ -296,6 +304,7 @@ do
 		"Icons on Your Tabs: set Tab Type to Icons in Settings > Style > Tabs. Right-click any tab to choose its icon.",
 		"Tabs on the Left or Right: with icons on your tabs, Tab Position moves them to the window's left or right edge.",
 		"Tabs Below or Inside the Window: with your tabs along the bottom, Along the Bottom places them below the window or inside it.",
+		"Choose What Goes in Each Bag: assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button to set it.",
 		"New Uniform Naming: sheets are now simply called tabs, borders are universally called frames, and the reagent bag is the Reagent Bag Slot.",
 		"Loot Helper and Disenchant Helper Have Their Own Pages: find them under Helpers in Settings.",
 	}

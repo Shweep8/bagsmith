@@ -6,6 +6,10 @@ New:
 - Quick Setup: nine short steps to set up your bags, each with a small drawing of what it does. It opens by itself
   the first time you install BagSmith, and any time from the top of Settings. Your bags open beside it, so you see
   each change as you make it. Close it whenever you want: what you picked is kept.
+- Choose what goes in each bag: the game's own sorting choices for a bag are in BagSmith. Assign a bag to
+  Equipment, Consumables, Profession Goods, Junk, Quest Items or Reagents, or have Cleanup and Sell Junk ignore it.
+  Right-click the Clean Up button, right-click a By Bag section, or click the bag's icon on its own window.
+  BagSmith's junk selling leaves a bag alone when Sell Junk is told to ignore it, and says so.
 - Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size,
   show a small drawing of each option instead of a written button.
 - Calmer pages: every page shows what most players change, and the rest sits in folded More cards that say in a

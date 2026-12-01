@@ -101,8 +101,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local qf = row(P, "pick", "questFrame")
 	check(qf and qf.text.text == "Gold Frame for Quest Items" and cardNames(qf) == "Gold Frame*|Off" and qf.help:IsShown() and qf.help.text == QUEST_HELP
 		and top(b) < top(qf) and top(qf) < top(w) and left(qf) == 10, skin .. ": Gold Frame for Quest Items is two picture cards right under Rarity Borders, with its help: " .. cardNames(qf))
-	-- (by design since 2.0.0-beta11: Rarity Frames has a help line, pointing at Icon Frame Weight; it had none)
-	check(b.text.text == "Rarity Frames" and cardNames(b) == "All*|Green and Up|Off" and b.help:IsShown() and b.help.text == "To make frames stand out more, set Icon Frame Weight to Bold.", skin .. ": Rarity Borders is three picture cards, the one in use marked: " .. cardNames(b))
+	-- (2.0.0-beta11 gave Rarity Frames a line of help and 2.0.0-beta12 took it out again, by design both times, on
+	-- Shweep's word: this check is as it was before the two)
+	check(b.text.text == "Rarity Frames" and cardNames(b) == "All*|Green and Up|Off" and not b.help:IsShown(), skin .. ": Rarity Borders is three picture cards, the one in use marked: " .. cardNames(b))
 	check(w.text.text == "Icon Frame Weight" and cardNames(w) == "Normal*|Bold" and w.help:IsShown() and w.help.text == WEIGHT_HELP, skin .. ": Icon Border Weight is two, and keeps its help line: " .. cardNames(w))
 	check(top(b) < top(w) and left(b) == 10 and left(w) == 10 and top(b) > top(texts[1]), skin .. ": Rarity Borders first, both on the card under the opening line")
 	-- a picture row's cards answer as written buttons did
@@ -431,8 +432,9 @@ end
 ------------------------------------------------------------------------
 -- what Item Icons held before this beta, row by row (the Herb Bag picked, its indicator on)
 local WAS = {
-	-- (by design since 2.0.0-beta11: Rarity Frames has a help line, pointing at Icon Frame Weight; it had none)
-	{ "border", "Rarity Frames", "To make frames stand out more, set Icon Frame Weight to Bold." },   -- (by design since 2.0.0-beta7: the note at the top)
+	-- (2.0.0-beta11 gave Rarity Frames a line of help and 2.0.0-beta12 took it out again, by design both times, on
+	-- Shweep's word: this check is as it was before the two)
+	{ "border", "Rarity Frames" },   -- (by design since 2.0.0-beta7: the note at the top)
 	{ "questFrame", "Gold Frame for Quest Items", QUEST_HELP },
 	{ "borderWeight", "Icon Frame Weight", WEIGHT_HELP },
 	{ "iconSize", "Icon Size" },   -- (by design since 2.0.0-beta8: the view is a tag after its name, "Icons view"; it was in the name, "Icon Size (Icons View)")

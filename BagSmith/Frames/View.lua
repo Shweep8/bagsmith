@@ -583,7 +583,20 @@ function View:Build()
 		self.btnDisenchant = iconButton(title, MEDIA .. "ui-disenchant.tga", "Disenchant Helper", function() if ns.Disenchant then ns.Disenchant:Toggle() end end)
 		self.btnDisenchant:SetPoint("RIGHT", self.btnBank, "LEFT", 0, 0)
 		self.btnDisenchant:Hide()
-		self.btnClean = iconButton(title, MEDIA .. "ui-broom.tga", "Clean Up Bags", function() self:CleanUp() end)
+		-- (2.0.0-beta12, Shweep: "right click of broom") a right-click on the broom opens the game's Sorting choices
+		-- for each bag (Core/BagSorting.lua); a left click cleans up, as ever. (Only the Bags window has a broom.)
+		self.btnClean = iconButton(title, MEDIA .. "ui-broom.tga", "Clean Up Bags", function(btn, mouse)
+			if mouse == "RightButton" then
+				if ns.BagSorting then ns.BagSorting:ListMenu(btn) end
+				return
+			end
+			self:CleanUp()
+		end)
+		self.btnClean:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+		self.btnClean.tipSub = function()
+			local BS = ns.BagSorting
+			return (BS and BS:Available() and not ns.ui.owner and not ns.ui.global) and BS.TIP_BROOM or nil
+		end
 		self.btnClean:SetPoint("RIGHT", self.btnBank, "LEFT", 0, 0)
 		-- (1.5.5) Travel Mode hides the toolbar and its Collapse All Sections button: a twin sits at the right end of
 		-- Travel Mode's search box, just before the broom (Shweep's choice), showing only there and only with sections.
@@ -1379,7 +1392,7 @@ end
 function View:ApplySkin()
 	local s = Skins:Current()
 	Skins:ApplyBackdrop(self.frame)
-	self.mark:SetVertexColor(unpack(s.heading))
+	if self.bagIconShown then self.mark:SetVertexColor(1, 1, 1) else self.mark:SetVertexColor(unpack(s.heading)) end   -- (2.0.0-beta12) a bag's own icon keeps its colors
 	if self.titleDivider then self.titleDivider:SetColorTexture(unpack(s.line)) end
 	self.titleText:SetTextColor(unpack(s.heading))
 	self.subText:SetTextColor(unpack(s.muted))
@@ -1701,9 +1714,63 @@ function View:LayoutTitleRow()
 	self.titleFit = { form = chosen, picker = pw, sub = self.subText:IsShown() and subW or nil, room = room, right = right }
 end
 
+-- (2.0.0-beta12, Shweep: "a right or left click of the bag icon on the indiv bag window"; of the Modern skin, whose
+-- small windows showed BagSmith's mark there, "yes to bag icons for modern") An individual bag window shows its bag's
+-- own icon in its title (Classic already has it in the portrait), and a click on it, left or right, opens that bag's
+-- sorting choices. Only for your own bags; a bank bag's window keeps the mark and has nothing to click.
+View.SORT_ICON = 16
+function View:UpdateSortIcon()
+	if self.kind ~= "bag" then return end
+	local bag = self.opts.bags and self.opts.bags[1]
+	local BS = ns.BagSorting
+	local own = type(bag) == "number" and not self.opts.bank and not ns.ui.owner
+	local icon = own and ns:BagIcon(bag) or nil
+	-- the Modern title: the bag's icon in the mark's place (its own colors, cropped like every item icon)
+	if icon then
+		self.mark:SetTexture(icon); self.mark:SetTexCoord(0.07, 0.93, 0.07, 0.93); self.mark:SetVertexColor(1, 1, 1)
+	else
+		self.mark:SetTexture("Interface\\AddOns\\BagSmith\\Media\\mark.tga"); self.mark:SetTexCoord(0, 1, 0, 1)
+		self.mark:SetVertexColor(unpack(Skins:Current().heading))
+	end
+	self.bagIconShown = icon ~= nil
+	local can = own and BS and BS:Covers(bag) or false
+	if can and not self.sortBtn then
+		local b = CreateFrame("Button", nil, self.frame)
+		b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+		b:SetScript("OnClick", function(btn) if ns.BagSorting then ns.BagSorting:Menu(btn.bag, btn) end end)
+		b:SetScript("OnEnter", function(btn)
+			if not ns.TooltipsOK() then return end
+			local S = ns.BagSorting
+			GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
+			ns.TipText(GameTooltip, S:BagLabel(btn.bag), 1, 1, 1)
+			for _, line in ipairs(S:TipLines(btn.bag)) do ns.TipLine(GameTooltip, line, 1, 0.82, 0) end
+			ns.TipLine(GameTooltip, S:CanAssign(btn.bag) and S.TIP_ICON or S.TIP_ICON_IGNORE, 0.6, 0.6, 0.6)
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		self.sortBtn = b
+	end
+	local b = self.sortBtn
+	if not b then return end
+	b.bag = bag
+	b:SetShown(can)
+	if not can then return end
+	-- over the icon: the title's in Modern, the portrait in Classic
+	local classic = self.frame.classicState and self.frame.classicState.on
+	b:ClearAllPoints()
+	if classic then
+		b:SetPoint("TOPLEFT", self.frame, "TOPLEFT", -5, 7); b:SetSize(58, 58)
+	else
+		b:SetPoint("TOPLEFT", self.mark, "TOPLEFT", -3, 3); b:SetPoint("BOTTOMRIGHT", self.mark, "BOTTOMRIGHT", 3, -3)
+	end
+	b.overPortrait = classic and true or false
+	b:SetFrameLevel((self.frame:GetFrameLevel() or 1) + 20)
+end
+
 function View:UpdateChrome(shown, total, bagInfo, cached)
 	local s = Skins:Current()
 	self:UpdateTitle()
+	self:UpdateSortIcon()
 	local title = self.opts.title
 	if not self.big and ns.Classic then ns.Classic:Retitle(self.frame, title, ns.Classic.BagIcon(self)) end
 	local sub = ""
