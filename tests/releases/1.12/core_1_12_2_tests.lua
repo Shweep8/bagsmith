@@ -198,7 +198,9 @@ end
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local top = ("\n" .. log):match("\n## 1%.12%.2\n(.-)\n## 1%.12%.1\n")
-	check(top ~= nil and log:find("^## 1%.12%.2\n"), "the changelog has 1.12.2, at the top, above 1.12.1")
+	-- (by design since 1.12.3: the next hotfix's section stands above it, so what holds is that 1.12.2 has its section
+	-- above 1.12.1's; it read log:find("^## 1%.12%.2\n"), at the very top)
+	check(top ~= nil and log:find("\n## 1%.12%.2\n") ~= nil, "the changelog has 1.12.2, above 1.12.1")
 	top = top or ""
 	local flat = top:gsub("\n  ", " ")
 	check((flat .. "\n"):find("\n- Profile > Shared Between Characters: unticking Custom Sections works now. It raised an error, and after that BagSmith failed to load on every character using that profile. If that happened to you, BagSmith loads again with this update, with your sections as you left them.\n", 1, true),
