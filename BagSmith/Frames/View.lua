@@ -1302,8 +1302,9 @@ function View:PlaceSearch()
 		-- there it starts at the title's left edge, clear of the portrait. Its right end stays with the Filter button.
 		local left = (self.isBank and shift ~= 0) and 0 or shift
 		self.search:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 4 + left, -2)
-		-- (1.12.4) the bank's broom between the search box and Filter takes its room from the search box
-		local broom = self.btnCleanBank and (self.btnCleanBank:GetWidth() + 8) or 0
+		-- (1.12.4) the bank's broom between the search box and Filter takes its room from the search box: the broom and
+		-- a 4 px gap each side of it, less the 6 px the box kept before Filter, so Filter still ends with the toolbar
+		local broom = self.btnCleanBank and (self.btnCleanBank:GetWidth() + 4 + 4 - 6) or 0
 		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 - broom + shift, -2)
 		self.search:SetHeight(TOOL_H)
 	end

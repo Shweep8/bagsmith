@@ -14,6 +14,10 @@
 -- together, from either window (Shweep: "for now tho the hotfix would keep them synced always"; a setting to keep them
 -- apart can come with 2.0); the bank's sort a moment after the bags'. Away from the bank, the bags window's sorts your
 -- bags as before, and the bank window's is greyed, saying why.
+--
+-- Rebuilt the same day (Shweep: "fix 1.12.4's filter now and repackage"): the first build's search box gave the broom
+-- its width and both 4 px gaps, but the 6 px it kept before Filter went too, so the bank's Filter ended 6 px short of
+-- the toolbar's end. This set checked the box's end against that same sum; it now checks Filter's own end as well.
 local function slurp(p) local f = assert(io.open(p, "r")); local s = f:read("*a"); f:close(); return s end
 local function boot(skin, profile)
 	package.loaded.mock = nil
@@ -50,12 +54,15 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local B = n.Window.bank
 	local b = B and B.btnCleanBank
 	check(b ~= nil and b:IsShown() and b.tex.texture:find("ui%-broom") and b.tip == "Clean Up Bags and Bank", skin .. ": the bank window has a broom, \"Clean Up Bags and Bank\"")
-	check(b.points[1][2] == B.search and B.btnFilter.points[1][2] == b, skin .. ": in the search row, between the search box and Filter (the bank's title row folds away in Classic)")
+	check(b.points[1][2] == B.search and b.points[1][4] == 4 and (B.btnFilter.points[1] or {})[2] == b and (B.btnFilter.points[1] or {})[4] == 4, skin .. ": in the search row, between the search box and Filter, 4 px from each (the bank's title row folds away in Classic)")
 	local inTools = false
 	for _, it in ipairs(B.toolItems) do if it.frame == b then inTools = true end end
 	check(not inTools, skin .. ": not on the toolbar, which is as it was")
 	local sp = B.search.points[2]
-	check(sp and sp[1] == "TOPRIGHT" and sp[4] == (B.toolsEnd or 400) - B.btnFilter:GetWidth() - 6 - (b:GetWidth() + 8) + (B.belowShift or 0), skin .. ": the search box ends short by the broom and its gaps, so Filter still ends with the toolbar")
+	-- (the box gives up the broom and its two 4 px gaps, less the 6 px it kept before Filter)
+	check(sp and sp[1] == "TOPRIGHT" and sp[4] == (B.toolsEnd or 400) - B.btnFilter:GetWidth() - 6 - (b:GetWidth() + 2) + (B.belowShift or 0), skin .. ": the search box ends short by the broom and its gaps: " .. tostring(sp and sp[4]))
+	local filterEnd = sp and (sp[4] + 4 + b:GetWidth() + 4 + B.btnFilter:GetWidth())
+	check(filterEnd == (B.toolsEnd or 400) + (B.belowShift or 0), skin .. ": so Filter ends with the toolbar, as in the bags window: " .. tostring(filterEnd) .. " (" .. tostring((B.toolsEnd or 400) + (B.belowShift or 0)) .. ")")
 	if skin == "classic" then check(b.squareOn, "classic: on the same square button as the other icons") end
 	check(b:IsEnabled() and b:GetAlpha() == 1 and b.offReason == nil, skin .. ": at the bank it can be clicked")
 	-- at the bank: the bags first, the bank a moment after
