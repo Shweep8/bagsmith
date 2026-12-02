@@ -97,10 +97,14 @@ do
 	check(calls() == 0, "off, on, off unanswered: nothing sold")
 	M.bagReply(nil, 1); M.runTimers()   -- the first answer comes (off): the "on" asked after it is still in flight
 	n.Junk:AutoSell(); M.runTimers()
-	check(calls() == 0 and BS:AskedToKeep(1), "the game has answered the first only (off), a request to ignore is still in flight: nothing sold")
+	-- (by design since 2.0.0-beta25, the beta24 re-audit: one rule for both menus, the player's last choice wins, here
+	-- "stop ignoring", once the game also reads "not ignored"; the auditor: acceptable "if the live getter also says false
+	-- and you intend the final player choice to win". It said "a request to ignore is still in flight: nothing sold",
+	-- held by this menu's two-second hold, which the game's own menu never had)
+	check(calls() == 1 and BS:AskedToKeep(1) and n.Junk:SaleState(1) == "sell", "the game has answered the first only (off): the last choice was off and the game reads off: it sells")
 	M.bagReply(); M.runTimers()   -- the rest: on, then off
 	n.Junk:AutoSell(); M.runTimers()
-	check(calls() == 1 and not BS:AskedToKeep(1), "all answered, the game says off: it sells")
+	check(calls() == 2 and not BS:AskedToKeep(1), "all answered, the game says off: it sells (the mock leaves the item in place, so a second sale sends it again)")
 end
 
 ------------------------------------------------------------------------

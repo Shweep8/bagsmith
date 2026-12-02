@@ -164,6 +164,9 @@ function BS:Waiting(bag) return asked[bag] ~= nil end
 -- answers; otherwise it is the game's word, asked each time.
 function BS:Has(bag, what)
 	if not self:Available() or type(bag) ~= "number" then return false end
+	-- (2.0.0-beta25, the beta24 re-audit's BS24-01) a bag whose junk the sale holds, since the player asked to ignore it
+	-- and the game doesn't read it so yet, shows ticked however long that lasts: unticking it is the way out
+	if what == "sellJunk" and ns.Junk and ns.Junk.Unanswered and ns.Junk:Unanswered(bag) then return true end
 	local real = fromGame(bag, what)
 	local a = asked[bag] and asked[bag][what]
 	if a then
@@ -194,6 +197,9 @@ function BS:Set(bag, what, on)
 		ok = pcall(C_Container.SetBagSlotFlag, bag, f, on)
 	end
 	if not ok then return false end
+	-- (beta25) the sale hears of it from here as well as from the setter's watch (Core/Junk.lua, J:Asked), so a request
+	-- from this menu counts where the setter can't be watched
+	if what == "sellJunk" and ns.Junk and ns.Junk.Asked then ns.Junk:Asked(bag, on) end
 	wait(bag, what, on)
 	self:Has(bag, what)   -- (a game that answers at once has answered: nothing is waited for)
 	ns:Fire("BAG_SORTING_CHANGED", bag)
@@ -239,7 +245,9 @@ end
 -- Does Sell Junk leave this bag alone? (BagSmith sells junk with its own loop, which asks here.)
 -- (2.0.0-beta23, the beta22 audit's BS20-01) Is a request to ignore this bag for Sell Junk still in flight? True when
 -- the last choice asked, or any choice asked since the game's last answer, was "ignore". Reads only (unlike BS:Has, it
--- moves no wait along): selling asks it, and must not change what the menu shows.
+-- moves no wait along). (2.0.0-beta25, the beta24 re-audit: one rule for both menus) The sale no longer asks this: the
+-- player's last choice (Core/Junk.lua, J:Unanswered) holds a bag whichever menu it came from; until beta25 a quick
+-- on-then-off in this menu was also held for its two-second wait, one in the game's own menu was not.
 function BS:AskedToKeep(bag)
 	local a = asked[bag] and asked[bag].sellJunk
 	if not a then return false end

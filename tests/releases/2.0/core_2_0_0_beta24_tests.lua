@@ -147,20 +147,37 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	M.elapse(); drain(M)
 	check(not shown(J) and #sent == 0, skin .. ": the menu's two-second wait ends, no answer: still hidden, nothing sold")
 	M.bagReply(function() return true end); drain(M)
-	check(shown(J) and #sent == 0, skin .. ": the game turns the request down: the pouch is back, nothing sold by itself")
+	-- (by design since 2.0.0-beta25, the beta24 re-audit's BS24-01: no answer of the game's ends a hold, a refusal included; the player's
+	-- own "stop ignoring" does, and BagSmith's menu shows the held bag ticked meanwhile. It said: "the game turns the
+	-- request down: the pouch is back, nothing sold by itself")
+	check(not shown(J) and #sent == 0 and BS:Has(1, "sellJunk"), skin .. ": the game turns the request down: still held, and the menu shows it ticked")
+	BS:Set(1, "sellJunk", false); drain(M)
+	check(shown(J) and #sent == 0, skin .. ": unticked: the pouch is back, nothing sold by itself")
 	J:SellMarked(true); drain(M)
 	check(#sent == 1 and sent[1] == "1:1", skin .. ": and clicking it sells, as the game says the bag is not ignored")
 end
-do   -- quick clicks in BagSmith's menu, on then off, never answered: held while its wait lasts; when it ends, the pouch
-	-- is back with no other event (the last request, to stop ignoring the bag, leaves the game's word in charge)
+do   -- quick clicks in BagSmith's menu, on then off, never answered
+	-- (by design since 2.0.0-beta25, the beta24 re-audit: one rule for both menus, the last choice wins. This menu held
+	-- such a burst for its two-second wait and the game's own menu did not; it said "on, then off, not answered: held,
+	-- the pouch hides", and the pouch came back when the wait ended)
 	local n, M, sent = boot("modern", { { 1, 1, 4131, 2 } }, { auto = false })
 	local J, BS = n.Junk, n.BagSorting
 	J:UpdateSellButton()
 	check(shown(J), "(the pouch shows)")
 	BS:Set(1, "sellJunk", true); BS:Set(1, "sellJunk", false)
-	check(not shown(J) and J:SaleState(1) == "keep", "on, then off, not answered: held, the pouch hides")
+	check(shown(J) and J:SaleState(1) == "sell" and #sent == 0, "on, then off, not answered: the last choice (stop ignoring) and the game's reading (not ignored): the pouch stays, nothing sold by itself")
+end
+do   -- the game changes its reading with no event of its own: the menu's wait ending still brings the pouch up to date
+	local n, M, sent = boot("modern", { { 1, 1, 4131, 2 } }, { auto = false })
+	local J, BS = n.Junk, n.BagSorting
+	protect(M, 1, true)
+	J:UpdateSellButton()
+	check(not shown(J), "(ignored: no pouch)")
+	BS:Set(1, "sellJunk", false); drain(M)
+	protect(M, 1, false)   -- (taken, silently)
+	check(not shown(J), "(the game took it with no event: nothing has redrawn the pouch yet)")
 	M.elapse(); drain(M)
-	check(shown(J) and J:SaleState(1) == "sell" and #sent == 0, "the menu's wait ends: the game still says not ignored, and the pouch is back; nothing sold by itself")
+	check(shown(J) and #sent == 0, "the menu's wait ends: the pouch catches up, nothing sold by itself")
 end
 do   -- another addon put its own function in place of the game's setter, so BagSmith no longer sees the calls: its own
 	-- menu still moves the pouch (its signals), and the hold of beta23 (BS:AskedToKeep) still keeps the junk
@@ -170,7 +187,9 @@ do   -- another addon put its own function in place of the game's setter, so Bag
 	J:UpdateSellButton()
 	check(shown(J), "(the pouch shows)")
 	BS:Set(1, "sellJunk", true)
-	check(not shown(J) and J.asks[1] == nil and J:SaleState(1) == "keep", "the setter's watch lost: BagSmith's menu asks to ignore bag 1: the pouch hides, the junk is kept")
+	-- (by design since 2.0.0-beta25: BagSmith's menu tells the sale itself, so its request is recorded even with the
+	-- setter's watch lost; it was not, and BS:AskedToKeep held the junk for two seconds)
+	check(not shown(J) and J.asks[1] == true and J:SaleState(1) == "keep", "the setter's watch lost: BagSmith's menu asks to ignore bag 1: recorded all the same, the pouch hides, the junk is kept")
 end
 do   -- the game's own bag menu
 	local n, M, sent = boot("modern", { { 1, 1, 4131, 2 } })
@@ -302,13 +321,19 @@ do   -- BagSmith's own menu, answered after its two-second wait (the auditor's l
 	M.bagReply(); drain(M)
 	check(J:SaleState(1) == "keep" and C_Container.GetBagSlotFlag(1, FLAG), "the late answer comes: the game ignores the bag, kept")
 end
-do   -- turned down: the game's answer frees the bag
+do   -- turned down: (by design since 2.0.0-beta25, the beta24 re-audit's BS24-01: no answer of the game's frees a bag, a refusal
+	-- included, since an event can't be matched to its request; the player's own "stop ignoring" does. It said "the game
+	-- turns the request down: its answer ends the hold", and the junk sold)
 	local n, M, sent = boot("modern", { { 1, 1, 4131, 0 } })
 	local J = n.Junk
 	C_Container.SetBagSlotFlag(1, FLAG, true)
 	M.elapse(); M.bagReply(function() return true end); drain(M)
-	check(J:SaleState(1) == "sell" and J.asks[1] == nil, "the game turns the request down: its answer ends the hold")
+	check(J:SaleState(1) == "keep" and J.asks[1] == true and J:KeptReason(1) == "bagWaiting", "the game turns the request down: still held, still being set")
 	M.fire("MERCHANT_SHOW"); drain(M)
+	check(#sent == 0, "and the junk stays")
+	C_Container.SetBagSlotFlag(1, FLAG, false)
+	check(J:SaleState(1) == "sell", "the player turns it off: the game's reading decides, and it sells")
+	M.fire("MERCHANT_CLOSED"); M.fire("MERCHANT_SHOW"); drain(M)
 	check(#sent == 1, "and the junk sells")
 end
 do   -- answers come in order: the answer to an earlier request never passes for the answer to the last
@@ -325,12 +350,16 @@ do   -- answers come in order: the answer to an earlier request never passes for
 	M.bagReply(); drain(M)
 	check(J:SaleState(1) == "keep" and J:KeptReason(1) == "bagKeeps", "the last answer: ignored, kept")
 end
-do   -- two bags asked: the answer for one is not the answer for the other
+do   -- two bags asked: what is done for one is not done for the other
+	-- (by design since 2.0.0-beta25, the beta24 re-audit's BS24-01: a refusal frees nothing; the player's "stop ignoring" for bag 1 frees
+	-- bag 1 only. It said "bag 1's request turned down and answered: bag 1 sells")
 	local n, M, sent = boot("modern", { { 1, 1, 4131, 0 }, { 2, 1, 4132, 0 } })
 	local J = n.Junk
 	C_Container.SetBagSlotFlag(1, FLAG, true); C_Container.SetBagSlotFlag(2, FLAG, true)
 	M.bagReply(function() return true end, 1); drain(M)
-	check(J:SaleState(1) == "sell" and J:SaleState(2) == "keep", "bag 1's request turned down and answered: bag 1 sells, bag 2 still waits and keeps its junk")
+	check(J:SaleState(1) == "keep" and J:SaleState(2) == "keep", "bag 1's request turned down and answered: both bags still held")
+	C_Container.SetBagSlotFlag(1, FLAG, false)
+	check(J:SaleState(1) == "sell" and J:SaleState(2) == "keep", "bag 1 turned off by the player: bag 1 sells, bag 2 still waits and keeps its junk")
 	M.fire("MERCHANT_SHOW"); drain(M)
 	check(#sent == 1 and sent[1] == "1:1", "and the sale sends bag 1's junk only (" .. table.concat(sent, " ") .. ")")
 end
@@ -341,7 +370,9 @@ do   -- another of the bag's choices asked just before: its answer is not taken 
 	M.bagReply(nil, 1); drain(M)
 	check(J:SaleState(1) == "keep", "the bag's Junk assignment answered first: the Sell Junk request still holds")
 	M.bagReply(); drain(M)
-	check(J:SaleState(1) == "keep" and J.asks[1] == nil, "then its own answer: ignored, and nothing waits")
+	-- (by design since 2.0.0-beta25: the player's choice is kept for the session, so a later silent change can't free it;
+	-- it was forgotten once answered, J.asks[1] == nil)
+	check(J:SaleState(1) == "keep" and J.asks[1] == true and J:KeptReason(1) == "bagKeeps", "then its own answer: ignored, kept by the game's word")
 end
 do   -- a request for one of the bag's other choices alone holds nothing
 	local n, M, sent = boot("modern", { { 1, 1, 4131, 0 } })
@@ -353,9 +384,10 @@ end
 do   -- on, then off, in the game's own menu, not answered: the last request (to stop ignoring) leaves the game's word in charge
 	local n, M, sent = boot("modern", { { 1, 1, 4131, 0 } })
 	C_Container.SetBagSlotFlag(1, FLAG, true); C_Container.SetBagSlotFlag(1, FLAG, false)
-	check(n.Junk:SaleState(1) == "sell" and n.Junk.asks[1].n == 2, "on then off, both unanswered: the game says not ignored, and the last word was not to: it sells")
+	-- (by design since 2.0.0-beta25: no count of requests; it checked n.Junk.asks[1].n == 2)
+	check(n.Junk:SaleState(1) == "sell" and n.Junk.asks[1] == nil, "on then off, both unanswered: the game says not ignored, and the last word was not to: it sells, nothing remembered")
 	M.bagReply(); drain(M)
-	check(n.Junk:SaleState(1) == "sell" and n.Junk.asks[1] == nil, "both answered: nothing waits")
+	check(n.Junk:SaleState(1) == "sell" and n.Junk.asks[1] == nil, "both answered: still nothing waits")
 end
 do   -- a request to stop ignoring leaves the game's word in charge (nothing to wait for to keep the junk)
 	local n, M, sent = boot("modern", { { 1, 1, 4131, 0 } })
@@ -369,7 +401,8 @@ do   -- a game that answers at once, with no event (the beta12 test client): not
 	local n, M, sent = boot("modern", { { 1, 1, 4131, 0 } })
 	M.bagFlagsAtOnce = true
 	C_Container.SetBagSlotFlag(1, FLAG, true)
-	check(n.Junk:SaleState(1) == "keep" and n.Junk.asks[1] == nil, "answered at once: kept by the game's word, nothing waits")
+	-- (by design since 2.0.0-beta25: the choice "ignore" is kept for the session; it checked n.Junk.asks[1] == nil)
+	check(n.Junk:SaleState(1) == "keep" and n.Junk.asks[1] == true, "answered at once: kept by the game's word")
 	C_Container.SetBagSlotFlag(1, FLAG, false)
 	check(n.Junk:SaleState(1) == "sell" and n.Junk.asks[1] == nil, "and turned off at once: it sells")
 end
@@ -386,7 +419,8 @@ do   -- the backpack's own setter, answered late; with its event, and without on
 		check(#sent == 0, (event and "with" or "without") .. " an event: nothing sold while it waits")
 		M.backpackFlags.sellJunk = true
 		if event then M.fire("BAG_SLOT_FLAGS_UPDATED", 0) end
-		check(J:SaleState(0) == "keep" and J.asks[0] == nil and J:KeptReason(0) == "bagKeeps", (event and "with" or "without") .. " an event: answered, kept by the game's word, nothing waits")
+		-- (by design since 2.0.0-beta25: the choice is kept for the session; it checked J.asks[0] == nil)
+		check(J:SaleState(0) == "keep" and J.asks[0] == true and J:KeptReason(0) == "bagKeeps", (event and "with" or "without") .. " an event: answered, kept by the game's word")
 	end
 end
 do   -- the game's call is left as it was, even when BagSmith's part of it fails

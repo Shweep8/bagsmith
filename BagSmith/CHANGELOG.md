@@ -83,8 +83,8 @@ Fixed:
   heading at the left edge. Custom Sections' example buttons no longer show up in unrelated results.
 - Full-Width Pinned works with Sections set to Combined too. With it off, pinned sections there share rows in
   Split View and Compact View. Each took a full row whatever it was set to.
-- Sell Marked (the pouch on the vendor window): when a sale of your marked items doesn't finish, clicking it tries
-  just those items again. It used to sell grey items you hadn't marked too.
+- Sell Marked (the pouch on the vendor window): when a sale of your marked items doesn't finish, clicking it sells
+  marked items only. It used to sell grey items you hadn't marked too.
 
 ## 1.12.3
 

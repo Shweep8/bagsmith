@@ -16,6 +16,8 @@ Why.LABEL = {
 	bagUnread = "In a bag whose Sell Junk setting couldn't be read",   -- (2.0.0-beta23) the beta22 audit's BS20-02
 	-- (2.0.0-beta24) asked to ignore Sell Junk, and the game hasn't answered yet (Core/Junk.lua, J:Unanswered)
 	bagWaiting = "In a bag still being set to ignore Sell Junk",
+	-- (2.0.0-beta25) an automatic sale, and a kind of bag whose Sell Junk requests BagSmith can't see (Core/Junk.lua)
+	bagUnwatched = "In a bag whose Sell Junk changes BagSmith can't see",
 	junk = "Marked as junk",   -- (1.10.0-beta3) the Disenchant Helper leaves these for the vendor
 	quest = "Quest items",
 	pawn = "Pawn upgrades",
@@ -40,6 +42,7 @@ Why.NOUN = {
 	bagKeeps = { "item in a bag that ignores Sell Junk", "items in bags that ignore Sell Junk" },
 	bagUnread = { "item in a bag whose Sell Junk setting couldn't be read", "items in bags whose Sell Junk setting couldn't be read" },
 	bagWaiting = { "item in a bag still being set to ignore Sell Junk", "items in bags still being set to ignore Sell Junk" },
+	bagUnwatched = { "item in a bag whose Sell Junk changes BagSmith can't see", "items in bags whose Sell Junk changes BagSmith can't see" },
 	junk = { "item you marked as junk", "items you marked as junk" },
 	quest = { "quest item", "quest items" },
 	pawn = { "Pawn upgrade", "Pawn upgrades" },
@@ -56,7 +59,7 @@ Why.NOUN = {
 	unknown = { "item that couldn't be checked", "items that couldn't be checked" },
 	itemtreewait = { "item waiting for ItemTree", "items waiting for ItemTree" },
 }
-Why.ORDER = { "favorite", "protected", "gearset", "bagKeeps", "bagWaiting", "bagUnread", "junk", "quest", "questneed", "pawn", "itemtree", "itemtreewait", "deExcluded", "lootExcluded", "refundable", "tradeable", "epic", "skill", "novalue", "unknown" }
+Why.ORDER = { "favorite", "protected", "gearset", "bagKeeps", "bagWaiting", "bagUnread", "bagUnwatched", "junk", "quest", "questneed", "pawn", "itemtree", "itemtreewait", "deExcluded", "lootExcluded", "refundable", "tradeable", "epic", "skill", "novalue", "unknown" }
 Why.SHOWN_NAMES = 3
 
 function Why:New() return { total = 0, by = {} } end
