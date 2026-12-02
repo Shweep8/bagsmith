@@ -339,7 +339,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(n.db.view == "list" and V.header:IsShown(), skin .. ": a click again: List view, drawn with its header")
 	check(not V.btnMergeIcon.active, skin .. ": Merge Stacks off: its button unlit")
 	click(M, V.btnMergeIcon)
-	check(n.db.mergeStacks == true and V.btnMergeIcon.active == true and V.btnMergeIcon.tipSub() == "On: each item shows once, with its total count", skin .. ": a click: Merge Stacks on, its button lit")
+	-- (by design since 2.0.0-beta21, Shweep: "seems odd that merge is the only one that changes color of those 3": Merge
+	-- Stacks never lights; its picture says on (two boxes overlapping) or off (side by side), as its neighbours' do)
+	check(n.db.mergeStacks == true and not V.btnMergeIcon.active and V.btnMergeIcon.tex.texture:find("ui%-merge%.tga") and V.btnMergeIcon.tipSub() == "On: each item shows once, with its total count", skin .. ": a click: Merge Stacks on, its button shows the overlapping boxes (not lit since beta21)")
 	click(M, V.btnMergeIcon)
 	check(n.db.mergeStacks == false and not V.btnMergeIcon.active, skin .. ": and off")
 	-- Global Inventory greys both, saying why

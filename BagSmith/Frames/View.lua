@@ -1284,10 +1284,13 @@ function View:SyncGrpMenu()
 	for _, it in ipairs(View.GRP_CHOICES) do if it[1] == cur then self.btnGrpMenu.label:SetText(it[2]) end end
 	if self.btnMergeIcon then
 		local merged = self:Pref("mergeStacks") and true or false
-		self.btnMergeIcon:SetActive(merged)
 		-- (2.0.0-beta19, Shweep: "two boxes beside each other and two overlaping would make more sense"; "overlap a little
 		-- more like the original icon") two icons, as List / Icons has: off, two boxes side by side; on, the two overlapping
-		-- (the icon it always had, its plus taken out), lit as before
+		-- (the icon it always had, its plus taken out)
+		-- (2.0.0-beta21, Shweep: "seems odd that merge is the only one that changes color of those 3"; "build") never lit: its
+		-- picture says on or off, as the collapse arrows' and List / Icons' do beside it (gold in Modern, and in Classic
+		-- pushed in with a white icon, until beta21)
+		self.btnMergeIcon:SetActive(false)
 		local M = "Interface\\AddOns\\BagSmith\\Media\\"
 		ns.SetIcon(self.btnMergeIcon.tex, M .. (merged and "ui-merge.tga" or "ui-merge-off.tga"), M .. "ui-merge.tga")
 	end

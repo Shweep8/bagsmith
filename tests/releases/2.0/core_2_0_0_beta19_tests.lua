@@ -131,14 +131,18 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(B.tex.texture == MEDIA .. "ui-merge-off.tga" and not B.active, skin .. ": off: two boxes side by side, unlit")
 	check(B.tip == "Merge Stacks" and B.tipSub() == "Off: click to show each item once, with its total count", skin .. ": its tooltip as before")
 	click(M, B)
-	check(n.db.mergeStacks == true and B.tex.texture == MEDIA .. "ui-merge.tga" and B.active == true, skin .. ": on: the two boxes overlapping, lit")
+	-- (by design since 2.0.0-beta21, Shweep: "seems odd that merge is the only one that changes color of those 3": Merge
+	-- Stacks never lights; its picture says on (two boxes overlapping) or off (side by side), as its neighbours' do)
+	check(n.db.mergeStacks == true and B.tex.texture == MEDIA .. "ui-merge.tga" and not B.active, skin .. ": on: the two boxes overlapping (not lit since beta21)")
 	check(B.tipSub() == "On: each item shows once, with its total count", skin .. ": its tooltip says on")
 	click(M, B)
 	check(n.db.mergeStacks == false and B.tex.texture == MEDIA .. "ui-merge-off.tga" and not B.active, skin .. ": off again")
 	if skin == "classic" then
 		check(B.squareBg.texture == "Interface\\Buttons\\UI-SquareButton-Up" and B.tex.color[3] < 0.2, skin .. ": off: raised, a gold icon")
 		click(M, B)
-		check(B.squareBg.texture == "Interface\\Buttons\\UI-SquareButton-Down" and B.tex.color[1] == 1 and B.tex.color[3] == 1, skin .. ": on: pushed in, a white icon")
+	-- (by design since 2.0.0-beta21: on, it stays raised with a gold icon, as the square buttons beside it; it was pushed
+		-- in, with a white icon)
+		check(B.squareBg.texture == "Interface\\Buttons\\UI-SquareButton-Up" and B.tex.color[3] < 0.2 and B.tex.texture == MEDIA .. "ui-merge.tga", skin .. ": on: raised, a gold icon, the overlapping boxes (pushed in and white until beta21)")
 		click(M, B)
 	end
 	-- a profile saved with Merge Stacks on opens with the on icon; a game that can't see the new file yet (running when
@@ -156,7 +160,9 @@ end
 do
 	local n, M = boot("modern", { view = "list", mergeStacks = true })
 	local V = open(n, M)
-	check(V.btnMergeIcon.tex.texture == MEDIA .. "ui-merge.tga" and V.btnMergeIcon.active, "saved on: opens with the overlapping boxes, lit")
+	-- (by design since 2.0.0-beta21, Shweep: "seems odd that merge is the only one that changes color of those 3": Merge
+	-- Stacks never lights; its picture says on (two boxes overlapping) or off (side by side), as its neighbours' do)
+	check(V.btnMergeIcon.tex.texture == MEDIA .. "ui-merge.tga" and not V.btnMergeIcon.active, "saved on: opens with the overlapping boxes (not lit since beta21)")
 end
 
 ------------------------------------------------------------------------

@@ -123,7 +123,9 @@
 		-- the icons
 		local merged = V:Pref("mergeStacks") and true or false
 		V.btnMergeIcon:GetScript("OnClick")(V.btnMergeIcon)
-		check((V:Pref("mergeStacks") and true or false) ~= merged and V.btnMergeIcon.active == (not merged), skin .. ": the Merge Stacks icon toggles it and lights while on")
+		-- (by design since 2.0.0-beta21, Shweep: "seems odd that merge is the only one that changes color of those 3": it no
+		-- longer lights while on; its picture says so: two boxes overlapping when on, side by side when off)
+		check((V:Pref("mergeStacks") and true or false) ~= merged and not V.btnMergeIcon.active and (V.btnMergeIcon.tex.texture:find("ui%-merge%-off") == nil) == (not merged), skin .. ": the Merge Stacks icon toggles it and shows it (it lit while on until beta21)")
 		V.btnViewIcon:GetScript("OnClick")(V.btnViewIcon)
 		check(V:Pref("view") == "icons" and V.btnViewIcon.tex.texture:find("ui%-grid") and V.btnViewIcon.tip == "Icons View", skin .. ": the view icon switches to Icons and shows it")
 		V.btnViewIcon:GetScript("OnClick")(V.btnViewIcon)
