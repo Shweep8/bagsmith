@@ -311,7 +311,7 @@ do
 	check(flat:find("\n- Windows that open beside your bags, like the Currency Drawer and the Disenchant Helper, open just past your tabs when they stand on that side.\n", 1, true), "Changed: windows beside the bags and the tabs")
 	check(flat:find("\n- Quick Setup: nine short steps to set up your bags, each with a small drawing of what it does.", 1, true), "New: Quick Setup, nine steps")
 	-- (by design since 2.0.0-beta18: the tab rows are on Settings > Tabs, and the three entries say so)
-	check(flat:find("Settings > Tabs, set Tab Type to Icons", 1, true) and flat:find("Settings > Tabs > Tab Position", 1, true) and flat:find("Settings > Tabs > Bottom Tab Placement", 1, true)   -- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement)
+	check(flat:find("Settings > Tabs, set Tab Type to Icons", 1, true) and flat:find("Settings > Tabs > Tab Position", 1, true) and flat:find("Settings > Tabs > Tab Placement", 1, true)   -- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement; since beta26 Tab Placement, for every side)
 		and flat:find("Settings > Tabs > Bag Tabs or Bank Tabs", 1, true), "the entries that send you to the tabs' settings name them as they are now")
 	-- the only "Sheet" left in 2.0.0's notes is the entry that says what they were called
 	local n = 0
@@ -335,7 +335,8 @@ do
 	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
-	check(nChanged == 14 and nAll == 36 and not long and not dash, "fourteen changed, 32 entries in all under four Heads up lines; no long line, no dashes (" .. nChanged .. ", " .. nAll .. ")")
+	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
+	check(nChanged == 14 and nAll == 37 and not long and not dash, "fourteen changed, 32 entries in all under five Heads up lines; no long line, no dashes (" .. nChanged .. ", " .. nAll .. ")")
 	local readme = slurp("README.md")
 	check(readme:find("- **Sorting, Merge Stacks and search,** with filters and saved views as tabs of your own.", 1, true) and not readme:find("(sheets)", 1, true), "the README speaks of tabs")
 	local toc = slurp("BagSmith/BagSmith.toc")

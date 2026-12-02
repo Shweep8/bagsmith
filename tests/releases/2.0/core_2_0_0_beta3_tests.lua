@@ -96,6 +96,10 @@ end
 
 ------------------------------------------------------------------------
 -- 2. Names along the bottom: untouched
+-- (by design since 2.0.0-beta26, Shweep: "use that with names if on left, right, or bottom": tabs with names are the
+-- icon tabs' size and look, 36 tall in Modern on a bar of 38, the Professions art in Classic on a bar of 46. Where the
+-- bar stands is unchanged. It was the word tabs' own, 20 tall on a bar of 22 in Modern, the game's tab art on 30 in
+-- Classic.)
 ------------------------------------------------------------------------
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M = boot(skin, { sheets = SHEETS })
@@ -103,14 +107,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local T = n.TabIcons
 	check(T:On() == false and V.tabsSide == nil, skin .. ": names along the bottom: the tabs are not showing icons")
 	if skin == "modern" then
-		check(place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40" and V.tabs:GetHeight() == 22, skin .. ": the bar is where it always was, inside the window above the footer: " .. place(V, V.tabs))
+		check(place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40" and V.tabs:GetHeight() == 38, skin .. ": the bar is where it always was, inside the window above the footer: " .. place(V, V.tabs))
 		check(pt(V, V.scroll.points[2]) == "BOTTOMRIGHT,tabs,TOPRIGHT,0,4", skin .. ": and the list ends at it")
 	else
-		check(place(V, V.tabs) == "TOPLEFT,frame,BOTTOMLEFT,12,3 / TOPRIGHT,frame,BOTTOMRIGHT,-12,3" and V.tabs:GetHeight() == 30, skin .. ": the bar hangs below the window, as always: " .. place(V, V.tabs))
+		check(place(V, V.tabs) == "TOPLEFT,frame,BOTTOMLEFT,12,3 / TOPRIGHT,frame,BOTTOMRIGHT,-12,3" and V.tabs:GetHeight() == 46, skin .. ": the bar hangs below the window, as always: " .. place(V, V.tabs))
 		check(pt(V, V.scroll.points[2]) == "BOTTOMRIGHT,footer,TOPRIGHT,0,6", skin .. ": and the list ends at the footer")
 	end
 	local b = tab(V, "All")
-	check(ids(V) == EIGHT and b.label.text == "All" and b.tabIcon == nil and b.tabLook == nil and not (b.tabArt and b.tabArt:IsShown()) and (skin == "modern" or b.classicOn), skin .. ": tabs with names, in the look's own tab")
+	check(ids(V) == EIGHT and b.label.text == "All" and b.tabIcon == nil and not (b.tabArt and b.tabArt:IsShown()) and not b.classicOn and (skin == "modern" and b.tabLook == nil and b:GetHeight() == 36 or skin == "classic" and b.tabLook == "artname" and b:GetHeight() == 44), skin .. ": tabs with names, the size and look of the icon tabs")
 	check(V.frame.clamp == nil and not (V.tabShelf and V.tabShelf:IsShown()) and not (V.tabMoreI and V.tabMoreI:IsShown()), skin .. ": nothing of the icon tabs is about")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
@@ -167,8 +171,11 @@ do
 	-- names again: the tabs for words, exactly as before
 	n:Set("tabStyle", "text"); settle(M)
 	local back = tab(V, "Gear")
-	check(back.label.text == "Gear" and back:GetHeight() == 20 and back.tabIcon == nil and not back.tabChip:IsShown() and V.tabs:GetHeight() == 22 and at(V, V.tabAdd):find("^TOPLEFT,tabs,TOPLEFT,%d+,%-0$") ~= nil, "names again: the tabs, the bar's height and the plus as they were")
-	check(not V.tabMoreI:IsShown(), "and the small more is put away with the icon tabs")
+	-- (by design since 2.0.0-beta26: names are the icon tabs' size, so the tab stays 36 tall on a bar of 38 and the plus
+	-- sits in the row as the icon tabs' does; it was 20 on 22, the plus at the top. The small more is the named tabs'
+	-- too now, put away here only because all eight fit.)
+	check(back.label.text == "Gear" and back:GetHeight() == 36 and back.tabIcon == nil and not back.tabChip:IsShown() and V.tabs:GetHeight() == 38 and at(V, V.tabAdd):find("^TOPLEFT,tabs,TOPLEFT,%d+,%-8$") ~= nil, "names again: the tabs, the bar's height and the plus, in the icon tabs' size")
+	check(not V.tabMoreI:IsShown(), "and the small more is put away while every tab fits")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -315,8 +322,10 @@ do
 	-- names along the bottom again: the game's tab art for words is back
 	n:Set("tabPosition", "bottom"); n:Set("tabStyle", "text"); settle(M)
 	local b = tab(V, "Gear")
-	check(b.classicOn and b.classic:IsShown() and not b.tabArt:IsShown() and b.tabIcon == nil and b.label.text == "Gear" and b:GetHeight() == 28 and V.tabs:GetHeight() == 30 and (V.tabAddTab and V.tabAddTab:IsShown()) and not V.tabAdd:IsShown(),
-		"names again: each tab back in the game's tab art for a word, the tab-shaped plus back")
+	-- (by design since 2.0.0-beta26: names along the bottom wear the Professions art too, cut in three to fit the name,
+	-- 44 tall on a bar of 46, with the small plus; it was the game's tab art for a word, 28 on 30, and a tab-shaped plus)
+	check(not b.classicOn and not (b.classic and b.classic:IsShown()) and b.tabLook == "artname" and not b.tabArt:IsShown() and b.tabIcon == nil and b.label.text == "Gear" and b:GetHeight() == 44 and V.tabs:GetHeight() == 46 and not (V.tabAddTab and V.tabAddTab:IsShown()) and V.tabAdd:IsShown(),
+		"names again: each tab in the Professions art, cut to fit its name, the small plus")
 	check((n.errors or 0) == 0, "no errors")
 end
 do
@@ -455,7 +464,9 @@ do
 		if tabPiece[1] >= win[1] + win[3] then return "right" end
 		return "inside"
 	end
-	check(pics and where(pics.bottom()) == "below" and where(pics.left()) == "left" and where(pics.right()) == "right", "Tab Position's drawings: the tabs below the window, to its left, to its right")
+	-- (by design since 2.0.0-beta26: the bottom's drawing follows Tab Placement, below the window or inside it, so it is
+	-- asked for each; it always drew them below)
+	check(pics and where(pics.bottom({ tabBottom = "below" })) == "below" and where(pics.bottom({ tabBottom = "inside" })) == "inside" and where(pics.left()) == "left" and where(pics.right()) == "right", "Tab Position's drawings: the tabs below the window (or inside it, as placed), to its left, to its right")
 end
 
 ------------------------------------------------------------------------
@@ -472,7 +483,9 @@ do
 	-- Tab Position"; it said "Settings > Style > Sheet Tabs > Tab Position")
 -- (by design since 2.0.0-beta18: the entry says "Settings > Tabs > Tab Position"; it said "Settings > Style > Tabs > Tab
 -- Position")
-	check(flat:find("\n- Tabs on the left or right: with icons on your tabs, Settings > Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory to the window's left or right edge. In the Classic skin they look like the Professions window's tabs.\n", 1, true), "New: tabs on the left or right")
+-- (by design since 2.0.0-beta26: names stand on a side too, so the entry says "with names, icons or both"; it began
+-- "with icons on your tabs")
+	check(flat:find("\n- Tabs on the left or right: Settings > Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory to the window's left or right edge, with names, icons or both. In the Classic skin they look like the Professions window's tabs.\n", 1, true), "New: tabs on the left or right")
 	-- (by design since 2.0.0-beta4: the drawer opens past the tabs on its own side, and the entry says so)
 	-- (by design since 2.0.0-beta10: the changelog's Currency Drawer line speaks of every window that opens beside the
 	-- bags, the Disenchant Helper among them; it read "The Currency Drawer opens just past your tabs when they stand

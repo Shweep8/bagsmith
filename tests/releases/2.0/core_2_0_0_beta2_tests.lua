@@ -577,11 +577,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for _, c in ipairs(r and r.cards or {}) do if c:IsShown() then cards[#cards + 1] = c.label.text .. (c.active and "*" or "") .. ":" .. tostring(c.drawn and c.drawn > 5) end end
 	-- (by design since 2.0.0-beta4, Shweep: "rename Tabs Show to Tab Type (no S)")
 	-- (by design since 2.0.0-beta16, Shweep, of a player's ask to hide the tabs: "yes a third skeleton": Tab Type has a third picture, No Tabs)
-	check(r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*:true|Icons:true|No Tabs:true", skin .. ": Tab Type, its picture cards (two then, three since beta16), each with a drawing: " .. table.concat(cards, "|"))
+	-- (by design since 2.0.0-beta26: a fourth, Icons and Names; and its line said for four choices)
+	check(r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*:true|Icons and Names:true|Icons:true|No Tabs:true", skin .. ": Tab Type, its picture cards (two then, three since beta16, four since beta26), each with a drawing: " .. table.concat(cards, "|"))
 	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the row shows this help with
 	-- a line break where the space between its two sentences was)
 	-- (by design since 2.0.0-beta15, Shweep: "and not point at it, but name shows in a tooltip on mouseover")
-	check(r.help.text == "With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon." and not (r.extraBtn and r.extraBtn:IsShown()), skin .. ": its help line, and no button of Skin's on it")
+	check(r.help.text == "Right-click any tab to choose its icon.\nWith Icons alone, its name shows in a tooltip on mouseover." and not (r.extraBtn and r.extraBtn:IsShown()), skin .. ": its help line, and no button of Skin's on it")
 	click(M, card(P, "tabStyle", "icons"))
 	check(n.db.tabStyle == "icons" and card(P, "tabStyle", "icons").active and tab(V, "All").tabIconID == 133652 and tab(V, "All").label.text == "", skin .. ": Icons: saved, the card says so, and the open window's tabs change at once")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
 	click(M, card(P, "tabStyle", "text"))
@@ -622,7 +623,8 @@ do
 	-- Inventory's two and Reagent Bag's two; it was thirty-one)
 	-- (by design since 2.0.0-beta8: two more drawings, Highlight Pinned Sections' two; it was thirty-eight)
 	-- (by design since 2.0.0-beta16: forty-one with Tab Type's third, No Tabs; it was forty)
-	check(count == 41 and inside and pics.tabStyle and pics.tabStyle.text and pics.tabStyle.icons, "forty-one drawings (the two for tabs were new in this beta), every piece inside the 120 by 56 field")
+	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
+	check(count == 42 and inside and pics.tabStyle and pics.tabStyle.text and pics.tabStyle.icons and pics.tabStyle.both, "forty-two drawings (the two for tabs were new in this beta), every piece inside the 120 by 56 field")
 	local spec = pics.skin.classic()
 	local rounds, square, circle = 0, true, false
 	for _, r in ipairs(spec) do if r[6] then rounds = rounds + 1; if r[3] ~= r[4] then square = false end; if r[5] == "circle" then circle = true end end end
@@ -784,7 +786,8 @@ do
 	-- name. Tabs show names until you choose otherwise.")
 -- (by design since 2.0.0-beta18: the tab rows are on Settings > Tabs, so the entry says "in Settings > Tabs"; it said
 -- "in Settings > Style > Tabs")
-	check(flat:find("\n- Icons on your tabs: in Settings > Tabs, set Tab Type to Icons and each tab shows an icon in place of its name, with its name in a tooltip on mouseover. A new install starts with icon tabs on the left. If you are updating, your tabs stay as they were until you choose otherwise.\n", 1, true), "New: icons on your tabs")
+-- (by design since 2.0.0-beta26: Tab Type has Icons and Names, and the entry says "Icons and Names shows both.")
+	check(flat:find("\n- Icons on your tabs: in Settings > Tabs, set Tab Type to Icons and each tab shows an icon in place of its name, with its name in a tooltip on mouseover. Icons and Names shows both. A new install starts with icon tabs on the left. If you are updating, your tabs stay as they were until you choose otherwise.\n", 1, true), "New: icons on your tabs")
 	check(flat:find("\n- Right-click any tab to choose its icon, or click its icon in Settings > Tabs > Bag Tabs or Bank Tabs. The chooser suggests icons from the items on that tab, lets you browse by kind of item, searches by the name of an item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a Wowhead link.\n", 1, true), "New: the chooser")
 	check(flat:find("\n- Icon Layout is named Icons View Layout, since it changes Icons view only.\n", 1, true) and flat:find("\n- Reload Interface sits beside the Skin choice it belongs to.\n", 1, true), "Changed: the new name, and Reload Interface's place")
 	local long, dash = false, false

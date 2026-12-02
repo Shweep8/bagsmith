@@ -218,7 +218,7 @@ local DEFAULTS = {
 	-- and the place the tabs had stay as they were for when they are shown again.
 	tabsHidden = false,
 	tabIcons = {},
-	tabPosition = "left",      -- (2.0.0-beta3) where the tabs stand: "bottom", "left" or "right" (a side needs icons: beta4)
+	tabPosition = "left",      -- (2.0.0-beta3) where the tabs stand: "bottom", "left" or "right" (beta4 to beta25: a side needed icons)
 	-- (2.0.0-beta4) along the bottom, whether the tabs hang below the window or sit inside it: "auto" is the look's own
 	-- way (Classic below, Modern inside), until the player picks "below" or "inside"
 	tabBottom = "auto",
@@ -483,7 +483,7 @@ local validators = {
 		return out
 	end,
 	bankSheets = sheetsValidator,
-	tabStyle = oneOf("text", "icons"), tabIcons = tabIconsValidator,   -- (2.0.0-beta2)
+	tabStyle = oneOf("text", "both", "icons"), tabIcons = tabIconsValidator,   -- (2.0.0-beta2; beta26: "both", Icons and Names)
 	tabPosition = oneOf("bottom", "left", "right"),   -- (2.0.0-beta3)
 	tabBottom = oneOf("auto", "below", "inside"),   -- (2.0.0-beta4)
 	skin = oneOf("modern", "classic"), border = oneOf("all", "unc", "off"), borderWeight = oneOf("normal", "bold"),
@@ -795,9 +795,8 @@ end
 -- Tab order and hidden tabs depend on the sheet list, so they are fixed up
 -- after field validation and only for profile tables.
 local function fixTabs(out)
-	-- (2.0.0-beta4, Shweep: names are only shown along the bottom) tabs with names cannot stand on a side: a profile
-	-- saved with both (2.0.0-beta3 allowed it) has its tabs along the bottom
-	if out.tabStyle ~= "icons" and out.tabPosition ~= nil and out.tabPosition ~= "bottom" then out.tabPosition = "bottom" end
+	-- (2.0.0-beta4, Shweep: names are only shown along the bottom) tabs with names could not stand on a side, and a
+	-- profile saved with both had its tabs moved along the bottom here. (2.0.0-beta26) Names stand on a side too.
 	if type(out.sheets) ~= "table" then out.sheets = {} end
 	if type(out.tabOrder) ~= "table" then out.tabOrder = {} end
 	if type(out.hiddenTabs) ~= "table" then out.hiddenTabs = {} end

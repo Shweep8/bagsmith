@@ -69,10 +69,14 @@
 # end): Sort follows the Sections group, 24 px further left (btnSort 248, was 272), and the arrows are made after Sort, so
 # the toolbar's children renumber (main.5.2 is Sort's button, main.5.3 the arrows). Every scenario checked to differ from
 # beta18's dump in those lines only (8 each); then re-recorded.
+# 2.0.0-beta26 (Shweep: "use that with names if on left, right, or bottom"): tabs with names are the icon tabs'
+# size, 36 tall on a bar of 38 (was 20 on 22), each as wide as its name with a floor of 44, 4 px apart (was 2); the plus
+# in the row's middle (y -8, was at the top). Every scenario checked to differ from beta25's baseline in the bar's lines
+# only (tabs, tabAdd, tab1 to tab7: 9 each); then re-recorded.
 title | w=nil h=26 shown=true | TOPLEFT,window,TOPLEFT,12,-12 ; TOPRIGHT,window,TOPRIGHT,-12,-12
 scroll | w=nil h=nil shown=true | TOPLEFT,header,BOTTOMLEFT,0,-2 ; BOTTOMRIGHT,tabs,TOPRIGHT,0,4
-tabs | w=nil h=22 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,40 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,40
-tabAdd | w=20 h=20 shown=true | TOPLEFT,tabs,TOPLEFT,386,-0
+tabs | w=nil h=38 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,40 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,40
+tabAdd | w=20 h=20 shown=true | TOPLEFT,tabs,TOPLEFT,428,-8
 tabEdit | w=20 h=20 shown=true | 
 footer | w=nil h=26 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,6 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,6
 header | w=nil h=20 shown=true | TOPLEFT,tools,BOTTOMLEFT,0,-4 ; TOPRIGHT,tools,BOTTOMRIGHT,0,-4
@@ -82,13 +86,13 @@ btnFilter | w=64 h=22 shown=true | LEFT,BagSmithFrameSearch,RIGHT,6,0
 scrollbar | w=nil h=nil shown=true | TOPLEFT,scroll,TOPRIGHT,6,-2 ; BOTTOMLEFT,scroll,BOTTOMRIGHT,6,2
 search | w=nil h=26 shown=true | TOPLEFT,title,BOTTOMLEFT,4,-2 ; TOPRIGHT,title,BOTTOMLEFT,530,-2
 tools | w=nil h=26 shown=true | TOPLEFT,title,BOTTOMLEFT,0,-32 ; TOPRIGHT,title,BOTTOMRIGHT,0,-32
-tab1 | w=40 h=20 shown=true | TOPLEFT,tabs,TOPLEFT,0,-0
-tab2 | w=40 h=20 shown=true | TOPLEFT,tabs,TOPLEFT,42,-0
-tab3 | w=82 h=20 shown=true | TOPLEFT,tabs,TOPLEFT,84,-0
-tab4 | w=82 h=20 shown=true | TOPLEFT,tabs,TOPLEFT,168,-0
-tab5 | w=46 h=20 shown=true | TOPLEFT,tabs,TOPLEFT,252,-0
-tab6 | w=40 h=20 shown=true | TOPLEFT,tabs,TOPLEFT,300,-0
-tab7 | w=40 h=20 shown=true | TOPLEFT,tabs,TOPLEFT,342,-0
+tab1 | w=44 h=36 shown=true | TOPLEFT,tabs,TOPLEFT,0,0
+tab2 | w=44 h=36 shown=true | TOPLEFT,tabs,TOPLEFT,48,0
+tab3 | w=86 h=36 shown=true | TOPLEFT,tabs,TOPLEFT,96,0
+tab4 | w=86 h=36 shown=true | TOPLEFT,tabs,TOPLEFT,186,0
+tab5 | w=50 h=36 shown=true | TOPLEFT,tabs,TOPLEFT,276,0
+tab6 | w=44 h=36 shown=true | TOPLEFT,tabs,TOPLEFT,330,0
+tab7 | w=44 h=36 shown=true | TOPLEFT,tabs,TOPLEFT,378,0
 drawer.scroll | w=nil h=nil shown=true | TOPLEFT,BagSmithDrawer,TOPLEFT,8,-50 ; BOTTOMRIGHT,BagSmithDrawer,BOTTOMRIGHT,-26,72
 drawer.import | w=150 h=22 shown=true | BOTTOMLEFT,BagSmithDrawer,BOTTOMLEFT,12,10
 drawer.hint | w=nil h=nil shown=true | TOPLEFT,nil,TOPLEFT,12,-34 ; TOPRIGHT,nil,TOPRIGHT,-12,-34

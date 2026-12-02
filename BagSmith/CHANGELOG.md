@@ -7,6 +7,7 @@
 - *Sections: All is now called Combined, so it isn't mixed up with the All tab.*
 - *With Sections set to Combined and Split View or Compact View, pinned sections now share rows. Turn on
   Full-Width Pinned in Settings > Sections > Pinned Sections to give each a row of its own again.*
+- *Tabs with names now look like icon tabs. In the Classic skin, that's the tabs of the Professions window.*
 
 New:
 - Settings has a new look. General sits at the top of its list, the other pages are grouped under Look, Organize,
@@ -33,14 +34,14 @@ New:
   the places BagSmith opens your bags at and the places Travel Mode steps aside for. On Sections, the types that
   Split Consumables and Split Gear split out.
 - Icons on your tabs: in Settings > Tabs, set Tab Type to Icons and each tab shows an icon in place of its name,
-  with its name in a tooltip on mouseover. A new install starts with icon tabs on the left. If you are
-  updating, your tabs stay as they were until you choose otherwise.
-- Tabs on the left or right: with icons on your tabs, Settings > Tabs > Tab Position moves the tabs of your bags,
-  bank and Global Inventory to the window's left or right edge. In the Classic skin they look like the
-  Professions window's tabs.
-- Tabs below or inside the window: with your tabs along the bottom, Settings > Tabs > Bottom Tab Placement hangs
-  them below the window or sits them inside it, in either skin.
-- No tabs: Tab Type has a third choice, No Tabs, for bags, a bank and a Global Inventory with no tab bar at all.
+  with its name in a tooltip on mouseover. Icons and Names shows both. A new install starts with icon tabs on the
+  left. If you are updating, your tabs stay as they were until you choose otherwise.
+- Tabs on the left or right: Settings > Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory
+  to the window's left or right edge, with names, icons or both. In the Classic skin they look like the Professions
+  window's tabs.
+- Tabs below or inside the window: with your tabs along the bottom, Settings > Tabs > Tab Placement hangs them below
+  the window or sits them inside it, in either skin.
+- No tabs: Tab Type also has No Tabs, for bags, a bank and a Global Inventory with no tab bar at all.
   The Gear Sets and Bank buttons at the top of your bags still open those views, and your tabs are as you left
   them when you turn them back on.
 - Right-click any tab to choose its icon, or click its icon in Settings > Tabs > Bag Tabs or Bank Tabs. The

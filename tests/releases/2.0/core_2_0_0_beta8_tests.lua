@@ -404,7 +404,8 @@ do
 	local count = 0
 	for _, values in pairs(P.PICTURES) do for _ in pairs(values) do count = count + 1 end end
 	-- (by design since 2.0.0-beta16: forty-one with Tab Type's third, No Tabs; it was forty)
-	check(inside and count == 41, "both inside the 120 by 56 field, square and flat; forty-one drawings in all")
+	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
+	check(inside and count == 42, "both inside the 120 by 56 field, square and flat; forty-two drawings in all")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -661,7 +662,8 @@ do
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry selling only marked items after a marked sale,
 	-- the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
-	check(entries == 36 and not long, "fourteen new, fourteen changed, four fixed, under four Heads up lines; no long line (" .. entries .. ")")
+	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
+	check(entries == 37 and not long, "fourteen new, fourteen changed, four fixed, under five Heads up lines; no long line (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	check((beta ~= nil and beta >= 8) or (beta == nil and toc:find("## Version: %d+%.%d+%.%d+\n") ~= nil), "the TOC says 2.0.0-beta8 or a later build")

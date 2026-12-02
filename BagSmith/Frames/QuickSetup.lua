@@ -76,10 +76,12 @@ QS.STEPS = {
 	{ name = "Item Icons", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
 		rows = { "border", "questFrame" }, says = { "border" } },
 	-- (2.0.0-beta16) Tab Type has a third choice, No Tabs: the question names it
-	{ name = "Tabs", ask = "Names, icons or no tabs?",
+	-- (2.0.0-beta26) and a fourth, Icons and Names: a question for four choices (it was "Names, icons or no tabs?")
+	{ name = "Tabs", ask = "How should your tabs look?",
 		rows = { "tabStyle" }, says = { "tabStyle" } },
+	-- (2.0.0-beta26) the column says where and how: "Left, outside" (Tab Placement applies on every side now)
 	{ name = "Tab Position", ask = "Where do your tabs go?",
-		rows = { "tabPosition", "tabBottom" }, says = { "tabPosition" } },
+		rows = { "tabPosition", "tabBottom" }, says = { "tabPosition", "tabBottom" }, short = { tabBottom = true } },
 	{ name = "Finishing Touches", ask = "Two finishing touches",
 		rows = { "pinnedHighlight", "borderWeight" } },
 	{ name = "A Few More", ask = "A few extras",
@@ -129,9 +131,15 @@ function QS.Where(step)
 	return QS.WHERE:format(#step.rows == 1 and "this" or "these", list)
 end
 -- What a step is set to, for the column: its row's choice in its own words ("Fit to Items").
+-- (2.0.0-beta26) short: rows said in one lowercase word after the first ("Outside the Window": "outside")
+QS.SHORT = { ["Below the Window"] = "below", ["Outside the Window"] = "outside", ["Inside the Window"] = "inside" }
 function QS.Says(step)
 	local t = {}
-	for _, id in ipairs(step.says or {}) do local v = Panel.RowValue(id); if v then t[#t + 1] = v end end
+	for _, id in ipairs(step.says or {}) do
+		local v = Panel.RowValue(id)
+		if v and #t > 0 and step.short and step.short[id] then v = QS.SHORT[v] or v:lower() end
+		if v then t[#t + 1] = v end
+	end
 	return table.concat(t, ", ")
 end
 

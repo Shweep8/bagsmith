@@ -522,6 +522,7 @@ do
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03, a fault 1.12.3
 	-- had too: 36 "- " lines)
-	check(entries == 36, "the 2.0.0 changelog has the entries beta12 left, beta14's one, beta16's two, beta17's one, beta18's two, beta24's one and its four Heads up lines: a fault mended within a beta added none (" .. entries .. ")")
+	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
+	check(entries == 37, "the 2.0.0 changelog has the entries beta12 left, beta14's one, beta16's two, beta17's one, beta18's two, beta24's one and its five Heads up lines: a fault mended within a beta added none (" .. entries .. ")")
 	check(not sec:find("\226\128\148", 1, true), "(no em dash in it)")
 end

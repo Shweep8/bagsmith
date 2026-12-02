@@ -348,7 +348,8 @@ do
 		if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
 	end
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: four fixed)
-	check(nH == 4 and nN == 14 and nC == 14 and nF == 4 and not long and not dash, "the counts as beta18 left them, and beta24's fourth fix; no long line, no dashes (" .. nH .. ", " .. nN .. ", " .. nC .. ", " .. nF .. ")")
+	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
+	check(nH == 5 and nN == 14 and nC == 14 and nF == 4 and not long and not dash, "the counts as beta18 left them, beta24's fourth fix and beta26's fifth Heads up; no long line, no dashes (" .. nH .. ", " .. nN .. ", " .. nC .. ", " .. nF .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\r\n]+)")
 	local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))

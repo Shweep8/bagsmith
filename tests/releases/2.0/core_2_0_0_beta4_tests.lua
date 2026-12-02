@@ -107,18 +107,23 @@ do
 	local found
 	for _, part in ipairs(n.PROFILE_PARTS) do for _, k in ipairs(part.keys) do if k == "tabBottom" then found = part.key end end end
 	check(found == nil, "it is the profile's own (in no part a character keeps for itself)")
-	-- a profile saved by 2.0.0-beta3 with names on the tabs and the tabs on a side: along the bottom
+	-- a profile saved by 2.0.0-beta3 with names on the tabs and the tabs on a side
+	-- (by design since 2.0.0-beta26, Shweep: "use that with names if on left, right, or bottom": names stand on a side
+	-- too, so a side saved beside names loads as saved; until then it loaded along the bottom)
 	for _, side in ipairs({ "left", "right" }) do
 		local n2 = boot("modern", { tabStyle = "text", tabPosition = side })
-		check(n2.db.tabPosition == "bottom" and n2.db.tabStyle == "text" and (n2.errors or 0) == 0, "names saved with the tabs on the " .. side .. ": they load along the bottom")
+		check(n2.db.tabPosition == side and n2.db.tabStyle == "text" and (n2.errors or 0) == 0, "names saved with the tabs on the " .. side .. ": as saved")
 		local n3 = boot("modern", { tabStyle = "icons", tabPosition = side })
 		check(n3.db.tabPosition == side, "icons saved with the tabs on the " .. side .. ": as saved")
 	end
-	check(boot("modern", { tabPosition = "left" }).db.tabPosition == "bottom", "a side saved with no tab type at all (names, the default): the bottom")
+	check(boot("modern", { tabPosition = "left" }).db.tabPosition == "left", "a side saved with no tab type at all (names, the default): as saved")
 end
 
 ------------------------------------------------------------------------
 -- 2. Names are only shown along the bottom
+-- (by design since 2.0.0-beta26, Shweep: "use that with names if on left, right, or bottom": names stand on a side as
+-- icons do. This block held that choosing names on a side moved the tabs back to the bottom, that both changes were
+-- announced, and that a side saved beside names was no side; now each choice is kept as made.)
 ------------------------------------------------------------------------
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M = boot(skin, { sheets = SHEETS, tabStyle = "icons", tabPosition = "left" })
@@ -126,71 +131,73 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	V:UpdateTabs()   -- (the window was first laid out before this set gave its frame a screen hold to record: once more)
 	local T = n.TabIcons
 	check(V.TabSide() == "left" and V.tabsSide == "left" and T:On() == true and V.frame.clamp and V.frame.clamp[1] < 0, skin .. ": icons, on the left")
+	local iconHold = V.frame.clamp[1]
 	local fired = {}
 	n:OnSignal("SETTINGS_CHANGED", function(key) fired[#fired + 1] = tostring(key) end)
 	n:Set("tabStyle", "text"); settle(M)
-	check(n.db.tabStyle == "text" and n.db.tabPosition == "bottom" and V.TabSide() == nil and V.tabsSide == nil and T:On() == false, skin .. ": names chosen: the tabs go back along the bottom, and Bottom is what is saved")
-	check(table.concat(fired, ","):find("tabStyle", 1, true) and table.concat(fired, ","):find("tabPosition", 1, true), skin .. ": both changes are announced: " .. table.concat(fired, ","))
-	check(tab(V, "All").label.text == "All" and tab(V, "All").tabIcon == nil and V.frame.clamp[1] == 0 and V.frame.clamp[2] == 0 and not (V.tabShelf and V.tabShelf:IsShown() and skin == "classic"), skin .. ": names on the tabs, and the window's hold on the screen as before")
+	check(n.db.tabStyle == "text" and n.db.tabPosition == "left" and V.TabSide() == "left" and V.tabsSide == "left" and T:On() == false, skin .. ": names chosen: the tabs stay on the left, with names")
+	check(table.concat(fired, ",") == "tabStyle", skin .. ": only the tab type changes, and only that is announced: " .. table.concat(fired, ","))
+	check(tab(V, "All").label.text == "All" and tab(V, "All").tabIcon == nil and V.frame.clamp[1] < iconHold and V.frame.clamp[2] == 0, skin .. ": names on the tabs, and the window's hold on the screen reaches past the wider strip")
 	n:Set("tabStyle", "icons"); settle(M)
-	check(n.db.tabPosition == "bottom" and V.tabsSide == nil and tab(V, "All").label.text == "", skin .. ": icons again: still along the bottom (nothing jumps back)")
-	-- the rule holds whatever is written: a side with names is the bottom
+	check(n.db.tabPosition == "left" and V.tabsSide == "left" and tab(V, "All").label.text == "" and V.frame.clamp[1] == iconHold, skin .. ": icons again: still on the left, the hold as it was")
+	-- a side written beside names is a side
 	n.db.tabStyle, n.db.tabPosition = "text", "right"
-	check(V.TabSide() == nil and T:On() == false, skin .. ": a side saved beside names is not a side")
+	check(V.TabSide() == "right" and T:On() == false, skin .. ": a side saved beside names is a side")
 	n:Fire("SETTINGS_CHANGED")   -- (as when a profile is put in place)
-	check(n.db.tabPosition == "bottom", skin .. ": and a profile put in place with both is set right")
-	n:Set("tabPosition", "right"); settle(M)
-	check(V.tabsSide == nil and tab(V, "All").label.text == "All", skin .. ": asked for the right with names on: the tabs stay along the bottom")
+	check(n.db.tabPosition == "right" and n.db.tabStyle == "text", skin .. ": and a profile put in place with both keeps both")
+	n:Set("tabPosition", "left"); settle(M)
+	check(V.tabsSide == "left" and tab(V, "All").label.text == "All", skin .. ": asked for the left with names on: the tabs go there")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
 ------------------------------------------------------------------------
 -- 3. Settings > Style > Sheet Tabs: Tab Type, the greyed cards, Along the Bottom
+-- (by design since 2.0.0-beta26: names stand on a side, so Left and Right are never greyed for them and no line says
+-- how to get them; Tab Type has four cards; the row is Tab Placement, and on a side it offers Outside the Window, with
+-- Inside the Window greyed and a line saying it comes next beta. The greyed card read here, faint and doing nothing
+-- when clicked, is that one. This block greyed Left and Right with names, and greyed Bottom Tab Placement on a side.)
 ------------------------------------------------------------------------
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M = boot(skin, { sheets = SHEETS })
 	local V = open(n, M)
 	local P, S = settingsOpen(n, M)
 	local own = skin == "classic" and "below" or "inside"
-	-- names: Left and Right greyed, with a line saying how to get them
-	-- (by design since 2.0.0-beta16, Shweep, of a player's ask to hide the tabs: "yes a third skeleton": Tab Type has a third picture, No Tabs)
-	check(S.row("tabStyle").text.text == "Tab Type" and S.cards("tabStyle") == "Names*|Icons|No Tabs", skin .. ": the row is named Tab Type: " .. S.cards("tabStyle"))
-	check(S.cards("tabPosition") == "Bottom*|Left(off)|Right(off)" and S.help("tabPosition") == "To put your tabs on the left or right, set Tab Type to Icons.", skin .. ": with names, Left and Right are greyed and a line says how to get them: " .. S.cards("tabPosition"))
-	check(S.card("tabPosition", "left"):GetAlpha() == 0.35 and S.card("tabPosition", "bottom"):GetAlpha() == 1, skin .. ": a greyed card is faint")
-	S.press(S.card("tabPosition", "left"))
-	check(n.db.tabPosition == "bottom" and V.tabsSide == nil and S.cards("tabPosition") == "Bottom*|Left(off)|Right(off)", skin .. ": and a click on it does nothing")
+	local soon = "On the left or right, your tabs stand outside the window for now. Inside comes in the next beta."
+	check(S.row("tabStyle").text.text == "Tab Type" and S.cards("tabStyle") == "Names*|Icons and Names|Icons|No Tabs", skin .. ": the row is named Tab Type: " .. S.cards("tabStyle"))
+	check(S.cards("tabPosition") == "Bottom*|Left|Right" and S.help("tabPosition") == "" and S.card("tabPosition", "left"):GetAlpha() == 1, skin .. ": with names, Left and Right can be chosen and no line is needed: " .. S.cards("tabPosition"))
 	-- along the bottom: each look starts on its own way, with nothing saved
-	-- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement)
-	check(S.row("tabBottom").text.text == "Bottom Tab Placement" and S.cards("tabBottom") == (own == "below" and "Below the Window*|Inside the Window" or "Below the Window|Inside the Window*") and n.db.tabBottom == "auto" and S.help("tabBottom") == "",
-		skin .. ": the bottom placement (Along the Bottom then): the look's own way is the one in use, and nothing is saved: " .. S.cards("tabBottom"))
+	check(S.row("tabBottom").text.text == "Tab Placement" and S.cards("tabBottom") == (own == "below" and "Below the Window*|Inside the Window" or "Below the Window|Inside the Window*") and n.db.tabBottom == "auto" and S.help("tabBottom") == "",
+		skin .. ": Tab Placement along the bottom: the look's own way is the one in use, and nothing is saved: " .. S.cards("tabBottom"))
 	local other = own == "below" and "inside" or "below"
 	S.press(S.card("tabBottom", other))
 	check(n.db.tabBottom == other and S.card("tabBottom", other).active and V.tabsOut == (other == "below"), skin .. ": the other way picked: saved, and the open window's tabs move at once")
 	S.press(S.card("tabBottom", own))
 	check(n.db.tabBottom == own and V.tabsOut == (own == "below"), skin .. ": and back: now saved as chosen")
-	-- icons: Left and Right can be chosen, and the line is gone
-	S.press(S.card("tabStyle", "icons"))
-	check(S.cards("tabPosition") == "Bottom*|Left|Right" and S.help("tabPosition") == "" and S.card("tabPosition", "left"):GetAlpha() == 1, skin .. ": with icons, Left and Right can be chosen and no line is needed: " .. S.cards("tabPosition"))
+	-- names on the left
 	S.press(S.card("tabPosition", "left"))
-	check(n.db.tabPosition == "left" and V.tabsSide == "left" and S.card("tabPosition", "left").active, skin .. ": Left: the tabs move")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
-	-- on a side, Along the Bottom is greyed; the choice is kept and in force again at the bottom
-	check(S.cards("tabBottom") == "Below the Window(off)|Inside the Window(off)" and S.help("tabBottom") == "This applies when your tabs are along the bottom." and n.db.tabBottom == own, skin .. ": on a side, Along the Bottom is greyed, says why, and keeps what was chosen: " .. S.cards("tabBottom"))
-	S.press(S.card("tabBottom", other))
-	check(n.db.tabBottom == own, skin .. ": a click on its greyed card does nothing")
+	check(n.db.tabPosition == "left" and V.tabsSide == "left" and S.card("tabPosition", "left").active and tab(V, "All").label.text == "All", skin .. ": Left with names: the tabs move, names and all")
+	-- on a side, Tab Placement: outside, inside greyed for now; the bottom's choice kept
+	check(S.cards("tabBottom") == "Outside the Window*|Inside the Window(off)" and (S.help("tabBottom"):gsub("\n", " ")) == soon and n.db.tabBottom == own, skin .. ": on a side, Tab Placement offers Outside the Window, Inside greyed with a line (a sentence to a line), and keeps the bottom's choice: " .. S.cards("tabBottom"))
+	check(S.card("tabBottom", "inside"):GetAlpha() == 0.35 and S.card("tabBottom", "below"):GetAlpha() == 1, skin .. ": a greyed card is faint")
+	S.press(S.card("tabBottom", "inside"))
+	check(n.db.tabBottom == own and V.tabsSide == "left", skin .. ": and a click on it does nothing")
+	-- icons: the same side
+	S.press(S.card("tabStyle", "icons"))
+	check(S.cards("tabPosition") == "Bottom|Left*|Right" and V.tabsSide == "left", skin .. ": icons: still on the left: " .. S.cards("tabPosition"))
 	S.press(S.card("tabPosition", "bottom"))
 	check(S.cards("tabBottom") == (own == "below" and "Below the Window*|Inside the Window" or "Below the Window|Inside the Window*") and V.tabsOut == (own == "below"), skin .. ": back at the bottom: the choice is in force again")
 	-- names chosen while on a side, from the cards
 	S.press(S.card("tabPosition", "right")); S.press(S.card("tabStyle", "text"))
-	check(n.db.tabPosition == "bottom" and S.cards("tabPosition") == "Bottom*|Left(off)|Right(off)" and V.tabsSide == nil, skin .. ": Names picked while the tabs stand on the right: Bottom, the cards greyed again: " .. S.cards("tabPosition"))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
-	-- a side written beside names, by whatever means: the card reads as the tabs stand, along the bottom
+	check(n.db.tabPosition == "right" and S.cards("tabPosition") == "Bottom|Left|Right*" and V.tabsSide == "right", skin .. ": Names picked while the tabs stand on the right: they stay there: " .. S.cards("tabPosition"))
+	-- a side written beside names, by whatever means: the tabs and the cards go by it
 	n.db.tabStyle, n.db.tabPosition = "text", "left"
 	P:Refresh(); settle(M)
 	n:RefreshViews(true); settle(M)
-	check(n.Window.main.tabsSide == nil and S.cards("tabBottom"):find("(off)", 1, true) == nil, skin .. ": the tabs and Along the Bottom go by where the tabs stand, not by a side saved beside names")   -- (by design since 2.0.0-beta10: sheets are called tabs, so the card Sheet Tabs is named Tabs)
+	check(n.Window.main.tabsSide == "left" and S.cards("tabBottom") == "Outside the Window*|Inside the Window(off)", skin .. ": the tabs and Tab Placement go by the side saved beside names")
 	n.db.tabPosition = "bottom"
 	-- found by search
 	P:ShowPage("general"); settle(M)
-	for _, q in ipairs({ "tab type", "along the bottom", "inside the window" }) do
+	for _, q in ipairs({ "tab type", "along the bottom", "inside the window", "tab placement" }) do
 		P:SetQuery(q); settle(M)
 		check(S.row(q == "tab type" and "tabStyle" or "tabBottom") ~= nil, skin .. ": search finds \"" .. q .. "\"")
 	end
@@ -225,12 +232,15 @@ do
 	check(V.TabsBelow(false) == true and V.tabsOut == true and place(V, V.tabs) == "TOPLEFT,frame,BOTTOMLEFT,12,-3 / TOPRIGHT,frame,BOTTOMRIGHT,-12,-3", "Modern, below, names: the bar hangs under the window: " .. place(V, V.tabs))
 	check(pt(V, V.scroll.points[2]) == "BOTTOMRIGHT,footer,TOPRIGHT,0,4", "the list runs down to the footer")
 	local b = tab(V, "All")
-	check(ids(V) == EIGHT and b.label.text == "All" and b:GetHeight() == 20 and b.tabIcon == nil and V.tabs:GetHeight() == 22 and at(V, b) == "TOPLEFT,tabs,TOPLEFT,0,-0", "the same tabs with names, as they are inside")
+	-- (by design since 2.0.0-beta26: names are the icon tabs' size, 36 tall on a bar of 38 and a shelf of 44, each as
+	-- wide as its name; the shelf holds them, the plus and the pencil. They were 20 tall on 22, on a shelf of 28: 464
+	-- long, 484 with the pencil.)
+	check(ids(V) == EIGHT and b.label.text == "All" and b:GetHeight() == 36 and b.tabIcon == nil and V.tabs:GetHeight() == 38 and at(V, b) == "TOPLEFT,tabs,TOPLEFT,0,0", "the same tabs with names, as they are inside")
 	local sh = V.tabShelf
-	check(sh and sh:IsShown() and pt(V, sh.points[1]) == "TOPLEFT,tabs,TOPLEFT,-4,4" and sh:GetHeight() == 28 and sh:GetWidth() == 464, "on a shelf whose top edge laps the window's bottom edge by 1 px, 4 px round the tabs, as long as what it holds: " .. tostring(sh and sh:GetWidth()))
+	check(sh and sh:IsShown() and pt(V, sh.points[1]) == "TOPLEFT,tabs,TOPLEFT,-4,4" and sh:GetHeight() == 44 and sh:GetWidth() == 510, "on a shelf whose top edge laps the window's bottom edge by 1 px, 4 px round the tabs, as long as what it holds: " .. tostring(sh and sh:GetWidth()))
 	-- a sheet of your own open: the shelf reaches the pencil
 	local own = tab(V, "Cloth"); own:GetScript("OnClick")(own); settle(M)
-	check(V.tabEdit:IsShown() and sh:GetWidth() == 484, "names, with the pencil showing: the shelf reaches it: " .. sh:GetWidth())
+	check(V.tabEdit:IsShown() and sh:GetWidth() == 534, "names, with the pencil showing: the shelf reaches it: " .. sh:GetWidth())
 	local all = tab(V, "All"); all:GetScript("OnClick")(all); settle(M)
 	n:Set("tabStyle", "icons"); settle(M)
 	check(place(V, V.tabs) == "TOPLEFT,frame,BOTTOMLEFT,12,-3 / TOPRIGHT,frame,BOTTOMRIGHT,-12,-3" and tab(V, "All").tabLook == "chip" and tab(V, "All"):GetHeight() == 36 and V.tabs:GetHeight() == 38 and sh:IsShown() and sh:GetHeight() == 44 and sh:GetWidth() == 414
@@ -256,33 +266,40 @@ end
 do
 	local n, M = boot("classic", { sheets = SHEETS, tabBottom = "inside" })
 	local V = open(n, M)
-	check(V.TabsBelow(true) == false and V.tabsOut == false and place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40" and V.tabs:GetHeight() == 24, "Classic, inside, names: the bar sits above the footer, 24 tall: " .. place(V, V.tabs))
+	-- (by design since 2.0.0-beta26: names inside are BagSmith's own tabs, as with icons: 36 tall on a bar of 38, 4 px
+	-- apart, in the Classic skin's tones, lifting on hover; the plus and the pencil small and bare. Below, the Professions
+	-- art, cut to fit each name, 44 tall on 46, 2 px apart, the pencil on a small tab of the art. Inside they wore the
+	-- game's plain button art, 22 tall on 24, 2 px apart, with a plus and a pencil of the same art; below, the game's tab
+	-- art, 28 tall on 30, overlapping by 2 px.)
+	check(V.TabsBelow(true) == false and V.tabsOut == false and place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40" and V.tabs:GetHeight() == 38, "Classic, inside, names: the bar sits above the footer, 38 tall: " .. place(V, V.tabs))
 	check(pt(V, V.scroll.points[2]) == "BOTTOMRIGHT,tabs,TOPRIGHT,0,4", "and the list ends at it")
-	-- the game's plain button art, not its tab art, which is drawn to hang off an edge
-	local plain, spots = true, {}
+	local own, spots = true, {}
 	for _, b in ipairs(shownTabs(V)) do
-		if not (b.classicOn and b.classic and b.classic:IsShown() and b.classic.isTab == false and b:GetHeight() == 22 and b.label.text ~= "") then plain = false end
-		if b.artTab and b.artTab:IsShown() then plain = false end
+		if not (not b.classicOn and not (b.classic and b.classic:IsShown()) and not (b.tabArt and b.tabArt:IsShown()) and b.tabLook == nil and b.tabHover and b:GetHeight() == 36 and b.label.text ~= "") then own = false end
 		spots[#spots + 1] = at(V, b)
 	end
-	check(plain and ids(V) == EIGHT, "each tab wears the game's plain button art, 22 tall, its tab art put away")
-	check(spots[1] == "TOPLEFT,tabs,TOPLEFT,0,-0" and spots[2] == "TOPLEFT,tabs,TOPLEFT,42,-0", "2 px apart, not overlapping as the tab art does: " .. spots[2])
-	local add, edit, more = V.tabAddTab, V.tabEditTab, V.tabMore
-	check(add:IsShown() and add.classic.isTab == false and add:GetHeight() == 22 and not V.tabAdd:IsShown(), "the plus wears the same plain art")
+	check(own and ids(V) == EIGHT, "each tab is BagSmith's own, 36 tall, no game art, lifting on hover")
+	check(spots[1] == "TOPLEFT,tabs,TOPLEFT,0,0" and spots[2] == "TOPLEFT,tabs,TOPLEFT,48,0", "4 px apart: " .. spots[2])
+	local g = tab(V, "Gear"); g:GetScript("OnEnter")(g)
+	local lifted = g.bgColor or {}
+	g:GetScript("OnLeave")(g)
+	local rest = g.bgColor or {}
+	check(lifted[1] and rest[1] and lifted[1] > rest[1], "a tab not open lifts a step under the pointer, in the Classic skin too")
+	check(V.tabAdd:IsShown() and V.tabAdd:GetWidth() == 20 and not (V.tabAdd.toolBg and V.tabAdd.toolBg:IsShown()) and V.tabAddTab == nil, "the small plus, on no art")
 	local cloth = tab(V, "Cloth"); cloth:GetScript("OnClick")(cloth); settle(M)
-	check(edit:IsShown() and edit.classic.isTab == false and edit.pens[edit.classic] ~= nil and edit.pens[edit.classic].texture:find("ui%-pencil") ~= nil, "and the pencil's button, with its pencil on that art")
-	-- below again: the tab art back, the pencil on it
+	check(V.tabEdit:IsShown() and not (V.tabEdit.toolBg and V.tabEdit.toolBg:IsShown()), "and the small pencil, on no art")
+	-- below: the Professions art around each name
 	n:Set("tabBottom", "below"); settle(M)
 	local b = tab(V, "Gear")
-	check(V.tabsOut == true and place(V, V.tabs) == "TOPLEFT,frame,BOTTOMLEFT,12,3 / TOPRIGHT,frame,BOTTOMRIGHT,-12,3" and V.tabs:GetHeight() == 30 and b.classic.isTab == true and b.classic:IsShown() and b:GetHeight() == 28 and not b.artPlain:IsShown()
-		and edit.classic.isTab == true and edit.pens[edit.classic] ~= nil and pt(V, V.scroll.points[2]) == "BOTTOMRIGHT,footer,TOPRIGHT,0,6", "below again: the game's tab art, hanging under the window as always")
-	check(at(V, tab(V, "Gear")) == "TOPLEFT,tabs,TOPLEFT,38,-0", "overlapping by 2 px again")
+	check(V.tabsOut == true and place(V, V.tabs) == "TOPLEFT,frame,BOTTOMLEFT,12,3 / TOPRIGHT,frame,BOTTOMRIGHT,-12,3" and V.tabs:GetHeight() == 46 and b.tabLook == "artname" and b.tabSlices and b.tabSlices:IsShown() and b:GetHeight() == 44 and not b.classicOn
+		and V.tabEdit:IsShown() and V.tabEdit.toolBg and V.tabEdit.toolBg:IsShown() and pt(V, V.scroll.points[2]) == "BOTTOMRIGHT,footer,TOPRIGHT,0,6", "below: the Professions art around each name, hanging under the window, the pencil on a small tab of it")
+	check(at(V, tab(V, "Gear")) == "TOPLEFT,tabs,TOPLEFT,46,0", "2 px apart, as the art's icon tabs are")
 	-- icons inside: BagSmith's own tab, as Modern's; the Professions art is for tabs hanging from an edge
 	n:Set("tabBottom", "inside"); n:Set("tabStyle", "icons"); settle(M)
 	b = tab(V, "Gear")
 	check(b.tabLook == "chip" and b:GetWidth() == 44 and b:GetHeight() == 36 and b.tabChip:IsShown() and not (b.tabArt and b.tabArt:IsShown()) and not b.classicOn and V.tabs:GetHeight() == 38 and place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40",
 		"icons inside: BagSmith's own 44 by 36 tab, no Professions art")
-	check(V.tabAdd:IsShown() and V.tabAdd:GetWidth() == 20 and not (V.tabAdd.toolBg and V.tabAdd.toolBg:IsShown()) and not add:IsShown(), "and the bare small plus, on no art")
+	check(V.tabAdd:IsShown() and V.tabAdd:GetWidth() == 20 and not (V.tabAdd.toolBg and V.tabAdd.toolBg:IsShown()), "and the bare small plus, on no art")
 	n:Set("tabBottom", "below"); settle(M)
 	b = tab(V, "Gear")
 	check(b.tabLook == "art" and b.tabArt:IsShown() and not b.tabChip:IsShown() and V.tabs:GetHeight() == 46, "icons below: the Professions art again")
@@ -338,7 +355,9 @@ do
 	check(near(a.mask.rotation, -math.pi / 2) and near(a.bg.rotation, -math.pi / 2), "bottom: both turned a quarter turn")
 	-- names again, and Modern: no small tabs left behind
 	n:Set("tabStyle", "text"); settle(M)
-	check(not V.tabAdd.toolBg:IsShown() and not V.tabEdit.toolBg:IsShown(), "names again: the small tabs are put away")
+	-- (by design since 2.0.0-beta26: names along the bottom wear the Professions art too, so the plus and the pencil keep
+	-- their small tabs; with names they were put away)
+	check(V.tabAdd.toolBg:IsShown() and V.tabEdit.toolBg:IsShown() and tab(V, "All").tabLook == "artname", "names again: the names in the art, and the small tabs stay")
 	n:Set("tabStyle", "icons"); n:Set("skin", "modern"); settle(M)
 	check(not V.tabAdd.toolBg:IsShown() and V.tabAdd:GetWidth() == 20, "Modern: the bare 20 px plus")
 	check((n.errors or 0) == 0, "no errors")
@@ -386,7 +405,9 @@ do
 	-- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement)
 -- (by design since 2.0.0-beta18: the entry says "Settings > Tabs > Bottom Tab Placement"; it said "Settings > Style >
 -- Tabs > Bottom Tab Placement")
-	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Tabs > Bottom Tab Placement hangs them below the window or sits them inside it, in either skin.\n", 1, true), "New: tabs below or inside the window")
+-- (by design since 2.0.0-beta26: the row is Tab Placement, for every side, so the entry says "Settings > Tabs > Tab
+-- Placement"; it said "Settings > Tabs > Bottom Tab Placement")
+	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Tabs > Tab Placement hangs them below the window or sits them inside it, in either skin.\n", 1, true), "New: tabs below or inside the window")
 	-- (by design since 2.0.0-beta10: the changelog's Currency Drawer line speaks of every window that opens beside the
 	-- bags, the Disenchant Helper among them; it read "The Currency Drawer opens just past your tabs when they stand
 	-- on its side of the window.")

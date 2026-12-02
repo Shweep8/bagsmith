@@ -931,7 +931,9 @@ local WAS = {
 	{ "globalcols", rows = {}, lists = 1, btns = "Reset Global Column Widths" },
 	-- (by design since 2.0.0-beta10: sheets are called tabs: the two names below were "Sheets Remember Their View" and
 	-- "Hide Junk on the All Sheet"; their keys and what they save are unchanged)
-	{ "sheets", rows = { { "check", "sheetViews", "Tabs Remember Their View", VIEWS_HELP }, { "pick", "tabStyle", "Tab Type", "With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon." }, { "pick", "tabPosition", "Tab Position", "To put your tabs on the left or right, set Tab Type to Icons." }, { "pick", "tabBottom", "Bottom Tab Placement" } }, lists = 0, btns = "" },
+	-- (by design since 2.0.0-beta26: Tab Type's line said for four choices; Tab Position with no line, since names stand on a
+	-- side too; Bottom Tab Placement is Tab Placement, for every side)
+	{ "sheets", rows = { { "check", "sheetViews", "Tabs Remember Their View", VIEWS_HELP }, { "pick", "tabStyle", "Tab Type", "Right-click any tab to choose its icon.\nWith Icons alone, its name shows in a tooltip on mouseover." }, { "pick", "tabPosition", "Tab Position" }, { "pick", "tabBottom", "Tab Placement" } }, lists = 0, btns = "" },
 	{ "bagsheets", rows = {}, lists = 1, btns = "" },
 	{ "banksheets", rows = {}, lists = 1, btns = "" },
 	{ "globalsheets", rows = {}, lists = 1, btns = "" },

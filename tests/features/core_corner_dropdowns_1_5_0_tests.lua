@@ -105,7 +105,10 @@ end)()
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	local tab
-	for _, b in ipairs(n.Window.main.tabButtons or {}) do if b:IsShown() and b.classicOn then tab = b; break end end
+	-- (by design since 2.0.0-beta26: the tabs no longer wear the game's tab art for words; the fitting is read on a tab
+	-- given it by hand)
+	for _, b in ipairs(n.Window.main.tabButtons or {}) do if b:IsShown() then tab = b; break end end
+	tab:SetClassic(true, n.Classic.TabTemplate()); tab:SetHeight(28)   -- (a word tab's height in that art)
 	local art = tab.classic
 	local function piece(h)
 		local t = art:CreateTexture()

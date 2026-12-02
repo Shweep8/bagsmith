@@ -73,7 +73,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(ts and tp and tb and sv, skin .. ": Settings > Tabs has Tab Type, Tab Position, Bottom Tab Placement and Tabs Remember Their View")
 	check(ts and tp and tb and sv and top(ts) < top(tp) and top(tp) < top(tb) and top(tb) < top(sv), skin .. ": in that order, the three tab rows first")
 	check(#shown(P, "more") == 0 and #shown(P, "head") == 0, skin .. ": all on the page's plain card, no folded card")
-	check(cards(ts) == "Names|Icons*|No Tabs" and cards(tp) == "Bottom|Left*|Right", skin .. ": the rows as ever: " .. cards(ts) .. " / " .. cards(tp))
+	-- (by design since 2.0.0-beta26: Tab Type's fourth card, Icons and Names)
+	check(cards(ts) == "Names|Icons and Names|Icons*|No Tabs" and cards(tp) == "Bottom|Left*|Right", skin .. ": the rows as ever: " .. cards(ts) .. " / " .. cards(tp))
 	check(texts(P)[1] == "How your tabs look and where they sit. Choose and order each window's tabs in Bag Tabs and Bank Tabs.", skin .. ": its opening line: " .. tostring(texts(P)[1]))
 	-- (by design since 2.0.0-beta19, Shweep: "shouldn't that part at bottom of tabs be a callout?": how to change a tab's
 	-- icon is the callout Changing a Tab's Icon at the foot of the page; it was the card's last line, "Your tabs show
@@ -495,6 +496,8 @@ do
 		.. "- *Sell Junk: if you told the game to have Sell Junk ignore a bag, BagSmith's junk selling now leaves that bag alone too.*\n"
 		.. "- *Sections: All is now called Combined, so it isn't mixed up with the All tab.*\n"
 		.. "- *With Sections set to Combined and Split View or Compact View, pinned sections now share rows. Turn on Full-Width Pinned in Settings > Sections > Pinned Sections to give each a row of its own again.*\n"
+		-- (by design since 2.0.0-beta26: a fifth line, the new look of tabs with names, shown to Shweep)
+		.. "- *Tabs with names now look like icon tabs. In the Classic skin, that's the tabs of the Professions window.*\n"
 		.. "\nNew:\n"
 	check(flat:sub(1, #WANT) == WANT, "the Heads up list: the rename, and where Full-Width Pinned is now")
 	check(flat:find("\n- The Sections choice All is called Combined, so it isn't mixed up with the All tab.\n", 1, true) ~= nil, "Changed: Combined")
@@ -504,7 +507,7 @@ do
 	check(flat:find("\n- Merge Stacks and the List and Icons switch at the top of your bags are icon buttons now, at the right end of the row with the collapse arrows. Merge Stacks shows two boxes side by side when it's off and overlapping when it's on. Travel Mode has the List and Icons button too, beside the collapse arrows.\n", 1, true) ~= nil, "Changed: the icon buttons")
 	check(flat:find("Full-Width Pinned is there too, and Full-Width Recent is with Recent Items' options on Dynamic Sections.", 1, true) ~= nil, "Changed: where the full-width switches are")
 	check(flat:find("- Full-Width Pinned works with Sections set to Combined too.", 1, true) ~= nil, "Fixed: Full-Width Pinned's entry names the switch")
-	check(flat:find("in Settings > Tabs, set Tab Type to Icons", 1, true) ~= nil and flat:find("Settings > Tabs > Tab Position", 1, true) ~= nil and flat:find("Settings > Tabs > Bottom Tab Placement", 1, true) ~= nil, "the three tab entries say Settings > Tabs")
+	check(flat:find("in Settings > Tabs, set Tab Type to Icons", 1, true) ~= nil and flat:find("Settings > Tabs > Tab Position", 1, true) ~= nil and flat:find("Settings > Tabs > Tab Placement", 1, true) ~= nil, "the three tab entries say Settings > Tabs")   -- (by design since 2.0.0-beta26: Tab Placement, for every side; it was Bottom Tab Placement)
 	check(not flat:find("Style > Tabs", 1, true) and not flat:find("In All with", 1, true) and not flat:find("a By Bag section", 1, true), "nothing left that says Style > Tabs, \"In All\", or a bare By Bag section")
 	local body = "\n" .. sec .. "\n"
 	local cHeads, cNew, cChanged, cFixed = body:find("\n*Heads up:*\n", 1, true), body:find("\nNew:\n", 1, true), body:find("\nChanged:\n", 1, true), body:find("\nFixed:\n", 1, true)
@@ -516,9 +519,11 @@ do
 		if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
 	end
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: four fixed, 32)
-	check(nH == 4 and nN == 14 and nC == 14 and nF == 4 and not long and not dash, "four heads up, then fourteen new, fourteen changed, four fixed: 32 entries; no long line, no dashes (" .. nH .. ", " .. nN .. ", " .. nC .. ", " .. nF .. ")")
+	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
+	check(nH == 5 and nN == 14 and nC == 14 and nF == 4 and not long and not dash, "five heads up, then fourteen new, fourteen changed, four fixed: 32 entries; no long line, no dashes (" .. nH .. ", " .. nN .. ", " .. nC .. ", " .. nF .. ")")
 	local wn = slurp("BagSmith/Frames/WhatsNew.lua")
-	check(wn:find("set Tab Type to Icons in Settings > Tabs. Right-click any tab to choose its icon.", 1, true) ~= nil and wn:find("a bag window's icon or a bag's section (Sections: By Bag) to set it.", 1, true) ~= nil, "What's New's 2.0 card: Settings > Tabs, and the switch named")
+	-- (by design since 2.0.0-beta26: "set Tab Type to Icons, or Icons and Names, in Settings > Tabs")
+	check(wn:find("set Tab Type to Icons, or Icons and Names, in Settings > Tabs. Right-click any tab to choose its icon.", 1, true) ~= nil and wn:find("a bag window's icon or a bag's section (Sections: By Bag) to set it.", 1, true) ~= nil, "What's New's 2.0 card: Settings > Tabs, and the switch named")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\r\n]+)")
 	local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))

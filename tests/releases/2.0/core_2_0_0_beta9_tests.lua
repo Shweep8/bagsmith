@@ -143,7 +143,8 @@ local STEPS = {
 	{ name = "Item Icons", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
 		rows = "pick:border > pick:questFrame", where = "Find these later in Settings > Item Icons." },
 	-- (by design since 2.0.0-beta16: Tab Type has a third choice, No Tabs, and the question names it)
-	{ name = "Tabs", ask = "Names, icons or no tabs?",
+	-- (by design since 2.0.0-beta26: and a fourth, Icons and Names: a question for four choices)
+	{ name = "Tabs", ask = "How should your tabs look?",
 		rows = "pick:tabStyle", where = "Find this later in Settings > Tabs." },   -- (by design since 2.0.0-beta18: was Style)
 	{ name = "Tab Position", ask = "Where do your tabs go?",
 		rows = "pick:tabPosition > pick:tabBottom", where = "Find these later in Settings > Tabs." },   -- (by design since 2.0.0-beta18: was Style)
@@ -157,7 +158,8 @@ local WELCOME1 = "Let's set up your bags."
 -- used BagSmith before)
 local WELCOME2 = "Your bags have been opened so you can preview your choices."
 local DONE = "You can return to Quick Setup anytime from Settings."
-local FRESH_COLUMN = "Skin=Modern; View=List; Windows=Scalable; Sections=By Section; Item Icons=All; Tabs=Names; Tab Position=Bottom; Finishing Touches=; A Few More="
+-- (by design since 2.0.0-beta26: Tab Position says where and how, "Bottom, inside" in Modern and "Bottom, below" in Classic)
+local FRESH_COLUMN = "Skin=Modern; View=List; Windows=Scalable; Sections=By Section; Item Icons=All; Tabs=Names; Tab Position=Bottom, inside; Finishing Touches=; A Few More="
 
 ------------------------------------------------------------------------
 -- 1. The shared rows: written once, the same in Settings and in Quick Setup
@@ -219,7 +221,8 @@ do
 	local QS = open(n, M, P)
 	QS:Go(7); M.runTimers()   -- (by design since 2.0.0-beta10: Tab Position is a step of its own, the seventh)
 	_, t = rows(P)
-	check(says(t[1]) == "pick | Tab Position | Bottom/Left*/Right |  | " and says(t[2]) == "pick | Bottom Tab Placement | [Below the Window]/[Inside the Window] | This applies when your tabs are along the bottom. | ",   -- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": Bottom Tab Placement)
+	-- (by design since 2.0.0-beta26: Tab Placement on a side, Outside the Window in use and Inside greyed with its line)
+	check(says(t[1]) == "pick | Tab Position | Bottom/Left*/Right |  | " and says(t[2]) == "pick | Tab Placement | Outside the Window*/[Inside the Window] | On the left or right, your tabs stand outside the window for now.\nInside comes in the next beta. | ",   -- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": Bottom Tab Placement)
 		"a row that depends on other settings says the same here: Tab Position with icons on, the bottom placement greyed with its line (" .. says(t[1]) .. " ;; " .. says(t[2]) .. ")")
 	QS:Go(9); M.runTimers()   -- (A Few More is the ninth)
 	_, t = rows(P)
@@ -270,9 +273,11 @@ do
 		-- in the varied profile below)
 		-- (by design since 2.0.0-beta16: Tab Type's third picture, No Tabs, and the row under Tab Position named Bottom
 		-- Tab Placement; here and in the varied profile below)
-		tabStyle = "pick | Tab Type | Names*/Icons/No Tabs | With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon. | ",
-		tabPosition = "pick | Tab Position | Bottom*/[Left]/[Right] | To put your tabs on the left or right, set Tab Type to Icons. | ",
-		tabBottom = "pick | Bottom Tab Placement | Below the Window/Inside the Window* |  | ",
+		-- (by design since 2.0.0-beta26: Tab Type's fourth card and its line for four choices; Left and Right open to names,
+		-- with no line; Tab Placement, for every side; here and in the varied profile below)
+		tabStyle = "pick | Tab Type | Names*/Icons and Names/Icons/No Tabs | Right-click any tab to choose its icon.\nWith Icons alone, its name shows in a tooltip on mouseover. | ",
+		tabPosition = "pick | Tab Position | Bottom*/Left/Right |  | ",
+		tabBottom = "pick | Tab Placement | Below the Window/Inside the Window* |  | ",
 		sort = "seg | Open Sorted By | Rarity*/A-Z/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags. | ",
 		autoSellJunk = "check | Sell Junk Automatically at Vendors |  | Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12. |  | false",
 		openAt = "toggles | Open My Bags At | Vendors*/Mailbox*/Trading*/Auction House*/Bank*/Guild Bank* | BagSmith opens your bags when you visit these, and closes them when you leave. | ",
@@ -284,9 +289,9 @@ do
 		iconLayout = "pick | Icons View Layout | Full Width/Split View*/Compact View | Sections side by side in two columns.\nWorks when Sections is set to By Section or By Bag and the window is wide enough. | ",
 		sizeMode = "pick | Window Size | Fit to Items*/Scalable | Shrinks to fit your items, up to the max size under Width & Height.\nDragging the corner sets the max size. | ",
 		questFrame = "pick | Gold Frame for Quest Items | Gold Frame/Off* | Shows a gold frame on quest items. | ",
-		tabStyle = "pick | Tab Type | Names/Icons*/No Tabs | With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon. | ",
+		tabStyle = "pick | Tab Type | Names/Icons and Names/Icons*/No Tabs | Right-click any tab to choose its icon.\nWith Icons alone, its name shows in a tooltip on mouseover. | ",
 		tabPosition = "pick | Tab Position | Bottom/Left*/Right |  | ",
-		tabBottom = "pick | Bottom Tab Placement | [Below the Window]/[Inside the Window] | This applies when your tabs are along the bottom. | ",
+		tabBottom = "pick | Tab Placement | Outside the Window*/[Inside the Window] | On the left or right, your tabs stand outside the window for now.\nInside comes in the next beta. | ",
 		sort = "seg | Open Sorted By | Rarity/A-Z*/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags. | ",
 		autoSellJunk = "check | Sell Junk Automatically at Vendors |  | Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12. |  | true",
 		-- with the bag key left to the game, only the Bank can open the bags: the others are greyed, showing what is saved
@@ -347,7 +352,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta10: the window is 820 by 520 while Quick Setup runs; the page is as wide as a page of Settings still)
 	check(QS.WIN_W - 12 - (34 + 235 + 14) == 525 and QS.WIN_W == 820 and QS.WIN_H == 520 and P.WIN_W == 757 and f:GetWidth() == 820 and f:GetHeight() == 520,
 		skin .. ": (the page is 525 wide, as a page of Settings is, in a window 820 by 520)")
-	check(col.head.text == "Your Setup" and #col.rows == 9 and column(QS) == (skin == "classic" and FRESH_COLUMN:gsub("Skin=Modern", "Skin=Classic") or FRESH_COLUMN), skin .. ": it lists the nine steps with what each is set to now: " .. column(QS))
+	check(col.head.text == "Your Setup" and #col.rows == 9 and column(QS) == (skin == "classic" and FRESH_COLUMN:gsub("Skin=Modern", "Skin=Classic"):gsub("Bottom, inside", "Bottom, below") or FRESH_COLUMN), skin .. ": it lists the nine steps with what each is set to now: " .. column(QS))
 	local mr, mg, mb = n.Skins:Color("muted")
 	check(same(col.head.textColor, mr, mg, mb) and same(col.rows[1].value.textColor, mr, mg, mb), skin .. ": its heading and the choices are quiet")
 	-- the progress bar
@@ -428,7 +433,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		for _, w in ipairs(shown(P, "pick")) do for _, c in ipairs(w.cards) do if c:IsShown() then cards = cards + 1 end end end
 	end
 	-- (by design since 2.0.0-beta16: 33 with Tab Type's third card, No Tabs)
-	check(cards == 33, skin .. ": the first eight steps show 33 picture cards, fourteen kinds: the skeletons (" .. cards .. ")")
+	-- (by design since 2.0.0-beta26: 34 with its fourth, Icons and Names)
+	check(cards == 34, skin .. ": the first eight steps show 34 picture cards, fourteen kinds: the skeletons (" .. cards .. ")")
 	local kinds = {}
 	for i = 1, 8 do for _, id in ipairs(QS.STEPS[i].rows) do kinds[#kinds + 1] = id end end
 	local have = 0
@@ -838,7 +844,8 @@ do
 	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
-	check(entries == 36 and not long and not dash, "fourteen new, fourteen changed, four fixed, under four Heads up lines; no long line, no dashes (" .. entries .. ")")
+	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names; 37 "- " lines)
+	check(entries == 37 and not long and not dash, "fourteen new, fourteen changed, four fixed, under five Heads up lines; no long line, no dashes (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	local final = toc:find("## Version: 2%.0%.%d+\n") ~= nil or toc:find("## Version: [3-9]%.") ~= nil or toc:find("## Version: 2%.[1-9]") ~= nil

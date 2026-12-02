@@ -878,8 +878,10 @@ function Classic:Apply(view, on)
 		-- The list now ends at the gold bar instead of the tabs.
 		view:PlaceScroll(true)   -- the list ends at the gold bar (and keeps the scrollbar's lane only when it scrolls)
 	end
+	-- (2.0.0-beta26) the tabs wear art of their own (View.TabArt, View.TabArtName, or BagSmith's tab inside the window),
+	-- laid out by the UpdateTabs below; they no longer get the game's tab art for words
 	each(view.tabButtons, function(b)
-		if b.SetClassic then b:SetClassic(on, Classic.TabTemplate()) end
+		if b.classicOn and b.SetClassic then b:SetClassic(false) end
 	end)
 	each(view.segButtons, function(b)
 		if on then decorateSegment(b) end

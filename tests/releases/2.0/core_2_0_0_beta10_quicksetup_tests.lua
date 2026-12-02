@@ -295,17 +295,20 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	end
 	check(even, skin .. ": every step's line is as tall as the next, 26 apart: \"A Few More\" sits like the rest")
 	check(oneLine, skin .. ": a step's name at the left and what it is set to at the right of the same line (a long one stops short of the name)")
-	check(column(QS) == "Skin=" .. (skin == "classic" and "Classic" or "Modern") .. "; View=List; Windows=Scalable; Sections=By Section; Item Icons=All; Tabs=Icons; Tab Position=Left; Finishing Touches=; A Few More=",
+	-- (by design since 2.0.0-beta26: Tab Position says where and how, "Left, outside")
+	check(column(QS) == "Skin=" .. (skin == "classic" and "Classic" or "Modern") .. "; View=List; Windows=Scalable; Sections=By Section; Item Icons=All; Tabs=Icons; Tab Position=Left, outside; Finishing Touches=; A Few More=",
 		skin .. ": what each is set to: " .. column(QS))
 	-- the two tab steps follow their rows
 	QS:Go(6); M.runTimers()
 	click(M, rowOf(P, "tabStyle").cards[1])
-	check(n.db.tabStyle == "text" and col.rows[6].value.text == "Names" and col.rows[7].value.text == "Bottom", skin .. ": Names picked on step 6: the tabs go along the bottom, and step 7's line says so")
+	-- (by design since 2.0.0-beta26, Shweep: "maybe we do allow for side tabs with names": names stay on the left, and
+	-- step 7 lets them move; until then Names sent the tabs along the bottom and greyed Left and Right)
+	check(n.db.tabStyle == "text" and col.rows[6].value.text == "Names" and col.rows[7].value.text == "Left, outside", skin .. ": Names picked on step 6: the tabs stay on the left, and step 7's line says so")
 	QS:Go(7); M.runTimers()
 	local pos = rowOf(P, "tabPosition")
-	check(pos and pos.cards[2].off == true and pos.cards[3].off == true and rowOf(P, "tabBottom") ~= nil, skin .. ": step 7 with names on: Left and Right are greyed, as in Settings")
-	click(M, pos.cards[2])
-	check(n.db.tabPosition == "bottom", skin .. ": (and a click on a greyed one does nothing)")
+	check(pos and not pos.cards[2].off and not pos.cards[3].off and rowOf(P, "tabBottom") ~= nil, skin .. ": step 7 with names on: Left and Right can be chosen, as in Settings")
+	click(M, pos.cards[1])
+	check(n.db.tabPosition == "bottom" and col.rows[7].value.text == (skin == "classic" and "Bottom, below" or "Bottom, inside"), skin .. ": (and Bottom picked there moves them: " .. tostring(col.rows[7].value.text) .. ")")
 	-- the eighth step's two rows
 	QS:Go(8); M.runTimers()
 	check(rowOf(P, "pinnedHighlight") ~= nil and rowOf(P, "borderWeight") ~= nil and col.rows[8].name.text == "Finishing Touches" and col.rows[8].here, skin .. ": step 8 holds Highlight Pinned Sections and Icon Frame Weight")

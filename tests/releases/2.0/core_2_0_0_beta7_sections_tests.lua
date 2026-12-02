@@ -694,7 +694,8 @@ do
 	for _, set in pairs(pics) do for _ in pairs(set) do all = all + 1 end end
 	-- (by design since 2.0.0-beta8: two more, Highlight Pinned Sections' two; there were 38)
 	-- (by design since 2.0.0-beta16: forty-one with Tab Type's third, No Tabs; it was forty)
-	check(all == 41 and pics.pinnedHighlight and pics.pinnedHighlight[true] and pics.pinnedHighlight[false], "seven more drawings, and three more since: 41 in all (" .. all .. ")")
+	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
+	check(all == 42 and pics.pinnedHighlight and pics.pinnedHighlight[true] and pics.pinnedHighlight[false], "seven more drawings, and four more since: 42 in all (" .. all .. ")")
 	local inside, whole, drawn, toned, framed, apart, room = true, true, 0, true, true, true, true
 	for key, values in pairs(MINE) do
 		for _, v in ipairs(values) do

@@ -108,7 +108,9 @@
 		-- ---- tabs: one row, the rest in the "»" menu
 		for i = 1, 6 do n:SaveSheet("A fairly long sheet name " .. i) end
 		V:SetSheet("All"); M.runTimers()
-		local rowH = V.classicApplied and 30 or 22
+		-- (by design since 2.0.0-beta26: tabs with names are the icon tabs' size, a row of 38 in Modern and 46 in Classic,
+		-- where the tabs hang below in the Professions art; it was 22 and 30)
+		local rowH = V.classicApplied and 46 or 38
 		local function tabsAt(W)
 			V.tabs.w = W; V:UpdateTabs()
 			local shownIds, right, okInside = {}, 0, true
@@ -146,7 +148,10 @@
 		end
 		-- choosing a folded tab: it comes into view, at the end
 		local ids = tabsAt(416)
+		-- (by design since 2.0.0-beta26: with names as wide as icon tabs fewer fit, so the first tab folded at 416 px is one
+		-- of the game's own and has no pencil; the first sheet of your own folded is chosen, as the first folded was one)
 		local pick = V.tabFolded[1]
+		for _, id in ipairs(V.tabFolded) do if not n.TAB_LABEL[id] then pick = id; break end end
 		V:SetSheet(pick); M.runTimers()
 		ids = tabsAt(416)
 		local seen = false

@@ -463,7 +463,9 @@ ns.SettingsPanel:Hide()
 for i = 1, 8 do ns:SaveSheet("A fairly long sheet name number " .. i) end
 main:SetSheet("All")
 -- (1.6.0-beta5, by design: Shweep) tabs keep to one row; the ones that don't fit fold into a "»" tab with a menu
-check(main.tabs.h == (main.classicApplied and 30 or 22) and #(main.tabFolded or {}) > 0 and main.tabMore:IsShown(), "many tabs: one row, the rest in the \"»\" tab: " .. tostring(main.tabs.h))
+-- (by design since 2.0.0-beta26: tabs with names are the icon tabs' size, a row of 38 in Modern, 46 in Classic's art;
+-- it was 22 and 30)
+check(main.tabs.h == (main.classicApplied and 46 or 38) and #(main.tabFolded or {}) > 0 and main.tabMore:IsShown(), "many tabs: one row, the rest in the \"»\" tab: " .. tostring(main.tabs.h))
 local maxRight = 0
 for _, b in ipairs(main.tabButtons) do if b:IsShown() then maxRight = math.max(maxRight, (b.points[1][4] or 0) + (b.w or 0)) end end
 maxRight = math.max(maxRight, (main.tabMore.points[1][4] or 0) + main.tabMore:GetWidth())
@@ -1766,7 +1768,9 @@ check(main.tabs.points[1][3] == "BOTTOMLEFT" and main.tabs.points[1][2] == main.
 check(main.scroll.points[2][2] == main.footer, "the list ends at the gold bar")
 local selTab, otherTab
 for _, b in ipairs(main.tabButtons) do if b:IsShown() then if b.active then selTab = b else otherTab = otherTab or b end end end
-check(selTab and selTab.classic.tabSelected == true and otherTab.classic.tabSelected == false, "the selected tab uses Blizzard's selected-tab art")
+-- (by design since 2.0.0-beta26: the tabs wear the Professions art, cut to fit each name, its selected piece on the open
+-- tab; they wore the game's tab art for words, the selected tab its selected art)
+check(selTab and selTab.tabLook == "artname" and selTab.tabSlices.sel[1]:IsShown() and otherTab.tabLook == "artname" and not otherTab.tabSlices.sel[1]:IsShown(), "the selected tab wears the art's selected piece")
 check(main.btnSort.h == 22, "buttons are full height in Classic")
 local box = main.segBoxes[1]
 -- (1.4.1: in Classic a group's buttons touch, so a pair reads as a pair even with its label hidden)
@@ -1775,7 +1779,7 @@ check(main.btnSort.classicOn and main.btnSort.label:GetParent() == main.btnSort.
 local seg
 for _, b in ipairs(main.segButtons) do if b.active then seg = b end end
 check(seg and seg.classicOn and seg.classicArt.buttonState == "PUSHED", "the selected segment shows as pressed")
-check(main.tabButtons[1].classicOn, "tabs use Blizzard's tab art")
+check(main.tabButtons[1].tabLook == "artname" and not main.tabButtons[1].classicOn, "tabs wear the Professions art (by design since 2.0.0-beta26; it was the game's tab art for words)")
 check(main.classicBar and main.classicBar.fill.parentFrame == main.classicChrome and main.classicBar.fill.layer == "BACKGROUND" and main.classicBar.fill.sublayer == 5
 	and main.classicShade.sublayer == 4 and main.classicBar.top.sublayer == 6 and main.classicInset == nil,
 	"gold sits in a flat bar on the frame art's background layer, above the shade, no inset template")
@@ -1815,11 +1819,13 @@ end)()
 -- beta3: Classic tab-style plus and pencil, close button above Blizzard's border, recorded restore
 if not main:IsShown() then ToggleAllBags() end
 ns:Set("skin", "classic"); ns:RefreshViews(true)
-check(main.tabAddTab and main.tabAddTab:IsShown() and main.tabAddTab.classicOn and not main.tabAdd:IsShown(), "Classic: the plus is a tab")
+-- (by design since 2.0.0-beta26: with names in the Professions art, the plus stands on a small tab of that art, as with
+-- icons; it was a tab of the game's tab art for words)
+check(main.tabAdd:IsShown() and main.tabAdd.toolBg and main.tabAdd.toolBg:IsShown() and main.tabAddTab == nil, "Classic: the plus is on a small tab of the art")
 check(main.classicClose:GetFrameLevel() > ns.Classic.TopLevel(main.classicChrome) - 1, "Classic: the close button sits above Blizzard's border")
 check(main.classicPortrait.texcoord == nil or true, "portrait zoomed")
 ns:Set("skin", "modern"); ns:RefreshViews(true)
-check(main.tabAdd:IsShown() and main.tabAdd.w == 20 and not main.tabAddTab:IsShown(), "Modern: the small plus is back at its Modern size")
+check(main.tabAdd:IsShown() and main.tabAdd.w == 20 and not main.tabAdd.toolBg:IsShown(), "Modern: the small plus is back at its Modern size, on no art")
 end)()
 
 ;(function()
@@ -6779,7 +6785,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta25\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta25, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta26\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta26, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end

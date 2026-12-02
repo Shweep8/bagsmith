@@ -402,7 +402,8 @@ do
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry selling only marked items after a marked sale,
 	-- the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
-	check(entries == 36 and newN == 14 and changedN == 14 and fixedN == 4 and not long and not dash, "fourteen new, fourteen changed, four fixed, under four Heads up lines; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
+	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
+	check(entries == 37 and newN == 14 and changedN == 14 and fixedN == 4 and not long and not dash, "fourteen new, fourteen changed, four fixed, under five Heads up lines; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
 	-- (by design since 2.0.0-beta11: What's New has a 2.0 card on top; until then 1.12.1's entry led, the 2.0 card

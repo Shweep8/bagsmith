@@ -15,7 +15,9 @@
 	local a, b = shown[1], shown[2]
 	local ax, bx = a.points[1][4], b.points[1][4]
 	check(n.View.CLASSIC_TAB_EXTRA == 0, "the overlap is off (CLASSIC_TAB_EXTRA 0)")
-	check(ax + a:GetWidth() - bx == 2 and ax == 0, "neighbors overlap 2 px, the first tab at the row's start, as in beta12: " .. (ax + a:GetWidth() - bx) .. ", " .. ax)
+	-- (by design since 2.0.0-beta26: Classic's tabs with names wear the Professions art, 2 px apart as its icon tabs are;
+	-- in the game's tab art they overlapped by 2 px)
+	check(bx - (ax + a:GetWidth()) == 2 and ax == 0 and a.tabLook == "artname", "neighbors 2 px apart in the Professions art, the first tab at the row's start: " .. (bx - (ax + a:GetWidth())) .. ", " .. ax)
 	-- the end trims (kept for a later attempt; not used while the overlap is off), on a stand-in for the game's tab art
 	local function piece(w)
 		local t = { w = w, c = { 0, 0, 0, 1, 1, 0, 1, 1 } }

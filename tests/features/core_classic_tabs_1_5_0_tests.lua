@@ -11,8 +11,12 @@
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	local V = n.Window.main
 	local tab
-	for _, b in ipairs(V.tabButtons or {}) do if b:IsShown() and b.classicOn then tab = b; break end end
-	check(tab and tab.classic and tab.classic.isTab, "(control) Classic sheet tabs wear the game's tab art")
+	-- (by design since 2.0.0-beta26: the tabs wear the Professions art, cut to fit each name, not the game's tab art for
+	-- words; the fitting of that art is still read here, on a tab given it by hand)
+	for _, b in ipairs(V.tabButtons or {}) do if b:IsShown() then tab = b; break end end
+	check(tab and not tab.classicOn and tab.tabLook == "artname" and not (tab.classic and tab.classic:IsShown()), "Classic's tabs wear the Professions art, not the game's tab art for words")
+	tab:SetClassic(true, n.Classic.TabTemplate()); tab:SetHeight(28)   -- (a word tab's height in that art)
+	check(tab and tab.classic and tab.classic.isTab, "(control) the game's tab art, on a tab given it")
 	local art = tab.classic
 	-- the template's pieces, as the game makes them: end pieces 32 px tall, a middle that fits
 	local function piece(w, h, coords)

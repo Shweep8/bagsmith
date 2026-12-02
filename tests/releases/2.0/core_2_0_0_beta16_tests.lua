@@ -177,7 +177,9 @@ do
 	check(B.st.sheet == "All" and not B.tabs:IsShown(), "hidden: the bank goes to All (it has no header buttons for anything else)")
 	-- picking the other type while hidden shows the tabs as that type
 	n:Set("tabStyle", "text"); M.runTimers()
-	check(n.db.tabsHidden == false and n.db.tabStyle == "text" and n.db.tabPosition == "bottom" and V.tabs:IsShown() and V.tabsSide == nil, "Names picked while hidden: the tabs are shown, as names along the bottom")
+	-- (by design since 2.0.0-beta26: names stand on a side too, so they are shown on the left, where the tabs were; until
+	-- then names went along the bottom)
+	check(n.db.tabsHidden == false and n.db.tabStyle == "text" and n.db.tabPosition == "left" and V.tabs:IsShown() and V.tabsSide == "left", "Names picked while hidden: the tabs are shown, as names on the left")
 	check((n.errors or 0) == 0, "no errors")
 	-- a profile saved with the tabs hidden keeps its choice through a logout
 	n:Set("tabStyle", "none"); M.runTimers()
@@ -205,38 +207,44 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:Show(); M.runTimers()
 	P:Open("look", "Tabs"); M.runTimers()
 	local r = rowOf(P, "tabStyle")
-	check(r ~= nil and r.text.text == "Tab Type" and cards(r) == "Names|Icons*|No Tabs", skin .. ": Tab Type has a third picture, No Tabs: " .. cards(r))
+	-- (by design since 2.0.0-beta26: a fourth, Icons and Names, before Icons; here and below)
+	check(r ~= nil and r.text.text == "Tab Type" and cards(r) == "Names|Icons and Names|Icons*|No Tabs", skin .. ": Tab Type has a third picture, No Tabs: " .. cards(r))
 	local none = card(r, "No Tabs")
 	check(none ~= nil and (none.drawn or 0) > 5 and none.value == "none", skin .. ": with a drawing of its own")
-	check(card(r, "Names"):GetWidth() == none:GetWidth() and none.points[1][#none.points[1] - 1] > card(r, "Icons").points[1][#card(r, "Icons").points[1] - 1], skin .. ": (three cards of one width, No Tabs last)")
-	check(cards(rowOf(P, "tabPosition")) == "Bottom|Left*|Right" and cards(rowOf(P, "tabBottom")) == "(Below the Window)|(Inside the Window)", skin .. ": (setup) Tab Position live, the bottom placement greyed for tabs on a side")
+	check(card(r, "Names"):GetWidth() == none:GetWidth() and none.points[1][#none.points[1] - 1] > card(r, "Icons").points[1][#card(r, "Icons").points[1] - 1], skin .. ": (four cards of one width, No Tabs last)")
+	-- (by design since 2.0.0-beta26: Tab Placement on a side, outside in use and inside greyed for now)
+	check(cards(rowOf(P, "tabPosition")) == "Bottom|Left*|Right" and cards(rowOf(P, "tabBottom")) == "Outside the Window*|(Inside the Window)", skin .. ": (setup) Tab Position live, Tab Placement on a side")
 	check(P.page == "sheets" and more(P, "Tabs") == nil, skin .. ": (setup) a link to Style's Tabs lands on the Tabs page, its rows on its plain card (by design since 2.0.0-beta18)")
 	-- picked
 	click(M, none)
 	r = rowOf(P, "tabStyle")
-	check(n.db.tabsHidden == true and n.db.tabStyle == "icons" and n.db.tabPosition == "left" and cards(r) == "Names|Icons|No Tabs*", skin .. ": picked: " .. cards(r))
+	check(n.db.tabsHidden == true and n.db.tabStyle == "icons" and n.db.tabPosition == "left" and cards(r) == "Names|Icons and Names|Icons|No Tabs*", skin .. ": picked: " .. cards(r))
 	check(not V.tabs:IsShown(), skin .. ": and the bags beside it lose their tabs at once")
 	check((r.help.text or ""):gsub("\n", " ") == "Your bags, bank and Global Inventory show no tabs. The Gear Sets and Bank buttons at the top of your bags still open those.", skin .. ": its line says what that means: " .. tostring(r.help.text))
 	-- (his: "tab position should be disabled when set to no tabs")
 	local pos, bot = rowOf(P, "tabPosition"), rowOf(P, "tabBottom")
-	check(cards(pos) == "(Bottom)|(Left)|(Right)" and cards(bot) == "(Below the Window)|(Inside the Window)", skin .. ": Tab Position and the bottom placement are greyed, every card: " .. cards(pos) .. " / " .. cards(bot))
+	-- (by design since 2.0.0-beta26: on a side, Tab Placement's cards are Outside and Inside the Window)
+	check(cards(pos) == "(Bottom)|(Left)|(Right)" and cards(bot) == "(Outside the Window)|(Inside the Window)", skin .. ": Tab Position and the bottom placement are greyed, every card: " .. cards(pos) .. " / " .. cards(bot))
 	check(pos.help.text == "This applies when your tabs are shown." and bot.help.text == "This applies when your tabs are shown.", skin .. ": each says when it applies")
-	click(M, card(pos, "Right")); click(M, card(pos, "Bottom")); click(M, card(bot, "Below the Window"))
+	click(M, card(pos, "Right")); click(M, card(pos, "Bottom")); click(M, card(bot, "Outside the Window"))
 	check(n.db.tabPosition == "left" and n.db.tabBottom == "auto" and n.db.tabsHidden == true, skin .. ": and a click on a greyed card does nothing")
-	check(cards(rowOf(P, "tabStyle")) == "Names|Icons|No Tabs*", skin .. ": the row says it (by design since 2.0.0-beta18: no folded card, so no card's line)")
+	check(cards(rowOf(P, "tabStyle")) == "Names|Icons and Names|Icons|No Tabs*", skin .. ": the row says it (by design since 2.0.0-beta18: no folded card, so no card's line)")
 	-- No Tabs clicked again changes nothing
 	click(M, card(rowOf(P, "tabStyle"), "No Tabs"))
 	check(n.db.tabsHidden == true and n.db.tabStyle == "icons", skin .. ": No Tabs clicked again: still hidden, the type untouched")
 	-- the type they had, picked: back as they were
 	click(M, card(rowOf(P, "tabStyle"), "Icons"))
-	check(n.db.tabsHidden == false and n.db.tabStyle == "icons" and n.db.tabPosition == "left" and cards(rowOf(P, "tabStyle")) == "Names|Icons*|No Tabs" and cards(rowOf(P, "tabPosition")) == "Bottom|Left*|Right" and V.tabs:IsShown() and V.tabsSide == "left",
+	check(n.db.tabsHidden == false and n.db.tabStyle == "icons" and n.db.tabPosition == "left" and cards(rowOf(P, "tabStyle")) == "Names|Icons and Names|Icons*|No Tabs" and cards(rowOf(P, "tabPosition")) == "Bottom|Left*|Right" and V.tabs:IsShown() and V.tabsSide == "left",
 		skin .. ": Icons picked: the tabs are back down the left, and the rows live again")
 	-- hidden, then the other type: shown as that type
 	click(M, card(rowOf(P, "tabStyle"), "No Tabs"))
 	click(M, card(rowOf(P, "tabStyle"), "Names"))
-	check(n.db.tabsHidden == false and n.db.tabStyle == "text" and n.db.tabPosition == "bottom" and cards(rowOf(P, "tabStyle")) == "Names*|Icons|No Tabs" and V.tabs:IsShown(), skin .. ": hidden, then Names: shown as names along the bottom")
-	check((rowOf(P, "tabStyle").help.text or ""):gsub("\n", " ") == "With icons, a tab's name shows in a tooltip on mouseover. Right-click any tab to choose its icon.", skin .. ": (and the row's usual line is back)")
+	-- (by design since 2.0.0-beta26: names stay on the side the tabs were on, the left; Tab Type's fourth card; its line for four choices)
+	check(n.db.tabsHidden == false and n.db.tabStyle == "text" and n.db.tabPosition == "left" and cards(rowOf(P, "tabStyle")) == "Names*|Icons and Names|Icons|No Tabs" and V.tabs:IsShown(), skin .. ": hidden, then Names: shown as names on the left")
+	check((rowOf(P, "tabStyle").help.text or ""):gsub("\n", " ") == "Right-click any tab to choose its icon. With Icons alone, its name shows in a tooltip on mouseover.", skin .. ": (and the row's usual line is back)")
 	-- tabs along the bottom, where the bottom placement is live: No Tabs greys it as well
+	-- (by design since 2.0.0-beta26: names no longer go along the bottom by themselves, so the tabs are put there here)
+	n:Set("tabPosition", "bottom"); M.runTimers()
 	check(cards(rowOf(P, "tabBottom")):find("(", 1, true) == nil, skin .. ": (setup) names along the bottom: the bottom placement is live: " .. cards(rowOf(P, "tabBottom")))
 	click(M, card(rowOf(P, "tabStyle"), "No Tabs"))
 	check(cards(rowOf(P, "tabBottom")) == "(Below the Window)|(Inside the Window)" and rowOf(P, "tabBottom").help.text == "This applies when your tabs are shown." and cards(rowOf(P, "tabPosition")) == "(Bottom)|(Left)|(Right)",
@@ -278,7 +286,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		check(button(P, "Open Tabs") ~= nil, skin .. ": " .. page .. ": and a button to go there")
 	end
 	P:ShowPage("sheets"); M.runTimers()
-	check(not hasText(P, HIDDEN) and button(P, "Open Tabs") == nil and cards(rowOf(P, "tabStyle")) == "Names|Icons|No Tabs*", skin .. ": sheets: no notice, the switch being right there, No Tabs chosen on it")
+	check(not hasText(P, HIDDEN) and button(P, "Open Tabs") == nil and cards(rowOf(P, "tabStyle")) == "Names|Icons and Names|Icons|No Tabs*", skin .. ": sheets: no notice, the switch being right there, No Tabs chosen on it")
 	-- the Tabs page's two lines about icons make no sense then, and are not shown
 	P:ShowPage("sheets"); M.runTimers()
 	-- (by design since 2.0.0-beta19: the line about icons is the callout Changing a Tab's Icon: it steps aside too, so its
@@ -324,18 +332,19 @@ do
 	local n, M = boot("modern", { tabStyle = "icons", tabPosition = "left" })
 	local P, QS = n.SettingsPanel, n.QuickSetup
 	P:Show(); M.runTimers(); click(M, P.frame.quick)
-	check(QS.STEPS[6].name == "Tabs" and QS.STEPS[6].ask == "Names, icons or no tabs?", "Quick Setup's Tabs step asks: " .. tostring(QS.STEPS[6].ask))
+	-- (by design since 2.0.0-beta26: a question for four choices, and Tab Type's fourth card; the column says where and how)
+	check(QS.STEPS[6].name == "Tabs" and QS.STEPS[6].ask == "How should your tabs look?", "Quick Setup's Tabs step asks: " .. tostring(QS.STEPS[6].ask))
 	QS:Go(6); M.runTimers()
 	local r = rowOf(P, "tabStyle")
-	check(cards(r) == "Names|Icons*|No Tabs", "its row has the three pictures: " .. cards(r))
+	check(cards(r) == "Names|Icons and Names|Icons*|No Tabs", "its row has the four pictures: " .. cards(r))
 	click(M, card(r, "No Tabs"))
 	local col = QS.col
 	check(n.db.tabsHidden == true and col.rows[6].value.text == "No Tabs" and (col.rows[7].value.text or "") == "", "No Tabs picked there: the column says so, and says nothing for Tab Position: " .. tostring(col.rows[6].value.text) .. " / " .. tostring(col.rows[7].value.text))
 	QS:Go(7); M.runTimers()
-	check(cards(rowOf(P, "tabPosition")) == "(Bottom)|(Left)|(Right)" and rowOf(P, "tabPosition").help.text == "This applies when your tabs are shown." and rowOf(P, "tabBottom").text.text == "Bottom Tab Placement", "the Tab Position step's rows are greyed, and say why")
+	check(cards(rowOf(P, "tabPosition")) == "(Bottom)|(Left)|(Right)" and rowOf(P, "tabPosition").help.text == "This applies when your tabs are shown." and rowOf(P, "tabBottom").text.text == "Tab Placement", "the Tab Position step's rows are greyed, and say why")
 	QS:Go(6); M.runTimers()
 	click(M, card(rowOf(P, "tabStyle"), "Icons"))
-	check(n.db.tabsHidden == false and col.rows[6].value.text == "Icons" and col.rows[7].value.text == "Left", "Icons picked again: Icons, Left")
+	check(n.db.tabsHidden == false and col.rows[6].value.text == "Icons" and col.rows[7].value.text == "Left, outside", "Icons picked again: Icons, Left, outside")
 	check(QS.STEPS[2].line == "You can switch anytime from the top of your bags.", "the View step's line says anytime")
 	check((n.errors or 0) == 0, "no errors")
 end
@@ -473,7 +482,8 @@ do
 	P:Show(); M.runTimers()
 	P:Open("look", "Tabs"); M.runTimers()
 	local r = rowOf(P, "tabBottom")
-	check(r ~= nil and r.text.text == "Bottom Tab Placement" and cards(r) == "Below the Window|Inside the Window*" and P.ROWS.tabBottom.label == "Bottom Tab Placement", "the row is named Bottom Tab Placement: " .. tostring(r and r.text.text))
+	-- (by design since 2.0.0-beta26: Tab Placement, for every side)
+	check(r ~= nil and r.text.text == "Tab Placement" and cards(r) == "Below the Window|Inside the Window*" and P.ROWS.tabBottom.label == "Tab Placement", "the row is named Tab Placement: " .. tostring(r and r.text.text))
 	-- a search for the name it had still finds it
 	local function found(q)
 		P:SetQuery(q); M.runTimers()
@@ -491,7 +501,8 @@ do
 	local function plain(s) return (tostring(s):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 	check(e.v == "2.0.0" and #e.items == 9, "(the 2.0 card still has nine bullets)")
 	check(plain(e.items[2]) == "Quick Setup: onboarding is now here for both new and existing BagSmith users. Open it anytime from the top of Settings.", "What's New, Quick Setup: anytime: " .. plain(e.items[2]))
-	check(plain(e.items[6]) == "Tabs Below or Inside the Window: with your tabs along the bottom, Bottom Tab Placement puts them below the window or inside it.", "What's New, tabs below or inside: the row's new name: " .. plain(e.items[6]))
+	-- (by design since 2.0.0-beta26: Tab Placement)
+	check(plain(e.items[6]) == "Tabs Below or Inside the Window: with your tabs along the bottom, Tab Placement puts them below the window or inside it.", "What's New, tabs below or inside: the row's new name: " .. plain(e.items[6]))
 	local all, old111 = {}, nil
 	for _, x in ipairs(WN.ENTRIES) do
 		for _, it in ipairs(x.items or {}) do
@@ -529,9 +540,11 @@ do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local sec = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""
 	local flat = sec:gsub("\n  ", " ")
-	check(flat:find("\n- No tabs: Tab Type has a third choice, No Tabs, for bags, a bank and a Global Inventory with no tab bar at all. The Gear Sets and Bank buttons at the top of your bags still open those views, and your tabs are as you left them when you turn them back on.\n", 1, true) ~= nil, "New: no tabs")
+	-- (by design since 2.0.0-beta26: No Tabs is the fourth choice now, so the entry says "also has")
+	check(flat:find("\n- No tabs: Tab Type also has No Tabs, for bags, a bank and a Global Inventory with no tab bar at all. The Gear Sets and Bank buttons at the top of your bags still open those views, and your tabs are as you left them when you turn them back on.\n", 1, true) ~= nil, "New: no tabs")
 	-- (by design since 2.0.0-beta18: the entry says Settings > Tabs > Bottom Tab Placement)
-	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Tabs > Bottom Tab Placement hangs them below the window or sits them inside it, in either skin.\n", 1, true) ~= nil, "New: tabs below or inside, by the row's new name")
+	-- (by design since 2.0.0-beta26: Tab Placement)
+	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Tabs > Tab Placement hangs them below the window or sits them inside it, in either skin.\n", 1, true) ~= nil, "New: tabs below or inside, by the row's new name")
 	-- (by design since 2.0.0-beta18: the entry names the Sections switch and its new choice, Combined; it said "in All")
 	check((flat .. "\n"):find("\n- Full-Width Pinned works with Sections set to Combined too. With it off, pinned sections there share rows in Split View and Compact View. Each took a full row whatever it was set to.\n", 1, true) ~= nil, "Fixed: Full-Width Pinned in All")
 	check(flat:find("It opens by itself the first time you install BagSmith, and anytime from the top of Settings.", 1, true) ~= nil and not sec:find("any time", 1, true) and not sec:find("Along the Bottom", 1, true), "Quick Setup's entry says anytime, and nothing in 2.0.0's section says \"any time\" or Along the Bottom")

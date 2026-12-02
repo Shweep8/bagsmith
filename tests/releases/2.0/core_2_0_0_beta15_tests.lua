@@ -213,7 +213,8 @@ do
 	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
-	check(entries == 36, "the 2.0.0 changelog has the 26 entries it had then, beta16's two, beta17's one, beta18's two, beta24's one and its four Heads up lines: the two small mends of beta15 added none (" .. entries .. ")")
+	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names; 37 "- " lines)
+	check(entries == 37, "the 2.0.0 changelog has the 26 entries it had then, beta16's two, beta17's one, beta18's two, beta24's one and its five Heads up lines: the two small mends of beta15 added none (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\r\n]+)")
 	local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))
@@ -244,7 +245,9 @@ local function start(saved, new, skin)
 end
 local function shownIn(P, pool) local t = {}; for _, w in ipairs(P.pools[pool] or {}) do if w:IsShown() then t[#t + 1] = w end end; return t end
 local function rowOf(P, key) for _, pool in ipairs({ "pick", "seg", "check" }) do for _, w in ipairs(shownIn(P, pool)) do if w.key == key then return w end end end end
-local HELP = "With icons, a tab's name shows in a tooltip on mouseover. Right-click any tab to choose its icon."
+-- (by design since 2.0.0-beta26: said for Tab Type's four choices; it was "With icons, a tab's name shows in a tooltip on
+-- mouseover. Right-click any tab to choose its icon.")
+local HELP = "Right-click any tab to choose its icon. With Icons alone, its name shows in a tooltip on mouseover."
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M = start({}, nil, skin)
 	local P = n.SettingsPanel
@@ -303,14 +306,15 @@ do
 	r = rowOf(P, "tabPosition"); chosen = nil
 	for _, c in ipairs(r and r.cards or {}) do if c:IsShown() and c.active then chosen = c.label.text end end
 	check(chosen == "Left", "and its Tab Position step shows Left: " .. tostring(chosen))
-	-- they can still choose names, which go along the bottom, and it is kept
+	-- they can still choose names, and it is kept
+	-- (by design since 2.0.0-beta26, Shweep: "maybe we do allow for side tabs with names": names stand on a side too, so they stay on the left; until beta26 they went along the bottom)
 	QS:Go(6); M.runTimers()
 	r = rowOf(P, "tabStyle")
 	r.cards[1]:GetScript("OnClick")(r.cards[1]); M.runTimers(); M.runTimers()
-	check(n.db.tabStyle == "text" and n.db.tabPosition == "bottom" and V.tabsSide ~= "left" and V:TabsPast("left") == 0, "Names chosen there: along the bottom, as names always are (" .. tostring(n.db.tabPosition) .. ", " .. tostring(V.tabsSide) .. ")")
+	check(n.db.tabStyle == "text" and n.db.tabPosition == "left" and V.tabsSide == "left" and V:TabsPast("left") > 0, "Names chosen there: they stay on the left (" .. tostring(n.db.tabPosition) .. ", " .. tostring(V.tabsSide) .. ")")
 	M.fire("PLAYER_LOGOUT")
 	local saved = _G.BagSmithDB
-	check(saved.profiles.Default.tabStyle == "text" and saved.profiles.Default.tabPosition == "bottom", "(and saved so)")
+	check(saved.profiles.Default.tabStyle == "text" and saved.profiles.Default.tabPosition == "left", "(and saved so)")
 	check((n.errors or 0) == 0, "no errors")
 
 	-- someone updating from 1.12: a saved profile that says nothing of tabs keeps names along the bottom
@@ -330,9 +334,10 @@ do
 	-- one that says what its tabs show but not where (beta2's, before there was a where): along the bottom, as then
 	n, M = start({ tabStyle = "icons" }, true)
 	check(n.db.tabStyle == "icons" and n.db.tabPosition == "bottom", "saved with icons and no word of where: along the bottom, as it was")
-	-- and one that says where but not what cannot be: names have no side
+	-- and one that says where but not what: names (as a profile saved before 2.0 had), where it says
+	-- (by design since 2.0.0-beta26, Shweep: "maybe we do allow for side tabs with names": names stand on a side too, so the side is kept; it was moved along the bottom)
 	n, M = start({ tabPosition = "left" }, true)
-	check(n.db.tabStyle == "text" and n.db.tabPosition == "bottom", "(saved with a side and no word of icons: names, so along the bottom)")
+	check(n.db.tabStyle == "text" and n.db.tabPosition == "left", "(saved with a side and no word of icons: names, on that side)")
 
 	-- saved data that is no profile at all (a damaged file) does not stop the load: it is replaced by the defaults
 	package.loaded.mock = nil
@@ -360,7 +365,8 @@ do
 	-- a new profile copies the one in use, as it always has
 	n:Set("tabStyle", "text"); M.runTimers()
 	n.Profiles:Use("Second"); M.runTimers()
-	check(n.db.tabStyle == "text" and n.db.tabPosition == "bottom", "a new profile copies the one in use: names along the bottom here")
+	-- (by design since 2.0.0-beta26, Shweep: "maybe we do allow for side tabs with names": names stand on a side too, so names set after the reset stay on the left; they went along the bottom)
+	check(n.db.tabStyle == "text" and n.db.tabPosition == "left", "a new profile copies the one in use: names on the left here")
 	check((n.errors or 0) == 0, "no errors")
 
 	-- (the mock) a scenario that is not about someone new and starts with no saved data keeps the tabs the older
@@ -371,7 +377,8 @@ do
 	local f = assert(io.open("BagSmith/CHANGELOG.md", "r")); local log = f:read("*a"); f:close()
 	local flat = log:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta18: the entry says "in Settings > Tabs"; it said "in Settings > Style > Tabs")
-	check(flat:find("\n- Icons on your tabs: in Settings > Tabs, set Tab Type to Icons and each tab shows an icon in place of its name, with its name in a tooltip on mouseover. A new install starts with icon tabs on the left. If you are updating, your tabs stay as they were until you choose otherwise.\n", 1, true) ~= nil,
+	-- (by design since 2.0.0-beta26: the entry also says Icons and Names shows both)
+	check(flat:find("\n- Icons on your tabs: in Settings > Tabs, set Tab Type to Icons and each tab shows an icon in place of its name, with its name in a tooltip on mouseover. Icons and Names shows both. A new install starts with icon tabs on the left. If you are updating, your tabs stay as they were until you choose otherwise.\n", 1, true) ~= nil,
 		"the changelog says who starts with what")
 	check(not log:sub(1, 6000):find("Tabs show names until you choose otherwise", 1, true), "(and no longer that tabs show names until you choose otherwise)")
 end

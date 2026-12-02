@@ -179,7 +179,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for _, c in ipairs(r and r.cards or {}) do if c:IsShown() then cards[#cards + 1] = c.label.text .. (c.active and "*" or "") end end
 	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the row shows this help with
 	-- a line break where the space between its two sentences was)
-	check(r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*|Icons|No Tabs" and r.help.text == "With icons, a tab's name shows in a tooltip on mouseover.\nRight-click any tab to choose its icon.",
+	-- (by design since 2.0.0-beta26: Tab Type's fourth card, Icons and Names, and its line said for four choices)
+	check(r and r.text.text == "Tab Type" and table.concat(cards, "|") == "Names*|Icons and Names|Icons|No Tabs" and r.help.text == "Right-click any tab to choose its icon.\nWith Icons alone, its name shows in a tooltip on mouseover.",
 		skin .. ": the Tabs page holds what Style's card held: Tab Type, its picture cards and its help")   -- (by design since 2.0.0-beta4, Shweep: "rename Tabs Show to Tab Type (no S)")
 	click(M, card(P, "tabStyle", "icons"))
 	check(n.db.tabStyle == "icons" and card(P, "tabStyle", "icons").active, skin .. ": a choice there is saved")
@@ -307,9 +308,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(colored, skin .. ": and no piece of an older drawing is left showing on the card")
 	-- the other drawings: as many pieces as they had, in the tones they had
 	local COUNTS = { skin = { modern = 23, classic = 29 }, view = { list = 25, icons = 45 }, iconLayout = { full = 25, split = 27, compact = 27 }, sizeMode = { auto = 17, fixed = 20 },
-		side = { left = 26, right = 26 }, tabStyle = { text = 39, icons = 54, none = 32 },   -- (by design since 2.0.0-beta16: its third drawing, No Tabs)
-		tabPosition = { bottom = 38, left = 40, right = 40 },   -- (Tab Position's three are new in this beta: core_2_0_0_beta3_tests.lua's neighbors below)
-		tabBottom = { below = 38, inside = 40 },   -- (by design since 2.0.0-beta4: two more, for tabs below or inside the window)
+		side = { left = 26, right = 26 }, tabStyle = { text = 39, both = 42, icons = 54, none = 32 },   -- (by design since 2.0.0-beta16: its third drawing, No Tabs; since beta26 its fourth, Icons and Names)
+		-- (by design since 2.0.0-beta26: Tab Position's and Tab Placement's drawings show the tabs as they are, names here,
+		-- outside or inside: bottom 33, left and right 44, below 33, inside 35; they were 38, 40, 40, 38, 40)
+		tabPosition = { bottom = 33, left = 44, right = 44 },   -- (Tab Position's three are new in this beta: core_2_0_0_beta3_tests.lua's neighbors below)
+		tabBottom = { below = 33, inside = 35 },   -- (by design since 2.0.0-beta4: two more, for tabs below or inside the window)
 		-- (by design since 2.0.0-beta5: eleven more, for the Item Icons page: core_2_0_0_beta5_itemicons_tests.lua)
 		border = { all = 25, unc = 17, off = 5 }, borderWeight = { normal = 15, bold = 15 },
 		glowEmpty = { glow = 17, frame = 5, off = 5 }, glowFilled = { glow = 18, frame = 6, off = 6 },
@@ -331,7 +334,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for key, values in pairs(P.PICTURES) do
 		for value, fn in pairs(values) do
 			total = total + 1
-			local s = fn()
+			-- (by design since 2.0.0-beta26: a drawing is given the settings, and the Tabs rows' follow them; these are
+			-- counted for names, tabs hanging below)
+			local s = fn({ tabBottom = "below" })
 			if not (COUNTS[key] and COUNTS[key][value] == #s) then counts = false end
 			if ICONS[key] then
 				for _, r in ipairs(s) do if not (OTHERS[r[5]] or ICON_TONES[r[5]]) or r[6] or (r[7] and not key:find("^glow")) or (r[5] == "quest" and key ~= "questFrame") then plainTones = false end end
@@ -343,7 +348,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta7: thirty-eight with the Sections pages' seven; it was thirty-one)
 	-- (by design since 2.0.0-beta8: forty with Highlight Pinned Sections' two; it was thirty-eight)
 	-- (by design since 2.0.0-beta16: forty-one with Tab Type's third, No Tabs; it was forty)
-	check(total == 41 and counts, skin .. ": forty-one drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, beta7 seven, beta8 two, and each of the other twelve beside the Classic one has as many pieces as it had")
+	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
+	check(total == 42 and counts, skin .. ": forty-two drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, beta7 seven, beta8 two, and each of the other twelve beside the Classic one has as many pieces as it had")
 	check(plainTones, skin .. ": the others use none of the Classic drawing's own tones, round pieces or levels")
 	-- the look changed with Settings open: the drawing takes the new look's line and background
 	local other = skin == "modern" and "classic" or "modern"

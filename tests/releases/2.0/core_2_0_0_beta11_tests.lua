@@ -304,10 +304,11 @@ do
 		"Quick Setup: onboarding is now here for both new and existing BagSmith users. Open it anytime from the top of Settings.",
 		"Graphical Selections: choices that change how things look, like Skin and Window Size, show a small example of each option.",
 		-- (by design since 2.0.0-beta18: Tab Type is on Settings > Tabs; and bullet 7 names the Sections switch)
-		"Icons on Your Tabs: set Tab Type to Icons in Settings > Tabs. Right-click any tab to choose its icon.",
-		"Tabs on the Left or Right: with icons on your tabs, Tab Position moves them to the window's left or right edge.",
+		-- (by design since 2.0.0-beta26: Icons and Names; names on a side; Tab Placement, for every side)
+		"Icons on Your Tabs: set Tab Type to Icons, or Icons and Names, in Settings > Tabs. Right-click any tab to choose its icon.",
+		"Tabs on the Left or Right: Tab Position moves your tabs to the window's left or right edge, with names, icons or both.",
 		-- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement) ("puts them", where "places them" would have followed "Placement")
-		"Tabs Below or Inside the Window: with your tabs along the bottom, Bottom Tab Placement puts them below the window or inside it.",
+		"Tabs Below or Inside the Window: with your tabs along the bottom, Tab Placement puts them below the window or inside it.",
 		-- (by design since 2.0.0-beta14, Shweep: "the What's New doesn't say you can right click bag icons also for Bag
 		-- Assignment"; of the two wordings offered he took the first, all three ways to reach it)
 		"Choose What Goes in Each Bag: assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",

@@ -344,6 +344,8 @@ do
 		.. "- *Sell Junk: if you told the game to have Sell Junk ignore a bag, BagSmith's junk selling now leaves that bag alone too.*\n"
 		.. "- *Sections: All is now called Combined, so it isn't mixed up with the All tab.*\n"
 		.. "- *With Sections set to Combined and Split View or Compact View, pinned sections now share rows. Turn on Full-Width Pinned in Settings > Sections > Pinned Sections to give each a row of its own again.*\n"
+		-- (by design since 2.0.0-beta26: a fifth line, the new look of tabs with names, shown to Shweep)
+		.. "- *Tabs with names now look like icon tabs. In the Classic skin, that's the tabs of the Professions window.*\n"
 		.. "\nNew:\n"
 	check(flat:sub(1, #WANT) == WANT, "the 2.0.0 section opens with the Heads up list, in italics, his three lines as settled, above New")
 	check(select(2, flat:gsub("Heads up", "")) == 1 and not flat:find("tells you if part of it has not loaded", 1, true), "once, and without the words he struck")
@@ -360,7 +362,8 @@ do
 	end
 	-- (by design since 2.0.0-beta18: four heads up, and two more under Changed, the rename and the icon buttons)
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
-	check(nHeads == 4 and nNew == 14 and nChanged == 14 and nFixed == 4 and not long and not dash, "four heads up, then fourteen new, fourteen changed, four fixed: 32 entries; no long line, no dashes (" .. nHeads .. ", " .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
+	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
+	check(nHeads == 5 and nNew == 14 and nChanged == 14 and nFixed == 4 and not long and not dash, "five heads up, then fourteen new, fourteen changed, four fixed: 32 entries; no long line, no dashes (" .. nHeads .. ", " .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
 	-- every Heads up line is in italics from its first letter to its last, across a wrapped line too
 	local italic = true
 	for item in (flat:sub(cHeads or 1, (flat:find("\nNew:\n", 1, true) or 1))):gmatch("\n%- ([^\n]+)") do

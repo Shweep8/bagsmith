@@ -1532,6 +1532,11 @@ local PICTURES = {
 			o[#o + 1] = { 8, 38, 30, 10, "accentfill" }; frameOf(o, 8, 38, 30, 10, "accent"); o[#o + 1] = { 13, 42, 20, 3, "bar" }
 			frameOf(o, 41, 38, 34, 10, "edge"); o[#o + 1] = { 46, 42, 24, 3, "dim" }; frameOf(o, 78, 38, 26, 10, "edge"); o[#o + 1] = { 83, 42, 16, 3, "dim" }
 			return o end,
+		-- (2.0.0-beta26) Icons and Names: each tab its small icon, then its name
+		both = function() local o = { { 2, 2, 116, 34, "panel" } }; frameOf(o, 2, 2, 116, 34, "edge"); grid(o, 8, 8, 9, 2, 7, 3)
+			o[#o + 1] = { 8, 38, 34, 12, "accentfill" }; frameOf(o, 8, 38, 34, 12, "accent"); o[#o + 1] = { 11, 41, 6, 6, "bar" }; o[#o + 1] = { 20, 43, 18, 3, "bar" }
+			for _, x in ipairs({ 45, 78 }) do frameOf(o, x, 38, 30, 12, "edge"); o[#o + 1] = { x + 3, 41, 6, 6, "block" }; o[#o + 1] = { x + 12, 43, 14, 3, "dim" } end
+			return o end,
 		icons = function() local o = { { 2, 2, 116, 34, "panel" } }; frameOf(o, 2, 2, 116, 34, "edge"); grid(o, 8, 8, 9, 2, 7, 3)
 			o[#o + 1] = { 8, 38, 14, 12, "accentfill" }; frameOf(o, 8, 38, 14, 12, "accent"); o[#o + 1] = { 12, 41, 6, 6, "bar" }
 			for i = 1, 5 do local x = 8 + i * 17; frameOf(o, x, 38, 14, 12, "edge"); o[#o + 1] = { x + 4, 41, 6, 6, "block" } end
@@ -1541,33 +1546,87 @@ local PICTURES = {
 			return o end,
 	},
 	-- (2.0.0-beta3) where the tabs stand: a window with its tabs along the bottom, or down its left or right edge
+	-- (2.0.0-beta26) drawn as the tabs are now (Panel.TabsPicture): names, icons, or both; outside or inside
 	tabPosition = {
-		bottom = function() local o = { { 22, 2, 76, 36, "panel" } }; frameOf(o, 22, 2, 76, 36, "edge"); grid(o, 28, 8, 6, 2, 7, 3)
-			o[#o + 1] = { 24, 40, 12, 10, "accentfill" }; frameOf(o, 24, 40, 12, 10, "accent")
-			for i = 1, 4 do frameOf(o, 24 + i * 14, 40, 12, 10, "edge") end
-			return o end,
-		left = function() local o = { { 30, 2, 76, 52, "panel" } }; frameOf(o, 30, 2, 76, 52, "edge"); grid(o, 36, 8, 6, 3, 7, 3)
-			o[#o + 1] = { 16, 8, 12, 10, "accentfill" }; frameOf(o, 16, 8, 12, 10, "accent")
-			for i = 1, 3 do frameOf(o, 16, 8 + i * 12, 12, 10, "edge") end
-			return o end,
-		right = function() local o = { { 14, 2, 76, 52, "panel" } }; frameOf(o, 14, 2, 76, 52, "edge"); grid(o, 20, 8, 6, 3, 7, 3)
-			o[#o + 1] = { 92, 8, 12, 10, "accentfill" }; frameOf(o, 92, 8, 12, 10, "accent")
-			for i = 1, 3 do frameOf(o, 92, 8 + i * 12, 12, 10, "edge") end
-			return o end,
+		bottom = function(db) return Panel.TabsPicture(db, "bottom") end,
+		left = function(db) return Panel.TabsPicture(db, "left") end,
+		right = function(db) return Panel.TabsPicture(db, "right") end,
 	},
 	-- (2.0.0-beta4) along the bottom: the tabs hanging below the window, or inside it above the footer's line
+	-- (2.0.0-beta26) Tab Placement: for the side the tabs are on, outside the window or inside it
 	tabBottom = {
-		below = function() local o = { { 22, 2, 76, 36, "panel" } }; frameOf(o, 22, 2, 76, 36, "edge"); grid(o, 28, 8, 6, 2, 7, 3)
-			o[#o + 1] = { 24, 40, 12, 10, "accentfill" }; frameOf(o, 24, 40, 12, 10, "accent")
-			for i = 1, 4 do frameOf(o, 24 + i * 14, 40, 12, 10, "edge") end
-			return o end,
-		inside = function() local o = { { 22, 2, 76, 52, "panel" } }; frameOf(o, 22, 2, 76, 52, "edge"); grid(o, 28, 8, 6, 2, 7, 3)
-			o[#o + 1] = { 26, 32, 12, 10, "accentfill" }; frameOf(o, 26, 32, 12, 10, "accent")
-			for i = 1, 4 do frameOf(o, 26 + i * 14, 32, 12, 10, "edge") end
-			o[#o + 1] = { 26, 45, 68, 1, "edge" }; o[#o + 1] = { 26, 48, 22, 3, "dim" }
-			return o end,
+		below = function(db) return Panel.TabsPicture(db, nil, "outside") end,
+		inside = function(db) return Panel.TabsPicture(db, nil, "inside") end,
 	},
 }
+-- (2.0.0-beta26) The tabs as Tab Type, Tab Position and Tab Placement set them, for the drawings of the last two (and,
+-- with handle, of Collapsible Tabs). On the right the layout is the left's mirrored, but never a tab's own contents: the
+-- icon is always before the name (Shweep: "okay about icon always before name").
+do
+	local function tabAt(o, x, y, w, h, sel, kind)
+		if sel then o[#o + 1] = { x, y, w, h, "accentfill" }; frameOf(o, x, y, w, h, "accent") else frameOf(o, x, y, w, h, "edge") end
+		local mid = y + math.floor(h / 2)
+		if kind == "icons" then o[#o + 1] = { x + math.floor((w - 6) / 2), y + math.floor((h - 6) / 2), 6, 6, sel and "bar" or "block" }
+		elseif kind == "both" then
+			o[#o + 1] = { x + 3, y + math.floor((h - 5) / 2), 5, 5, sel and "bar" or "block" }
+			o[#o + 1] = { x + 10, mid - 1, w - 14, 3, sel and "bar" or "dim" }
+		else o[#o + 1] = { x + 4, mid - 1, w - 8, 3, sel and "bar" or "dim" } end
+		return o
+	end
+	local ACROSS, ALONG = { text = 24, both = 28, icons = 12 }, { text = 18, both = 22, icons = 12 }
+	local function windowAt(o, x, y, w, h, cols, rows)
+		o[#o + 1] = { x, y, w, h, "panel" }; frameOf(o, x, y, w, h, "edge"); return grid(o, x + 6, y + 6, cols, rows, 7, 3)
+	end
+	local function handleAt(o, x, y, w, h)
+		o[#o + 1] = { x, y, w, h, "accent" }; o[#o + 1] = { x + 1, y + 1, w - 2, h - 2, "hole" }
+		if h >= w then o[#o + 1] = { x + math.floor(w / 2) - 1, y + math.floor(h / 2) - 3, 2, 6, "accent" }
+		else o[#o + 1] = { x + math.floor(w / 2) - 3, y + math.floor(h / 2) - 1, 6, 2, "accent" } end
+		return o
+	end
+	-- pos: "bottom", "left" or "right" (nil: where the tabs are); place: "outside" or "inside" (nil: as set)
+	function Panel.TabsPicture(db, pos, place, handle)
+		db = db or ns.db or {}
+		local kind = (db.tabStyle == "icons" or db.tabStyle == "both") and db.tabStyle or "text"
+		pos = pos or ((db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or "bottom")
+		if not place then
+			local v = db.tabBottom
+			if pos == "bottom" then place = (v == "below" or (v ~= "inside" and ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn())) and "outside" or "inside"
+			else place = (v == "inside") and "inside" or "outside" end
+		end
+		local o = {}
+		if pos == "bottom" then
+			local tw = ALONG[kind]
+			if place == "inside" then
+				windowAt(o, 22, 2, 76, 52, 6, 2)
+				local x = 26
+				for i = 1, 6 do if x + tw > 94 then break end tabAt(o, x, 32, tw, 10, i == 1, kind); x = x + tw + 2 end
+				o[#o + 1] = { 26, 45, 68, 1, "edge" }; o[#o + 1] = { 26, 48, 22, 3, "dim" }
+			else
+				windowAt(o, 22, 2, 76, 36, 6, 2)
+				local x = 24
+				for i = 1, 6 do if x + tw > 100 then break end tabAt(o, x, 40, tw, 10, i == 1, kind); x = x + tw + 2 end
+				if handle then handleAt(o, 52, 34, 16, 8) end
+			end
+			return o
+		end
+		local tw = ACROSS[kind]
+		local flip = pos == "right"
+		local function X(x, w) if flip then return 120 - x - w end return x end
+		if place == "inside" then
+			windowAt(o, 2, 2, 116, 52, 0, 0)
+			for i = 0, 3 do tabAt(o, X(6, tw), 6 + i * 12, tw, 10, i == 0, kind) end
+			o[#o + 1] = { X(6 + tw + 3, 1), 6, 1, 44, "edge" }
+			local gx = 6 + tw + 7
+			for _, r in ipairs(grid({}, gx, 6, math.floor((114 - gx) / 10), 3, 7, 3)) do r[1] = X(r[1], r[3]); o[#o + 1] = r end
+		else
+			local x0 = math.floor((120 - (tw + 2 + 76)) / 2)
+			for i = 0, 3 do tabAt(o, X(x0, tw), 6 + i * 12, tw, 10, i == 0, kind) end
+			for _, r in ipairs(windowAt({}, x0 + tw + 2, 2, 76, 52, 6, 3)) do r[1] = X(r[1], r[3]); o[#o + 1] = r end
+			if handle then handleAt(o, X(x0 + tw - 3, 8), 20, 8, 16) end
+		end
+		return o
+	end
+end
 Panel.PICTURES = PICTURES
 -- (2.0.0-beta5) Item Icons' drawings. They show item icons and one bag slot, not a window, so they have two pieces of
 -- their own. The borders are in the game's rarity colors (the tones "q0", Poor's grey, to "q4", Epic's purple): what
@@ -1770,6 +1829,8 @@ local function pickCurrent(key)
 	-- (2.0.0-beta4) along the bottom, below or inside: the one in force ("auto" is the look's own way)
 	if key == "tabBottom" then
 		local v = ns.db.tabBottom
+		-- (2.0.0-beta26) on a side: outside (for now always: inside on a side comes with the next beta)
+		if ns.db.tabPosition == "left" or ns.db.tabPosition == "right" then return "below" end
 		if v == "below" or v == "inside" then return v end
 		return (ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn()) and "below" or "inside"
 	end
@@ -1805,12 +1866,15 @@ function Panel:Pick(key, label, options, help, extra)
 			c.canvas = CreateFrame("Frame", nil, c)
 			c.label = fs(c, nil, "CENTER")
 			-- (2.0.0-beta4) a card that cannot be chosen right now (opt.off) is greyed and does nothing
-			c:SetScript("OnClick", function(btn) if btn.off then return end ns:Set(btn.parentKey, btn.value) end)
+			-- (2.0.0-beta26) a card that stands for the only way there is right now (opt.still) is shown chosen and a
+			-- click leaves the saved value as it is
+			c:SetScript("OnClick", function(btn) if btn.off or btn.still then return end ns:Set(btn.parentKey, btn.value) end)
 			ns.HoverWash(c, 0.05)
 			s.cards[i] = c
 		end
 		c.parentKey, c.value = key, opt[1]
 		c.off = opt.off and true or nil
+		c.still = opt.still and true or nil
 		c:SetAlpha(c.off and 0.35 or 1)
 		c:SetSize(cw, ch)
 		c:ClearAllPoints(); c:SetPoint("TOPLEFT", s, "TOPLEFT", (i - 1) * (cw + gap), -top)
@@ -1818,7 +1882,7 @@ function Panel:Pick(key, label, options, help, extra)
 		-- (2.0.0-beta5) a setting made once per kind of special bag ("glowEmpty_herb") has no drawings under its own
 		-- key: every kind shares the ones under the key's stem ("glowEmpty")
 		local pics = PICTURES[key] or PICTURES[tostring(key):match("^(glow%a+)_")]
-		drawPicture(c, pics and pics[opt[1]] and pics[opt[1]]() or nil, cw - 12, Panel.PICK_CANVAS_H - 6)
+		drawPicture(c, pics and pics[opt[1]] and pics[opt[1]](ns.db) or nil, cw - 12, Panel.PICK_CANVAS_H - 6)
 		c.label:ClearAllPoints(); c.label:SetPoint("BOTTOM", c, "BOTTOM", 0, 7); c.label:SetText(opt[2])
 		-- the one in use: the accent around it, two pixels; the others a quiet line
 		c.active = current == opt[1] and not c.off
@@ -2810,13 +2874,15 @@ local LAYOUT_HELP = { full = "Each section spans the full width of the window.",
 	compact = "Sections share rows, each as wide as its items need. Works when Sections is set to By Section." }
 -- icons on the tabs, and the side they stand on when they do (nil: along the bottom)
 -- (2.0.0-beta16) and whether the tabs are hidden altogether (Tab Type: No Tabs), which greys the other two rows
+-- (2.0.0-beta26) names stand on a side too: the side is the tabs' whatever they show
 local function tabsNow(db)
 	local icons = Panel.IconTabsOn()
-	return icons, icons and (db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or nil, db.tabsHidden == true
+	return icons, (db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or nil, db.tabsHidden == true
 end
 -- (2.0.0-beta18) the switch is on the Tabs page now; it was in Style > Tabs
 Panel.TABS_HIDDEN = "Your tabs are hidden. Turn them on in Settings > Tabs."   -- (Shweep: "yes, it's fine but only when it makes sense to show")
 Panel.TABS_HIDDEN_ROW = "This applies when your tabs are shown."
+Panel.TABS_SIDE_INSIDE_SOON = "On the left or right, your tabs stand outside the window for now. Inside comes in the next beta."   -- (2.0.0-beta26)
 Panel.ROWS = {
 	-- General
 	minimap = { page = "general", kind = "Check", key = "minimap", label = "Show Minimap Button",
@@ -2838,34 +2904,47 @@ Panel.ROWS = {
 	-- third choice, No Tabs. It is a switch of its own behind this row (tabsHidden; ns.Set and pickCurrent below), so
 	-- Names or Icons and the tabs' place are still there when they are shown again. While it is chosen the two rows
 	-- under this one are greyed (his: "tab position should be disabled when set to no tabs").
-	tabStyle = { page = "sheets", kind = "Pick", key = "tabStyle", label = "Tab Type", options = { { "text", "Names" }, { "icons", "Icons" }, { "none", "No Tabs" } },
+	-- (2.0.0-beta26, Shweep: "I guess now we need to specify names, names + icons, icons only, and no tabs?") A fourth
+	-- choice, Icons and Names: each tab its icon, then its name.
+	tabStyle = { page = "sheets", kind = "Pick", key = "tabStyle", label = "Tab Type", options = { { "text", "Names" }, { "both", "Icons and Names" }, { "icons", "Icons" }, { "none", "No Tabs" } },
 		-- (2.0.0-beta15, Shweep: "and not point at it, but name shows in a tooltip on mouseover")
+		-- (2.0.0-beta26) said for four choices; it was "With icons, a tab's name shows in a tooltip on mouseover. Right-click
+		-- any tab to choose its icon."
 		help = function(db)
 			if db.tabsHidden then return "Your bags, bank and Global Inventory show no tabs. The Gear Sets and Bank buttons at the top of your bags still open those." end
-			return "With icons, a tab's name shows in a tooltip on mouseover. Right-click any tab to choose its icon."
+			return "Right-click any tab to choose its icon. With Icons alone, its name shows in a tooltip on mouseover."
 		end },
 	tabPosition = { page = "sheets", kind = "Pick", key = "tabPosition", label = "Tab Position",
+		-- (2.0.0-beta26) Left and Right for names too; until then greyed with names, "To put your tabs on the left or
+		-- right, set Tab Type to Icons."
 		options = function(db)
-			local icons, _, hidden = tabsNow(db)
-			return { { "bottom", "Bottom", off = hidden }, { "left", "Left", off = hidden or not icons }, { "right", "Right", off = hidden or not icons } }
+			local _, _, hidden = tabsNow(db)
+			return { { "bottom", "Bottom", off = hidden }, { "left", "Left", off = hidden }, { "right", "Right", off = hidden } }
 		end,
 		help = function(db)
-			local icons, _, hidden = tabsNow(db)
+			local _, _, hidden = tabsNow(db)
 			if hidden then return Panel.TABS_HIDDEN_ROW end
-			return (not icons) and "To put your tabs on the left or right, set Tab Type to Icons." or nil
+			return nil
 		end },
 	-- (2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\""; of the three names offered, "#1") Bottom Tab
 	-- Placement. It was Along the Bottom, and a search for that still finds it (keywords, read by the search).
-	tabBottom = { page = "sheets", kind = "Pick", key = "tabBottom", label = "Bottom Tab Placement",
+	-- (2.0.0-beta26) Tab Placement, for every side: along the bottom Below the Window or Inside the Window, as before; on a
+	-- side Outside the Window or Inside the Window. One key for all (tabBottom: "below" is outside). On a side the tabs
+	-- stand outside the window for now: inside on a side comes with the next beta.
+	tabBottom = { page = "sheets", kind = "Pick", key = "tabBottom", label = "Tab Placement",
 		options = function(db)
 			local _, side, hidden = tabsNow(db)
-			local off = side ~= nil or hidden
-			return { { "below", "Below the Window", off = off }, { "inside", "Inside the Window", off = off }, keywords = "along the bottom" }
+			if side then
+				-- (Outside is the only way on a side for now: shown chosen, and a click saves nothing, so the bottom's own
+				-- choice, which this key also holds, is kept: "auto" stays the look's own way)
+				return { { "below", "Outside the Window", off = hidden, still = true }, { "inside", "Inside the Window", off = true }, keywords = "along the bottom bottom tab placement outside inside" }
+			end
+			return { { "below", "Below the Window", off = hidden }, { "inside", "Inside the Window", off = hidden }, keywords = "along the bottom bottom tab placement outside inside" }
 		end,
 		help = function(db)
 			local _, side, hidden = tabsNow(db)
 			if hidden then return Panel.TABS_HIDDEN_ROW end
-			return side and "This applies when your tabs are along the bottom." or nil
+			return side and Panel.TABS_SIDE_INSIDE_SOON or nil
 		end },
 	-- Item Icons
 	-- (2.0.0-beta12) no line under it. beta11 gave it a hint at Icon Frame Weight on his ask; seen in the game, Shweep:
@@ -3922,7 +4001,7 @@ local function iconTabsOn()
 	local T = ns.TabIcons
 	if not T then return false end
 	if T.On then return T:On() and true or false end
-	return ns.db.tabStyle == "icons"
+	return ns.db.tabStyle == "icons" or ns.db.tabStyle == "both"
 end
 Panel.IconTabsOn = iconTabsOn   -- (2.0.0-beta3, for the tests)
 
@@ -3942,7 +4021,7 @@ local function tabsHiddenNotice(self)
 end
 pages.sheets = function(self, db)
 	-- (2.0.0-beta18, Shweep: "moving the new settings for Tabs ... to the primary setting page for Tabs and put it at top of
-	-- that page as the primary settings") Tab Type, Tab Position and Bottom Tab Placement lead the page; Tabs Remember
+	-- that page as the primary settings") Tab Type, Tab Position and Tab Placement (beta26; Bottom Tab Placement) lead the page; Tabs Remember
 	-- Their View follows, greyed while the tabs are hidden. No notice here: the switch that hides them is right above.
 	local hidden = db.tabsHidden == true
 	self:Text("How your tabs look and where they sit. Choose and order each window's tabs in Bag Tabs and Bank Tabs.")
