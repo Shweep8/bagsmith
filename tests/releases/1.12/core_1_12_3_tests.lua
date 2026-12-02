@@ -137,9 +137,11 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	check(log:find("^## 1%.12%.3\n\nFixed:\n") ~= nil and log:find("\n## 1%.12%.2\n") ~= nil, "the changelog opens with 1.12.3, above 1.12.2")
+	-- (by design since 1.12.4: its section follows 1.12.4's; this read from the top of the file)
+	local b = log:find("## 1.12.3\n", 1, true) or 1
+	check(log:find("\n## 1%.12%.3\n\nFixed:\n") ~= nil and log:find("\n## 1%.12%.2\n") ~= nil, "the changelog has 1.12.3, above 1.12.2")
 	local a = log:find("\n## 1.12.2\n", 1, true)
-	local sec = log:sub(1, a)
+	local sec = log:sub(b, a)
 	local flat = sec:gsub("\n  ", " ")
 	check(flat:find("\n- Sheets > Global Inv Sheets: unticking a tab no longer makes its checkbox disappear. If you unticked one before, its checkbox is back with this update, and you can tick it to show the tab again.\n", 1, true) ~= nil,
 		"its one entry says what was wrong and what the update does for someone it happened to")

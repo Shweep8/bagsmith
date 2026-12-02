@@ -55,6 +55,9 @@
 # 1.9.1-beta1 (Shweep: the bank window's gold has the bags' gold tooltip): the bank footer's first child is its gold's hover button (bank.9.1, no look of its own), so the bag-slots button is bank.9.2, unchanged. The only differences, in all three scenarios, then re-recorded
 # 1.10.0-beta4: the Filters window is rebuilt (search, Quality and Quick picks chips, rules, a count, Save as Sheet and Save as Section); only its own lines (filter.search, look filter...) differ: its search box sits 14 px lower, under a line that says which window and tab the filters are for.
 # 1.10.0-beta9 (Shweep: "own page"): the Settings list gains Other Addons between Plugins and Profile: one more entry (settings.3.14.r1, its text, and settings.3.14.r2, its icon); all three scenarios checked to differ only by those two lines, then re-recorded
+# 1.12.4 (a player's report, "there's no clean up option for the bank"): the bank window's own broom, the title
+# row's child placed in the search row between the search box and Filter (bank.2.2, its icon's color). Every scenario
+# checked to differ from 1.12.3's baseline in that line only; then re-recorded.
 title | w=nil h=26 shown=true | TOPLEFT,window,TOPLEFT,12,-12 ; TOPRIGHT,window,TOPRIGHT,-12,-12
 scroll | w=nil h=nil shown=true | TOPLEFT,header,BOTTOMLEFT,0,-2 ; BOTTOMRIGHT,tabs,TOPRIGHT,0,4
 tabs | w=nil h=22 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,40 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,40
@@ -311,6 +314,7 @@ look bank.2.r1 color=0.93,0.91,0.88,1.00
 look bank.2.r2 text=0.93,0.91,0.88,1.00
 look bank.2.r3 text=0.56,0.55,0.51,1.00
 look bank.2.1.r1 color=0.62,0.60,0.55,1.00
+look bank.2.2.r1 color=0.62,0.60,0.55,1.00
 look bank.4 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look bank.4.r1 text=0.56,0.55,0.51,1.00
 look bank.5.r1 text=0.56,0.55,0.51,1.00

@@ -1,3 +1,10 @@
+## 1.12.4
+
+Fixed:
+- The bank window has a Clean Up button now, so you can sort your bank and stack its items there. At the bank,
+  Clean Up sorts your bags and your bank together, from either window. Away from the bank, the bags window's Clean
+  Up sorts your bags, as before.
+
 ## 1.12.3
 
 Fixed:

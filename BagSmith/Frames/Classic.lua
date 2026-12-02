@@ -903,6 +903,7 @@ function Classic:Apply(view, on)
 
 	-- Broom: BagSmith's own icon in the same square button as the others.
 	squareButton(view.btnClean, on)
+	if view.btnCleanBank then squareButton(view.btnCleanBank, on) end   -- (1.12.4) the bank window's own
 	if view.btnLanesTravel then squareButton(view.btnLanesTravel, on) end   -- (1.5.5) Travel Mode's Collapse All Sections
 	if view.btnDisenchant then squareButton(view.btnDisenchant, on) end
 	-- (1.6.0) the narrowest toolbar's Merge Stacks and List / Icons icons
