@@ -38,6 +38,11 @@ Picker.HINT = {
 -- shorter, so the last one is not left on a line of its own.
 Picker.SEARCH_HOW = "Know its name? Type a spell, or an item you've had.\n\nFound it on Wowhead? Paste the page's address in the box above with Ctrl+V. An icon's number works too."
 Picker.WOWHEAD = { label = "Wowhead Icons", tip = "A link to copy into your browser", note = "Gives you a link to copy into your browser.", url = "https://www.wowhead.com/forever/icons" }
+-- (2.0.0-beta24, the beta23 re-audit's BS20-05 residual) What the page says when the game errored partway through
+-- reading its items or its spells (Core/TabIcons.lua): what was read so far shows, and asking again tries once more.
+-- One line each, 60 characters at most, as above.
+Picker.ITEMS_PARTIAL = "Couldn't read every item. Click By Kind to try once more."
+Picker.SPELLS_PARTIAL = "Couldn't read every spell. Search again to try once more."
 -- (2.0.0-beta3) the bar beside the grid: BAR_W wide to take hold of, its drawn part as thin as it always was
 local BAR_W, BAR_THIN, BAR_MIN_H = 13, 3, 18
 
@@ -223,7 +228,14 @@ function Picker:Open(id, view)
 	return true
 end
 
+-- (beta24) the player asking again: a pass the game stopped with an error is tried once more
+local function retry()
+	if not T:RetryScans() then return false end
+	Picker.kindsAsked, Picker.spellsAsked = nil, nil
+	return true
+end
 function Picker:SetMode(mode)
+	if retry() and mode == self.mode then self:Refresh() end
 	if mode == self.mode then return end
 	self.mode, self.offset = mode, 0
 	self:Refresh()
@@ -232,6 +244,7 @@ end
 
 -- typed in Search: looked up a moment after the last key
 function Picker:Typing(text)
+	retry()
 	self.query = tostring(text or "")
 	self.typed = (self.typed or 0) + 1
 	local mine = self.typed
@@ -261,7 +274,7 @@ function Picker:Refresh()
 	if self.mode == "suggested" then
 		list = T:Suggested(self.id, self.view)
 	elseif self.mode == "kind" then
-		local kinds, done, at = T:Kinds()
+		local kinds, done, at, failed = T:Kinds()
 		-- drawn again when the reading ends: asked for once, and only while there is still something to wait for
 		if not done and not self.kindsAsked then self.kindsAsked = true; T:Kinds(again) end
 		local cur
@@ -269,12 +282,14 @@ function Picker:Refresh()
 		if not cur then for _, k in ipairs(kinds) do if #k.icons > 0 then cur = k; break end end end
 		self.kind = cur
 		if cur then self.kindKey = cur.class * 1000 + cur.sub; for _, icon in ipairs(cur.icons) do list[#list + 1] = { icon = icon, names = {} } end end
-		if not done then note = ("Reading the game's items... %d%%"):format(math.floor(at * 100)) end
+		if failed then note = Picker.ITEMS_PARTIAL
+		elseif not done then note = ("Reading the game's items... %d%%"):format(math.floor(at * 100)) end
 	elseif self.mode == "search" then
-		local done, at
-		list, done, at = T:Search(self.query)
+		local done, at, failed
+		list, done, at, failed = T:Search(self.query)
 		if not done and not self.spellsAsked then self.spellsAsked = true; T:Spells(again) end
-		if not done and self.query:find("%S") then note = ("Reading the game's spells... %d%%"):format(math.floor(at * 100)) end
+		if failed and self.query:find("%S") then note = Picker.SPELLS_PARTIAL
+		elseif not done and self.query:find("%S") then note = ("Reading the game's spells... %d%%"):format(math.floor(at * 100)) end
 	else
 		for _, icon in ipairs(T:All()) do list[#list + 1] = { icon = icon, names = {} } end
 	end
@@ -356,10 +371,12 @@ function Picker:Status()
 	-- (2.0.0-beta3) Search with nothing typed counts nothing: the row is its line's alone
 	if self.mode == "search" and not self.query:find("%S") then f.status:SetText("") return end
 	if self.mode == "kind" then
-		local _, done, at = T:Kinds()
+		local _, done, at, failed = T:Kinds()
+		if failed then f.status:SetText(Picker.ITEMS_PARTIAL) return end   -- (beta24)
 		if not done then f.status:SetText(("Reading the game's items... %d%%"):format(math.floor(at * 100))) return end
 	elseif self.mode == "search" and self.query:find("%S") then
-		local done, at = T:Spells()
+		local done, at, failed = T:Spells()
+		if failed then f.status:SetText(Picker.SPELLS_PARTIAL) return end
 		if not done then f.status:SetText(("Reading the game's spells... %d%%"):format(math.floor(at * 100))) return end
 	end
 	local n = #(self.list or {})

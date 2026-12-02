@@ -212,7 +212,8 @@ do
 	-- of every "- " line takes in: 32 lines)
 	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
-	check(entries == 35, "the 2.0.0 changelog has the 26 entries it had then, beta16's two, beta17's one, beta18's two and its four Heads up lines: the two small mends of beta15 added none (" .. entries .. ")")
+	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
+	check(entries == 36, "the 2.0.0 changelog has the 26 entries it had then, beta16's two, beta17's one, beta18's two, beta24's one and its four Heads up lines: the two small mends of beta15 added none (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\r\n]+)")
 	local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))

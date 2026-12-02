@@ -694,7 +694,8 @@ do
 	-- under Shared Between Characters. By design since 1.12.2 was published, 30 Nov: that fix went out in 1.12.2
 	-- first and is listed there, so beta7's two, read just above, are the list again.)
 	-- (by design since 2.0.0-beta16: a third under Fixed, Full-Width Pinned in All)
-	check(select(2, (flat:match("\nFixed:\n(.*)$") or ""):gsub("%f[^\n%z]%- ", "")) == 3, "three entries under Fixed (two until beta16)")
+	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
+	check(select(2, (flat:match("\nFixed:\n(.*)$") or ""):gsub("%f[^\n%z]%- ", "")) == 4, "four entries under Fixed (two until beta16, three until beta24)")
 	check(flat:find("\n- Round toggles: switches that belong together are rows of round toggles you switch on and off. On Automations, the places BagSmith opens your bags at and the places Travel Mode steps aside for. On Sections, the types that Split Consumables and Split Gear split out.\n", 1, true),
 		"New: round toggles, on Automations and on Sections")
 	local newAt, changedAt, fixedAt = top:find("\nNew:\n", 1, true) or top:find("^New:\n"), top:find("\nChanged:\n", 1, true), top:find("\nFixed:\n", 1, true)

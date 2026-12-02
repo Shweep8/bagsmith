@@ -121,14 +121,21 @@ end
 -- are spent (the game's own stopwatch, debugprofilestop). On a client without that stopwatch, NO_CLOCK_SLICES a frame.
 T.SLICE, T.GAP, T.CEILING = 1000, 100000, 3000000
 T.BUDGET, T.NO_CLOCK_SLICES = 6, 4
+local itemScan, spellScan   -- (the two passes, made on first use below)
 -- can: whether this client has the function the pass reads with (a pass with nothing to read ends at once, empty)
 local function newScan(read, can)
 	return { read = read, can = can, at = 0, last = 0, done = false, running = false }
 end
+-- (2.0.0-beta24, the beta23 re-audit's BS20-05 residual) A number the game errors on stops the pass there, as far as
+-- it got and marked failed: the pass does not count as whole, and the picker says so. It is tried again from that
+-- number only when the player asks again (T:RetryScans, from the picker). Until beta24 an error ended the pass as if
+-- it were whole, and nothing after that number was ever read.
 local function step(scan, slice)
 	local stop = math.min(scan.at + slice, T.CEILING)
 	for id = scan.at + 1, stop do
-		if scan.read(id) then scan.last = id end
+		local ok, found = pcall(scan.read, id)
+		if not ok then scan.at = id - 1; scan.failed = true; return end
+		if found then scan.last = id end
 		if id - scan.last >= T.GAP then scan.at = id; scan.done = true; return end
 	end
 	scan.at = stop
@@ -141,7 +148,7 @@ function T:PauseScans() T.paused = true end
 local function run(scan, whenDone)
 	T.paused = false
 	if not scan.done and not scan.running and scan.can and not scan.can() then scan.done = true end
-	if scan.done then if whenDone then whenDone() end return end
+	if scan.done or scan.failed then if whenDone then whenDone() end return end   -- (beta24) a failed pass waits for a retry
 	scan.waiting = scan.waiting or {}
 	if whenDone then scan.waiting[#scan.waiting + 1] = whenDone end
 	if scan.running then return end
@@ -154,11 +161,11 @@ local function run(scan, whenDone)
 		local slices = 0
 		repeat
 			local ok = pcall(step, scan, T.SLICE)
-			if not ok then scan.done = true end   -- a client that errors here leaves this part as far as it got
+			if not ok then scan.failed = true end   -- (beta24: failed, not whole; only step's own sums are left here)
 			slices = slices + 1
 			local spent = clock and (clock() - t0) or nil
-		until scan.done or (spent and spent >= T.BUDGET) or (not spent and slices >= T.NO_CLOCK_SLICES)
-		if scan.done then
+		until scan.done or scan.failed or (spent and spent >= T.BUDGET) or (not spent and slices >= T.NO_CLOCK_SLICES)
+		if scan.done or scan.failed then
 			scan.running = false
 			local w = scan.waiting; scan.waiting = nil
 			for _, fn in ipairs(w or {}) do pcall(fn) end
@@ -171,6 +178,14 @@ local function run(scan, whenDone)
 	end
 	tick()
 end
+-- (beta24) A failed pass is tried again from where it stopped. Says whether one was.
+function T:RetryScans()
+	local any = false
+	for _, scan in ipairs({ itemScan or false, spellScan or false }) do
+		if scan and scan.failed then scan.failed = nil; any = true end
+	end
+	return any
+end
 -- how far a pass has got, for the picker's "Reading..." line: a number from 0 to 1 (a guess until it ends)
 local function progress(scan)
 	if scan.done then return 1 end
@@ -179,7 +194,6 @@ end
 
 -- Items by kind: kinds[i] = { label, class, sub, icons = { icon, ... } }, in the order the game numbers its kinds.
 T.kinds, T.kindAt = {}, {}
-local itemScan
 local function readItem(id)
 	local get = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
 	if not get then return false end
@@ -207,12 +221,11 @@ function T:Kinds(whenDone)
 		table.sort(T.kinds, function(a, b) if a.class ~= b.class then return a.class < b.class end return a.sub < b.sub end)
 		T.kindsSorted = true
 	end
-	return T.kinds, itemScan.done, progress(itemScan)
+	return T.kinds, itemScan.done, progress(itemScan), itemScan.failed and true or false
 end
 
 -- Spells by name: spellNames[icon] = "lowercased names, one per line" (as many as fit SPELL_NAMES_MAX)
 T.spellIcons, T.spellNames, T.SPELL_NAMES_MAX = {}, {}, 240
-local spellScan
 local function readSpell(id)
 	local name
 	if C_Spell and C_Spell.GetSpellName then name = C_Spell.GetSpellName(id) elseif GetSpellInfo then name = GetSpellInfo(id) end
@@ -234,7 +247,7 @@ end
 function T:Spells(whenDone)
 	spellScan = spellScan or newScan(readSpell, function() return (C_Spell and C_Spell.GetSpellName or GetSpellInfo) ~= nil end)
 	run(spellScan, whenDone)
-	return spellScan.done, progress(spellScan)
+	return spellScan.done, progress(spellScan), spellScan.failed and true or false
 end
 
 ------------------------------------------------------------------------
@@ -307,7 +320,8 @@ function T:KnownItems()
 	end
 	return list
 end
--- Every word typed has to be in one of an icon's names. Returns the list, and whether the spell names are all read.
+-- Every word typed has to be in one of an icon's names. Returns the list, whether the spell names are all read, how far
+-- the reading has got, and (beta24) whether the game errored partway, so not all of them were.
 T.SEARCH_MAX = 600
 function T:Search(text, whenDone)
 	local list, seen = {}, {}
@@ -315,7 +329,7 @@ function T:Search(text, whenDone)
 	if typed then add(list, seen, typed) end
 	local words = {}
 	for w in tostring(text or ""):lower():gmatch("%S+") do words[#words + 1] = w end
-	if #words == 0 then return list, true, 1 end
+	if #words == 0 then return list, true, 1, false end
 	local function has(hay)
 		for _, w in ipairs(words) do if not hay:find(w, 1, true) then return false end end
 		return true
@@ -325,7 +339,7 @@ function T:Search(text, whenDone)
 			if has(name:lower()) then add(list, seen, it.icon, name) end
 		end
 	end
-	local done, at = self:Spells(whenDone)
+	local done, at, failed = self:Spells(whenDone)
 	for _, icon in ipairs(T.spellIcons) do
 		if #list >= T.SEARCH_MAX then break end
 		local names = T.spellNames[icon]
@@ -335,7 +349,7 @@ function T:Search(text, whenDone)
 			end
 		end
 	end
-	return list, done, at
+	return list, done, at, failed
 end
 
 ------------------------------------------------------------------------

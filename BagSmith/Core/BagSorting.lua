@@ -310,7 +310,8 @@ end
 local function changed(bag)
 	if ns.Window and ns.Window.main and ns.RefreshViews then ns:RefreshViews(true, "bag sorting") end
 end
-settle = function() changed(); redraw() end
+-- (2.0.0-beta24, the beta23 re-audit's BS23-02) and says so: the vendor window's pouch follows (Core/Junk.lua)
+settle = function() changed(); redraw(); ns:Fire("BAG_SORTING_SETTLED") end
 ns:OnSignal("BAG_SORTING_CHANGED", changed)
 -- The game reports a bag's choices (its answer to what was asked here, or a change made in its own bag menu or by
 -- another addon): what was asked and is now so is no longer waited for, and whatever shows the choices catches up.

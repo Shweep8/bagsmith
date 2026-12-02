@@ -19,7 +19,8 @@ New:
   Right-click the Clean Up button, right-click a bag's section when Sections is set to By Bag, or click the bag's
   icon on its own window.
   BagSmith's junk selling leaves a bag alone when Sell Junk is told to ignore it, and says so. If it can't read a
-  bag's setting, it leaves that bag's junk alone too.
+  bag's setting, it leaves that bag's junk alone too. A bag you've just told to ignore Sell Junk, here or in the
+  game's own bag menu, keeps its junk while the game finishes the change.
 - Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size,
   show a small drawing of each option instead of a written button.
 - Calmer pages: every page shows what most players change, and the rest sits in folded More cards that say in a
@@ -47,7 +48,7 @@ New:
   item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a
   Wowhead link.
 - Restart reminder: if you update BagSmith while the game is running and only reload, part of it can't load yet.
-  BagSmith now tells you to exit the game and start it again.
+  BagSmith now tells you to exit the game and start it again, and automatic junk selling waits until you do.
 
 Changed:
 - Loot Helper and Disenchant Helper are pages of their own in Settings, under Helpers. They were listed under
@@ -82,6 +83,8 @@ Fixed:
   heading at the left edge. Custom Sections' example buttons no longer show up in unrelated results.
 - Full-Width Pinned works with Sections set to Combined too. With it off, pinned sections there share rows in
   Split View and Compact View. Each took a full row whatever it was set to.
+- Sell Marked (the pouch on the vendor window): when a sale of your marked items doesn't finish, clicking it tries
+  just those items again. It used to sell grey items you hadn't marked too.
 
 ## 1.12.3
 

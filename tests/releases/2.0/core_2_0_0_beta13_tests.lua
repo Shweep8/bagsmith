@@ -331,7 +331,9 @@ do
 	BS:Menu(1, V.btnClean)
 	pick(n, M, "Sell Junk")
 	local ready, _, _, kept = n.Junk:Sellables("all")
-	check(not game(M, 1, F.sellJunk) and names(ready) == "Grey Stone" and kept.total == 1 and kept.by.bagKeeps[1] == "Broken Fang", "Sell Junk ticked for bag 1 and a sale at once, before the game answers: its junk is kept: " .. names(ready))
+	-- (by design since 2.0.0-beta24: kept with its own reason while the game hasn't answered, "still being set to ignore
+	-- Sell Junk"; it was kept as a bag that ignores Sell Junk, kept.by.bagKeeps)
+	check(not game(M, 1, F.sellJunk) and names(ready) == "Grey Stone" and kept.total == 1 and kept.by.bagWaiting and kept.by.bagWaiting[1] == "Broken Fang", "Sell Junk ticked for bag 1 and a sale at once, before the game answers: its junk is kept: " .. names(ready))
 	M.bagReply(); M.runTimers()
 	pick(n, M, "Sell Junk")
 	ready, _, _, kept = n.Junk:Sellables("all")
@@ -518,6 +520,8 @@ do
 	-- of every "- " line takes in: 32 lines)
 	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
-	check(entries == 35, "the 2.0.0 changelog has the entries beta12 left, beta14's one, beta16's two, beta17's one, beta18's two and its four Heads up lines: a fault mended within a beta added none (" .. entries .. ")")
+	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03, a fault 1.12.3
+	-- had too: 36 "- " lines)
+	check(entries == 36, "the 2.0.0 changelog has the entries beta12 left, beta14's one, beta16's two, beta17's one, beta18's two, beta24's one and its four Heads up lines: a fault mended within a beta added none (" .. entries .. ")")
 	check(not sec:find("\226\128\148", 1, true), "(no em dash in it)")
 end

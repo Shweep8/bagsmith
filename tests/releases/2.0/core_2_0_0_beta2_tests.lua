@@ -494,10 +494,12 @@ do
 	-- functions that are there and error
 	local n2, M2 = boot("modern", nil, { spellError = true, pathError = true, itemError = true })
 	local T2 = n2.TabIcons
-	local done = T2:Spells()
+	local done, _, failed = T2:Spells()
 	settle(M2, 5)
-	local kinds, kdone = T2:Kinds()
-	check(done == true and kdone == true and #T2.spellIcons == 0 and #kinds == 0 and T2:Typed("inv_misc_questionmark") == nil and #T2:Search("fire") == 0, "a game function that errors ends its reading there, empty")
+	local kinds, kdone, _, kfailed = T2:Kinds()
+	-- (by design since 2.0.0-beta24, the beta23 re-audit's BS20-05 residual: a reading the game stops with an error is
+	-- not whole: it says it failed, and is tried again when the player asks; until then it counted as done)
+	check(done == false and failed == true and kdone == false and kfailed == true and #T2.spellIcons == 0 and #kinds == 0 and T2:Typed("inv_misc_questionmark") == nil and #T2:Search("fire") == 0, "a game function that errors stops its reading there, empty, and says it failed")
 	check((n2.errors or 0) == 0, "with no error of BagSmith's")
 end
 do

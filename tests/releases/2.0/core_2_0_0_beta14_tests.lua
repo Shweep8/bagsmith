@@ -251,7 +251,8 @@ do
 	-- the section opens with since then stands above New and is in none of the three counts)
 	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
-	check(nNew == 14 and nChanged == 14 and nFixed == 3 and not long and not sec:find("\226\128\148", 1, true), "fourteen new, fourteen changed, three fixed: 31 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
+	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
+	check(nNew == 14 and nChanged == 14 and nFixed == 4 and not long and not sec:find("\226\128\148", 1, true), "fourteen new, fourteen changed, four fixed: 32 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
 	local at = sec:find("- Menus show what kind of choice a row is.", 1, true)
 	check(at ~= nil and at > cChanged and at < cFixed, "(the new entry is the last under Changed)")
 

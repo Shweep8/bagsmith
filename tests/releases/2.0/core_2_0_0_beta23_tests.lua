@@ -169,10 +169,12 @@ do   -- Core/BagSorting.lua not there (the auditor's way: the module taken away 
 	protect(M, 1, true)
 	local keep = n.BagSorting; n.BagSorting = nil; n.filesRead["Core/BagSorting.lua"] = nil
 	check(n.LoadCheck:Incomplete(), "(a part of BagSmith not read)")
-	n.Junk:AutoSell(); M.runTimers()
+	-- (by design since 2.0.0-beta24, Shweep's option A on the beta23 re-audit: automatic selling waits for the restart
+	-- while a part is not read, so the protection is checked here with a sale asked for; it was J:AutoSell)
+	n.Junk:Sell("all", "button"); M.runTimers()
 	check(calls() == 0, "Core/BagSorting.lua missing: the game's own reading still keeps an ignored bag's junk")
 	protect(M, 1, false)
-	n.Junk:AutoSell(); M.runTimers()
+	n.Junk:Sell("all", "button"); M.runTimers()
 	check(calls() == 1, "and a bag not ignored sells")
 	n.BagSorting = keep
 end
@@ -183,6 +185,9 @@ do   -- the real case: the addon loaded without Core/BagSorting.lua, then a vend
 	M.fire("MERCHANT_SHOW"); for _ = 1, 6 do M.runTimers() end
 	check(calls() == 0, "a vendor opened then, automatic selling on: the ignored bag's junk is not sold")
 	check(n.LoadCheck.frame and n.LoadCheck.frame:IsShown(), "and the restart notice shows, as before")
+	-- (since 2.0.0-beta24, option A: nothing sells by itself then; a sale asked for still keeps the ignored bag's junk)
+	n.Junk:Sell("all", "button"); for _ = 1, 6 do M.runTimers() end
+	check(calls() == 0, "a sale asked for then: the ignored bag's junk is not sold either")
 end
 
 ------------------------------------------------------------------------

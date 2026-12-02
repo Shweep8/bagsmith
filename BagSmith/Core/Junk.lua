@@ -353,13 +353,58 @@ function J:ReadIgnoresSellJunk(bag)
 	if not ok or type(v) ~= "boolean" then return nil end
 	return v
 end
+-- (2.0.0-beta24, Shweep, on the beta23 re-audit's two boundaries: "build all", options B and C) A request to ignore a
+-- bag for Sell Junk counts from the moment it is made, wherever it is made (BagSmith's bag sorting menu, the game's own
+-- bag menu, another addon), and holds the bag's junk until the game has answered it, however long that takes. Every
+-- call to the game's two setters is seen just after it is made (hooksecurefunc: the game's call is left as it was).
+-- Until beta24 only BagSmith's own menu counted, and only for its two-second wait (Core/BagSorting.lua, BS.WAIT): a
+-- request made in the game's own menu, or answered after the wait, let a sale through while the game still said no.
+-- The game answers a bag's requests in the order they were made, each with BAG_SLOT_FLAGS_UPDATED, so the requests are
+-- counted for each bag, whatever flag they change: an answer to an earlier one never passes for the answer to the
+-- last. The hold is only ever for "ignore": a request to stop ignoring a bag leaves the game's own word in charge.
+-- [bag] = { n = requests made for this bag and not answered yet, want = the Sell Junk choice asked last (nil: none) }
+local asks = {}
+J.asks = asks
+local function asked(bag, on, sellJunk)
+	if type(bag) ~= "number" then return end
+	local a = asks[bag] or { n = 0 }
+	asks[bag] = a
+	a.n = a.n + 1
+	if sellJunk then a.want = on and true or false end
+end
+-- The game answered a request for this bag (nil: for any bag).
+function J:Answered(bag)
+	for b, a in pairs(asks) do
+		if bag == nil or b == bag then
+			a.n = a.n - 1
+			if a.n <= 0 then asks[b] = nil end
+		end
+	end
+end
+-- Is a request to ignore this bag still waiting for the game? The reading already says yes: nothing waits (the game's
+-- word keeps the junk anyway). The one request left, and the game reads as it asked: answered, without any event.
+function J:Unanswered(bag)
+	local a = type(bag) == "number" and asks[bag]
+	if not a then return false end
+	local v = self:ReadIgnoresSellJunk(bag)
+	if a.want ~= nil and v == a.want and a.n <= 1 then asks[bag] = nil; return false end
+	return a.want == true and v ~= true
+end
 function J:SaleState(bag)
 	if not self:ClientHasIgnoreSellJunk(bag) then return "sell" end
 	local BS = ns.BagSorting
 	if BS and BS.AskedToKeep and BS:AskedToKeep(bag) then return "keep" end
+	if self:Unanswered(bag) then return "keep" end   -- (beta24)
 	local v = self:ReadIgnoresSellJunk(bag)
 	if v == nil then return "unknown" end
 	return v and "keep" or "sell"
+end
+-- (2.0.0-beta24) Why a bag that isn't "sell" keeps its junk, in Core/Why.lua's words: the game says it ignores Sell
+-- Junk; or a request to ignore it is still on its way; or its setting couldn't be read.
+function J:KeptReason(bag, state)
+	if (state or self:SaleState(bag)) == "unknown" then return "bagUnread" end
+	if self:ReadIgnoresSellJunk(bag) == true then return "bagKeeps" end
+	return "bagWaiting"
 end
 
 function J:Sellables(kind)
@@ -378,7 +423,7 @@ function J:Sellables(kind)
 			local grey = r.quality == 0
 			local marked = J:Marked(r.itemID)
 			if (kind == "all" and (grey or marked)) or (kind == "marked" and marked and not grey) then
-				ns.Why:Add(kept, saleState(r.bag) == "keep" and "bagKeeps" or "bagUnread", r.name)
+				ns.Why:Add(kept, J:KeptReason(r.bag, saleState(r.bag)), r.name)
 			end
 		elseif r.bag and r.slot and r.itemID and not r.empty then
 			local grey = r.quality == 0
@@ -426,9 +471,6 @@ function J:Sell(kind, how, retried)
 	-- Gear set membership straight from the game, right before selling.
 	if ns.GearSets and ns.GearSets.Refresh then ns.GearSets:Refresh() end
 	local ready, waiting, skipped, kept = J:Sellables(kind)
-	-- never silent about what stays: protected junk, and junk the vendor won't pay for
-	if kept and kept.total > 0 then ns:Print("Kept %s out of the sale: %s.", kept.total == 1 and "1 item" or (kept.total .. " items"), ns.Why:Phrase(kept)) end
-	if skipped > 0 then ns:Print("%d junk %s no vendor price, so %s.", skipped, skipped == 1 and "item has" or "items have", skipped == 1 and "it stays" or "they stay") end
 	ns:Debug("Junk sale (%s): selling %d, waiting for item details %d, skipped %d (no vendor price)", how, #ready, #waiting, skipped)
 	local before = J.blocked
 	local n = 0
@@ -437,13 +479,21 @@ function J:Sell(kind, how, retried)
 		if not merchantOpen() then break end
 		-- (2.0.0-beta23, the beta22 audit's BS20-01) asked again for each item right before it is sold: what the game
 		-- says can change between the list and the sale
-		if J:SaleState(it.bag) ~= "sell" then
+		local state = J:SaleState(it.bag)
+		if state ~= "sell" then
 			it.held = true; held = held + 1
+			-- (2.0.0-beta24, the beta23 re-audit's BS23-01) and said, with its reason, in the one Kept line below
+			ns.Why:Add(kept, J:KeptReason(it.bag, state), it.name)
 		else
 			if ns.MarkAction then ns.MarkAction("sell junk") end
 			if pcall(C_Container.UseContainerItem, it.bag, it.slot) then n = n + 1 end
 		end
 	end
+	-- never silent about what stays: protected junk, and junk the vendor won't pay for. (beta24) Said once the sale has
+	-- been sent, so a bag that came to keep its junk at the last moment is in the same line; until beta23 it was said
+	-- before, and an item held back at the last moment went unmentioned.
+	if kept and kept.total > 0 then ns:Print("Kept %s out of the sale: %s.", kept.total == 1 and "1 item" or (kept.total .. " items"), ns.Why:Phrase(kept)) end
+	if skipped > 0 then ns:Print("%d junk %s no vendor price, so %s.", skipped, skipped == 1 and "item has" or "items have", skipped == 1 and "it stays" or "they stay") end
 	if held > 0 then
 		-- (an item held back here was never sent: it is not "didn't sell", and the check below leaves it out)
 		local sent = {}
@@ -505,28 +555,40 @@ function J:Sell(kind, how, retried)
 		end
 		J:Remind(remind, false)
 		if #still > 0 then
-			-- Name what really didn't sell, and the button that will try again: greys go with Sell Junk, marked
-			-- items with Sell Marked.
-			local names, grey = {}, false
+			-- Name what really didn't sell, and the button that will try again: it tries the same sale again, all junk
+			-- after a sale of all junk, marked items only after a sale of marked items.
+			-- (2.0.0-beta24, the beta23 re-audit's BS23-03) Until beta24 the button's words followed whether a grey was
+			-- left, and its click sold all junk after any sale that left something: a marked-items sale that failed
+			-- offered "Sell Marked Items" and then sold the greys too. The words and the click now both follow the sale.
+			local names = {}
 			for i, s in ipairs(still) do
-				if s.it.grey then grey = true end
 				if i <= 3 then names[#names + 1] = (s.it.name or "an item") .. ((s.count or 1) > 1 and (" x" .. s.count) or "") end
 			end
 			local more = #still - #names
-			J.retry, J.retryJunk = true, grey
+			local junk = kind == "all"
+			J.retry, J.retryJunk = true, junk
 			ns:Print("Didn't sell: %s%s. Click %s (the pouch on the vendor window) to try again.", table.concat(names, ", "),
-				more > 0 and (", and %d more"):format(more) or "", grey and "Sell Junk" or "Sell Marked")
+				more > 0 and (", and %d more"):format(more) or "", junk and "Sell Junk" or "Sell Marked")
 		end
 		J:UpdateSellButton()
 	end
 	C_Timer.After(VERIFY_DELAY, check)
 	return n
 end
+-- The vendor-window button sells what its words say: all junk only as the retry of a sale of all junk (beta24).
 function J:SellMarked(fromButton)
-	return J:Sell(fromButton and (J.retry and "all" or "marked") or "marked", fromButton and "button" or "after Sell All Junk")
+	return J:Sell(fromButton and ((J.retry and J.retryJunk) and "all" or "marked") or "marked", fromButton and "button" or "after Sell All Junk")
 end
+-- (2.0.0-beta24, Shweep: option A of the beta23 re-audit's restart boundary) A game that is running an update it has
+-- not fully read (Core/Init.lua, the load check) sells nothing by itself: automatic selling waits for the restart,
+-- and says so once. What the player asks for (the pouch, Sell All Junk) still sells, with every bag check.
+J.AUTO_PAUSED = "Automatic junk selling is paused until you restart the game."
 function J:AutoSell()
 	if not (ns.db and ns.db.autoSellJunk) or J.autoBlocked then return 0 end
+	if ns.LoadCheck and ns.LoadCheck.Incomplete and ns.LoadCheck:Incomplete() then
+		if not J.autoPausedSaid then J.autoPausedSaid = true; ns:Print(J.AUTO_PAUSED) end
+		return 0
+	end
 	return J:Sell("all", "auto")
 end
 
@@ -564,7 +626,7 @@ function J:UpdateSellButton()
 	if not merchantOpen() then if b then b:Hide() end return end
 	local blz = _G.MerchantSellAllJunkButton
 	local blzUsable = blz and blz:IsShown() and (not blz.IsEnabled or blz:IsEnabled()) and true or false
-	local want = (#J:MarkedInBags() > 0 and (not blzUsable or J.needsClick)) or (J.retry and #J:JunkInBags() > 0)
+	local want = (#J:MarkedInBags() > 0 and (not blzUsable or J.needsClick)) or (J.retry and #(J.retryJunk and J:JunkInBags() or J:MarkedInBags()) > 0)
 	if not want then if b then b:Hide() end return end
 	b = J:SellButton()
 	if not b then return end
@@ -598,6 +660,24 @@ function J:Install()
 	-- (never the check on a sale that was already sent).
 	ns:OnSignal("SETTINGS_CHANGED", function(key) if key == nil or key == "autoSellJunk" then J.autoGen = (J.autoGen or 0) + 1 end end)
 	ns:OnSignal("ITEMS_CHANGED", function() if merchantOpen() then J:UpdateSellButton() end end)
+	-- (2.0.0-beta24, the beta23 re-audit's BS23-02) The pouch follows a bag's Sell Junk setting while the vendor is
+	-- open: a request made, the game's answer, a wait that ends. Only the button: nothing sells by itself here.
+	local function follow() if merchantOpen() then J:UpdateSellButton() end end
+	ns:On("BAG_SLOT_FLAGS_UPDATED", function(bag) J:Answered(bag); follow() end)
+	ns:OnSignal("BAG_SORTING_CHANGED", follow)
+	ns:OnSignal("BAG_SORTING_SETTLED", follow)
+	-- (beta24, options B and C, above J:Answered) every request to the game's two setters, from anywhere
+	local f = sellJunkFlag()
+	if type(hooksecurefunc) == "function" and containerFn("SetBagSlotFlag") then
+		J.hookedFlags = pcall(hooksecurefunc, C_Container, "SetBagSlotFlag", function(bag, flag, on)
+			ns:Guard("a bag's Sell Junk request", function() asked(bag, on, f ~= nil and flag == f); follow() end)
+		end)
+	end
+	if type(hooksecurefunc) == "function" and containerFn("SetBackpackSellJunkDisabled") then
+		J.hookedPack = pcall(hooksecurefunc, C_Container, "SetBackpackSellJunkDisabled", function(on)
+			ns:Guard("the backpack's Sell Junk request", function() asked(ns.BACKPACK, on, true); follow() end)
+		end)
+	end
 end
 ns:OnSignal("ADDON_READY", function() J:Install() end)
 

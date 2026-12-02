@@ -515,7 +515,8 @@ do
 		if #line > 116 then long = true end
 		if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
 	end
-	check(nH == 4 and nN == 14 and nC == 14 and nF == 3 and not long and not dash, "four heads up, then fourteen new, fourteen changed, three fixed: 31 entries; no long line, no dashes (" .. nH .. ", " .. nN .. ", " .. nC .. ", " .. nF .. ")")
+	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: four fixed, 32)
+	check(nH == 4 and nN == 14 and nC == 14 and nF == 4 and not long and not dash, "four heads up, then fourteen new, fourteen changed, four fixed: 32 entries; no long line, no dashes (" .. nH .. ", " .. nN .. ", " .. nC .. ", " .. nF .. ")")
 	local wn = slurp("BagSmith/Frames/WhatsNew.lua")
 	check(wn:find("set Tab Type to Icons in Settings > Tabs. Right-click any tab to choose its icon.", 1, true) ~= nil and wn:find("a bag window's icon or a bag's section (Sections: By Bag) to set it.", 1, true) ~= nil, "What's New's 2.0 card: Settings > Tabs, and the switch named")
 	local toc = slurp("BagSmith/BagSmith.toc")

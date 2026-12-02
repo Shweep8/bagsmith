@@ -5650,7 +5650,9 @@ end)()
 	MS.elapse(); MS.runTimers(); MS.elapse(); MS.runTimers()   -- (1.3.1: the check looks again before it reports)
 	said = table.concat(MS.log, " ", before + 1)
 	local sb = _G.BagSmithSellMarkedButton
-	check(#used == 1 and said:find("Didn't sell: Linen Belt%. Click Sell Marked") and n.Junk.retry and sb and sb:IsShown(), "if items don't leave the bags, BagSmith names them and shows Sell Marked for a retry")
+	-- (by design since 2.0.0-beta24, the beta23 re-audit's BS23-03: the retry is of the sale that didn't finish, here an
+	-- automatic sale of all junk, so chat names Sell Junk; it named Sell Marked when no grey was left)
+	check(#used == 1 and said:find("Didn't sell: Linen Belt%. Click Sell Junk") and n.Junk.retry and n.Junk.retryJunk and sb and sb:IsShown(), "if items don't leave the bags, BagSmith names them and shows the pouch for a retry of the same sale")
 	sells = true; used = {}
 	sb:GetScript("OnClick")(sb); MS.runTimers(); MS.elapse(); MS.runTimers()
 	check(#used == 1 and not MS.bags[0][1], "one click on Sell Marked sells it")
@@ -6777,7 +6779,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta23\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta23, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta24\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta24, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end

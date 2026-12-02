@@ -579,7 +579,9 @@ do
 	-- (by design since 2.0.0-beta18: the changelog's entry names the switch too, "a bag's section when Sections is set to By Bag")
 	-- (by design since 2.0.0-beta23, the beta22 audit's BS20-02: the entry says what happens to a bag whose setting can't be
 	-- read; it ended at "and says so.")
-	check(flat:find("\n- Choose what goes in each bag: the game's own sorting choices for a bag are in BagSmith. Assign a bag to Equipment, Consumables, Profession Goods, Junk, Quest Items or Reagents, or have Cleanup and Sell Junk ignore it. Right-click the Clean Up button, right-click a bag's section when Sections is set to By Bag, or click the bag's icon on its own window. BagSmith's junk selling leaves a bag alone when Sell Junk is told to ignore it, and says so. If it can't read a bag's setting, it leaves that bag's junk alone too.\n", 1, true),
+	-- (by design since 2.0.0-beta24, Shweep's options B and C on the beta23 re-audit: and a bag just told to ignore Sell Junk,
+	-- in BagSmith or the game's own bag menu, keeps its junk while the game finishes the change)
+	check(flat:find("\n- Choose what goes in each bag: the game's own sorting choices for a bag are in BagSmith. Assign a bag to Equipment, Consumables, Profession Goods, Junk, Quest Items or Reagents, or have Cleanup and Sell Junk ignore it. Right-click the Clean Up button, right-click a bag's section when Sections is set to By Bag, or click the bag's icon on its own window. BagSmith's junk selling leaves a bag alone when Sell Junk is told to ignore it, and says so. If it can't read a bag's setting, it leaves that bag's junk alone too. A bag you've just told to ignore Sell Junk, here or in the game's own bag menu, keeps its junk while the game finishes the change.\n", 1, true),
 		"New: choose what goes in each bag")
 	local newPart = flat:match("\nNew:\n(.-)\n\nChanged:") or ""
 	local nNew, nAll = 0, 0
@@ -597,7 +599,8 @@ do
 	-- of every "- " line takes in: 32 lines)
 	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
-	check(nNew == 14 and nAll == 35 and not long and not dash, "fourteen new, 31 entries in all under four Heads up lines; no long line, no dashes (" .. nNew .. ", " .. nAll .. ")")
+	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
+	check(nNew == 14 and nAll == 36 and not long and not dash, "fourteen new, 32 entries in all under four Heads up lines; no long line, no dashes (" .. nNew .. ", " .. nAll .. ")")
 	-- the version and the load order
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
