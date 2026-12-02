@@ -1,0 +1,72 @@
+-- ======== 2.0.0-beta22 (Shweep, 1 Dec): the candidate for 2.0 ========
+-- His word: "think we are good w/ all our testing and ready to consider a prod build"; then "an audit may be prudent".
+-- What the plan left for the candidate:
+--   1. docs/COMPATIBILITY.md says BagSmith 2.0 is still API 1.2 (2.0 is the addon's release, not the API's major).
+--   2. What compares versions, read before the bump to 2.0.0: What's New and the NEW tags compare x.y.z and x.y, a beta
+--      counting as its release. These checks run them with the version as it will be at production (2.0.0), as the
+--      beta is (2.0.0-beta22), and as the first patch would be (2.0.1).
+local function slurp(p) local f = assert(io.open(p, "r")); local s = f:read("*a"); f:close(); return s end
+local function boot(seen)
+	package.loaded.mock = nil
+	local M = require("mock")
+	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
+	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } }, whatsNewSeen = seen }
+	_G.BagSmithWhatsNew = nil
+	local n = M.loadAddon("BagSmith")
+	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD", true, false); M.runTimers(); M.runTimers()
+	return n, M
+end
+
+------------------------------------------------------------------------
+-- 1. Compatibility: BagSmith 2.0 provides API 1.2
+------------------------------------------------------------------------
+do
+	local doc = slurp("docs/COMPATIBILITY.md")
+	check(doc:find("## BagSmith 2.0 (still API 1.2)", 1, true) ~= nil and doc:find("BagSmith 2.0 is a new release of the addon, not a new API. It provides API 1.2", 1, true) ~= nil,
+		"COMPATIBILITY.md: BagSmith 2.0 is still API 1.2")
+	check(doc:find("**A new API major (API 2.0):**", 1, true) ~= nil and doc:find("**A new major (2.0):**", 1, true) == nil, "COMPATIBILITY.md: the rule for a new major names the API's major, not BagSmith 2.0")
+	check(doc:find("\226\128\148") == nil, "COMPATIBILITY.md: no dashes")
+	local n = boot("2.0.0")
+	local major, minor = n.API:GetVersion()
+	check(major == 1 and minor == 2, "the API reports 1.2 (" .. tostring(major) .. "." .. tostring(minor) .. ")")
+end
+
+------------------------------------------------------------------------
+-- 2. What compares versions, at 2.0.0, at 2.0.0-beta22 and at 2.0.1
+------------------------------------------------------------------------
+for _, ver in ipairs({ "2.0.0", "2.0.0-beta22", "2.0.1" }) do
+	-- a player coming from 1.12.3
+	local n, M = boot("1.12.3")
+	n.version = ver
+	local WN = n.WhatsNew
+	local latest = WN:Latest()
+	check(latest[1] and latest[1].v:match("^2%.0") ~= nil, ver .. ": the newest card is 2.0's (" .. tostring(latest[1] and latest[1].v) .. ")")
+	local rel = WN:UnseenReleases()
+	check(#rel == 1 and rel[1].primary.v:match("^2%.0%.0") ~= nil and WN:Pending(), ver .. ": from 1.12.3, the 2.0 card is waiting, once")
+	WN:MarkSeen()
+	check(BagSmithDB.whatsNewSeen == (ver == "2.0.1" and "2.0.1" or "2.0.0") and #WN:UnseenReleases() == 0 and not WN:Pending(), ver .. ": seen, it does not open again (" .. tostring(BagSmithDB.whatsNewSeen) .. ")")
+	-- a beta tester who saw it on a beta (a beta counts as its release, so seen is 2.0.0)
+	n, M = boot("2.0.0")
+	n.version = ver
+	check(#n.WhatsNew:UnseenReleases() == 0 and not n.WhatsNew:Pending(), ver .. ": a beta tester who saw the 2.0 card on a beta does not get it again")
+	-- the NEW tags: 2.0's, while the release is 2.0 (a patch, 2.0.1, still shows them, as 1.x patches did)
+	local P = n.SettingsPanel
+	check(P.NEW.release == "2.0" and P:InRelease("keys", "tabStyle") == true, ver .. ": Settings' NEW tags are 2.0's")
+	-- Settings' footer names the running version as it is
+	P:Show(); M.runTimers()
+	check(P.frame.version and P.frame.version.text == "BagSmith " .. ver, ver .. ": Settings' footer says BagSmith " .. ver .. " (" .. tostring(P.frame.version and P.frame.version.text) .. ")")
+	P:Hide()
+	check((n.errors or 0) == 0, ver .. ": no errors")
+end
+-- and at 2.1.0 the 2.0 NEW tags are gone (a later release's own list replaces them)
+do
+	local n = boot("2.0.0")
+	n.version = "2.1.0"
+	check(n.SettingsPanel:InRelease("keys", "tabStyle") == false, "at 2.1.0, 2.0's NEW tags no longer show")
+end
+
+local toc = slurp("BagSmith/BagSmith.toc")
+local ver = toc:match("## Version: ([^\r\n]+)")
+local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))
+local final = ver and (ver:match("^2%.%d+%.%d+$") or ver:match("^[3-9]%.")) and true or false
+check((beta and beta >= 22) or final, "the TOC is at 2.0.0-beta22 or later (the exact version is pinned in tests/run.lua)")
