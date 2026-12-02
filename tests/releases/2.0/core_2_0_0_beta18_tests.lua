@@ -75,7 +75,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(#shown(P, "more") == 0 and #shown(P, "head") == 0, skin .. ": all on the page's plain card, no folded card")
 	check(cards(ts) == "Names|Icons*|No Tabs" and cards(tp) == "Bottom|Left*|Right", skin .. ": the rows as ever: " .. cards(ts) .. " / " .. cards(tp))
 	check(texts(P)[1] == "How your tabs look and where they sit. Choose and order each window's tabs in Bag Tabs and Bank Tabs.", skin .. ": its opening line: " .. tostring(texts(P)[1]))
-	check(hasText(P, "Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself."), skin .. ": with icons, how to change one")
+	-- (by design since 2.0.0-beta19, Shweep: "shouldn't that part at bottom of tabs be a callout?": how to change a tab's
+	-- icon is the callout Changing a Tab's Icon at the foot of the page; it was the card's last line, "Your tabs show
+	-- icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself.")
+	local callout = false
+	for _, w in ipairs(P.pools.note or {}) do if w:IsShown() and w.title == "Changing a Tab's Icon" then callout = true end end
+	check(callout and hasText(P, "Click a tab's icon in Bag Tabs or Bank Tabs, or right-click the tab itself."), skin .. ": with icons, how to change one")
 	for _, x in ipairs(texts(P)) do check(not x:find("Style > Tabs", 1, true) and not x:find("Want icons instead", 1, true), skin .. ": nothing sends you to Style for them: " .. x) end
 	check(sv.box:IsEnabled() and help(sv) == "Each tab keeps its own view, sort and sections. The All tab uses the window's.", skin .. ": Tabs Remember Their View live, its line as ever")
 	-- names: no line about icons, and none sending you elsewhere
@@ -345,7 +350,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local full = V:ToolsTotal(0)
 	-- (in the test client's letters: Sections and its label 248, the arrows 24, Sort 104, the two buttons 52; with the
 	-- words, Merge Stacks 104 and View with its label 148 took the place of the two buttons: 600 in all)
-	check(full <= 432, skin .. ": the full toolbar needs " .. full .. ", where it needed 600 with the words")
+	-- (by design since 2.0.0-beta19, Shweep: "option B" and, for Classic, "yes" to square collapse arrows: the arrows are
+	-- 26 wide in Classic, as the square buttons beside them, and sit 4 from Merge Stacks where they sat 10 from Sort:
+	-- 436 in Classic, 432 in Modern)
+	check(full <= 436, skin .. ": the full toolbar needs " .. full .. ", where it needed 600 with the words")
 	-- narrowing: the two icon buttons stay at every step
 	for _, w in ipairs({ 360, 300, 240 }) do
 		V.tools.w = w; V:LayoutTools()
@@ -488,7 +496,10 @@ do
 		.. "\nNew:\n"
 	check(flat:sub(1, #WANT) == WANT, "the Heads up list: the rename, and where Full-Width Pinned is now")
 	check(flat:find("\n- The Sections choice All is called Combined, so it isn't mixed up with the All tab.\n", 1, true) ~= nil, "Changed: Combined")
-	check(flat:find("\n- Merge Stacks and the List and Icons switch at the top of your bags are icon buttons now. Travel Mode has the List and Icons button too, beside the collapse arrows.\n", 1, true) ~= nil, "Changed: the icon buttons")
+	-- (by design since 2.0.0-beta19, Shweep: "option B" and Merge Stacks' two icons: the entry says where the buttons are
+	-- and what Merge Stacks shows; it was "... are icon buttons now. Travel Mode has the List and Icons button too,
+	-- beside the collapse arrows.")
+	check(flat:find("\n- Merge Stacks and the List and Icons switch at the top of your bags are icon buttons now, at the right end of the row with the collapse arrows. Merge Stacks shows two boxes side by side when it's off and overlapping when it's on. Travel Mode has the List and Icons button too, beside the collapse arrows.\n", 1, true) ~= nil, "Changed: the icon buttons")
 	check(flat:find("Full-Width Pinned is there too, and Full-Width Recent is with Recent Items' options on Dynamic Sections.", 1, true) ~= nil, "Changed: where the full-width switches are")
 	check(flat:find("- Full-Width Pinned works with Sections set to Combined too.", 1, true) ~= nil, "Fixed: Full-Width Pinned's entry names the switch")
 	check(flat:find("in Settings > Tabs, set Tab Type to Icons", 1, true) ~= nil and flat:find("Settings > Tabs > Tab Position", 1, true) ~= nil and flat:find("Settings > Tabs > Bottom Tab Placement", 1, true) ~= nil, "the three tab entries say Settings > Tabs")

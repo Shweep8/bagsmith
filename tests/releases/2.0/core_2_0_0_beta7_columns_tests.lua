@@ -183,6 +183,11 @@ local HEADER_TEXT = "Click a column header to sort by it. Click again to reverse
 local MERGE_HELP = "Shows each item once, with its total count"
 local JUNK_HELP = "Junk stays on its own tab"   -- (by design since 2.0.0-beta10: sheets are called tabs: it was "Junk stays on its own sheet")
 local SHORTCUTS_TEXT = "Search shortcuts: boe, bop, new, q:rare, t:herb, il>20."
+-- (2.0.0-beta19, Shweep: "shouldn't that part at bottom of tabs be a callout?"; "yes to both") the line about icons on
+-- the Tabs page and the search shortcuts on Sorting & Filters are callouts at the foot of their pages, in these words
+local ICONS_CALLOUT = "Click a tab's icon in Bag Tabs or Bank Tabs, or right-click the tab itself."
+local SHORTCUTS_CALLOUT = "Type one in the search box: boe, bop, new, q:rare, t:herb, il>20."
+local function callout(P, title) for _, w in ipairs(P.pools.note or {}) do if w:IsShown() and w.title == title then return w end end end
 local ITEM_TIP = "Item is always shown. You can still move it, like the other columns."
 local AH_HINT = "Install Auctionator or Blackthornes Tradeskills to enable this column. It shows prices from your auction house scans."
 local AH_TIP = "Prices from Auctionator's last auction house scan. Shows the stack's value, or \"-\" when an item hasn't been scanned. Auction Price Source is in Settings > Addon Sources."
@@ -722,7 +727,10 @@ for _, skin in ipairs(LOOKS) do
 	check(n.db.sheetViews == false, skin .. ": and off again")
 	-- with icons on the tabs the second line says how to change one
 	n:Set("tabStyle", "icons"); M.runTimers()
-	check(said(P) == SHEETS_TEXT .. " // " .. ICONS_TEXT and top(shown(P, "text")[2]) == bottom(row(P, "check", "sheetViews")), skin .. ": with icons on the tabs the card's line says how to change one: " .. said(P))
+	-- (by design since 2.0.0-beta19: the callout Changing a Tab's Icon at the foot of the page, below the card, where the
+	-- card's last line said it: ICONS_TEXT, right under the switch)
+	local tc = callout(P, "Changing a Tab's Icon")
+	check(said(P) == SHEETS_TEXT .. " // " .. ICONS_CALLOUT and tc and top(shown(P, "text")[2]) > top(tc) and top(tc) > bottom(row(P, "check", "sheetViews")), skin .. ": with icons on the tabs the card's line says how to change one: " .. said(P))
 	n:Set("tabStyle", "text"); M.runTimers()
 	check(said(P) == SHEETS_TEXT, skin .. ": and with names again, nothing more (Tab Type is on this page)")
 	check((n.errors or 0) == 0, skin .. ": no errors")
@@ -874,16 +882,20 @@ for _, skin in ipairs(LOOKS) do
 	go(P, M, "sorting")
 	local t, tx, cardF = shown(P, "pagetitle"), shown(P, "text"), shown(P, "card")[1]
 	check(#t == 1 and t[1].text.text == "Sorting & Filters" and t[1].icon.texture == MEDIA .. "ui-set-filter.tga" and #shown(P, "head") == 0, skin .. ": Sorting & Filters has its title and no heading")
-	check(said(P) == SORTING_TEXT .. " // " .. HEADER_TEXT .. " // " .. SHORTCUTS_TEXT, skin .. ": a new opening line, then the two texts the page had: " .. said(P))
-	check(#shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 0 and #shown(P, "btn") == 0 and #shown(P, "sep") == 4, skin .. ": one plain card, nothing folded, a hairline between each row and the next")
+	-- (by design since 2.0.0-beta19: the search shortcuts are the callout Search Shortcuts at the foot of the page, in its
+	-- own words; they were the card's last line, SHORTCUTS_TEXT, so the card has one row and one hairline fewer)
+	local sc = callout(P, "Search Shortcuts")
+	check(said(P) == SORTING_TEXT .. " // " .. HEADER_TEXT .. " // " .. SHORTCUTS_CALLOUT and sc ~= nil, skin .. ": a new opening line, then the two texts the page had: " .. said(P))
+	check(#shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 0 and #shown(P, "btn") == 0 and #shown(P, "sep") == 3, skin .. ": one plain card, nothing folded, a hairline between each row and the next")
 	local s, ms, hj = row(P, "seg", "sort"), row(P, "check", "mergeStacks"), row(P, "check", "hideJunk")
 	check(keyList(P) == "hideJunk,mergeStacks,sort" and #shown(P, "seg") == 1 and #shown(P, "check") == 2 and #shown(P, "pick") == 0, skin .. ": three settings on it: " .. keyList(P))
 	check(s.text.text == "Open Sorted By" and seg(s) == "quality=Rarity*,name=A-Z,ilvl=iLvl,newest=New,oldest=Old,off=Off" and s.help:IsShown() and s.help.text == SORT_HELP, skin .. ": Open Sorted By, six written buttons, with its help: " .. seg(s))
 	check(ms.text.text == "Merge Stacks" and ms.help:IsShown() and ms.help.text == MERGE_HELP and hj.text.text == "Hide Junk on the All Tab" and hj.help:IsShown() and hj.help.text == JUNK_HELP, skin .. ": Merge Stacks and Hide Junk on the All Tab, each with its help")   -- (by design since 2.0.0-beta10: sheets are called tabs: it was "Hide Junk on the All Sheet")
 	-- in order down the one card
-	check(left(tx[1]) == 0 and bottom(tx[1]) == top(cardF) and top(s) == top(cardF) + 6 and top(tx[2]) == bottom(s) and top(ms) == bottom(tx[2]) and top(hj) == bottom(ms) and top(tx[3]) == bottom(hj) and bottom(cardF) == bottom(tx[3]) + 6,
-		skin .. ": the opening line above the card; on it Open Sorted By, the text about headers, Merge Stacks, Hide Junk, the search shortcuts")
-	check(left(s) == 10 and left(tx[2]) == 10 and left(ms) == 10 and left(hj) == 10 and left(tx[3]) == 10 and tx[2].text.text == HEADER_TEXT and tx[3].text.text == SHORTCUTS_TEXT, skin .. ": all five on the card")
+	-- (by design since 2.0.0-beta19: the card ends after Hide Junk; the search shortcuts are in the callout below it)
+	check(left(tx[1]) == 0 and bottom(tx[1]) == top(cardF) and top(s) == top(cardF) + 6 and top(tx[2]) == bottom(s) and top(ms) == bottom(tx[2]) and top(hj) == bottom(ms) and bottom(cardF) == bottom(hj) + 6 and sc and top(sc) > bottom(cardF) and top(tx[3]) > top(sc),
+		skin .. ": the opening line above the card; on it Open Sorted By, the text about headers, Merge Stacks, Hide Junk; the search shortcuts in the callout under it")
+	check(left(s) == 10 and left(tx[2]) == 10 and left(ms) == 10 and left(hj) == 10 and tx[2].text.text == HEADER_TEXT and tx[3].text.text == SHORTCUTS_CALLOUT, skin .. ": all four on the card")
 	-- each saves what it saved
 	check(n.db.sort == "quality" and n.db.mergeStacks == false and n.db.hideJunk == false, skin .. ": (a fresh profile: by rarity, stacks apart, junk shown)")
 	local saved = {}
@@ -1065,8 +1077,9 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 	n:Set("hideJunk", false); M.runTimers()
 	-- the two old headings, and the page's name
 	k = find("filters")
-	check(k.sort == "seg" and k.mergeStacks == "check" and k.hideJunk == "check" and heads(P) == "Sorting|Filters" and said(P) == HEADER_TEXT .. " // " .. SHORTCUTS_TEXT
-		and under(P, row(P, "seg", "sort")) == "Sorting" and under(P, row(P, "check", "mergeStacks")) == "Filters" and under(P, shown(P, "text")[2]) == "Filters" and under(P, shown(P, "text")[1]) == "Sorting",
+	-- (by design since 2.0.0-beta19: and the callout Search Shortcuts under its own title, as a callout is found)
+	check(k.sort == "seg" and k.mergeStacks == "check" and k.hideJunk == "check" and heads(P) == "Sorting|Filters|Search Shortcuts" and said(P) == HEADER_TEXT .. " // " .. SHORTCUTS_CALLOUT
+		and under(P, row(P, "seg", "sort")) == "Sorting" and under(P, row(P, "check", "mergeStacks")) == "Filters" and under(P, shown(P, "text")[2]) == "Search Shortcuts" and under(P, shown(P, "text")[1]) == "Sorting",
 		"the page's name finds all of it under the two headings it had, each text under its own: " .. heads(P))
 	check(said(P):find(SORTING_TEXT, 1, true) == nil, "(the opening line is not part of the results)")
 	-- the search over, the page it started from; a page left with a card open is as it was left

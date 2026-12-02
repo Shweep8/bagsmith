@@ -350,6 +350,7 @@ function Panel:Create()
 	f.title = fs(title, "GameFontNormal"); f.title:SetPoint("LEFT", mark, "RIGHT", 8, 0); f.title:SetText("BagSmith Settings")
 	f.sub = fs(title); f.sub:SetPoint("LEFT", f.title, "RIGHT", 10, 0)
 	local close = ns.IconButton(title, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() Panel:Hide() end)
+	ns.WindowCloseIcon(close)   -- (2.0.0-beta19) the larger X every window's close button wears
 	close:SetPoint("RIGHT", 4, 0)
 	-- Search every page, to the right of the profile line (both skins).
 	local search = CreateFrame("EditBox", "BagSmithSettingsSearch", title, "SearchBoxTemplate")
@@ -3952,8 +3953,13 @@ pages.sheets = function(self, db)
 	self:Check("sheetViews", "Tabs Remember Their View", hidden and Panel.TABS_HIDDEN_ROW or "Each tab keeps its own view, sort and sections. The All tab uses the window's.",
 		hidden and { disabled = true, checked = db.sheetViews } or nil)
 	-- (2.0.0-beta3) icons on tabs, said where the tabs are set up: how to change one when they show
+	-- (2.0.0-beta19, Shweep: "shouldn't that part at bottom of tabs be a callout?") a callout at the foot of the page: it
+	-- explains, it isn't a setting. It was the card's last line, "Your tabs show icons. To change one, click its icon in
+	-- Bag Tabs or Bank Tabs, or right-click the tab itself." (Tab Type, just above, says the tabs show icons.)
 	if not hidden and iconTabsOn() then
-		self:Text("Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself.")
+		self:Note("Changing a Tab's Icon", function()
+			self:Text("Click a tab's icon in Bag Tabs or Bank Tabs, or right-click the tab itself.")
+		end)
 	end
 end
 -- Each window's tabs and saved sheets: one list, like Columns.
@@ -4099,7 +4105,11 @@ pages.sorting = function(self, db)
 	if self.filter then self:Head("Filters") end
 	self:Check("mergeStacks", "Merge Stacks", "Shows each item once, with its total count")
 	self:Check("hideJunk", "Hide Junk on the All Tab", "Junk stays on its own tab")
-	self:Text("Search shortcuts: boe, bop, new, q:rare, t:herb, il>20.")
+	-- (2.0.0-beta19, Shweep: "yes to both") a callout at the foot of the page, as Tabs' is: it was the card's last line,
+	-- "Search shortcuts: boe, bop, new, q:rare, t:herb, il>20."
+	self:Note("Search Shortcuts", function()
+		self:Text("Type one in the search box: boe, bop, new, q:rare, t:herb, il>20.")
+	end)
 end
 
 -- (2.0.0-beta8) Redone to the settled pattern: a line, its switch on a plain card, and its other two cards folded

@@ -419,6 +419,7 @@ local function create()
 	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	f.title:SetPoint("LEFT", f.logo, "RIGHT", 10, 0); f.title:SetPoint("RIGHT", f, "RIGHT", -36, 0); f.title:SetJustifyH("LEFT")
 	f.close = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() WN:Close() end)
+	ns.WindowCloseIcon(f.close)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.close:SetSize(22, 22); f.close:SetPoint("TOPRIGHT", -8, -8)
 	f.lines = {}
 	-- A line under the title saying what the card is.

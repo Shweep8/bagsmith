@@ -34,6 +34,7 @@ function Drawer:Create()
 
 	f.title = fs(f, "GameFontNormal"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText("Currencies")
 	local close = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", nil)
+	ns.WindowCloseIcon(close)   -- (2.0.0-beta19) the larger X every window's close button wears
 	close:SetPoint("TOPRIGHT", -8, -8)
 	close:SetScript("OnClick", function() Drawer:Hide() end)
 	-- Classic: Blizzard's window frame (no portrait), title in the strip.

@@ -664,6 +664,7 @@ function DE:NeverWindow()
 	f:SetSize(NW, 360); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end
 	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() f:Hide() end)
+	ns.WindowCloseIcon(f.closeX)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.closeX:SetSize(18, 18); f.closeX:SetPoint("TOPRIGHT", -10, -10)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
 	f:SetMovable(true); f:RegisterForDrag("LeftButton")
@@ -1413,6 +1414,7 @@ function DE:Frame()
 	if f.SetToplevel then f:SetToplevel(true) end   -- above the bags window, and forward when clicked, like Settings
 	-- the corner X (Modern; the Classic chrome brings its own)
 	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() DE:Close() end)
+	ns.WindowCloseIcon(f.closeX)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.closeX:SetSize(18, 18); f.closeX:SetPoint("TOPRIGHT", -10, -10)
 	f:SetMovable(true); f:RegisterForDrag("LeftButton")
 	-- a frame anchored to another frame leaps when moved or sized: it is put on the screen first, at its own spot
@@ -2668,6 +2670,7 @@ function DE:OfferFrame()
 	if f.SetToplevel then f:SetToplevel(true) end
 	f:SetMovable(true); f:RegisterForDrag("LeftButton"); f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
 	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Ask Later", function() DE:OfferAnswer("later") end)
+	ns.WindowCloseIcon(f.closeX)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.closeX:SetSize(18, 18); f.closeX:SetPoint("TOPRIGHT", -10, -10)
 	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 16, -14); f.title:SetText("Disenchant Helper")
 	-- the icon at the left with a rule beside it, the text to the right

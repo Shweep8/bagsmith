@@ -87,6 +87,12 @@
 # gone (main.5.r2, bank.5.r2 and their buttons), and the Sections group's first button reads Combined, 60 wide (was All, 38), so Sort
 # and what follows sit 22 px further right. The worded Merge Stacks button is never laid out. Every scenario checked to differ in
 # the toolbar rows only (main.5, bank.5, btnSort, btnMerge), against beta17's dump; then re-recorded.
+# 2.0.0-beta19 (Shweep: "option B", and in Classic "Yes" to the top row at the window's edge and "yes" to square collapse
+# arrows): Settings (main.2.3) ends the title row at its right edge (RIGHT of the row, +2, where the hidden close button
+# ended; it was anchored to that button's left); Sort follows the Sections group (246, was 270); the collapse arrows are a
+# 26 px square button with a gold icon at the right end (main.5.3 at 514, with its square art main.5.3.r3), then Merge
+# Stacks (544) and List / Icons; the bank's toolbar likewise (bank.5.2, bank.5.3). Both scenarios checked to differ from
+# beta18's dump in those lines only (17 each); then re-recorded.
 == classic
 look main bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=620 h=560 at=BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-80,140
 look main.1 w=nil h=54 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
@@ -103,7 +109,7 @@ look main.2.2.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0
 look main.2.2.r3 color=0.24,0.16,0.08,1.00 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,-2,2;BOTTOMRIGHT,parent,BOTTOMRIGHT,2,-2 layer=BACKGROUND/-1
 look main.2.2.r4 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,0,0;BOTTOMRIGHT,main.2.2,BOTTOM,0,0 layer=BACKGROUND/nil
 look main.2.2.r5 w=nil h=nil at=TOPRIGHT,parent,TOPRIGHT,0,0;BOTTOMLEFT,main.2.2,BOTTOM,0,0 layer=BACKGROUND/nil
-look main.2.3 w=26 h=26 at=RIGHT,Button,LEFT,0,0
+look main.2.3 w=26 h=26 at=RIGHT,main.2,RIGHT,2,0
 look main.2.3.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
 look main.2.3.r3 w=nil h=nil at= layer=BACKGROUND/nil
 look main.2.4 w=26 h=26 at=RIGHT,main.2.3,LEFT,0,0
@@ -132,11 +138,12 @@ look main.5.1.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=L
 look main.5.1.2.1 w=nil h=nil at=
 look main.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=54 h=22 at=LEFT,main.5.1,LEFT,124,0 level=2
 look main.5.1.3.1 w=nil h=nil at=
-look main.5.2 w=24 h=24 at=LEFT,main.5,LEFT,236,0
-look main.5.2.r1 color=0.62,0.60,0.55,1.00 w=16 h=16 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
-look main.5.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,main.5,LEFT,270,0
-look main.5.3.1 w=nil h=nil at=
-look main.5.4 w=26 h=26 at=LEFT,main.5,LEFT,374,0
+look main.5.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,main.5,LEFT,246,0
+look main.5.2.1 w=nil h=nil at=
+look main.5.3 w=26 h=26 at=LEFT,main.5,LEFT,514,0
+look main.5.3.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
+look main.5.3.r3 w=nil h=nil at= layer=BACKGROUND/nil
+look main.5.4 w=26 h=26 at=LEFT,main.5,LEFT,544,0
 look main.5.4.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
 look main.5.4.r3 w=nil h=nil at= layer=BACKGROUND/nil
 look main.5.5 w=26 h=26 at=LEFT,main.5,LEFT,574,0
@@ -432,9 +439,9 @@ look bank.5.1.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=L
 look bank.5.1.2.1 w=nil h=nil at=
 look bank.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=54 h=22 at=LEFT,bank.5.1,LEFT,124,0 level=2
 look bank.5.1.3.1 w=nil h=nil at=
-look bank.5.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,bank.5,LEFT,270,0
+look bank.5.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,bank.5,LEFT,246,0
 look bank.5.2.1 w=nil h=nil at=
-look bank.5.3 w=26 h=26 at=LEFT,bank.5,LEFT,374,0
+look bank.5.3 w=26 h=26 at=LEFT,bank.5,LEFT,544,0
 look bank.5.3.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
 look bank.5.3.r3 w=nil h=nil at= layer=BACKGROUND/nil
 look bank.5.4 w=26 h=26 at=LEFT,bank.5,LEFT,574,0
@@ -567,7 +574,7 @@ look main.2.2.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0
 look main.2.2.r3 color=0.24,0.16,0.08,1.00 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,-2,2;BOTTOMRIGHT,parent,BOTTOMRIGHT,2,-2 layer=BACKGROUND/-1
 look main.2.2.r4 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,0,0;BOTTOMRIGHT,main.2.2,BOTTOM,0,0 layer=BACKGROUND/nil
 look main.2.2.r5 w=nil h=nil at=TOPRIGHT,parent,TOPRIGHT,0,0;BOTTOMLEFT,main.2.2,BOTTOM,0,0 layer=BACKGROUND/nil
-look main.2.3 w=26 h=26 at=RIGHT,Button,LEFT,0,0
+look main.2.3 w=26 h=26 at=RIGHT,main.2,RIGHT,2,0
 look main.2.3.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
 look main.2.3.r3 w=nil h=nil at= layer=BACKGROUND/nil
 look main.2.4 w=26 h=26 at=RIGHT,main.2.3,LEFT,0,0
@@ -596,11 +603,12 @@ look main.5.1.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=L
 look main.5.1.2.1 w=nil h=nil at=
 look main.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=54 h=22 at=LEFT,main.5.1,LEFT,124,0 level=2
 look main.5.1.3.1 w=nil h=nil at=
-look main.5.2 w=24 h=24 at=LEFT,main.5,LEFT,236,0
-look main.5.2.r1 color=0.62,0.60,0.55,1.00 w=16 h=16 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
-look main.5.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,main.5,LEFT,270,0
-look main.5.3.1 w=nil h=nil at=
-look main.5.4 w=26 h=26 at=LEFT,main.5,LEFT,374,0
+look main.5.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,main.5,LEFT,246,0
+look main.5.2.1 w=nil h=nil at=
+look main.5.3 w=26 h=26 at=LEFT,main.5,LEFT,514,0
+look main.5.3.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
+look main.5.3.r3 w=nil h=nil at= layer=BACKGROUND/nil
+look main.5.4 w=26 h=26 at=LEFT,main.5,LEFT,544,0
 look main.5.4.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
 look main.5.4.r3 w=nil h=nil at= layer=BACKGROUND/nil
 look main.5.5 w=26 h=26 at=LEFT,main.5,LEFT,574,0
@@ -896,9 +904,9 @@ look bank.5.1.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=L
 look bank.5.1.2.1 w=nil h=nil at=
 look bank.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=54 h=22 at=LEFT,bank.5.1,LEFT,124,0 level=2
 look bank.5.1.3.1 w=nil h=nil at=
-look bank.5.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,bank.5,LEFT,270,0
+look bank.5.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=96 h=22 at=LEFT,bank.5,LEFT,246,0
 look bank.5.2.1 w=nil h=nil at=
-look bank.5.3 w=26 h=26 at=LEFT,bank.5,LEFT,374,0
+look bank.5.3 w=26 h=26 at=LEFT,bank.5,LEFT,544,0
 look bank.5.3.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
 look bank.5.3.r3 w=nil h=nil at= layer=BACKGROUND/nil
 look bank.5.4 w=26 h=26 at=LEFT,bank.5,LEFT,574,0

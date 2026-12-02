@@ -71,8 +71,9 @@ Changed:
 - Menus show what kind of choice a row is. A choice you switch on and off, like Show at Vendor, has a box to
   tick. A list you pick one from, like Move to Section, has round marks.
 - The Sections choice All is called Combined, so it isn't mixed up with the All tab.
-- Merge Stacks and the List and Icons switch at the top of your bags are icon buttons now. Travel Mode has the List
-  and Icons button too, beside the collapse arrows.
+- Merge Stacks and the List and Icons switch at the top of your bags are icon buttons now, at the right end of the
+  row with the collapse arrows. Merge Stacks shows two boxes side by side when it's off and overlapping when it's
+  on. Travel Mode has the List and Icons button too, beside the collapse arrows.
 
 Fixed:
 - Classic skin: the red tint on items you can't use no longer shows past the cut corners of the icon's frame.

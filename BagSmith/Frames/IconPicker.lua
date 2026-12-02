@@ -79,6 +79,7 @@ function Picker:Create()
 	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 18, -14)
 	f.sub = fs(f); f.sub:SetPoint("LEFT", f.title, "RIGHT", 10, -1)
 	f.close = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() f:Hide() end)
+	ns.WindowCloseIcon(f.close)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.close:SetPoint("TOPRIGHT", -10, -10)
 	-- (2.0.0-beta3, Shweep on 2.0.0-beta2: a second close button and the tab's name showed from under the game's title
 	-- bar) In Classic the game's frame brings its own title bar and close button, and the window's own title is put

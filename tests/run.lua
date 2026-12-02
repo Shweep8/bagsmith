@@ -4225,7 +4225,9 @@ end)()
 	check(normalState(), "after combat the layout catches up")
 	-- Classic.
 	n:Set("skin", "classic"); main.btnTravel:GetScript("OnClick")(main.btnTravel); M.runTimers()
-	check(main.btnTravel.redOn and main.btnTravel.redArt and rel(main.btnTravel) == main.classicClose and rel(main.btnSettings) == main.closeBtn and not main.titleDivider:IsShown(),
+	-- (by design since 2.0.0-beta19, Shweep: "Yes": Settings ends the row below at its right edge, where the hidden close
+	-- button ended; it was anchored to that hidden button, a button short of the edge)
+	check(main.btnTravel.redOn and main.btnTravel.redArt and rel(main.btnTravel) == main.classicClose and rel(main.btnSettings) == main.title and not main.titleDivider:IsShown(),
 		"Classic: the signpost is a red button beside Blizzard's red close button; Settings stays on the row below; no divider")
 	check(main.btnTravel.points[1][4] == -1 and main.btnTravel.points[1][5] == 0, "Classic: the signpost lines up with the close button's red face (no lift with the map button art)")
 	check(main.btnTravel.w == 24 and main.btnTravel.h == 24, "Classic: 24 px, the size of the close button's red face")
@@ -6775,7 +6777,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta18\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta18, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta19\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta19, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end

@@ -266,7 +266,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	end
 	check(not any, skin .. ": with the tabs shown, no Tabs page says anything of it")
 	P:ShowPage("sheets"); M.runTimers()
-	check(hasText(P, "Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself."), skin .. ": (setup) the Tabs page has its line about icons")
+	-- (by design since 2.0.0-beta19, Shweep: "shouldn't that part at bottom of tabs be a callout?": the line about icons is
+	-- the callout Changing a Tab's Icon, in these words; it was "Your tabs show icons. To change one, ...")
+	check(hasText(P, "Click a tab's icon in Bag Tabs or Bank Tabs, or right-click the tab itself."), skin .. ": (setup) the Tabs page has its line about icons")
 	n:Set("tabStyle", "none"); M.runTimers()
 	-- hidden: each of the three pages under Tabs opens with the notice and its button; the Tabs page has the switch itself
 	for _, page in ipairs({ "bagsheets", "banksheets", "globalsheets" }) do
@@ -279,7 +281,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(not hasText(P, HIDDEN) and button(P, "Open Tabs") == nil and cards(rowOf(P, "tabStyle")) == "Names|Icons|No Tabs*", skin .. ": sheets: no notice, the switch being right there, No Tabs chosen on it")
 	-- the Tabs page's two lines about icons make no sense then, and are not shown
 	P:ShowPage("sheets"); M.runTimers()
-	check(not hasText(P, "Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself.") and not hasText(P, "Want icons instead of names? Settings > Style > Tabs."), skin .. ": the Tabs page's lines about icons step aside")
+	-- (by design since 2.0.0-beta19: the line about icons is the callout Changing a Tab's Icon: it steps aside too, so its
+	-- words are looked for, as well as the line's)
+	local tabCallout = false
+	for _, w in ipairs(P.pools.note or {}) do if w:IsShown() and w.title == "Changing a Tab's Icon" then tabCallout = true end end
+	check(not tabCallout and not hasText(P, "Click a tab's icon in Bag Tabs or Bank Tabs, or right-click the tab itself.") and not hasText(P, "Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself.") and not hasText(P, "Want icons instead of names? Settings > Style > Tabs."), skin .. ": the Tabs page's lines about icons step aside")
 	-- the button goes to the Tabs page, where the switch is
 	P:ShowPage("bagsheets"); M.runTimers()
 	click(M, button(P, "Open Tabs"))

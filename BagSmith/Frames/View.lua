@@ -404,6 +404,20 @@ local function iconButton(parent, texture, tip, onClick)
 	return b
 end
 ns.IconButton = iconButton
+-- (2.0.0-beta19) A texture file this update adds is not seen by a game that was running when the update came until the
+-- game is restarted (a /reload is not enough). The client's SetTexture says so (false), and then the fallback, a file
+-- every 2.0 build has, shows instead, so the button is never blank.
+function ns.SetIcon(tex, file, fallback)
+	if tex:SetTexture(file) == false and fallback then tex:SetTexture(fallback) end
+end
+-- (2.0.0-beta19, Shweep: "modern's close icon is also smaller than other icons it is beside"; of the choices, "A")
+-- Every window's close button wears the larger X (ui-close-window.tga), drawn at the size of the icons beside it. The
+-- small x that removes a row from a list keeps ui-close.tga as it was.
+ns.WINDOW_X = "Interface\\AddOns\\BagSmith\\Media\\ui-close-window.tga"
+function ns.WindowCloseIcon(b)
+	if b and b.tex then ns.SetIcon(b.tex, ns.WINDOW_X, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga") end
+	return b
+end
 
 ------------------------------------------------------------------------
 -- Construction
@@ -543,6 +557,7 @@ function View:Build()
 			self:Hide()
 		end
 	end)
+	ns.WindowCloseIcon(close)   -- (2.0.0-beta19)
 	close:SetPoint("RIGHT", 2, 0)
 	self.closeBtn = close
 	if not self.big then
@@ -794,8 +809,6 @@ function View:Build()
 		self.btnGrpMenu.chev:SetVertexColor(MUTED[1], MUTED[2], MUTED[3])
 		self.btnGrpMenu.riders = { self.btnGrpMenu.chev }
 		self.toolItems[#self.toolItems + 1] = { frame = self.btnGrpMenu, width = 88, gap = 14, onlyAt = 3 }
-		self.btnLanes = iconButton(tools, MEDIA .. "ui-collapse.tga", "Collapse or Expand All Sections", function() self:ToggleAllLanes() end)
-		self.toolItems[#self.toolItems + 1] = { frame = self.btnLanes, width = 24, gap = 10, offset = -10 }
 		self.btnSort = textButton(tools, "Sort: quality", 96, function()
 			local modes, cur = { "quality", "name", "ilvl", "newest", "oldest", "off" }, self:Pref("sort")
 			local i = ns.IndexOf(modes, cur) or 1
@@ -811,6 +824,10 @@ function View:Build()
 		end)
 		self.btnSort.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
 		self.toolItems[#self.toolItems + 1] = { frame = self.btnSort, width = 96, gap = 8, w4 = 72 }
+		-- (2.0.0-beta19, Shweep: "option B") The icon buttons go together at the row's right end: Collapse or Expand All
+		-- Sections, Merge Stacks, List / Icons (right = true). The collapse arrows stood between Sections and Sort.
+		self.btnLanes = iconButton(tools, MEDIA .. "ui-collapse.tga", "Collapse or Expand All Sections", function() self:ToggleAllLanes() end)
+		self.toolItems[#self.toolItems + 1] = { frame = self.btnLanes, width = 24, gap = 4, live = true, right = true }
 		local function toggleMerge()
 			-- (1.9.0-beta5, Shweep) greyed in Global Inventory, which already shows each item once (beta4's All Rows is gone)
 			if self.isMain and ns.ui.global then return end
@@ -825,14 +842,14 @@ function View:Build()
 		self.btnMerge:Hide()
 		self.btnMergeIcon = iconButton(tools, MEDIA .. "ui-merge.tga", "Merge Stacks", toggleMerge)
 		self.btnMergeIcon.tipSub = function() return self:Pref("mergeStacks") and "On: each item shows once, with its total count" or "Off: click to show each item once, with its total count" end
-		self.toolItems[#self.toolItems + 1] = { frame = self.btnMergeIcon, width = 24, gap = 4, live = true }
+		self.toolItems[#self.toolItems + 1] = { frame = self.btnMergeIcon, width = 24, gap = 4, live = true, right = true }
 		-- (2.0.0-beta18, Shweep: "honestly could replace the words when not in travel mode (both places a square button)")
 		-- List / Icons is its icon button at every width too: the list icon in List view, a grid of four filled squares in
 		-- Icons view ("filled grid, the list you showed"). The worded switch and its "View" label are gone.
 		self.syncView = function() end
 		self.btnViewIcon = iconButton(tools, MEDIA .. "ui-list.tga", "List View", function() self:ToggleListIcons() end)
 		self.btnViewIcon.tipSub = function() return self:Pref("view") == "list" and "Click to switch to Icons" or "Click to switch to List" end
-		self.toolItems[#self.toolItems + 1] = { frame = self.btnViewIcon, width = 24, gap = 0, live = true }
+		self.toolItems[#self.toolItems + 1] = { frame = self.btnViewIcon, width = 24, gap = 0, live = true, right = true }
 		title.band:ClearAllPoints()
 		title.band:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -4)
 		title.band:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
@@ -1159,6 +1176,8 @@ end
 -- Sections becomes one button with a menu (the widest piece goes first); last, for the narrowest windows, Sort drops
 -- "Sort:", and Merge Stacks and List / Icons become icons. (beta5, Shweep) The last control (List / Icons) sits at the
 -- row's right end, so the toolbar and the search row above it both end at the window's edge, at every width.
+-- (2.0.0-beta19, Shweep: "option B") The three icon buttons (collapse arrows, Merge Stacks, List / Icons) go there
+-- together, the room left over between Sort and them.
 View.GRP_CHOICES = { { "none", "Combined" }, { "type", "By Section" }, { "bag", "By Bag" } }   -- (2.0.0-beta18) Combined, was All
 View.TOOL_LEVELS = 4
 local function toolShown(it, level)
@@ -1210,6 +1229,7 @@ function View:LayoutTools()
 			end
 			x = x + (it.offset or 0)
 			f:ClearAllPoints(); f:SetPoint("LEFT", self.tools, "LEFT", x, 0)
+			it.x = x
 			lastLabel = (prev and prev.isLabel) and prev or nil
 			last, lastX, lastW = it, x, w
 			x = x + w + it.gap
@@ -1219,11 +1239,24 @@ function View:LayoutTools()
 	self.toolsWidth = x
 	-- (1.6.0-beta5) the last control moves to the row's right end (never back over the one before it). (1.6.0, Shweep's
 	-- screenshot) its group label moves with it, keeping its gap: "View" stayed behind after Merge Stacks.
+	-- (2.0.0-beta19, Shweep: "option B") the icon buttons marked right move there together, keeping their gaps; a hidden
+	-- one (the collapse arrows with no sections) keeps its place, so the others don't shift. A toolbar with none marked
+	-- moves its last control, as before.
 	if last and avail and avail > 50 and avail - lastW > lastX then
-		lastX = avail - lastW
-		last.frame:ClearAllPoints(); last.frame:SetPoint("LEFT", self.tools, "LEFT", lastX, 0)
-		if lastLabel then
-			lastLabel.frame:ClearAllPoints(); lastLabel.frame:SetPoint("LEFT", self.tools, "LEFT", lastX - lastLabel.gap - toolWidth(lastLabel, level), 0)
+		local shift = avail - lastW - lastX
+		local moved = false
+		for _, it in ipairs(self.toolItems) do
+			if it.right and toolShown(it, level) then
+				it.frame:ClearAllPoints(); it.frame:SetPoint("LEFT", self.tools, "LEFT", it.x + shift, 0)
+				moved = true
+			end
+		end
+		lastX = lastX + shift
+		if not moved then
+			last.frame:ClearAllPoints(); last.frame:SetPoint("LEFT", self.tools, "LEFT", lastX, 0)
+			if lastLabel then
+				lastLabel.frame:ClearAllPoints(); lastLabel.frame:SetPoint("LEFT", self.tools, "LEFT", lastX - lastLabel.gap - toolWidth(lastLabel, level), 0)
+			end
 		end
 	end
 	if self.btnSort then self:SyncSortLabel() end
@@ -1249,7 +1282,15 @@ end
 function View:SyncGrpMenu()
 	local cur = self:Pref("grp")
 	for _, it in ipairs(View.GRP_CHOICES) do if it[1] == cur then self.btnGrpMenu.label:SetText(it[2]) end end
-	if self.btnMergeIcon then self.btnMergeIcon:SetActive(self:Pref("mergeStacks") and true or false) end
+	if self.btnMergeIcon then
+		local merged = self:Pref("mergeStacks") and true or false
+		self.btnMergeIcon:SetActive(merged)
+		-- (2.0.0-beta19, Shweep: "two boxes beside each other and two overlaping would make more sense"; "overlap a little
+		-- more like the original icon") two icons, as List / Icons has: off, two boxes side by side; on, the two overlapping
+		-- (the icon it always had, its plus taken out), lit as before
+		local M = "Interface\\AddOns\\BagSmith\\Media\\"
+		ns.SetIcon(self.btnMergeIcon.tex, M .. (merged and "ui-merge.tga" or "ui-merge-off.tga"), M .. "ui-merge.tga")
+	end
 	local list = self:Pref("view") == "list"
 	for _, b in ipairs({ self.btnViewIcon or false, self.btnViewTravel or false }) do   -- (2.0.0-beta18) and Travel Mode's
 		if b then

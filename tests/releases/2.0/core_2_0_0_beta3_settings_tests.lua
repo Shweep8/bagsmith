@@ -415,7 +415,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	tx = shown(P, "text")
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the line says "in Bag Tabs or Bank Tabs", and the page
 	-- that says it is named Tabs)
-	check(table.concat(texts(P), " // ") == SHEETS_TEXT .. " // Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself.", skin .. ": icons: Tabs says how to change one: " .. table.concat(texts(P), " // "))
+	-- (by design since 2.0.0-beta19, Shweep: "shouldn't that part at bottom of tabs be a callout?": the line is the callout
+	-- Changing a Tab's Icon, at the foot of the page, its words "Click a tab's icon in Bag Tabs or Bank Tabs, or
+	-- right-click the tab itself."; it was the card's last line, "Your tabs show icons. To change one, ...")
+	local tabCallout = false
+	for _, w in ipairs(P.pools.note or {}) do if w:IsShown() and w.title == "Changing a Tab's Icon" then tabCallout = true end end
+	check(tabCallout and table.concat(texts(P), " // ") == SHEETS_TEXT .. " // Click a tab's icon in Bag Tabs or Bank Tabs, or right-click the tab itself.", skin .. ": icons: Tabs says how to change one: " .. table.concat(texts(P), " // "))
 	-- (by design since 2.0.0-beta7: as above: no heading, the page's title, the opening line, then the switch and the line about icons on the card)
 	pt = shown(P, "pagetitle")
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the page's title is Tabs)
@@ -560,7 +565,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		-- (by design since 2.0.0-beta10: sheets are called tabs, so the two lines say "in Bag Tabs or Bank Tabs" and "Settings > Style > Tabs")
 		-- (by design since 2.0.0-beta18: with names the Tabs page has no second line, Tab Type being on it; it said "Want icons
 		-- instead of names? Settings > Style > Tabs.")
-		local sheet = (s == "Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself." and "icons") or (s == nil and "names") or "?"
+		-- (by design since 2.0.0-beta19: that line is the callout's, "Click a tab's icon in Bag Tabs or Bank Tabs, or
+		-- right-click the tab itself."; the note at the top of section 4)
+		local sheet = (s == "Click a tab's icon in Bag Tabs or Bank Tabs, or right-click the tab itself." and "icons") or (s == nil and "names") or "?"
 		return sheet .. "," .. bag .. "," .. bank .. "," .. glob .. (listSig(P) == GLOBAL_NAMES and "" or ",(icons in Global's list)")
 	end
 	-- no On there: the setting answers
