@@ -9,11 +9,11 @@
 -- only from the bags window's Bank tab, at the bank; the bank window had no broom at all. The game's own bank sort
 -- (C_Container.SortBankBags, which also stacks) is on WoW Forever's client: Shweep's /dump, "[1]=<function>".
 --
--- The fix: the bank window has its own broom, at the right end of its toolbar (its title row folds away in the Classic
--- skin). At the bank, Clean Up sorts your bags and your bank together, from either window (Shweep: "for now tho the
--- hotfix would keep them synced always"; a setting to keep them apart can come with 2.0); the bank's sort a moment
--- after the bags'. Away from the bank, the bags window's sorts your bags as before, and the bank window's is greyed,
--- saying why.
+-- The fix: the bank window has its own broom, in its search row between the search box and Filter (its title row folds
+-- away in the Classic skin, and the toolbar keeps its labels). At the bank, Clean Up sorts your bags and your bank
+-- together, from either window (Shweep: "for now tho the hotfix would keep them synced always"; a setting to keep them
+-- apart can come with 2.0); the bank's sort a moment after the bags'. Away from the bank, the bags window's sorts your
+-- bags as before, and the bank window's is greyed, saying why.
 local function slurp(p) local f = assert(io.open(p, "r")); local s = f:read("*a"); f:close(); return s end
 local function boot(skin, profile)
 	package.loaded.mock = nil
