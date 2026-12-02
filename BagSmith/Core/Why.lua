@@ -13,6 +13,7 @@ Why.LABEL = {
 	favorite = "Favorites",
 	gearset = "In a gear set",
 	bagKeeps = "In a bag that ignores Sell Junk",   -- (2.0.0-beta12) the game's "Ignore this bag: Sell Junk", set for its bag
+	bagUnread = "In a bag whose Sell Junk setting couldn't be read",   -- (2.0.0-beta23) the beta22 audit's BS20-02
 	junk = "Marked as junk",   -- (1.10.0-beta3) the Disenchant Helper leaves these for the vendor
 	quest = "Quest items",
 	pawn = "Pawn upgrades",
@@ -35,6 +36,7 @@ Why.NOUN = {
 	favorite = { "favorite", "favorites" },
 	gearset = { "item in a gear set", "items in a gear set" },
 	bagKeeps = { "item in a bag that ignores Sell Junk", "items in bags that ignore Sell Junk" },
+	bagUnread = { "item in a bag whose Sell Junk setting couldn't be read", "items in bags whose Sell Junk setting couldn't be read" },
 	junk = { "item you marked as junk", "items you marked as junk" },
 	quest = { "quest item", "quest items" },
 	pawn = { "Pawn upgrade", "Pawn upgrades" },
@@ -51,7 +53,7 @@ Why.NOUN = {
 	unknown = { "item that couldn't be checked", "items that couldn't be checked" },
 	itemtreewait = { "item waiting for ItemTree", "items waiting for ItemTree" },
 }
-Why.ORDER = { "favorite", "protected", "gearset", "bagKeeps", "junk", "quest", "questneed", "pawn", "itemtree", "itemtreewait", "deExcluded", "lootExcluded", "refundable", "tradeable", "epic", "skill", "novalue", "unknown" }
+Why.ORDER = { "favorite", "protected", "gearset", "bagKeeps", "bagUnread", "junk", "quest", "questneed", "pawn", "itemtree", "itemtreewait", "deExcluded", "lootExcluded", "refundable", "tradeable", "epic", "skill", "novalue", "unknown" }
 Why.SHOWN_NAMES = 3
 
 function Why:New() return { total = 0, by = {} } end

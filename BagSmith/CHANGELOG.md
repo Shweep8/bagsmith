@@ -18,7 +18,8 @@ New:
   Equipment, Consumables, Profession Goods, Junk, Quest Items or Reagents, or have Cleanup and Sell Junk ignore it.
   Right-click the Clean Up button, right-click a bag's section when Sections is set to By Bag, or click the bag's
   icon on its own window.
-  BagSmith's junk selling leaves a bag alone when Sell Junk is told to ignore it, and says so.
+  BagSmith's junk selling leaves a bag alone when Sell Junk is told to ignore it, and says so. If it can't read a
+  bag's setting, it leaves that bag's junk alone too.
 - Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size,
   show a small drawing of each option instead of a written button.
 - Calmer pages: every page shows what most players change, and the rest sits in folded More cards that say in a

@@ -459,6 +459,9 @@ function QS:Open(auto, at)
 	-- a search under way in Settings ends
 	if Panel.query then Panel.query = nil; if f.search then f.search:SetText("") end end
 	Panel.wizard = self
+	-- (2.0.0-beta23, the beta22 audit's BS20-04) opened at all, by hand too, the offer to someone new is used up: it
+	-- opened again a moment later and started a Quick Setup already under way from its first page
+	if type(BagSmithDB) == "table" and BagSmithDB.quickOffered == false then BagSmithDB.quickOffered = true end
 	self.step, self.picked, self.importedName = 0, {}, nil
 	if type(at) == "table" then
 		self.step = math.max(0, math.min(#QS.STEPS + 1, tonumber(at.step) or 0))
@@ -566,6 +569,9 @@ end
 local function offer()
 	if type(BagSmithDB) ~= "table" or BagSmithDB.quickOffered ~= false then return end
 	whenCalm(function()
+		-- (beta23) asked again when it runs (after a fight, too): opened by hand meanwhile, or already open, it stays as it is
+		if type(BagSmithDB) ~= "table" or BagSmithDB.quickOffered ~= false then return end
+		if Panel.wizard == QS and Panel.frame and Panel.frame:IsShown() then return end
 		BagSmithDB.quickOffered = true
 		QS:Open(true)
 	end)

@@ -317,21 +317,69 @@ function J:RemindBlizzardSale()
 	C_Timer.After(J.BLIZZ_CHECK[2], function() check(true) end)
 end
 
+-- (2.0.0-beta23, the 2.0.0-beta22 audit's BS20-01 and BS20-02) May BagSmith sell from this bag? "sell", "keep" or
+-- "unknown". Decided apart from what the bag sorting menu shows, which is hopeful by design (a choice just made shows at
+-- once): what the game says right now, read with its own getter, the setters not needed. A request just sent to ignore
+-- the bag keeps its junk at once; a request to stop ignoring it counts for nothing until the game's own reading says so
+-- (a refusal, a slow answer or quick clicks never let a sale through). A reading that errors, or a getter missing on a
+-- client that has the game's choice for that kind of bag, is "unknown": the junk stays, with its reason. A client
+-- without the choice for that kind of bag at all (neither its getter nor its setter, nor for the bags the flag) sells
+-- from it as 1.12.3 did. The backpack has calls of its own, so it is asked about apart from the other bags. This lives here, in a file every version has, so an update that only reloaded (Core/
+-- BagSorting.lua not read yet) still keeps an ignored bag's junk. Until beta23 it was the menu's hopeful state
+-- (BS:KeepsJunk), and an unreadable answer counted as "not ignored".
+local function containerFn(name) local f = type(C_Container) == "table" and C_Container[name]; return type(f) == "function" and f or nil end
+local function sellJunkFlag() return type(Enum) == "table" and type(Enum.BagSlotFlags) == "table" and Enum.BagSlotFlags.ExcludeJunkSell or nil end
+-- Has this client the game's "Ignore this bag: Sell Junk" for this bag (any bag when none is named)?
+function J:ClientHasIgnoreSellJunk(bag)
+	local pack = containerFn("GetBackpackSellJunkDisabled") ~= nil or containerFn("SetBackpackSellJunkDisabled") ~= nil
+	local bags = containerFn("GetBagSlotFlag") ~= nil or sellJunkFlag() ~= nil
+	if bag == nil then return pack or bags end
+	if bag == ns.BACKPACK then return pack end
+	return bags
+end
+-- The game's own word now: true (the bag ignores Sell Junk), false (it doesn't), or nil (it couldn't be read).
+function J:ReadIgnoresSellJunk(bag)
+	if type(bag) ~= "number" then return nil end
+	local ok, v
+	if bag == ns.BACKPACK then
+		local get = containerFn("GetBackpackSellJunkDisabled")
+		if not get then return nil end
+		ok, v = pcall(get)
+	else
+		local get, f = containerFn("GetBagSlotFlag"), sellJunkFlag()
+		if not (get and f) then return nil end
+		ok, v = pcall(get, bag, f)
+	end
+	if not ok or type(v) ~= "boolean" then return nil end
+	return v
+end
+function J:SaleState(bag)
+	if not self:ClientHasIgnoreSellJunk(bag) then return "sell" end
+	local BS = ns.BagSorting
+	if BS and BS.AskedToKeep and BS:AskedToKeep(bag) then return "keep" end
+	local v = self:ReadIgnoresSellJunk(bag)
+	if v == nil then return "unknown" end
+	return v and "keep" or "sell"
+end
+
 function J:Sellables(kind)
 	local ready, waiting, skipped = {}, {}, 0
 	local kept = ns.Why:New()   -- junk that stays because it's protected (1.3.0: said in chat)
 	-- (2.0.0-beta12, Shweep, asked whether BagSmith's own junk selling should honour the game's "Ignore this bag: Sell
 	-- Junk": "Yes") a bag set so keeps its junk, and the sale says so. Asked of the game once for each bag.
-	local BS, ignored = ns.BagSorting, {}
-	local function keepsJunk(bag)
-		if ignored[bag] == nil then ignored[bag] = (BS and BS:KeepsJunk(bag)) and true or false end
-		return ignored[bag]
+	-- (2.0.0-beta23) through J:SaleState, above; a bag it couldn't read keeps its junk too, with its own reason
+	local state = {}
+	local function saleState(bag)
+		if state[bag] == nil then state[bag] = J:SaleState(bag) end
+		return state[bag]
 	end
 	for _, r in ipairs(ns.items or {}) do
-		if r.bag and r.slot and r.itemID and not r.empty and keepsJunk(r.bag) then
+		if r.bag and r.slot and r.itemID and not r.empty and saleState(r.bag) ~= "sell" then
 			local grey = r.quality == 0
 			local marked = J:Marked(r.itemID)
-			if (kind == "all" and (grey or marked)) or (kind == "marked" and marked and not grey) then ns.Why:Add(kept, "bagKeeps", r.name) end
+			if (kind == "all" and (grey or marked)) or (kind == "marked" and marked and not grey) then
+				ns.Why:Add(kept, saleState(r.bag) == "keep" and "bagKeeps" or "bagUnread", r.name)
+			end
 		elseif r.bag and r.slot and r.itemID and not r.empty then
 			local grey = r.quality == 0
 			local marked = J:Marked(r.itemID)
@@ -384,10 +432,23 @@ function J:Sell(kind, how, retried)
 	ns:Debug("Junk sale (%s): selling %d, waiting for item details %d, skipped %d (no vendor price)", how, #ready, #waiting, skipped)
 	local before = J.blocked
 	local n = 0
+	local held = 0
 	for _, it in ipairs(ready) do
 		if not merchantOpen() then break end
-		if ns.MarkAction then ns.MarkAction("sell junk") end
-		if pcall(C_Container.UseContainerItem, it.bag, it.slot) then n = n + 1 end
+		-- (2.0.0-beta23, the beta22 audit's BS20-01) asked again for each item right before it is sold: what the game
+		-- says can change between the list and the sale
+		if J:SaleState(it.bag) ~= "sell" then
+			it.held = true; held = held + 1
+		else
+			if ns.MarkAction then ns.MarkAction("sell junk") end
+			if pcall(C_Container.UseContainerItem, it.bag, it.slot) then n = n + 1 end
+		end
+	end
+	if held > 0 then
+		-- (an item held back here was never sent: it is not "didn't sell", and the check below leaves it out)
+		local sent = {}
+		for _, it in ipairs(ready) do if not it.held then sent[#sent + 1] = it end end
+		ready = sent
 	end
 	-- Items whose details hadn't loaded: try once more in a moment. The retry
 	-- belongs to this merchant session and, for an automatic sale, re-checks

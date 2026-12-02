@@ -409,11 +409,14 @@ do
 		local P5, QS5 = n5.SettingsPanel, n5.QuickSetup
 		check(P5.wizard == nil and BagSmithDB.quickOffered == false, "(setup) a first login in a fight: the offer waits")
 		P5:Show(); M5.runTimers(); click(M5, P5.frame.quick); QS5:Go(3); M5.runTimers()
-		check(P5.wizard == QS5 and QS5.step == 3 and BagSmithDB.quickOffered == false, "(setup) opened by hand meanwhile, on step 3; the offer is still owed")
+		-- (by design since 2.0.0-beta23, the beta22 audit's BS20-04: opening Quick Setup by hand uses up the offer to someone
+		-- new, so it is no longer owed; it was, and it reset a Quick Setup opened by hand when its moment came)
+		check(P5.wizard == QS5 and QS5.step == 3 and BagSmithDB.quickOffered == true, "(setup) opened by hand meanwhile, on step 3; the offer is used up")
 		local n6, M6, P6, QS6, enter6 = again(M5, "reload")
 		enter6()
 		M6.runTimers(); M6.runTimers(); M6.runTimers()
-		check(P6.wizard == QS6 and QS6.step == 3 and QS6.opened == "resume" and QS6.new == true, "after the reload it is back on step 3, and the offer still owed does not open over it (step " .. tostring(QS6.step) .. ", " .. tostring(QS6.opened) .. ")")
+		-- (by design since 2.0.0-beta23, as above: not counted as new after the reload, the offer being used up; it was)
+		check(P6.wizard == QS6 and QS6.step == 3 and QS6.opened == "resume" and QS6.new == false, "after the reload it is back on step 3, and the offer still owed does not open over it (step " .. tostring(QS6.step) .. ", " .. tostring(QS6.opened) .. ")")
 		check((n6.errors or 0) == 0, "no errors")
 	end
 	-- with the mock left to itself (its player counts as asked already) a reload still brings Quick Setup back

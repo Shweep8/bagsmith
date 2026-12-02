@@ -177,7 +177,7 @@ function Picker:Create()
 	f.default:SetHeight(24); f.default:SetPoint("RIGHT", f.cancel, "LEFT", -6, 0)
 	f.default.tip = "Back to this tab's own icon"
 	f.use = ns.TextButton(f, "Use Icon", 80, function() Picker:Accept() end); f.use:SetHeight(24); f.use:SetPoint("RIGHT", f.default, "LEFT", -6, 0)
-	f:SetScript("OnHide", function() f.edit:ClearFocus(); T.onProgress = nil; Picker:DragEnd() end)
+	f:SetScript("OnHide", function() f.edit:ClearFocus(); T.onProgress = nil; Picker:DragEnd(); T:PauseScans() end)   -- (beta23) and the passes pause
 	ns:CloseOnEscape(f, function() f:Hide() end)
 	Skins:Register(f, function(fr)
 		Skins:ApplyBackdrop(fr); local s = Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
@@ -206,6 +206,7 @@ function Picker:Open(id, view)
 	self:Create()
 	local f = self.frame
 	self.id, self.view = id, view
+	self.target = T:Target(id, view)   -- (2.0.0-beta23, BS20-03) where Use Icon may save: this tab, in this profile
 	self.selected = { icon = T:For(id, view), names = {} }
 	self.byDefault = T:Chosen(id, view) == nil
 	self.mode, self.offset, self.query = "suggested", 0, ""
@@ -448,11 +449,24 @@ function Picker:Pick(entry, asDefault)
 	self.selected, self.byDefault = entry, asDefault and true or false
 	self:Draw()
 end
+-- (2.0.0-beta23, the beta22 audit's BS20-03) said when the tab it was opened for is no longer there to save to
+Picker.TAB_CHANGED = "That tab changed while the icon picker was open, so its icon wasn't saved. Right-click the tab to choose again."
 function Picker:Accept()
 	local sel = self.selected
 	if not sel then return false end
+	-- (beta23) only the tab it was opened for, in the profile it was opened in: it saved to whatever tab had that name
+	-- in the profile in use when Use Icon was clicked
+	if not T:SameTarget(self.target, self.id, self.view) then
+		ns:Print(Picker.TAB_CHANGED)
+		self.frame:Hide()
+		return false
+	end
 	local ok, err = T:Set(self.id, (not self.byDefault) and sel.icon or nil, self.view)
 	if not ok then ns:Print(err) return false end
 	self.frame:Hide()
 	return true
 end
+
+-- (2.0.0-beta23, the beta22 audit's BS20-03) A profile switch closes the picker, as it closes the section editor: what
+-- it was choosing for belongs to the profile it was opened in.
+ns:OnSignal("PROFILE_ACTIVATED", function() if Picker.frame and Picker.frame:IsShown() then Picker.frame:Hide() end end)

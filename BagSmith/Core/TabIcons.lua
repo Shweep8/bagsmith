@@ -43,6 +43,19 @@ function T:Chosen(id, view)
 	local s = sheetRecord(id, view)
 	return s and ns.IconOK(s.i) and s.i or nil
 end
+-- (2.0.0-beta23, the beta22 audit's BS20-03) Where a tab's icon would be saved, as a token to compare later: the
+-- profile's settings, and the tab's own record (a tab you saved) or the table built-in tabs' icons are kept in. A
+-- profile switch, a part swapped in for this character, or a tab deleted and made again under its name gives another.
+function T:Target(id, view)
+	if ns.TAB_LABEL[id] then return { db = ns.db, builtin = true, icons = ns.db.tabIcons or false } end
+	return { db = ns.db, record = sheetRecord(id, view) or false }
+end
+function T:SameTarget(a, id, view)
+	local b = self:Target(id, view)
+	if not (a and b.db == a.db and b.builtin == a.builtin) then return false end
+	if b.builtin then return b.icons == a.icons end
+	return b.record ~= false and b.record == a.record
+end
 -- The icon a tab shows.
 function T:Default(id) return T.DEFAULTS[id] or T.FALLBACK end
 function T:For(id, view) return self:Chosen(id, view) or self:Default(id) end
@@ -121,7 +134,12 @@ local function step(scan, slice)
 	scan.at = stop
 	if stop >= T.CEILING then scan.done = true end
 end
+-- (2.0.0-beta23, the beta22 audit's BS20-05) The passes pause when the picker closes (T:PauseScans) and pick up where
+-- they were the next time something asks for them; they ran on in the background until they ended.
+T.paused = false
+function T:PauseScans() T.paused = true end
 local function run(scan, whenDone)
+	T.paused = false
 	if not scan.done and not scan.running and scan.can and not scan.can() then scan.done = true end
 	if scan.done then if whenDone then whenDone() end return end
 	scan.waiting = scan.waiting or {}
@@ -129,6 +147,7 @@ local function run(scan, whenDone)
 	if scan.running then return end
 	scan.running = true
 	local function tick()
+		if T.paused then scan.running = false; return end   -- (beta23) kept as far as it got, and what waits for it
 		local clock = type(debugprofilestop) == "function" and debugprofilestop or nil
 		local okClock, t0 = pcall(function() return clock and clock() end)
 		if not okClock or type(t0) ~= "number" then clock, t0 = nil, nil end

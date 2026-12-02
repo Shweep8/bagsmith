@@ -335,8 +335,13 @@ do
 	M.bagReply(); M.runTimers()
 	pick(n, M, "Sell Junk")
 	ready, _, _, kept = n.Junk:Sellables("all")
-	check(game(M, 1, F.sellJunk) and names(ready) == "Broken Fang,Grey Stone" and kept.total == 0, "unticked and a sale at once: its junk sells, though the game still says to keep it: " .. names(ready))
+	-- (by design since 2.0.0-beta23, the 2.0.0-beta22 audit's BS20-01: this check endorsed the fault. A request to stop
+	-- ignoring a bag sells nothing until the game's own reading says so; it said "unticked and a sale at once: its junk
+	-- sells, though the game still says to keep it", Broken Fang in the sale)
+	check(game(M, 1, F.sellJunk) and names(ready) == "Grey Stone" and kept.total == 1 and kept.by.bagKeeps[1] == "Broken Fang", "unticked and a sale at once: its junk stays until the game says the bag no longer ignores Sell Junk: " .. names(ready))
 	M.bagReply(); M.runTimers()
+	ready, _, _, kept = n.Junk:Sellables("all")
+	check(not game(M, 1, F.sellJunk) and names(ready) == "Broken Fang,Grey Stone" and kept.total == 0, "the game answers (no longer ignored): now its junk sells: " .. names(ready))
 	n.menuFrame:Hide()
 	check((n.errors or 0) == 0, "no errors")
 end

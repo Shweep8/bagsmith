@@ -237,7 +237,19 @@ function BS:Atlas(bag)
 	return ok and info and name or nil
 end
 -- Does Sell Junk leave this bag alone? (BagSmith sells junk with its own loop, which asks here.)
-function BS:KeepsJunk(bag) return self:Available() and self:Has(bag, "sellJunk") end
+-- (2.0.0-beta23, the beta22 audit's BS20-01) Is a request to ignore this bag for Sell Junk still in flight? True when
+-- the last choice asked, or any choice asked since the game's last answer, was "ignore". Reads only (unlike BS:Has, it
+-- moves no wait along): selling asks it, and must not change what the menu shows.
+function BS:AskedToKeep(bag)
+	local a = asked[bag] and asked[bag].sellJunk
+	if not a then return false end
+	if a.on then return true end
+	for _, on in ipairs(a.path) do if on then return true end end
+	return false
+end
+-- Does a bag keep its junk out of BagSmith's sales? (2.0.0-beta23) The sale's own answer (J:SaleState), not the menu's
+-- hopeful one: it said what the menu showed, and an unreadable answer counted as "no".
+function BS:KeepsJunk(bag) return ns.Junk and ns.Junk:SaleState(bag) ~= "sell" or false end
 
 ------------------------------------------------------------------------
 -- The menus

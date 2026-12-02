@@ -577,7 +577,9 @@ do
 	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta18: the changelog's entry names the switch too, "a bag's section when Sections is set to By Bag")
-	check(flat:find("\n- Choose what goes in each bag: the game's own sorting choices for a bag are in BagSmith. Assign a bag to Equipment, Consumables, Profession Goods, Junk, Quest Items or Reagents, or have Cleanup and Sell Junk ignore it. Right-click the Clean Up button, right-click a bag's section when Sections is set to By Bag, or click the bag's icon on its own window. BagSmith's junk selling leaves a bag alone when Sell Junk is told to ignore it, and says so.\n", 1, true),
+	-- (by design since 2.0.0-beta23, the beta22 audit's BS20-02: the entry says what happens to a bag whose setting can't be
+	-- read; it ended at "and says so.")
+	check(flat:find("\n- Choose what goes in each bag: the game's own sorting choices for a bag are in BagSmith. Assign a bag to Equipment, Consumables, Profession Goods, Junk, Quest Items or Reagents, or have Cleanup and Sell Junk ignore it. Right-click the Clean Up button, right-click a bag's section when Sections is set to By Bag, or click the bag's icon on its own window. BagSmith's junk selling leaves a bag alone when Sell Junk is told to ignore it, and says so. If it can't read a bag's setting, it leaves that bag's junk alone too.\n", 1, true),
 		"New: choose what goes in each bag")
 	local newPart = flat:match("\nNew:\n(.-)\n\nChanged:") or ""
 	local nNew, nAll = 0, 0
