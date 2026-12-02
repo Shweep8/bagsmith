@@ -2142,9 +2142,10 @@ end)()
 		-- (1.3.0: the search row's offsets are measured from the title, the toolbar's from its own left edge; in
 		-- Classic the toolbar starts belowShift px left of the title, so take that back out to compare)
 		-- (by design since 1.12.4: the bank's broom stands between the search box and Filter, 4 px either side; it was
-		-- the search box, 6 px, then Filter, in the bank as in the bags)
-		local broom = v.btnCleanBank and (v.btnCleanBank:GetWidth() + 8) or 0
-		local filterRight = sp[4] - (v.belowShift or 0) + 6 + broom + v.btnFilter:GetWidth()
+		-- the search box, 6 px, then Filter, in the bank as in the bags. Corrected in 1.12.4's rebuild: this summed the
+		-- old 6 px in with the broom's two gaps, so it passed while the bank's Filter ended 6 px short)
+		local after = v.btnCleanBank and (4 + v.btnCleanBank:GetWidth() + 4) or 6
+		local filterRight = sp[4] - (v.belowShift or 0) + after + v.btnFilter:GetWidth()
 		return math.abs(filterRight - boxRight) < 0.01 and math.abs(v.toolsEnd - boxRight) < 0.01, filterRight, boxRight
 	end
 	for _, skin in ipairs({ "modern", "classic", "modern" }) do

@@ -79,6 +79,9 @@
 # 1.12.4 (a player's report, "there's no clean up option for the bank"): the bank window's own broom on its square
 # button in the search row (bank.2.1), the search box ending 34 px sooner for it (bank.3), Filter after it (bank.4).
 # Both scenarios checked to differ from 1.12.3's baseline in those lines only (7 each); then re-recorded.
+# 1.12.4, rebuilt the same day (Shweep: "fix 1.12.4's filter now and repackage"): the search box ends 28 px sooner, not
+# 34 (bank.3 at 454, was 448), so Filter ends with the toolbar; the first build left it 6 px short. Both scenarios
+# checked to differ from the first build's baseline in that line only (1 each); then re-recorded.
 == classic
 look main bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=620 h=560 at=BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-80,140
 look main.1 w=nil h=54 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
@@ -398,7 +401,7 @@ look bank.2.r3 text=0.60,0.55,0.45,1.00
 look bank.2.1 w=26 h=26 at=LEFT,bank.3,RIGHT,4,0
 look bank.2.1.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
 look bank.2.1.r3 w=nil h=nil at= layer=BACKGROUND/nil
-look bank.3 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,4,-2;TOPRIGHT,bank.2,BOTTOMLEFT,448,-2 level=4
+look bank.3 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,4,-2;TOPRIGHT,bank.2,BOTTOMLEFT,454,-2 level=4
 look bank.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,bank.2.1,RIGHT,4,0
 look bank.4.1 w=nil h=nil at=
 look bank.5 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,-48,-32;TOPRIGHT,bank.2,BOTTOMRIGHT,0,-32
@@ -850,7 +853,7 @@ look bank.2.r3 text=0.60,0.55,0.45,1.00
 look bank.2.1 w=26 h=26 at=LEFT,bank.3,RIGHT,4,0
 look bank.2.1.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
 look bank.2.1.r3 w=nil h=nil at= layer=BACKGROUND/nil
-look bank.3 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,4,-2;TOPRIGHT,bank.2,BOTTOMLEFT,448,-2 level=4
+look bank.3 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,4,-2;TOPRIGHT,bank.2,BOTTOMLEFT,454,-2 level=4
 look bank.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,bank.2.1,RIGHT,4,0
 look bank.4.1 w=nil h=nil at=
 look bank.5 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,-48,-32;TOPRIGHT,bank.2,BOTTOMRIGHT,0,-32
