@@ -905,6 +905,7 @@ function Classic:Apply(view, on)
 
 	-- Broom: BagSmith's own icon in the same square button as the others.
 	squareButton(view.btnClean, on)
+	if view.btnCleanBank then squareButton(view.btnCleanBank, on) end   -- (1.12.4; 2.0.0-beta29) the bank window's own
 	if view.btnLanesTravel then squareButton(view.btnLanesTravel, on) end   -- (1.5.5) Travel Mode's Collapse All Sections
 	if view.btnViewTravel then squareButton(view.btnViewTravel, on) end   -- (2.0.0-beta18) Travel Mode's List / Icons
 	-- (2.0.0-beta19, Shweep: "yes") the toolbar's collapse arrows, a square button like the two icon buttons beside them

@@ -207,6 +207,8 @@ View.GLOBAL_WHY = {
 	bagBar = "The bag bar shows the bags of the character you're playing.",
 	byBag = "Global Inventory brings all your characters' bags together, so it groups items by section.",   -- (beta17)
 }
+View.CLEAN_BANK_AWAY = "Only at the bank. Away from it, this is a saved view of your bank."   -- (1.12.4; 2.0.0-beta29)
+View.CLEAN_BANK_GAP = 4   -- (the bank's broom, either side of it in the search row)
 function View.GlobalOff(b, off, name, reason, head)
 	if not b then return end
 	if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
@@ -466,8 +468,10 @@ function View:ApplyMinWidth()
 	ns:Safely("minwidth:" .. self.name, function()
 		local f = self.frame
 		local minW = math.max(View.MinWidthFor(self.isBank), self:FooterNeed())   -- (beta8) and the footer's text
-		-- (2.0.0-beta28) a sidebar of tabs inside the window takes its room from the list: the list keeps what it needs
-		minW = minW + ((self.tabsInSide and self.tabsInset) or 0)
+		-- (2.0.0-beta28) a sidebar of tabs inside the window takes its room from the list: the list keeps what it needs;
+		-- (beta29) and so do the handle's step and the scrollbar's wider lane beside a sidebar on the right
+		local insL, insR = self:ListSteps()
+		minW = minW + insL + insR + (self:BarLane() - BAR_ROOM)
 		self.minWidth = minW
 		if f.SetResizeBounds then f:SetResizeBounds(minW, 300, 1400, 1200) end
 		if (f:GetWidth() or 0) < minW then f:SetWidth(minW) end
@@ -604,7 +608,8 @@ function View:Build()
 		self.btnDisenchant:SetPoint("RIGHT", self.btnBank, "LEFT", 0, 0)
 		self.btnDisenchant:Hide()
 		-- (2.0.0-beta12, Shweep: "right click of broom") a right-click on the broom opens the game's Sorting choices
-		-- for each bag (Core/BagSorting.lua); a left click cleans up, as ever. (Only the Bags window has a broom.)
+		-- for each bag (Core/BagSorting.lua); a left click cleans up, as ever. (The bank window's broom, since beta29,
+		-- takes the left click only.)
 		self.btnClean = iconButton(title, MEDIA .. "ui-broom.tga", "Clean Up Bags", function(btn, mouse)
 			if mouse == "RightButton" then
 				if ns.BagSorting then ns.BagSorting:ListMenu(btn) end
@@ -855,6 +860,18 @@ function View:Build()
 		self.btnViewIcon = iconButton(tools, MEDIA .. "ui-list.tga", "List View", function() self:ToggleListIcons() end)
 		self.btnViewIcon.tipSub = function() return self:Pref("view") == "list" and "Click to switch to Icons" or "Click to switch to List" end
 		self.toolItems[#self.toolItems + 1] = { frame = self.btnViewIcon, width = 24, gap = 0, live = true, right = true }
+		-- (1.12.4, a player's report: "there's no clean up option for the bank"; folded into 2.0 in 2.0.0-beta29) The bank
+		-- window's own broom, in its search row between the search box and Filter: the search box gives it the room, so
+		-- the toolbar below is as it was (the bank's title row folds away in the Classic skin). At the bank, Clean Up
+		-- sorts your bags and your bank together from either window (Shweep: "for now tho the hotfix would keep them
+		-- synced always"); away from it, greyed: the bank there is a saved view.
+		if self.isBank then
+			self.btnCleanBank = iconButton(title, MEDIA .. "ui-broom.tga", "Clean Up Bags and Bank", function() self:CleanUp() end)   -- (the title row's, as the bags window's broom is; placed in the search row)
+			self.btnCleanBank.tipSub = "Sorts your bags and your bank, and stacks their items"
+			self.btnCleanBank:SetPoint("LEFT", search, "RIGHT", View.CLEAN_BANK_GAP, 0)
+			self.btnFilter:ClearAllPoints()
+			self.btnFilter:SetPoint("LEFT", self.btnCleanBank, "RIGHT", View.CLEAN_BANK_GAP, 0)
+		end
 		title.band:ClearAllPoints()
 		title.band:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -4)
 		title.band:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
@@ -965,7 +982,7 @@ function View:Build()
 	footer.line = footer:CreateTexture(nil, "ARTWORK")
 	footer.line:SetPoint("TOPLEFT"); footer.line:SetPoint("TOPRIGHT"); footer.line:SetHeight(1)
 	self.footer = footer
-	self.footerKey = FOOTER_H .. ":0"   -- (beta8) as built; LayoutFooter places it for the skin and Footer Text Size
+	self.footerKey = FOOTER_H .. ":0:0"   -- (beta8) as built; LayoutFooter places it for the skin and Footer Text Size (beta29: and the lift)
 	self.moneyText = fontString(footer, footerFont())
 	-- The gold sits 10 px in from the left, closer to the room the count
 	-- buttons keep on the right.
@@ -1373,7 +1390,11 @@ function View:PlaceSearch()
 		-- there it starts at the title's left edge, clear of the portrait. Its right end stays with the Filter button.
 		local left = (self.isBank and shift ~= 0) and 0 or shift
 		self.search:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 4 + left, -2)
-		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 + shift, -2)
+		-- (1.12.4; 2.0.0-beta29) the bank's broom between the search box and Filter takes its room from the search box:
+		-- its width and the gap each side of it, less the gap the search box and Filter had, so Filter still ends where
+		-- the toolbar does (1.12.4 took its width and both gaps, leaving Filter 6 px short)
+		local broom = self.btnCleanBank and (self.btnCleanBank:GetWidth() + 2 * View.CLEAN_BANK_GAP - 6) or 0
+		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 - broom + shift, -2)
 		self.search:SetHeight(TOOL_H)
 	end
 	-- (1.5.2) The toolbar row starts at the inner margin whatever the search box does (it used to hang from the search
@@ -1950,6 +1971,10 @@ function View:SyncTools()
 		View.GlobalOff(b, gbl and b.value == "bag", "By Bag", View.GLOBAL_WHY.byBag)
 	end
 	View.GlobalOff(self.btnViewIcon, gbl, "Icons View", View.GLOBAL_WHY.icons)
+	-- (1.12.4; 2.0.0-beta29) Clean Up: at the bank, the bags and the bank together from either window; the bank's broom
+	-- greyed away from it
+	if self.btnClean then self.btnClean.tip = ns.atBank and "Clean Up Bags and Bank" or "Clean Up Bags" end
+	View.GlobalOff(self.btnCleanBank, not ns.atBank, "Clean Up Bags and Bank", View.CLEAN_BANK_AWAY, false)
 	if self.btnReagent then self.btnReagent:SetActive(sr and true or false) end
 	self:SyncSortLabel()
 	if self.btnGrpMenu then self:SyncGrpMenu() end
@@ -2129,11 +2154,13 @@ function View:LayoutFooter()
 	if not footer then return end
 	local h = ns.Fonts and ns.Fonts:FooterGrow(FOOTER_H) or FOOTER_H
 	local drop = self.classicApplied and 0 or FOOTER_DROP
-	local key = h .. ":" .. drop
+	-- (2.0.0-beta29) higher while the handle is along the bottom, so the open handle has its full depth under it
+	local lift = (self.tabsHandleAt == "bottom") and View.TAB_HANDLE.lift or 0
+	local key = h .. ":" .. drop .. ":" .. lift
 	if self.footerKey ~= key then
 		self.footerKey = key
 		footer:ClearAllPoints()
-		footer:SetPoint("BOTTOMLEFT", PAD, PAD - drop); footer:SetPoint("BOTTOMRIGHT", -PAD, PAD - drop)   -- (as built: to its parent)
+		footer:SetPoint("BOTTOMLEFT", PAD, PAD - drop + lift); footer:SetPoint("BOTTOMRIGHT", -PAD, PAD - drop + lift)   -- (as built: to its parent)
 		footer:SetHeight(h)
 		footer.line:ClearAllPoints()
 		footer.line:SetPoint("TOPLEFT", footer, "TOPLEFT", 0, drop); footer.line:SetPoint("TOPRIGHT", footer, "TOPRIGHT", 0, drop)
@@ -2432,7 +2459,7 @@ end
 function View.TabsInside(side)
 	return (side ~= nil and ns.db ~= nil and ns.db.tabBottom == "inside") and true or false
 end
-View.TAB_SIDEBAR = { gap = 6 }   -- the room each side of the sidebar's divider (the divider itself 1 px)
+View.TAB_SIDEBAR = { gap = 6, lane = PAD - 6 }   -- the room each side of the sidebar's divider (the divider itself 1 px); lane: beta29, View:BarLane
 -- (2.0.0-beta28) Where the tabs are while folded away. Collapsible Tabs (tabs outside the window only, his "only need
 -- collapse if they are outside the window"): a handle where they meet the window folds them away and brings them back
 -- (tabsFolded). Hide Tabs in Travel Mode, while Travel Mode is on: with the handle, folded to it until it is clicked
@@ -2463,16 +2490,40 @@ function View:ToggleTabsFold()
 	end
 end
 -- (2.0.0-beta28, Shweep: "did you see how my collapsible was built into the frame of the window?") The handle: on the
--- window's edge where the tabs meet it, in the seam, always there while Collapsible Tabs is on. Open, it points the way
--- the tabs go; folded, it points back. On a side it sits level with the middle of the strip; along the bottom near the
--- right end, past the tabs (their bar stops short of it). where: "left", "right", "bottom", or nil for none.
-View.TAB_HANDLE = { long = 40, short = 14, room = 56 }
+-- window's edge where the tabs meet it, always there while Collapsible Tabs is on. Open, it points the way the tabs go;
+-- folded, it points back. where: "left", "right", "bottom", or nil for none.
+-- (2.0.0-beta29, Shweep on beta28 in the game: "collapsing graphic looks terrible, is not always centered on it's edge,
+-- looks modern in classic and doesn't meld into the frame well at all in either - this is not how I showed it ideally
+-- looking") Drawn to his mockup now: the window's own edge bends out of its line into a six-sided tab with a solid
+-- arrow inside, in each skin's own edge (Modern's light line and dark line; Classic's gold metal, drawn above the
+-- frame's art, which covered the old one). Folded, the edge bends out of the window; open, into it, pointing at the
+-- tabs. Centered on the edge's line, half way along the window's edge (a side's middle is the window's, not the
+-- strip's; his "no way to be middle for bottom?": the bottom's is the middle of the bottom edge, and the tab bar no
+-- longer stops short of it). The art is new files (tools/generate_tab_handle.py): a game running when the update came
+-- sees them only after a restart, and until then the handle keeps beta28's look rather than vanish.
+--   long, deep: the tab along the edge and how far it bends; line: how far inside the window's bounds each skin's edge
+--   line runs (measured on Shweep's beta28 shots); art: the files' size (UI units), their edge line through the middle;
+--   step: how much further the list and its column headers sit from the edge the handle is on (his "can even be 1 or 2
+--   px more"); lift: how much higher the footer sits while the handle is along the bottom (his "add a handful of pixels
+--   to help w/ that collapse handle when it is present"), so the open handle has its full depth there too.
+View.TAB_HANDLE = { long = 46, deep = 8, arrow = 8, line = { modern = 3.45, classic = 2.07 }, art = { long = 64, across = 32 },
+	step = 2, lift = 4 }
+View.TAB_HANDLE_MEDIA = "Interface\\AddOns\\BagSmith\\Media\\ui-tabhandle-"
+-- The handle's place on the frame, for a distance outward from the window's bounds (out) at the edge's middle.
+local function handlePoint(where, out)
+	if where == "left" then return "LEFT", -out, 0
+	elseif where == "right" then return "RIGHT", out, 0 end
+	return "BOTTOM", 0, -out
+end
 function View:TabHandle(where, folded)
 	local h = self.tabHandle
 	if not where then if h then h:Hide() end self.tabsHandleAt = nil return end
 	local f = self.frame
 	if not h then
 		h = CreateFrame("Button", nil, f)
+		h.art = h:CreateTexture(nil, "ARTWORK")
+		h.arrow = h:CreateTexture(nil, "OVERLAY")
+		-- (beta28's look, kept for a game that has not seen the new files yet)
 		h.fill = h:CreateTexture(nil, "BACKGROUND")
 		h.fill:SetAllPoints(h); h.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
 		h.edge = {}
@@ -2481,8 +2532,6 @@ function View:TabHandle(where, folded)
 		h.edge[2]:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", 0, 0); h.edge[2]:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT", 0, 0); h.edge[2]:SetHeight(1)
 		h.edge[3]:SetPoint("TOPLEFT", h, "TOPLEFT", 0, 0); h.edge[3]:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", 0, 0); h.edge[3]:SetWidth(1)
 		h.edge[4]:SetPoint("TOPRIGHT", h, "TOPRIGHT", 0, 0); h.edge[4]:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT", 0, 0); h.edge[4]:SetWidth(1)
-		h.arrow = h:CreateTexture(nil, "ARTWORK")
-		h.arrow:SetPoint("CENTER", h, "CENTER", 0, 0); h.arrow:SetSize(10, 10)
 		h:SetScript("OnClick", function() self:ToggleTabsFold() end)
 		h:SetScript("OnEnter", function(btn)
 			btn.hover = true; View.PaintTabHandle(btn)
@@ -2495,36 +2544,84 @@ function View:TabHandle(where, folded)
 		h:SetScript("OnLeave", function(btn) btn.hover = false; View.PaintTabHandle(btn); GameTooltip:Hide() end)
 		self.tabHandle = h
 	end
-	if h.SetFrameLevel and f.GetFrameLevel then h:SetFrameLevel((f:GetFrameLevel() or 0) + 20) end   -- over the window's own edge
-	local H = View.TAB_HANDLE
 	local classic = self.classicApplied and true or false
+	-- over the window's own edge; in Classic over the frame's art too, which is a frame of its own above the window's
+	local level = (f.GetFrameLevel and f:GetFrameLevel() or 0) + 20
+	if classic and self.classicChrome and ns.Classic and ns.Classic.TopLevel then level = math.max(level, ns.Classic.TopLevel(self.classicChrome) + 2) end
+	if h.SetFrameLevel then h:SetFrameLevel(level) end
+	local H = View.TAB_HANDLE
+	local skin = classic and "classic" or "modern"
+	local line = H.line[skin]
+	local way = folded and "out" or "in"
+	local side = where ~= "bottom"
+	-- the clicks: the tab and a little either side of the edge's line
+	local across = H.deep + 5
+	if side then h:SetSize(across, H.long) else h:SetSize(H.long, across) end
+	local mid = folded and (-line + (H.deep - 1) / 2) or (-line - (H.deep - 1) / 2)
 	h:ClearAllPoints()
-	if where == "bottom" then
-		h:SetSize(H.long, H.short)
-		h:SetPoint("CENTER", f, "BOTTOMRIGHT", -(PAD + H.room - H.long / 2), 0)
-	else
-		h:SetSize(H.short, H.long)
-		local top = View.TAB_SIDE_TOP[classic and "classic" or "modern"]
-		h:SetPoint("CENTER", f, where == "left" and "LEFT" or "RIGHT", 0, -(top - View.TAB_SIDE_BOTTOM) / 2)
-	end
-	-- the way the tabs go while open (left, right or down), back toward the window while folded
-	local dir = where == "bottom" and "down" or where
+	local p, x, y = handlePoint(where, mid)
+	h:SetPoint("CENTER", f, p, x, y)
+	-- the art: its edge line on the window's
+	h.art:ClearAllPoints()
+	p, x, y = handlePoint(where, -line)
+	h.art:SetPoint("CENTER", f, p, x, y)
+	if side then h.art:SetSize(H.art.across, H.art.long) else h.art:SetSize(H.art.long, H.art.across) end
+	local file = View.TabHandleFile(skin, way, side and "v" or "h")
+	local seen = h.art:SetTexture(file) ~= false
+	h.art:SetTexCoord(where == "right" and 1 or 0, where == "right" and 0 or 1, 0, 1)   -- (the right edge: the left's, turned over)
+	-- the arrow: the way the tabs go while open (left, right or down), back toward the window while folded
+	local dir = side and where or "down"
 	if folded then dir = (dir == "left" and "right") or (dir == "right" and "left") or "up" end
-	h.dir, h.folded, h.where = dir, folded and true or false, where
-	local media = "Interface\\AddOns\\BagSmith\\Media\\"
-	if dir == "left" or dir == "right" then
-		h.arrow:SetTexture(media .. "ui-chev-right.tga")
-		if dir == "left" then h.arrow:SetTexCoord(1, 0, 0, 1) else h.arrow:SetTexCoord(0, 1, 0, 1) end
+	h.dir, h.folded, h.where, h.skin = dir, folded and true or false, where, skin
+	h.arrow:ClearAllPoints()
+	if seen then
+		p, x, y = handlePoint(where, -line + (folded and 1 or -1) * H.deep * 0.55)
+		h.arrow:SetPoint("CENTER", f, p, x, y)
+		h.arrow:SetSize(H.arrow, H.arrow)
+		if dir == "left" or dir == "right" then
+			h.arrow:SetTexture("Interface\\AddOns\\BagSmith\\Media\\ui-tabhandle-arrow-right.tga")
+			if dir == "left" then h.arrow:SetTexCoord(1, 0, 0, 1) else h.arrow:SetTexCoord(0, 1, 0, 1) end
+		else
+			h.arrow:SetTexture("Interface\\AddOns\\BagSmith\\Media\\ui-tabhandle-arrow-down.tga")
+			if dir == "up" then h.arrow:SetTexCoord(0, 1, 1, 0) else h.arrow:SetTexCoord(0, 1, 0, 1) end
+		end
 	else
-		h.arrow:SetTexture(media .. "ui-chev-down.tga")
-		if dir == "up" then h.arrow:SetTexCoord(0, 1, 1, 0) else h.arrow:SetTexCoord(0, 1, 0, 1) end
+		-- (a game not restarted since the update: beta28's flat handle and its chevron, until it is)
+		h.arrow:SetPoint("CENTER", h, "CENTER", 0, 0); h.arrow:SetSize(10, 10)
+		local media = "Interface\\AddOns\\BagSmith\\Media\\"
+		if dir == "left" or dir == "right" then
+			h.arrow:SetTexture(media .. "ui-chev-right.tga")
+			if dir == "left" then h.arrow:SetTexCoord(1, 0, 0, 1) else h.arrow:SetTexCoord(0, 1, 0, 1) end
+		else
+			h.arrow:SetTexture(media .. "ui-chev-down.tga")
+			if dir == "up" then h.arrow:SetTexCoord(0, 1, 1, 0) else h.arrow:SetTexCoord(0, 1, 0, 1) end
+		end
 	end
+	h.seen = seen
+	h.art:SetShown(seen)
+	h.fill:SetShown(not seen)
+	for k = 1, 4 do h.edge[k]:SetShown(not seen) end
 	View.PaintTabHandle(h)
 	h:Show()
 	self.tabsHandleAt = where
 end
--- Its colors: the window's own background, a gold edge and arrow (his mockup's handle), a step lighter on hover.
+-- The art's file: the skin, the way it bends (out: folded; in: open), along a side (v) or the bottom (h).
+function View.TabHandleFile(skin, way, along)
+	return View.TAB_HANDLE_MEDIA .. skin .. "-" .. way .. "-" .. along .. ".tga"
+end
+-- Its arrow's colors: Modern's icon grey, the accent on hover, as the toolbar's icons; Classic's gold, a step brighter
+-- on hover. (Until a restart, beta28's flat handle: the window's background, an accent edge and arrow.)
+View.TAB_HANDLE_ARROW = { modern = { 0.66, 0.63, 0.57 }, classic = { 0.91, 0.73, 0.43 }, classicHover = { 1, 0.88, 0.6 } }
 function View.PaintTabHandle(h)
+	local A = View.TAB_HANDLE_ARROW
+	if h.seen then
+		local c
+		if h.skin == "classic" then c = h.hover and A.classicHover or A.classic
+		elseif h.hover then local r, g, b = Skins:Accent(); c = { r, g, b }
+		else c = A.modern end
+		h.arrow:SetVertexColor(c[1], c[2], c[3], 1)
+		return
+	end
 	local sk = Skins:Current()
 	local up = h.hover and 0.08 or 0
 	h.fill:SetVertexColor(sk.bg[1] + up, sk.bg[2] + up, sk.bg[3] + up, 1)
@@ -2604,6 +2701,13 @@ end
 function View:PlaceTabs(side, below, inside, away, collapsible)
 	local tabs, f = self.tabs, self.frame
 	local classic = self.classicApplied and true or false
+	-- (2.0.0-beta29) the edge the handle is on, known before anything is placed: the list steps aside by it, and along
+	-- the bottom the footer sits higher (View:LayoutFooter, which in Modern places the bar inside the window again, so
+	-- before the bar is placed here)
+	local handleAt = collapsible and (side or "bottom") or nil
+	local wasHandle = self.tabsHandleAt
+	self.tabsHandleAt = handleAt
+	if (wasHandle == "bottom") ~= (handleAt == "bottom") and self.LayoutFooter then self:LayoutFooter() end
 	tabs:ClearAllPoints()
 	-- (on a side the bar is given a width; along the bottom its two anchors give it one, and the width it had is put
 	-- back so nothing reads the side's)
@@ -2632,14 +2736,13 @@ function View:PlaceTabs(side, below, inside, away, collapsible)
 		end
 		tabs:SetWidth(View.TabStripW(classic, self.tabNameW))
 	elseif below and classic then
-		-- (2.0.0-beta28) with the handle the bar stops short of it, near the right end
-		local handle = collapsible and View.TAB_HANDLE.room or 0
-		tabs:SetPoint("TOPLEFT", f, "BOTTOMLEFT", PAD, 3); tabs:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -PAD - handle, 3)
+		-- (in 2.0.0-beta28 the bar stopped short of the handle near the right end; since beta29 the handle is in the
+		-- middle of the edge and the bar runs the whole width)
+		tabs:SetPoint("TOPLEFT", f, "BOTTOMLEFT", PAD, 3); tabs:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -PAD, 3)
 	elseif below then
 		-- Modern, below: on a shelf whose top edge laps the window's bottom edge; the bar sits a margin inside the shelf
 		local down = View.TAB_ICON.pad - View.TAB_LAP.modern
-		local handle = collapsible and View.TAB_HANDLE.room or 0
-		tabs:SetPoint("TOPLEFT", f, "BOTTOMLEFT", PAD, -down); tabs:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -PAD - handle, -down)
+		tabs:SetPoint("TOPLEFT", f, "BOTTOMLEFT", PAD, -down); tabs:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -PAD, -down)
 	else
 		local h = ns.Fonts and ns.Fonts:FooterGrow(FOOTER_H) or FOOTER_H
 		tabs:SetPoint("BOTTOMLEFT", PAD, PAD + h + 2); tabs:SetPoint("BOTTOMRIGHT", -PAD, PAD + h + 2)
@@ -2660,14 +2763,17 @@ function View:PlaceTabs(side, below, inside, away, collapsible)
 	-- bar again. With the bar outside the window on a side, its top is near the window's top, so the list is left with
 	-- no height; and the redraw that would place it again (View:UpdateBarSpace) waits for a list that has a height. So
 	-- a list found hanging from a bar that is outside the window is placed again here, whatever else has changed.
+	-- (2.0.0-beta29, Shweep on beta28: "scroll bar issues w/ right side in both themes": in Modern with the sidebar on
+	-- the right, the list empty and its scrollbar on the sidebar's top corner) And from a bar the list no longer ends
+	-- at: a sidebar beside it (the list hung from the sidebar's top: no height), or tabs folded or hidden away.
 	local stale = false
-	if out and self.scroll and self.scroll.GetNumPoints and self.scroll.GetPoint then
+	if (out or self.tabsInSide or away) and self.scroll and self.scroll.GetNumPoints and self.scroll.GetPoint then
 		for i = 1, self.scroll:GetNumPoints() do
 			local _, rel = self.scroll:GetPoint(i)
 			if rel == tabs then stale = true end
 		end
 	end
-	if was ~= self.tabsSide or wasOut ~= out or stale or wasIn ~= self.tabsInSide or wasInset ~= self.tabsInset or wasAway ~= away then
+	if was ~= self.tabsSide or wasOut ~= out or stale or wasIn ~= self.tabsInSide or wasInset ~= self.tabsInset or wasAway ~= away or wasHandle ~= handleAt then
 		-- (the list holds the item buttons, which cannot be moved in combat: it is placed when combat ends)
 		local function place() self:PlaceHeader(); self:PlaceScroll(); if self.ApplyMinWidth then self:ApplyMinWidth() end end
 		if InCombatLockdown and InCombatLockdown() and ns.Safely then ns:Safely("tabsList" .. tostring(self.name), place)
@@ -3408,16 +3514,28 @@ function ns:NoteCleanup()
 		ns:RefreshViews(true)
 	end)
 end
+-- (1.12.4; folded into 2.0 in 2.0.0-beta29) At the bank, Clean Up sorts your bags and your bank together, from the
+-- bags window (any tab) and the bank window alike; the game's own sorts, which also stack partial stacks. The bank's
+-- starts a moment after the bags'. Away from the bank the bags window's sorts your bags, as before, and the bank
+-- window's does nothing (it is greyed: the bank is a saved view there). Until then only the bags window had a broom,
+-- sorting the bank on its Bank tab.
+View.CLEANUP_BANK_DELAY = 0.3
+-- the brooms' words and the bank's greyed one follow the bank closing at once (its opening redraws both windows anyway)
+local function syncBrooms() for _, v in pairs(ns.views or {}) do if v.big and v.SyncTools then v:SyncTools() end end end
+ns:OnSignal("BANK_CLOSED", syncBrooms)
 function View:CleanUp()
-	if ns.ui.owner or ns.ui.global then ns:Print("You can only clean up your own bags."); return end
+	if not self.isBank and (ns.ui.owner or ns.ui.global) then ns:Print("You can only clean up your own bags."); return end
 	if InCombatLockdown() or UnitIsDead("player") then ns:Print("Can't clean up right now."); return end
+	if self.isBank and not ns.atBank then return end
 	ns:NoteCleanup()
-	-- The bank window (whatever sheet it shows) or the Bags window's Bank sheet.
-	if (self.isBank or self.st.sheet == "Bank") and ns.atBank then
-		if C_Container.SortBankBags then C_Container.SortBankBags() end
-	elseif C_Container.SortBags then
+	if C_Container.SortBags then
 		PlaySound(SOUNDKIT.UI_BAG_SORTING_01)
 		C_Container.SortBags()
+	end
+	if ns.atBank and C_Container.SortBankBags then
+		C_Timer.After(View.CLEANUP_BANK_DELAY, function()
+			if ns.atBank and not InCombatLockdown() and C_Container.SortBankBags then C_Container.SortBankBags() end
+		end)
 	end
 end
 
@@ -3539,6 +3657,22 @@ function View:UpdateTotalRow(shown, plan)
 	if was ~= on then self:PlaceScroll() end
 end
 
+-- (2.0.0-beta29) How far the list and its column headers step in from the window's left and right: by the sidebar
+-- of tabs inside the window on its side (2.0.0-beta28, tabsInset), and on the side the handle is on, a little more
+-- (View.TAB_HANDLE.step), so the open handle clears the items and the section headers' bars.
+function View:ListSteps()
+	local ins, at, handle = self.tabsInset or 0, self.tabsInSide, self.tabsHandleAt
+	local step = View.TAB_HANDLE.step
+	return ((at == "left") and ins or 0) + ((handle == "left") and step or 0), ((at == "right") and ins or 0) + ((handle == "right") and step or 0)
+end
+-- (2.0.0-beta29, Shweep on beta28: "scroll bar issues w/ right side in both themes") With the sidebar on the right,
+-- the scrollbar stood against its divider (in Classic its arrows reached it). Its lane is wider there, so the bar is
+-- as far from the divider as it is from the window's edge with the sidebar on the left (PAD); given back with the
+-- lane when nothing scrolls.
+function View:BarLane()
+	return BAR_ROOM + ((self.tabsInSide == "right") and View.TAB_SIDEBAR.lane or 0)
+end
+
 -- The list's place in its window. The scrollbar's lane on the right is
 -- given back to the list when nothing scrolls, so the margins match.
 function View:PlaceScroll(classic)
@@ -3548,7 +3682,7 @@ function View:PlaceScroll(classic)
 		if self.big then classic = self.classicApplied
 		else classic = self.frame.classicState and self.frame.classicState.on end
 	end
-	local room = self.barHidden and 0 or -BAR_ROOM   -- the right inset
+	local room = self.barHidden and 0 or -(self.big and self:BarLane() or BAR_ROOM)   -- the right inset
 	sc:ClearAllPoints()
 	if self.big then
 		-- (1.5.5) Icons view has no column headers: the list starts where they would, not below their hidden row
@@ -3563,8 +3697,7 @@ function View:PlaceScroll(classic)
 		if out == nil then out = classic and true or false end
 		-- (2.0.0-beta28) and when they stand in a sidebar beside it, or are folded or hidden away
 		if self.tabs and (out or self.tabsInSide or self.tabsAway) then base, y = self.footer, classic and 6 or 4 end
-		local insL = (self.tabsInSide == "left") and (self.tabsInset or 0) or 0
-		local insR = (self.tabsInSide == "right") and (self.tabsInset or 0) or 0
+		local insL, insR = self:ListSteps()
 		sc:SetPoint("BOTTOMRIGHT", base, "TOPRIGHT", room - insR, y + below + (self.placeNudge or 0))   -- (beta15) see EnsureListPlaced
 		if self.totalRow then
 			self.totalRow:ClearAllPoints()
@@ -3662,11 +3795,12 @@ function View:PlaceHeader(travel)
 		self.bagBar:SetPoint("TOPRIGHT", base, "BOTTOMRIGHT", 0, travel and -8 or -10)
 		above, gap = self.bagBar, -4
 	end
-	-- (2.0.0-beta28) with the tabs in a sidebar inside the window, the list's column headers step aside by it
-	local ins, at = self.tabsInset or 0, self.tabsInSide
+	-- (2.0.0-beta28) with the tabs in a sidebar inside the window, the list's column headers step aside by it;
+	-- (beta29) and a little from the edge the handle is on (View:ListSteps)
+	local insL, insR = self:ListSteps()
 	self.header:ClearAllPoints()
-	self.header:SetPoint("TOPLEFT", above, "BOTTOMLEFT", ((above == self.title) and shift or 0) + (at == "left" and ins or 0), gap)
-	self.header:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", at == "right" and -ins or 0, gap)
+	self.header:SetPoint("TOPLEFT", above, "BOTTOMLEFT", ((above == self.title) and shift or 0) + insL, gap)
+	self.header:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", (insR > 0) and -insR or 0, gap)
 end
 
 -- The bag-strip button's icon. Modern: the toolbar icons' colors (resting

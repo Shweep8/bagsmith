@@ -125,7 +125,8 @@ end)()
 	check(tp[5] == 12 + 26 + 2, "the tabs where they were")
 	n, M, V = boot("classic")
 	p = { pt(V.footer) }
-	check(p[5] == 12 and V.footerKey == "26:0", "Classic: as built (" .. tostring(p[5]) .. ", " .. tostring(V.footerKey) .. ")")
+	-- (by design since 2.0.0-beta29: the key also holds the footer's lift for a handle along the bottom, none here)
+	check(p[5] == 12 and V.footerKey == "26:0:0", "Classic: as built (" .. tostring(p[5]) .. ", " .. tostring(V.footerKey) .. ")")
 	check((n.errors or 0) == 0, "no errors")
 end)()
 

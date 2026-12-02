@@ -2193,7 +2193,10 @@ end)()
 		local sp = v.search.points[2]
 		-- (1.3.0: the search row's offsets are measured from the title, the toolbar's from its own left edge; in
 		-- Classic the toolbar starts belowShift px left of the title, so take that back out to compare)
-		local filterRight = sp[4] - (v.belowShift or 0) + 6 + v.btnFilter:GetWidth()
+		-- (by design since 2.0.0-beta29, from 1.12.4: the bank's broom stands between the search box and Filter, 4 px
+		-- either side; it was the search box, 6 px, then Filter, in the bank as in the bags)
+		local after = v.btnCleanBank and (4 + v.btnCleanBank:GetWidth() + 4) or 6
+		local filterRight = sp[4] - (v.belowShift or 0) + after + v.btnFilter:GetWidth()
 		return math.abs(filterRight - boxRight) < 0.01 and math.abs(v.toolsEnd - boxRight) < 0.01, filterRight, boxRight
 	end
 	for _, skin in ipairs({ "modern", "classic", "modern" }) do
@@ -6785,7 +6788,7 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta28\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta28, with a release date in YYYY-MM-DD form")
+check(toc:find("## Version: 2%.0%.0%-beta29\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta29, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -8479,10 +8482,13 @@ end)()
 	C_Container.SortBags = function() sorted[#sorted + 1] = "bags" end
 	n.atBank = true
 	local bankWin = n.Window.bank or { isBank = true, st = { sheet = "All" } }
-	n.View.CleanUp(bankWin)
-	check(sorted[#sorted] == "bank", "the bank window's Clean Up (All sheet) sorts the bank")
-	n.View.CleanUp(main)
-	check(sorted[#sorted] == "bags", "the bags window's Clean Up still sorts the bags")
+	-- (by design since 2.0.0-beta29, from 1.12.4, a player's report and Shweep: "the hotfix would keep them synced
+	-- always": at the bank, Clean Up from either window sorts the bags and then the bank; it sorted the bank alone from
+	-- the bank window, the bags alone from the bags window's All tab)
+	n.View.CleanUp(bankWin); M.runTimers()
+	check(table.concat(sorted, ",") == "bags,bank", "the bank window's Clean Up (All sheet) sorts the bags and the bank: " .. table.concat(sorted, ","))
+	n.View.CleanUp(main); M.runTimers()
+	check(table.concat(sorted, ",") == "bags,bank,bags,bank", "the bags window's Clean Up at the bank sorts both too")
 	C_Container.SortBankBags, C_Container.SortBags = rSortBank, rSort
 	n.atBank = false
 	-- F6: deleting a section clears its session collapse state; switching profiles starts fresh.

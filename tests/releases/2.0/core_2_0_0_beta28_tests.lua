@@ -196,13 +196,17 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		local h = V.tabHandle
 		local H = n.View.TAB_HANDLE
 		local side = where ~= "bottom"
-		check(h and h:IsShown() and (side and (h:GetWidth() == H.short and h:GetHeight() == H.long) or (h:GetWidth() == H.long and h:GetHeight() == H.short)), tag .. ": the handle, " .. h:GetWidth() .. " by " .. h:GetHeight())
+		-- (by design since 2.0.0-beta29: the handle is his drawn tab, its click as deep as the tab and a little more, and
+		-- it sits half way along the edge, the bottom's too; it was a 14 px strip, the bottom's at the right end)
+		local across = H.deep + 5
+		check(h and h:IsShown() and (side and (h:GetWidth() == across and h:GetHeight() == H.long) or (h:GetWidth() == H.long and h:GetHeight() == across)), tag .. ": the handle, " .. h:GetWidth() .. " by " .. h:GetHeight())
 		local p = h.points[1]
-		check(p[2] == V.frame and p[1] == "CENTER" and p[3] == (where == "left" and "LEFT" or where == "right" and "RIGHT" or "BOTTOMRIGHT"), tag .. ": built into the window's edge, where the tabs meet it")
+		check(p[2] == V.frame and p[1] == "CENTER" and p[3] == (where == "left" and "LEFT" or where == "right" and "RIGHT" or "BOTTOM"), tag .. ": built into the window's edge, half way along it")
 		check(h.dir == (where == "bottom" and "down" or where) and not h.folded, tag .. ": open, it points the way the tabs go (" .. tostring(h.dir) .. ")")
 		local tc = h.arrow.texCoord
 		check((where == "left" and tc[1] == 1 and tc[2] == 0) or (where == "right" and tc[1] == 0 and tc[2] == 1) or (where == "bottom" and tc[3] == 0 and tc[4] == 1), tag .. ": its arrow drawn that way")
-		if not side then check(V.tabs.points[2][4] == -(12 + H.room), tag .. ": along the bottom the bar stops short of the handle") end
+		-- (by design since 2.0.0-beta29: with the handle in the bottom's middle, the bar runs the full width; it stopped short)
+		if not side then check(V.tabs.points[2][4] == -12, tag .. ": along the bottom the bar runs the full width") end
 		-- fold, and back
 		h:GetScript("OnClick")(h); settle(M)
 		check(n.db.tabsFolded == true and not V.tabs:IsShown() and h:IsShown() and h.folded and h.dir == (where == "left" and "right" or where == "right" and "left" or "up"), tag .. ": a click folds them away; the handle stays, pointing back (" .. tostring(h.dir) .. ")")
