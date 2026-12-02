@@ -2035,7 +2035,6 @@ function View:UpdateTabs()
 	local gbl = self.isMain and ns.ui.global and true or false
 	local order = G and G.tabOrder or (self.isBank and db.bankTabOrder or db.tabOrder)
 	self.tabMeasure = self.tabMeasure or self.tabs:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	self:PlaceTabs(side, below)
 	local widths, labels = {}, {}
 	for _, id in ipairs(order) do
 		if not hidden[id] then
@@ -2043,6 +2042,10 @@ function View:UpdateTabs()
 			widths[#widths + 1] = { id = id, w = 0 }
 		end
 	end
+	-- (2.0.0-beta27) on a side, names make the strip as wide as they need (View:TabNameW), worked out before the bar is
+	-- placed: its width, the window's hold on the screen and the windows that open beside all follow it
+	self.tabNameW = (side and View.TabKind() ~= "icons") and self:TabNameW(widths, labels, self.classicApplied and true or false) or nil
+	self:PlaceTabs(side, below)
 	-- Plus: new sheet from the Filter panel. Pencil: edit the selected custom sheet.
 	if not self.tabAdd then
 		self.tabAdd = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-plus.tga", "New tab: save a search and its filters as a tab of your own", function() ns.Popups:OpenFilters(self, "new") end)
@@ -2436,21 +2439,44 @@ View.TAB_ICON = { w = 44, h = 36, gap = 4, pad = 4 }
 -- the name, from `min` to `max`. pad: the margin before and after; icon and gap: Icons and Names' small icon, before
 -- the name. Classic's art: its two ends keep their shape and its middle (`slice`, of the art's own width or length)
 -- stretches to fit.
-View.TAB_NAME = { side = 112, artSide = 110, min = 44, max = 160, pad = 10, artPad = 2, icon = 22, gap = 5 }   -- (artPad: more margin inside the art's rim)
+-- (2.0.0-beta27, Shweep on beta26 in the game: "names on sides extend the width of tabs a bit more than needed"; of the
+-- two ways put to him, "go w/ A") On a side the strip is as wide as the longest of the window's tabs needs, but never
+-- wider than the longest of BagSmith's own tab names needs ("Consumables", in the player's font), so one long tab of
+-- the player's own is cut short rather than widening the strip; sideMin at the least. It was 112 (Modern) and 110
+-- (Classic's art) whatever the names.
+View.TAB_NAME = { sideMin = 64, min = 44, max = 160, pad = 10, artPad = 2, icon = 22, gap = 5 }   -- (artPad: more margin inside the art's rim)
 View.TAB_ART = { out = 44, along = 44, gap = 2, scale = 0.8, icon = 50, iconShift = 4, iconBare = 40,
 	bg = "common-sidetab", mask = "common-sidetab-mask", sel = "common-sidetab-selected", hov = "common-sidetab-hover",
 	slice = { 0.42, 0.58 } }
 View.TAB_TOOL = 20                                   -- the small plus, pencil and "more" after icon tabs
+View.TAB_TOOL_SLIM = 22                              -- (2.0.0-beta27) Classic inside: each on a slim tab this wide
 View.TAB_TOOL_ART = { size = 28, scale = 0.5 }       -- (2.0.0-beta4) in Classic's art each stands on a small tab of it
 View.TAB_SIDE_TOP = { modern = 42, classic = 72 }    -- a side strip starts under the title (in Classic, under the portrait)
 View.TAB_SIDE_BOTTOM = 12
 View.TAB_LAP = { modern = 1, classic = 2 }           -- how far a side strip tucks over the window's edge
 
 -- (2.0.0-beta26) A side strip's width: as wide as its tabs (names are wider than icons), with Modern's shelf margin.
-function View.TabStripW(classic)
+-- nameW: the width names need on this window (View:TabNameW; beta27), sideMin when it is not known.
+function View.TabStripW(classic, nameW)
 	local named = View.TabKind() ~= "icons"
-	if classic then return named and View.TAB_NAME.artSide or View.TAB_ART.out end
-	return (named and View.TAB_NAME.side or View.TAB_ICON.w) + 2 * View.TAB_ICON.pad
+	local w = named and (nameW or View.TAB_NAME.sideMin) or (classic and View.TAB_ART.out or View.TAB_ICON.w)
+	if classic then return w end
+	return w + 2 * View.TAB_ICON.pad
+end
+-- (2.0.0-beta27) The width a tab with a name needs on a side: its margins (inside the art's rim, in Classic), its small
+-- icon with Icons and Names, and the longest name among this window's tabs (folded ones too, so the strip does not
+-- change as the window is resized), no longer than the longest of BagSmith's own names; sideMin to max.
+function View:TabNameW(widths, labels, classic)
+	local N = View.TAB_NAME
+	local m = self.tabMeasure
+	m:SetFontObject(faceFont())
+	local function measure(text) m:SetText(text or ""); return m:GetStringWidth() or 0 end
+	local longest, own = 0, 0
+	for _, t in ipairs(widths) do longest = math.max(longest, measure(labels[t.id] or t.id)) end
+	for _, label in pairs(ns.TAB_LABEL) do own = math.max(own, measure(label)) end
+	m:SetText("")
+	local extra = 2 * (N.pad + (classic and N.artPad or 0)) + ((View.TabKind() == "both") and (N.icon + N.gap) or 0)
+	return math.max(N.sideMin, math.min(N.max, math.ceil(math.min(longest, own) + extra)))
 end
 -- The tab bar's place. Along the bottom each look has its own way, as always: inside the window above the footer in
 -- Modern, hanging below the window in Classic; (2.0.0-beta4) and either look can have the other's (below: true to
@@ -2470,7 +2496,7 @@ function View:PlaceTabs(side, below)
 		else
 			tabs:SetPoint("TOPLEFT", f, "TOPRIGHT", -lap, -top); tabs:SetPoint("BOTTOMLEFT", f, "BOTTOMRIGHT", -lap, View.TAB_SIDE_BOTTOM)
 		end
-		tabs:SetWidth(View.TabStripW(classic))
+		tabs:SetWidth(View.TabStripW(classic, self.tabNameW))
 	elseif below and classic then
 		tabs:SetPoint("TOPLEFT", f, "BOTTOMLEFT", PAD, 3); tabs:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -PAD, 3)
 	elseif below then
@@ -2503,7 +2529,7 @@ function View:PlaceTabs(side, below)
 		else self:PlaceScroll() end
 	end
 	-- a strip outside the window's side has to stay on the screen with it
-	local reach = side and (View.TabStripW(classic) - View.TAB_LAP[classic and "classic" or "modern"]) or 0
+	local reach = side and (View.TabStripW(classic, self.tabNameW) - View.TAB_LAP[classic and "classic" or "modern"]) or 0
 	local key = (side or "") .. reach
 	if f.SetClampRectInsets and self.tabsClamp ~= key and (side or self.tabsClamp) then
 		self.tabsClamp = side and key or nil
@@ -2555,18 +2581,23 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below)
 	local TOOL = art and View.TAB_TOOL_ART.size or View.TAB_TOOL
 	-- len: a tab's size along the strip; thick: across it
 	local len, thick, gap
-	if art then len, thick, gap = A.along, (named and side) and N.artSide or A.out, A.gap
-	elseif side then len, thick, gap = I.h, named and N.side or I.w, I.gap
+	if art then len, thick, gap = A.along, (named and side) and (self.tabNameW or N.sideMin) or A.out, A.gap
+	elseif side then len, thick, gap = I.h, named and (self.tabNameW or N.sideMin) or I.w, I.gap
 	else len, thick, gap = I.w, I.h, I.gap end
 	local shelf = (not classic) and (side ~= nil or below)   -- Modern outside the window: on a shelf
 	local pad = (side and shelf) and I.pad or 0              -- (on a side the shelf's margin is inside the bar)
 	-- the tools: the small plus and pencil, and a small "more" for the tabs that do not fit; the tabs for words keep
 	-- their own, put away here
 	local add, edit, more = self.tabAdd, self.tabEdit, self.tabMoreI
-	add:SetSize(TOOL, TOOL); edit:SetSize(TOOL, TOOL); more:SetSize(TOOL, TOOL)
+	-- (2.0.0-beta27, Shweep on beta26: "classic when tabs inside the \">\" needs a slim tab of some kind") In Classic
+	-- inside the window the three stand on a slim tab as tall as the tabs beside them (View.ToolSlim); TL is a tool's
+	-- length along the strip, TT its size across it
+	local slim = classic and not art
+	local TL, TT = slim and View.TAB_TOOL_SLIM or TOOL, slim and thick or TOOL
+	add:SetSize(TL, TT); edit:SetSize(TL, TT); more:SetSize(TL, TT)
 	more.tex:SetTexture("Interface\\AddOns\\BagSmith\\Media\\" .. (side and "ui-chev-down.tga" or "ui-chev-right.tga"))
 	-- (2.0.0-beta4, Shweep: "YES", "and the carrot too") in Classic's art the three stand on small tabs of the same art
-	for _, t in ipairs({ add, edit, more }) do View.ToolArt(t, art, side) end
+	for _, t in ipairs({ add, edit, more }) do View.ToolArt(t, art, side); View.ToolSlim(t, slim) end
 	local isCustom = not ns.TAB_LABEL[self.st.sheet]
 	-- the room along the strip: the bar's own width along the bottom; on a side, the window's height under the title
 	local avail
@@ -2588,13 +2619,17 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below)
 	end
 	-- the tools: along the bottom they follow the last tab; on a side they stand under it, side by side where two fit
 	-- across the strip (Modern), one under the other where they do not (Classic's small tabs)
-	local stacked = side ~= nil and (2 * TOOL + 4 > thick)
+	-- (2.0.0-beta27, Shweep on beta26: "floating +, > tab when names are shown") in Classic's art always one under the
+	-- other against the window's edge, as with icons: beta26 set them side by side in the middle of a name strip
+	local stacked = side ~= nil and (art or 2 * TOOL + 4 > thick)
 	local pencil
 	if side and not stacked then pencil = 0 else pencil = isCustom and (TOOL + (side and gap or 2)) or 0 end
-	local toolsLen = side and ((TOOL + gap) + pencil) or ((TOOL + 4) + pencil)
+	-- (a slim tab follows the last tab at a tab's gap, which the tabs' own total already ends with: its room is its length)
+	if slim and pencil > 0 then pencil = TL + gap end
+	local toolsLen = side and ((TOOL + gap) + pencil) or (slim and (TL + pencil)) or ((TOOL + 4) + pencil)
 	local shown, folded
 	if avail and avail > 50 then
-		shown, folded = self:TabPlan(widths, avail, self.st.sheet, toolsLen, pencil, gap, TOOL)
+		shown, folded = self:TabPlan(widths, avail, self.st.sheet, toolsLen, pencil, gap, TL)
 	else
 		shown, folded = {}, {}
 		for _, t in ipairs(widths) do shown[#shown + 1] = t.id end
@@ -2645,10 +2680,12 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below)
 	else
 		-- (2.0.0-beta5) in the art the small tabs hang from the bar's top, against the window, as the tabs do; the bare
 		-- glyphs beside BagSmith's own tabs stay level with the tabs' middle
-		local at, down = pos + 2, art and 0 or math.floor((thick - TOOL) / 2)
+		-- (2.0.0-beta27) a slim tab stands in the row as a tab does, the same gap from the last tab and the next
+		local at, down = slim and pos or (pos + 2), (art or slim) and 0 or math.floor((thick - TOOL) / 2)
+		local step = slim and (TL + gap) or (TOOL + 4)
 		local last = pos - gap   -- (the right edge of the last thing placed)
-		if first then put(first, at, down); last = at + TOOL; at = at + TOOL + 4 end
-		if isCustom then put(edit, at, down); last = at + TOOL end
+		if first then put(first, at, down); last = at + TL; at = at + step end
+		if isCustom then put(edit, at, down); last = at + TL end
 		pos = last + gap
 		if self.tabs:GetHeight() ~= thick + 2 then self.tabs:SetHeight(thick + 2) end
 	end
@@ -2703,6 +2740,35 @@ function View.ToolArt(btn, on, side)
 		end
 	end
 	btn.toolBg:Show()
+end
+-- (2.0.0-beta27, Shweep on beta26: "classic when tabs inside the \">\" needs a slim tab of some kind") In Classic inside
+-- the window the small more, the plus and the pencil each stand on a slim tab of BagSmith's own, in Classic's tones as
+-- the tabs beside them are, lifting a step on hover as they do. on false: the bare glyph again (Modern keeps it: his
+-- "bare is fine in modern I think").
+function View.ToolSlim(btn, on)
+	local s = btn.slim
+	btn.slimOn = on and true or nil
+	if not on then if s then for k = 1, 5 do s[k]:Hide() end end return end
+	if not s then
+		s = {}
+		s[1] = btn:CreateTexture(nil, "BACKGROUND")
+		s[1]:SetAllPoints(btn)
+		for k = 2, 5 do s[k] = btn:CreateTexture(nil, "BORDER") end
+		s[2]:SetPoint("TOPLEFT", btn, "TOPLEFT", 0, 0); s[2]:SetPoint("TOPRIGHT", btn, "TOPRIGHT", 0, 0); s[2]:SetHeight(1)
+		s[3]:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 0, 0); s[3]:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 0, 0); s[3]:SetHeight(1)
+		s[4]:SetPoint("TOPLEFT", btn, "TOPLEFT", 0, 0); s[4]:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 0, 0); s[4]:SetWidth(1)
+		s[5]:SetPoint("TOPRIGHT", btn, "TOPRIGHT", 0, 0); s[5]:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 0, 0); s[5]:SetWidth(1)
+		for k = 1, 5 do s[k]:SetTexture("Interface\\Buttons\\WHITE8X8") end
+		btn.slim = s
+		btn:HookScript("OnEnter", function(x) if x.slimOn then View.ToolSlim(x, true) end end)
+		btn:HookScript("OnLeave", function(x) if x.slimOn then View.ToolSlim(x, true) end end)
+	end
+	local sk = Skins:Current()
+	local up = btn.hover and 0.06 or 0
+	local edge = btn.hover and 0.14 or 0
+	s[1]:SetVertexColor(sk.chip[1] + up, sk.chip[2] + up, sk.chip[3] + up, 1)
+	for k = 2, 5 do s[k]:SetVertexColor(sk.line[1] + edge, sk.line[2] + edge, sk.line[3] + edge, 1) end
+	for k = 1, 5 do s[k]:Show() end
 end
 
 -- (2.0.0-beta2) A tab's icon, in place of its name; its name is then its tooltip (Shweep: "tooltips should still show
@@ -2777,11 +2843,11 @@ function View:TabName(b, id, name, kind, side, art, w, h)
 		if not mini then mini = b:CreateTexture(nil, "OVERLAY"); b.tabMini = mini end
 		local size = math.min(N.icon, h - (art and 16 or 10))
 		mini:SetTexture(ns.TabIcons and ns.TabIcons:For(id, self) or nil)
-		if mini.SetTexCoord then mini:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
 		mini:SetSize(size, size)
 		mini:Show()
+		View.MiniFrame(b, true)
 		x = pad + size + N.gap
-	elseif mini then mini:Hide() end
+	elseif mini then mini:Hide(); View.MiniFrame(b, false) end
 	local room = math.max(10, w - x - pad)
 	local lab = b.label
 	lab:SetText(name or "")
@@ -2809,10 +2875,56 @@ function View:TabName(b, id, name, kind, side, art, w, h)
 		b.tabLook, b.tabHover = nil, true
 	end
 end
+-- (2.0.0-beta27, Shweep on beta26: "there are no slim frames around icons when shown w/ names") Icons and Names' small
+-- icon in a slim frame like an item slot's, in each look's own way: Classic, the cut-corner contour and outline its
+-- bags' ordinary items wear (the icon masked to it); Modern, a 1 px edge round the icon. One tone for both, the
+-- outline Classic gives an ordinary item. on false: put away.
+View.TAB_MINI_FRAME = { 0.72, 0.72, 0.72 }
+function View.MiniFrame(b, on)
+	local mini = b.tabMini
+	local f = b.tabMiniFrame
+	if not on then
+		if f then f.outline:Hide(); for k = 1, 4 do f.edge[k]:Hide() end end
+		return
+	end
+	if not mini then return end
+	if not f then
+		f = { edge = {} }
+		f.outline = b:CreateTexture(nil, "OVERLAY", nil, 2)
+		f.outline:SetAllPoints(mini)
+		for k = 1, 4 do
+			local e = b:CreateTexture(nil, "OVERLAY", nil, 1)
+			e:SetTexture("Interface\\Buttons\\WHITE8X8")
+			f.edge[k] = e
+		end
+		f.edge[1]:SetPoint("BOTTOMLEFT", mini, "TOPLEFT", -1, 0); f.edge[1]:SetPoint("BOTTOMRIGHT", mini, "TOPRIGHT", 1, 0); f.edge[1]:SetHeight(1)
+		f.edge[2]:SetPoint("TOPLEFT", mini, "BOTTOMLEFT", -1, 0); f.edge[2]:SetPoint("TOPRIGHT", mini, "BOTTOMRIGHT", 1, 0); f.edge[2]:SetHeight(1)
+		f.edge[3]:SetPoint("TOPRIGHT", mini, "TOPLEFT", 0, 0); f.edge[3]:SetPoint("BOTTOMRIGHT", mini, "BOTTOMLEFT", 0, 0); f.edge[3]:SetWidth(1)
+		f.edge[4]:SetPoint("TOPLEFT", mini, "TOPRIGHT", 0, 0); f.edge[4]:SetPoint("BOTTOMLEFT", mini, "BOTTOMRIGHT", 0, 0); f.edge[4]:SetWidth(1)
+		if b.CreateMaskTexture and mini.AddMaskTexture then
+			f.mask = b:CreateMaskTexture()
+			f.mask:SetAllPoints(mini)
+			mini:AddMaskTexture(f.mask)
+		end
+		b.tabMiniFrame = f
+	end
+	local c = View.TAB_MINI_FRAME
+	if modernSkin() then
+		if f.mask then f.mask:SetTexture("Interface\\Buttons\\WHITE8X8") end
+		if mini.SetTexCoord then mini:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
+		f.outline:Hide()
+		for k = 1, 4 do f.edge[k]:SetVertexColor(c[1], c[2], c[3], 1); f.edge[k]:Show() end
+	else
+		if f.mask and Buttons and Buttons.CLASSIC_MASK then f.mask:SetTexture(Buttons.CLASSIC_MASK) end
+		if mini.SetTexCoord then mini:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
+		for k = 1, 4 do f.edge[k]:Hide() end
+		if Buttons and Buttons.DrawClassicFrame then Buttons:DrawClassicFrame(f.outline, c[1], c[2], c[3], 1) else f.outline:Hide() end
+	end
+end
 -- A tab that shows its icon alone again: its name's pieces put away.
 function View.TabNameOff(b)
 	b.tabHover = nil
-	if b.tabMini then b.tabMini:Hide() end
+	if b.tabMini then b.tabMini:Hide(); View.MiniFrame(b, false) end
 	if b.tabSlices then b.tabSlices:Hide() end
 	b.label:SetText("")
 end
@@ -2970,10 +3082,14 @@ function View.SliceArt(frame, texs, atlas, side, w, h)
 	end
 	-- along the bottom: turned a quarter turn clockwise (its left edge, the flat one, on top); its length (the art's
 	-- height) in three, left to right from the art's bottom edge to its top
+	-- (2.0.0-beta27, Shweep on beta26: the space between tabs along the bottom, "ref classic theme") drawn `lap` past
+	-- each end of its tab, as the icon tabs' art is (its 60 px length on a 55 px button, at four fifths), so neighbours
+	-- lap a little and the art's own clear ends don't widen the gap; what is clicked stays the tab itself
+	local lap = math.max(0, (ah - A.along) / 2)
 	local v = { bot, bot - (bot - top) * f1, bot - (bot - top) * f2, top }
 	local ws = { ah * f1, 0, ah * (1 - f2) }
-	ws[2] = math.max(0, w - ws[1] - ws[3])
-	local x = 0
+	ws[2] = math.max(0, w + 2 * lap - ws[1] - ws[3])
+	local x = -lap
 	for k = 1, 3 do
 		local t = texs[k]
 		pcall(t.SetTexture, t, info.file)

@@ -285,7 +285,10 @@ do
 	g:GetScript("OnLeave")(g)
 	local rest = g.bgColor or {}
 	check(lifted[1] and rest[1] and lifted[1] > rest[1], "a tab not open lifts a step under the pointer, in the Classic skin too")
-	check(V.tabAdd:IsShown() and V.tabAdd:GetWidth() == 20 and not (V.tabAdd.toolBg and V.tabAdd.toolBg:IsShown()) and V.tabAddTab == nil, "the small plus, on no art")
+	-- (by design since 2.0.0-beta27, Shweep on beta26: "classic when tabs inside the \">\" needs a slim tab of some kind":
+	-- inside, the plus, the pencil and the more stand on a slim tab of BagSmith's own, 22 wide and as tall as the tabs;
+	-- they were bare 20 px glyphs)
+	check(V.tabAdd:IsShown() and V.tabAdd:GetWidth() == 22 and V.tabAdd:GetHeight() == 36 and V.tabAdd.slimOn and not (V.tabAdd.toolBg and V.tabAdd.toolBg:IsShown()) and V.tabAddTab == nil, "the plus on a slim tab, no Professions art")
 	local cloth = tab(V, "Cloth"); cloth:GetScript("OnClick")(cloth); settle(M)
 	check(V.tabEdit:IsShown() and not (V.tabEdit.toolBg and V.tabEdit.toolBg:IsShown()), "and the small pencil, on no art")
 	-- below: the Professions art around each name
@@ -299,7 +302,8 @@ do
 	b = tab(V, "Gear")
 	check(b.tabLook == "chip" and b:GetWidth() == 44 and b:GetHeight() == 36 and b.tabChip:IsShown() and not (b.tabArt and b.tabArt:IsShown()) and not b.classicOn and V.tabs:GetHeight() == 38 and place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40",
 		"icons inside: BagSmith's own 44 by 36 tab, no Professions art")
-	check(V.tabAdd:IsShown() and V.tabAdd:GetWidth() == 20 and not (V.tabAdd.toolBg and V.tabAdd.toolBg:IsShown()), "and the bare small plus, on no art")
+	-- (by design since 2.0.0-beta27: the slim tab, with icons too, so a change of Tab Type leaves the tools as they are)
+	check(V.tabAdd:IsShown() and V.tabAdd:GetWidth() == 22 and V.tabAdd.slimOn and not (V.tabAdd.toolBg and V.tabAdd.toolBg:IsShown()), "and the plus on its slim tab, no Professions art")
 	n:Set("tabBottom", "below"); settle(M)
 	b = tab(V, "Gear")
 	check(b.tabLook == "art" and b.tabArt:IsShown() and not b.tabChip:IsShown() and V.tabs:GetHeight() == 46, "icons below: the Professions art again")

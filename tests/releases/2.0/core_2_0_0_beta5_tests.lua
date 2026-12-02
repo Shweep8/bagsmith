@@ -165,7 +165,10 @@ do
 	check(glyph(V.tabAdd) == "CENTER,other,CENTER,2,0", "left: the glyph 2 px toward the window")
 	-- Modern, and Classic's tabs inside the window: bare glyphs, level with the tabs' middle, the glyph in its own middle
 	n:Set("tabPosition", "bottom"); n:Set("tabBottom", "inside"); settle(M)
-	check(at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,386,-8" and glyph(V.tabAdd) == "CENTER,other,CENTER,0,0" and not V.tabAdd.toolBg:IsShown(), "Classic, inside the window (BagSmith's own tabs): the bare plus level with the tabs' middle, its glyph centered again")
+	-- (by design since 2.0.0-beta27, Shweep on beta26: "classic when tabs inside the \">\" needs a slim tab of some
+	-- kind": inside, the plus stands on a slim tab as tall as the tabs, at the row's top, a tab's gap (4) past the last
+	-- tab; it was a bare glyph level with the tabs' middle, 2 px further on and 8 down)
+	check(at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,384,-0" and V.tabAdd.slimOn and V.tabAdd:GetHeight() == 36 and glyph(V.tabAdd) == "CENTER,other,CENTER,0,0" and not V.tabAdd.toolBg:IsShown(), "Classic, inside the window (BagSmith's own tabs): the plus on a slim tab in the row, its glyph centered again: " .. at(V, V.tabAdd))
 	n:Set("tabBottom", "auto"); n:Set("skin", "modern"); settle(M)
 	check(at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,386,-8" and at(V, V.tabEdit) == "TOPLEFT,tabs,TOPLEFT,410,-8" and glyph(V.tabAdd) == "CENTER,other,CENTER,0,0", "Modern: as before")
 	n:Set("tabPosition", "right"); settle(M)

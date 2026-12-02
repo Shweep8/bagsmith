@@ -103,20 +103,26 @@ do
 	check(n3.TabIcons:On() == false and n3.View.TabKind() == "text", "Names: no icons on the tabs")
 end
 
+-- (by design since 2.0.0-beta27, Shweep on beta26 in the game: "names on sides extend the width of tabs a bit more than
+-- needed", and of the two ways put to him, "go w/ A": a side strip is as wide as the longest of the window's names
+-- needs, no wider than the longest of BagSmith's own, "Consumables" (66 px in the mock's measure, 6 a letter), so with
+-- these tabs 86 in Modern (its margins 10 and 10) and 90 in Classic's art (2 more inside the rim each side). It was 112
+-- and 110 whatever the names; MW and CW below stand where N.side and N.artSide stood.)
+local MW, CW = 66 + 2 * 10, 66 + 2 * (10 + 2)
 ------------------------------------------------------------------------
 -- 2. Modern: names on a side, on the shelf
 ------------------------------------------------------------------------
 for _, side in ipairs({ "left", "right" }) do
 	local n, M = boot("modern", { sheets = SHEETS_LONG, tabStyle = "text", tabPosition = side })
 	local V = open(n, M)
-	local strip = N.side + 2 * I.pad
-	check(V.tabsSide == side and V.tabs:GetWidth() == strip and n.View.TabStripW(false) == strip, "Modern, " .. side .. ", names: a strip " .. strip .. " wide (" .. tostring(V.tabs:GetWidth()) .. ")")
+	local strip = MW + 2 * I.pad
+	check(V.tabsSide == side and V.tabs:GetWidth() == strip and V.tabNameW == MW and n.View.TabStripW(false, V.tabNameW) == strip, "Modern, " .. side .. ", names: a strip " .. strip .. " wide (" .. tostring(V.tabs:GetWidth()) .. ")")
 	local all, gear = tab(V, "All"), tab(V, "Gear")
-	check(all:GetWidth() == N.side and all:GetHeight() == I.h and at(V, all) == "TOPLEFT,tabs,TOPLEFT,4,-4" and at(V, gear) == "TOPLEFT,tabs,TOPLEFT,4,-44", "each tab 112 wide and as tall as an icon tab (36), 4 px apart: " .. at(V, gear))
+	check(all:GetWidth() == MW and all:GetHeight() == I.h and at(V, all) == "TOPLEFT,tabs,TOPLEFT,4,-4" and at(V, gear) == "TOPLEFT,tabs,TOPLEFT,4,-44", "each tab as wide as the names need (86) and as tall as an icon tab (36), 4 px apart: " .. at(V, gear))
 	check(all.label.text == "All" and all.label:GetJustifyH() == "LEFT" and x(all.label) == N.pad and all.tabIcon == nil and not (all.tabMini and all.tabMini:IsShown()), "the name from the tab's start, no icon")
 	check(all.tip == nil and all.tabLook == nil and all.tabHover == true, "a name that fits needs no tooltip; BagSmith's own tab, lifting on hover")
 	local long = tab(V, LONG)
-	check(long and long.tip == LONG and long.tabIconTip == true and long.label.width == N.side - 2 * N.pad, "a name too long for the tab is cut short, and its whole name is in the tooltip")
+	check(long and long.tip == LONG and long.tabIconTip == true and long.label.width == MW - 2 * N.pad, "a name too long for the tab is cut short, and its whole name is in the tooltip")
 	local sh = V.tabShelf
 	check(sh and sh:IsShown() and sh:GetWidth() == strip, "on the shelf, as wide as the strip")
 	local reach = strip - n.View.TAB_LAP.modern
@@ -141,9 +147,9 @@ do
 	for _, side in ipairs({ "right", "left" }) do
 		local n, M = boot("classic", { sheets = SHEETS_LONG, tabStyle = "text", tabPosition = side })
 		local V = open(n, M)
-		check(V.tabsSide == side and V.tabs:GetWidth() == N.artSide, "Classic, " .. side .. ", names: a strip 110 wide (" .. tostring(V.tabs:GetWidth()) .. ")")
+		check(V.tabsSide == side and V.tabs:GetWidth() == CW, "Classic, " .. side .. ", names: a strip as wide as the names need, 90 (" .. tostring(V.tabs:GetWidth()) .. ")")
 		local all, gear = tab(V, "All"), tab(V, "Gear")
-		check(all:GetWidth() == N.artSide and all:GetHeight() == A.along and at(V, gear) == "TOPLEFT,tabs,TOPLEFT,0,-46", "each tab 110 wide and as long as an icon tab (44), 2 px apart: " .. at(V, gear))
+		check(all:GetWidth() == CW and all:GetHeight() == A.along and at(V, gear) == "TOPLEFT,tabs,TOPLEFT,0,-46", "each tab 90 wide and as long as an icon tab (44), 2 px apart: " .. at(V, gear))
 		local s = all.tabSlices
 		check(all.tabLook == "artname" and s and s:IsShown() and not (all.tabArt and all.tabArt:IsShown()) and not all.classicOn, "in the Professions art, not the game's tab art for words")
 		local three = true
@@ -154,9 +160,9 @@ do
 		if side == "right" then
 			check(near(w1.texCoord[1], u1) and near(w1.texCoord[2], u2) and near(w1.texCoord[3], top) and near(w1.texCoord[4], bot) and near(w1.points[1][4], 0), "right: the art as drawn, its first end at the tab's start")
 		else
-			check(near(w1.texCoord[1], u2) and near(w1.texCoord[2], u1) and near(w1.points[1][4], N.artSide - aw * f1), "left: mirrored, its first end at the tab's far side")
+			check(near(w1.texCoord[1], u2) and near(w1.texCoord[2], u1) and near(w1.points[1][4], CW - aw * f1), "left: mirrored, its first end at the tab's far side")
 		end
-		check(near(w1.w, aw * f1) and near(s.bg[3].w, aw * (1 - A.slice[2])) and near(s.bg[2].w, N.artSide - aw * f1 - aw * (1 - A.slice[2])) and near(w1.h, ah), "the ends keep their size; the middle stretches to fill the rest")
+		check(near(w1.w, aw * f1) and near(s.bg[3].w, aw * (1 - A.slice[2])) and near(s.bg[2].w, CW - aw * f1 - aw * (1 - A.slice[2])) and near(w1.h, ah), "the ends keep their size; the middle stretches to fill the rest")
 		check(near(w1.points[1][5], -(A.along - ah) / 2), "the art centered along the tab, as the icon tabs' is")
 		-- the open tab and the one pointed at: the art's own selected and hover pieces, and the name's colors
 		local selOn = s.sel[1]:IsShown() and s.sel[2]:IsShown() and s.sel[3]:IsShown()
@@ -169,7 +175,7 @@ do
 		-- the name toward the window, as an icon in the art is
 		local shift = math.floor(A.iconShift * A.scale + 0.5)
 		check(x(all.label) == N.pad + N.artPad + (side == "right" and -shift or shift), "the name moved " .. shift .. " px toward the window, inside the art's opening: " .. tostring(x(all.label)))
-		check(V.frame.clamp[side == "left" and 1 or 2] == (side == "left" and -(N.artSide - 2) or (N.artSide - 2)), "the window's hold reaches past the strip")
+		check(V.frame.clamp[side == "left" and 1 or 2] == (side == "left" and -(CW - 2) or (CW - 2)), "the window's hold reaches past the strip")
 		check((n.errors or 0) == 0, "Classic, " .. side .. ": no errors")
 	end
 	-- a client that can't give the art's pieces: the whole art, stretched
@@ -209,7 +215,10 @@ do
 	check(near(c[1], l) and near(c[2], bot) and near(c[3], r) and near(c[4], bot) and near(c[5], l) and near(c[6], v2) and near(c[7], r) and near(c[8], v2), "turned a quarter turn: its flat edge against the window, its first end from the art's bottom edge")
 	local sl = b.tabSlices.bg
 	local ah = info.height * A.scale
-	check(near(sl[1].w, ah * A.slice[1]) and near(sl[3].w, ah * (1 - A.slice[2])) and near(sl[2].w, b:GetWidth() - ah * A.slice[1] - ah * (1 - A.slice[2])) and near(sl[2].points[1][4], sl[1].w), "along the bottom the ends keep their size and the middle stretches between them: " .. tostring(sl[2].w))
+	-- (by design since 2.0.0-beta27, Shweep on beta26: the space between tabs along the bottom, "ref classic theme": the
+	-- art reaches 2 px past each end of its tab, as the icon tabs' does; it ran exactly from end to end)
+	local lap = (ah - A.along) / 2
+	check(lap == 2 and near(sl[1].w, ah * A.slice[1]) and near(sl[3].w, ah * (1 - A.slice[2])) and near(sl[2].w, b:GetWidth() + 2 * lap - ah * A.slice[1] - ah * (1 - A.slice[2])) and near(sl[1].points[1][4], -lap) and near(sl[2].points[1][4], sl[1].w - lap), "along the bottom the ends keep their size and the middle stretches between them, the art 2 px past each end: " .. tostring(sl[2].w))
 	check(x(b.label) == math.floor((b:GetWidth() - 24) / 2), "the name in the middle")
 	check((n2.errors or 0) == 0, "Classic below: no errors")
 end
@@ -287,7 +296,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n:Set("tabPosition", "bottom"); settle(M)
 	n:Set("tabPosition", "right"); settle(M)
 	b = tab(V, "Gear")
-	check(V.tabsSide == "right" and b:GetWidth() == (skin == "classic" and N.artSide or N.side), skin .. ": to the bottom and to the right: each tab its side's width again")
+	check(V.tabsSide == "right" and b:GetWidth() == (skin == "classic" and CW or MW), skin .. ": to the bottom and to the right: each tab its side's width again")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 do
@@ -296,10 +305,10 @@ do
 	local V = open(n, M)
 	n:Set("skin", "modern"); settle(M)
 	local b = tab(V, "Gear")
-	check(V.tabs:GetWidth() == N.side + 2 * I.pad and b.tabLook == nil and not (b.tabSlices and b.tabSlices:IsShown()) and V.tabShelf:IsShown(), "Classic to Modern, names on the left: the shelf and BagSmith's own tabs, the art put away")
+	check(V.tabs:GetWidth() == MW + 2 * I.pad and b.tabLook == nil and not (b.tabSlices and b.tabSlices:IsShown()) and V.tabShelf:IsShown(), "Classic to Modern, names on the left: the shelf and BagSmith's own tabs, the art put away")
 	n:Set("skin", "classic"); settle(M)
 	b = tab(V, "Gear")
-	check(V.tabs:GetWidth() == N.artSide and b.tabLook == "artname" and b.tabSlices:IsShown() and not V.tabShelf:IsShown(), "and back: the art again, no shelf")
+	check(V.tabs:GetWidth() == CW and b.tabLook == "artname" and b.tabSlices:IsShown() and not V.tabShelf:IsShown(), "and back: the art again, no shelf")
 	-- a tab given the game's tab art for words by anything else: its own art again at the next layout
 	b:SetClassic(true, n.Classic.TabTemplate())
 	V:UpdateTabs()
