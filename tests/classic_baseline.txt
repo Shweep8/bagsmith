@@ -76,6 +76,9 @@
 # 1.9.0-beta22 (Shweep: "pull in the carrots closer to the words"): the side list's four arrows (settings.3.5, .6, .7 and .9, r3) sit 4 px after their page's name (LEFT of the arrow on the name's RIGHT), not at the row's right edge. Both scenarios checked to differ only there, Modern unchanged, then re-recorded
 # 1.9.1-beta1 (Shweep: the bank window's gold has the bags' gold tooltip): the bank footer's first child is its gold's hover button (bank.9.1, over the gold text), so the bag-slots button is bank.9.2, unchanged. Both scenarios checked to differ only by its insertion, then re-recorded
 # 1.10.0-beta4: the Filters window is rebuilt (chips, rules, a count, Save as Section); only its own lines differ, in both scenarios.
+# 1.12.4 (a player's report, "there's no clean up option for the bank"): the bank window's own broom on its square
+# button in the search row (bank.2.1), the search box ending 34 px sooner for it (bank.3), Filter after it (bank.4).
+# Both scenarios checked to differ from 1.12.3's baseline in those lines only (7 each); then re-recorded.
 == classic
 look main bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=620 h=560 at=BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-80,140
 look main.1 w=nil h=54 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
@@ -392,8 +395,11 @@ look bank.1 w=nil h=29 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,
 look bank.2 w=nil h=1 at=TOPLEFT,bank,TOPLEFT,60,-26;TOPRIGHT,bank,TOPRIGHT,-10,-26 level=3
 look bank.2.r2 text=0.98,0.78,0.46,1.00
 look bank.2.r3 text=0.60,0.55,0.45,1.00
-look bank.3 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,4,-2;TOPRIGHT,bank.2,BOTTOMLEFT,482,-2 level=4
-look bank.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,bank.3,RIGHT,6,0
+look bank.2.1 w=26 h=26 at=LEFT,bank.3,RIGHT,4,0
+look bank.2.1.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
+look bank.2.1.r3 w=nil h=nil at= layer=BACKGROUND/nil
+look bank.3 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,4,-2;TOPRIGHT,bank.2,BOTTOMLEFT,448,-2 level=4
+look bank.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,bank.2.1,RIGHT,4,0
 look bank.4.1 w=nil h=nil at=
 look bank.5 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,-48,-32;TOPRIGHT,bank.2,BOTTOMRIGHT,0,-32
 look bank.5.r1 text=0.56,0.55,0.51,1.00
@@ -841,8 +847,11 @@ look bank.1 w=nil h=29 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,
 look bank.2 w=nil h=1 at=TOPLEFT,bank,TOPLEFT,60,-26;TOPRIGHT,bank,TOPRIGHT,-10,-26 level=3
 look bank.2.r2 text=0.98,0.78,0.46,1.00
 look bank.2.r3 text=0.60,0.55,0.45,1.00
-look bank.3 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,4,-2;TOPRIGHT,bank.2,BOTTOMLEFT,482,-2 level=4
-look bank.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,bank.3,RIGHT,6,0
+look bank.2.1 w=26 h=26 at=LEFT,bank.3,RIGHT,4,0
+look bank.2.1.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
+look bank.2.1.r3 w=nil h=nil at= layer=BACKGROUND/nil
+look bank.3 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,4,-2;TOPRIGHT,bank.2,BOTTOMLEFT,448,-2 level=4
+look bank.4 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,bank.2.1,RIGHT,4,0
 look bank.4.1 w=nil h=nil at=
 look bank.5 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,-48,-32;TOPRIGHT,bank.2,BOTTOMRIGHT,0,-32
 look bank.5.r1 text=0.56,0.55,0.51,1.00

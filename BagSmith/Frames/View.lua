@@ -206,6 +206,7 @@ View.GLOBAL_WHY = {
 	bagBar = "The bag bar shows the bags of the character you're playing.",
 	byBag = "Global Inventory brings all your characters' bags together, so it groups items by section.",   -- (beta17)
 }
+View.CLEAN_BANK_AWAY = "Only at the bank. Away from it, this is a saved view of your bank."   -- (1.12.4)
 function View.GlobalOff(b, off, name, reason, head)
 	if not b then return end
 	if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
@@ -806,6 +807,18 @@ function View:Build()
 		end)
 		self.btnViewIcon.tipSub = function() return self:Pref("view") == "list" and "Click to switch to Icons" or "Click to switch to List" end
 		self.toolItems[#self.toolItems + 1] = { frame = self.btnViewIcon, width = 24, gap = 0, onlyAt = 4, live = true }
+		-- (1.12.4, a player's report: "there's no clean up option for the bank") The bank window's own broom, in its
+		-- search row between the search box and Filter: the search box gives it the room, so the toolbar below is as it
+		-- was (the bank's title row folds away in the Classic skin). At the bank, Clean Up sorts your bags and your bank
+		-- together from either window (Shweep: "for now tho the hotfix would keep them synced always"); away from it,
+		-- greyed: the bank there is a saved view.
+		if self.isBank then
+			self.btnCleanBank = iconButton(title, MEDIA .. "ui-broom.tga", "Clean Up Bags and Bank", function() self:CleanUp() end)   -- (the title row's, as the bags window's broom is; placed in the search row)
+			self.btnCleanBank.tipSub = "Sorts your bags and your bank, and stacks their items"
+			self.btnCleanBank:SetPoint("LEFT", search, "RIGHT", 4, 0)
+			self.btnFilter:ClearAllPoints()
+			self.btnFilter:SetPoint("LEFT", self.btnCleanBank, "RIGHT", 4, 0)
+		end
 		title.band:ClearAllPoints()
 		title.band:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -4)
 		title.band:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
@@ -1289,7 +1302,9 @@ function View:PlaceSearch()
 		-- there it starts at the title's left edge, clear of the portrait. Its right end stays with the Filter button.
 		local left = (self.isBank and shift ~= 0) and 0 or shift
 		self.search:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 4 + left, -2)
-		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 + shift, -2)
+		-- (1.12.4) the bank's broom between the search box and Filter takes its room from the search box
+		local broom = self.btnCleanBank and (self.btnCleanBank:GetWidth() + 8) or 0
+		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 - broom + shift, -2)
 		self.search:SetHeight(TOOL_H)
 	end
 	-- (1.5.2) The toolbar row starts at the inner margin whatever the search box does (it used to hang from the search
@@ -1811,6 +1826,9 @@ function View:SyncTools()
 		View.GlobalOff(b, gbl and b.value == "bag", "By Bag", View.GLOBAL_WHY.byBag)
 	end
 	View.GlobalOff(self.btnViewIcon, gbl, "Icons View", View.GLOBAL_WHY.icons)
+	-- (1.12.4) Clean Up: at the bank, the bags and the bank together from either window; the bank's broom greyed away
+	if self.btnClean then self.btnClean.tip = ns.atBank and "Clean Up Bags and Bank" or "Clean Up Bags" end
+	View.GlobalOff(self.btnCleanBank, not ns.atBank, "Clean Up Bags and Bank", View.CLEAN_BANK_AWAY, false)
 	if self.btnReagent then self.btnReagent:SetActive(sr and true or false) end
 	self:SyncSortLabel()
 	if self.btnGrpMenu then self:SyncGrpMenu() end
@@ -2459,16 +2477,27 @@ function ns:NoteCleanup()
 		ns:RefreshViews(true)
 	end)
 end
+-- (1.12.4) At the bank, Clean Up sorts your bags and your bank together, from the bags window (any tab) and the bank
+-- window alike; the game's own sorts, which also stack partial stacks. The bank's starts a moment after the bags'.
+-- Away from the bank the bags window's sorts your bags, as before, and the bank window's does nothing (it is greyed:
+-- the bank is a saved view there). Until 1.12.4 only the bags window had a broom, sorting the bank on its Bank tab.
+View.CLEANUP_BANK_DELAY = 0.3
+-- the brooms' words and the bank's greyed one follow the bank closing at once (its opening redraws both windows anyway)
+local function syncBrooms() for _, v in pairs(ns.views or {}) do if v.big and v.SyncTools then v:SyncTools() end end end
+ns:OnSignal("BANK_CLOSED", syncBrooms)
 function View:CleanUp()
-	if ns.ui.owner or ns.ui.global then ns:Print("You can only clean up your own bags."); return end
+	if not self.isBank and (ns.ui.owner or ns.ui.global) then ns:Print("You can only clean up your own bags."); return end
 	if InCombatLockdown() or UnitIsDead("player") then ns:Print("Can't clean up right now."); return end
+	if self.isBank and not ns.atBank then return end
 	ns:NoteCleanup()
-	-- The bank window (whatever sheet it shows) or the Bags window's Bank sheet.
-	if (self.isBank or self.st.sheet == "Bank") and ns.atBank then
-		if C_Container.SortBankBags then C_Container.SortBankBags() end
-	elseif C_Container.SortBags then
+	if C_Container.SortBags then
 		PlaySound(SOUNDKIT.UI_BAG_SORTING_01)
 		C_Container.SortBags()
+	end
+	if ns.atBank and C_Container.SortBankBags then
+		C_Timer.After(View.CLEANUP_BANK_DELAY, function()
+			if ns.atBank and not InCombatLockdown() and C_Container.SortBankBags then C_Container.SortBankBags() end
+		end)
 	end
 end
 
