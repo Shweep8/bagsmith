@@ -221,7 +221,15 @@ local DEFAULTS = {
 	tabPosition = "left",      -- (2.0.0-beta3) where the tabs stand: "bottom", "left" or "right" (beta4 to beta25: a side needed icons)
 	-- (2.0.0-beta4) along the bottom, whether the tabs hang below the window or sit inside it: "auto" is the look's own
 	-- way (Classic below, Modern inside), until the player picks "below" or "inside"
+	-- (2.0.0-beta28) one Tab Placement for every edge (Shweep: "I like the one setting idea"): on a side "inside" puts the
+	-- tabs in a sidebar inside the window, anything else outside it; along the bottom as above
 	tabBottom = "auto",
+	-- (2.0.0-beta28) Collapsible Tabs: with the tabs outside the window, a handle where they meet it folds them away
+	-- (tabsFolded, whether they are folded now). Hide Tabs in Travel Mode: while Travel Mode is on the tabs fold to the
+	-- handle, or hide where there is none. Both off for everyone; turning on the first turns on the second.
+	tabsCollapsible = false,
+	tabsFolded = false,
+	tabsTravelHide = false,
 	sheets = {},               -- { { n = name, f = filters, i = icon (optional, 2.0.0-beta2) } }
 	bankSheets = {},           -- the bank window's own saved sheets
 	bankTabOrder = {},

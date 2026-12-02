@@ -485,7 +485,9 @@ do
 -- Position")
 -- (by design since 2.0.0-beta26: names stand on a side too, so the entry says "with names, icons or both"; it began
 -- "with icons on your tabs")
-	check(flat:find("\n- Tabs on the left or right: Settings > Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory to the window's left or right edge, with names, icons or both. In the Classic skin they look like the Professions window's tabs.\n", 1, true), "New: tabs on the left or right")
+-- (by design since 2.0.0-beta28: tabs inside the window on a side are BagSmith's own, so the entry says "Outside the
+-- window in the Classic skin, they look like..."; it said "In the Classic skin they look like...")
+	check(flat:find("\n- Tabs on the left or right: Settings > Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory to the window's left or right edge, with names, icons or both. Outside the window in the Classic skin, they look like the Professions window's tabs.\n", 1, true), "New: tabs on the left or right")
 	-- (by design since 2.0.0-beta4: the drawer opens past the tabs on its own side, and the entry says so)
 	-- (by design since 2.0.0-beta10: the changelog's Currency Drawer line speaks of every window that opens beside the
 	-- bags, the Disenchant Helper among them; it read "The Currency Drawer opens just past your tabs when they stand

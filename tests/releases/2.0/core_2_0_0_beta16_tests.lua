@@ -213,7 +213,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(none ~= nil and (none.drawn or 0) > 5 and none.value == "none", skin .. ": with a drawing of its own")
 	check(card(r, "Names"):GetWidth() == none:GetWidth() and none.points[1][#none.points[1] - 1] > card(r, "Icons").points[1][#card(r, "Icons").points[1] - 1], skin .. ": (four cards of one width, No Tabs last)")
 	-- (by design since 2.0.0-beta26: Tab Placement on a side, outside in use and inside greyed for now)
-	check(cards(rowOf(P, "tabPosition")) == "Bottom|Left*|Right" and cards(rowOf(P, "tabBottom")) == "Outside the Window*|(Inside the Window)", skin .. ": (setup) Tab Position live, Tab Placement on a side")
+	-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": Inside can be chosen on a side too)
+	check(cards(rowOf(P, "tabPosition")) == "Bottom|Left*|Right" and cards(rowOf(P, "tabBottom")) == "Outside the Window*|Inside the Window", skin .. ": (setup) Tab Position live, Tab Placement on a side")
 	check(P.page == "sheets" and more(P, "Tabs") == nil, skin .. ": (setup) a link to Style's Tabs lands on the Tabs page, its rows on its plain card (by design since 2.0.0-beta18)")
 	-- picked
 	click(M, none)
@@ -499,10 +500,12 @@ do
 	local WN = n.WhatsNew
 	local e = WN.ENTRIES[1]
 	local function plain(s) return (tostring(s):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
-	check(e.v == "2.0.0" and #e.items == 9, "(the 2.0 card still has nine bullets)")
+	-- (by design since 2.0.0-beta28: ten, with Collapsible Tabs)
+	check(e.v == "2.0.0" and #e.items == 10, "(the 2.0 card has ten bullets)")
 	check(plain(e.items[2]) == "Quick Setup: onboarding is now here for both new and existing BagSmith users. Open it anytime from the top of Settings.", "What's New, Quick Setup: anytime: " .. plain(e.items[2]))
 	-- (by design since 2.0.0-beta26: Tab Placement)
-	check(plain(e.items[6]) == "Tabs Below or Inside the Window: with your tabs along the bottom, Tab Placement puts them below the window or inside it.", "What's New, tabs below or inside: the row's new name: " .. plain(e.items[6]))
+	-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": the bullet speaks of every edge)
+	check(plain(e.items[6]) == "Tabs Outside or Inside the Window: Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side.", "What's New, tabs below or inside: the row's new name: " .. plain(e.items[6]))
 	local all, old111 = {}, nil
 	for _, x in ipairs(WN.ENTRIES) do
 		for _, it in ipairs(x.items or {}) do
@@ -544,7 +547,9 @@ do
 	check(flat:find("\n- No tabs: Tab Type also has No Tabs, for bags, a bank and a Global Inventory with no tab bar at all. The Gear Sets and Bank buttons at the top of your bags still open those views, and your tabs are as you left them when you turn them back on.\n", 1, true) ~= nil, "New: no tabs")
 	-- (by design since 2.0.0-beta18: the entry says Settings > Tabs > Bottom Tab Placement)
 	-- (by design since 2.0.0-beta26: Tab Placement)
-	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Tabs > Tab Placement hangs them below the window or sits them inside it, in either skin.\n", 1, true) ~= nil, "New: tabs below or inside, by the row's new name")
+	-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": the entry is "Tabs outside or inside the
+	-- window", for every edge; it was "Tabs below or inside the window: with your tabs along the bottom, ...")
+	check(flat:find("\n- Tabs outside or inside the window: Settings > Tabs > Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true) ~= nil, "New: tabs below or inside, by the row's new name")
 	-- (by design since 2.0.0-beta18: the entry names the Sections switch and its new choice, Combined; it said "in All")
 	check((flat .. "\n"):find("\n- Full-Width Pinned works with Sections set to Combined too. With it off, pinned sections there share rows in Split View and Compact View. Each took a full row whatever it was set to.\n", 1, true) ~= nil, "Fixed: Full-Width Pinned in All")
 	check(flat:find("It opens by itself the first time you install BagSmith, and anytime from the top of Settings.", 1, true) ~= nil and not sec:find("any time", 1, true) and not sec:find("Along the Bottom", 1, true), "Quick Setup's entry says anytime, and nothing in 2.0.0's section says \"any time\" or Along the Bottom")
@@ -562,7 +567,8 @@ do
 	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
-	check(nNew == 14 and nChanged == 14 and nFixed == 4 and not long and not dash, "fourteen new, fourteen changed, four fixed: 32 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
+	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: 36 entries, sixteen new, sixteen changed; 41 "- " lines)
+	check(nNew == 16 and nChanged == 16 and nFixed == 4 and not long and not dash, "sixteen new, sixteen changed, four fixed: 36 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
 	-- older releases' sections are left as they were written
 	check(log:find("- Gear sets can be made from your bags any time.", 1, true) ~= nil, "(1.11.0's own section is left as it was written)")
 	local toc = slurp("BagSmith/BagSmith.toc")

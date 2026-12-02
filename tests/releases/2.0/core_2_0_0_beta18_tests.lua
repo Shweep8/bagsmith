@@ -520,7 +520,8 @@ do
 	end
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: four fixed, 32)
 	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
-	check(nH == 5 and nN == 14 and nC == 14 and nF == 4 and not long and not dash, "five heads up, then fourteen new, fourteen changed, four fixed: 32 entries; no long line, no dashes (" .. nH .. ", " .. nN .. ", " .. nC .. ", " .. nF .. ")")
+	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: sixteen new, sixteen changed)
+	check(nH == 5 and nN == 16 and nC == 16 and nF == 4 and not long and not dash, "five heads up, then sixteen new, sixteen changed, four fixed: 36 entries; no long line, no dashes (" .. nH .. ", " .. nN .. ", " .. nC .. ", " .. nF .. ")")
 	local wn = slurp("BagSmith/Frames/WhatsNew.lua")
 	-- (by design since 2.0.0-beta26: "set Tab Type to Icons, or Icons and Names, in Settings > Tabs")
 	check(wn:find("set Tab Type to Icons, or Icons and Names, in Settings > Tabs. Right-click any tab to choose its icon.", 1, true) ~= nil and wn:find("a bag window's icon or a bag's section (Sections: By Bag) to set it.", 1, true) ~= nil, "What's New's 2.0 card: Settings > Tabs, and the switch named")

@@ -161,7 +161,8 @@ local function hoverWash(b, existing, target)
 		target.hoverWash:SetVertexColor(1, 1, 1, math.max(0, HOVER_WASH - (existing or 0)))
 		target.hoverWash:Hide()
 	end
-	hover(b, function(x) target.hoverWash:SetShown(x.hover and modernSkin() and not target.classicOn) end)
+	-- (2.0.0-beta28) not on a greyed Settings card (off): it does nothing, so nothing lights
+	hover(b, function(x) target.hoverWash:SetShown(x.hover and modernSkin() and not target.classicOn and not target.off) end)
 end
 ns.HoverWash = hoverWash
 
@@ -465,6 +466,8 @@ function View:ApplyMinWidth()
 	ns:Safely("minwidth:" .. self.name, function()
 		local f = self.frame
 		local minW = math.max(View.MinWidthFor(self.isBank), self:FooterNeed())   -- (beta8) and the footer's text
+		-- (2.0.0-beta28) a sidebar of tabs inside the window takes its room from the list: the list keeps what it needs
+		minW = minW + ((self.tabsInSide and self.tabsInset) or 0)
 		self.minWidth = minW
 		if f.SetResizeBounds then f:SetResizeBounds(minW, 300, 1400, 1200) end
 		if (f:GetWidth() or 0) < minW then f:SetWidth(minW) end
@@ -1433,6 +1436,9 @@ function View:ApplyTravel()
 		if self.btnTravel then self.btnTravel:SetActive(on) end
 		local changed = self.travelShown ~= on
 		self.travelShown = on
+		-- (2.0.0-beta28) Hide Tabs in Travel Mode: a new spell of Travel Mode (or its end) folds or hides them afresh. (Every
+		-- way Travel Mode changes redraws the windows right after this, the tabs with them: ns:ApplyTravel's callers.)
+		if changed then ns.ui.tabsTravelShown = nil end
 		self:UpdateTitle()
 		-- (1.9.0-beta16) the header the list hangs from moved: checked as on opening
 		if changed and self.frame:IsShown() and self.ScheduleListPlaced then self:ScheduleListPlaced() end
@@ -2023,8 +2029,12 @@ function View:UpdateTabs()
 	if self.tabsGone then self.tabsGone = nil; self.tabs:Show() end
 	-- (2.0.0-beta4) along the bottom the tabs hang below the window or sit inside it (View.TabsBelow: each look has its
 	-- own way until the player picks). (2.0.0-beta26) On a side they stand outside the window, whatever they show.
+	-- (2.0.0-beta28) or inside it, in a sidebar beside the items (View.TabsInside: Tab Placement, one for every edge)
 	local side = View.TabSide()
+	local inside = View.TabsInside(side)
 	local below = (not side) and View.TabsBelow(self.classicApplied) or false
+	-- (2.0.0-beta28) folded to the handle or put out of sight: Collapsible Tabs, Hide Tabs in Travel Mode (View:TabsAway)
+	local away, collapsible = self:TabsAway(side, below, inside)
 	local hidden = {}
 	-- (1.9.0-beta6, Shweep: Global Sheets) Global Inventory's own tabs: the built-in ones, its own choice and order
 	local G = self.isMain and ns.ui.global and ns.Inventory and ns.Inventory:Settings()
@@ -2044,8 +2054,11 @@ function View:UpdateTabs()
 	end
 	-- (2.0.0-beta27) on a side, names make the strip as wide as they need (View:TabNameW), worked out before the bar is
 	-- placed: its width, the window's hold on the screen and the windows that open beside all follow it
-	self.tabNameW = (side and View.TabKind() ~= "icons") and self:TabNameW(widths, labels, self.classicApplied and true or false) or nil
-	self:PlaceTabs(side, below)
+	self.tabNameW = (side and View.TabKind() ~= "icons") and self:TabNameW(widths, labels, (self.classicApplied and not inside) and true or false) or nil
+	self:PlaceTabs(side, below, inside, away, collapsible)
+	self:TabHandle(collapsible and (side or "bottom") or nil, away == "fold")
+	if away then self.tabs:Hide(); return end
+	self.tabs:Show()
 	-- Plus: new sheet from the Filter panel. Pencil: edit the selected custom sheet.
 	if not self.tabAdd then
 		self.tabAdd = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-plus.tga", "New tab: save a search and its filters as a tab of your own", function() ns.Popups:OpenFilters(self, "new") end)
@@ -2065,7 +2078,7 @@ function View:UpdateTabs()
 	-- nice to bring them also to bottom, so it's consistent for icons or words") Every tab is now: names, icons, or both.
 	-- Until beta26 a tab with a name wore the game's tab art below the window in Classic (its button art inside), and
 	-- stood along the bottom only.
-	return self:LayoutTabs(View.TabKind(), widths, labels, side, G, gbl, below)
+	return self:LayoutTabs(View.TabKind(), widths, labels, side, G, gbl, below, inside)
 end
 
 -- (1.8.0-beta5) The Bags button's tooltip: free slots in ordinary bags, then each kind of special bag (its name in its
@@ -2388,6 +2401,7 @@ end
 function View:TabsGone()
 	self:PlaceTabs(nil, true)   -- nothing on a side, nothing kept clear of the screen's edge, and the list ends at the footer
 	self.tabs:Hide()
+	self:TabHandle(nil)
 	self.tabsGone = true
 end
 -- (2.0.0-beta10, Shweep: "when DE helper opens on side it doesn't respect tabs being on that side and move more to
@@ -2396,7 +2410,7 @@ end
 -- Currency Drawer (since 2.0.0-beta4), and since this beta the Disenchant Helper, the What's New card and the
 -- individual bag windows' first places.
 function View:TabsPast(side)
-	if not (side and self.tabsSide == side) then return 0 end
+	if not (side and self.tabsSide == side) or self.tabsAway then return 0 end   -- (beta28: not while folded away)
 	return (self.tabs and self.tabs.GetWidth and self.tabs:GetWidth()) or 0
 end
 -- whether the windows' tabs show icons right now: Icons, or (beta26) Icons and Names (beta3 also said yes for tabs on a
@@ -2411,6 +2425,112 @@ function View.TabsBelow(classic)
 	local v = ns.db and ns.db.tabBottom
 	if v == "below" then return true elseif v == "inside" then return false end
 	return classic and true or false
+end
+-- (2.0.0-beta28, Shweep: "I like the one setting idea") On a side, Tab Placement's Inside puts the tabs in a sidebar
+-- inside the window, under the toolbar and beside the items, set off by a line (his "clear structural divider from the
+-- bag window"); anything else, outside. Until beta28 a side was always outside.
+function View.TabsInside(side)
+	return (side ~= nil and ns.db ~= nil and ns.db.tabBottom == "inside") and true or false
+end
+View.TAB_SIDEBAR = { gap = 6 }   -- the room each side of the sidebar's divider (the divider itself 1 px)
+-- (2.0.0-beta28) Where the tabs are while folded away. Collapsible Tabs (tabs outside the window only, his "only need
+-- collapse if they are outside the window"): a handle where they meet the window folds them away and brings them back
+-- (tabsFolded). Hide Tabs in Travel Mode, while Travel Mode is on: with the handle, folded to it until it is clicked
+-- (ns.ui.tabsTravelShown, for this spell of Travel Mode only); without it, out of sight; inside the window, hidden, the
+-- items taking the room. Returns "fold" (the handle shows), "hide" (nothing shows) or nil, and whether there is a handle.
+function View:TabsAway(side, below, inside)
+	local db = ns.db
+	local outside = ((side ~= nil and not inside) or below) and true or false
+	local collapsible = (db.tabsCollapsible and outside) and true or false
+	if db.tabsTravelHide and self:TravelOn() then
+		if collapsible then return (not ns.ui.tabsTravelShown) and "fold" or nil, true end
+		return "hide", false
+	end
+	return (collapsible and db.tabsFolded) and "fold" or nil, collapsible
+end
+-- Turning on Collapsible Tabs turns on Hide Tabs in Travel Mode (Shweep: "yes" to "turning on Collapsible Tabs turns
+-- it on"); it can be turned off again on its own.
+ns:OnSignal("SETTINGS_CHANGED", function(key)
+	if key == "tabsCollapsible" and ns.db and ns.db.tabsCollapsible and not ns.db.tabsTravelHide then ns:Set("tabsTravelHide", true) end
+end)
+-- The handle's click: in Travel Mode with Hide Tabs in Travel Mode, for this spell of it; otherwise saved.
+function View:ToggleTabsFold()
+	if ns.db.tabsTravelHide and self:TravelOn() then
+		ns.ui.tabsTravelShown = not ns.ui.tabsTravelShown
+		self:UpdateTabs()
+	else
+		ns:Set("tabsFolded", not ns.db.tabsFolded)
+	end
+end
+-- (2.0.0-beta28, Shweep: "did you see how my collapsible was built into the frame of the window?") The handle: on the
+-- window's edge where the tabs meet it, in the seam, always there while Collapsible Tabs is on. Open, it points the way
+-- the tabs go; folded, it points back. On a side it sits level with the middle of the strip; along the bottom near the
+-- right end, past the tabs (their bar stops short of it). where: "left", "right", "bottom", or nil for none.
+View.TAB_HANDLE = { long = 40, short = 14, room = 56 }
+function View:TabHandle(where, folded)
+	local h = self.tabHandle
+	if not where then if h then h:Hide() end self.tabsHandleAt = nil return end
+	local f = self.frame
+	if not h then
+		h = CreateFrame("Button", nil, f)
+		h.fill = h:CreateTexture(nil, "BACKGROUND")
+		h.fill:SetAllPoints(h); h.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
+		h.edge = {}
+		for k = 1, 4 do local e = h:CreateTexture(nil, "BORDER"); e:SetTexture("Interface\\Buttons\\WHITE8X8"); h.edge[k] = e end
+		h.edge[1]:SetPoint("TOPLEFT", h, "TOPLEFT", 0, 0); h.edge[1]:SetPoint("TOPRIGHT", h, "TOPRIGHT", 0, 0); h.edge[1]:SetHeight(1)
+		h.edge[2]:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", 0, 0); h.edge[2]:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT", 0, 0); h.edge[2]:SetHeight(1)
+		h.edge[3]:SetPoint("TOPLEFT", h, "TOPLEFT", 0, 0); h.edge[3]:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", 0, 0); h.edge[3]:SetWidth(1)
+		h.edge[4]:SetPoint("TOPRIGHT", h, "TOPRIGHT", 0, 0); h.edge[4]:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT", 0, 0); h.edge[4]:SetWidth(1)
+		h.arrow = h:CreateTexture(nil, "ARTWORK")
+		h.arrow:SetPoint("CENTER", h, "CENTER", 0, 0); h.arrow:SetSize(10, 10)
+		h:SetScript("OnClick", function() self:ToggleTabsFold() end)
+		h:SetScript("OnEnter", function(btn)
+			btn.hover = true; View.PaintTabHandle(btn)
+			if ns.HelpTipsOK() then
+				GameTooltip:SetOwner(btn, "ANCHOR_TOP")
+				ns.TipText(GameTooltip, btn.folded and "Show Tabs" or "Fold Tabs Away")
+				GameTooltip:Show()
+			end
+		end)
+		h:SetScript("OnLeave", function(btn) btn.hover = false; View.PaintTabHandle(btn); GameTooltip:Hide() end)
+		self.tabHandle = h
+	end
+	if h.SetFrameLevel and f.GetFrameLevel then h:SetFrameLevel((f:GetFrameLevel() or 0) + 20) end   -- over the window's own edge
+	local H = View.TAB_HANDLE
+	local classic = self.classicApplied and true or false
+	h:ClearAllPoints()
+	if where == "bottom" then
+		h:SetSize(H.long, H.short)
+		h:SetPoint("CENTER", f, "BOTTOMRIGHT", -(PAD + H.room - H.long / 2), 0)
+	else
+		h:SetSize(H.short, H.long)
+		local top = View.TAB_SIDE_TOP[classic and "classic" or "modern"]
+		h:SetPoint("CENTER", f, where == "left" and "LEFT" or "RIGHT", 0, -(top - View.TAB_SIDE_BOTTOM) / 2)
+	end
+	-- the way the tabs go while open (left, right or down), back toward the window while folded
+	local dir = where == "bottom" and "down" or where
+	if folded then dir = (dir == "left" and "right") or (dir == "right" and "left") or "up" end
+	h.dir, h.folded, h.where = dir, folded and true or false, where
+	local media = "Interface\\AddOns\\BagSmith\\Media\\"
+	if dir == "left" or dir == "right" then
+		h.arrow:SetTexture(media .. "ui-chev-right.tga")
+		if dir == "left" then h.arrow:SetTexCoord(1, 0, 0, 1) else h.arrow:SetTexCoord(0, 1, 0, 1) end
+	else
+		h.arrow:SetTexture(media .. "ui-chev-down.tga")
+		if dir == "up" then h.arrow:SetTexCoord(0, 1, 1, 0) else h.arrow:SetTexCoord(0, 1, 0, 1) end
+	end
+	View.PaintTabHandle(h)
+	h:Show()
+	self.tabsHandleAt = where
+end
+-- Its colors: the window's own background, a gold edge and arrow (his mockup's handle), a step lighter on hover.
+function View.PaintTabHandle(h)
+	local sk = Skins:Current()
+	local up = h.hover and 0.08 or 0
+	h.fill:SetVertexColor(sk.bg[1] + up, sk.bg[2] + up, sk.bg[3] + up, 1)
+	local r, g, b = Skins:Accent()
+	for k = 1, 4 do h.edge[k]:SetVertexColor(r, g, b, 1) end
+	h.arrow:SetVertexColor(r, g, b, 1)
 end
 -- (2.0.0-beta16) the tabs hidden while a window is on one that can no longer be reached (Gear, a tab of the player's
 -- own): it goes to All, as it does when its tab is unticked. Looked at whenever a setting changes or a profile is put
@@ -2481,15 +2601,29 @@ end
 -- The tab bar's place. Along the bottom each look has its own way, as always: inside the window above the footer in
 -- Modern, hanging below the window in Classic; (2.0.0-beta4) and either look can have the other's (below: true to
 -- hang below). On a side it stands outside the window's edge, from under the title down.
-function View:PlaceTabs(side, below)
+function View:PlaceTabs(side, below, inside, away, collapsible)
 	local tabs, f = self.tabs, self.frame
 	local classic = self.classicApplied and true or false
 	tabs:ClearAllPoints()
 	-- (on a side the bar is given a width; along the bottom its two anchors give it one, and the width it had is put
 	-- back so nothing reads the side's)
-	if side and not self.tabsSide then self.tabsBottomW = tabs:GetWidth()
-	elseif not side and self.tabsSide and self.tabsBottomW then tabs:SetWidth(self.tabsBottomW) end
-	if side then
+	local onSide = self.tabsSide or self.tabsInSideAt
+	if side and not onSide then self.tabsBottomW = tabs:GetWidth()
+	elseif not side and onSide and self.tabsBottomW then tabs:SetWidth(self.tabsBottomW) end
+	-- (2.0.0-beta28) inside the window on a side: a sidebar from the top of the list to the footer, beside the list; the
+	-- list and its column headers step aside by the sidebar, a gap, the divider and a gap (tabsInset)
+	local inset = 0
+	if side and inside then
+		local w = (View.TabKind() ~= "icons") and (self.tabNameW or View.TAB_NAME.sideMin) or View.TAB_ICON.w
+		local g = View.TAB_SIDEBAR.gap
+		inset = w + 2 * g + 1
+		tabs:SetWidth(w)
+		if side == "left" then
+			tabs:SetPoint("TOPLEFT", self.header, "TOPLEFT", -inset, 0); tabs:SetPoint("BOTTOMLEFT", self.footer, "TOPLEFT", 0, 4)
+		else
+			tabs:SetPoint("TOPRIGHT", self.header, "TOPRIGHT", inset, 0); tabs:SetPoint("BOTTOMRIGHT", self.footer, "TOPRIGHT", 0, 4)
+		end
+	elseif side then
 		local top, lap = View.TAB_SIDE_TOP[classic and "classic" or "modern"], View.TAB_LAP[classic and "classic" or "modern"]
 		if side == "left" then
 			tabs:SetPoint("TOPRIGHT", f, "TOPLEFT", lap, -top); tabs:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", lap, View.TAB_SIDE_BOTTOM)
@@ -2498,19 +2632,29 @@ function View:PlaceTabs(side, below)
 		end
 		tabs:SetWidth(View.TabStripW(classic, self.tabNameW))
 	elseif below and classic then
-		tabs:SetPoint("TOPLEFT", f, "BOTTOMLEFT", PAD, 3); tabs:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -PAD, 3)
+		-- (2.0.0-beta28) with the handle the bar stops short of it, near the right end
+		local handle = collapsible and View.TAB_HANDLE.room or 0
+		tabs:SetPoint("TOPLEFT", f, "BOTTOMLEFT", PAD, 3); tabs:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -PAD - handle, 3)
 	elseif below then
 		-- Modern, below: on a shelf whose top edge laps the window's bottom edge; the bar sits a margin inside the shelf
 		local down = View.TAB_ICON.pad - View.TAB_LAP.modern
-		tabs:SetPoint("TOPLEFT", f, "BOTTOMLEFT", PAD, -down); tabs:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -PAD, -down)
+		local handle = collapsible and View.TAB_HANDLE.room or 0
+		tabs:SetPoint("TOPLEFT", f, "BOTTOMLEFT", PAD, -down); tabs:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -PAD - handle, -down)
 	else
 		local h = ns.Fonts and ns.Fonts:FooterGrow(FOOTER_H) or FOOTER_H
 		tabs:SetPoint("BOTTOMLEFT", PAD, PAD + h + 2); tabs:SetPoint("BOTTOMRIGHT", -PAD, PAD + h + 2)
 	end
 	-- the list ends at the tabs only when they are inside the window under it
-	local out = (side ~= nil or below) and true or false
-	local was, wasOut = self.tabsSide, self.tabsOut
-	self.tabsSide, self.tabsOut = side, out
+	local out = ((side ~= nil and not inside) or below) and true or false
+	local was, wasOut, wasIn, wasInset, wasAway = self.tabsSide, self.tabsOut, self.tabsInSide, self.tabsInset, self.tabsAway
+	self.tabsSide, self.tabsOut = (side and not inside) and side or nil, out
+	-- (2.0.0-beta28) the sidebar's side while it shows (tabsInSide; tabsInSideAt even while folded away), and what the
+	-- list steps aside by; away: folded or hidden, the list then has the room the tabs had
+	self.tabsInSideAt = (side and inside) and side or nil
+	self.tabsInSide = (side and inside and not away) and side or nil
+	self.tabsInset = self.tabsInSide and inset or 0
+	self.tabsAway = away
+	self:TabDivider()
 	-- (2.0.0-beta5, Shweep on beta4: "swapping from classic to modern and lost everything in the window") Leaving
 	-- Classic puts Modern's pieces back where they were when Classic took over, and that hangs the list from the tab
 	-- bar again. With the bar outside the window on a side, its top is near the window's top, so the list is left with
@@ -2523,18 +2667,43 @@ function View:PlaceTabs(side, below)
 			if rel == tabs then stale = true end
 		end
 	end
-	if was ~= side or wasOut ~= out or stale then
+	if was ~= self.tabsSide or wasOut ~= out or stale or wasIn ~= self.tabsInSide or wasInset ~= self.tabsInset or wasAway ~= away then
 		-- (the list holds the item buttons, which cannot be moved in combat: it is placed when combat ends)
-		if InCombatLockdown and InCombatLockdown() and ns.Safely then ns:Safely("tabsList" .. tostring(self.name), function() self:PlaceScroll() end)
-		else self:PlaceScroll() end
+		local function place() self:PlaceHeader(); self:PlaceScroll(); if self.ApplyMinWidth then self:ApplyMinWidth() end end
+		if InCombatLockdown and InCombatLockdown() and ns.Safely then ns:Safely("tabsList" .. tostring(self.name), place)
+		else place() end
 	end
-	-- a strip outside the window's side has to stay on the screen with it
-	local reach = side and (View.TabStripW(classic, self.tabNameW) - View.TAB_LAP[classic and "classic" or "modern"]) or 0
-	local key = (side or "") .. reach
-	if f.SetClampRectInsets and self.tabsClamp ~= key and (side or self.tabsClamp) then
-		self.tabsClamp = side and key or nil
-		f:SetClampRectInsets(side == "left" and -reach or 0, side == "right" and reach or 0, 0, 0)
+	-- a strip outside the window's side has to stay on the screen with it (not while it is folded away)
+	local outSide = (side and not inside and not away) and side or nil
+	local reach = outSide and (View.TabStripW(classic, self.tabNameW) - View.TAB_LAP[classic and "classic" or "modern"]) or 0
+	local key = (outSide or "") .. reach
+	if f.SetClampRectInsets and self.tabsClamp ~= key and (outSide or self.tabsClamp) then
+		self.tabsClamp = outSide and key or nil
+		f:SetClampRectInsets(outSide == "left" and -reach or 0, outSide == "right" and reach or 0, 0, 0)
 	end
+end
+-- (2.0.0-beta28) The sidebar's divider: a line in the window's own line color, from the top of the list to the footer,
+-- between the tabs and the items.
+function View:TabDivider()
+	local d = self.tabDivider
+	local at = self.tabsInSide
+	if not at then if d then d:Hide() end return end
+	if not d then
+		d = self.frame:CreateTexture(nil, "ARTWORK")
+		d:SetTexture("Interface\\Buttons\\WHITE8X8")
+		self.tabDivider = d
+	end
+	local g = View.TAB_SIDEBAR.gap
+	d:ClearAllPoints()
+	if at == "left" then
+		d:SetPoint("TOPLEFT", self.tabs, "TOPRIGHT", g, 0); d:SetPoint("BOTTOMLEFT", self.tabs, "BOTTOMRIGHT", g, 0)
+	else
+		d:SetPoint("TOPRIGHT", self.tabs, "TOPLEFT", -g, 0); d:SetPoint("BOTTOMRIGHT", self.tabs, "BOTTOMLEFT", -g, 0)
+	end
+	d:SetWidth(1)
+	local line = Skins:Current().line
+	d:SetVertexColor(line[1], line[2], line[3], 1)
+	d:Show()
 end
 -- One tab's button, made the first time it is needed (both layouts).
 function View:TabButton(i)
@@ -2573,9 +2742,11 @@ end
 -- (2.0.0-beta4) below: along the bottom, hanging below the window. Classic's tabs wear the Professions art wherever
 -- they hang from the window's edge (below it, or on a side); inside the window they are BagSmith's own tab, as
 -- Modern's are, since that art is drawn to stand out from an edge.
-function View:LayoutTabs(kind, widths, labels, side, G, gbl, below)
+function View:LayoutTabs(kind, widths, labels, side, G, gbl, below, inside)
 	local classic = self.classicApplied and true or false
-	local art = classic and (side ~= nil or below)
+	-- (2.0.0-beta28) inside: the sidebar inside the window on a side; there, as inside along the bottom, BagSmith's own
+	-- tabs (Classic's art and Modern's shelf are for tabs outside the window)
+	local art = classic and ((side ~= nil and not inside) or below)
 	local A, I, N = View.TAB_ART, View.TAB_ICON, View.TAB_NAME
 	local named = kind ~= "icons"
 	local TOOL = art and View.TAB_TOOL_ART.size or View.TAB_TOOL
@@ -2584,7 +2755,7 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below)
 	if art then len, thick, gap = A.along, (named and side) and (self.tabNameW or N.sideMin) or A.out, A.gap
 	elseif side then len, thick, gap = I.h, named and (self.tabNameW or N.sideMin) or I.w, I.gap
 	else len, thick, gap = I.w, I.h, I.gap end
-	local shelf = (not classic) and (side ~= nil or below)   -- Modern outside the window: on a shelf
+	local shelf = (not classic) and ((side ~= nil and not inside) or below)   -- Modern outside the window: on a shelf
 	local pad = (side and shelf) and I.pad or 0              -- (on a side the shelf's margin is inside the bar)
 	-- the tools: the small plus and pencil, and a small "more" for the tabs that do not fit; the tabs for words keep
 	-- their own, put away here
@@ -2592,16 +2763,22 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below)
 	-- (2.0.0-beta27, Shweep on beta26: "classic when tabs inside the \">\" needs a slim tab of some kind") In Classic
 	-- inside the window the three stand on a slim tab as tall as the tabs beside them (View.ToolSlim); TL is a tool's
 	-- length along the strip, TT its size across it
+	-- (2.0.0-beta28) in the sidebar, across its whole width, one under the other
 	local slim = classic and not art
 	local TL, TT = slim and View.TAB_TOOL_SLIM or TOOL, slim and thick or TOOL
-	add:SetSize(TL, TT); edit:SetSize(TL, TT); more:SetSize(TL, TT)
+	local TW, TH = side and TT or TL, side and TL or TT   -- (its width and height: across and along on a side)
+	add:SetSize(TW, TH); edit:SetSize(TW, TH); more:SetSize(TW, TH)
 	more.tex:SetTexture("Interface\\AddOns\\BagSmith\\Media\\" .. (side and "ui-chev-down.tga" or "ui-chev-right.tga"))
 	-- (2.0.0-beta4, Shweep: "YES", "and the carrot too") in Classic's art the three stand on small tabs of the same art
 	for _, t in ipairs({ add, edit, more }) do View.ToolArt(t, art, side); View.ToolSlim(t, slim) end
 	local isCustom = not ns.TAB_LABEL[self.st.sheet]
 	-- the room along the strip: the bar's own width along the bottom; on a side, the window's height under the title
+	-- (2.0.0-beta28) in the sidebar, its own height: from the top of the list to the footer
 	local avail
-	if side then avail = (self.frame:GetHeight() or 0) - View.TAB_SIDE_TOP[classic and "classic" or "modern"] - View.TAB_SIDE_BOTTOM - 2 * pad
+	if side and inside then
+		local t, b = self.header.GetTop and self.header:GetTop(), self.footer.GetTop and self.footer:GetTop()
+		avail = (t and b and (t - b - 4)) or self.tabs:GetHeight() or 0
+	elseif side then avail = (self.frame:GetHeight() or 0) - View.TAB_SIDE_TOP[classic and "classic" or "modern"] - View.TAB_SIDE_BOTTOM - 2 * pad
 	else avail = self.tabs:GetWidth() end
 	-- (beta26) along the bottom, a tab with a name is as long as its name (and its small icon, with Icons and Names)
 	local wOf = {}
@@ -2621,12 +2798,12 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below)
 	-- across the strip (Modern), one under the other where they do not (Classic's small tabs)
 	-- (2.0.0-beta27, Shweep on beta26: "floating +, > tab when names are shown") in Classic's art always one under the
 	-- other against the window's edge, as with icons: beta26 set them side by side in the middle of a name strip
-	local stacked = side ~= nil and (art or 2 * TOOL + 4 > thick)
+	local stacked = side ~= nil and (art or slim or 2 * TOOL + 4 > thick)
 	local pencil
-	if side and not stacked then pencil = 0 else pencil = isCustom and (TOOL + (side and gap or 2)) or 0 end
+	if side and not stacked then pencil = 0 else pencil = isCustom and (TL + (side and gap or 2)) or 0 end
 	-- (a slim tab follows the last tab at a tab's gap, which the tabs' own total already ends with: its room is its length)
 	if slim and pencil > 0 then pencil = TL + gap end
-	local toolsLen = side and ((TOOL + gap) + pencil) or (slim and (TL + pencil)) or ((TOOL + 4) + pencil)
+	local toolsLen = side and ((TL + gap) + pencil) or (slim and (TL + pencil)) or ((TOOL + 4) + pencil)
 	local shown, folded
 	if avail and avail > 50 then
 		shown, folded = self:TabPlan(widths, avail, self.st.sheet, toolsLen, pencil, gap, TL)
@@ -2667,9 +2844,9 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below)
 	if side and stacked then
 		-- (2.0.0-beta5, Shweep on beta4: "the + / > tab is floating in classic") in the art the small tabs stand
 		-- against the window's edge, as the tabs do: the strip's inner edge (they were in the middle of its width)
-		local x = art and ((side == "left") and (thick - TOOL) or 0) or math.floor((thick - TOOL) / 2)
-		if first then put(first, pos, x); pos = pos + TOOL + gap end
-		if isCustom then put(edit, pos, x); pos = pos + TOOL + gap end
+		local x = (slim and 0) or (art and ((side == "left") and (thick - TOOL) or 0)) or math.floor((thick - TOOL) / 2)
+		if first then put(first, pos, x); pos = pos + TL + gap end
+		if isCustom then put(edit, pos, x); pos = pos + TL + gap end
 	elseif side then
 		-- under the last tab, side by side, in the middle of the strip
 		local n = (first and 1 or 0) + (isCustom and 1 or 0)
@@ -3384,12 +3561,15 @@ function View:PlaceScroll(classic)
 		-- the footer. Until the tabs are first placed, each look's own way.
 		local out = self.tabsOut
 		if out == nil then out = classic and true or false end
-		if self.tabs and out then base, y = self.footer, classic and 6 or 4 end
-		sc:SetPoint("BOTTOMRIGHT", base, "TOPRIGHT", room, y + below + (self.placeNudge or 0))   -- (beta15) see EnsureListPlaced
+		-- (2.0.0-beta28) and when they stand in a sidebar beside it, or are folded or hidden away
+		if self.tabs and (out or self.tabsInSide or self.tabsAway) then base, y = self.footer, classic and 6 or 4 end
+		local insL = (self.tabsInSide == "left") and (self.tabsInset or 0) or 0
+		local insR = (self.tabsInSide == "right") and (self.tabsInset or 0) or 0
+		sc:SetPoint("BOTTOMRIGHT", base, "TOPRIGHT", room - insR, y + below + (self.placeNudge or 0))   -- (beta15) see EnsureListPlaced
 		if self.totalRow then
 			self.totalRow:ClearAllPoints()
-			self.totalRow:SetPoint("BOTTOMLEFT", base, "TOPLEFT", 0, y)
-			self.totalRow:SetPoint("BOTTOMRIGHT", base, "TOPRIGHT", room, y)
+			self.totalRow:SetPoint("BOTTOMLEFT", base, "TOPLEFT", insL, y)
+			self.totalRow:SetPoint("BOTTOMRIGHT", base, "TOPRIGHT", room - insR, y)
 		end
 	else
 		sc:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", self.belowShift or 0, classic and -4 or -12)
@@ -3482,9 +3662,11 @@ function View:PlaceHeader(travel)
 		self.bagBar:SetPoint("TOPRIGHT", base, "BOTTOMRIGHT", 0, travel and -8 or -10)
 		above, gap = self.bagBar, -4
 	end
+	-- (2.0.0-beta28) with the tabs in a sidebar inside the window, the list's column headers step aside by it
+	local ins, at = self.tabsInset or 0, self.tabsInSide
 	self.header:ClearAllPoints()
-	self.header:SetPoint("TOPLEFT", above, "BOTTOMLEFT", (above == self.title) and shift or 0, gap)
-	self.header:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, gap)
+	self.header:SetPoint("TOPLEFT", above, "BOTTOMLEFT", ((above == self.title) and shift or 0) + (at == "left" and ins or 0), gap)
+	self.header:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", at == "right" and -ins or 0, gap)
 end
 
 -- The bag-strip button's icon. Modern: the toolbar icons' colors (resting

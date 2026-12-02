@@ -327,13 +327,15 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	S.press(S.card("tabStyle", "both"))
 	check(n.db.tabStyle == "both" and S.cards("tabStyle") == "Names|Icons and Names*|Icons|No Tabs" and tab(V, "Gear").tabMini:IsShown(), skin .. ": Icons and Names picked: saved, and the open window's tabs show both")
 	S.press(S.card("tabPosition", "right"))
-	check(V.tabsSide == "right" and S.cards("tabBottom") == "Outside the Window*|Inside the Window(off)" and S.help("tabBottom") == n.SettingsPanel.TABS_SIDE_INSIDE_SOON, skin .. ": on the right with both: Tab Placement says outside, Inside greyed with its line")
-	check(n.SettingsPanel.TABS_SIDE_INSIDE_SOON == "On the left or right, your tabs stand outside the window for now. Inside comes in the next beta.", skin .. ": the line, word for word")
-	-- Outside is the only way on a side for now, and the key also holds the bottom's choice: a click on it saves nothing
+	-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": on a side Inside can be chosen, so no line
+	-- says it comes next beta, and Outside saves "below" like any choice. In beta26 Inside was greyed with that line,
+	-- and a click on Outside saved nothing, keeping the bottom's own way.)
+	check(V.tabsSide == "right" and S.cards("tabBottom") == "Outside the Window*|Inside the Window" and S.help("tabBottom") == "" and n.SettingsPanel.TABS_SIDE_INSIDE_SOON == nil, skin .. ": on the right with both: Tab Placement says outside, and Inside can be chosen")
 	S.press(S.card("tabBottom", "below"))
-	check(n.db.tabBottom == "auto" and S.cards("tabBottom") == "Outside the Window*|Inside the Window(off)", skin .. ": a click on Outside the Window on a side keeps the bottom's own way (" .. tostring(n.db.tabBottom) .. ")")
+	check(n.db.tabBottom == "below" and S.cards("tabBottom") == "Outside the Window*|Inside the Window", skin .. ": a click on Outside the Window saves it, for every edge (" .. tostring(n.db.tabBottom) .. ")")
 	n:Set("tabPosition", "bottom"); settle(M)
-	check(V.tabsOut == (skin == "classic"), skin .. ": and at the bottom the tabs are where the look puts them")
+	check(V.tabsOut == true, skin .. ": and at the bottom the tabs hang below, as chosen")
+	n:Set("tabBottom", "auto"); settle(M)
 	S.press(S.card("tabPosition", "right"))
 	S.press(S.card("tabStyle", "none"))
 	check(n.db.tabsHidden and S.cards("tabPosition") == "Bottom(off)|Left(off)|Right(off)" and S.cards("tabBottom") == "Outside the Window(off)|Inside the Window(off)" and S.help("tabPosition") == n.SettingsPanel.TABS_HIDDEN_ROW and S.help("tabBottom") == n.SettingsPanel.TABS_HIDDEN_ROW, skin .. ": No Tabs: Tab Position and Tab Placement greyed, with the line: " .. S.cards("tabPosition"))
@@ -424,10 +426,12 @@ do
 	local flat = top:gsub("\n  ", " ")
 	check(flat:find("\n- *Tabs with names now look like icon tabs. In the Classic skin, that's the tabs of the Professions window.*\n", 1, true), "Heads up: the tabs with names look new")
 	check(flat:find("set Tab Type to Icons and each tab shows an icon in place of its name, with its name in a tooltip on mouseover. Icons and Names shows both.", 1, true), "New: Icons and Names")
-	check(flat:find("to the window's left or right edge, with names, icons or both.", 1, true) and flat:find("Settings > Tabs > Tab Placement hangs them below", 1, true), "New: names on a side; Tab Placement")
+	-- (by design since 2.0.0-beta28: Tab Placement's entry and What's New's bullet speak of every edge; they said "hangs
+	-- them below" and "puts them below the window or inside it")
+	check(flat:find("to the window's left or right edge, with names, icons or both.", 1, true) and flat:find("Settings > Tabs > Tab Placement puts your tabs outside the window or inside it", 1, true), "New: names on a side; Tab Placement")
 	check(not top:find("\226\128\148", 1, true), "no em dashes in 2.0.0's section")
 	local n = boot("modern")
 	local e = n.WhatsNew.ENTRIES[1]
 	local all = (e and e.v == "2.0.0") and table.concat(e.items, "\n") or ""
-	check(all:find("set Tab Type to Icons, or Icons and Names, in Settings > Tabs.", 1, true) and all:find("Tab Position moves your tabs to the window's left or right edge, with names, icons or both.", 1, true) and all:find("Tab Placement puts them below the window or inside it.", 1, true), "What's New: the three tab lines")
+	check(all:find("set Tab Type to Icons, or Icons and Names, in Settings > Tabs.", 1, true) and all:find("Tab Position moves your tabs to the window's left or right edge, with names, icons or both.", 1, true) and all:find("Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side.", 1, true), "What's New: the three tab lines")
 end

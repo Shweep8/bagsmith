@@ -562,16 +562,19 @@ do
 	P:Hide(); M.runTimers()
 	-- What's New: a ninth bullet, before the naming and the helpers' pages
 	local e = n.WhatsNew.ENTRIES[1]
-	check(e.v == "2.0.0" and #e.items == 9, "the 2.0 card has nine bullets")
+	-- (by design since 2.0.0-beta28: ten bullets, Collapsible Tabs the seventh, so the bag sorting choices are the
+	-- eighth, the naming the ninth and the helpers' pages the tenth; and the tabs' sixth is "Tabs Outside or Inside the
+	-- Window"; they were nine, the seventh, eighth and ninth)
+	check(e.v == "2.0.0" and #e.items == 10, "the 2.0 card has ten bullets")
 	-- (by design since 2.0.0-beta14, Shweep: "the What's New doesn't say you can right click bag icons also for Bag
 	-- Assignment": its last sentence names all three ways, the first of the two wordings offered to him)
 	-- (by design since 2.0.0-beta18, Shweep: "when we say things like \"By Section\" at end of a sentence it's hard to know it is
 	-- speaking of a function": the bullet names the Sections switch, "a bag's section (Sections: By Bag)")
-	check(plain(e.items[7]) == "Choose What Goes in Each Bag: assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",
-		"the seventh is the bag sorting choices: " .. plain(e.items[7]))
-	check(e.items[7]:find("^|cfffac775Choose What Goes in Each Bag:|r ") ~= nil and plain(e.items[6]):find("^Tabs Below or Inside the Window:") ~= nil and plain(e.items[8]):find("^New Uniform Naming:") ~= nil and plain(e.items[9]):find("^Loot Helper and Disenchant Helper Have Their Own Pages:") ~= nil,
+	check(plain(e.items[8]) == "Choose What Goes in Each Bag: assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",
+		"the eighth is the bag sorting choices: " .. plain(e.items[8]))
+	check(e.items[8]:find("^|cfffac775Choose What Goes in Each Bag:|r ") ~= nil and plain(e.items[6]):find("^Tabs Outside or Inside the Window:") ~= nil and plain(e.items[7]):find("^Collapsible Tabs:") ~= nil and plain(e.items[9]):find("^New Uniform Naming:") ~= nil and plain(e.items[10]):find("^Loot Helper and Disenchant Helper Have Their Own Pages:") ~= nil,
 		"it leads with its name in the accent, between the tabs' bullets and the naming")
-	check(plain(e.items[1]) == "A New Look for Settings: enjoy a redesigned and improved settings experience." and plain(e.items[9]) == "Loot Helper and Disenchant Helper Have Their Own Pages: find them under Helpers in Settings.", "his own bullets are as he wrote them")
+	check(plain(e.items[1]) == "A New Look for Settings: enjoy a redesigned and improved settings experience." and plain(e.items[10]) == "Loot Helper and Disenchant Helper Have Their Own Pages: find them under Helpers in Settings.", "his own bullets are as he wrote them")
 	-- the changelog
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
@@ -601,7 +604,8 @@ do
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
 	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
-	check(nNew == 14 and nAll == 37 and not long and not dash, "fourteen new, 32 entries in all under five Heads up lines; no long line, no dashes (" .. nNew .. ", " .. nAll .. ")")
+	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: 36 entries, sixteen new, sixteen changed; 41 "- " lines)
+	check(nNew == 16 and nAll == 41 and not long and not dash, "sixteen new, 36 entries in all under five Heads up lines; no long line, no dashes (" .. nNew .. ", " .. nAll .. ")")
 	-- the version and the load order
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))

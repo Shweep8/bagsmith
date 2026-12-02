@@ -716,8 +716,11 @@ for _, skin in ipairs(LOOKS) do
 	-- Their View; with names there is no second line, and with icons the line about changing one follows the switch)
 	check(said(P) == SHEETS_TEXT, skin .. ": its opening line, and with names nothing more: " .. said(P))
 	local c = row(P, "check", "sheetViews")
-	check(keyList(P) == "sheetViews,tabBottom,tabPosition,tabStyle" and c.text.text == "Tabs Remember Their View" and c.help:IsShown() and c.help.text == VIEWS_HELP, skin .. ": Tab Type, Tab Position, Bottom Tab Placement and Tabs Remember Their View, with its help")
-	check(#shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 0 and #shown(P, "btn") == 0 and #shown(P, "sep") == 3, skin .. ": one plain card, nothing folded")
+	-- (by design since 2.0.0-beta28: Collapsible Tabs and Hide Tabs in Travel Mode under Tab Placement, two more rows and
+	-- two more lines between rows; and the switch is Tabs Remember Their Setup, Shweep: "should the header of this maybe
+	-- changed to \"setup\"")
+	check(keyList(P) == "sheetViews,tabBottom,tabPosition,tabStyle,tabsCollapsible,tabsTravelHide" and c.text.text == "Tabs Remember Their Setup" and c.help:IsShown() and c.help.text == VIEWS_HELP, skin .. ": Tab Type, Tab Position, Tab Placement, Collapsible Tabs, Hide Tabs in Travel Mode and Tabs Remember Their Setup, with its help: " .. keyList(P))
+	check(#shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 0 and #shown(P, "btn") == 0 and #shown(P, "sep") == 5, skin .. ": one plain card, nothing folded (" .. #shown(P, "sep") .. ")")
 	check(left(tx[1]) == 0 and bottom(tx[1]) == top(cardF) and top(row(P, "pick", "tabStyle")) == top(cardF) + 6 and top(row(P, "pick", "tabBottom")) < top(c) and left(c) == 10 and bottom(cardF) == bottom(c) + 6,
 		skin .. ": the opening line above the card; on it the three tab rows, then the switch")
 	check(n.db.sheetViews == false and c.box:GetChecked() == false, skin .. ": it is off, as it starts")
@@ -933,7 +936,10 @@ local WAS = {
 	-- "Hide Junk on the All Sheet"; their keys and what they save are unchanged)
 	-- (by design since 2.0.0-beta26: Tab Type's line said for four choices; Tab Position with no line, since names stand on a
 	-- side too; Bottom Tab Placement is Tab Placement, for every side)
-	{ "sheets", rows = { { "check", "sheetViews", "Tabs Remember Their View", VIEWS_HELP }, { "pick", "tabStyle", "Tab Type", "Right-click any tab to choose its icon.\nWith Icons alone, its name shows in a tooltip on mouseover." }, { "pick", "tabPosition", "Tab Position" }, { "pick", "tabBottom", "Tab Placement" } }, lists = 0, btns = "" },
+	-- (by design since 2.0.0-beta28: Collapsible Tabs and Hide Tabs in Travel Mode, and Tabs Remember Their Setup)
+	{ "sheets", rows = { { "check", "sheetViews", "Tabs Remember Their Setup", VIEWS_HELP }, { "pick", "tabStyle", "Tab Type", "Right-click any tab to choose its icon.\nWith Icons alone, its name shows in a tooltip on mouseover." }, { "pick", "tabPosition", "Tab Position" }, { "pick", "tabBottom", "Tab Placement" },
+		{ "pick", "tabsCollapsible", "Collapsible Tabs", "Adds a handle where your tabs meet the window.\nClick it to fold the tabs away, and again to bring them back." },
+		{ "check", "tabsTravelHide", "Hide Tabs in Travel Mode", "Hides your tabs while Travel Mode is on, giving your items more room.\nWith Collapsible Tabs on, click the handle to bring them back anytime." } }, lists = 0, btns = "" },
 	{ "bagsheets", rows = {}, lists = 1, btns = "" },
 	{ "banksheets", rows = {}, lists = 1, btns = "" },
 	{ "globalsheets", rows = {}, lists = 1, btns = "" },
@@ -1035,7 +1041,7 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 	w = row(P, "check", "sheetViews")
 	-- (by design since 2.0.0-beta10: sheets are called tabs: the row is Tabs Remember Their View, on the page and the card
 	-- named Tabs; the words typed here, "sheets remember", still find it, since "sheet" finds what "tab" finds)
-	check(k.sheetViews == "check" and under(P, w) == "Tabs" and onPage(P, w) == "Tabs" and titles(P) == "Results:|Tabs", "Tabs Remember Their View is found by the name it had, under Tabs: " .. heads(P))
+	check(k.sheetViews == "check" and under(P, w) == "Tabs" and onPage(P, w) == "Tabs" and titles(P) == "Results:|Tabs", "Tabs Remember Their Setup is found by the name it had, under Tabs: " .. heads(P))
 	k = find("keeps its own view")
 	check(k.sheetViews == "check" and titles(P) == "Results:|Tabs", "and by its help")   -- (by design since 2.0.0-beta10: sheets are called tabs: the page Sheets is Tabs)
 	k = find("trade goods")

@@ -1010,9 +1010,18 @@ function Panel:Check(key, label, help, opts)
 		w.text = fs(w); w.help = fs(w)
 		w.box = CreateFrame("CheckButton", nil, w, "UICheckButtonTemplate"); w.box:SetSize(24, 24)
 		w.box:SetScript("OnClick", function(b) if w.onSet then w.onSet(b:GetChecked() and true or false) else ns:Set(w.key, b:GetChecked() and true or false) end end)
+		-- (2.0.0-beta28) a greyed box that was given a reason (opts.why) says it when pointed at, as a greyed card does
+		w.box:SetScript("OnEnter", function(b)
+			if not (w.why and ns.TooltipsOK()) then return end
+			GameTooltip:SetOwner(b, "ANCHOR_TOP")
+			ns.TipText(GameTooltip, w.text:GetText() or "")
+			ns.TipLine(GameTooltip, w.why, 1, 0.82, 0, true)
+			GameTooltip:Show()
+		end)
+		w.box:SetScript("OnLeave", function() GameTooltip:Hide() end)
 		return w
 	end)
-	c.key = key; c.onSet = nil
+	c.key = key; c.onSet = nil; c.why = nil
 	c.box:Enable()   -- a pooled row: whatever its last use set (a plugin getter failure disables the box), a core setting is usable
 	local cy = layoutRow(c, label, not (opts and opts.info) and help or nil, 24, 24)
 	Panel.RowInfo(c, label, opts and opts.info and help or nil)   -- (2.0.0-beta1) opts.info: the help behind an (i)
@@ -1023,6 +1032,7 @@ function Panel:Check(key, label, help, opts)
 	if opts and opts.disabled then
 		c.box:SetChecked(opts.checked and true or false); c.box:Disable(); c.box:SetAlpha(0.5)
 		c.text:SetTextColor(Skins:Color("muted"))
+		c.why = opts.why
 	end
 	self.y = self.y + c:GetHeight()
 end
@@ -1130,6 +1140,7 @@ local function makePill(row)
 		GameTooltip:SetOwner(btn, "ANCHOR_TOP")
 		ns.TipText(GameTooltip, btn.tip)
 		if btn.tipHelp then ns.TipLine(GameTooltip, btn.tipHelp, 0.8, 0.8, 0.8, true) end
+		if btn.disabled and btn.why then ns.TipLine(GameTooltip, btn.why, 1, 0.82, 0, true) end   -- (2.0.0-beta28)
 		GameTooltip:Show()
 	end)
 	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1153,6 +1164,7 @@ function Panel:Toggles(label, items, help)
 		local b = s.pills[i]
 		if not b then b = makePill(s); s.pills[i] = b end
 		b.key, b.tip, b.tipHelp = it.key, it.tip, it.tipHelp
+		b.why = it.disabled and it.why or nil   -- (2.0.0-beta28) why a greyed pill can't be switched
 		b.onSet = it.onSet   -- (2.0.0-beta7) optional: what a click does, in place of flipping the setting named by key
 		b.disabled = it.disabled and true or nil
 		-- a disabled pill shows what it was given (the saved value of a switch that is overridden), not the setting;
@@ -1533,9 +1545,11 @@ local PICTURES = {
 			frameOf(o, 41, 38, 34, 10, "edge"); o[#o + 1] = { 46, 42, 24, 3, "dim" }; frameOf(o, 78, 38, 26, 10, "edge"); o[#o + 1] = { 83, 42, 16, 3, "dim" }
 			return o end,
 		-- (2.0.0-beta26) Icons and Names: each tab its small icon, then its name
+		-- (2.0.0-beta28, Shweep: "can we slightly lift those grey rectangles so they appear better vertically center on the
+		-- grey squares") each name's line one unit higher, level with its icon's middle (it was at 43)
 		both = function() local o = { { 2, 2, 116, 34, "panel" } }; frameOf(o, 2, 2, 116, 34, "edge"); grid(o, 8, 8, 9, 2, 7, 3)
-			o[#o + 1] = { 8, 38, 34, 12, "accentfill" }; frameOf(o, 8, 38, 34, 12, "accent"); o[#o + 1] = { 11, 41, 6, 6, "bar" }; o[#o + 1] = { 20, 43, 18, 3, "bar" }
-			for _, x in ipairs({ 45, 78 }) do frameOf(o, x, 38, 30, 12, "edge"); o[#o + 1] = { x + 3, 41, 6, 6, "block" }; o[#o + 1] = { x + 12, 43, 14, 3, "dim" } end
+			o[#o + 1] = { 8, 38, 34, 12, "accentfill" }; frameOf(o, 8, 38, 34, 12, "accent"); o[#o + 1] = { 11, 41, 6, 6, "bar" }; o[#o + 1] = { 20, 42, 18, 3, "bar" }
+			for _, x in ipairs({ 45, 78 }) do frameOf(o, x, 38, 30, 12, "edge"); o[#o + 1] = { x + 3, 41, 6, 6, "block" }; o[#o + 1] = { x + 12, 42, 14, 3, "dim" } end
 			return o end,
 		icons = function() local o = { { 2, 2, 116, 34, "panel" } }; frameOf(o, 2, 2, 116, 34, "edge"); grid(o, 8, 8, 9, 2, 7, 3)
 			o[#o + 1] = { 8, 38, 14, 12, "accentfill" }; frameOf(o, 8, 38, 14, 12, "accent"); o[#o + 1] = { 12, 41, 6, 6, "bar" }
@@ -1558,6 +1572,12 @@ local PICTURES = {
 		below = function(db) return Panel.TabsPicture(db, nil, "outside") end,
 		inside = function(db) return Panel.TabsPicture(db, nil, "inside") end,
 	},
+	-- (2.0.0-beta28) Collapsible Tabs: the tabs outside the window where they are, without the handle and with it in the
+	-- seam (drawn outside even while greyed, so the card shows what it needs)
+	tabsCollapsible = {
+		[false] = function(db) return Panel.TabsPicture(db, nil, "outside") end,
+		[true] = function(db) return Panel.TabsPicture(db, nil, "outside", true) end,
+	},
 }
 -- (2.0.0-beta26) The tabs as Tab Type, Tab Position and Tab Placement set them, for the drawings of the last two (and,
 -- with handle, of Collapsible Tabs). On the right the layout is the left's mirrored, but never a tab's own contents: the
@@ -1568,8 +1588,10 @@ do
 		local mid = y + math.floor(h / 2)
 		if kind == "icons" then o[#o + 1] = { x + math.floor((w - 6) / 2), y + math.floor((h - 6) / 2), 6, 6, sel and "bar" or "block" }
 		elseif kind == "both" then
+			-- (2.0.0-beta28, Shweep: "slightly lift those grey rectangles") the name's line level with the icon's middle:
+			-- one unit higher than beta26 drew it
 			o[#o + 1] = { x + 3, y + math.floor((h - 5) / 2), 5, 5, sel and "bar" or "block" }
-			o[#o + 1] = { x + 10, mid - 1, w - 14, 3, sel and "bar" or "dim" }
+			o[#o + 1] = { x + 10, mid - 2, w - 14, 3, sel and "bar" or "dim" }
 		else o[#o + 1] = { x + 4, mid - 1, w - 8, 3, sel and "bar" or "dim" } end
 		return o
 	end
@@ -1578,7 +1600,7 @@ do
 		o[#o + 1] = { x, y, w, h, "panel" }; frameOf(o, x, y, w, h, "edge"); return grid(o, x + 6, y + 6, cols, rows, 7, 3)
 	end
 	local function handleAt(o, x, y, w, h)
-		o[#o + 1] = { x, y, w, h, "accent" }; o[#o + 1] = { x + 1, y + 1, w - 2, h - 2, "hole" }
+		o[#o + 1] = { x, y, w, h, "accent" }; o[#o + 1] = { x + 1, y + 1, w - 2, h - 2, "panel" }   -- (beta28: "panel"; "hole" is the Classic drawing's own)
 		if h >= w then o[#o + 1] = { x + math.floor(w / 2) - 1, y + math.floor(h / 2) - 3, 2, 6, "accent" }
 		else o[#o + 1] = { x + math.floor(w / 2) - 3, y + math.floor(h / 2) - 1, 6, 2, "accent" } end
 		return o
@@ -1829,8 +1851,8 @@ local function pickCurrent(key)
 	-- (2.0.0-beta4) along the bottom, below or inside: the one in force ("auto" is the look's own way)
 	if key == "tabBottom" then
 		local v = ns.db.tabBottom
-		-- (2.0.0-beta26) on a side: outside (for now always: inside on a side comes with the next beta)
-		if ns.db.tabPosition == "left" or ns.db.tabPosition == "right" then return "below" end
+		-- (2.0.0-beta26) on a side: outside unless Inside was picked (beta28; beta26 and beta27 had outside only)
+		if ns.db.tabPosition == "left" or ns.db.tabPosition == "right" then return v == "inside" and "inside" or "below" end
 		if v == "below" or v == "inside" then return v end
 		return (ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn()) and "below" or "inside"
 	end
@@ -1869,11 +1891,23 @@ function Panel:Pick(key, label, options, help, extra)
 			-- (2.0.0-beta26) a card that stands for the only way there is right now (opt.still) is shown chosen and a
 			-- click leaves the saved value as it is
 			c:SetScript("OnClick", function(btn) if btn.off or btn.still then return end ns:Set(btn.parentKey, btn.value) end)
+			-- (2.0.0-beta28, Shweep on beta24: "we need to make sure there is a tooltip or something to explain the options
+			-- that get disabled") a greyed card says why, and what to change: its name, then the reason. Information, not
+			-- help, so it shows with Show Help Tooltips off too. A greyed card gets no hover wash (View's hoverWash).
+			c:SetScript("OnEnter", function(btn)
+				if not (btn.off and btn.why and ns.TooltipsOK()) then return end
+				GameTooltip:SetOwner(btn, "ANCHOR_TOP")
+				ns.TipText(GameTooltip, btn.label:GetText() or "")
+				ns.TipLine(GameTooltip, btn.why, 1, 0.82, 0, true)
+				GameTooltip:Show()
+			end)
+			c:SetScript("OnLeave", function() GameTooltip:Hide() end)
 			ns.HoverWash(c, 0.05)
 			s.cards[i] = c
 		end
 		c.parentKey, c.value = key, opt[1]
 		c.off = opt.off and true or nil
+		c.why = c.off and opt.why or nil
 		c.still = opt.still and true or nil
 		c:SetAlpha(c.off and 0.35 or 1)
 		c:SetSize(cw, ch)
@@ -2080,6 +2114,30 @@ function Panel:Step(key, label, step, fmt, help, info, opts)
 		b:SetAlpha(off and 0.5 or 1)
 	end
 	if off then s.text:SetTextColor(Skins:Color("muted")) end
+	-- (2.0.0-beta28) greyed, with a reason (opts.why): a cover over its minus, number and plus says it when pointed at
+	local why = off and opts.why or nil
+	if why and not s.offCover then
+		local cv = CreateFrame("Frame", nil, s)
+		cv:EnableMouse(true)
+		cv:SetScript("OnEnter", function(f)
+			if not (f.why and ns.TooltipsOK()) then return end
+			GameTooltip:SetOwner(f, "ANCHOR_TOP")
+			ns.TipText(GameTooltip, s.text:GetText() or "")
+			ns.TipLine(GameTooltip, f.why, 1, 0.82, 0, true)
+			GameTooltip:Show()
+		end)
+		cv:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		s.offCover = cv
+	end
+	if s.offCover then
+		s.offCover.why = why
+		if why then
+			s.offCover:ClearAllPoints()
+			s.offCover:SetPoint("TOPLEFT", s.minus, "TOPLEFT", 0, 0); s.offCover:SetPoint("BOTTOMRIGHT", s.plus, "BOTTOMRIGHT", 0, 0)
+			if s.offCover.SetFrameLevel and s.GetFrameLevel then s.offCover:SetFrameLevel((s:GetFrameLevel() or 0) + 5) end
+			s.offCover:Show()
+		else s.offCover:Hide() end
+	end
 	if info then
 		if not s.info then s.info = ns.Why.InfoButton(s) end
 		s.info.title, s.info.lines = info.title, info.lines
@@ -2882,7 +2940,21 @@ end
 -- (2.0.0-beta18) the switch is on the Tabs page now; it was in Style > Tabs
 Panel.TABS_HIDDEN = "Your tabs are hidden. Turn them on in Settings > Tabs."   -- (Shweep: "yes, it's fine but only when it makes sense to show")
 Panel.TABS_HIDDEN_ROW = "This applies when your tabs are shown."
-Panel.TABS_SIDE_INSIDE_SOON = "On the left or right, your tabs stand outside the window for now. Inside comes in the next beta."   -- (2.0.0-beta26)
+-- (2.0.0-beta28) what greyed pills and steppers say when pointed at
+Panel.OPEN_AT_WHY = "Turn on Open with the Bag Keybind in Settings > General to use this."
+Panel.GLOBAL_SIZE_WHY = "Turn on Custom Window Size for Global Inventory, just above, to set this."
+-- (2.0.0-beta28) what a greyed tab card says when pointed at (beta26's "Inside comes in the next beta" line is gone: it has)
+Panel.TABS_OFF_WHY = "Your tabs are turned off. Set Tab Type to Names, Icons and Names, or Icons to use this."
+Panel.COLLAPSE_WHY = "Only tabs outside the window can fold away. Set Tab Placement to %s to use this."
+Panel.COLLAPSE_HELP = "Adds a handle where your tabs meet the window. Click it to fold the tabs away, and again to bring them back."
+Panel.TRAVEL_HIDE_HELP = "Hides your tabs while Travel Mode is on, giving your items more room. With Collapsible Tabs on, click the handle to bring them back anytime."
+-- whether the tabs stand inside the window now (a sidebar on a side, or above the footer along the bottom)
+function Panel.TabsInsideNow(db)
+	local _, side = tabsNow(db)
+	if side then return db.tabBottom == "inside" end
+	if db.tabBottom == "inside" then return true elseif db.tabBottom == "below" then return false end
+	return not (ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn())
+end
 Panel.ROWS = {
 	-- General
 	minimap = { page = "general", kind = "Check", key = "minimap", label = "Show Minimap Button",
@@ -2919,7 +2991,8 @@ Panel.ROWS = {
 		-- right, set Tab Type to Icons."
 		options = function(db)
 			local _, _, hidden = tabsNow(db)
-			return { { "bottom", "Bottom", off = hidden }, { "left", "Left", off = hidden }, { "right", "Right", off = hidden } }
+			local why = hidden and Panel.TABS_OFF_WHY or nil   -- (2.0.0-beta28)
+			return { { "bottom", "Bottom", off = hidden, why = why }, { "left", "Left", off = hidden, why = why }, { "right", "Right", off = hidden, why = why } }
 		end,
 		help = function(db)
 			local _, _, hidden = tabsNow(db)
@@ -2932,19 +3005,37 @@ Panel.ROWS = {
 	-- side Outside the Window or Inside the Window. One key for all (tabBottom: "below" is outside). On a side the tabs
 	-- stand outside the window for now: inside on a side comes with the next beta.
 	tabBottom = { page = "sheets", kind = "Pick", key = "tabBottom", label = "Tab Placement",
+		-- (2.0.0-beta28, Shweep: "I like the one setting idea") one Tab Placement for every edge: on a side Outside saves
+		-- "below" and Inside "inside", as along the bottom. In beta26 and beta27 Inside was greyed on a side, and Outside
+		-- there was shown chosen and saved nothing.
 		options = function(db)
 			local _, side, hidden = tabsNow(db)
+			local why = hidden and Panel.TABS_OFF_WHY or nil
 			if side then
-				-- (Outside is the only way on a side for now: shown chosen, and a click saves nothing, so the bottom's own
-				-- choice, which this key also holds, is kept: "auto" stays the look's own way)
-				return { { "below", "Outside the Window", off = hidden, still = true }, { "inside", "Inside the Window", off = true }, keywords = "along the bottom bottom tab placement outside inside" }
+				return { { "below", "Outside the Window", off = hidden, why = why }, { "inside", "Inside the Window", off = hidden, why = why }, keywords = "along the bottom bottom tab placement outside inside sidebar" }
 			end
-			return { { "below", "Below the Window", off = hidden }, { "inside", "Inside the Window", off = hidden }, keywords = "along the bottom bottom tab placement outside inside" }
+			return { { "below", "Below the Window", off = hidden, why = why }, { "inside", "Inside the Window", off = hidden, why = why }, keywords = "along the bottom bottom tab placement outside inside sidebar" }
 		end,
 		help = function(db)
-			local _, side, hidden = tabsNow(db)
+			local _, _, hidden = tabsNow(db)
 			if hidden then return Panel.TABS_HIDDEN_ROW end
-			return side and Panel.TABS_SIDE_INSIDE_SOON or nil
+			return nil
+		end },
+	-- (2.0.0-beta28, Shweep: "another new setting that is optional to allow for tabs to be collapsible"; "we only need
+	-- collapse if they are outside the window") Collapsible Tabs, Off or On; greyed while the tabs are inside the window
+	-- or turned off, saying why. Turning it on turns on Hide Tabs in Travel Mode (his "yes" to that).
+	tabsCollapsible = { page = "sheets", kind = "Pick", key = "tabsCollapsible", label = "Collapsible Tabs",
+		options = function(db)
+			local _, side, hidden = tabsNow(db)
+			local inside = Panel.TabsInsideNow(db)
+			local off = (hidden or inside) and true or false
+			local why = (hidden and Panel.TABS_OFF_WHY) or (inside and Panel.COLLAPSE_WHY:format(side and "Outside the Window" or "Below the Window")) or nil
+			return { { false, "Off", off = off, why = why }, { true, "On", off = off, why = why }, keywords = "collapse collapsible fold handle hide tabs" }
+		end,
+		help = function(db)
+			local _, _, hidden = tabsNow(db)
+			if hidden then return Panel.TABS_HIDDEN_ROW end
+			return Panel.COLLAPSE_HELP
 		end },
 	-- Item Icons
 	-- (2.0.0-beta12) no line under it. beta11 gave it a hint at Icon Frame Weight on his ask; seen in the game, Shweep:
@@ -2990,7 +3081,9 @@ Panel.ROWS = {
 		options = function(db)
 			local off = not db.replaceBlizzardBags
 			local function place(key, label, tip)
-				return { key = key, label = label, tip = tip, disabled = (off and key ~= "autoOpenBank") or nil, checked = db[key] and true or false }
+				-- (2.0.0-beta28) a greyed pill says why: BagSmith opens at these only when it opens with your bag key
+				local grey = (off and key ~= "autoOpenBank") or nil
+				return { key = key, label = label, tip = tip, disabled = grey, checked = db[key] and true or false, why = grey and Panel.OPEN_AT_WHY or nil }
 			end
 			return {
 				place("autoOpenVendor", "Vendors", "Auto-Open at Vendors"),
@@ -3589,7 +3682,7 @@ pages.window = function(self, db)
 		-- what it edits; it was "Global Inventory: Custom Window Size"
 		self:Check("globalResize", "Custom Window Size for Global Inventory", "Opens Global Inventory in a custom window size, then puts your bags back to their previous size when you leave Global Inventory.")
 		self:Indented(function()
-			local off = not db.globalResize and { disabled = true } or nil
+			local off = not db.globalResize and { disabled = true, why = Panel.GLOBAL_SIZE_WHY } or nil
 			self:Step("__globalW", "Width", 20, "%d", nil, nil, off)
 			self:Step("__globalH", "Height", 20, "%d", nil, nil, off)
 		end)
@@ -4029,7 +4122,13 @@ pages.sheets = function(self, db)
 	self:Row("tabStyle")
 	self:Row("tabPosition")
 	self:Row("tabBottom")
-	self:Check("sheetViews", "Tabs Remember Their View", hidden and Panel.TABS_HIDDEN_ROW or "Each tab keeps its own view, sort and sections. The All tab uses the window's.",
+	-- (2.0.0-beta28) Collapsible Tabs and Hide Tabs in Travel Mode, under where the tabs stand
+	self:Row("tabsCollapsible")
+	self:Check("tabsTravelHide", "Hide Tabs in Travel Mode", hidden and Panel.TABS_HIDDEN_ROW or Panel.TRAVEL_HIDE_HELP,
+		hidden and { disabled = true, checked = db.tabsTravelHide, why = Panel.TABS_OFF_WHY } or nil)
+	-- (2.0.0-beta28, Shweep: "should the header of this maybe changed to \"setup\" since view is just one aspect of it?")
+	-- Tabs Remember Their Setup: each keeps its view, sort and sections. It was Tabs Remember Their View.
+	self:Check("sheetViews", "Tabs Remember Their Setup", hidden and Panel.TABS_HIDDEN_ROW or "Each tab keeps its own view, sort and sections. The All tab uses the window's.",
 		hidden and { disabled = true, checked = db.sheetViews } or nil)
 	-- (2.0.0-beta3) icons on tabs, said where the tabs are set up: how to change one when they show
 	-- (2.0.0-beta19, Shweep: "shouldn't that part at bottom of tabs be a callout?") a callout at the foot of the page: it

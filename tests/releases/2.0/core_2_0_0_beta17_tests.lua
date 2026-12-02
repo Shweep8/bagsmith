@@ -363,7 +363,8 @@ do
 	-- (by design since 2.0.0-beta18: four heads up, and two more under Changed, the rename and the icon buttons)
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
 	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
-	check(nHeads == 5 and nNew == 14 and nChanged == 14 and nFixed == 4 and not long and not dash, "five heads up, then fourteen new, fourteen changed, four fixed: 32 entries; no long line, no dashes (" .. nHeads .. ", " .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
+	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: 36 entries, sixteen new, sixteen changed; 41 "- " lines)
+	check(nHeads == 5 and nNew == 16 and nChanged == 16 and nFixed == 4 and not long and not dash, "five heads up, then sixteen new, sixteen changed, four fixed: 36 entries; no long line, no dashes (" .. nHeads .. ", " .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
 	-- every Heads up line is in italics from its first letter to its last, across a wrapped line too
 	local italic = true
 	for item in (flat:sub(cHeads or 1, (flat:find("\nNew:\n", 1, true) or 1))):gmatch("\n%- ([^\n]+)") do

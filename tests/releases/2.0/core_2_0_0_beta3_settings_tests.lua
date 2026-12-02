@@ -322,7 +322,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		-- Inventory's two of them, and Reagent Bag's two)
 		grp = { none = 44, type = 35, bag = 35 }, __globalGrp = { none = 44, type = 35 }, reagent = { inline = 28, lane = 29 },
 		-- (by design since 2.0.0-beta8: two more, Highlight Pinned Sections' band behind a pinned section and none)
-		pinnedHighlight = { [true] = 37, [false] = 36 } }
+		pinnedHighlight = { [true] = 37, [false] = 36 },
+		-- (by design since 2.0.0-beta28: two more, Collapsible Tabs' Off and On, names hanging below, the second with its
+		-- handle)
+		tabsCollapsible = { [false] = 33, [true] = 36 } }
 	local OTHERS = { panel = true, edge = true, dim = true, bar = true, block = true, accent = true, accentfill = true }
 	-- (by design since 2.0.0-beta5: Item Icons' drawings show item icons and a bag slot, not a window, so they have tones
 	-- of their own, the five rarity colors and the glow's two, and a slot's pieces say how far up they are drawn where
@@ -349,7 +352,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta8: forty with Highlight Pinned Sections' two; it was thirty-eight)
 	-- (by design since 2.0.0-beta16: forty-one with Tab Type's third, No Tabs; it was forty)
 	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
-	check(total == 42 and counts, skin .. ": forty-two drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, beta7 seven, beta8 two, and each of the other twelve beside the Classic one has as many pieces as it had")
+	-- (by design since 2.0.0-beta28: forty-four with Collapsible Tabs' two)
+	check(total == 44 and counts, skin .. ": forty-four drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, beta7 seven, beta8 two, and each of the other twelve beside the Classic one has as many pieces as it had")
 	check(plainTones, skin .. ": the others use none of the Classic drawing's own tones, round pieces or levels")
 	-- the look changed with Settings open: the drawing takes the new look's line and background
 	local other = skin == "modern" and "classic" or "modern"

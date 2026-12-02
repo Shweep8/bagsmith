@@ -162,7 +162,6 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local V = open(n, M)
 	local P, S = settingsOpen(n, M)
 	local own = skin == "classic" and "below" or "inside"
-	local soon = "On the left or right, your tabs stand outside the window for now. Inside comes in the next beta."
 	check(S.row("tabStyle").text.text == "Tab Type" and S.cards("tabStyle") == "Names*|Icons and Names|Icons|No Tabs", skin .. ": the row is named Tab Type: " .. S.cards("tabStyle"))
 	check(S.cards("tabPosition") == "Bottom*|Left|Right" and S.help("tabPosition") == "" and S.card("tabPosition", "left"):GetAlpha() == 1, skin .. ": with names, Left and Right can be chosen and no line is needed: " .. S.cards("tabPosition"))
 	-- along the bottom: each look starts on its own way, with nothing saved
@@ -173,27 +172,33 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(n.db.tabBottom == other and S.card("tabBottom", other).active and V.tabsOut == (other == "below"), skin .. ": the other way picked: saved, and the open window's tabs move at once")
 	S.press(S.card("tabBottom", own))
 	check(n.db.tabBottom == own and V.tabsOut == (own == "below"), skin .. ": and back: now saved as chosen")
+	-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": Tab Placement is one choice for every edge,
+	-- and Inside can be chosen on a side. Modern's choice just saved, Inside, puts the tabs in a sidebar on the left;
+	-- Classic's, Below, outside it. Picking the other way there moves them and is in force at the bottom too. Until then
+	-- a side was always outside, Inside greyed with a line saying it came next beta.)
+	local inSide = own == "inside"
+	local function at(V) return inSide and V.tabsInSide or V.tabsSide end
 	-- names on the left
 	S.press(S.card("tabPosition", "left"))
-	check(n.db.tabPosition == "left" and V.tabsSide == "left" and S.card("tabPosition", "left").active and tab(V, "All").label.text == "All", skin .. ": Left with names: the tabs move, names and all")
-	-- on a side, Tab Placement: outside, inside greyed for now; the bottom's choice kept
-	check(S.cards("tabBottom") == "Outside the Window*|Inside the Window(off)" and (S.help("tabBottom"):gsub("\n", " ")) == soon and n.db.tabBottom == own, skin .. ": on a side, Tab Placement offers Outside the Window, Inside greyed with a line (a sentence to a line), and keeps the bottom's choice: " .. S.cards("tabBottom"))
-	check(S.card("tabBottom", "inside"):GetAlpha() == 0.35 and S.card("tabBottom", "below"):GetAlpha() == 1, skin .. ": a greyed card is faint")
-	S.press(S.card("tabBottom", "inside"))
-	check(n.db.tabBottom == own and V.tabsSide == "left", skin .. ": and a click on it does nothing")
+	check(n.db.tabPosition == "left" and at(V) == "left" and S.card("tabPosition", "left").active and tab(V, "All").label.text == "All", skin .. ": Left with names: the tabs move, names and all, " .. (inSide and "into a sidebar inside" or "outside"))
+	check(S.cards("tabBottom") == (inSide and "Outside the Window|Inside the Window*" or "Outside the Window*|Inside the Window") and S.help("tabBottom") == "" and n.db.tabBottom == own, skin .. ": on a side, Tab Placement offers both, the saved one in use: " .. S.cards("tabBottom"))
+	local flip = inSide and "below" or "inside"
+	S.press(S.card("tabBottom", flip))
+	check(n.db.tabBottom == flip and (flip == "inside" and V.tabsInSide == "left" or V.tabsSide == "left"), skin .. ": the other way picked on the side: saved, and the tabs move")
+	S.press(S.card("tabBottom", own))
 	-- icons: the same side
 	S.press(S.card("tabStyle", "icons"))
-	check(S.cards("tabPosition") == "Bottom|Left*|Right" and V.tabsSide == "left", skin .. ": icons: still on the left: " .. S.cards("tabPosition"))
+	check(S.cards("tabPosition") == "Bottom|Left*|Right" and at(V) == "left", skin .. ": icons: still on the left: " .. S.cards("tabPosition"))
 	S.press(S.card("tabPosition", "bottom"))
 	check(S.cards("tabBottom") == (own == "below" and "Below the Window*|Inside the Window" or "Below the Window|Inside the Window*") and V.tabsOut == (own == "below"), skin .. ": back at the bottom: the choice is in force again")
 	-- names chosen while on a side, from the cards
 	S.press(S.card("tabPosition", "right")); S.press(S.card("tabStyle", "text"))
-	check(n.db.tabPosition == "right" and S.cards("tabPosition") == "Bottom|Left|Right*" and V.tabsSide == "right", skin .. ": Names picked while the tabs stand on the right: they stay there: " .. S.cards("tabPosition"))
+	check(n.db.tabPosition == "right" and S.cards("tabPosition") == "Bottom|Left|Right*" and at(V) == "right", skin .. ": Names picked while the tabs stand on the right: they stay there: " .. S.cards("tabPosition"))
 	-- a side written beside names, by whatever means: the tabs and the cards go by it
 	n.db.tabStyle, n.db.tabPosition = "text", "left"
 	P:Refresh(); settle(M)
 	n:RefreshViews(true); settle(M)
-	check(n.Window.main.tabsSide == "left" and S.cards("tabBottom") == "Outside the Window*|Inside the Window(off)", skin .. ": the tabs and Tab Placement go by the side saved beside names")
+	check(at(n.Window.main) == "left" and S.cards("tabBottom") == (inSide and "Outside the Window|Inside the Window*" or "Outside the Window*|Inside the Window"), skin .. ": the tabs and Tab Placement go by the side saved beside names")
 	n.db.tabPosition = "bottom"
 	-- found by search
 	P:ShowPage("general"); settle(M)
@@ -411,7 +416,9 @@ do
 -- Tabs > Bottom Tab Placement")
 -- (by design since 2.0.0-beta26: the row is Tab Placement, for every side, so the entry says "Settings > Tabs > Tab
 -- Placement"; it said "Settings > Tabs > Bottom Tab Placement")
-	check(flat:find("\n- Tabs below or inside the window: with your tabs along the bottom, Settings > Tabs > Tab Placement hangs them below the window or sits them inside it, in either skin.\n", 1, true), "New: tabs below or inside the window")
+	-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": the entry is "Tabs outside or inside the
+	-- window", for every edge; it was "Tabs below or inside the window: with your tabs along the bottom, ...")
+	check(flat:find("\n- Tabs outside or inside the window: Settings > Tabs > Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true), "New: tabs below or inside the window")
 	-- (by design since 2.0.0-beta10: the changelog's Currency Drawer line speaks of every window that opens beside the
 	-- bags, the Disenchant Helper among them; it read "The Currency Drawer opens just past your tabs when they stand
 	-- on its side of the window.")

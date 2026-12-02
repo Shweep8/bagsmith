@@ -349,7 +349,8 @@ do
 	end
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: four fixed)
 	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
-	check(nH == 5 and nN == 14 and nC == 14 and nF == 4 and not long and not dash, "the counts as beta18 left them, beta24's fourth fix and beta26's fifth Heads up; no long line, no dashes (" .. nH .. ", " .. nN .. ", " .. nC .. ", " .. nF .. ")")
+	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: sixteen new, sixteen changed)
+	check(nH == 5 and nN == 16 and nC == 16 and nF == 4 and not long and not dash, "the counts as beta18 left them, beta24's fourth fix, beta26's fifth Heads up and beta28's four; no long line, no dashes (" .. nH .. ", " .. nN .. ", " .. nC .. ", " .. nF .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\r\n]+)")
 	local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))

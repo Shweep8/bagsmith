@@ -37,10 +37,14 @@ New:
   with its name in a tooltip on mouseover. Icons and Names shows both. A new install starts with icon tabs on the
   left. If you are updating, your tabs stay as they were until you choose otherwise.
 - Tabs on the left or right: Settings > Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory
-  to the window's left or right edge, with names, icons or both. In the Classic skin they look like the Professions
-  window's tabs.
-- Tabs below or inside the window: with your tabs along the bottom, Settings > Tabs > Tab Placement hangs them below
-  the window or sits them inside it, in either skin.
+  to the window's left or right edge, with names, icons or both. Outside the window in the Classic skin, they look
+  like the Professions window's tabs.
+- Tabs outside or inside the window: Settings > Tabs > Tab Placement puts your tabs outside the window or inside it,
+  along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.
+- Collapsible Tabs: with your tabs outside the window, Settings > Tabs > Collapsible Tabs adds a handle where they
+  meet the window. Click it to fold the tabs away, and again to bring them back.
+- Hide Tabs in Travel Mode: hides your tabs while Travel Mode is on, giving your items more room. With Collapsible
+  Tabs on, click the handle to bring them back anytime. Turning on Collapsible Tabs turns this on too.
 - No tabs: Tab Type also has No Tabs, for bags, a bank and a Global Inventory with no tab bar at all.
   The Gear Sets and Bank buttons at the top of your bags still open those views, and your tabs are as you left
   them when you turn them back on.
@@ -52,6 +56,9 @@ New:
   BagSmith now tells you to exit the game and start it again, and automatic junk selling waits until you do.
 
 Changed:
+- Greyed-out choices in Settings say why when you point at them, and what to change to use them.
+- Tabs Remember Their View is now called Tabs Remember Their Setup, since each tab keeps its view, sort and
+  sections.
 - Loot Helper and Disenchant Helper are pages of their own in Settings, under Helpers. They were listed under
   Automations.
 - Settings is a little taller, to fit the grouped list.

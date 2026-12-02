@@ -113,7 +113,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local tabsCheck = rowOf(P, "sheetViews")
 	-- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs and put it at top of that page as
 	-- the primary settings": the page's line says so first, and Tab Type is on it, so no line points at Style for icons)
-	check(tabsCheck and tabsCheck.text.text == "Tabs Remember Their View" and has(t, "How your tabs look and where they sit.\nChoose and order each window's tabs in Bag Tabs and Bank Tabs."), skin .. ": the Tabs page: Tabs Remember Their View, and where to order them")
+	-- (by design since 2.0.0-beta28, Shweep: "should the header of this maybe changed to \"setup\" since view is just one
+	-- aspect of it?": Tabs Remember Their Setup)
+	check(tabsCheck and tabsCheck.text.text == "Tabs Remember Their Setup" and has(t, "How your tabs look and where they sit.\nChoose and order each window's tabs in Bag Tabs and Bank Tabs."), skin .. ": the Tabs page: Tabs Remember Their View, and where to order them")
 	check(not has(t, "Want icons instead of names? Settings > Style > Tabs.") and rowOf(P, "tabStyle") ~= nil, skin .. ": Tab Type is on it, and nothing points at Style for icons")
 	P:ShowPage("sorting"); M.runTimers()
 	local junk = rowOf(P, "hideJunk")
@@ -336,7 +338,8 @@ do
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
 	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
-	check(nChanged == 14 and nAll == 37 and not long and not dash, "fourteen changed, 32 entries in all under five Heads up lines; no long line, no dashes (" .. nChanged .. ", " .. nAll .. ")")
+	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: 36 entries, sixteen new, sixteen changed; 41 "- " lines)
+	check(nChanged == 16 and nAll == 41 and not long and not dash, "sixteen changed, 36 entries in all under five Heads up lines; no long line, no dashes (" .. nChanged .. ", " .. nAll .. ")")
 	local readme = slurp("README.md")
 	check(readme:find("- **Sorting, Merge Stacks and search,** with filters and saved views as tabs of your own.", 1, true) and not readme:find("(sheets)", 1, true), "the README speaks of tabs")
 	local toc = slurp("BagSmith/BagSmith.toc")

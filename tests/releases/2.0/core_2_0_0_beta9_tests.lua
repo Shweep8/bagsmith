@@ -164,9 +164,10 @@ local FRESH_COLUMN = "Skin=Modern; View=List; Windows=Scalable; Sections=By Sect
 ------------------------------------------------------------------------
 -- 1. The shared rows: written once, the same in Settings and in Quick Setup
 ------------------------------------------------------------------------
-local ROW_IDS = { "skin", "view", "iconLayout", "sizeMode", "side", "grp", "reagent", "pinnedHighlight", "border", "questFrame", "borderWeight", "tabStyle", "tabPosition", "tabBottom", "sort", "autoSellJunk", "openAt", "minimap" }
+-- (by design since 2.0.0-beta28: nineteen, with Collapsible Tabs, on the Tabs page; it was eighteen)
+local ROW_IDS = { "skin", "view", "iconLayout", "sizeMode", "side", "grp", "reagent", "pinnedHighlight", "border", "questFrame", "borderWeight", "tabStyle", "tabPosition", "tabBottom", "tabsCollapsible", "sort", "autoSellJunk", "openAt", "minimap" }
 -- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs": their page is Tabs, "sheets")
-local ROW_PAGE = { skin = "look", iconLayout = "look", tabStyle = "sheets", tabPosition = "sheets", tabBottom = "sheets", view = "window", sizeMode = "window", side = "window",
+local ROW_PAGE = { skin = "look", iconLayout = "look", tabStyle = "sheets", tabPosition = "sheets", tabBottom = "sheets", tabsCollapsible = "sheets", view = "window", sizeMode = "window", side = "window",
 	grp = "sections", reagent = "sections", pinnedHighlight = "sections", border = "icons", questFrame = "icons", borderWeight = "icons", sort = "sorting",
 	autoSellJunk = "automation", openAt = "automation", minimap = "general" }
 for _, skin in ipairs({ "modern", "classic" }) do
@@ -180,7 +181,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		local want = {}
 		for _, id in ipairs(ROW_IDS) do want[#want + 1] = id end
 		table.sort(want)
-		check(table.concat(ids, ",") == table.concat(want, ",") and #pages == 0, S .. "eighteen rows are written once, each naming the page it lives on (" .. table.concat(ids, ",") .. ")")
+		check(table.concat(ids, ",") == table.concat(want, ",") and #pages == 0, S .. "nineteen rows are written once, each naming the page it lives on (" .. table.concat(ids, ",") .. ")")
 		-- as Settings draws them, every folded card open
 		P:Show(); M.runTimers()
 		P.moreOpen = setmetatable({}, { __index = function() return true end })
@@ -222,7 +223,8 @@ do
 	QS:Go(7); M.runTimers()   -- (by design since 2.0.0-beta10: Tab Position is a step of its own, the seventh)
 	_, t = rows(P)
 	-- (by design since 2.0.0-beta26: Tab Placement on a side, Outside the Window in use and Inside greyed with its line)
-	check(says(t[1]) == "pick | Tab Position | Bottom/Left*/Right |  | " and says(t[2]) == "pick | Tab Placement | Outside the Window*/[Inside the Window] | On the left or right, your tabs stand outside the window for now.\nInside comes in the next beta. | ",   -- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": Bottom Tab Placement)
+	-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": Inside can be chosen on a side, no line)
+	check(says(t[1]) == "pick | Tab Position | Bottom/Left*/Right |  | " and says(t[2]) == "pick | Tab Placement | Outside the Window*/Inside the Window |  | ",   -- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": Bottom Tab Placement)
 		"a row that depends on other settings says the same here: Tab Position with icons on, the bottom placement greyed with its line (" .. says(t[1]) .. " ;; " .. says(t[2]) .. ")")
 	QS:Go(9); M.runTimers()   -- (A Few More is the ninth)
 	_, t = rows(P)
@@ -278,6 +280,8 @@ do
 		tabStyle = "pick | Tab Type | Names*/Icons and Names/Icons/No Tabs | Right-click any tab to choose its icon.\nWith Icons alone, its name shows in a tooltip on mouseover. | ",
 		tabPosition = "pick | Tab Position | Bottom*/Left/Right |  | ",
 		tabBottom = "pick | Tab Placement | Below the Window/Inside the Window* |  | ",
+		-- (by design since 2.0.0-beta28: Collapsible Tabs, greyed while the tabs are inside the window, as here)
+		tabsCollapsible = "pick | Collapsible Tabs | [Off]/[On] | Adds a handle where your tabs meet the window.\nClick it to fold the tabs away, and again to bring them back. | ",
 		sort = "seg | Open Sorted By | Rarity*/A-Z/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags. | ",
 		autoSellJunk = "check | Sell Junk Automatically at Vendors |  | Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12. |  | false",
 		openAt = "toggles | Open My Bags At | Vendors*/Mailbox*/Trading*/Auction House*/Bank*/Guild Bank* | BagSmith opens your bags when you visit these, and closes them when you leave. | ",
@@ -291,7 +295,9 @@ do
 		questFrame = "pick | Gold Frame for Quest Items | Gold Frame/Off* | Shows a gold frame on quest items. | ",
 		tabStyle = "pick | Tab Type | Names/Icons and Names/Icons*/No Tabs | Right-click any tab to choose its icon.\nWith Icons alone, its name shows in a tooltip on mouseover. | ",
 		tabPosition = "pick | Tab Position | Bottom/Left*/Right |  | ",
-		tabBottom = "pick | Tab Placement | Outside the Window*/[Inside the Window] | On the left or right, your tabs stand outside the window for now.\nInside comes in the next beta. | ",
+		-- (by design since 2.0.0-beta28: Inside can be chosen on a side, no line; and Collapsible Tabs, open with tabs outside)
+		tabBottom = "pick | Tab Placement | Outside the Window*/Inside the Window |  | ",
+		tabsCollapsible = "pick | Collapsible Tabs | Off*/On | Adds a handle where your tabs meet the window.\nClick it to fold the tabs away, and again to bring them back. | ",
 		sort = "seg | Open Sorted By | Rarity/A-Z*/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags. | ",
 		autoSellJunk = "check | Sell Junk Automatically at Vendors |  | Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12. |  | true",
 		-- with the bag key left to the game, only the Bank can open the bags: the others are greyed, showing what is saved
@@ -845,7 +851,8 @@ do
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
 	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names; 37 "- " lines)
-	check(entries == 37 and not long and not dash, "fourteen new, fourteen changed, four fixed, under five Heads up lines; no long line, no dashes (" .. entries .. ")")
+	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: 36 entries, sixteen new, sixteen changed; 41 "- " lines)
+	check(entries == 41 and not long and not dash, "sixteen new, sixteen changed, four fixed, under five Heads up lines; no long line, no dashes (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	local final = toc:find("## Version: 2%.0%.%d+\n") ~= nil or toc:find("## Version: [3-9]%.") ~= nil or toc:find("## Version: 2%.[1-9]") ~= nil

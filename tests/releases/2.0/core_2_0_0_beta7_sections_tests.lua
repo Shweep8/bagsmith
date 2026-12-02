@@ -695,7 +695,8 @@ do
 	-- (by design since 2.0.0-beta8: two more, Highlight Pinned Sections' two; there were 38)
 	-- (by design since 2.0.0-beta16: forty-one with Tab Type's third, No Tabs; it was forty)
 	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
-	check(all == 42 and pics.pinnedHighlight and pics.pinnedHighlight[true] and pics.pinnedHighlight[false], "seven more drawings, and four more since: 42 in all (" .. all .. ")")
+	-- (by design since 2.0.0-beta28: two more, Collapsible Tabs' Off and On: 44)
+	check(all == 44 and pics.pinnedHighlight and pics.pinnedHighlight[true] and pics.pinnedHighlight[false], "seven more drawings, and six more since: 44 in all (" .. all .. ")")
 	local inside, whole, drawn, toned, framed, apart, room = true, true, 0, true, true, true, true
 	for key, values in pairs(MINE) do
 		for _, v in ipairs(values) do

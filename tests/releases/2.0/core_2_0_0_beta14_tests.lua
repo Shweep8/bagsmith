@@ -228,11 +228,12 @@ do
 	local n, M = boot("modern", nil, { version = "2.0.0-beta14", seen = "1.12.2" })
 	local WN = n.WhatsNew
 	local e = WN.ENTRIES[1]
-	check(e.v == "2.0.0" and #e.items == 9, "the 2.0 card still has nine bullets (" .. #e.items .. ")")
+	-- (by design since 2.0.0-beta28: ten bullets, Collapsible Tabs the seventh, the bag sorting choices now the eighth)
+	check(e.v == "2.0.0" and #e.items == 10, "the 2.0 card has ten bullets (" .. #e.items .. ")")
 	-- (by design since 2.0.0-beta18, Shweep: "when we say things like \"By Section\" at end of a sentence it's hard to know it is
 	-- speaking of a function": the bullet names the Sections switch, "a bag's section (Sections: By Bag)")
-	check(e.items[7] == "|cfffac775Choose What Goes in Each Bag:|r assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",
-		"the seventh names all three ways to reach it, in the words he chose: " .. tostring(e.items[7]))
+	check(e.items[8] == "|cfffac775Choose What Goes in Each Bag:|r assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",
+		"the eighth names all three ways to reach it, in the words he chose: " .. tostring(e.items[8]))
 	check(not table.concat(e.items, " "):find("\226\128\148", 1, true), "(no em dash on the card)")
 
 	local log = slurp("BagSmith/CHANGELOG.md")
@@ -252,7 +253,8 @@ do
 	-- (by design since 2.0.0-beta18: two more under Changed, the Sections choice All called Combined and the icon buttons for
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
-	check(nNew == 14 and nChanged == 14 and nFixed == 4 and not long and not sec:find("\226\128\148", 1, true), "fourteen new, fourteen changed, four fixed: 32 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
+	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: 36 entries, sixteen new, sixteen changed; 41 "- " lines)
+	check(nNew == 16 and nChanged == 16 and nFixed == 4 and not long and not sec:find("\226\128\148", 1, true), "sixteen new, sixteen changed, four fixed: 36 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
 	local at = sec:find("- Menus show what kind of choice a row is.", 1, true)
 	check(at ~= nil and at > cChanged and at < cFixed, "(the new entry is the last under Changed)")
 

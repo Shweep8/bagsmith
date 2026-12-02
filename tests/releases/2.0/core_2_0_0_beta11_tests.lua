@@ -297,7 +297,8 @@ do
 	local WN = n.WhatsNew
 	local e = WN.ENTRIES[1]
 	-- (by design since 2.0.0-beta12: nine, with the bag sorting choices seventh)
-	check(e.v == "2.0.0" and e.heading == "BagSmith 2.0" and #e.items == 9, "the 2.0 card leads What's New, nine bullets")
+	-- (by design since 2.0.0-beta28: ten, with Collapsible Tabs after the tabs' others; it was nine)
+	check(e.v == "2.0.0" and e.heading == "BagSmith 2.0" and #e.items == 10, "the 2.0 card leads What's New, ten bullets")
 	local WANT = {
 		"A New Look for Settings: enjoy a redesigned and improved settings experience.",
 		-- (by design since 2.0.0-beta16, Shweep: "\"anytime\" not \"any time\"", and "yes fix \"anytime\" everywhere")
@@ -308,7 +309,10 @@ do
 		"Icons on Your Tabs: set Tab Type to Icons, or Icons and Names, in Settings > Tabs. Right-click any tab to choose its icon.",
 		"Tabs on the Left or Right: Tab Position moves your tabs to the window's left or right edge, with names, icons or both.",
 		-- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement) ("puts them", where "places them" would have followed "Placement")
-		"Tabs Below or Inside the Window: with your tabs along the bottom, Tab Placement puts them below the window or inside it.",
+		-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": Tab Placement on every edge, and a bullet
+		-- of its own for Collapsible Tabs and Hide Tabs in Travel Mode)
+		"Tabs Outside or Inside the Window: Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side.",
+		"Collapsible Tabs: with your tabs outside the window, a handle folds them away. Hide Tabs in Travel Mode gives your items more room while you travel.",
 		-- (by design since 2.0.0-beta14, Shweep: "the What's New doesn't say you can right click bag icons also for Bag
 		-- Assignment"; of the two wordings offered he took the first, all three ways to reach it)
 		"Choose What Goes in Each Bag: assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",
