@@ -577,7 +577,8 @@ do
 	check(plain(e.items[1]) == "A New Look for Settings: enjoy a redesigned and improved settings experience." and plain(e.items[10]) == "Loot Helper and Disenchant Helper Have Their Own Pages: find them under Helpers in Settings.", "his own bullets are as he wrote them")
 	-- the changelog
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
+	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta18: the changelog's entry names the switch too, "a bag's section when Sections is set to By Bag")
 	-- (by design since 2.0.0-beta23, the beta22 audit's BS20-02: the entry says what happens to a bag whose setting can't be

@@ -433,7 +433,8 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""
+	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""
 	local flat = top:gsub("\n  ", " ")
 	check(flat:find("\n- Tabs outside or inside the window: Settings > Tabs > Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true), "New: tabs outside or inside the window, on every side")
 	check(flat:find("\n- Collapsible Tabs: with your tabs outside the window, Settings > Tabs > Collapsible Tabs adds a handle where they meet the window. Click it to fold the tabs away, and again to bring them back.\n", 1, true), "New: Collapsible Tabs")

@@ -827,7 +827,8 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
+	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta10: nine steps, and the plainer words its pages got)
 	check(flat:find("\n- Quick Setup: nine short steps to set up your bags, each with a small drawing of what it does. It opens by itself the first time you install BagSmith, and anytime from the top of Settings. Your bags open beside it, so you see each change as you make it. Close it whenever you want: what you picked is kept.\n", 1, true),

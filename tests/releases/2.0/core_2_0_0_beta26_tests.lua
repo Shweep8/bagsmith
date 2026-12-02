@@ -422,7 +422,8 @@ do
 	local final = ver and (ver:match("^2%.%d+%.%d+$") or ver:match("^[3-9]%.")) and true or false
 	check((beta and beta >= 26) or final, "the TOC is at 2.0.0-beta26 or later (the exact version is pinned in tests/run.lua)")
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""
+	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""
 	local flat = top:gsub("\n  ", " ")
 	check(flat:find("\n- *Tabs with names now look like icon tabs. In the Classic skin, that's the tabs of the Professions window.*\n", 1, true), "Heads up: the tabs with names look new")
 	check(flat:find("set Tab Type to Icons and each tab shows an icon in place of its name, with its name in a tooltip on mouseover. Icons and Names shows both.", 1, true), "New: Icons and Names")

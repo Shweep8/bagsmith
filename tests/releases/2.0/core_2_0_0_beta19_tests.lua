@@ -331,7 +331,8 @@ do
 		check(h and h[1] == 10 and h[2] == 64 and h[3] == 64 and h[4] == 32 and h[5] == 8, name .. ": a 64 by 64 picture in the format of the others (RLE, 32-bit, alpha)")
 	end
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local sec = log:match("## 2%.0%.0\n(.-)\n## 1%.12%.3") or ""
+	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
+	local sec = log:match("## 2%.0%.0\n(.-)\n## 1%.12%.4") or ""
 	local flat = sec:gsub("\n  ", " ")
 	check(flat:find("\n- Merge Stacks and the List and Icons switch at the top of your bags are icon buttons now, at the right end of the row with the collapse arrows. Merge Stacks shows two boxes side by side when it's off and overlapping when it's on. Travel Mode has the List and Icons button too, beside the collapse arrows.\n", 1, true) ~= nil,
 		"the changelog's entry: the icon buttons at the right end, and Merge Stacks' two icons")

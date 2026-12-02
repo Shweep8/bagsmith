@@ -335,7 +335,8 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local sec = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""
+	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
+	local sec = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""
 	local flat = sec:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta18: a fourth line, that Sections: All is called Combined; and the pinned line names the
 	-- switch's new choice and where Full-Width Pinned is now, Shweep: "sounds good")

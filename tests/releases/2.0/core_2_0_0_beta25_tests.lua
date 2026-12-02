@@ -253,7 +253,8 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local sec = (log:match("## 2%.0%.0\n(.-)\n## 1%.12%.3") or ""):gsub("\n  ", " ")
+	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
+	local sec = (log:match("## 2%.0%.0\n(.-)\n## 1%.12%.4") or ""):gsub("\n  ", " ")
 	check(sec:find("\n- Sell Marked (the pouch on the vendor window): when a sale of your marked items doesn't finish, clicking it sells marked items only. It used to sell grey items you hadn't marked too.\n", 1, true) ~= nil,
 		"the changelog says the retry sells marked items only (it said \"tries just those items again\")")
 	local n = boot({})

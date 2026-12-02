@@ -541,7 +541,8 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local sec = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.3\n") or ""
+	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
+	local sec = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""
 	local flat = sec:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta26: No Tabs is the fourth choice now, so the entry says "also has")
 	check(flat:find("\n- No tabs: Tab Type also has No Tabs, for bags, a bank and a Global Inventory with no tab bar at all. The Gear Sets and Bank buttons at the top of your bags still open those views, and your tabs are as you left them when you turn them back on.\n", 1, true) ~= nil, "New: no tabs")

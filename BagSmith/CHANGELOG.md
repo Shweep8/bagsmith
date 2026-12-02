@@ -94,6 +94,13 @@ Fixed:
 - Sell Marked (the pouch on the vendor window): when a sale of your marked items doesn't finish, clicking it sells
   marked items only. It used to sell grey items you hadn't marked too.
 
+## 1.12.4
+
+Fixed:
+- The bank window has a Clean Up button now, so you can sort your bank and stack its items there. At the bank,
+  Clean Up sorts your bags and your bank together, from either window. Away from the bank, the bags window's Clean
+  Up sorts your bags, as before.
+
 ## 1.12.3
 
 Fixed:
