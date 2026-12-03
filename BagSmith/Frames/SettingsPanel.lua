@@ -133,7 +133,9 @@ Panel.NEW = {
 	pages = {},
 	-- (2.0.0-beta18) the three tab rows moved to the Tabs page's plain card (Shweep: "moving the new settings for Tabs ...
 	-- to the primary setting page for Tabs and put it at top of that page"); they were on Style's folded Tabs card
-	heads = {},
+	-- (2.0.0-beta32) Tab Placement moved into the Tabs page's folded Placement and Collapsing: the card says NEW while
+	-- it is folded, as a folded More card does for the new settings it holds
+	heads = { ["sheets/Placement and Collapsing"] = "sheets" },
 	keys = { tabStyle = "sheets", tabPosition = "sheets", tabBottom = "sheets" },
 	buttons = { ["Quick Setup"] = "quicksetup" },
 	added = {},
@@ -501,7 +503,7 @@ function Panel:Create()
 	shade.fade:SetAlpha(0)
 	f.headShade = shade
 	scroll:HookScript("OnVerticalScroll", function() Panel:SyncHeadShade() end)
-	self.pools = { note = {}, notebox = {}, steps = {}, toggles = {}, more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {} }   -- (1.6.0) sub: sub-headings inside a card
+	self.pools = { note = {}, notebox = {}, steps = {}, toggles = {}, more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {}, fold = {}, foldbox = {} }   -- (1.6.0) sub: sub-headings inside a card; (2.0.0-beta32) fold, foldbox: a folded card inside a card, and its box
 	-- (2.0.0-beta1) the first page of the list: Style then. (2.0.0-beta3, Shweep: "yes open on General") General leads
 	-- the list again, so a Settings with no page opened before opens on General.
 	self.page = self.page or "general"
@@ -1925,6 +1927,32 @@ function Panel:Pick(key, label, options, help, extra)
 	s.text:ClearAllPoints(); s.text:SetPoint("TOPLEFT", 2, -6)
 	s.text:SetText(label); s.text:SetTextColor(Skins:Color("text"))
 	newTag(s, Panel:IsNew("keys", key), s.text, (s.text:GetStringWidth() or 0) + 6)
+	-- (2.0.0-beta32, Shweep on beta31, of Settings > Tabs: "tons of skeleton graphics"; his pick, Option A) In Settings a
+	-- row none of whose choices can be made right now is one line: its name, quiet, and under it the reason its greyed
+	-- cards gave when pointed at (Tab Position with No Tabs, Collapsible Tabs with the tabs inside), with no drawings.
+	-- Quick Setup keeps the greyed cards (a step shows what it holds: his "still think a player should be aware").
+	local allOff = #options > 0
+	for _, o in ipairs(options) do if not o.off then allOff = false end end
+	s.compact = (allOff and not self.wizard) and true or nil
+	if s.compact then
+		for j = 1, #s.cards do s.cards[j]:Hide() end
+		if s.extraBtn then s.extraBtn:Hide() end
+		if s.extraLink then s.extraLink:Hide() end
+		s.text:SetTextColor(Skins:Color("muted"))
+		local why = options[1].why or help
+		local y = 6 + FONT_H
+		if why and why ~= "" then
+			s.help:ClearAllPoints(); s.help:SetPoint("TOPLEFT", 2, -(y + 2))
+			s.help:SetText(why); s.help:SetTextColor(Skins:Color("muted"))
+			y = y + 2 + wrapText(s.help, rowW - 4)
+			s.help:Show()
+		else
+			s.help:SetText(""); s.help:Hide()
+		end
+		s:SetHeight(y + 8)
+		self.y = self.y + s:GetHeight()
+		return
+	end
 	local n = #options
 	local gap = 8
 	local cw = math.min(Panel.PICK_MAX_W, math.floor((rowW - (n - 1) * gap) / n))
@@ -2100,6 +2128,112 @@ function Panel:More(title, summary, fn, also, head, icon)
 	else
 		self.y = self.y + 6
 	end
+end
+
+-- (2.0.0-beta32, Shweep on beta31: "Tabs in settings is feeling overwhelming, tons of skeleton graphics and lots of
+-- scrolling. I want these choices displayed like this but not to overwhelm"; of the ways put to him, "Option A") A
+-- folded card inside a card: a row of the card, at the indent in force, drawn as a folded More card's line (its name,
+-- and in the quiet color how its settings stand), its settings on a small box that hangs from it, still inside the
+-- card; the card's rows go on under it. No hairline above or below it: its own edge sets it apart. It shares the More
+-- cards' open state (Panel.moreOpen: one open at a time on a page, kept until a reload) and answers a link as they do,
+-- to its name and to the names in also (the settings it holds). While searching the fold does not count: its settings
+-- are found like the card's others, and its name finds all of them (the search's wrapper, below).
+Panel.FOLD_H = 30
+function Panel:Fold(title, summary, fn, also)
+	local key = tostring(self.page) .. "/" .. title
+	if sought(self, title, also) then self:OpenMore(key, true); self.seekY = self.y + 4; self.moreSought = true end
+	local open = self.moreOpen[key] and true or false
+	local outer = self.card
+	if outer then outer.rows = 0 end   -- no hairline above it
+	self.y = self.y + 4
+	local m = acquire(self, "fold", function(p)
+		local w = CreateFrame("Button", nil, p); w:SetSize(ROW_W, Panel.FOLD_H)
+		w.fill = w:CreateTexture(nil, "BACKGROUND"); w.fill:SetAllPoints(); w.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
+		w.edge = {}
+		for i = 1, 4 do w.edge[i] = w:CreateTexture(nil, "BORDER"); w.edge[i]:SetTexture("Interface\\Buttons\\WHITE8X8") end
+		w.edge[1]:SetPoint("TOPLEFT"); w.edge[1]:SetPoint("TOPRIGHT"); w.edge[1]:SetHeight(1)
+		w.edge[2]:SetPoint("BOTTOMLEFT"); w.edge[2]:SetPoint("BOTTOMRIGHT"); w.edge[2]:SetHeight(1)
+		w.edge[3]:SetPoint("TOPLEFT"); w.edge[3]:SetPoint("BOTTOMLEFT"); w.edge[3]:SetWidth(1)
+		w.edge[4]:SetPoint("TOPRIGHT"); w.edge[4]:SetPoint("BOTTOMRIGHT"); w.edge[4]:SetWidth(1)
+		w.arrow = w:CreateTexture(nil, "ARTWORK"); w.arrow:SetSize(10, 10); w.arrow:SetPoint("LEFT", 10, 0)
+		w.text = fs(w, "GameFontNormal"); w.text:SetPoint("LEFT", w.arrow, "RIGHT", 8, 0)
+		w.sum = fs(w, nil, "RIGHT"); w.sum:SetPoint("RIGHT", -10, 0)
+		ns.HoverWash(w, 0.04)
+		w:SetScript("OnClick", function(btn) Panel:OpenMore(btn.key, not Panel.moreOpen[btn.key]); Panel:Refresh() end)
+		return w
+	end)
+	m:SetHeight(Panel.FOLD_H)
+	m.key, m.title, m.summary, m.open = key, title, summary, open
+	m.text:SetText(title); m.text:SetTextColor(Skins:Color("heading"))
+	newTag(m, self:IsNew("heads", key), m.text, (m.text:GetStringWidth() or 0) + 6)
+	local tagW = (m.newTag and m.newTag:IsShown()) and (tagWidth(m.newTag) + 6) or 0
+	m.sum:SetText(summary or ""); m.sum:SetTextColor(Skins:Color("muted"))
+	m.sum:SetWidth(math.max(40, rowW - 10 - 10 - 8 - (m.text:GetStringWidth() or 0) - tagW - 24))
+	m.arrow:SetTexture("Interface\\AddOns\\BagSmith\\Media\\" .. (open and "ui-chev-down.tga" or "ui-chev-right.tga"))
+	m.arrow:SetVertexColor(Skins:Color("muted"))
+	local classic = ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn()
+	if classic then m.fill:SetVertexColor(0, 0, 0, 0.18) else m.fill:SetVertexColor(1, 1, 1, 0.025) end
+	local r, g, b = Skins:Color("line")
+	for i = 1, 4 do m.edge[i]:SetVertexColor(r, g, b, 0.7) end
+	local x0, w0 = rowX, rowW
+	self.y = self.y + Panel.FOLD_H
+	if open then
+		-- its settings on a box that hangs from the line (the box's top edge is the line's bottom edge), set in by a card's
+		-- own padding; hairlines between them as on any card
+		local top = self.y - 1
+		self.card = { top = top, rows = 0, fold = true }
+		rowX, rowW = x0 + CARD_PAD, w0 - CARD_PAD * 2
+		self.y = self.y + 4
+		local ok, err = pcall(fn)
+		rowX, rowW = x0, w0
+		self.card = nil   -- (the box is no row: no hairline for it)
+		if not ok then self.card = outer; error(err, 0) end
+		local bottom = self.y + 6
+		local f = acquire(self, "foldbox", function(p)
+			local box = CreateFrame("Frame", nil, p)
+			box:SetFrameLevel(p:GetFrameLevel())   -- under the rows
+			box.fill = box:CreateTexture(nil, "BACKGROUND"); box.fill:SetAllPoints(); box.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
+			box.edge = {}
+			for i = 1, 4 do box.edge[i] = box:CreateTexture(nil, "BORDER"); box.edge[i]:SetTexture("Interface\\Buttons\\WHITE8X8") end
+			box.edge[1]:SetPoint("TOPLEFT"); box.edge[1]:SetPoint("TOPRIGHT"); box.edge[1]:SetHeight(1)
+			box.edge[2]:SetPoint("BOTTOMLEFT"); box.edge[2]:SetPoint("BOTTOMRIGHT"); box.edge[2]:SetHeight(1)
+			box.edge[3]:SetPoint("TOPLEFT"); box.edge[3]:SetPoint("BOTTOMLEFT"); box.edge[3]:SetWidth(1)
+			box.edge[4]:SetPoint("TOPRIGHT"); box.edge[4]:SetPoint("BOTTOMRIGHT"); box.edge[4]:SetWidth(1)
+			return box
+		end)
+		f:ClearAllPoints(); f:SetPoint("TOPLEFT", self.frame.child, "TOPLEFT", x0, -top)
+		f:SetSize(w0, bottom - top)
+		if classic then f.fill:SetVertexColor(0, 0, 0, 0.12) else f.fill:SetVertexColor(1, 1, 1, 0.02) end
+		for i = 1, 4 do f.edge[i]:SetVertexColor(r, g, b, 0.7) end
+		self.card = outer
+		self.y = bottom
+	end
+	self.y = self.y + 8
+	if outer then outer.rows = 0 end   -- and none under it
+end
+-- (2.0.0-beta32) Two rows side by side, each half the width (Collapsible Tabs and Hide Tabs in Travel Mode, two Off and
+-- On choices): one hairline above the pair, none between them; the row under them starts under the taller. While
+-- searching they are drawn one under the other.
+Panel.BESIDE_GAP = 16
+function Panel:Beside(a, b)
+	if self.filter then a(); b(); return end
+	local c = self.card
+	if c and c.rows > 0 then hairline(self) end
+	local x0, w0, y0 = rowX, rowW, self.y
+	local half = math.floor((w0 - Panel.BESIDE_GAP) / 2)
+	local rows = c and c.rows or 0
+	local function one(fn, x)
+		rowX, rowW, self.y = x, half, y0
+		if c then c.rows = 0 end
+		local ok, err = pcall(fn)
+		rowX, rowW = x0, w0
+		if not ok then error(err, 0) end
+		return self.y
+	end
+	local ya = one(a, x0)
+	local yb = one(b, x0 + half + Panel.BESIDE_GAP)
+	if c then c.rows = rows + 2 end
+	self.y = math.max(ya, yb)
 end
 
 -- Number rows: minus, a box you can type into, plus. Whole numbers only;
@@ -3004,6 +3138,20 @@ Panel.TABS_OFF_WHY = "Your tabs are turned off. Set Tab Type to Names, Icons and
 -- (2.0.0-beta31, Shweep: "no asking about term collapsible") "collapse" wherever players read "fold" for this feature
 Panel.COLLAPSE_WHY = "Only tabs outside the window can collapse. Set Tab Placement to %s to use this."
 Panel.COLLAPSE_HELP = "Adds a handle where your tabs meet the window. Click it to collapse the tabs, and again to bring them back."
+-- (2.0.0-beta32, his Option A) the Tabs page's folded card: Tab Placement, Collapsible Tabs and Hide Tabs in Travel Mode.
+-- Its line says how they stand, in Quick Setup's short words for where the tabs sit (Outside, Below, Inside), then
+-- "collapsible" and "hidden in Travel" while those are on; with No Tabs, that the tabs are off.
+Panel.PLACEMENT_FOLD = "Placement and Collapsing"
+Panel.TABS_OFF_SUMMARY = "Your tabs are off"
+function Panel.PlacementSummary(db)
+	local _, side, hidden = tabsNow(db)
+	if hidden then return Panel.TABS_OFF_SUMMARY end
+	local inside = Panel.TabsInsideNow(db)
+	local t = { inside and "Inside" or (side and "Outside" or "Below") }
+	if db.tabsCollapsible and not inside then t[#t + 1] = "collapsible" end
+	if db.tabsTravelHide then t[#t + 1] = "hidden in Travel" end
+	return table.concat(t, ", ")
+end
 -- (2.0.0-beta31, Shweep: "be sure to show the icon clearly with that setting in onboarding and in settings so players
 -- learn the connection") the help names the signpost too, and the row's name and its drawings show it
 Panel.TRAVEL_HIDE_HELP = "Hides your tabs in Travel Mode (the signpost by the close button), for more room. With Collapsible Tabs on, the handle brings them back."
@@ -4222,14 +4370,20 @@ pages.sheets = function(self, db)
 	self:Row("tabStyle")
 	self:Indented(function()
 		self:Row("tabPosition")
-		self:Row("tabBottom")
 		-- (2.0.0-beta28) Collapsible Tabs and Hide Tabs in Travel Mode, under where the tabs stand
 		-- (2.0.0-beta31, Shweep: "wonder if we should show the two secondary tab steps in onboarding slightly indented under
 		-- the first"; "and setings?") under Tab Type, one step in, as Quick Setup has them under Tabs: where the tabs stand,
 		-- and collapsing them. Hide Tabs in Travel Mode is picture cards now, beside Collapsible Tabs (it works without the
 		-- handle, so it is not under it).
-		self:Row("tabsCollapsible")
-		self:Row("tabsTravelHide")
+		-- (2.0.0-beta32, Shweep on beta31: "Tabs in settings is feeling overwhelming, tons of skeleton graphics and lots of
+		-- scrolling"; his pick, "Option A") Tab Type and Tab Position stay on the page; Tab Placement, Collapsible Tabs and
+		-- Hide Tabs in Travel Mode fold into Placement and Collapsing, one step in under Tab Type, its line saying how they
+		-- stand. Open, Tab Placement's cards, then the two Off and On choices side by side. A link that names any of the
+		-- three opens it.
+		self:Fold(Panel.PLACEMENT_FOLD, Panel.PlacementSummary(db), function()
+			self:Row("tabBottom")
+			self:Beside(function() self:Row("tabsCollapsible") end, function() self:Row("tabsTravelHide") end)
+		end, { "Tab Placement", "Collapsible Tabs", "Hide Tabs in Travel Mode" })
 	end)
 	-- (2.0.0-beta28, Shweep: "should the header of this maybe changed to \"setup\" since view is just one aspect of it?")
 	-- Tabs Remember Their Setup: each keeps its view, sort and sections. It was Tabs Remember Their View.
@@ -5151,6 +5305,24 @@ Panel.Head = function(self, text, info)
 	if info then words = words .. " " .. table.concat(info.lines or {}, " ") .. " " .. (info.keywords or "") end
 	f.cardAll = f.pageAll or matches(f.words, words)
 	if f.cardAll then self:EmitPending() end
+end
+-- (2.0.0-beta32) A fold inside a card (Panel:Fold) while searching: its settings are the card's, found as its others are,
+-- and its own name finds all of them. Its name is graded as a heading's is.
+local origFold = Panel.Fold
+Panel.Fold = function(self, title, summary, fn, also)
+	local f = self.filter
+	if not f then return origFold(self, title, summary, fn, also) end
+	if f.measure then
+		local tier
+		if startsWith(plain(title), f) then tier = 1 elseif matches(f.words, title) then tier = 2 end
+		if tier and tier < f.best then f.best = tier end
+		return fn()
+	end
+	local all = f.cardAll
+	if not all and matches(f.words, title) then f.cardAll = true end
+	local ok, err = pcall(fn)
+	f.cardAll = all
+	if not ok then error(err, 0) end
 end
 -- Column headings over a set of rows show only with a row under them: (1.7.0-beta5, F3) their own rows, the kind they
 -- head (they used to wait as the card's next pending line, which any later match drew).

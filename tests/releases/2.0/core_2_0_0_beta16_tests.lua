@@ -206,6 +206,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local P = n.SettingsPanel
 	P:Show(); M.runTimers()
 	P:Open("look", "Tabs"); M.runTimers()
+	-- (by design since 2.0.0-beta32, his Option A: Tab Placement is in the Tabs page's folded Placement and Collapsing;
+	-- opened here, as a player opens it)
+	P.moreOpen["sheets/Placement and Collapsing"] = true; P:Refresh(); M.runTimers()
 	local r = rowOf(P, "tabStyle")
 	-- (by design since 2.0.0-beta26: a fourth, Icons and Names, before Icons; here and below)
 	check(r ~= nil and r.text.text == "Tab Type" and cards(r) == "Names|Icons and Names|Icons*|No Tabs", skin .. ": Tab Type has a third picture, No Tabs: " .. cards(r))
@@ -225,10 +228,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (his: "tab position should be disabled when set to no tabs")
 	local pos, bot = rowOf(P, "tabPosition"), rowOf(P, "tabBottom")
 	-- (by design since 2.0.0-beta26: on a side, Tab Placement's cards are Outside and Inside the Window)
-	check(cards(pos) == "(Bottom)|(Left)|(Right)" and cards(bot) == "(Outside the Window)|(Inside the Window)", skin .. ": Tab Position and the bottom placement are greyed, every card: " .. cards(pos) .. " / " .. cards(bot))
-	check(pos.help.text == "This applies when your tabs are shown." and bot.help.text == "This applies when your tabs are shown.", skin .. ": each says when it applies")
-	click(M, card(pos, "Right")); click(M, card(pos, "Bottom")); click(M, card(bot, "Outside the Window"))
-	check(n.db.tabPosition == "left" and n.db.tabBottom == "auto" and n.db.tabsHidden == true, skin .. ": and a click on a greyed card does nothing")
+	-- (by design since 2.0.0-beta32, his Option A: in Settings a row none of whose choices can be made is one line, its
+	-- name and the reason its greyed cards gave, with no cards; Quick Setup keeps the greyed cards. It was every card
+	-- greyed, and the line "This applies when your tabs are shown.")
+	check(pos.compact and bot.compact and cards(pos) == "" and cards(bot) == "", skin .. ": Tab Position and the placement are one line each, no cards: " .. cards(pos) .. " / " .. cards(bot))
+	check(pos.help.text:gsub("\n", " ") == "Your tabs are turned off. Set Tab Type to Names, Icons and Names, or Icons to use this." and bot.help.text:gsub("\n", " ") == "Your tabs are turned off. Set Tab Type to Names, Icons and Names, or Icons to use this.", skin .. ": each says why, and what to change")
+	check(n.db.tabPosition == "left" and n.db.tabBottom == "auto" and n.db.tabsHidden == true, skin .. ": and with no cards there is nothing to click: unchanged")
 	check(cards(rowOf(P, "tabStyle")) == "Names|Icons and Names|Icons|No Tabs*", skin .. ": the row says it (by design since 2.0.0-beta18: no folded card, so no card's line)")
 	-- No Tabs clicked again changes nothing
 	click(M, card(rowOf(P, "tabStyle"), "No Tabs"))
@@ -248,8 +253,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n:Set("tabPosition", "bottom"); M.runTimers()
 	check(cards(rowOf(P, "tabBottom")):find("(", 1, true) == nil, skin .. ": (setup) names along the bottom: the bottom placement is live: " .. cards(rowOf(P, "tabBottom")))
 	click(M, card(rowOf(P, "tabStyle"), "No Tabs"))
-	check(cards(rowOf(P, "tabBottom")) == "(Below the Window)|(Inside the Window)" and rowOf(P, "tabBottom").help.text == "This applies when your tabs are shown." and cards(rowOf(P, "tabPosition")) == "(Bottom)|(Left)|(Right)",
-		skin .. ": No Tabs from there: the bottom placement is greyed too, and says when it applies")
+	-- (by design since 2.0.0-beta32: one line each, as above)
+	check(rowOf(P, "tabBottom").compact and cards(rowOf(P, "tabBottom")) == "" and rowOf(P, "tabBottom").help.text:gsub("\n", " ") == "Your tabs are turned off. Set Tab Type to Names, Icons and Names, or Icons to use this." and rowOf(P, "tabPosition").compact and cards(rowOf(P, "tabPosition")) == "",
+		skin .. ": No Tabs from there: the bottom placement is one line too, saying why")
 	click(M, card(rowOf(P, "tabStyle"), "Names"))
 	-- the row says what is chosen, for Quick Setup's column
 	n:Set("tabStyle", "none"); M.runTimers()
@@ -482,6 +488,9 @@ do
 	local P = n.SettingsPanel
 	P:Show(); M.runTimers()
 	P:Open("look", "Tabs"); M.runTimers()
+	-- (by design since 2.0.0-beta32, his Option A: Tab Placement is in the Tabs page's folded Placement and Collapsing;
+	-- opened here, as a player opens it)
+	P.moreOpen["sheets/Placement and Collapsing"] = true; P:Refresh(); M.runTimers()
 	local r = rowOf(P, "tabBottom")
 	-- (by design since 2.0.0-beta26: Tab Placement, for every side)
 	check(r ~= nil and r.text.text == "Tab Placement" and cards(r) == "Below the Window|Inside the Window*" and P.ROWS.tabBottom.label == "Tab Placement", "the row is named Tab Placement: " .. tostring(r and r.text.text))
@@ -502,11 +511,15 @@ do
 	local function plain(s) return (tostring(s):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 	-- (by design since 2.0.0-beta28: ten, with Collapsible Tabs)
 	-- (by design since 2.0.0-beta31: eleven, with TradeSkillMaster Prices the eleventh)
-	check(e.v == "2.0.0" and #e.items == 11, "(the 2.0 card has eleven bullets)")
+	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs especially about
+	-- sides and inside and outside": ten, the tabs' two about where they stand one bullet)
+	check(e.v == "2.0.0" and #e.items == 10, "(the 2.0 card has ten bullets)")
 	check(plain(e.items[2]) == "Quick Setup: onboarding is now here for both new and existing BagSmith users. Open it anytime from the top of Settings.", "What's New, Quick Setup: anytime: " .. plain(e.items[2]))
 	-- (by design since 2.0.0-beta26: Tab Placement)
 	-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": the bullet speaks of every edge)
-	check(plain(e.items[6]) == "Tabs Outside or Inside the Window: Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side.", "What's New, tabs below or inside: the row's new name: " .. plain(e.items[6]))
+	-- (by design since 2.0.0-beta32: the fifth, Tabs Where You Want Them, says where the tabs can stand, in fewer words;
+	-- the row's name is Settings' own, on the Tabs page)
+	check(plain(e.items[5]) == "Tabs Where You Want Them: along the bottom or on either side, outside the window or inside it.", "What's New, where the tabs stand, in fewer words: " .. plain(e.items[5]))
 	local all, old111 = {}, nil
 	for _, x in ipairs(WN.ENTRIES) do
 		for _, it in ipairs(x.items or {}) do
@@ -551,7 +564,8 @@ do
 	-- (by design since 2.0.0-beta26: Tab Placement)
 	-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": the entry is "Tabs outside or inside the
 	-- window", for every edge; it was "Tabs below or inside the window: with your tabs along the bottom, ...")
-	check(flat:find("\n- Tabs outside or inside the window: Settings > Tabs > Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true) ~= nil, "New: tabs below or inside, by the row's new name")
+	-- (by design since 2.0.0-beta32, his Option A: "Tab Placement (Settings > Tabs > Placement and Collapsing)")
+	check(flat:find("\n- Tabs outside or inside the window: Tab Placement (Settings > Tabs > Placement and Collapsing) puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true) ~= nil, "New: tabs below or inside, by the row's new name")
 	-- (by design since 2.0.0-beta18: the entry names the Sections switch and its new choice, Combined; it said "in All")
 	check((flat .. "\n"):find("\n- Full-Width Pinned works with Sections set to Combined too. With it off, pinned sections there share rows in Split View and Compact View. Each took a full row whatever it was set to.\n", 1, true) ~= nil, "Fixed: Full-Width Pinned in All")
 	check(flat:find("It opens by itself the first time you install BagSmith, and anytime from the top of Settings.", 1, true) ~= nil and not sec:find("any time", 1, true) and not sec:find("Along the Bottom", 1, true), "Quick Setup's entry says anytime, and nothing in 2.0.0's section says \"any time\" or Along the Bottom")

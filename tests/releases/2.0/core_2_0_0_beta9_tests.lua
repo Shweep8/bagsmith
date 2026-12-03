@@ -191,7 +191,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		-- as Settings draws them, every folded card open
 		P:Show(); M.runTimers()
 		P.moreOpen = setmetatable({}, { __index = function() return true end })
-		local inSettings = {}
+		local inSettings, oneLine = {}, {}
 		for _, id in ipairs(ROW_IDS) do
 			P:ShowPage(P.ROWS[id].page); M.runTimers()
 			local r = P.ROWS[id]
@@ -199,6 +199,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			local _, t = rows(P)
 			for _, x in ipairs(t) do if (r.key and x.key == r.key) or (not r.key and x.text and x.text.text == r.label) then w = x end end
 			inSettings[id] = says(w)
+			oneLine[id] = w and w.compact
 		end
 		P.moreOpen = {}
 		-- as Quick Setup draws them
@@ -213,6 +214,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 				-- on one line, and Quick Setup's rows are narrower than Settings'; Hide Tabs in Travel Mode's help is the first
 				-- to fit Settings' row and not Quick Setup's. The words are compared, the break as a space.)
 				local function words(x) return x and (x:gsub("\n", " ")) end
+				-- (by design since 2.0.0-beta32, his Option A: in Settings a row none of whose choices can be made is one
+				-- line, its name and its reason, with no cards (Collapsible Tabs with the tabs inside, as Modern has them);
+				-- Quick Setup keeps its greyed cards. There the cards are left out of the comparison, and the rest of the
+				-- row, its name and its line, still reads the same.)
+				if oneLine[id] then got = (got:gsub("^([^|]*|[^|]*| )[^|]*( | )", "%1%2")) end
 				if words(got) ~= words(inSettings[id]) then differ[#differ + 1] = id .. ": " .. got .. " ~= " .. tostring(inSettings[id]) end
 				if not inSettings[id] or inSettings[id]:find("(no row)", 1, true) or inSettings[id]:find("nil", 1, true) then blank[#blank + 1] = id end
 			end

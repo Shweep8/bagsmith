@@ -39,10 +39,11 @@ New:
 - Tabs on the left or right: Settings > Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory
   to the window's left or right edge, with names, icons or both. Outside the window in the Classic skin, they look
   like the Professions window's tabs.
-- Tabs outside or inside the window: Settings > Tabs > Tab Placement puts your tabs outside the window or inside it,
-  along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.
-- Collapsible Tabs: with your tabs outside the window, Settings > Tabs > Collapsible Tabs adds a handle where they
-  meet the window. Click it to collapse the tabs, and again to bring them back.
+- Tabs outside or inside the window: Tab Placement (Settings > Tabs > Placement and Collapsing) puts your tabs
+  outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand
+  in a sidebar beside your items.
+- Collapsible Tabs: with your tabs outside the window, Collapsible Tabs (Settings > Tabs > Placement and Collapsing)
+  adds a handle where they meet the window. Click it to collapse the tabs, and again to bring them back.
 - Hide Tabs in Travel Mode: hides your tabs while Travel Mode (the signpost by the close button) is on, giving your
   items more room. With Collapsible Tabs on, click the handle to bring them back anytime.
 - No tabs: Tab Type also has No Tabs, for bags, a bank and a Global Inventory with no tab bar at all.

@@ -230,11 +230,15 @@ do
 	local e = WN.ENTRIES[1]
 	-- (by design since 2.0.0-beta28: ten bullets, Collapsible Tabs the seventh, the bag sorting choices now the eighth)
 	-- (by design since 2.0.0-beta31: eleven, with TradeSkillMaster Prices the eleventh)
-	check(e.v == "2.0.0" and #e.items == 11, "the 2.0 card has eleven bullets (" .. #e.items .. ")")
+	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs especially about sides
+	-- and inside and outside": ten bullets; the tabs' two about where they stand are one, Tabs Where You Want Them, the
+	-- fifth; Collapsible Tabs the sixth, the bag sorting choices the seventh, the naming the eighth, the helpers' pages
+	-- the ninth, TradeSkillMaster Prices the tenth)
+	check(e.v == "2.0.0" and #e.items == 10, "the 2.0 card has ten bullets (" .. #e.items .. ")")
 	-- (by design since 2.0.0-beta18, Shweep: "when we say things like \"By Section\" at end of a sentence it's hard to know it is
 	-- speaking of a function": the bullet names the Sections switch, "a bag's section (Sections: By Bag)")
-	check(e.items[8] == "|cfffac775Choose What Goes in Each Bag:|r assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",
-		"the eighth names all three ways to reach it, in the words he chose: " .. tostring(e.items[8]))
+	check(e.items[7] == "|cfffac775Choose What Goes in Each Bag:|r assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",
+		"the seventh names all three ways to reach it, in the words he chose: " .. tostring(e.items[7]))
 	check(not table.concat(e.items, " "):find("\226\128\148", 1, true), "(no em dash on the card)")
 
 	local log = slurp("BagSmith/CHANGELOG.md")

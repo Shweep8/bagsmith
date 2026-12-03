@@ -92,6 +92,9 @@ do
 	local icon = P.IconText(P.SIGNPOST, 16)
 	local ar, ag, ab = n.Skins:Accent()
 	check(icon == ("|T%s:16:16:0:0:64:64:0:64:0:64:%d:%d:%d|t"):format(P.SIGNPOST, math.floor(ar * 255 + 0.5), math.floor(ag * 255 + 0.5), math.floor(ab * 255 + 0.5)), "in a line of text, in the look's accent: " .. icon)
+	-- (by design since 2.0.0-beta32, his Option A: these rows are in the Tabs page's folded Placement and Collapsing;
+	-- opened here, as a player opens it)
+	P.moreOpen["sheets/Placement and Collapsing"] = true
 	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local w = row(P, "pick", "tabsTravelHide")
 	check(w and w.text.text == icon .. " Hide Tabs in Travel Mode", "Settings > Tabs: the signpost before its name")
@@ -102,7 +105,8 @@ do
 	-- greyed with No Tabs
 	n:Set("tabsHidden", true); settle(M); P:Refresh(); settle(M)
 	w = row(P, "pick", "tabsTravelHide")
-	check(cards(w):gsub("%*", "") == "Off(off)|On(off)" and w.help.text == n.SettingsPanel.TABS_HIDDEN_ROW, "No Tabs: greyed, its line saying so: " .. cards(w))
+	-- (by design since 2.0.0-beta32, his Option A: in Settings a row none of whose choices can be made is one line, its name and the reason its greyed cards gave, with no cards; Quick Setup keeps the greyed cards)
+	check(w.compact and cards(w) == "" and w.help.text:gsub("\n", " ") == n.SettingsPanel.TABS_OFF_WHY, "No Tabs: one line, saying why: " .. cards(w))
 	-- its line no longer names the signpost then, and search still finds it by that word
 	P:SetQuery("signpost"); settle(M)
 	check(not tostring(n.SettingsPanel.TABS_HIDDEN_ROW):lower():find("signpost", 1, true) and row(P, "pick", "tabsTravelHide") ~= nil, "with No Tabs too, searching \"signpost\" finds it")
@@ -153,9 +157,13 @@ do
 	check(P0.COLLAPSE_WHY == "Only tabs outside the window can collapse. Set Tab Placement to %s to use this.", "and its reason")
 	local n, M = boot("modern", { sheets = SHEETS, tabStyle = "text", tabPosition = "left", tabBottom = "inside" })
 	local P = n.SettingsPanel
+	-- (by design since 2.0.0-beta32, his Option A: these rows are in the Tabs page's folded Placement and Collapsing;
+	-- opened here, as a player opens it)
+	P.moreOpen["sheets/Placement and Collapsing"] = true
 	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local w = row(P, "pick", "tabsCollapsible")
-	check(cards(w) == "Off(off)|On(off)" and w.help:IsShown() and w.help.text:gsub("\n", " ") == "Only tabs outside the window can collapse. Set Tab Placement to Outside the Window to use this.", "tabs inside: greyed, the reason in view under the cards: " .. w.help.text)
+	-- (by design since 2.0.0-beta32, his Option A: in Settings a row none of whose choices can be made is one line, its name and the reason its greyed cards gave, with no cards; Quick Setup keeps the greyed cards)
+	check(w.compact and cards(w) == "" and w.help:IsShown() and w.help.text:gsub("\n", " ") == "Only tabs outside the window can collapse. Set Tab Placement to Outside the Window to use this.", "tabs inside: one line, the reason in view: " .. w.help.text)
 	n:Set("tabPosition", "bottom"); settle(M); P:Refresh(); settle(M)
 	w = row(P, "pick", "tabsCollapsible")
 	check(w.help.text:gsub("\n", " ") == "Only tabs outside the window can collapse. Set Tab Placement to Below the Window to use this.", "along the bottom it names Below the Window")
@@ -181,7 +189,9 @@ do
 	GameTooltip.SetText = realSet
 	-- What's New and the changelog
 	local wn = slurp("BagSmith/Frames/WhatsNew.lua")
-	check(wn:find("a handle collapses them.", 1, true) and not wn:find("folds them away", 1, true), "What's New: a handle collapses them")
+	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs": "a handle collapses
+	-- tabs outside the window"; it was "with your tabs outside the window, a handle collapses them")
+	check(wn:find("a handle collapses tabs outside the window.", 1, true) and not wn:find("folds them away", 1, true), "What's New: a handle collapses them")
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local top = (log:match("^## 2%.0%.0\n(.-)\n## 1%.") or ""):gsub("\n  ", " ")
 	check(top:find("Click it to collapse the tabs, and again to bring them back.", 1, true) and not top:find("fold the tabs away", 1, true), "the changelog: collapse")
@@ -196,11 +206,18 @@ end
 do
 	local n, M = boot("modern", { sheets = SHEETS, tabStyle = "text", tabPosition = "left", tabBottom = "below" })
 	local P = n.SettingsPanel
+	-- (by design since 2.0.0-beta32, his Option A: these rows are in the Tabs page's folded Placement and Collapsing;
+	-- opened here, as a player opens it)
+	P.moreOpen["sheets/Placement and Collapsing"] = true
 	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local function x(pool, key) local w = row(P, pool, key); return w and w.points[1][4] end
 	local base = x("pick", "tabStyle")
-	local ins = { x("pick", "tabPosition"), x("pick", "tabBottom"), x("pick", "tabsCollapsible"), x("pick", "tabsTravelHide") }
-	check(base and ins[1] and ins[1] > base and ins[1] == ins[2] and ins[2] == ins[3] and ins[3] == ins[4], "Tab Position, Tab Placement, Collapsible Tabs and Hide Tabs in Travel Mode one step in under Tab Type: " .. tostring(base) .. " / " .. table.concat(ins, ","))
+	-- (by design since 2.0.0-beta32, his Option A: Tab Position and the folded Placement and Collapsing one step in under
+	-- Tab Type; in its box, set in a card's padding, Tab Placement and Collapsible Tabs, with Hide Tabs in Travel Mode
+	-- beside Collapsible Tabs)
+	local fd = shown(P, "fold")[1]
+	local ins = { x("pick", "tabPosition"), fd and fd.points[1][4], x("pick", "tabBottom"), x("pick", "tabsCollapsible"), x("pick", "tabsTravelHide") }
+	check(base and ins[1] and ins[1] > base and ins[1] == ins[2] and ins[3] == ins[2] + 10 and ins[4] == ins[3] and ins[5] > ins[4], "Tab Position and Placement and Collapsing one step in under Tab Type, its rows in its box: " .. tostring(base) .. " / " .. table.concat(ins, ","))
 	check(x("check", "sheetViews") == base, "Tabs Remember Their Setup at the page's edge again")
 	P:Hide()
 	check((n.errors or 0) == 0, "no errors")
@@ -222,7 +239,9 @@ do
 	P:Show(); settle(M); P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M)
 	-- the column: under Tabs, one step in, on a guide
 	local col = QS.col
-	check(QS.SUB_IN == 16 and col.rows[7].name.points[1][2] == 36 and col.rows[8].name.points[1][2] == 36 and col.rows[6].name.points[1][2] == 20 and col.rows[9].name.points[1][2] == 20, "Your Setup: Position and Collapsible one step (16) in under Tabs")
+	-- (by design since 2.0.0-beta32, Shweep: "the indent lines seem not aligned well": one step in is 20 (it was 16), the
+	-- names at 40, so the guide's line can stand under "Tabs" and its ticks end 6 before them)
+	check(QS.SUB_IN == 20 and col.rows[7].name.points[1][2] == 40 and col.rows[8].name.points[1][2] == 40 and col.rows[6].name.points[1][2] == 20 and col.rows[9].name.points[1][2] == 20, "Your Setup: Position and Collapsible one step (20) in under Tabs")
 	check(col.rows[7].guide and col.rows[8].guide and not col.rows[6].guide and col.rows[7].guide:IsShown(), "on a faint guide")
 	check(col.rows[7].name.text == "Position" and col.rows[8].name.text == "Collapsible", "named Position and Collapsible")
 	-- what Collapsible says
@@ -492,7 +511,10 @@ do
 	check(not long and not top:find("\226\128\148", 1, true), "no long line, no em dash")
 	local n = boot("modern")
 	local e = n.WhatsNew.ENTRIES[1]
-	check(e and e.v == "2.0.0" and #e.items == 11 and e.items[11]:find("TradeSkillMaster Prices:|r BagSmith can take auction prices from TradeSkillMaster too. Pick it in Settings > Addon Sources.", 1, true), "What's New: eleven, TradeSkillMaster Prices the last")
+	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs": ten bullets)
+	check(e and e.v == "2.0.0" and #e.items == 10 and e.items[10]:find("TradeSkillMaster Prices:|r BagSmith can take auction prices from TradeSkillMaster too. Pick it in Settings > Addon Sources.", 1, true), "What's New: ten, TradeSkillMaster Prices the last")
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.0%.0%-beta31\n") and toc:find("\n## X%-Date: 2026%-12%-02\n"), "the TOC is 2.0.0-beta31, dated the day it was built")
+	-- (by design since 2.0.0-beta32: the version moves on; the build day is the newest beta's set's to check)
+	local beta = tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "")
+	check(((beta and beta >= 31) or toc:find("\n## Version: 2%.0%.0\n")) and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC is 2.0.0-beta31 or later, with its build day")
 end

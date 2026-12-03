@@ -76,6 +76,9 @@ local function settingsOpen(n, M)
 	-- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs and put it at top of that page
 	-- as the primary settings": they are on Settings > Tabs' plain card, so nothing is unfolded and no card's line follows
 	-- them; where the checks below read that line, they read the tabs themselves)
+	-- (by design since 2.0.0-beta32, his Option A: Tab Placement is in the Tabs page's folded Placement and Collapsing;
+	-- opened here, as a player opens it, so the checks below read it as before)
+	P.moreOpen["sheets/Placement and Collapsing"] = true
 	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local S = {}
 	function S.more(title) for _, w in ipairs(P.pools.more or {}) do if w:IsShown() and w.title == title then return w end end end
@@ -419,7 +422,9 @@ do
 -- Placement"; it said "Settings > Tabs > Bottom Tab Placement")
 	-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": the entry is "Tabs outside or inside the
 	-- window", for every edge; it was "Tabs below or inside the window: with your tabs along the bottom, ...")
-	check(flat:find("\n- Tabs outside or inside the window: Settings > Tabs > Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true), "New: tabs below or inside the window")
+	-- (by design since 2.0.0-beta32: Tab Placement is in the Tabs page's folded Placement and Collapsing, so the entry
+	-- says "Tab Placement (Settings > Tabs > Placement and Collapsing)"; it said "Settings > Tabs > Tab Placement")
+	check(flat:find("\n- Tabs outside or inside the window: Tab Placement (Settings > Tabs > Placement and Collapsing) puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true), "New: tabs below or inside the window")
 	-- (by design since 2.0.0-beta10: the changelog's Currency Drawer line speaks of every window that opens beside the
 	-- bags, the Disenchant Helper among them; it read "The Currency Drawer opens just past your tabs when they stand
 	-- on its side of the window.")

@@ -412,7 +412,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the page's title is Tabs)
 	-- (by design since 2.0.0-beta18: the three tab rows come first on the card, then Tabs Remember Their View; with names
 	-- on the tabs there is no second line)
-	check(heads(P) == "" and #pt == 1 and pt[1].text.text == "Tabs" and top(pt[1]) < top(tx[1]) and row(P, "check", "sheetViews") and top(tx[1]) < top(row(P, "pick", "tabStyle")) and top(row(P, "pick", "tabBottom")) < top(row(P, "check", "sheetViews"))
+	-- (by design since 2.0.0-beta32, his Option A: Tab Placement is in the folded Placement and Collapsing, which stands
+	-- where it stood, above Tabs Remember Their Setup)
+	check(heads(P) == "" and #pt == 1 and pt[1].text.text == "Tabs" and top(pt[1]) < top(tx[1]) and row(P, "check", "sheetViews") and top(tx[1]) < top(row(P, "pick", "tabStyle")) and shown(P, "fold")[1] and top(shown(P, "fold")[1]) < top(row(P, "check", "sheetViews"))
 		and #tx == 1 and #shown(P, "card") == 1 and #shown(P, "list") == 0, skin .. ": names: after what the page already had")
 	P:ShowPage("bagsheets"); M.runTimers()
 	check(table.concat(texts(P), " // ") == BAG_TEXT and listSig(P) == BAG_NAMES, skin .. ": names: Bag Tabs is as it was, no icon and no added sentence: " .. listSig(P))   -- (by design since 2.0.0-beta10: sheets are called tabs, so the page is named Bag Tabs)

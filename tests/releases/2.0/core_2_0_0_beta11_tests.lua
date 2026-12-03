@@ -300,7 +300,9 @@ do
 	-- (by design since 2.0.0-beta12: nine, with the bag sorting choices seventh)
 	-- (by design since 2.0.0-beta28: ten, with Collapsible Tabs after the tabs' others; it was nine)
 	-- (by design since 2.0.0-beta31: eleven, with TradeSkillMaster Prices last; it was ten)
-	check(e.v == "2.0.0" and e.heading == "BagSmith 2.0" and #e.items == 11, "the 2.0 card leads What's New, eleven bullets")
+	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs especially about
+	-- sides and inside and outside": ten, Tabs on the Left or Right and Tabs Outside or Inside the Window one bullet)
+	check(e.v == "2.0.0" and e.heading == "BagSmith 2.0" and #e.items == 10, "the 2.0 card leads What's New, ten bullets")
 	local WANT = {
 		"A New Look for Settings: enjoy a redesigned and improved settings experience.",
 		-- (by design since 2.0.0-beta16, Shweep: "\"anytime\" not \"any time\"", and "yes fix \"anytime\" everywhere")
@@ -309,13 +311,18 @@ do
 		-- (by design since 2.0.0-beta18: Tab Type is on Settings > Tabs; and bullet 7 names the Sections switch)
 		-- (by design since 2.0.0-beta26: Icons and Names; names on a side; Tab Placement, for every side)
 		"Icons on Your Tabs: set Tab Type to Icons, or Icons and Names, in Settings > Tabs. Right-click any tab to choose its icon.",
-		"Tabs on the Left or Right: Tab Position moves your tabs to the window's left or right edge, with names, icons or both.",
+		-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs especially about
+		-- sides and inside and outside": one bullet for where the tabs stand, for "Tabs on the Left or Right: Tab Position
+		-- moves your tabs to the window's left or right edge, with names, icons or both." and the one below it; and
+		-- Collapsible Tabs in fewer words)
+		"Tabs Where You Want Them: along the bottom or on either side, outside the window or inside it.",
 		-- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement) ("puts them", where "places them" would have followed "Placement")
 		-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": Tab Placement on every edge, and a bullet
 		-- of its own for Collapsible Tabs and Hide Tabs in Travel Mode)
-		"Tabs Outside or Inside the Window: Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side.",
+		-- (it was "Tabs Outside or Inside the Window: Tab Placement puts your tabs outside the window or inside it, along the
+		-- bottom or on either side.", now in the bullet above)
 		-- (by design since 2.0.0-beta31, Shweep: "prefer collapsible from folding": the handle collapses them)
-		"Collapsible Tabs: with your tabs outside the window, a handle collapses them. Hide Tabs in Travel Mode gives your items more room while you travel.",
+		"Collapsible Tabs: a handle collapses tabs outside the window. Hide Tabs in Travel Mode gives your items more room while you travel.",
 		-- (by design since 2.0.0-beta14, Shweep: "the What's New doesn't say you can right click bag icons also for Bag
 		-- Assignment"; of the two wordings offered he took the first, all three ways to reach it)
 		"Choose What Goes in Each Bag: assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",
@@ -368,7 +375,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs and put it at top of that page as
 	-- the primary settings": the three rows and their NEW tags are on the Tabs page, on its plain card, so no folded card is
 	-- named in the list; it named Style's Tabs card. Below, the Tabs page wears what Style wore.)
-	check(N.release == "2.0" and count(N.pages) == 0 and count(N.heads) == 0 and count(N.keys) == 3 and N.keys.tabStyle == "sheets" and N.keys.tabPosition == "sheets" and N.keys.tabBottom == "sheets"
+	-- (by design since 2.0.0-beta32, his Option A: Tab Placement is in the Tabs page's folded Placement and Collapsing,
+	-- which is listed under heads so that, folded, it wears NEW for the new setting it holds, as a folded More card does)
+	check(N.release == "2.0" and count(N.pages) == 0 and count(N.heads) == 1 and N.heads["sheets/Placement and Collapsing"] == "sheets" and count(N.keys) == 3 and N.keys.tabStyle == "sheets" and N.keys.tabPosition == "sheets" and N.keys.tabBottom == "sheets"
 		and count(N.buttons) == 1 and N.buttons["Quick Setup"] == "quicksetup" and P.NEW_QUICK == "quicksetup" and count(N.added) == 0,
 		skin .. ": 2.0's list: Tab Type, Tab Position and Bottom Tab Placement on the Tabs page, and Quick Setup")
 	P:Show(); M.runTimers()
@@ -398,7 +407,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local keys = {}
 	for _, pool in ipairs({ "pick", "seg", "check" }) do for _, w in ipairs(shown(P, pool)) do if tagOn(w) then keys[#keys + 1] = w.key end end end
 	table.sort(keys)
-	check(table.concat(keys, ",") == "tabBottom,tabPosition,tabStyle" and not tagOn(rowOf(P, "sheetViews")), skin .. ": on the Tabs page, Tab Type, Tab Position and Bottom Tab Placement wear NEW: " .. table.concat(keys, ","))
+	-- (by design since 2.0.0-beta32, his Option A: folded, Tab Placement is out of sight and the folded Placement and
+	-- Collapsing wears NEW in its place; opened, Tab Placement wears its own)
+	local fd = shown(P, "fold")[1]
+	check(table.concat(keys, ",") == "tabPosition,tabStyle" and fd and tagOn(fd) and not tagOn(rowOf(P, "sheetViews")), skin .. ": on the Tabs page, Tab Type and Tab Position wear NEW, and the folded Placement and Collapsing for Tab Placement: " .. table.concat(keys, ","))
+	fd:GetScript("OnClick")(fd); M.runTimers()
+	check(tagOn(rowOf(P, "tabBottom")), skin .. ": opened, Tab Placement wears its own")
+	fd = shown(P, "fold")[1]; fd:GetScript("OnClick")(fd); M.runTimers()
 	-- searching "new" finds them all release long
 	P:SetQuery("new"); M.runTimers()
 	local found = {}

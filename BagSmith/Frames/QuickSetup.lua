@@ -56,7 +56,12 @@ QS.WIN_W, QS.WIN_H = 820, 520
 QS.SETUP_W = 235   -- the Your Setup column (172 until 2.0.0-beta10: one line a step needs the room)
 QS.BAR_H = 3
 QS.ROW_H = 26      -- a step's line in Your Setup
-QS.SUB_IN = 16     -- (2.0.0-beta31) how far a step under another sits in, in Your Setup
+QS.SUB_IN = 20     -- (2.0.0-beta31) how far a step under another sits in, in Your Setup (beta32: 20, was 16)
+-- (2.0.0-beta32, Shweep on beta31: "the indent lines seem not aligned well") the guide: one line from under the name of
+-- the step they belong to (x 23, under its first letter) on through to the last one's middle, and a tick to each that
+-- ends 6 before its name. It hung at x 12, from the middle of the step mark, so with no marks yet (the first page) it
+-- hung from nothing, 8 left of the name, and each row drew its own piece, broken between one and the next.
+QS.GUIDE_X, QS.TICK_W = 23, 11
 QS.CENTER_W = 430  -- how wide the first and last page's lines run before they wrap
 QS.GO_W, QS.GO_H = 170, 32   -- the first and last page's one button
 
@@ -234,13 +239,24 @@ function QS:Build()
 		b.mark:SetPoint("LEFT", 9, 0)
 		-- (2.0.0-beta31) a step under the one before it (the tab steps under Tabs): one step in, on a faint guide
 		local inset = step.sub and QS.SUB_IN or 0
-		b.mark:ClearAllPoints(); b.mark:SetPoint("LEFT", 9 + inset, 0)
 		b.name = fs(b); b.name:SetPoint("LEFT", 20 + inset, 0)
+		b.mark:ClearAllPoints()
 		if step.sub then
+			-- (2.0.0-beta32) the line: the first of the run starts just under the name above it (6 over its own top: the
+			-- 2 between rows, then the lower half of the row above less the text's own half); the rest carry it on from
+			-- the gap above; the last stops at its middle, the others run to their foot
+			local prev, nextStep = QS.STEPS[i - 1], QS.STEPS[i + 1]
+			local first, last = not (prev and prev.sub), not (nextStep and nextStep.sub)
 			b.guide = b:CreateTexture(nil, "ARTWORK"); b.guide:SetTexture("Interface\\Buttons\\WHITE8X8"); b.guide:SetWidth(1)
-			b.guide:SetPoint("TOPLEFT", 12, 2); b.guide:SetPoint("BOTTOMLEFT", 12, QS.ROW_H / 2 - 1)
-			b.guideTo = b:CreateTexture(nil, "ARTWORK"); b.guideTo:SetTexture("Interface\\Buttons\\WHITE8X8"); b.guideTo:SetHeight(1)
-			b.guideTo:SetPoint("LEFT", 12, 0); b.guideTo:SetWidth(inset - 4)
+			b.guide:SetPoint("TOPLEFT", QS.GUIDE_X, first and 6 or 2)
+			b.guide:SetPoint("BOTTOMLEFT", QS.GUIDE_X, last and (QS.ROW_H / 2 - 1) or 0)
+			b.guideTo = b:CreateTexture(nil, "ARTWORK"); b.guideTo:SetTexture("Interface\\Buttons\\WHITE8X8"); b.guideTo:SetSize(QS.TICK_W, 1)
+			b.guideTo:SetPoint("LEFT", QS.GUIDE_X, 0)
+			b.guideFirst, b.guideLast = first, last
+			-- a step gone through: its mark at the tick's end, so the gap to the name is the same with it or without
+			b.mark:SetPoint("LEFT", QS.GUIDE_X + QS.TICK_W - 5, 0)
+		else
+			b.mark:SetPoint("LEFT", 9, 0)
 		end
 		b.inset = inset
 		-- what it is set to, at the right end of the same line; a long one shortens before it reaches the name

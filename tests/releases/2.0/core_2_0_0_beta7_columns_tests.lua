@@ -721,9 +721,12 @@ for _, skin in ipairs(LOOKS) do
 	-- (by design since 2.0.0-beta28: Collapsible Tabs and Hide Tabs in Travel Mode under Tab Placement, two more rows and
 	-- two more lines between rows; and the switch is Tabs Remember Their Setup, Shweep: "should the header of this maybe
 	-- changed to \"setup\"")
-	check(keyList(P) == "sheetViews,tabBottom,tabPosition,tabStyle,tabsCollapsible,tabsTravelHide" and c.text.text == "Tabs Remember Their Setup" and c.help:IsShown() and c.help.text == VIEWS_HELP, skin .. ": Tab Type, Tab Position, Tab Placement, Collapsible Tabs, Hide Tabs in Travel Mode and Tabs Remember Their Setup, with its help: " .. keyList(P))
-	check(#shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 0 and #shown(P, "btn") == 0 and #shown(P, "sep") == 5, skin .. ": one plain card, nothing folded (" .. #shown(P, "sep") .. ")")
-	check(left(tx[1]) == 0 and bottom(tx[1]) == top(cardF) and top(row(P, "pick", "tabStyle")) == top(cardF) + 6 and top(row(P, "pick", "tabBottom")) < top(c) and left(c) == 10 and bottom(cardF) == bottom(c) + 6,
+	-- (by design since 2.0.0-beta32, his Option A: Tab Placement, Collapsible Tabs and Hide Tabs in Travel Mode are in the
+	-- folded Placement and Collapsing, one step in under Tab Type; as the page opens it is folded, so its rows don't show
+	-- and it is the one fold on the card. Opened, its rows are read with every card's below)
+	check(keyList(P) == "sheetViews,tabPosition,tabStyle" and #shown(P, "fold") == 1 and shown(P, "fold")[1].title == "Placement and Collapsing" and c.text.text == "Tabs Remember Their Setup" and c.help:IsShown() and c.help.text == VIEWS_HELP, skin .. ": Tab Type, Tab Position, Tab Placement, Collapsible Tabs, Hide Tabs in Travel Mode and Tabs Remember Their Setup, with its help: " .. keyList(P))
+	check(#shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 0 and #shown(P, "btn") == 0 and #shown(P, "sep") == 1, skin .. ": one plain card, no folded More card; one line between rows, none at the fold (" .. #shown(P, "sep") .. ")")
+	check(left(tx[1]) == 0 and bottom(tx[1]) == top(cardF) and top(row(P, "pick", "tabStyle")) == top(cardF) + 6 and top(shown(P, "fold")[1]) < top(c) and left(c) == 10 and bottom(cardF) == bottom(c) + 6,
 		skin .. ": the opening line above the card; on it the three tab rows, then the switch")
 	check(n.db.sheetViews == false and c.box:GetChecked() == false, skin .. ": it is off, as it starts")
 	tick(M, c, true)
@@ -944,7 +947,10 @@ local WAS = {
 		-- are here, Collapsible Tabs' line is its reason, in view; "prefer collapsible from folding": the handle collapses
 		-- them. Hide Tabs in Travel Mode is picture cards, the Travel Mode signpost before its name; its line names the
 		-- signpost, and fits its width here without a break. A name or line given as a function is worked out for the skin.)
-		{ "pick", "tabsCollapsible", "Collapsible Tabs", function(n, skin) return skin == "modern" and "Only tabs outside the window can collapse.\nSet Tab Placement to Below the Window to use this." or "Adds a handle where your tabs meet the window.\nClick it to collapse the tabs, and again to bring them back." end },
+		-- (by design since 2.0.0-beta32, his Option A: in the folded Placement and Collapsing, opened here, Collapsible Tabs
+		-- stands beside Hide Tabs in Travel Mode at half the width, where a sentence is wider than a line, so its line no
+		-- longer breaks between its sentences; with the tabs inside (Modern here) it is the one-line row, its reason)
+		{ "pick", "tabsCollapsible", "Collapsible Tabs", function(n, skin) return skin == "modern" and "Only tabs outside the window can collapse. Set Tab Placement to Below the Window to use this." or "Adds a handle where your tabs meet the window. Click it to collapse the tabs, and again to bring them back." end },
 		{ "pick", "tabsTravelHide", function(n) return n.SettingsPanel.IconText("Interface\\AddOns\\BagSmith\\Media\\ui-signpost.tga", 16) .. " Hide Tabs in Travel Mode" end, "Hides your tabs in Travel Mode (the signpost by the close button), for more room. With Collapsible Tabs on, the handle brings them back." } }, lists = 0, btns = "" },
 	{ "bagsheets", rows = {}, lists = 1, btns = "" },
 	{ "banksheets", rows = {}, lists = 1, btns = "" },

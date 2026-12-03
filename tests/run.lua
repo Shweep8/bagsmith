@@ -354,22 +354,34 @@ local overlap = false
 -- every page here. A callout's title is 30 high and its first row starts 26 under its top, inside the title's own
 -- bottom padding (Panel.NOTE_H - 4 in the code), so the title's bottom is taken 4 higher: any more than that is an
 -- overlap as before.)
+-- (by design since 2.0.0-beta32: two rows can stand side by side (Panel:Beside: Collapsible Tabs and Hide Tabs in
+-- Travel Mode, in Settings > Tabs' folded Placement and Collapsing), so a row is checked against every row above it, not
+-- the one before it only, and two rows overlap where they share both height and width; a row whose width isn't known
+-- counts as the page's full width. Rows one under the other are held to the same rule as before. A folded card inside a
+-- card (fold) is read too.)
 for _, pg in ipairs({ "profile", "look", "window", "sections", "columns", "sheets", "sorting", "advanced" }) do
 ns.SettingsPanel:ShowPage(pg)
-for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn", "pick", "more", "caption", "toggles", "note", "steps" }) do
+for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn", "pick", "more", "caption", "toggles", "note", "steps", "fold" }) do
 	for _, w in ipairs(ns.SettingsPanel.pools[kind]) do
 		if w:IsShown() then
 			local top = -(w.points[1] and w.points[1][5] or 0)
 			w._top, w._bottom = top, top + (w.h or 0) - (kind == "note" and 4 or 0)
+			local x, wd = w.points[1] and w.points[1][4], w:GetWidth()
+			if type(x) == "number" and type(wd) == "number" and wd > 0 then w._left, w._right = x, x + wd else w._left, w._right = -math.huge, math.huge end
 		end
 	end
 end
 local rows = {}
-for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn", "pick", "more", "caption", "toggles", "note", "steps" }) do
+for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn", "pick", "more", "caption", "toggles", "note", "steps", "fold" }) do
 	for _, w in ipairs(ns.SettingsPanel.pools[kind]) do if w:IsShown() then rows[#rows + 1] = w end end
 end
 table.sort(rows, function(a, b) return a._top < b._top end)
-for i = 2, #rows do if rows[i]._top < rows[i - 1]._bottom - 0.5 then overlap = true end end
+for i = 2, #rows do
+	for j = 1, i - 1 do
+		local a, b = rows[i], rows[j]
+		if a._top < b._bottom - 0.5 and b._top < a._bottom - 0.5 and a._left < b._right - 0.5 and b._left < a._right - 0.5 then overlap = true end
+	end
+end
 rows = {}
 end
 check(not overlap, "no settings row overlaps the previous one, on any page")
@@ -6788,7 +6800,8 @@ end)()
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 2%.0%.0%-beta31\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta31, with a release date in YYYY-MM-DD form")
+-- (by design since 2.0.0-beta32: the version pin moves on)
+check(toc:find("## Version: 2%.0%.0%-beta32\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0-beta32, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end

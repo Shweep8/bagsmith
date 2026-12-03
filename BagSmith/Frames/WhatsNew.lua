@@ -33,9 +33,12 @@ WN.ENTRIES = {
 		"|cfffac775Quick Setup:|r onboarding is now here for both new and existing BagSmith users. Open it anytime from the top of Settings.",
 		"|cfffac775Graphical Selections:|r choices that change how things look, like Skin and Window Size, show a small example of each option.",
 		"|cfffac775Icons on Your Tabs:|r set Tab Type to Icons, or Icons and Names, in Settings > Tabs. Right-click any tab to choose its icon.",   -- (2.0.0-beta18) was Settings > Style > Tabs; (beta26) Icons and Names
-		"|cfffac775Tabs on the Left or Right:|r Tab Position moves your tabs to the window's left or right edge, with names, icons or both.",   -- (beta26) names too
-		"|cfffac775Tabs Outside or Inside the Window:|r Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side.",   -- (beta26) renamed; (beta28) every side
-		"|cfffac775Collapsible Tabs:|r with your tabs outside the window, a handle collapses them. Hide Tabs in Travel Mode gives your items more room while you travel.",   -- (2.0.0-beta28; beta31: "collapses", his word)
+		-- (2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs especially about sides and inside
+		-- and outside") one bullet for where the tabs stand, for "Tabs on the Left or Right" (Tab Position moving them to
+		-- either edge, with names, icons or both) and "Tabs Outside or Inside the Window" (Tab Placement, every side); and
+		-- Collapsible Tabs said in fewer words (it was "with your tabs outside the window, a handle collapses them")
+		"|cfffac775Tabs Where You Want Them:|r along the bottom or on either side, outside the window or inside it.",
+		"|cfffac775Collapsible Tabs:|r a handle collapses tabs outside the window. Hide Tabs in Travel Mode gives your items more room while you travel.",   -- (2.0.0-beta28; beta31: "collapses", his word)
 		"|cfffac775Choose What Goes in Each Bag:|r assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",   -- (2.0.0-beta18) the switch named
 		"|cfffac775New Uniform Naming:|r sheets are now simply called tabs, borders are universally called frames, and the reagent bag is the Reagent Bag Slot.",
 		"|cfffac775Loot Helper and Disenchant Helper Have Their Own Pages:|r find them under Helpers in Settings.",

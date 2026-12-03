@@ -70,6 +70,9 @@ local SHEETS = { { n = "Cloth", f = { text = "cloth" }, i = 132889 } }
 local SHEETS_LONG = { { n = "Cloth", f = { text = "cloth" }, i = 132889 }, { n = LONG, f = { text = "x" }, i = 134400 } }
 local function settingsOpen(n, M)
 	local P = n.SettingsPanel
+	-- (by design since 2.0.0-beta32, his Option A: Tab Placement, Collapsible Tabs and Hide Tabs in Travel Mode are in the
+	-- Tabs page's folded Placement and Collapsing; opened here, as a player opens it, so the checks below read them)
+	P.moreOpen["sheets/Placement and Collapsing"] = true
 	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local S = {}
 	function S.row(key) for _, w in ipairs(P.pools.pick or {}) do if w:IsShown() and w.key == key then return w end end end
@@ -237,23 +240,27 @@ do
 	local P, S = settingsOpen(n, M)
 	-- (by design since 2.0.0-beta31, Shweep: "still think a player should be aware": while the tabs are inside, the row's line is the reason, in view;
 	-- it was the help, the reason only on pointing at a card)
-	check(S.cards("tabsCollapsible") == "Off(off)|On(off)" and S.help("tabsCollapsible") == n.SettingsPanel.COLLAPSE_WHY:format("Outside the Window"), "Settings: Collapsible Tabs greyed while the tabs are inside: " .. S.cards("tabsCollapsible") .. ", " .. S.help("tabsCollapsible"))
+	-- (by design since 2.0.0-beta32, his Option A: in Settings a row none of whose choices can be made is one line, its
+	-- name and the reason, with no cards; Quick Setup keeps the greyed cards, so what pointing at one says is read there)
+	check(S.cards("tabsCollapsible") == "" and S.row("tabsCollapsible").compact and S.help("tabsCollapsible") == n.SettingsPanel.COLLAPSE_WHY:format("Outside the Window"), "Settings: Collapsible Tabs is one line while the tabs are inside, its reason: " .. S.cards("tabsCollapsible") .. ", " .. S.help("tabsCollapsible"))
 	n.db.helpTips = false
+	P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M); n.QuickSetup:Go(8); settle(M)
 	local c = S.card("tabsCollapsible", true)
+	check(c and c.off, "(Quick Setup's Collapsible step: the greyed cards)")
 	c:GetScript("OnEnter")(c)
 	-- (by design since 2.0.0-beta31: "collapse", his word; it said "fold away")
 	check(GameTooltip.owner == c and lines():find("Only tabs outside the window can collapse. Set Tab Placement to Outside the Window to use this.", 1, true), "pointed at, it says why, with help tooltips off too: " .. lines())
 	check(not (c.hoverWash and c.hoverWash:IsShown()), "a greyed card gets no hover wash, while pointed at")
 	c:GetScript("OnLeave")(c)
+	P:ShowPage("sheets"); settle(M)
 	local open_ = S.card("tabPosition", "right")
 	open_:GetScript("OnEnter")(open_)
 	check(open_.hoverWash and open_.hoverWash:IsShown(), "(a card that can be chosen does)")
 	open_:GetScript("OnLeave")(open_)
 	n.db.helpTips = true
 	n:Set("tabPosition", "bottom"); settle(M); P:Refresh(); settle(M)
-	c = S.card("tabsCollapsible", true); c:GetScript("OnEnter")(c)
-	check(lines():find("Set Tab Placement to Below the Window to use this.", 1, true), "along the bottom it names Below the Window: " .. lines())
-	c:GetScript("OnLeave")(c)
+	-- (by design since 2.0.0-beta32: one line in Settings, its line the reason; it was read from a greyed card's tooltip)
+	check(S.help("tabsCollapsible"):find("Set Tab Placement to Below the Window to use this.", 1, true), "along the bottom it names Below the Window: " .. S.help("tabsCollapsible"))
 	n:Set("tabBottom", "below"); settle(M); P:Refresh(); settle(M)
 	check(S.cards("tabsCollapsible") == "Off|On*" and S.help("tabsCollapsible") == "Adds a handle where your tabs meet the window. Click it to collapse the tabs, and again to bring them back.", "below the window: it can be chosen, and says what it does")
 	GameTooltip.owner = nil
@@ -328,11 +335,18 @@ do
 	local row = S.row("tabsTravelHide")
 	check(row and row.text.text == P.IconText(P.SIGNPOST, 16) .. " Hide Tabs in Travel Mode" and S.help("tabsTravelHide") == P.TRAVEL_HIDE_HELP and S.cards("tabsTravelHide") == "Off*|On", "Settings > Tabs: Hide Tabs in Travel Mode, with its signpost and its line: " .. S.cards("tabsTravelHide"))
 	n:Set("tabsHidden", true); settle(M); P:Refresh(); settle(M)
+	-- (by design since 2.0.0-beta32, his Option A: in Settings each of these is one line with No Tabs, its reason and no
+	-- cards; Quick Setup keeps the greyed cards, so what pointing at one says is read there, on its tab steps)
+	local why = P.TABS_OFF_WHY
+	check(S.cards("tabsTravelHide") == "" and S.help("tabsTravelHide") == why and S.cards("tabPosition") == "" and S.help("tabPosition") == why and S.cards("tabBottom") == "" and S.help("tabBottom") == why,
+		"No Tabs, in Settings: Hide Tabs in Travel Mode, Tab Position and Tab Placement one line each, saying why")
 	n.db.helpTips = false
+	P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M); n.QuickSetup:Go(8); settle(M)
 	local tc = S.card("tabsTravelHide", true)
 	tc:GetScript("OnEnter")(tc)
 	check(S.cards("tabsTravelHide"):gsub("%*", "") == "Off(off)|On(off)" and GameTooltip.owner == tc and lines():find("Your tabs are turned off. Set Tab Type to Names, Icons and Names, or Icons to use this.", 1, true), "No Tabs: greyed, and pointed at it says why: " .. lines())
 	tc:GetScript("OnLeave")(tc)
+	n.QuickSetup:Go(7); settle(M)
 	local c = S.card("tabPosition", "left"); c:GetScript("OnEnter")(c)
 	check(GameTooltip.owner == c and lines():find("Your tabs are turned off.", 1, true), "Tab Position's greyed cards say it too")
 	c:GetScript("OnLeave")(c)
@@ -340,6 +354,7 @@ do
 	check(GameTooltip.owner == c and lines():find("Your tabs are turned off.", 1, true), "and Tab Placement's")
 	c:GetScript("OnLeave")(c)
 	n.db.helpTips = true
+	P:ShowPage("sheets"); settle(M)
 	n:Set("tabsHidden", false); settle(M); P:Refresh(); settle(M)
 	GameTooltip.owner = nil
 	tc = S.card("tabsTravelHide", true); tc:GetScript("OnEnter")(tc)
@@ -447,17 +462,21 @@ do
 	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
 	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""
 	local flat = top:gsub("\n  ", " ")
-	check(flat:find("\n- Tabs outside or inside the window: Settings > Tabs > Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true), "New: tabs outside or inside the window, on every side")
+	-- (by design since 2.0.0-beta32, his Option A: Tab Placement and Collapsible Tabs are in the Tabs page's folded
+	-- Placement and Collapsing, and the entries say so: "Tab Placement (Settings > Tabs > Placement and Collapsing)")
+	check(flat:find("\n- Tabs outside or inside the window: Tab Placement (Settings > Tabs > Placement and Collapsing) puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true), "New: tabs outside or inside the window, on every side")
 	-- (by design since 2.0.0-beta31, Shweep: "collapse" for "fold"; Hide Tabs in Travel Mode names the signpost and is no
 	-- longer turned on with Collapsible Tabs, his "we should not set hide tabs in travel mode as a default")
-	check(flat:find("\n- Collapsible Tabs: with your tabs outside the window, Settings > Tabs > Collapsible Tabs adds a handle where they meet the window. Click it to collapse the tabs, and again to bring them back.\n", 1, true), "New: Collapsible Tabs")
+	check(flat:find("\n- Collapsible Tabs: with your tabs outside the window, Collapsible Tabs (Settings > Tabs > Placement and Collapsing) adds a handle where they meet the window. Click it to collapse the tabs, and again to bring them back.\n", 1, true), "New: Collapsible Tabs")
 	check(flat:find("\n- Hide Tabs in Travel Mode: hides your tabs while Travel Mode (the signpost by the close button) is on, giving your items more room. With Collapsible Tabs on, click the handle to bring them back anytime.\n", 1, true), "New: Hide Tabs in Travel Mode")
 	check(flat:find("\n- Greyed-out choices in Settings say why when you point at them, and what to change to use them.\n", 1, true) and flat:find("\n- Tabs Remember Their View is now called Tabs Remember Their Setup, since each tab keeps its view, sort and sections.\n", 1, true), "Changed: greyed choices say why; the rename")
 	check(not top:find("\226\128\148", 1, true), "no em dashes in 2.0.0's section")
 	local n = boot("modern")
 	local e = n.WhatsNew.ENTRIES[1]
 	local all = (e and e.v == "2.0.0") and table.concat(e.items, "\n") or ""
-	check(all:find("Tabs Outside or Inside the Window:|r Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side.", 1, true) and all:find("Collapsible Tabs:|r with your tabs outside the window, a handle collapses them. Hide Tabs in Travel Mode gives your items more room while you travel.", 1, true)   --[[ (by design since 2.0.0-beta31: "collapses") ]], "What's New: placement on every side, and Collapsible Tabs")
+	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs especially about
+	-- sides and inside and outside": where the tabs stand is one bullet, and Collapsible Tabs is said in fewer words)
+	check(all:find("Tabs Where You Want Them:|r along the bottom or on either side, outside the window or inside it.", 1, true) and all:find("Collapsible Tabs:|r a handle collapses tabs outside the window. Hide Tabs in Travel Mode gives your items more room while you travel.", 1, true)   --[[ (by design since 2.0.0-beta31: "collapses") ]], "What's New: placement on every side, and Collapsible Tabs")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\r\n]+)")
 	local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))

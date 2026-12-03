@@ -265,7 +265,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:ShowPage("sheets"); M.runTimers()
 	local function top(w) local p = w.points and w.points[1]; return p and -p[#p] end
 	local first = rowOf(P, "tabStyle")
-	check(first and top(first) < top(rowOf(P, "tabPosition")) and top(rowOf(P, "tabBottom")) < top(rowOf(P, "sheetViews")), skin .. ": on the Tabs page the tab rows come first, Tab Type at the top")
+	-- (by design since 2.0.0-beta32, his Option A: Tab Placement is in the folded Placement and Collapsing, which stands
+	-- where it stood, before Tabs Remember Their Setup)
+	local fd
+	for _, w in ipairs(P.pools.fold or {}) do if w:IsShown() then fd = w end end
+	check(first and top(first) < top(rowOf(P, "tabPosition")) and fd and top(fd) < top(rowOf(P, "sheetViews")), skin .. ": on the Tabs page the tab rows come first, Tab Type at the top")
 	-- a link that names Style's card, by either name it had, lands on the Tabs page
 	local ok = P:Open("look", "Sheet Tabs"); M.runTimers()
 	check(ok and P.page == "sheets" and rowOf(P, "tabStyle") ~= nil, skin .. ": a link to the card still lands on its rows (by the name it had, too)")

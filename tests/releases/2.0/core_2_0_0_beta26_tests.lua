@@ -67,6 +67,9 @@ local SHEETS = { { n = "Cloth", f = { text = "cloth" }, i = 132889 } }
 local SHEETS_LONG = { { n = "Cloth", f = { text = "cloth" }, i = 132889 }, { n = LONG, f = { text = "x" }, i = 134400 } }
 local function settingsOpen(n, M)
 	local P = n.SettingsPanel
+	-- (by design since 2.0.0-beta32, his Option A: Tab Placement, Collapsible Tabs and Hide Tabs in Travel Mode are in the
+	-- Tabs page's folded Placement and Collapsing; opened here, as a player opens it, so the checks below read them)
+	P.moreOpen["sheets/Placement and Collapsing"] = true
 	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local S = {}
 	function S.row(key) for _, w in ipairs(P.pools.pick or {}) do if w:IsShown() and w.key == key then return w end end end
@@ -338,7 +341,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n:Set("tabBottom", "auto"); settle(M)
 	S.press(S.card("tabPosition", "right"))
 	S.press(S.card("tabStyle", "none"))
-	check(n.db.tabsHidden and S.cards("tabPosition") == "Bottom(off)|Left(off)|Right(off)" and S.cards("tabBottom") == "Outside the Window(off)|Inside the Window(off)" and S.help("tabPosition") == n.SettingsPanel.TABS_HIDDEN_ROW and S.help("tabBottom") == n.SettingsPanel.TABS_HIDDEN_ROW, skin .. ": No Tabs: Tab Position and Tab Placement greyed, with the line: " .. S.cards("tabPosition"))
+	-- (by design since 2.0.0-beta32, his Option A: in Settings a row none of whose choices can be made is one line, its
+	-- name and the reason its greyed cards gave, with no cards; Quick Setup keeps the greyed cards)
+	check(n.db.tabsHidden and S.cards("tabPosition") == "" and S.cards("tabBottom") == "" and S.help("tabPosition"):gsub("\n", " ") == n.SettingsPanel.TABS_OFF_WHY and S.help("tabBottom"):gsub("\n", " ") == n.SettingsPanel.TABS_OFF_WHY, skin .. ": No Tabs: Tab Position and Tab Placement greyed, with the line: " .. S.cards("tabPosition"))
 	S.press(S.card("tabStyle", "text"))
 	check(not n.db.tabsHidden and n.db.tabStyle == "text" and V.tabsSide == "right" and tab(V, "Gear").label.text == "Gear", skin .. ": Names from No Tabs: back on the right, with names")
 	P:Hide()
@@ -430,10 +435,13 @@ do
 	check(flat:find("set Tab Type to Icons and each tab shows an icon in place of its name, with its name in a tooltip on mouseover. Icons and Names shows both.", 1, true), "New: Icons and Names")
 	-- (by design since 2.0.0-beta28: Tab Placement's entry and What's New's bullet speak of every edge; they said "hangs
 	-- them below" and "puts them below the window or inside it")
-	check(flat:find("to the window's left or right edge, with names, icons or both.", 1, true) and flat:find("Settings > Tabs > Tab Placement puts your tabs outside the window or inside it", 1, true), "New: names on a side; Tab Placement")
+	-- (by design since 2.0.0-beta32, his Option A: "Tab Placement (Settings > Tabs > Placement and Collapsing) puts")
+	check(flat:find("to the window's left or right edge, with names, icons or both.", 1, true) and flat:find("Tab Placement (Settings > Tabs > Placement and Collapsing) puts your tabs outside the window or inside it", 1, true), "New: names on a side; Tab Placement")
 	check(not top:find("\226\128\148", 1, true), "no em dashes in 2.0.0's section")
 	local n = boot("modern")
 	local e = n.WhatsNew.ENTRIES[1]
 	local all = (e and e.v == "2.0.0") and table.concat(e.items, "\n") or ""
-	check(all:find("set Tab Type to Icons, or Icons and Names, in Settings > Tabs.", 1, true) and all:find("Tab Position moves your tabs to the window's left or right edge, with names, icons or both.", 1, true) and all:find("Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side.", 1, true), "What's New: the three tab lines")
+	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs especially about
+	-- sides and inside and outside": where the tabs stand is one bullet, in fewer words)
+	check(all:find("set Tab Type to Icons, or Icons and Names, in Settings > Tabs.", 1, true) and all:find("Tabs Where You Want Them:|r along the bottom or on either side, outside the window or inside it.", 1, true) and not all:find("Tab Position moves your tabs", 1, true), "What's New: the three tab lines")
 end
