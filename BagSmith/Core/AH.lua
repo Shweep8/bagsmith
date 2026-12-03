@@ -157,7 +157,7 @@ function AH:AddSource(key, def)
 		return positive(copper), days
 	end
 	d.available = function()
-		if d.off then return false end
+		if d.off or d.joining then return false end
 		if def.available then local ok, v = pcall(def.available); return ok and v and true or false end
 		return true
 	end
@@ -179,7 +179,21 @@ function AH:AddSource(key, def)
 	d.column = def.column or ("Prices from %s."):format(d.name)
 	SOURCES[key] = d
 	self.ORDER[#self.ORDER + 1] = key
-	if ns.ready then self:CheckSource(); ns:Fire("SETTINGS_CHANGED", "cols") end
+	-- (2.0.0-beta34, the beta33 re-audit's BS33-01) A source added once BagSmith is ready (from another source's
+	-- callback, or an addon loading late) joins at the end of that frame, as a failing one leaves: until then it isn't
+	-- offered (not listed, not used, not in use), then the settings signal redraws the windows and Settings once, and
+	-- its handler here (AH:CheckSource, below) tells the helpers if the source in use changed. So inside a frame the
+	-- source in use changes only by the player's own pick, and nothing redraws inside a redraw. (In beta31 to beta33 it
+	-- was switched to at once, part way through whatever pass asked, and the signal redrew the open window inside the
+	-- redraw that asked.) A source added while BagSmith loads, as most are, is offered at once, as before.
+	if ns.ready then
+		d.joining = true
+		local function join()
+			d.joining = nil
+			ns:Fire("SETTINGS_CHANGED", "cols")
+		end
+		if C_Timer and C_Timer.After then C_Timer.After(0, join) else join() end
+	end
 	return d
 end
 
@@ -246,6 +260,13 @@ function AH:Price(rec)
 	if not k then return nil end
 	return SOURCES[k].price(rec)
 end
+-- (2.0.0-beta34, the beta33 re-audit's BS33-01) The price per item from one named source, or nil: a sort by AH Price
+-- keeps the source it started with for every item it asks about (ns:CurrentSorter).
+function AH:PriceFrom(k, rec)
+	local src = k and rec and SOURCES[k]
+	if not src then return nil end
+	return src.price(rec)
+end
 
 -- (1.6.0-beta11, Shweep: "handle everywhere") A soulbound item can't be sold at the auction house, so it has no AH
 -- value anywhere: not in the AH Price column, the section totals, sorting by AH price, item tooltips, the Loot Helper
@@ -257,6 +278,12 @@ function AH:Sellable(rec) return not (rec and rec.isBound) end
 function AH:StackValue(rec)
 	if not self:Sellable(rec) then return nil end
 	local p = self:Price(rec)
+	return p and p * (rec.count or 1) or nil
+end
+-- (2.0.0-beta34) the same, from one named source
+function AH:StackValueFrom(k, rec)
+	if not self:Sellable(rec) then return nil end
+	local p = self:PriceFrom(k, rec)
 	return p and p * (rec.count or 1) or nil
 end
 

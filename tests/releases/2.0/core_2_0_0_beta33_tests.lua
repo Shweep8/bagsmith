@@ -84,16 +84,19 @@ do
 	local n, M, api = boot()
 	api.RegisterPriceSource("Primary prices", "a", function(d) if d.itemID == 5 then error("temporarily unavailable") end return d.itemID * 100 end)
 	api.RegisterPriceSource("Fallback prices", "b", function(d) return (100 - d.itemID) * 100 end)
+	frame(M)   -- (by design since 2.0.0-beta34, the beta33 re-audit's BS33-01: a source registered after load joins at the end of the frame)
 	for _ = 1, 4 do n.AH:Price({ itemID = 5 }) end
 	local arr = {}
 	for i = 1, 10 do arr[i] = { itemID = i, name = ("Item %02d"):format(i) } end
 	local function order() local t = {}; for i, r in ipairs(arr) do t[i] = r.itemID end; return table.concat(t, ",") end
 	local st = { colSort = { key = "ah", dir = "asc" } }
 	local asked, got = 0, {}
-	local realPrice = n.AH.Price
-	n.AH.Price = function(self, rec) asked = asked + 1; local p = realPrice(self, rec); got[rec.itemID] = p or false; return p end
+	-- (by design since 2.0.0-beta34, the beta33 re-audit's BS33-01: the sort asks the source it started with, through
+	-- AH:PriceFrom; it asked through AH:Price, the source in use at each ask)
+	local realPrice = n.AH.PriceFrom
+	n.AH.PriceFrom = function(self, k, rec) asked = asked + 1; local p = realPrice(self, k, rec); got[rec.itemID] = p or false; return p end
 	local ok = pcall(table.sort, arr, n:CurrentSorter(st))
-	n.AH.Price = realPrice
+	n.AH.PriceFrom = realPrice
 	check(ok and asked == 10, "sorted, each item asked once in the pass: " .. asked)
 	-- one snapshot: every price the sort saw is the primary's (the items asked before the error) or none (the item
 	-- that failed and those after it); none is the fallback's; and the order is that snapshot's, the unpriced first by
@@ -119,6 +122,7 @@ do
 	local n, M, api = boot()
 	api.RegisterPriceSource("Primary prices", "a", function(d) if d.itemID >= 3 then error("down") end return 100 end)
 	api.RegisterPriceSource("Fallback prices", "b", function() return 1000 end)
+	frame(M)   -- (by design since 2.0.0-beta34, the beta33 re-audit's BS33-01: a source registered after load joins at the end of the frame)
 	for _ = 1, 3 do n.AH:Price({ itemID = 9 }) end
 	local total = 0
 	for i = 1, 6 do total = total + (n.AH:StackValue({ itemID = i, count = 1 }) or 0) end
@@ -138,6 +142,7 @@ do
 	local b = 100
 	api.RegisterPriceSource("Alpha", "alpha", function() return 200 end)
 	api.RegisterPriceSource("Beta", "beta", function() return b end)
+	frame(M)   -- (by design since 2.0.0-beta34, the beta33 re-audit's BS33-01: a source registered after load joins at the end of the frame)
 	local w = watch(n)
 	check(api.PricesChanged("alpha"), "Alpha reports")
 	n:Set("priceSource", "x:beta")
@@ -169,6 +174,7 @@ do
 	local n, M, api = boot()
 	local price = 100
 	api.RegisterPriceSource("Mine", "mine", function() return price end)
+	frame(M)   -- (by design since 2.0.0-beta34, the beta33 re-audit's BS33-01: a source registered after load joins at the end of the frame)
 	n:Set("priceSource", "x:mine")
 	local w = watch(n)
 	local confirm = offer(n)
@@ -216,6 +222,7 @@ do
 		error("temporarily unavailable")
 	end)
 	api.RegisterPriceSource("Fallback prices", "b", function() return 98765 end)
+	frame(M)   -- (by design since 2.0.0-beta34, the beta33 re-audit's BS33-01: a source registered after load joins at the end of the frame)
 	for _ = 1, 4 do n.AH:Price({ itemID = 1 }) end
 	local t = tipOf(n, { itemID = 2, count = 1 })
 	check(ncall == 1 and n.AH:Source() == "x:a", "the tooltip asks the source once, for the price and its age together: " .. ncall)
@@ -228,6 +235,7 @@ do
 	local n, M, api = boot({ skin = "modern", tipAHPrice = true })
 	local calls = 0
 	api.RegisterPriceSource("Dated", "dated", function() calls = calls + 1; return 500, 3.6 end)
+	frame(M)   -- (by design since 2.0.0-beta34, the beta33 re-audit's BS33-01: a source registered after load joins at the end of the frame)
 	n:Set("priceSource", "x:dated")
 	local t = tipOf(n, { itemID = 4, count = 1 })
 	check(calls == 1 and t == "AH Price (each) = " .. n.Money(500) .. " / Seen 3 days ago", "a price with its age: one call: " .. calls .. ", " .. t)
@@ -237,6 +245,7 @@ do
 	local other = 0
 	api.RegisterPriceSource("Other", "other", function() other = other + 1; return 777 end)
 	api.RegisterPriceSource("Switcher", "switcher", function() n.db.priceSource = "x:other"; return 111 end)
+	frame(M)   -- (by design since 2.0.0-beta34, the beta33 re-audit's BS33-01: a source registered after load joins at the end of the frame)
 	n.db.priceSource = "x:switcher"
 	p, age, k = n.AH:Quote({ itemID = 4 })
 	check(p == 777 and k == "x:other" and other == 1, "a source that changed the setting while asked: its price is not shown under the other's name; the other's quote is: " .. tostring(p) .. " " .. tostring(k))
@@ -298,11 +307,15 @@ end
 do
 	local doc = slurp("docs/API.md")
 	local flat = doc:gsub("\n  ", " ")
-	check(flat:find("After five errors your source stops being asked at once, and at the end of that frame it is switched off until the next reload, said once in chat; BagSmith then redraws from the next source it can use. Within the frame nothing changes source, so a sort or a total never mixes your prices with another's.", 1, true) ~= nil,
+	-- (by design since 2.0.0-beta34, the beta33 re-audit's BS33-01: "within the frame nothing changes source" was not yet
+	-- true of a source arriving; the paragraph now says sources arrive and leave only between frames)
+	check(flat:find("After five errors your source stops being asked at once, and at the end of that frame it is switched off until the next reload, said once in chat; BagSmith then redraws from the next source it can use. So sources arrive and leave only between frames, and a sort or a total never mixes your prices with another's; a sort by AH Price keeps the source it started with in any case.", 1, true) ~= nil,
 		"docs/API.md: the switch-off at the frame's end")
 	check(flat:find("Any number of calls in one frame, from any sources, make at most one redraw, for the source in use when it runs", 1, true) ~= nil, "docs/API.md: PricesChanged, one redraw for the source in use when it runs")
 	check(flat:find("Within one sort each item is asked once; a tooltip asks once for an item's price and its age together.", 1, true) ~= nil, "docs/API.md: once a sort, once a tooltip")
 	check(not doc:find("\226\128\148", 1, true), "no em dashes")
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.0%.0%-beta33\n") ~= nil and toc:find("\n## X%-Date: 2026%-12%-02\n") ~= nil, "the TOC is 2.0.0-beta33, dated the day it was built")
+	-- (by design since 2.0.0-beta34: the version moves on; the build day is the newest beta's set's to check)
+	local beta = tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "")
+	check(((beta and beta >= 33) or toc:find("\n## Version: 2%.0%.0\n")) and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta33 or later, with its build day")
 end

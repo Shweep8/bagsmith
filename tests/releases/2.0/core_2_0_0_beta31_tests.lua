@@ -320,6 +320,7 @@ do
 	check(api.RegisterPriceSource("My Prices", "myprices", mine) == true, "a source registered")
 	check(api.RegisterPriceSource("My Prices", "myprices", mine) == false, "the same id again: refused")
 	check(api:RegisterPriceSource("Other|cffff0000 Red%s", "other", function() return 7 end) == true, "a colon call, and a name with markup in it")
+	settle(M)   -- (by design since 2.0.0-beta34, the beta33 re-audit's BS33-01: a source registered after load joins at the end of the frame)
 	local AH = n.AH
 	check(table.concat(AH.ORDER, ",") == "auctionator,blackthornes,tsm,x:myprices,x:other", "listed after BagSmith's own, in the order they came: " .. table.concat(AH.ORDER, ","))
 	check(AH.SOURCES["x:other"].name == "Other cffff0000 Reds", "the name made plain for BagSmith's own sentences: " .. AH.SOURCES["x:other"].name)
@@ -343,12 +344,14 @@ do
 	local odd = { "12", 0, -5, 0 / 0, math.huge, true }
 	local i = 0
 	api.RegisterPriceSource("Odd", "odd", function() i = i + 1; return odd[i] end)
+	settle(M)   -- (by design since 2.0.0-beta34, the beta33 re-audit's BS33-01: a source registered after load joins at the end of the frame)
 	n.db.priceSource = "x:odd"; n:Fire("SETTINGS_CHANGED", "priceSource")
 	local any = false
 	for _ = 1, #odd do if AH:Price({ itemID = 1 }) then any = true end end
 	check(not any, "a string, zero, below zero, NaN, infinity or true: no price")
 	-- errors: switched off after five, said once, the next source used
 	api.RegisterPriceSource("Broken", "broken", function() error("boom") end)
+	settle(M)   -- (by design since 2.0.0-beta34, the beta33 re-audit's BS33-01: a source registered after load joins at the end of the frame)
 	n.db.priceSource = "x:broken"; n:Fire("SETTINGS_CHANGED", "priceSource")
 	check(AH:Source() == "x:broken", "(setup) the broken one in use")
 	local before = #M.log
@@ -394,6 +397,7 @@ do
 	_G.BagSmith.API.RegisterPriceSource("My Prices", "myprices", function() return 99 end)
 	-- one switched off after five errors is left out of the list
 	_G.BagSmith.API.RegisterPriceSource("Flaky", "flaky", function() error("boom") end)
+	settle(M)   -- (by design since 2.0.0-beta34, the beta33 re-audit's BS33-01: a source registered after load joins at the end of the frame)
 	n.db.priceSource = "x:flaky"; n:Fire("SETTINGS_CHANGED", "priceSource")
 	-- (by design since 2.0.0-beta33, the beta32 audit's BS32-01: a source switched off by its fifth error stops answering at
 	-- once and is switched off at the end of that frame, so nothing changes source inside a pass; read after the frame)
