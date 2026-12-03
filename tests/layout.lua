@@ -12,7 +12,8 @@
 --              the other answer a client may give, so a measure must ask IsRectValid, not only look for nothing
 -- Install with G.install(M) right after require("mock"), before the addon loads. Written first as a probe (Shweep's
 -- report on beta29: the window too short with the tabs Inside, after shrinking it).
-local G = { mode = "fresh", gen = 0 }
+-- (2.0.0-beta38) G.W, G.H: the screen's size in UIParent's units (1920 by 1080 unless a test sets another with G.screen)
+local G = { mode = "fresh", gen = 0, W = 1920, H = 1080 }
 local regions = setmetatable({}, { __mode = "k" })
 local cache = setmetatable({}, { __mode = "k" })
 local laid = setmetatable({}, { __mode = "k" })
@@ -51,7 +52,7 @@ end
 local resolve
 local visiting = {}
 resolve = function(r)
-	if r == _G.UIParent then return 0, 0, 1920, 1080 end
+	if r == _G.UIParent then return 0, 0, G.W, G.H end
 	local c = cache[r]
 	if c and c.gen == G.gen then return c[1], c[2], c[3], c[4] end
 	if visiting[r] then return nil end
@@ -114,7 +115,7 @@ G.dirty = dirty
 
 local function rect(r)
 	if G.mode == "fresh" then return resolve(r) end
-	if r == _G.UIParent then return 0, 0, 1920, 1080 end
+	if r == _G.UIParent then return 0, 0, G.W, G.H end
 	if dirty(r) then
 		local l = (G.mode == "stale") and laid[r]
 		if l then return l[1], l[2], l[3], l[4] end
@@ -206,9 +207,11 @@ function G.install(M)
 	M.runTimers = function(...) G.pass(); return run(...) end
 	-- UIParent and the frames the mock made before the addon
 	for _, f in ipairs(M.frames) do addMethods(f) end
-	_G.UIParent.GetWidth = function() return 1920 end
-	_G.UIParent.GetHeight = function() return 1080 end
+	_G.UIParent.GetWidth = function() return G.W end
+	_G.UIParent.GetHeight = function() return G.H end
 end
+-- (2.0.0-beta38) another screen size, from the next read on
+function G.screen(w, h) G.W, G.H = w, h; G.gen = G.gen + 1 end
 
 -- a region's rectangle relative to the window's bottom-left, as a string (fresh, whatever the mode)
 function G.rel(r, frame)

@@ -416,7 +416,9 @@ local function create()
 	f:SetToplevel(true)
 	f:SetClampedToScreen(true)
 	f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
-	f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
+	f:SetScript("OnDragStart", f.StartMoving)
+	-- (2.0.0-beta38) dragged, its place is the player's: WN:Follow leaves it there
+	f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); self.placed = false end)
 	-- The white BagSmith mark beside the title (Modern; Classic shows the portrait).
 	f.logo = f:CreateTexture(nil, "ARTWORK")
 	f.logo:SetSize(LOGO, LOGO)
@@ -921,6 +923,18 @@ function WN:EndCopy()
 	card.url:Hide(); card.field:Show(); card.copyHint:Hide()
 end
 
+-- (2.0.0-beta38) The card beside the bags: to their left (WN:Open's place since 2.0.0-beta10) or their right, past the
+-- bags' tabs when they stand on that side (in this card's own units).
+local function besideBags(f, main, side)
+	local W = ns.Window.main
+	local past = W.TabsPast and W:TabsPast(side) or 0
+	local ms, cs = main.GetEffectiveScale and main:GetEffectiveScale() or 1, f.GetEffectiveScale and f:GetEffectiveScale() or 1
+	if past > 0 and cs > 0 then past = past * ms / cs end
+	f:ClearAllPoints()
+	if side == "right" then f:SetPoint("TOPLEFT", main, "TOPRIGHT", 10 + past, 0)
+	else f:SetPoint("TOPRIGHT", main, "TOPLEFT", -10 - past, 0) end
+end
+WN.BesideBags = besideBags
 function WN:Open(entries, sel)
 	local f = create()
 	f.subRoom = nil   -- (1.9.8-beta4) which updates said NEW is noted afresh each time the card opens
@@ -931,14 +945,9 @@ function WN:Open(entries, sel)
 	local settings = ns.SettingsPanel and ns.SettingsPanel.frame
 	local main = ns.Window and ns.Window.main and ns.Window.main.frame
 	if settings and settings:IsShown() then f:SetPoint("TOPLEFT", settings, "TOPRIGHT", 10, 0)
-	elseif main and main:IsShown() then
-		-- (2.0.0-beta10) past the bags' tabs when they stand on the left edge (in this card's own units)
-		local W = ns.Window.main
-		local past = W.TabsPast and W:TabsPast("left") or 0
-		local ms, cs = main.GetEffectiveScale and main:GetEffectiveScale() or 1, f.GetEffectiveScale and f:GetEffectiveScale() or 1
-		if past > 0 and cs > 0 then past = past * ms / cs end
-		f:SetPoint("TOPRIGHT", main, "TOPLEFT", -10 - past, 0)
+	elseif main and main:IsShown() then besideBags(f, main, "left")
 	else f:SetPoint("CENTER", UIParent, "CENTER", 0, 80) end
+	f.placed = true   -- (2.0.0-beta38) BagSmith's place, until the player drags it
 	f:Show()
 	-- Settings brings itself to the front when shown; the card does the same.
 	f:Raise()
@@ -1003,6 +1012,40 @@ function WN:Check()
 end
 -- (2.0.0-beta35) The card is showing (the enchanter offer waits for it).
 function WN:IsOpen() return card ~= nil and card:IsShown() and true or false end
+-- (2.0.0-beta38, the beta37 audit's BS37-01) The bags opened while the card shows (opened by hand with the bags closed, it
+-- stands at the middle of the screen; since beta37 WN:Check leaves a showing card as it is): if it is still where BagSmith
+-- put it (WN:Open; not dragged since) and it covers the bags (or stands past the screen's edge, where the game's clamp
+-- pulls it over them), it moves beside them, to their left where it fits, else to their right, and stays if neither has
+-- room. Only its place changes: its tab, scroll, copy field, and whether it opened by
+-- itself are its own. Asked a frame after the bags open, once they have their place and size. True if it moved.
+function WN:Follow()
+	local f = card
+	if not (f and f:IsShown() and f.placed) then return false end
+	local main = ns.Window and ns.Window.main and ns.Window.main.frame
+	if not (main and main:IsShown()) then return false end
+	if (f.IsRectValid and not f:IsRectValid()) or (main.IsRectValid and not main:IsRectValid()) then return false end
+	-- both in the screen's own units (the bags are drawn at BagSmith's Scale)
+	local ui = (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+	local function box(fr)
+		if not (fr.GetLeft and fr.GetRight and fr.GetTop and fr.GetBottom) then return nil end
+		local l, r, t, b = fr:GetLeft(), fr:GetRight(), fr:GetTop(), fr:GetBottom()
+		if not (l and r and t and b) then return nil end
+		local k = ((fr.GetEffectiveScale and fr:GetEffectiveScale()) or ui) / ui
+		return l * k, r * k, t * k, b * k, k
+	end
+	local cl, cr, ct, cb = box(f)
+	local bl, br, bt, bb, bk = box(main)
+	if not (cl and bl) then return false end
+	local w, screenW = cr - cl, UIParent:GetWidth()
+	-- not over the bags, and on the screen (a card placed past its edge is pulled back over them by the game's clamp)
+	if (cr <= bl or cl >= br or ct <= bb or cb >= bt) and cl >= 0 and cr <= screenW then return false end
+	local W = ns.Window.main
+	local function past(side) return ((W.TabsPast and W:TabsPast(side)) or 0) * bk end
+	if bl - 10 - past("left") - w >= 0 then besideBags(f, main, "left") return true end
+	if br + 10 + past("right") + w <= screenW then besideBags(f, main, "right") return true end
+	return false
+end
+
 -- (2.0.0-beta36, the audit's BS35-03) Quick Setup opening while the card is up because it opened by itself (WN:Check):
 -- the card is put away unread (not WN:Close, which marks it seen), so it opens again the next time the bags open after
 -- Quick Setup has closed. An update's notes it opened on count as unread again too. One opened by hand stays. True if
@@ -1045,5 +1088,10 @@ ns:On("PLAYER_ENTERING_WORLD", function()
 	if not main or WN.hooked then return end
 	WN.hooked = true
 	-- Shielded: a failure here is recorded (/bs errors) and never holds up the bags.
-	main.frame:HookScript("OnShow", function() if ns.ready then ns:Guard("What's New", WN.Check, WN) end end)
+	main.frame:HookScript("OnShow", function()
+		if not ns.ready then return end
+		ns:Guard("What's New", WN.Check, WN)
+		-- (2.0.0-beta38, BS37-01) a card showing from before moves off the bags if it covers them, a frame later
+		if ns.NextFrame then ns:NextFrame("wn:follow", function() ns:Guard("What's New", WN.Follow, WN) end) end
+	end)
 end)
