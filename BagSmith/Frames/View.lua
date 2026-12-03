@@ -581,8 +581,22 @@ function View:Build()
 	local anchorLeft = title
 	if self.isMain then
 		-- Travel Mode: beside the close button, same style.
-		self.btnTravel = iconButton(title, MEDIA .. "ui-signpost.tga", "Travel Mode", function() ns:ToggleTravel() end)
-		self.btnTravel.tipSub = function() return ns:TravelTip() end
+		-- (2.0.0-beta39, Shweep: "my concern is a player finding the setting") while Travel Mode has the tabs out of sight
+		-- (Hide Tabs in Travel Mode), the tooltip says so, and a right-click opens Settings at that switch; otherwise a
+		-- right-click does nothing, as before
+		self.btnTravel = iconButton(title, MEDIA .. "ui-signpost.tga", "Travel Mode", function(_, mouse)
+			if mouse == "RightButton" then
+				if self:TabsTravelHidden() and ns.SettingsPanel and ns.SettingsPanel.Open then ns.SettingsPanel:Open("sheets", "Hide Tabs in Travel Mode") end
+				return
+			end
+			ns:ToggleTravel()
+		end)
+		self.btnTravel:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+		self.btnTravel.tipSub = function()
+			local tip = ns:TravelTip()
+			if self:TabsTravelHidden() then tip = tip .. "\n\n" .. View.TRAVEL_TABS_TIP end
+			return tip
+		end
 		self.btnTravel:SetPoint("RIGHT", close, "LEFT", 0, 0)
 		-- A thin divider: the tool icons on one side, the window's own
 		-- controls (Travel Mode, close) on the other.
@@ -1415,6 +1429,13 @@ end
 ------------------------------------------------------------------------
 function View:TravelOn()
 	return self.isMain and ns.db and ns.db.travelMode and not ns:TravelHeld() and true or false
+end
+-- (2.0.0-beta39) Travel Mode has the tabs put away now (Hide Tabs in Travel Mode; the tabs not off): what the signpost's
+-- tooltip adds, and what its right-click opens Settings at
+View.TRAVEL_TABS_TIP = "Your tabs are hidden while Travel Mode is on. Right-click for the setting."
+function View:TabsTravelHidden()
+	local db = ns.db
+	return db and db.tabsTravelHide and not db.tabsHidden and self:TravelOn() and true or false
 end
 function View:ApplyTravel()
 	if not (self.isMain and self.tools and self.header) then return end

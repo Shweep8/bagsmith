@@ -94,7 +94,7 @@ do
 	check(icon == ("|T%s:16:16:0:0:64:64:0:64:0:64:%d:%d:%d|t"):format(P.SIGNPOST, math.floor(ar * 255 + 0.5), math.floor(ag * 255 + 0.5), math.floor(ab * 255 + 0.5)), "in a line of text, in the look's accent: " .. icon)
 	-- (by design since 2.0.0-beta32, his Option A: these rows are in the Tabs page's folded Placement and Collapsing;
 	-- opened here, as a player opens it)
-	P.moreOpen["sheets/Placement and Collapsing"] = true
+	P.moreOpen["sheets/" .. P.PLACEMENT_FOLD] = true   -- (by design since 2.0.0-beta39: the fold is Placement, Collapsing & Hiding)
 	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local w = row(P, "pick", "tabsTravelHide")
 	check(w and w.text.text == icon .. " Hide Tabs in Travel Mode", "Settings > Tabs: the signpost before its name")
@@ -159,7 +159,7 @@ do
 	local P = n.SettingsPanel
 	-- (by design since 2.0.0-beta32, his Option A: these rows are in the Tabs page's folded Placement and Collapsing;
 	-- opened here, as a player opens it)
-	P.moreOpen["sheets/Placement and Collapsing"] = true
+	P.moreOpen["sheets/" .. P.PLACEMENT_FOLD] = true   -- (by design since 2.0.0-beta39: the fold is Placement, Collapsing & Hiding)
 	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local w = row(P, "pick", "tabsCollapsible")
 	-- (by design since 2.0.0-beta32, his Option A: in Settings a row none of whose choices can be made is one line, its name and the reason its greyed cards gave, with no cards; Quick Setup keeps the greyed cards)
@@ -195,7 +195,7 @@ do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local top = (log:match("^## 2%.0%.0\n(.-)\n## 1%.") or ""):gsub("\n  ", " ")
 	check(top:find("Click it to collapse the tabs, and again to bring them back.", 1, true) and not top:find("fold the tabs away", 1, true), "the changelog: collapse")
-	check(top:find("\n- Hide Tabs in Travel Mode: hides your tabs while Travel Mode (the signpost by the close button) is on, giving your items more room. With Collapsible Tabs on, click the handle to bring them back anytime.\n", 1, true)
+	check(top:find("\n- Hide Tabs in Travel Mode: hides your tabs while Travel Mode (the signpost by the close button) is on, giving your items more room. With Collapsible Tabs on, click the handle to bring them back anytime. While it's on, Settings > Tabs reminds you, and so does the signpost's tooltip in Travel Mode: right-click the signpost to go to the setting.\n", 1, true)   -- (by design since 2.0.0-beta39, Shweep: "my concern is a player finding the setting": the entry says the reminder and the signpost)
 		and not top:find("turns this on too", 1, true), "the changelog: the signpost named, and not turned on with Collapsible Tabs")
 	check((n.errors or 0) == 0, "no errors")
 end
@@ -208,7 +208,7 @@ do
 	local P = n.SettingsPanel
 	-- (by design since 2.0.0-beta32, his Option A: these rows are in the Tabs page's folded Placement and Collapsing;
 	-- opened here, as a player opens it)
-	P.moreOpen["sheets/Placement and Collapsing"] = true
+	P.moreOpen["sheets/" .. P.PLACEMENT_FOLD] = true   -- (by design since 2.0.0-beta39: the fold is Placement, Collapsing & Hiding)
 	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local function x(pool, key) local w = row(P, pool, key); return w and w.points[1][4] end
 	local base = x("pick", "tabStyle")

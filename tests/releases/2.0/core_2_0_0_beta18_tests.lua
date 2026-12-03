@@ -71,7 +71,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	page(P, "sheets"); M.runTimers()
 	-- (by design since 2.0.0-beta32, his Option A: Tab Placement is in the Tabs page's folded Placement and Collapsing,
 	-- where it stood, before Tabs Remember Their Setup; opened here, as a player opens it)
-	P.moreOpen["sheets/Placement and Collapsing"] = true; P:Refresh(); M.runTimers()
+	P.moreOpen["sheets/" .. P.PLACEMENT_FOLD] = true; P:Refresh(); M.runTimers()   -- (by design since 2.0.0-beta39: the fold is Placement, Collapsing & Hiding)
 	local ts, tp, tb, sv = rowOf(P, "tabStyle"), rowOf(P, "tabPosition"), rowOf(P, "tabBottom"), rowOf(P, "sheetViews")
 	check(ts and tp and tb and sv, skin .. ": Settings > Tabs has Tab Type, Tab Position, Bottom Tab Placement and Tabs Remember Their View")
 	check(ts and tp and tb and sv and top(ts) < top(tp) and top(tp) < top(tb) and top(tb) < top(sv), skin .. ": in that order, the three tab rows first")
@@ -117,7 +117,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(ok and y ~= nil and P.page == "sheets", skin .. ": a link that names Sheet Tabs lands on the Tabs page")
 	-- the NEW tags follow the rows
 	-- (by design since 2.0.0-beta32, his Option A: the folded Placement and Collapsing, holding Tab Placement, is listed too)
-	check(P.NEW.keys.tabStyle == "sheets" and P.NEW.keys.tabPosition == "sheets" and P.NEW.keys.tabBottom == "sheets" and P.NEW.heads["sheets/Placement and Collapsing"] == "sheets", skin .. ": the rows' NEW tags are the Tabs page's")
+	check(P.NEW.keys.tabStyle == "sheets" and P.NEW.keys.tabPosition == "sheets" and P.NEW.keys.tabBottom == "sheets" and P.NEW.heads["sheets/Placement, Collapsing & Hiding"] == "sheets", skin .. ": the rows' NEW tags are the Tabs page's")   -- (by design since 2.0.0-beta39, Shweep: "update Placement and Collapsing to Placement, Collapsing & Hiding")
 	-- search finds them under Tabs
 	P:SetQuery("tab type"); M.runTimers()
 	check(rowOf(P, "tabStyle") ~= nil, skin .. ": searching \"tab type\" finds Tab Type")
@@ -514,7 +514,7 @@ do
 	check(flat:find("\n- Merge Stacks and the List and Icons switch at the top of your bags are icon buttons now, at the right end of the row with the collapse arrows. Merge Stacks shows two boxes side by side when it's off and overlapping when it's on. Travel Mode has the List and Icons button too, beside the collapse arrows.\n", 1, true) ~= nil, "Changed: the icon buttons")
 	check(flat:find("Full-Width Pinned is there too, and Full-Width Recent is with Recent Items' options on Dynamic Sections.", 1, true) ~= nil, "Changed: where the full-width switches are")
 	check(flat:find("- Full-Width Pinned works with Sections set to Combined too.", 1, true) ~= nil, "Fixed: Full-Width Pinned's entry names the switch")
-	check(flat:find("in Settings > Tabs, set Tab Type to Icons", 1, true) ~= nil and flat:find("Settings > Tabs > Tab Position", 1, true) ~= nil and flat:find("Tab Placement (Settings > Tabs > Placement and Collapsing)", 1, true) ~= nil, "the three tab entries say Settings > Tabs")   -- (by design since 2.0.0-beta32: Tab Placement in the folded Placement and Collapsing)   -- (by design since 2.0.0-beta26: Tab Placement, for every side; it was Bottom Tab Placement)
+	check(flat:find("in Settings > Tabs, set Tab Type to Icons", 1, true) ~= nil and flat:find("Settings > Tabs > Tab Position", 1, true) ~= nil and flat:find("Tab Placement (Settings > Tabs > Placement, Collapsing & Hiding)", 1, true) ~= nil, "the three tab entries say Settings > Tabs")   -- (by design since 2.0.0-beta32: Tab Placement in the folded Placement and Collapsing)   -- (by design since 2.0.0-beta26: Tab Placement, for every side; it was Bottom Tab Placement)   -- (by design since 2.0.0-beta39: the fold's new name)
 	check(not flat:find("Style > Tabs", 1, true) and not flat:find("In All with", 1, true) and not flat:find("a By Bag section", 1, true), "nothing left that says Style > Tabs, \"In All\", or a bare By Bag section")
 	local body = "\n" .. sec .. "\n"
 	local cHeads, cNew, cChanged, cFixed = body:find("\n*Heads up:*\n", 1, true), body:find("\nNew:\n", 1, true), body:find("\nChanged:\n", 1, true), body:find("\nFixed:\n", 1, true)

@@ -135,7 +135,7 @@ Panel.NEW = {
 	-- to the primary setting page for Tabs and put it at top of that page"); they were on Style's folded Tabs card
 	-- (2.0.0-beta32) Tab Placement moved into the Tabs page's folded Placement and Collapsing: the card says NEW while
 	-- it is folded, as a folded More card does for the new settings it holds
-	heads = { ["sheets/Placement and Collapsing"] = "sheets" },
+	heads = { ["sheets/Placement, Collapsing & Hiding"] = "sheets" },   -- (2.0.0-beta39: its new name)
 	keys = { tabStyle = "sheets", tabPosition = "sheets", tabBottom = "sheets" },
 	buttons = { ["Quick Setup"] = "quicksetup" },
 	added = {},
@@ -3154,7 +3154,12 @@ Panel.COLLAPSE_HELP = "Adds a handle where your tabs meet the window. Click it t
 -- (2.0.0-beta32, his Option A) the Tabs page's folded card: Tab Placement, Collapsible Tabs and Hide Tabs in Travel Mode.
 -- Its line says how they stand, in Quick Setup's short words for where the tabs sit (Outside, Below, Inside), then
 -- "collapsible" and "hidden in Travel" while those are on; with No Tabs, that the tabs are off.
-Panel.PLACEMENT_FOLD = "Placement and Collapsing"
+-- (2.0.0-beta39, Shweep: "update Placement and Collapsing to Placement, Collapsing & Hiding") it holds Hide Tabs in Travel
+-- Mode too; its old name still finds it (a link that names it, or a search for it)
+Panel.PLACEMENT_FOLD = "Placement, Collapsing & Hiding"
+Panel.PLACEMENT_FOLD_WAS = "Placement and Collapsing"
+-- a fold's former names, found by a search as its name is (Panel.Fold's search below)
+Panel.FOLD_WAS = { [Panel.PLACEMENT_FOLD] = { Panel.PLACEMENT_FOLD_WAS } }
 Panel.TABS_OFF_SUMMARY = "Your tabs are off"
 function Panel.PlacementSummary(db)
 	local _, side, hidden = tabsNow(db)
@@ -4408,7 +4413,7 @@ pages.sheets = function(self, db)
 		self:Fold(Panel.PLACEMENT_FOLD, Panel.PlacementSummary(db), function()
 			self:Row("tabBottom")
 			self:Beside(function() self:Row("tabsCollapsible") end, function() self:Row("tabsTravelHide") end)
-		end, { "Tab Placement", "Collapsible Tabs", "Hide Tabs in Travel Mode" })
+		end, { "Tab Placement", "Collapsible Tabs", "Hide Tabs in Travel Mode", Panel.PLACEMENT_FOLD_WAS })
 	end)
 	-- (2.0.0-beta28, Shweep: "should the header of this maybe changed to \"setup\" since view is just one aspect of it?")
 	-- Tabs Remember Their Setup: each keeps its view, sort and sections. It was Tabs Remember Their View.
@@ -4989,7 +4994,56 @@ function Panel:MainPageTitle(page)   -- (not PageTitle: search results' page lab
 	t.text:ClearAllPoints(); t.text:SetPoint("LEFT", t.icon, "RIGHT", 7, 0 - nudge)
 	-- (2.0.0-beta8) the Columns pages say which view they are for
 	Panel.ViewTag(t, Panel.PAGE_VIEW[page], t.text, (t.text:GetStringWidth() or 0) + 10)
+	Panel.PageNote(t, page)   -- (2.0.0-beta39)
 	self.y = self.y + 18
+end
+-- (2.0.0-beta39, Shweep: "a small red "Reminder: Tabs are currently set to hide in Travel Mode (icon)" when applicable as I
+-- fear a player forgetting and thinking there is a bug when they can't make them show up w/out leaving travel mode"; his
+-- pick, at the right of the title's line; "also from that setting page them finding where to undo it") A page's reminder,
+-- at the right end of its title's line: words in a soft red and an icon, a link to the setting it is about. PAGE_NOTE[page]
+-- says it, or nil when there is nothing to remind.
+Panel.REMINDER_COLOR, Panel.REMINDER_HOT = { 0.91, 0.36, 0.31 }, { 1, 0.52, 0.46 }
+Panel.TRAVEL_REMINDER = "Reminder: Tabs are currently set to hide in Travel Mode"
+Panel.TRAVEL_REMINDER_TIP = "Click to show the setting."
+Panel.PAGE_NOTE = {
+	-- Hide Tabs in Travel Mode on, and the tabs not off (No Tabs): the link opens Placement, Collapsing & Hiding at it
+	sheets = function(db)
+		if not (db and db.tabsTravelHide and not db.tabsHidden) then return nil end
+		return { text = Panel.TRAVEL_REMINDER, icon = Panel.SIGNPOST, tip = Panel.TRAVEL_REMINDER_TIP,
+			go = function() Panel:Open("sheets", "Hide Tabs in Travel Mode") end }
+	end,
+}
+function Panel.PageNote(t, page)
+	local fn = Panel.PAGE_NOTE[page]
+	local note = fn and fn(ns.db)
+	if not note then if t.note then t.note:Hide() end return end
+	local b = t.note
+	if not b then
+		b = CreateFrame("Button", nil, t); b:SetHeight(18)
+		b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(14, 14); b.icon:SetPoint("RIGHT", 0, 0)
+		b.label = fs(b, "GameFontHighlightSmall", "RIGHT"); b.label:SetPoint("RIGHT", b.icon, "LEFT", -5, 0)
+		b.line = b:CreateTexture(nil, "ARTWORK"); b.line:SetTexture("Interface\\Buttons\\WHITE8X8"); b.line:SetHeight(1)
+		b.line:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -1); b.line:SetPoint("TOPRIGHT", b.label, "BOTTOMRIGHT", 0, -1)
+		b.isLink = true
+		function b:Paint(hot)
+			local c = hot and Panel.REMINDER_HOT or Panel.REMINDER_COLOR
+			self.label:SetTextColor(c[1], c[2], c[3]); self.icon:SetVertexColor(c[1], c[2], c[3], 1)
+			self.line:SetVertexColor(c[1], c[2], c[3], 1); self.line:SetShown(hot and true or false)
+		end
+		b:SetScript("OnEnter", function(self)
+			self:Paint(true)
+			if self.tip and ns.HelpTipsOK and ns.HelpTipsOK() then
+				GameTooltip:SetOwner(self, "ANCHOR_TOP"); ns.TipText(GameTooltip, self.tip); GameTooltip:Show()
+			end
+		end)
+		b:SetScript("OnLeave", function(self) self:Paint(false); GameTooltip:Hide() end)
+		b:SetScript("OnClick", function(self) if self.go then self.go(self) end end)
+		t.note = b
+	end
+	b.label:SetText(note.text); b.icon:SetTexture(note.icon); b.tip, b.go = note.tip, note.go
+	b:SetWidth(math.ceil(b.label:GetStringWidth() or 0) + 5 + 14)
+	b:ClearAllPoints(); b:SetPoint("RIGHT", t, "RIGHT", -2, 0)
+	b:Paint(false); b:Show()
 end
 
 -- (1.8.0-beta18) Open Settings on a page, scrolled to a heading on it when one is named (What's New's links). A heading
@@ -5337,14 +5391,19 @@ local origFold = Panel.Fold
 Panel.Fold = function(self, title, summary, fn, also)
 	local f = self.filter
 	if not f then return origFold(self, title, summary, fn, also) end
+	-- (2.0.0-beta39) its former names too (Panel.FOLD_WAS: Placement and Collapsing)
+	local names = { title }
+	for _, was in ipairs(Panel.FOLD_WAS[title] or {}) do names[#names + 1] = was end
 	if f.measure then
 		local tier
-		if startsWith(plain(title), f) then tier = 1 elseif matches(f.words, title) then tier = 2 end
+		for _, name in ipairs(names) do
+			if startsWith(plain(name), f) then tier = 1 elseif not tier and matches(f.words, name) then tier = 2 end
+		end
 		if tier and tier < f.best then f.best = tier end
 		return fn()
 	end
 	local all = f.cardAll
-	if not all and matches(f.words, title) then f.cardAll = true end
+	if not all then for _, name in ipairs(names) do if matches(f.words, name) then f.cardAll = true end end end
 	local ok, err = pcall(fn)
 	f.cardAll = all
 	if not ok then error(err, 0) end

@@ -318,7 +318,7 @@ do
 	-- (by design since 2.0.0-beta18: the tab rows are on Settings > Tabs, and the three entries say so)
 	-- (by design since 2.0.0-beta32, his Option A: Tab Placement is in the Tabs page's folded Placement and Collapsing, and
 	-- the entry says "Tab Placement (Settings > Tabs > Placement and Collapsing)")
-	check(flat:find("Settings > Tabs, set Tab Type to Icons", 1, true) and flat:find("Settings > Tabs > Tab Position", 1, true) and flat:find("Tab Placement (Settings > Tabs > Placement and Collapsing)", 1, true)   -- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement; since beta26 Tab Placement, for every side)
+	check(flat:find("Settings > Tabs, set Tab Type to Icons", 1, true) and flat:find("Settings > Tabs > Tab Position", 1, true) and flat:find("Tab Placement (Settings > Tabs > Placement, Collapsing & Hiding)", 1, true)   -- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": the row is Bottom Tab Placement; since beta26 Tab Placement, for every side)   -- (by design since 2.0.0-beta39: the fold's new name)
 		and flat:find("Settings > Tabs > Bag Tabs or Bank Tabs", 1, true), "the entries that send you to the tabs' settings name them as they are now")
 	-- the only "Sheet" left in 2.0.0's notes is the entry that says what they were called
 	local n = 0

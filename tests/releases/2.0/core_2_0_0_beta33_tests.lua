@@ -284,7 +284,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P.moreOpen = {}
 	P:Show(); tick(M); P:ShowPage("sheets"); tick(M)
 	check(#shown("vrule") == 0, S0 .. "folded: no rule")
-	P.moreOpen["sheets/Placement and Collapsing"] = true; P:Refresh(); tick(M)
+	P.moreOpen["sheets/" .. P.PLACEMENT_FOLD] = true; P:Refresh(); tick(M)   -- (by design since 2.0.0-beta39: the fold is Placement, Collapsing & Hiding)
 	local rules, co, tr = shown("vrule"), row("tabsCollapsible"), row("tabsTravelHide")
 	local r = rules[1]
 	local gapMid = co.points[1][4] + co:GetWidth() + math.floor(P.BESIDE_GAP / 2)

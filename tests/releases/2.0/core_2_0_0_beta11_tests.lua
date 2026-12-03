@@ -377,7 +377,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- named in the list; it named Style's Tabs card. Below, the Tabs page wears what Style wore.)
 	-- (by design since 2.0.0-beta32, his Option A: Tab Placement is in the Tabs page's folded Placement and Collapsing,
 	-- which is listed under heads so that, folded, it wears NEW for the new setting it holds, as a folded More card does)
-	check(N.release == "2.0" and count(N.pages) == 0 and count(N.heads) == 1 and N.heads["sheets/Placement and Collapsing"] == "sheets" and count(N.keys) == 3 and N.keys.tabStyle == "sheets" and N.keys.tabPosition == "sheets" and N.keys.tabBottom == "sheets"
+	-- (by design since 2.0.0-beta39, Shweep: "update Placement and Collapsing to Placement, Collapsing & Hiding")
+	check(N.release == "2.0" and count(N.pages) == 0 and count(N.heads) == 1 and N.heads["sheets/Placement, Collapsing & Hiding"] == "sheets" and count(N.keys) == 3 and N.keys.tabStyle == "sheets" and N.keys.tabPosition == "sheets" and N.keys.tabBottom == "sheets"
 		and count(N.buttons) == 1 and N.buttons["Quick Setup"] == "quicksetup" and P.NEW_QUICK == "quicksetup" and count(N.added) == 0,
 		skin .. ": 2.0's list: Tab Type, Tab Position and Bottom Tab Placement on the Tabs page, and Quick Setup")
 	P:Show(); M.runTimers()

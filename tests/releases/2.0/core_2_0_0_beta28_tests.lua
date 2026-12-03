@@ -72,7 +72,7 @@ local function settingsOpen(n, M)
 	local P = n.SettingsPanel
 	-- (by design since 2.0.0-beta32, his Option A: Tab Placement, Collapsible Tabs and Hide Tabs in Travel Mode are in the
 	-- Tabs page's folded Placement and Collapsing; opened here, as a player opens it, so the checks below read them)
-	P.moreOpen["sheets/Placement and Collapsing"] = true
+	P.moreOpen["sheets/" .. P.PLACEMENT_FOLD] = true   -- (by design since 2.0.0-beta39: the fold is Placement, Collapsing & Hiding)
 	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local S = {}
 	function S.row(key) for _, w in ipairs(P.pools.pick or {}) do if w:IsShown() and w.key == key then return w end end end
@@ -464,11 +464,11 @@ do
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta32, his Option A: Tab Placement and Collapsible Tabs are in the Tabs page's folded
 	-- Placement and Collapsing, and the entries say so: "Tab Placement (Settings > Tabs > Placement and Collapsing)")
-	check(flat:find("\n- Tabs outside or inside the window: Tab Placement (Settings > Tabs > Placement and Collapsing) puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true), "New: tabs outside or inside the window, on every side")
+	check(flat:find("\n- Tabs outside or inside the window: Tab Placement (Settings > Tabs > Placement, Collapsing & Hiding) puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true), "New: tabs outside or inside the window, on every side")   -- (by design since 2.0.0-beta39: the fold's new name)
 	-- (by design since 2.0.0-beta31, Shweep: "collapse" for "fold"; Hide Tabs in Travel Mode names the signpost and is no
 	-- longer turned on with Collapsible Tabs, his "we should not set hide tabs in travel mode as a default")
-	check(flat:find("\n- Collapsible Tabs: with your tabs outside the window, Collapsible Tabs (Settings > Tabs > Placement and Collapsing) adds a handle where they meet the window. Click it to collapse the tabs, and again to bring them back.\n", 1, true), "New: Collapsible Tabs")
-	check(flat:find("\n- Hide Tabs in Travel Mode: hides your tabs while Travel Mode (the signpost by the close button) is on, giving your items more room. With Collapsible Tabs on, click the handle to bring them back anytime.\n", 1, true), "New: Hide Tabs in Travel Mode")
+	check(flat:find("\n- Collapsible Tabs: with your tabs outside the window, Collapsible Tabs (Settings > Tabs > Placement, Collapsing & Hiding) adds a handle where they meet the window. Click it to collapse the tabs, and again to bring them back.\n", 1, true), "New: Collapsible Tabs")   -- (by design since 2.0.0-beta39: the fold's new name)
+	check(flat:find("\n- Hide Tabs in Travel Mode: hides your tabs while Travel Mode (the signpost by the close button) is on, giving your items more room. With Collapsible Tabs on, click the handle to bring them back anytime. While it's on, Settings > Tabs reminds you, and so does the signpost's tooltip in Travel Mode: right-click the signpost to go to the setting.\n", 1, true), "New: Hide Tabs in Travel Mode")   -- (by design since 2.0.0-beta39, Shweep: "my concern is a player finding the setting": the entry says the reminder and the signpost)
 	check(flat:find("\n- Greyed-out choices in Settings say why when you point at them, and what to change to use them.\n", 1, true) and flat:find("\n- Tabs Remember Their View is now called Tabs Remember Their Setup, since each tab keeps its view, sort and sections.\n", 1, true), "Changed: greyed choices say why; the rename")
 	check(not top:find("\226\128\148", 1, true), "no em dashes in 2.0.0's section")
 	local n = boot("modern")

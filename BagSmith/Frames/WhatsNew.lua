@@ -935,6 +935,28 @@ local function besideBags(f, main, side)
 	else f:SetPoint("TOPRIGHT", main, "TOPLEFT", -10 - past, 0) end
 end
 WN.BesideBags = besideBags
+-- (2.0.0-beta39) A frame's rectangle in the screen's own units (each frame's effective scale over UIParent's: the bags are
+-- drawn at BagSmith's Scale), with the factor; nil if it can't be read.
+local function screenBox(fr)
+	if not (fr and fr.GetLeft and fr.GetRight and fr.GetTop and fr.GetBottom) then return nil end
+	if fr.IsRectValid and not fr:IsRectValid() then return nil end
+	local l, r, t, b = fr:GetLeft(), fr:GetRight(), fr:GetTop(), fr:GetBottom()
+	if not (l and r and t and b) then return nil end
+	local ui = (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+	local k = ((fr.GetEffectiveScale and fr:GetEffectiveScale()) or ui) / ui
+	return l * k, r * k, t * k, b * k, k
+end
+-- (2.0.0-beta39) The side of the bags with room for a card w wide (screen units), past their tabs on that side: their left
+-- where it fits (WN:Open's place since 2.0.0-beta10), else their right; nil for neither, or if the bags can't be read.
+local function roomSide(main, w)
+	local bl, br, _, _, bk = screenBox(main)
+	if not bl then return nil end
+	local W = ns.Window.main
+	local function past(side) return ((W.TabsPast and W:TabsPast(side)) or 0) * bk end
+	if bl - 10 - past("left") - w >= 0 then return "left" end
+	if br + 10 + past("right") + w <= UIParent:GetWidth() then return "right" end
+	return nil
+end
 function WN:Open(entries, sel)
 	local f = create()
 	f.subRoom = nil   -- (1.9.8-beta4) which updates said NEW is noted afresh each time the card opens
@@ -945,7 +967,11 @@ function WN:Open(entries, sel)
 	local settings = ns.SettingsPanel and ns.SettingsPanel.frame
 	local main = ns.Window and ns.Window.main and ns.Window.main.frame
 	if settings and settings:IsShown() then f:SetPoint("TOPLEFT", settings, "TOPRIGHT", 10, 0)
-	elseif main and main:IsShown() then besideBags(f, main, "left")
+	elseif main and main:IsShown() then
+		-- (2.0.0-beta39, the beta38 audit's note) the side with room, as WN:Follow takes; the left when neither has room
+		local ui = (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+		local fk = ((f.GetEffectiveScale and f:GetEffectiveScale()) or ui) / ui
+		besideBags(f, main, roomSide(main, (f:GetWidth() or WIDTH) * fk) or "left")
 	else f:SetPoint("CENTER", UIParent, "CENTER", 0, 80) end
 	f.placed = true   -- (2.0.0-beta38) BagSmith's place, until the player drags it
 	f:Show()
@@ -1014,35 +1040,30 @@ end
 function WN:IsOpen() return card ~= nil and card:IsShown() and true or false end
 -- (2.0.0-beta38, the beta37 audit's BS37-01) The bags opened while the card shows (opened by hand with the bags closed, it
 -- stands at the middle of the screen; since beta37 WN:Check leaves a showing card as it is): if it is still where BagSmith
--- put it (WN:Open; not dragged since) and it covers the bags (or stands past the screen's edge, where the game's clamp
--- pulls it over them), it moves beside them, to their left where it fits, else to their right, and stays if neither has
--- room. Only its place changes: its tab, scroll, copy field, and whether it opened by
+-- put it (WN:Open; not dragged since) and it covers the bags or their tabs (2.0.0-beta39), or stands past the screen's
+-- edge, where the game's clamp pulls it over them, it moves beside them, to their left where it fits, else to their right,
+-- and stays if neither has room. Only its place changes: its tab, scroll, copy field, and whether it opened by
 -- itself are its own. Asked a frame after the bags open, once they have their place and size. True if it moved.
 function WN:Follow()
 	local f = card
 	if not (f and f:IsShown() and f.placed) then return false end
 	local main = ns.Window and ns.Window.main and ns.Window.main.frame
 	if not (main and main:IsShown()) then return false end
-	if (f.IsRectValid and not f:IsRectValid()) or (main.IsRectValid and not main:IsRectValid()) then return false end
 	-- both in the screen's own units (the bags are drawn at BagSmith's Scale)
-	local ui = (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
-	local function box(fr)
-		if not (fr.GetLeft and fr.GetRight and fr.GetTop and fr.GetBottom) then return nil end
-		local l, r, t, b = fr:GetLeft(), fr:GetRight(), fr:GetTop(), fr:GetBottom()
-		if not (l and r and t and b) then return nil end
-		local k = ((fr.GetEffectiveScale and fr:GetEffectiveScale()) or ui) / ui
-		return l * k, r * k, t * k, b * k, k
-	end
-	local cl, cr, ct, cb = box(f)
-	local bl, br, bt, bb, bk = box(main)
+	local cl, cr, ct, cb = screenBox(f)
+	local bl, br, bt, bb = screenBox(main)
 	if not (cl and bl) then return false end
-	local w, screenW = cr - cl, UIParent:GetWidth()
-	-- not over the bags, and on the screen (a card placed past its edge is pulled back over them by the game's clamp)
-	if (cr <= bl or cl >= br or ct <= bb or cb >= bt) and cl >= 0 and cr <= screenW then return false end
+	-- (2.0.0-beta39, the beta38 audit's BS38-01) the bags' tabs count, where they show: outside on a side, or below, they
+	-- stand past the window's own edge, and a card over them alone covered controls the player needs
 	local W = ns.Window.main
-	local function past(side) return ((W.TabsPast and W:TabsPast(side)) or 0) * bk end
-	if bl - 10 - past("left") - w >= 0 then besideBags(f, main, "left") return true end
-	if br + 10 + past("right") + w <= screenW then besideBags(f, main, "right") return true end
+	local tl, tr, tt, tb = screenBox(W.tabs and W.tabs.IsShown and W.tabs:IsShown() and W.tabs or nil)
+	if tl then bl, br, bt, bb = math.min(bl, tl), math.max(br, tr), math.max(bt, tt), math.min(bb, tb) end
+	local w, screenW = cr - cl, UIParent:GetWidth()
+	-- not over the bags or their tabs, and on the screen (a card placed past its edge is pulled back over them by the game's
+	-- clamp)
+	if (cr <= bl or cl >= br or ct <= bb or cb >= bt) and cl >= 0 and cr <= screenW then return false end
+	local side = roomSide(main, w)
+	if side then besideBags(f, main, side) return true end
 	return false
 end
 

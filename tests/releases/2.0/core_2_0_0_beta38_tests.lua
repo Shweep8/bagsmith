@@ -170,6 +170,8 @@ end
 ------------------------------------------------------------------------
 do
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.0%.0%-beta38\n") ~= nil and toc:find("\n## X%-Date: 2026%-12%-03\n") ~= nil, "the TOC is 2.0.0-beta38, dated the day it was built")
+	-- (by design since 2.0.0-beta39: the version moves on; this build's set pins it and its date)
+	local v = tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
+	check(v >= 38 and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta38 or later, with a date")
 	check(not slurp("BagSmith/Frames/WhatsNew.lua"):find("\226\128\148", 1, true), "no em dashes")
 end

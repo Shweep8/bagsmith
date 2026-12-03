@@ -13,7 +13,8 @@
 
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 local SHEETS = { { n = "Cloth", f = { text = "cloth" }, i = 132889 } }
-local FOLD = "Placement and Collapsing"
+-- (by design since 2.0.0-beta39, Shweep: "update Placement and Collapsing to Placement, Collapsing & Hiding")
+local FOLD = "Placement, Collapsing & Hiding"
 local function boot(skin, profile)
 	package.loaded.mock = nil
 	local M = require("mock")
@@ -262,8 +263,8 @@ do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local sec = ("\n" .. log):match("\n(## 2%.0%.0\n.-)\n## 1%.12%.4\n") or ""
 	local flat = sec:gsub("\n  ", " ")
-	check(flat:find("Tab Placement (Settings > Tabs > Placement and Collapsing) puts your tabs outside the window or inside it", 1, true)
-		and flat:find("Collapsible Tabs (Settings > Tabs > Placement and Collapsing) adds a handle where they meet the window.", 1, true)
+	check(flat:find("Tab Placement (Settings > Tabs > Placement, Collapsing & Hiding) puts your tabs outside the window or inside it", 1, true)   -- (by design since 2.0.0-beta39: the fold's new name)
+		and flat:find("Collapsible Tabs (Settings > Tabs > Placement, Collapsing & Hiding) adds a handle where they meet the window.", 1, true)   -- (by design since 2.0.0-beta39: the fold's new name)
 		and not flat:find("Settings > Tabs > Tab Placement", 1, true) and not flat:find("Settings > Tabs > Collapsible Tabs", 1, true),
 		"the 2.0.0 changelog says where Tab Placement and Collapsible Tabs are now")
 	-- What's New: the tabs' bullets condensed (Shweep, during this build: "can we somewhat condense the what's new verbage

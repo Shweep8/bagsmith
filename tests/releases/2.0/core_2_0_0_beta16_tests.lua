@@ -208,7 +208,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:Open("look", "Tabs"); M.runTimers()
 	-- (by design since 2.0.0-beta32, his Option A: Tab Placement is in the Tabs page's folded Placement and Collapsing;
 	-- opened here, as a player opens it)
-	P.moreOpen["sheets/Placement and Collapsing"] = true; P:Refresh(); M.runTimers()
+	P.moreOpen["sheets/" .. P.PLACEMENT_FOLD] = true; P:Refresh(); M.runTimers()   -- (by design since 2.0.0-beta39: the fold is Placement, Collapsing & Hiding)
 	local r = rowOf(P, "tabStyle")
 	-- (by design since 2.0.0-beta26: a fourth, Icons and Names, before Icons; here and below)
 	check(r ~= nil and r.text.text == "Tab Type" and cards(r) == "Names|Icons and Names|Icons*|No Tabs", skin .. ": Tab Type has a third picture, No Tabs: " .. cards(r))
@@ -490,7 +490,7 @@ do
 	P:Open("look", "Tabs"); M.runTimers()
 	-- (by design since 2.0.0-beta32, his Option A: Tab Placement is in the Tabs page's folded Placement and Collapsing;
 	-- opened here, as a player opens it)
-	P.moreOpen["sheets/Placement and Collapsing"] = true; P:Refresh(); M.runTimers()
+	P.moreOpen["sheets/" .. P.PLACEMENT_FOLD] = true; P:Refresh(); M.runTimers()   -- (by design since 2.0.0-beta39: the fold is Placement, Collapsing & Hiding)
 	local r = rowOf(P, "tabBottom")
 	-- (by design since 2.0.0-beta26: Tab Placement, for every side)
 	check(r ~= nil and r.text.text == "Tab Placement" and cards(r) == "Below the Window|Inside the Window*" and P.ROWS.tabBottom.label == "Tab Placement", "the row is named Tab Placement: " .. tostring(r and r.text.text))
@@ -565,7 +565,7 @@ do
 	-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": the entry is "Tabs outside or inside the
 	-- window", for every edge; it was "Tabs below or inside the window: with your tabs along the bottom, ...")
 	-- (by design since 2.0.0-beta32, his Option A: "Tab Placement (Settings > Tabs > Placement and Collapsing)")
-	check(flat:find("\n- Tabs outside or inside the window: Tab Placement (Settings > Tabs > Placement and Collapsing) puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true) ~= nil, "New: tabs below or inside, by the row's new name")
+	check(flat:find("\n- Tabs outside or inside the window: Tab Placement (Settings > Tabs > Placement, Collapsing & Hiding) puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true) ~= nil, "New: tabs below or inside, by the row's new name")   -- (by design since 2.0.0-beta39: the fold's new name)
 	-- (by design since 2.0.0-beta18: the entry names the Sections switch and its new choice, Combined; it said "in All")
 	check((flat .. "\n"):find("\n- Full-Width Pinned works with Sections set to Combined too. With it off, pinned sections there share rows in Split View and Compact View. Each took a full row whatever it was set to.\n", 1, true) ~= nil, "Fixed: Full-Width Pinned in All")
 	check(flat:find("It opens by itself the first time you install BagSmith, and anytime from the top of Settings.", 1, true) ~= nil and not sec:find("any time", 1, true) and not sec:find("Along the Bottom", 1, true), "Quick Setup's entry says anytime, and nothing in 2.0.0's section says \"any time\" or Along the Bottom")

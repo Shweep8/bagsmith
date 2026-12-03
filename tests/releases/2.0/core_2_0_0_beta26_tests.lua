@@ -69,7 +69,7 @@ local function settingsOpen(n, M)
 	local P = n.SettingsPanel
 	-- (by design since 2.0.0-beta32, his Option A: Tab Placement, Collapsible Tabs and Hide Tabs in Travel Mode are in the
 	-- Tabs page's folded Placement and Collapsing; opened here, as a player opens it, so the checks below read them)
-	P.moreOpen["sheets/Placement and Collapsing"] = true
+	P.moreOpen["sheets/" .. P.PLACEMENT_FOLD] = true   -- (by design since 2.0.0-beta39: the fold is Placement, Collapsing & Hiding)
 	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local S = {}
 	function S.row(key) for _, w in ipairs(P.pools.pick or {}) do if w:IsShown() and w.key == key then return w end end end
@@ -436,7 +436,7 @@ do
 	-- (by design since 2.0.0-beta28: Tab Placement's entry and What's New's bullet speak of every edge; they said "hangs
 	-- them below" and "puts them below the window or inside it")
 	-- (by design since 2.0.0-beta32, his Option A: "Tab Placement (Settings > Tabs > Placement and Collapsing) puts")
-	check(flat:find("to the window's left or right edge, with names, icons or both.", 1, true) and flat:find("Tab Placement (Settings > Tabs > Placement and Collapsing) puts your tabs outside the window or inside it", 1, true), "New: names on a side; Tab Placement")
+	check(flat:find("to the window's left or right edge, with names, icons or both.", 1, true) and flat:find("Tab Placement (Settings > Tabs > Placement, Collapsing & Hiding) puts your tabs outside the window or inside it", 1, true), "New: names on a side; Tab Placement")   -- (by design since 2.0.0-beta39: the fold's new name)
 	check(not top:find("\226\128\148", 1, true), "no em dashes in 2.0.0's section")
 	local n = boot("modern")
 	local e = n.WhatsNew.ENTRIES[1]

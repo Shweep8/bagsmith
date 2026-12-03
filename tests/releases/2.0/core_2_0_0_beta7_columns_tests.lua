@@ -724,7 +724,8 @@ for _, skin in ipairs(LOOKS) do
 	-- (by design since 2.0.0-beta32, his Option A: Tab Placement, Collapsible Tabs and Hide Tabs in Travel Mode are in the
 	-- folded Placement and Collapsing, one step in under Tab Type; as the page opens it is folded, so its rows don't show
 	-- and it is the one fold on the card. Opened, its rows are read with every card's below)
-	check(keyList(P) == "sheetViews,tabPosition,tabStyle" and #shown(P, "fold") == 1 and shown(P, "fold")[1].title == "Placement and Collapsing" and c.text.text == "Tabs Remember Their Setup" and c.help:IsShown() and c.help.text == VIEWS_HELP, skin .. ": Tab Type, Tab Position, Tab Placement, Collapsible Tabs, Hide Tabs in Travel Mode and Tabs Remember Their Setup, with its help: " .. keyList(P))
+	-- (by design since 2.0.0-beta39, Shweep: "update Placement and Collapsing to Placement, Collapsing & Hiding")
+	check(keyList(P) == "sheetViews,tabPosition,tabStyle" and #shown(P, "fold") == 1 and shown(P, "fold")[1].title == "Placement, Collapsing & Hiding" and c.text.text == "Tabs Remember Their Setup" and c.help:IsShown() and c.help.text == VIEWS_HELP, skin .. ": Tab Type, Tab Position, Tab Placement, Collapsible Tabs, Hide Tabs in Travel Mode and Tabs Remember Their Setup, with its help: " .. keyList(P))
 	check(#shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 0 and #shown(P, "btn") == 0 and #shown(P, "sep") == 1, skin .. ": one plain card, no folded More card; one line between rows, none at the fold (" .. #shown(P, "sep") .. ")")
 	check(left(tx[1]) == 0 and bottom(tx[1]) == top(cardF) and top(row(P, "pick", "tabStyle")) == top(cardF) + 6 and top(shown(P, "fold")[1]) < top(c) and left(c) == 10 and bottom(cardF) == bottom(c) + 6,
 		skin .. ": the opening line above the card; on it the three tab rows, then the switch")
