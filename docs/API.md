@@ -328,7 +328,7 @@ if api and api.PricesChanged then api.PricesChanged("myprices") end
 | Function | |
 |---|---|
 | `RegisterPriceSource(name, id, getPrice)` | Returns true, or false if refused: a missing name, an id that isn't letters, digits, `_`, `-` or `.` (40 at most), no `getPrice`, an id already registered, or more than eight sources from addons. A refusal is said once in chat. |
-| `PricesChanged(id)` | Your prices changed. While your source is the one in use, what shows prices redraws, and an open Loot Helper or Disenchant Helper repaints from them (a confirmation it had open is closed, to be asked again with the new prices). Any number of calls in one frame make one redraw. Returns false for an id that isn't registered. |
+| `PricesChanged(id)` | Your prices changed. While your source is the one in use, what shows prices redraws, and an open Loot Helper or Disenchant Helper repaints from them (a confirmation it had open is closed, to be asked again with the new prices). Any number of calls in one frame, from any sources, make at most one redraw, for the source in use when it runs: report your change even if the player is about to switch to your source, and it isn't lost. Returns false for an id that isn't registered. |
 | `IsPriceSourceInUse(id)` | True when your source is the one BagSmith takes prices from now. |
 
 Each accepts a dot or a colon call.
@@ -341,12 +341,14 @@ Each accepts a dot or a colon call.
   price". A second return, optional, is how old the price is, in days (0 or more); older than 21 days counts as
   old, as for BagSmith's own sources. Without it, the tooltip says where the price is from instead of its age.
 - **Nothing is remembered.** BagSmith asks again whenever it needs a price (a redraw, a sort, a tooltip), so answer
-  quickly from what you already have; don't scan or query the server from `getPrice`.
+  quickly from what you already have; don't scan or query the server from `getPrice`. Within one sort each item is
+  asked once; a tooltip asks once for an item's price and its age together.
 - **The player chooses.** Registering doesn't make your source the one in use: on Automatic, BagSmith's own sources
   come first, then registered ones in the order they registered. The choice is saved as `x:<id>`; when your addon
   isn't loaded, Automatic is used until it is.
-- **Errors.** getPrice runs protected. After five errors the source is switched off until the next reload, said
-  once in chat, and BagSmith goes back to the next source it can use.
+- **Errors.** getPrice runs protected. After five errors your source stops being asked at once, and at the end of
+  that frame it is switched off until the next reload, said once in chat; BagSmith then redraws from the next source
+  it can use. Within the frame nothing changes source, so a sort or a total never mixes your prices with another's.
 - **Words.** BagSmith's hints about your source are its own sentences with your name in them ("My Prices has no
   price for Linen Cloth yet."); there is no way to set their text.
 

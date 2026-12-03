@@ -286,6 +286,8 @@ do
 	end
 	check(lead and not dash, "each leads with its name in the accent, no dashes")
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.0%.0%-beta32\n") ~= nil and toc:find("\n## X%-Date: 2026%-12%-02\n") ~= nil, "the TOC is 2.0.0-beta32, dated the day it was built")
+	-- (by design since 2.0.0-beta33: the version moves on; the build day is the newest beta's set's to check)
+	local beta = tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "")
+	check(((beta and beta >= 32) or toc:find("\n## Version: 2%.0%.0\n")) and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta32 or later, with its build day")
 	check((n.errors or 0) == 0, "no errors")
 end

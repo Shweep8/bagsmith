@@ -118,20 +118,39 @@ AH.MAX_ADDED = 8   -- sources from other addons, in all
 local addedCount = 0
 -- a name in our own sentences: plain, short, with no %% or markup to trip them
 local function plainName(s) return ((tostring(s or ""):gsub("[%c|]", " "):gsub("%%", "")):match("^%s*(.-)%s*$")):sub(1, 40) end
+-- (2.0.0-beta33, the beta32 audit's BS32-01) A source switched off by its fifth error stops answering at once (it
+-- "fails"), but is switched off only at the end of that frame: then the helpers are told (CheckSource) and the bags
+-- and bank redraw from the next source. Until then it is still the source in use, answering nothing, so a pass over
+-- prices (a sort, a section's total, a helper's repaint, a tooltip) never mixes two sources: the items it asks after
+-- the error read as having no price, and the redraw a frame later prices them from the next source. (In beta31 and
+-- beta32 it was switched off on the spot, and a sort by AH Price went on with the next source part way through; and
+-- nothing redrew the bags.)
+local function switchOff(d)
+	if d.off then return end
+	d.off = true
+	-- said once: d.off is set here only, and an id can't be registered twice
+	if ns.Print then ns:Print("%s's prices stopped answering, so BagSmith stopped asking it until you reload.", d.name) end
+	if AH:CheckSource() and ns.ready then ns:RefreshViews(true) end
+end
+-- a price's age as the tooltip reads it: whole days, or "old" (past the cutoff), or "unknown" (none given, or not a
+-- number of days)
+local function ageOf(days)
+	if type(days) ~= "number" or days ~= days or days < 0 or days == math.huge then return nil, "unknown" end
+	if days > MAX_AGE_DAYS then return nil, "old" end
+	return math.floor(days)
+end
 function AH:AddSource(key, def)
 	local d = { name = plainName(def.name), fails = 0, addon = def.addon }
 	local ask = def.price
 	local function call(rec)
-		if d.off then return nil end
+		if d.off or d.failing then return nil end
 		local details = { itemLink = rec.link, itemID = rec.itemID or (rec.link and tonumber(tostring(rec.link):match("item:(%d+)"))) }
 		local ok, copper, days = pcall(ask, details)
 		if not ok then
 			d.fails = d.fails + 1
-			if d.fails >= AH.MAX_FAILS and not d.off then
-				d.off = true
-				-- said once: d.off is set here only, and an id can't be registered twice
-				if ns.Print then ns:Print("%s's prices stopped answering, so BagSmith stopped asking it until you reload.", d.name) end
-				AH:CheckSource()
+			if d.fails >= AH.MAX_FAILS and not d.failing then
+				d.failing = true
+				if C_Timer and C_Timer.After then C_Timer.After(0, function() switchOff(d) end) else switchOff(d) end
 			end
 			return nil
 		end
@@ -146,9 +165,14 @@ function AH:AddSource(key, def)
 	d.age = function(rec)
 		local copper, days = call(rec)
 		if not copper then return nil, "unknown" end
-		if type(days) ~= "number" or days ~= days or days < 0 or days == math.huge then return nil, "unknown" end
-		if days > MAX_AGE_DAYS then return nil, "old" end
-		return math.floor(days)
+		return ageOf(days)
+	end
+	-- (2.0.0-beta33, the beta32 audit's BS32-03) price and age from one call: its callback answers both at once
+	d.quote = function(rec)
+		local copper, days = call(rec)
+		if not copper then return nil end
+		local a, why = ageOf(days)
+		return copper, a or why
 	end
 	d.from = def.from or function() return ("From %s"):format(d.name) end
 	d.noPrice = def.noPrice or (d.name:gsub("%%", "") .. " has no price for %s yet.")
@@ -252,6 +276,31 @@ function AH:AgeInfo(rec)
 	return why == "old" and "old" or "unknown"
 end
 
+-- (2.0.0-beta33, the beta32 audit's BS32-03) One quote: the price per item, how old it is (whole days, "old" or
+-- "unknown") and the source it came from, from one look at one source: a source added through AH:AddSource answers
+-- both in one call; Auctionator and Blackthornes Tradeskills are asked for each, of the same source. Should the source
+-- in use be another once it has answered (a source's own call could change the setting), the quote is asked again,
+-- once, of the one in use; a source's name never goes with another's price. Nil when there is no price.
+function AH:Quote(rec)
+	for _ = 1, 2 do
+		local k = rec and self:Source()
+		if not k then return nil end
+		local src = SOURCES[k]
+		local p, age
+		if src.quote then
+			p, age = src.quote(rec)
+		else
+			p = src.price(rec)
+			if p then local days, why = src.age(rec); age = days or (why == "old" and "old" or "unknown") end
+		end
+		if self:Source() == k then
+			if not p then return nil end
+			return p, age or "unknown", k
+		end
+	end
+	return nil
+end
+
 -- The column is shown in at least one window.
 function AH:ColumnOn()
 	if not self:Available() then return false end
@@ -263,15 +312,17 @@ function AH:AddTooltipLines(tip, rec)
 	-- (1.9.0-beta2, Shweep) its own setting, Show AH Price in Item Tooltips (it used to follow the AH Price column)
 	if not (tip and rec and ns.db and ns.db.tipAHPrice and self:Available()) then return end
 	if not self:Sellable(rec) then return end   -- (1.6.0-beta11) the game's tooltip already says Soulbound
-	local p = self:Price(rec)
+	-- (2.0.0-beta33, the beta32 audit's BS32-03) the price, its age and the name under it from one quote (AH:Quote): in
+	-- beta31 and beta32 the price and the age were two asks, and the name was the source in use after both, which could
+	-- be another by then
+	local p, age, k = self:Quote(rec)
 	if not p then
 		ns.TipLine(tip, "AH Price: not scanned", 0.6, 0.6, 0.6)
 		return
 	end
 	tip:AddDoubleLine("AH Price (each)", ns.Money(p), 0.98, 0.78, 0.46, 1, 1, 1)
-	local age = self:AgeInfo(rec)
 	local when
-	local from = SOURCES[self:Source()] and SOURCES[self:Source()].from
+	local from = SOURCES[k] and SOURCES[k].from
 	-- (2.0.0-beta31, Shweep's "3. Yes") a source whose prices have no date names itself, and TradeSkillMaster its price
 	if age == "unknown" and from then when = from()
 	elseif age == "unknown" then when = "Scan date unknown"   -- (1.6.0-beta6, F5; Shweep's wording)
@@ -342,16 +393,25 @@ function AH:RegisterAddon(name, id, getPrice)
 	self:AddSource(key, { name = name, price = getPrice, addon = true })
 	return true
 end
-local changeQueued = false
+-- (2.0.0-beta33, the beta32 audit's BS32-02) A frame's reports are kept, each source's, and the one refresh queued for
+-- them, when it runs, redraws and tells the helpers once if the source in use then is one that reported: a source that
+-- reported and was then left before the frame ended asks for nothing, and the one picked meanwhile that reported too is
+-- not lost. (In beta31 and beta32 the queued refresh was the first reporter's: Alpha's report, a switch to Beta, then
+-- Beta's own reports were swallowed, and an open Loot Helper question stayed open.)
+local changeQueued, changed = false, {}
 function AH:PricesChangedFor(id)
 	local key = type(id) == "string" and ("x:" .. id) or nil
 	local d = key and SOURCES[key]
 	if not (d and d.addon) then return false end
-	if self:Source() ~= key or changeQueued then return true end
+	changed[key] = true
+	if changeQueued then return true end
 	changeQueued = true
 	local function go()
 		changeQueued = false
-		if AH:Source() == key and ns.ready then ns:RefreshViews(true); ns:Fire("PRICE_SOURCE_CHANGED", key, key) end
+		local now = AH:Source()
+		local hit = now ~= nil and changed[now]
+		changed = {}
+		if hit and ns.ready then ns:RefreshViews(true); ns:Fire("PRICE_SOURCE_CHANGED", now, now) end
 	end
 	if C_Timer and C_Timer.After then C_Timer.After(0, go) else go() end
 	return true

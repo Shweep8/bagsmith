@@ -596,6 +596,18 @@ function ns:CurrentSorter(st, sortMode, view)
 			return v
 		end
 	end
+	-- (2.0.0-beta33, the beta32 audit's BS32-01) AH Price the same: each record's price is asked once for the life of
+	-- this comparator, so the order sorted is one order, whatever another addon's source does part way through (a source
+	-- that fails stops answering at once and is switched off only at the frame's end: Core/AH.lua). It was asked on
+	-- every comparison.
+	if cs and cs.key == "ah" and get then
+		local ask, seen = get, {}
+		get = function(r)
+			local v = seen[r]
+			if v == nil then v = ask(r); seen[r] = v end
+			return v
+		end
+	end
 	if not get then return ns:Sorter(sortMode or ns.db.sort) end
 	local asc = cs.dir == "asc"
 	return function(a, b)

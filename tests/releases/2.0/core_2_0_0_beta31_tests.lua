@@ -352,7 +352,11 @@ do
 	n.db.priceSource = "x:broken"; n:Fire("SETTINGS_CHANGED", "priceSource")
 	check(AH:Source() == "x:broken", "(setup) the broken one in use")
 	local before = #M.log
+	-- (by design since 2.0.0-beta33, the beta32 audit's BS32-01: a source switched off by its fifth error stops answering at
+	-- once and is switched off at the end of that frame, so nothing changes source inside a pass; read after the frame)
 	for _ = 1, 5 do AH:Price({ itemID = 1 }) end
+	check(AH:Source() == "x:broken" and AH:Price({ itemID = 1 }) == nil, "five errors: it answers no more, still the source until the frame ends")
+	settle(M)
 	check(not AH:Installed("x:broken") and AH:Source() == "x:myprices", "five errors: switched off, the next source in use")
 	check(#M.log == before + 1 and M.log[#M.log]:find("Broken's prices stopped answering", 1, true), "said once in chat: " .. tostring(M.log[#M.log]))
 	for _ = 1, 5 do AH:Price({ itemID = 1 }) end
@@ -391,7 +395,10 @@ do
 	-- one switched off after five errors is left out of the list
 	_G.BagSmith.API.RegisterPriceSource("Flaky", "flaky", function() error("boom") end)
 	n.db.priceSource = "x:flaky"; n:Fire("SETTINGS_CHANGED", "priceSource")
+	-- (by design since 2.0.0-beta33, the beta32 audit's BS32-01: a source switched off by its fifth error stops answering at
+	-- once and is switched off at the end of that frame, so nothing changes source inside a pass; read after the frame)
 	for _ = 1, 5 do n.AH:Price({ itemID = 1 }) end
+	settle(M)
 	n.db.priceSource = "x:myprices"; n:Fire("SETTINGS_CHANGED", "priceSource")
 	check(not n.AH:Installed("x:flaky"), "(setup) Flaky switched off")
 	local P = n.SettingsPanel

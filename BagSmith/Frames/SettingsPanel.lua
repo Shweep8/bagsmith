@@ -503,7 +503,7 @@ function Panel:Create()
 	shade.fade:SetAlpha(0)
 	f.headShade = shade
 	scroll:HookScript("OnVerticalScroll", function() Panel:SyncHeadShade() end)
-	self.pools = { note = {}, notebox = {}, steps = {}, toggles = {}, more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {}, fold = {}, foldbox = {} }   -- (1.6.0) sub: sub-headings inside a card; (2.0.0-beta32) fold, foldbox: a folded card inside a card, and its box
+	self.pools = { note = {}, notebox = {}, steps = {}, toggles = {}, more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {}, fold = {}, foldbox = {}, vrule = {} }   -- (1.6.0) sub: sub-headings inside a card; (2.0.0-beta32) fold, foldbox: a folded card inside a card, and its box; (beta33) vrule: the rule between two rows side by side
 	-- (2.0.0-beta1) the first page of the list: Style then. (2.0.0-beta3, Shweep: "yes open on General") General leads
 	-- the list again, so a Settings with no page opened before opens on General.
 	self.page = self.page or "general"
@@ -2234,6 +2234,19 @@ function Panel:Beside(a, b)
 	local yb = one(b, x0 + half + Panel.BESIDE_GAP)
 	if c then c.rows = rows + 2 end
 	self.y = math.max(ya, yb)
+	-- (2.0.0-beta33, Shweep: "can we also add a thin vertical rule between Collapsible Tabs and Hide Tabs in Travel Mode
+	-- for settings") a thin rule down the middle of the gap between the two, in the hairlines' color, 6 in from the top
+	-- and the foot of the taller
+	local pool = self.pools.vrule
+	self.counts.vrule = (self.counts.vrule or 0) + 1
+	local t = pool[self.counts.vrule]
+	if not t then t = self.frame.child:CreateTexture(nil, "BACKGROUND", nil, 2); t:SetTexture("Interface\\Buttons\\WHITE8X8"); pool[self.counts.vrule] = t end
+	t:ClearAllPoints()
+	t:SetPoint("TOPLEFT", self.frame.child, "TOPLEFT", x0 + half + math.floor(Panel.BESIDE_GAP / 2), -(y0 + 6))
+	t:SetSize(1, math.max(1, self.y - y0 - 12))
+	local r, g, b = Skins:Color("line")
+	t:SetVertexColor(r, g, b, 0.45)
+	t:Show()
 end
 
 -- Number rows: minus, a box you can type into, plus. Whole numbers only;
