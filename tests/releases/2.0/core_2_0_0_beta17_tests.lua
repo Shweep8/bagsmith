@@ -366,7 +366,8 @@ do
 	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
 	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: 36 entries, sixteen new, sixteen changed; 41 "- " lines)
 	-- (by design since 2.0.0-beta31: three more under New, TradeSkillMaster prices, price sources from other addons (BagSmith.API 1.3) and what plugins can do on Settings > Plugins: 39 entries, nineteen new; 44 "- " lines)
-	check(nHeads == 5 and nNew == 19 and nChanged == 16 and nFixed == 4 and not long and not dash, "five heads up, then nineteen new, sixteen changed, four fixed: 39 entries; no long line, no dashes (" .. nHeads .. ", " .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
+	-- (by design since 2.0.0-beta35, Shweep: "including your optional suggestions": two more under New, Quick Setup's Helpers step and one window at a time)
+	check(nHeads == 5 and nNew == 21 and nChanged == 16 and nFixed == 4 and not long and not dash, "five heads up, then twenty-one new, sixteen changed, four fixed: 39 entries; no long line, no dashes (" .. nHeads .. ", " .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
 	-- every Heads up line is in italics from its first letter to its last, across a wrapped line too
 	local italic = true
 	for item in (flat:sub(cHeads or 1, (flat:find("\nNew:\n", 1, true) or 1))):gmatch("\n%- ([^\n]+)") do

@@ -972,9 +972,13 @@ end
 -- The first bag open after updating.
 function WN:Check()
 	if not self:Pending() or InCombatLockdown() then return end
+	-- (2.0.0-beta35) one window at a time: while Quick Setup is open the card waits for the next time the bags open, and
+	-- an enchanter offer showing steps aside for it, unanswered (Core/Disenchant.lua, DE:OfferDue)
+	if ns.QuickSetup and ns.QuickSetup.IsOpen and ns.QuickSetup:IsOpen() then return end
 	-- (2.0.0-beta17) part of BagSmith was not read (an update with the game running, then a /reload: Core/Init.lua's
 	-- load check says so): the card would show what is not there yet, and count as seen. It waits for the restart.
 	if ns.LoadCheck and ns.LoadCheck:Incomplete() then return end
+	if ns.Disenchant and ns.Disenchant.Withdraw then ns.Disenchant:Withdraw() end   -- (2.0.0-beta35)
 	-- Opens on the newest release you haven't seen (the update you just got).
 	-- (1.9.2-beta1) on that release's own notes ("we always open on the primary"); its updates are a click away
 	local unseen, tabs = self:UnseenReleases(), self:Tabs()
@@ -989,6 +993,8 @@ function WN:Check()
 	for i, e in ipairs(tabs) do if unseen[1] and e.v == unseen[1].v then sel = i end end
 	self:Open(tabs, sel)
 end
+-- (2.0.0-beta35) The card is showing (the enchanter offer waits for it).
+function WN:IsOpen() return card ~= nil and card:IsShown() and true or false end
 
 -- Hidden testing: make the next bag open behave as the first after updating.
 function WN:ResetForTesting(skipped)

@@ -257,6 +257,7 @@ local DEFAULTS = {
 }
 local CHAR_DEFAULTS = { version = 1, realm = "", realmFor = "", own = {}, firstSeen = {}, seen = {}, seenSlots = {}, recentSince = 0, recentSticky = {}, junkMarks = {}, makeRoomNever = {}, makeRoomProtect = {}, professionMats = {},
 	deNever = {}, deResults = {}, deResultsVersion = 0, deOfferDeclined = false,
+	deOfferSetup = false,   -- (2.0.0-beta35) the Disenchant Helper left off in Quick Setup's Helpers step: its offer answered
 	quickResume = false,   -- (2.0.0-beta10) where Quick Setup was when the interface reloaded: false, or { step, picked }
 	deMaterials = {},   -- (1.8.0) the Disenchant Helper's learned materials: item ID -> true
 	blizzPicksSeen = {} }   -- (1.7.0-beta14) currency ID -> true: the game's Show on Backpack picks already pinned once   -- the Disenchant Helper's per-character data (1.2.0): the never list, learned results and their schema version, the declined offer   -- recentSince: start of the Recent section's session (0 = not set)   -- seen: guid -> count at dismissal; seenSlots: "bag:slot" -> "itemID:count"
@@ -479,6 +480,7 @@ local validators = {
 	end,
 	deResultsVersion = function(v) return finite(v) and v or nil end,
 	deOfferDeclined = function(v) return v == true or false end,
+	deOfferSetup = function(v) return v == true or false end,   -- (2.0.0-beta35)
 	-- (2.0.0-beta10) Quick Setup's place across a reload of the interface (Frames/QuickSetup.lua, QS:Keep): the step
 	-- and the steps gone through with Next. Anything else is "nowhere". (2.0.0-beta11) beta10 also kept whether this
 	-- was someone new; nothing reads it any more, so it is not kept, and one saved by beta10 loads without it.

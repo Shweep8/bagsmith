@@ -406,7 +406,8 @@ do
 	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
 	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: 36 entries, sixteen new, sixteen changed; 41 "- " lines)
 	-- (by design since 2.0.0-beta31: three more under New, TradeSkillMaster prices, price sources from other addons (BagSmith.API 1.3) and what plugins can do on Settings > Plugins: 39 entries, nineteen new; 44 "- " lines)
-	check(entries == 44 and newN == 19 and changedN == 16 and fixedN == 4 and not long and not dash, "nineteen new, sixteen changed, four fixed, under five Heads up lines; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
+	-- (by design since 2.0.0-beta35, Shweep: "including your optional suggestions": two more under New, Quick Setup's Helpers step and one window at a time)
+	check(entries == 46 and newN == 21 and changedN == 16 and fixedN == 4 and not long and not dash, "twenty-one new, sixteen changed, four fixed, under five Heads up lines; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
 	-- (by design since 2.0.0-beta11: What's New has a 2.0 card on top; until then 1.12.1's entry led, the 2.0 card

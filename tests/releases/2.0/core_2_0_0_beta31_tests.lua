@@ -229,10 +229,11 @@ end
 do
 	local n, M = boot("modern", { sheets = SHEETS, tabStyle = "text", tabPosition = "left", tabBottom = "below" })
 	local P, QS = n.SettingsPanel, n.QuickSetup
-	check(#QS.STEPS == 10, "ten steps")
+	-- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
+	check(#QS.STEPS == 11, "ten steps")
 	local names = {}
 	for i, s in ipairs(QS.STEPS) do names[i] = s.name .. (s.sub and "(sub)" or "") end
-	check(table.concat(names, ",") == "Skin,View,Windows,Sections,Item Icons,Tabs,Position(sub),Collapsible(sub),Finishing Touches,A Few More", "the steps: " .. table.concat(names, ","))
+	check(table.concat(names, ",") == "Skin,View,Windows,Sections,Item Icons,Tabs,Position(sub),Collapsible(sub),Finishing Touches,Helpers,A Few More", "the steps: " .. table.concat(names, ","))
 	local s8 = QS.STEPS[8]
 	check(s8.ask == "Collapse your tabs?" and s8.line == nil and table.concat(s8.rows, ",") == "tabsCollapsible,tabsTravelHide", "the eighth asks \"Collapse your tabs?\", with Collapsible Tabs and Hide Tabs in Travel Mode")
 	check(QS.STEPS[7].ask == "Where do your tabs go?", "the seventh keeps its question")
@@ -254,7 +255,7 @@ do
 	QS:Go(8); settle(M)
 	local c, t = row(P, "pick", "tabsCollapsible"), row(P, "pick", "tabsTravelHide")
 	check(c and t and t.text.text == P.IconText(P.SIGNPOST, 16) .. " Hide Tabs in Travel Mode", "the step's rows, the signpost before Hide Tabs in Travel Mode's name")
-	check(QS.count.text == "Step 8 of 10", "Step 8 of 10")
+	check(QS.count.text == "Step 8 of 11", "Step 8 of 10")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
 	-- the tabs inside: Collapsible Tabs greyed, its reason in view; Hide Tabs in Travel Mode can be picked
 	n:Set("tabBottom", "inside"); settle(M); QS:Go(8); settle(M)
 	c, t = row(P, "pick", "tabsCollapsible"), row(P, "pick", "tabsTravelHide")
@@ -267,7 +268,7 @@ do
 	check(QS.step == 8 and cards(c):gsub("%*", "") == "Off(off)|On(off)" and cards(t):gsub("%*", "") == "Off(off)|On(off)", "No Tabs: the step shows, both rows greyed")
 	n:Set("tabsHidden", false); settle(M)
 	QS:Go(99); settle(M)
-	check(QS.step == 11, "the last page is the eleventh")
+	check(QS.step == 12, "the last page is the eleventh")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
 	P:Hide()
 	check((n.errors or 0) == 0, "no errors")
 end
@@ -513,7 +514,7 @@ end
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local top = (log:match("^## 2%.0%.0\n(.-)\n## 1%.") or ""):gsub("\n  ", " ")
-	check(top:find("\n- Quick Setup: ten short steps", 1, true), "Quick Setup: ten steps")
+	check(top:find("\n- Quick Setup: eleven short steps", 1, true), "Quick Setup: ten steps")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
 	check(top:find("\n- TradeSkillMaster prices: BagSmith can take auction prices from TradeSkillMaster too, as well as Auctionator and Blackthornes Tradeskills. Pick it in Settings > Addon Sources, and choose which of its prices to use: Market Value, Minimum Buyout or Region Market Average.\n", 1, true), "New: TradeSkillMaster prices")
 	check(top:find("\n- Other addons can give BagSmith their auction prices. Pick one in Settings > Addon Sources, like the others. (For addon authors: BagSmith.API 1.3.)\n", 1, true), "New: other addons' prices")
 	check(top:find("\n- Settings > Plugins says what plugins can do, and where to find the guide to building one.\n", 1, true), "New: what plugins can do")

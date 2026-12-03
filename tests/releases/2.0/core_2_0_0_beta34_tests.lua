@@ -197,5 +197,7 @@ end
 ------------------------------------------------------------------------
 do
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.0%.0%-beta34\n") ~= nil and toc:find("\n## X%-Date: 2026%-12%-02\n") ~= nil, "the TOC is 2.0.0-beta34, dated the day it was built")
+	-- (by design since 2.0.0-beta35: the version moves on; this build's set pins it and its date)
+	local v = tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
+	check(v >= 34 and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta34 or later, with a date")
 end

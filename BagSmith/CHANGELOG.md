@@ -12,9 +12,16 @@
 New:
 - Settings has a new look. General sits at the top of its list, the other pages are grouped under Look, Organize,
   Helpers and System, and a bar along the bottom shows your version with What's New and About & Support.
-- Quick Setup: ten short steps to set up your bags, each with a small drawing of what it does. It opens by itself
+- Quick Setup: eleven short steps to set up your bags, each with a small drawing of what it does. It opens by itself
   the first time you install BagSmith, and anytime from the top of Settings. Your bags open beside it, so you see
   each change as you make it. Close it whenever you want: what you picked is kept.
+- Quick Setup has a Helpers step: turn on the Loot Helper and, if your character has Enchanting, the Disenchant
+  Helper. Warlocks also choose how many Soul Shards to keep. Leaving the Disenchant Helper off there is your answer,
+  so BagSmith won't ask about it again on that character (Settings > Disenchant Helper > Helper Opt-In can bring the
+  question back). At the end, Quick Setup tells you which of your addons BagSmith is working with, like Auctionator
+  or Pawn.
+- BagSmith shows you one window at a time when it has something to show: Quick Setup first, then What's New, then
+  the Disenchant Helper's offer. The next one waits until you open your bags again.
 - Choose what goes in each bag: the game's own sorting choices for a bag are in BagSmith. Assign a bag to
   Equipment, Consumables, Profession Goods, Junk, Quest Items or Reagents, or have Cleanup and Sell Junk ignore it.
   Right-click the Clean Up button, right-click a bag's section when Sections is set to By Bag, or click the bag's

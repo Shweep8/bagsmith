@@ -2653,11 +2653,19 @@ end)
 ------------------------------------------------------------------------
 -- Add Now turns the helper on (the toolbar button appears); Ask Later asks again next session; Don't Ask
 -- Again is remembered for the character and can be undone on the settings page.
+-- (2.0.0-beta35, Shweep: "If you are a new player and have enchanting does Quick Setup and the Enchanter prompt compete
+-- with each other?" They did: Quick Setup opens the bags, and the offer opened over it a moment later.) One window at a
+-- time, in this order: Quick Setup, What's New, this offer. While either of the others is open the offer waits for the
+-- next time the bags open; Quick Setup opening puts away an offer already showing (DE:Withdraw), unanswered. Quick
+-- Setup's Helpers step left with Next and the helper off answers it on this character (cdb.deOfferSetup), as Don't Ask
+-- Again does, and Settings > Disenchant Helper > Helper Opt-In says so, with Ask Again.
 function DE:OfferDue()
 	if not (ns.db and ns.cdb) then return false end
 	if ns.db.deEnabled then return false end
-	if ns.cdb.deOfferDeclined then return false end
+	if ns.cdb.deOfferDeclined or ns.cdb.deOfferSetup then return false end
 	if self.offeredThisSession then return false end
+	if ns.QuickSetup and ns.QuickSetup.IsOpen and ns.QuickSetup:IsOpen() then return false end
+	if ns.WhatsNew and ns.WhatsNew.IsOpen and ns.WhatsNew:IsOpen() then return false end
 	if InCombatLockdown and InCombatLockdown() then return false end
 	if ns.atBank or (ns.ui and (ns.ui.atVendor or ns.ui.owner)) then return false end
 	return self:Known()
@@ -2724,7 +2732,16 @@ function DE:OfferAnswer(what)
 end
 -- (2.0.0-beta18) and the offer comes the next time the bags open, as Settings > Disenchant Helper > Helper Opt-In says,
 -- even when Don't Ask Again was chosen this session (that offer had marked the session as offered)
-function DE:AskAgain() if ns.cdb then ns.cdb.deOfferDeclined = nil end; self.offeredThisSession = nil end
+function DE:AskAgain() if ns.cdb then ns.cdb.deOfferDeclined = nil; ns.cdb.deOfferSetup = nil end; self.offeredThisSession = nil end   -- (2.0.0-beta35) and Quick Setup's answer
+-- (2.0.0-beta35) Quick Setup or What's New opening by itself: an offer showing is put away unanswered, and comes the next
+-- time the bags open. True if one was showing.
+function DE:Withdraw()
+	local f = self.offer
+	if not (f and f:IsShown()) then return false end
+	f:Hide()
+	self.offeredThisSession = nil
+	return true
+end
 -- Forget what your characters' disenchants taught the helper (1.9.0-beta1: the shared log): the estimates go back to the
 -- typical results.
 function DE:ResetLearned()

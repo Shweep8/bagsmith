@@ -3341,6 +3341,17 @@ Panel.ROWS = {
 			}
 		end,
 		help = "BagSmith opens your bags when you visit these, and closes them when you leave." },
+	-- (2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup (Skip DE Helper in quick setup if you don't
+	-- have enchanting)"; and Soul Shards to Keep for a warlock) Quick Setup's Helpers step shows these three, so they are
+	-- written once here, with the names and help they had. (What each helper does is the step's own line, as the pages'
+	-- opening lines say it in Settings: a row reads the same in both, as the brief for Quick Setup asks.)
+	makeRoom = { page = "loothelper", kind = "Check", key = "makeRoom", label = "Show Loot Helper When Loot Won't Fit" },
+	deEnabled = { page = "dehelper", kind = "Check", key = "deEnabled", label = "Disenchant Helper",
+		help = "Adds the Disenchant Helper button by the Gear Sets shield. /bs de and its keybinding open it too." },
+	shardKeep = { page = "automation", kind = "Step", key = "shardKeep", label = "Soul Shards to Keep", step = 1, fmt = "%d",
+		help = "|cff8788eeWarlocks|r only.",
+		info = { title = "Soul Shards to Keep",
+			lines = { "Soul Shards are only cleared when you click Clear Shards (on their section in your bags) or use the Loot Helper, and you always keep this many. Shards in your soul bag count toward it and are never cleared." } } },
 }
 local function rowParts(r, db)
 	local options, help = r.options, r.help
@@ -3357,6 +3368,7 @@ function Panel:Row(id)
 	if r.kind == "Seg" then return self:Seg(r.key, r.label, options, help) end
 	if r.kind == "Check" then return self:Check(r.key, r.label, help, r.opts) end
 	if r.kind == "Toggles" then return self:Toggles(r.label, options, help) end
+	if r.kind == "Step" then return self:Step(r.key, r.label, r.step, r.fmt, help, r.info, r.opts) end   -- (2.0.0-beta35)
 end
 -- What a row is set to right now, in the words of its own choices: "Modern", "By Section". (Quick Setup's Your Setup
 -- column.) nil for a row that is not a choice among named options.
@@ -3710,10 +3722,7 @@ pages.automation = function(self, db)
 	self:Row("autoSellJunk")   -- (2.0.0-beta9) written once, in Panel.ROWS: Quick Setup shows it too
 	-- (Shweep: "clear shards button where? that needs context. Also does it auto destroy any that exceed that count?")
 	if self.filter then self:Head("Clear Soul Shards") end   -- (the heading it had until 2.0)
-	self:Step("shardKeep", "Soul Shards to Keep", 1, "%d", "|cff8788eeWarlocks|r only.", {
-		title = "Soul Shards to Keep",
-		lines = { "Soul Shards are only cleared when you click Clear Shards (on their section in your bags) or use the Loot Helper, and you always keep this many. Shards in your soul bag count toward it and are never cleared." },
-	})
+	self:Row("shardKeep")   -- (2.0.0-beta35) written once, in Panel.ROWS: Quick Setup shows it to a warlock
 	-- While searching, a card is a heading, found by its own name only. These two rows were found by theirs, and
 	-- "auto-close" is in neither row's own words, so in search results they keep the heading they had.
 	-- (2.0.0-beta18) the second card, Opening & Closing: its name is the heading they are found under while searching, and
@@ -3778,7 +3787,7 @@ local function items(n) return n == 1 and "1 item" or ("%d items"):format(n) end
 pages.loothelper = function(self, db)
 	self:Text("When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest.")
 	self:Card("Loot Helper")
-	self:Check("makeRoom", "Show Loot Helper When Loot Won't Fit")
+	self:Row("makeRoom")   -- (2.0.0-beta35) written once, in Panel.ROWS: Quick Setup shows it too
 	self:Seg("makeRoomValue", "Rank Suggestions By", { { "ah", "AH Price" }, { "vendor", "Vendor Price" } },
 		"The prices it goes by. Where there's no AH price, it uses the vendor's.")
 	-- (1.5.1-beta2) whether destroying asks first
@@ -3834,7 +3843,7 @@ end
 pages.dehelper = function(self, db)
 	self:Text("Lists the gear in your bags worth disenchanting, with what each is worth, and takes you through it one click at a time. It never disenchants on its own.")
 	self:Card("Disenchant Helper")
-	self:Check("deEnabled", "Disenchant Helper", "Adds the Disenchant Helper button by the Gear Sets shield. /bs de and its keybinding open it too.")
+	self:Row("deEnabled")   -- (2.0.0-beta35) written once, in Panel.ROWS: Quick Setup shows it to a character with Enchanting
 	self:Button("Open Disenchant Helper", function() if ns.Disenchant then ns.Disenchant:Show() end end)
 	self:Caption("More")
 	self:More("What It Suggests", ("Disenchanting must beat selling by %d%%"):format(pct(db.deMargin or 0)), function()
@@ -3877,14 +3886,17 @@ pages.dehelper = function(self, db)
 	-- has opted in" whenever the helper was on, but that switch is the profile's: a character never asked, or without
 	-- Enchanting, or one that turned it on by hand, was told it had opted in. It was named Opt-in (also).
 	local declined = ns.cdb and ns.cdb.deOfferDeclined
+	-- (2.0.0-beta35) or the switch left off in Quick Setup's Helpers step, which answers the offer on this character
+	local inSetup = not declined and ns.cdb and ns.cdb.deOfferSetup
 	local DE = ns.Disenchant
 	local enchanter = DE and DE.Known and DE:Known() and true or false
-	if not db.deEnabled and (declined or enchanter) then
-		local later = not declined and DE and DE.offeredThisSession   -- offered this session and put off (Ask Later)
-		local line = (declined and "You chose Don't Ask Again") or (later and "Offered at your next login") or "Offered when you open your bags"
+	if not db.deEnabled and (declined or inSetup or enchanter) then
+		local later = not declined and not inSetup and DE and DE.offeredThisSession   -- offered this session and put off (Ask Later)
+		local line = (declined and "You chose Don't Ask Again") or (inSetup and "Left off in Quick Setup") or (later and "Offered at your next login") or "Offered when you open your bags"
 		self:More("Helper Opt-In", line, function()
-			if declined then
-				self:Text("This character chose Don't Ask Again when BagSmith offered the helper. Ask Again brings the offer back the next time you open your bags, or turn it on above.")
+			if declined or inSetup then
+				self:Text(declined and "This character chose Don't Ask Again when BagSmith offered the helper. Ask Again brings the offer back the next time you open your bags, or turn it on above."
+					or "This character left the helper off in Quick Setup, so BagSmith doesn't offer it. Ask Again brings the offer back the next time you open your bags, or turn it on above.")
 				self:Button("Ask Again", function() if ns.Disenchant then ns.Disenchant:AskAgain() end; self:Refresh() end)
 			elseif later then
 				self:Text("This character has Enchanting, so BagSmith offers the helper again the next time you log in. Or turn it on above.")

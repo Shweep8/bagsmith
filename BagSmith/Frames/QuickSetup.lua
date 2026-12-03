@@ -31,7 +31,8 @@ ns.filesRead = ns.filesRead or {}; ns.filesRead["Frames/QuickSetup.lua"] = true 
 -- Quick Setup back where it was, "yes".
 --   * The window takes a shape of its own while Quick Setup runs (QS.WIN_W by QS.WIN_H: wider than Settings and a
 --     good deal shorter), and Settings' own when it ends.
---   * Nine steps, none taller than two rows of picture cards. (2.0.0-beta31: ten, Collapsible Tabs' own.)
+--   * Nine steps, none taller than two rows of picture cards. (2.0.0-beta31: ten, Collapsible Tabs' own; 2.0.0-beta35:
+--     eleven, Helpers.)
 --   * The first and the last page are a few centered lines, one button that stands out, and plain links under it.
 --   * No Exit button: the X closes it. The count ("Step 2 of 9") sits in the footer beside the buttons that move
 --     you along, and nothing sits beside the title.
@@ -44,6 +45,13 @@ ns.filesRead = ns.filesRead or {}; ns.filesRead["Frames/QuickSetup.lua"] = true 
 -- it to something like "you can return to Quick Setup anytime from settings. ""), and what is a button and what a
 -- link ("reload interface should be a blue/silver link inside setup" / "skip step and back as well"): on a step Next
 -- is the only button.
+--
+-- (2.0.0-beta35) On Shweep's question whether Quick Setup and the enchanter offer compete for someone new (they did: the
+-- bags Quick Setup opens set the offer off, over it) and "Should we add DE Helper and Loot Helper to Setup (Skip DE
+-- Helper in quick setup if you don't have enchanting)": a Helpers step before A Few More, with Settings' own switches,
+-- the Disenchant Helper's only for a character with Enchanting and Soul Shards to Keep only for a warlock (step.only).
+-- Next there with the Disenchant Helper off answers its offer on this character (QS.AnswerOffer). The offer and What's
+-- New wait while Quick Setup is open (QS:IsOpen), and the last page names the addons BagSmith is working with.
 local Panel = ns.SettingsPanel
 local Skins = ns.Skins
 local QS = {}
@@ -100,6 +108,23 @@ QS.STEPS = {
 		rows = { "tabsCollapsible", "tabsTravelHide" }, says = { "tabsCollapsible", "tabsTravelHide" }, travel = true },
 	{ name = "Finishing Touches", ask = "Two finishing touches",
 		rows = { "pinnedHighlight", "borderWeight" } },
+	-- (2.0.0-beta35) the two Helpers, and a warlock's shards (which the Loot Helper can clear). only: a row shown only
+	-- where QS.ONLY says so. lineFor: its line, what each helper shown does, in its page's opening words (the rows are
+	-- Settings' own, word for word). offer: Next here answers the Disenchant Helper's offer. tell: what Your Setup says.
+	{ name = "Helpers", ask = "Want a helping hand?",
+		rows = { "makeRoom", "shardKeep", "deEnabled" }, only = { shardKeep = "warlock", deEnabled = "enchanter" }, offer = true,
+		lineFor = function(step)
+			local t = { QS.HELPERS.loot }
+			if QS.Shows(step, "shardKeep") then t[#t + 1] = QS.HELPERS.shards end
+			if QS.Shows(step, "deEnabled") then t[#t + 1] = QS.HELPERS.de end
+			return table.concat(t, " ")
+		end,
+		tell = function(step)
+			local t = {}
+			if ns.db and ns.db.makeRoom then t[#t + 1] = QS.TELL.loot end
+			if ns.db and ns.db.deEnabled and QS.Shows(step, "deEnabled") then t[#t + 1] = QS.TELL.de end
+			return #t > 0 and table.concat(t, ", ") or QS.TELL.off
+		end },
 	{ name = "A Few More", ask = "A few extras",
 		rows = { "sort", "autoSellJunk", "openAt", "minimap" } },
 }
@@ -116,6 +141,19 @@ QS.DONE = {
 	ask = "You're all set",
 	line = "You can return to Quick Setup anytime from Settings.",   -- (2.0.0-beta11) his words
 	imported = "Your imported profile, %s, is in use.",
+	working = "BagSmith is working with %s.",   -- (2.0.0-beta35) the addons it found (QS.WorkingWith)
+}
+-- (2.0.0-beta35) the Helpers step: who sees a row (step.only), and what Your Setup says of it
+QS.ONLY = {
+	enchanter = function() local DE = ns.Disenchant; return DE and DE.Known and DE:Known() and true or false end,
+	warlock = function() local MR = ns.MakeRoom; return MR and MR.IsWarlock and MR:IsWarlock() and true or false end,
+}
+QS.TELL = { loot = "Loot", de = "Disenchant", off = "Off" }
+-- the Helpers step's line, a sentence for each helper it shows
+QS.HELPERS = {
+	loot = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest.",
+	shards = "It can clear Soul Shards too, and always leaves you the number you keep.",
+	de = "The Disenchant Helper lists the gear in your bags worth disenchanting and takes you through it one click at a time.",
 }
 QS.BUTTONS = {
 	import = "Import a profile code", reset = "Reset to defaults",
@@ -132,19 +170,47 @@ QS.WHERE = "Find %s later in Settings > %s."
 QS.step = 0
 QS.picked = {}   -- [step] = true once it was left with Next (a step left with Skip Step is not marked)
 
+-- (2.0.0-beta35) Is this row shown on its step? A row in step.only only where QS.ONLY says so.
+function QS.Shows(step, id)
+	local who = step.only and step.only[id]
+	if not who then return true end
+	local fn = QS.ONLY[who]
+	return fn and fn() or false
+end
+-- The rows a step shows, in order.
+function QS.Rows(step)
+	local out = {}
+	for _, id in ipairs(step.rows) do if QS.Shows(step, id) then out[#out + 1] = id end end
+	return out
+end
+-- "A, B and C"
+local function andList(names)
+	if #names <= 1 then return names[1] end
+	return table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names]
+end
 -- "Find these later in Settings > Windows and Style.": the pages the step's rows live on, by their names in
--- Settings' own list.
+-- Settings' own list. (2.0.0-beta35) the rows it shows.
 function QS.Where(step)
 	local names, seen = {}, {}
-	for _, id in ipairs(step.rows) do
+	local rows = QS.Rows(step)
+	for _, id in ipairs(rows) do
 		local page = Panel.RowPage(id)
 		if page and not seen[page] then seen[page] = true; names[#names + 1] = page end
 	end
 	if #names == 0 then return nil end
-	local list = names[1]
-	if #names == 2 then list = names[1] .. " and " .. names[2]
-	elseif #names > 2 then list = table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names] end
-	return QS.WHERE:format(#step.rows == 1 and "this" or "these", list)
+	return QS.WHERE:format(#rows == 1 and "this" or "these", andList(names))
+end
+-- (2.0.0-beta35, Shweep: "including your optional suggestions") The last page's line naming the addons BagSmith is
+-- working with: the price source in use, and ItemTree and Pawn when they are there, as Settings > Addon Sources says
+-- them. nil when there are none.
+function QS.WorkingWith()
+	local names = {}
+	local using = ns.AH and ns.AH.SourceName and ns.AH:SourceName()
+	if using then names[#names + 1] = using end
+	if ns.ItemTree and ns.ItemTree.Installed and ns.ItemTree:Installed() then names[#names + 1] = "ItemTree" end
+	if ns.Pawn and ns.Pawn.Present and ns.Pawn:Present() then names[#names + 1] = "Pawn" end
+	if #names == 0 then return nil end
+	return QS.DONE.working:format(andList(names))
 end
 -- What a step is set to, for the column: its row's choice in its own words ("Fit to Items").
 -- (2.0.0-beta26) short: rows said in one lowercase word after the first ("Outside the Window": "outside")
@@ -152,6 +218,7 @@ QS.SHORT = { ["Below the Window"] = "below", ["Outside the Window"] = "outside",
 -- (2.0.0-beta31) Collapsible's column: the handle's On or Off, and this when Hide Tabs in Travel Mode is on
 QS.SAYS_TRAVEL = "hidden in Travel"
 function QS.Says(step)
+	if step.tell then return step.tell(step) end   -- (2.0.0-beta35) the Helpers step's own
 	local t = {}
 	for _, id in ipairs(step.says or {}) do
 		local v = Panel.RowValue(id)
@@ -171,9 +238,10 @@ function QS:Draw(P, db)
 	if self.step >= 1 and self.step <= n then
 		local s = QS.STEPS[self.step]
 		P:PageTitle(s.ask)
-		if s.line then P:Text(s.line) end
+		local line = s.lineFor and s.lineFor(s) or s.line   -- (2.0.0-beta35) the Helpers step's, by what it shows
+		if line then P:Text(line) end
 		P:Card(s.name)
-		for _, id in ipairs(s.rows) do P:Row(id) end
+		for _, id in ipairs(QS.Rows(s)) do P:Row(id) end   -- (2.0.0-beta35) the rows it shows
 		P:CloseCard()
 		local where = QS.Where(s)
 		if where then P:Text(where) end
@@ -464,6 +532,8 @@ function QS:Sync()
 	elseif step > n then
 		local lines = {}
 		if self.importedName then lines[#lines + 1] = { QS.DONE.imported:format(self.importedName), "text" } end
+		local working = QS.WorkingWith()   -- (2.0.0-beta35)
+		if working then lines[#lines + 1] = { working } end
 		lines[#lines + 1] = { QS.DONE.line }
 		self:Center({ key = "done", ask = QS.DONE.ask, lines = lines,
 			button = { QS.BUTTONS.done, function() QS:Exit() end },
@@ -511,6 +581,9 @@ function QS:Open(auto, at)
 	-- (2.0.0-beta23, the beta22 audit's BS20-04) opened at all, by hand too, the offer to someone new is used up: it
 	-- opened again a moment later and started a Quick Setup already under way from its first page
 	if type(BagSmithDB) == "table" and BagSmithDB.quickOffered == false then BagSmithDB.quickOffered = true end
+	-- (2.0.0-beta35) the enchanter offer, if it is showing, steps aside unanswered: the Helpers step asks it here, or it
+	-- comes the next time the bags open after Quick Setup has closed
+	if ns.Disenchant and ns.Disenchant.Withdraw then ns.Disenchant:Withdraw() end
 	self.step, self.picked, self.importedName = 0, {}, nil
 	if type(at) == "table" then
 		self.step = math.max(0, math.min(#QS.STEPS + 1, tonumber(at.step) or 0))
@@ -566,8 +639,21 @@ end
 function QS:Next()
 	if self.step > #QS.STEPS then return self:Exit() end   -- (the last page has no Next since 2.0.0-beta10: Done closes)
 	if self.step >= 1 then self.picked[self.step] = true end
+	local s = QS.STEPS[self.step]
+	if s and s.offer then QS.AnswerOffer(s) end
 	self:Go(self.step + 1)
 end
+-- (2.0.0-beta35) The Helpers step left with Next, where it showed the Disenchant Helper's switch: that is this
+-- character's answer to the offer. Left off, the offer does not come (Settings' Helper Opt-In says so, with Ask Again);
+-- turned on, it is as Add Now. A Don't Ask Again already given stays as it is.
+function QS.AnswerOffer(step)
+	if not (ns.cdb and ns.db and QS.Shows(step, "deEnabled")) then return end
+	if ns.db.deEnabled then ns.cdb.deOfferSetup = false
+	elseif not ns.cdb.deOfferDeclined then ns.cdb.deOfferSetup = true end
+end
+-- (2.0.0-beta35) Quick Setup is running (the enchanter offer and What's New wait for it). Its window showing goes with it:
+-- the window's hiding ends it (QS:Leave, from Settings' OnHide), so that needs no check of its own.
+function QS:IsOpen() return Panel.wizard == self end
 function QS:Skip()
 	if self.step >= 1 and self.step <= #QS.STEPS then self.picked[self.step] = nil end
 	self:Go(self.step + 1)
