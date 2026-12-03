@@ -168,5 +168,7 @@ do
 	check(top:find("with a slim strip of the window's edge between your tabs and your items.", 1, true) ~= nil, "the CHANGELOG's entry as before (it still says what it does)")
 	check(not slurp("BagSmith/Frames/View.lua"):find("\226\128\148", 1, true), "no em dashes")
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.0%.0%-beta43\n") ~= nil and toc:find("\n## X%-Date: 2026%-12%-03\n") ~= nil, "the TOC is 2.0.0-beta43, dated the day it was built")
+	-- (by design since 2.0.0: the version moves on, to the release itself, which counts as later than any beta)
+	local v = toc:find("\n## Version: 2%.0%.0\n") and math.huge or tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
+	check(v >= 43 and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta43 or later, with a date")
 end

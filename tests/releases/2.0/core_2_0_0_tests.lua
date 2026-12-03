@@ -1,0 +1,83 @@
+-- ======== 2.0.0 (Shweep, 3 Dec: "approve production") ========
+-- The production build: 2.0.0-beta43, the release candidate, plus the version (the TOC's version, and the pin in
+-- tests/run.lua; its X-Date is the day it was built). No code changes, and none to the changelog: its 2.0.0 section was
+-- written with each beta and already says what the release holds. This set pins that section, the What's New card and
+-- the version as the release ships them.
+-- Approved with the release candidate's native checks and audit not reported (recorded in the handoff, as accepted on
+-- his approval): the last audit, of beta38, asked for the native checks before promotion; beta39 to beta43 were not
+-- audited.
+
+local function plain(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
+local function boot(seen, version)
+	package.loaded.mock = nil
+	local M = require("mock")
+	M.put(0, 1, { id = 2589, name = "Linen Cloth", q = 1, count = 5, class = 7, subclass = 5, price = 13 })
+	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
+	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } }, whatsNewSeen = seen }
+	_G.BagSmithWhatsNew = nil
+	local n = M.loadAddon("BagSmith")
+	n.version = version   -- (the mock's own version is a stand-in; What's New goes by the running one)
+	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
+	return n, M
+end
+
+------------------------------------------------------------------------
+-- The changelog's 2.0.0 section, as the release ships it
+------------------------------------------------------------------------
+do
+	local log = slurp("BagSmith/CHANGELOG.md")
+	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n")
+	check(top ~= nil, "the changelog opens with 2.0.0, above 1.12.4")
+	top = "\n" .. (top or "")
+	local h, n, c, f = top:find("\n%*Heads up:%*\n"), top:find("\nNew:\n"), top:find("\nChanged:\n"), top:find("\nFixed:\n")
+	check(h and n and c and f and h < n and n < c and c < f, "Heads up, then New, Changed and Fixed")
+	local entries = 0
+	for _ in top:gmatch("\n%- ") do entries = entries + 1 end
+	check(entries == 46, "46 entries (" .. entries .. ")")
+	local long, dash = false, false
+	for line in (top .. "\n"):gmatch("(.-)\n") do
+		if #line > 116 then long = true end
+		if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
+	end
+	check(not long, "no line over 116 characters")
+	check(not dash, "no em or en dashes")
+	check(not log:find("## 2%.0%.0%-beta") and not log:find("## 2%.0%.0%-rc"), "one 2.0.0 section, no beta entries")
+	local flat = top:gsub("\n  ", " ")
+	check(flat:find("Inside the window in the Classic skin, each tab is a framed button in Classic's own style", 1, true) ~= nil
+		and flat:find("\n- Hide Tabs in Travel Mode: ", 1, true) ~= nil and flat:find("\n- Tabs outside or inside the window: ", 1, true) ~= nil,
+		"the last betas' entries are in it")
+	check(slurp("BagSmith/Core/API.lua"):find("VERSION = { major = 1, minor = 3 }", 1, true) ~= nil, "BagSmith.API is 1.3, as the section tells addon authors")
+end
+
+------------------------------------------------------------------------
+-- The What's New card, on the release itself
+------------------------------------------------------------------------
+do
+	-- someone updating from 1.12.4
+	local n = boot("1.12.4", "2.0.0")
+	local WN = n.WhatsNew
+	local e = WN.ENTRIES[1]
+	check(e.v == "2.0.0" and e.heading == "BagSmith 2.0" and #e.items == 10, "the 2.0 card leads What's New, ten bullets")
+	check(plain(e.items[1]):find("^A New Look for Settings: ") and plain(e.items[2]):find("^Quick Setup: "), "its first bullets, as he wrote them")
+	check(WN:Pending() and WN:UnseenReleases()[1].v == "2.0.0", "running 2.0.0 after 1.12.4: the card is waiting")
+	-- someone who saw it during the betas (a beta counts as its release for this) is not shown it again
+	local n2 = boot("2.0.0", "2.0.0")
+	check(not n2.WhatsNew:Pending(), "a beta tester who has seen the card does not get it again from the release")
+	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")
+end
+
+------------------------------------------------------------------------
+-- The version
+------------------------------------------------------------------------
+do
+	-- The exact version is pinned in tests/run.lua. What holds from this build on: the TOC is at 2.0.0 or later, 2.0.0
+	-- itself carries no beta mark any more, its date is the day it was built, and there is no development marker.
+	local toc = slurp("BagSmith/BagSmith.toc")
+	local ver = toc:match("\n## Version: ([^\n]+)\n") or ""
+	local major = tonumber(ver:match("^(%d+)%.") or "0") or 0
+	check(major >= 2, "the TOC's version is 2.0.0 or later: " .. ver)
+	check(not ver:find("^2%.0%.0%-"), "and 2.0.0 has no beta mark: " .. ver)
+	check(toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "a release date")
+	check(not toc:find("X%-BagSmith%-Dev"), "no development marker")
+end
