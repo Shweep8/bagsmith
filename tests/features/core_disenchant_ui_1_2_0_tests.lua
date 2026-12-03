@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
+-- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
+-- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
+-- itself is tested in tests/releases/2.0/core_2_0_0_beta5_itemicons_tests.lua and core_2_0_0_beta5_automations_tests.lua.
 ;(function()
 	-- 1.2.0-beta2: the helper's window and toolbar button, the offer, the settings sub-pages
 	package.loaded.mock = nil
@@ -24,6 +28,7 @@
 		GetAuctionAgeByItemLink = function() return nil end,
 	} } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local DE, V = n.Disenchant, n.Window.main
 	-- the offer: a character with Enchanting, helper off, opening the bags
@@ -173,7 +178,10 @@
 	for _, w in ipairs(SP.pools.check) do if w:IsShown() then if w.key == "autoConfirmEverywhere" then outside = w elseif w.key == "autoConfirmEquip" then kind = w end end end
 	check(outside and kind and kind.points[1][4] > outside.points[1][4], "the kinds are indented under Also Outside BagSmith")
 	local heads = {}; for _, w in ipairs(SP.pools.head) do if w:IsShown() then heads[w.text.text] = true end end
-	check(not heads["Loot Helper"] and not heads["Disenchant Helper"] and heads["Prompts"], "the Automations page no longer carries the two helpers")
+	-- (by design since 2.0.0-beta5: the Automations page is redone and has no headed cards; Prompts is one of its
+	-- More cards, so it is looked for among those, and the two helpers are looked for among both)
+	local mores = {}; for _, w in ipairs(SP.pools.more or {}) do if w:IsShown() then mores[w.title] = true end end
+	check(not heads["Loot Helper"] and not heads["Disenchant Helper"] and not mores["Loot Helper"] and not mores["Disenchant Helper"] and mores["Prompts"] and not heads["Prompts"], "the Automations page no longer carries the two helpers")
 	SP:ShowPage("loothelper")
 	local lh = false; for _, w in ipairs(SP.pools.check) do if w:IsShown() and w.key == "makeRoom" then lh = true end end
 	check(lh, "the Loot Helper sub-page has its setting")
@@ -182,13 +190,20 @@
 	for _, w in ipairs(SP.pools.check) do if w:IsShown() and w.key == "deEnabled" then dh = true end end
 	for _, w in ipairs(SP.pools.btn) do if w:IsShown() and w.label.text == "Ask Again" then ask = true end end
 	check(dh and not ask, "the Disenchant Helper sub-page has its setting and no Ask Again while the offer is not declined")
-	local function optin() for _, w in ipairs(SP.pools.text) do if w:IsShown() and (w.text.text:find("opted in", 1, true) or w.text.text:find("opted out", 1, true) or w.text.text:find("hasn't been asked", 1, true)) then return w.text.text end end end
-	check(optin() == "This character has already opted in.", "Opt-in: with the helper on, the character has opted in")
+	-- (by design since 2.0.0-beta18, Shweep: "I've also thought we could improve that opt-in one to make more sense..
+	-- especially once an opt-in has occured"; the title his, "Helper Opt-In") the card shows only while it has something
+	-- to say. It said "This character has already opted in." whenever the helper was on, which is the profile's switch.
+	-- (Here the character has Enchanting: IsSpellKnown above.)
+	local function optin() for _, w in ipairs(SP.pools.text) do if w:IsShown() and (w.text.text:find("opted in", 1, true) or w.text.text:find("Don't Ask Again", 1, true) or w.text.text:find("offers the helper", 1, true)) then return w.text.text end end end
+	local function card() for _, w in ipairs(SP.pools.more or {}) do if w:IsShown() and (w.title == "Helper Opt-In" or w.title == "Opt-in") then return w end end end
+	check(optin() == nil and card() == nil, "Opt-in: with the helper on, no offer card, and nothing says this character opted in")
 	n:Set("deEnabled", false); n.cdb.deOfferDeclined = true; SP:Refresh()
 	ask = false; for _, w in ipairs(SP.pools.btn) do if w:IsShown() and w.label.text == "Ask Again" then ask = true end end
-	check(ask and optin() == "This character opted out (Don't Ask Again).", "opted out: the sub-page says so and offers Ask Again")
+	check(ask and card() and card().title == "Helper Opt-In" and optin() == "This character chose Don't Ask Again when BagSmith offered the helper. Ask Again brings the offer back the next time you open your bags, or turn it on above.", "opted out: the sub-page says so and offers Ask Again")
 	n.cdb.deOfferDeclined = nil; SP:Refresh()
-	check(optin():find("hasn't been asked", 1, true) ~= nil, "neither: not asked yet, or Ask Later")
+	local later = DE.offeredThisSession and true or false
+	check(card() and card().summary == (later and "Offered at your next login" or "Offered when you open your bags") and optin() == (later and "This character has Enchanting, so BagSmith offers the helper again the next time you log in. Or turn it on above." or "This character has Enchanting, so BagSmith offers the helper the next time you open your bags. Or turn it on above."),
+		"neither, on this enchanter: the offer still to come, and when")
 	n:Set("deEnabled", true); SP:Refresh()
 	-- the never list's Manage window
 	DE:Never()[7002] = true; SP:Refresh()

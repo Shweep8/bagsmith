@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 ;(function()
 	-- ======== 1.7.3-beta6: the Settings panel follows a resize of the bags window (Shweep) ========
 	-- With Settings open on the Bag Window page, Width and Height (Max Width and Max Height in Fit to Items) show the
@@ -10,6 +14,7 @@
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin, sizeMode = "fixed", fixW = 900, fixH = 700 } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		ToggleAllBags(); M.runTimers()
 		local main, P = n.Window.main, n.SettingsPanel

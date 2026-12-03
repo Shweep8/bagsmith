@@ -24,6 +24,27 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
+	-- (2.0.0-beta11) the 2.0 card, in Shweep's own words (30 Nov: "want these more like this... also tabs inside and
+	-- outside bottom is missing"; the sixth is the one he found missing, written in the same voice). Eight bullets.
+	-- (2.0.0-beta12, Shweep, of the bag sorting choices: "make sure What's New is updated to include this") a ninth,
+	-- drafted in the same voice for him to keep, change or strike; before the naming and the helpers' pages.
+	{ v = "2.0.0", heading = "BagSmith 2.0", items = {
+		"|cfffac775A New Look for Settings:|r enjoy a redesigned and improved settings experience.",
+		"|cfffac775Quick Setup:|r onboarding is now here for both new and existing BagSmith users. Open it anytime from the top of Settings.",
+		"|cfffac775Graphical Selections:|r choices that change how things look, like Skin and Window Size, show a small example of each option.",
+		"|cfffac775Icons on Your Tabs:|r set Tab Type to Icons, or Icons and Names, in Settings > Tabs. Right-click any tab to choose its icon.",   -- (2.0.0-beta18) was Settings > Style > Tabs; (beta26) Icons and Names
+		-- (2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs especially about sides and inside
+		-- and outside") one bullet for where the tabs stand, for "Tabs on the Left or Right" (Tab Position moving them to
+		-- either edge, with names, icons or both) and "Tabs Outside or Inside the Window" (Tab Placement, every side); and
+		-- Collapsible Tabs said in fewer words (it was "with your tabs outside the window, a handle collapses them")
+		"|cfffac775Tabs Where You Want Them:|r along the bottom or on either side, outside the window or inside it.",
+		"|cfffac775Collapsible Tabs:|r a handle collapses tabs outside the window. Hide Tabs in Travel Mode gives your items more room while you travel.",   -- (2.0.0-beta28; beta31: "collapses", his word)
+		"|cfffac775Choose What Goes in Each Bag:|r assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",   -- (2.0.0-beta18) the switch named
+		"|cfffac775New Uniform Naming:|r sheets are now simply called tabs, borders are universally called frames, and the reagent bag is the Reagent Bag Slot.",
+		"|cfffac775Loot Helper and Disenchant Helper Have Their Own Pages:|r find them under Helpers in Settings.",
+		-- (2.0.0-beta31, the 2.1.0 list folded into 2.0) drafted for Shweep to keep, change or strike
+		"|cfffac775TradeSkillMaster Prices:|r BagSmith can take auction prices from TradeSkillMaster too. Pick it in Settings > Addon Sources.",
+	} },
 	-- (1.12.1-beta1) drafted with the beta for Shweep to keep, change or strike. An update under 1.12's tab: it never
 	-- opens the card by itself.
 	{ v = "1.12.1", heading = "BagSmith 1.12.1", items = {
@@ -45,7 +66,7 @@ WN.ENTRIES = {
 		"|cfffac775See What Your Disenchants Gave You:|r the Disenchant Helper has a new Results button. This Session and All Time show how many items you broke down, the materials you got and what they're worth at the auction house now, and whether selling the items would have paid more.",
 		"|cfffac775Auto-Open Where You Want It:|r choose where your bags open by themselves (vendors, the mailbox, trades, the auction house, the bank and the guild bank) and what happens when you leave: Always Close, Close If Auto-Opened or Never Close. Find it in Settings > Automations.",
 		"|cfffac775Auto-Close Bags I Opened Has Moved:|r that switch from 1.10.1 is now the When I Leave choice in Settings > Automations, and what you had carries over. Always Close now covers trades and the guild bank too.",
-		"|cfffac775Gear Sets From Your Bags:|r make a new gear set any time from the Gear Sets tab, and rename or delete one from its menu, without a trip to Settings.",
+		"|cfffac775Gear Sets From Your Bags:|r make a new gear set anytime from the Gear Sets tab, and rename or delete one from its menu, without a trip to Settings.",
 		"|cfffac775Sections on a Sheet:|r pick a tab and tick the sections of yours that should show there, several at once. It's in Settings > Custom Sections and in each section's menu.",
 		"|cfffac775More Ways to Start a Section:|r New Section From This Item now offers the kind of consumable, quest items, crafting materials and whether you can use it.",
 		"|cfffac775Shorter Special Bag Settings:|r Special Bag Slot Indicators in Settings > Item Icons is one short list now. Pick a kind of bag, then set it up.",
@@ -395,7 +416,9 @@ local function create()
 	f:SetToplevel(true)
 	f:SetClampedToScreen(true)
 	f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
-	f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
+	f:SetScript("OnDragStart", f.StartMoving)
+	-- (2.0.0-beta38) dragged, its place is the player's: WN:Follow leaves it there
+	f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); self.placed = false end)
 	-- The white BagSmith mark beside the title (Modern; Classic shows the portrait).
 	f.logo = f:CreateTexture(nil, "ARTWORK")
 	f.logo:SetSize(LOGO, LOGO)
@@ -404,6 +427,7 @@ local function create()
 	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	f.title:SetPoint("LEFT", f.logo, "RIGHT", 10, 0); f.title:SetPoint("RIGHT", f, "RIGHT", -36, 0); f.title:SetJustifyH("LEFT")
 	f.close = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() WN:Close() end)
+	ns.WindowCloseIcon(f.close)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.close:SetSize(22, 22); f.close:SetPoint("TOPRIGHT", -8, -8)
 	f.lines = {}
 	-- A line under the title saying what the card is.
@@ -899,6 +923,40 @@ function WN:EndCopy()
 	card.url:Hide(); card.field:Show(); card.copyHint:Hide()
 end
 
+-- (2.0.0-beta38) The card beside the bags: to their left (WN:Open's place since 2.0.0-beta10) or their right, past the
+-- bags' tabs when they stand on that side (in this card's own units).
+local function besideBags(f, main, side)
+	local W = ns.Window.main
+	local past = W.TabsPast and W:TabsPast(side) or 0
+	local ms, cs = main.GetEffectiveScale and main:GetEffectiveScale() or 1, f.GetEffectiveScale and f:GetEffectiveScale() or 1
+	if past > 0 and cs > 0 then past = past * ms / cs end
+	f:ClearAllPoints()
+	if side == "right" then f:SetPoint("TOPLEFT", main, "TOPRIGHT", 10 + past, 0)
+	else f:SetPoint("TOPRIGHT", main, "TOPLEFT", -10 - past, 0) end
+end
+WN.BesideBags = besideBags
+-- (2.0.0-beta39) A frame's rectangle in the screen's own units (each frame's effective scale over UIParent's: the bags are
+-- drawn at BagSmith's Scale), with the factor; nil if it can't be read.
+local function screenBox(fr)
+	if not (fr and fr.GetLeft and fr.GetRight and fr.GetTop and fr.GetBottom) then return nil end
+	if fr.IsRectValid and not fr:IsRectValid() then return nil end
+	local l, r, t, b = fr:GetLeft(), fr:GetRight(), fr:GetTop(), fr:GetBottom()
+	if not (l and r and t and b) then return nil end
+	local ui = (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+	local k = ((fr.GetEffectiveScale and fr:GetEffectiveScale()) or ui) / ui
+	return l * k, r * k, t * k, b * k, k
+end
+-- (2.0.0-beta39) The side of the bags with room for a card w wide (screen units), past their tabs on that side: their left
+-- where it fits (WN:Open's place since 2.0.0-beta10), else their right; nil for neither, or if the bags can't be read.
+local function roomSide(main, w)
+	local bl, br, _, _, bk = screenBox(main)
+	if not bl then return nil end
+	local W = ns.Window.main
+	local function past(side) return ((W.TabsPast and W:TabsPast(side)) or 0) * bk end
+	if bl - 10 - past("left") - w >= 0 then return "left" end
+	if br + 10 + past("right") + w <= UIParent:GetWidth() then return "right" end
+	return nil
+end
 function WN:Open(entries, sel)
 	local f = create()
 	f.subRoom = nil   -- (1.9.8-beta4) which updates said NEW is noted afresh each time the card opens
@@ -909,8 +967,13 @@ function WN:Open(entries, sel)
 	local settings = ns.SettingsPanel and ns.SettingsPanel.frame
 	local main = ns.Window and ns.Window.main and ns.Window.main.frame
 	if settings and settings:IsShown() then f:SetPoint("TOPLEFT", settings, "TOPRIGHT", 10, 0)
-	elseif main and main:IsShown() then f:SetPoint("TOPRIGHT", main, "TOPLEFT", -10, 0)
+	elseif main and main:IsShown() then
+		-- (2.0.0-beta39, the beta38 audit's note) the side with room, as WN:Follow takes; the left when neither has room
+		local ui = (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+		local fk = ((f.GetEffectiveScale and f:GetEffectiveScale()) or ui) / ui
+		besideBags(f, main, roomSide(main, (f:GetWidth() or WIDTH) * fk) or "left")
 	else f:SetPoint("CENTER", UIParent, "CENTER", 0, 80) end
+	f.placed = true   -- (2.0.0-beta38) BagSmith's place, until the player drags it
 	f:Show()
 	-- Settings brings itself to the front when shown; the card does the same.
 	f:Raise()
@@ -924,6 +987,7 @@ function WN:Tabs()
 	return out
 end
 function WN:ShowLatest()
+	self.auto, self.autoOpener = nil, nil   -- (2.0.0-beta36) by hand: Quick Setup leaves it be
 	self:Open(self:Tabs(), 1)
 	-- (1.9.8-beta3) an update that opens the card and hasn't been read is what it opens on, from Settings too
 	local opener, j = self:UnseenOpener()
@@ -933,6 +997,7 @@ end
 -- (1.9.8-beta3, Shweep) Closing it, by Got It, the X or Escape, also counts every update listed as seen: NEW then
 -- means "arrived since you last had this open", so the tags no longer pile up for someone who never clicks them.
 function WN:Close()
+	self.auto, self.autoOpener = nil, nil   -- (2.0.0-beta36)
 	local shown = card and card:IsShown()
 	if card then card:Hide() end
 	self:MarkSeen()
@@ -942,8 +1007,19 @@ function WN:Close()
 end
 
 -- The first bag open after updating.
+-- (2.0.0-beta37, the beta36 audit's BS36-01) Not while the card is showing, however it opened: it is already there. With a
+-- release unread, every bag-open opened the card again (back on that release's notes, whatever the player had open)
+-- and, since beta36, marked it as opened by itself, so Quick Setup put away a card opened by hand.
 function WN:Check()
+	if card and card:IsShown() then return end
 	if not self:Pending() or InCombatLockdown() then return end
+	-- (2.0.0-beta35) one window at a time: while Quick Setup is open the card waits for the next time the bags open, and
+	-- an enchanter offer showing steps aside for it, unanswered (Core/Disenchant.lua, DE:OfferDue)
+	if ns.QuickSetup and ns.QuickSetup.IsOpen and ns.QuickSetup:IsOpen() then return end
+	-- (2.0.0-beta17) part of BagSmith was not read (an update with the game running, then a /reload: Core/Init.lua's
+	-- load check says so): the card would show what is not there yet, and count as seen. It waits for the restart.
+	if ns.LoadCheck and ns.LoadCheck:Incomplete() then return end
+	if ns.Disenchant and ns.Disenchant.Withdraw then ns.Disenchant:Withdraw() end   -- (2.0.0-beta35)
 	-- Opens on the newest release you haven't seen (the update you just got).
 	-- (1.9.2-beta1) on that release's own notes ("we always open on the primary"); its updates are a click away
 	local unseen, tabs = self:UnseenReleases(), self:Tabs()
@@ -952,11 +1028,56 @@ function WN:Check()
 	if opener then
 		self:Open(tabs, 1)
 		self:SelectPatch(j)
+		self.auto, self.autoOpener = true, opener   -- (2.0.0-beta36) opened by itself, on this update's notes
 		return
 	end
 	local sel = 1
 	for i, e in ipairs(tabs) do if unseen[1] and e.v == unseen[1].v then sel = i end end
 	self:Open(tabs, sel)
+	self.auto, self.autoOpener = true, nil   -- (2.0.0-beta36) opened by itself
+end
+-- (2.0.0-beta35) The card is showing (the enchanter offer waits for it).
+function WN:IsOpen() return card ~= nil and card:IsShown() and true or false end
+-- (2.0.0-beta38, the beta37 audit's BS37-01) The bags opened while the card shows (opened by hand with the bags closed, it
+-- stands at the middle of the screen; since beta37 WN:Check leaves a showing card as it is): if it is still where BagSmith
+-- put it (WN:Open; not dragged since) and it covers the bags or their tabs (2.0.0-beta39), or stands past the screen's
+-- edge, where the game's clamp pulls it over them, it moves beside them, to their left where it fits, else to their right,
+-- and stays if neither has room. Only its place changes: its tab, scroll, copy field, and whether it opened by
+-- itself are its own. Asked a frame after the bags open, once they have their place and size. True if it moved.
+function WN:Follow()
+	local f = card
+	if not (f and f:IsShown() and f.placed) then return false end
+	local main = ns.Window and ns.Window.main and ns.Window.main.frame
+	if not (main and main:IsShown()) then return false end
+	-- both in the screen's own units (the bags are drawn at BagSmith's Scale)
+	local cl, cr, ct, cb = screenBox(f)
+	local bl, br, bt, bb = screenBox(main)
+	if not (cl and bl) then return false end
+	-- (2.0.0-beta39, the beta38 audit's BS38-01) the bags' tabs count, where they show: outside on a side, or below, they
+	-- stand past the window's own edge, and a card over them alone covered controls the player needs
+	local W = ns.Window.main
+	local tl, tr, tt, tb = screenBox(W.tabs and W.tabs.IsShown and W.tabs:IsShown() and W.tabs or nil)
+	if tl then bl, br, bt, bb = math.min(bl, tl), math.max(br, tr), math.max(bt, tt), math.min(bb, tb) end
+	local w, screenW = cr - cl, UIParent:GetWidth()
+	-- not over the bags or their tabs, and on the screen (a card placed past its edge is pulled back over them by the game's
+	-- clamp)
+	if (cr <= bl or cl >= br or ct <= bb or cb >= bt) and cl >= 0 and cr <= screenW then return false end
+	local side = roomSide(main, w)
+	if side then besideBags(f, main, side) return true end
+	return false
+end
+
+-- (2.0.0-beta36, the audit's BS35-03) Quick Setup opening while the card is up because it opened by itself (WN:Check):
+-- the card is put away unread (not WN:Close, which marks it seen), so it opens again the next time the bags open after
+-- Quick Setup has closed. An update's notes it opened on count as unread again too. One opened by hand stays. True if
+-- one was put away.
+function WN:Withdraw()
+	if not (self.auto and card and card:IsShown()) then return false end
+	card:Hide()
+	local p = self.autoOpener
+	if p and type(BagSmithDB.whatsNewPatchSeen) == "table" then BagSmithDB.whatsNewPatchSeen[base(p.v)] = nil end
+	self.auto, self.autoOpener = nil, nil
+	return true
 end
 
 -- Hidden testing: make the next bag open behave as the first after updating.
@@ -988,5 +1109,10 @@ ns:On("PLAYER_ENTERING_WORLD", function()
 	if not main or WN.hooked then return end
 	WN.hooked = true
 	-- Shielded: a failure here is recorded (/bs errors) and never holds up the bags.
-	main.frame:HookScript("OnShow", function() if ns.ready then ns:Guard("What's New", WN.Check, WN) end end)
+	main.frame:HookScript("OnShow", function()
+		if not ns.ready then return end
+		ns:Guard("What's New", WN.Check, WN)
+		-- (2.0.0-beta38, BS37-01) a card showing from before moves off the bags if it covers them, a frame later
+		if ns.NextFrame then ns:NextFrame("wn:follow", function() ns:Guard("What's New", WN.Follow, WN) end) end
+	end)
 end)

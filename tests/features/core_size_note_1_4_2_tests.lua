@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
+-- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
+-- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
+-- itself is tested in tests/releases/2.0/core_2_0_0_beta5_itemicons_tests.lua and core_2_0_0_beta5_automations_tests.lua.
 ;(function()
 	-- 1.4.2-beta3 (Shweep's feedback): Style > Size explains, with a small info icon on Icon Size, that cooldown times
 	-- show only when they fit inside an icon (the only thing that hides at small sizes).
@@ -7,6 +11,7 @@
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local P = n.SettingsPanel
 		P:Show(); P:ShowPage("icons")   -- (1.5.0: Icon Size moved to the Item Icons page)

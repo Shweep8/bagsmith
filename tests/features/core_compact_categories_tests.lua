@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 local function boot(skin)
 	package.loaded.mock = nil
 	local M = require("mock")
@@ -11,6 +15,7 @@ local function boot(skin)
 		skin = skin, view = "icons", grp = "type", sizeMode = "fixed", fixW = 720, recentSection = false, mergeStacks = false,
 	} } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	n.Window.main.frame.IsMouseOver = function() return false end
@@ -154,7 +159,8 @@ for _, skin in ipairs({ "classic", "modern" }) do
 	n.SettingsPanel:Show(); n.SettingsPanel:ShowPage("look"); M.runTimers()
 	local found = false
 	-- (1.9.0-beta5, by design) a 3-way button (Full Width | Split View | Compact View) in place of the dropdown
-	for _, w in ipairs(n.SettingsPanel.pools.seg or {}) do if w:IsShown() and w.key == "iconLayout" then found = true end end
+	-- (by design since 2.0.0-beta1: three picture cards in place of the written buttons; same key and choices)
+	for _, w in ipairs(n.SettingsPanel.pools.pick or {}) do if w:IsShown() and w.key == "iconLayout" then found = true end end
 	check(found, skin .. ": icon layout selector available in Style")
 	n.SettingsPanel:Hide()
 	n:Set("compactCategories", true); M.runTimers()
@@ -255,7 +261,7 @@ for _, skin in ipairs({"classic", "modern"}) do
 	P:Show(); P:ShowPage("look"); M.runTimers()
 	-- (1.9.0-beta5, by design) Shweep: "a 3-way button with Full Width, Split View and Compact View w/ the sub-setting
 	-- of Full-Width Recent if Split View or Compact View are selected, otherwise that setting is disabled/greyed out"
-	local function seg() return control("seg", "iconLayout") end
+	local function seg() return control("pick", "iconLayout") end   -- (by design since 2.0.0-beta1: picture cards; a card answers as a written button did)
 	local function active()
 		for _, b in ipairs(seg().btns) do if b:IsShown() and b.active then return b.label:GetText() end end
 	end
@@ -264,8 +270,14 @@ for _, skin in ipairs({"classic", "modern"}) do
 		error("Missing layout choice: " .. name)
 	end
 	local function recentRow()
+		-- (by design since 2.0.0-beta18, Shweep: "Should Full Width Recent go into Dynamic Sections > Recent Item Options?")
+		-- the row is on that card now, with Recent Items' other choices; the layout is still chosen here on Style
+		n:Set("recentSection", true)
+		P:Open("dynamic", "Recent Items Options"); M.runTimers()
 		local c = control("check", "splitViewRecentWide")
-		return c, c and c.box:IsEnabled()
+		local on = c and c.box:IsEnabled()
+		P:ShowPage("look"); M.runTimers()
+		return c, on
 	end
 	assert(seg(), "Icon Layout selector missing")
 	local labels = {}

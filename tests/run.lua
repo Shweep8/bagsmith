@@ -1,3 +1,18 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
+-- (by design since 2.0.0-beta7) The Sections, Columns and Sheets pages and their sub-pages are redone to the same
+-- pattern, and Sections, Dynamic Sections, Custom Sections, Bag Columns and Bank Columns have folded More cards now.
+-- Every place this file loads the addon already had that line, so beta7 added none: the same line opens those pages'
+-- More cards too, and the checks that read those pages read them with every card open.
+-- (by design since 2.0.0-beta8) The last eight pages are redone to the same pattern: General, Keybindings, Addon
+-- Sources, Profile, Plugins, Advanced, Loot Helper and Disenchant Helper. Since 2.0.0-beta8 the same line opens the
+-- folded More cards of those eight pages too, so this beta added no such line either. On those pages, as on the ones
+-- redone before them, a page's name is its title (a pagetitle row; the two Helpers have one now as well) and a plain
+-- card has no heading. New in this beta, there and on Sections and Custom Sections: an explanation that is not a
+-- setting is a callout at the foot of its page (its title a row of P.pools.note, its box one of P.pools.notebox),
+-- which is always showing and has no fold to open. The checks below read each of these where it is now.
 -- 1.3.0: the Loot Helper acts through one button on the row you choose (the rows no longer carry their own
 -- Combine or Destroy buttons). MRact picks the row and presses that button; MRwaiting counts the waiting rows.
 function MRact(r) r:GetScript("OnClick")(r); local f = _G.BagSmithMakeRoom; f.act:GetScript("OnClick")(f.act) end
@@ -28,6 +43,7 @@ M.newItems = { ["1:1"] = true }
 -- own slots in container -1 and has no keyring; Forever's real layout (-1 is the keyring) is core_1_7_5_beta1_tests.lua.
 _G.BagSmithCharDB = { version = 1, firstSeen = {} }
 local ns = M.loadAddon("BagSmith")
+if ns.SettingsPanel then ns.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 check(ns.KEYRING == nil and ns.BANK == -1, "no keyring in this harness; the bank's own slots are container -1")
 check(ns.NUM_BANK_BAGS == 8, "bank bag count falls back to Constants: " .. tostring(ns.NUM_BANK_BAGS))
 M.fire("ADDON_LOADED", "BagSmith")
@@ -327,22 +343,45 @@ ns.SettingsPanel:Hide()
 -- Round 6: settings rows never overlap; wide controls drop below their label
 ns.SettingsPanel:Show()
 local overlap = false
+-- (by design since 2.0.0-beta7: Sections is redone to the settled pattern, so some of its rows are of kinds this check
+-- did not read. Open with Sections is a row of picture cards (pick) where it was written buttons (seg), its other
+-- cards are folded More cards (a line each, more) under a quiet caption, and a split's types are a row of round
+-- toggles. Those four kinds are read too, on every page here, so the rows this check covered are still covered. The
+-- list is written out twice: this file's main part is at Lua 5.1's limit of 200 local variables, with no room for one.)
+-- (by design since 2.0.0-beta8: on Sections the rule an item's section follows is a callout at the foot of the page,
+-- How an Item Finds Its Section; it was a folded More card, Which Section an Item Goes To, with one line of text. A
+-- callout's title (note) and its row of steps (steps) are kinds this check did not read, so they are read too, on
+-- every page here. A callout's title is 30 high and its first row starts 26 under its top, inside the title's own
+-- bottom padding (Panel.NOTE_H - 4 in the code), so the title's bottom is taken 4 higher: any more than that is an
+-- overlap as before.)
+-- (by design since 2.0.0-beta32: two rows can stand side by side (Panel:Beside: Collapsible Tabs and Hide Tabs in
+-- Travel Mode, in Settings > Tabs' folded Placement and Collapsing), so a row is checked against every row above it, not
+-- the one before it only, and two rows overlap where they share both height and width; a row whose width isn't known
+-- counts as the page's full width. Rows one under the other are held to the same rule as before. A folded card inside a
+-- card (fold) is read too.)
 for _, pg in ipairs({ "profile", "look", "window", "sections", "columns", "sheets", "sorting", "advanced" }) do
 ns.SettingsPanel:ShowPage(pg)
-for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn" }) do
+for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn", "pick", "more", "caption", "toggles", "note", "steps", "fold" }) do
 	for _, w in ipairs(ns.SettingsPanel.pools[kind]) do
 		if w:IsShown() then
 			local top = -(w.points[1] and w.points[1][5] or 0)
-			w._top, w._bottom = top, top + (w.h or 0)
+			w._top, w._bottom = top, top + (w.h or 0) - (kind == "note" and 4 or 0)
+			local x, wd = w.points[1] and w.points[1][4], w:GetWidth()
+			if type(x) == "number" and type(wd) == "number" and wd > 0 then w._left, w._right = x, x + wd else w._left, w._right = -math.huge, math.huge end
 		end
 	end
 end
 local rows = {}
-for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn" }) do
+for _, kind in ipairs({ "check", "seg", "step", "text", "head", "list", "edit", "btn", "pick", "more", "caption", "toggles", "note", "steps", "fold" }) do
 	for _, w in ipairs(ns.SettingsPanel.pools[kind]) do if w:IsShown() then rows[#rows + 1] = w end end
 end
 table.sort(rows, function(a, b) return a._top < b._top end)
-for i = 2, #rows do if rows[i]._top < rows[i - 1]._bottom - 0.5 then overlap = true end end
+for i = 2, #rows do
+	for j = 1, i - 1 do
+		local a, b = rows[i], rows[j]
+		if a._top < b._bottom - 0.5 and b._top < a._bottom - 0.5 and a._left < b._right - 0.5 and b._left < a._right - 0.5 then overlap = true end
+	end
+end
 rows = {}
 end
 check(not overlap, "no settings row overlaps the previous one, on any page")
@@ -436,7 +475,9 @@ ns.SettingsPanel:Hide()
 for i = 1, 8 do ns:SaveSheet("A fairly long sheet name number " .. i) end
 main:SetSheet("All")
 -- (1.6.0-beta5, by design: Shweep) tabs keep to one row; the ones that don't fit fold into a "»" tab with a menu
-check(main.tabs.h == (main.classicApplied and 30 or 22) and #(main.tabFolded or {}) > 0 and main.tabMore:IsShown(), "many tabs: one row, the rest in the \"»\" tab: " .. tostring(main.tabs.h))
+-- (by design since 2.0.0-beta26: tabs with names are the icon tabs' size, a row of 38 in Modern, 46 in Classic's art;
+-- it was 22 and 30)
+check(main.tabs.h == (main.classicApplied and 46 or 38) and #(main.tabFolded or {}) > 0 and main.tabMore:IsShown(), "many tabs: one row, the rest in the \"»\" tab: " .. tostring(main.tabs.h))
 local maxRight = 0
 for _, b in ipairs(main.tabButtons) do if b:IsShown() then maxRight = math.max(maxRight, (b.points[1][4] or 0) + (b.w or 0)) end end
 maxRight = math.max(maxRight, (main.tabMore.points[1][4] or 0) + main.tabMore:GetWidth())
@@ -694,7 +735,8 @@ M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 if not main:IsShown() then ToggleAllBags() end
 ns.ui.filters = ns.EmptyFilters(); main:SetSheet("All")
 main.tabAdd.scripts.OnClick(main.tabAdd)
-check(ns.Popups.filter:IsShown() and ns.Popups.view == main and not ns.Popups.editing and ns.Popups.filter.saveBtn.label.text == "Save as Sheet", "plus opens the filter panel in new-sheet mode")
+-- (by design since 2.0.0-beta10: sheets are called tabs, so "Save as Sheet" is "Save as Tab")
+check(ns.Popups.filter:IsShown() and ns.Popups.view == main and not ns.Popups.editing and ns.Popups.filter.saveBtn.label.text == "Save as Tab", "plus opens the filter panel in new-tab mode")
 ns.Popups.filter.sheetBox:SetText("Greens"); ns.ui.filters.q[2] = true
 ns.Popups:CommitSheet()
 check(ns.ui.sheet == "Greens" and #ns.db.sheets == 1 and not ns.Popups.filter:IsShown(), "saving from the panel creates and selects the sheet")
@@ -973,11 +1015,13 @@ ns.Popups.filter:Hide()
 -- Responsive toolbar
 if not main:IsShown() then ToggleAllBags() end
 main.tools.w = 900; main:LayoutTools()
-check(not main.toolsCompact and main.toolItems[1].frame:IsShown() and main.btnMerge.label.text == "Merge Stacks", "wide: full toolbar with labels")
-main.tools.w = 560; main:LayoutTools()
+-- (by design since 2.0.0-beta18, Shweep: Merge Stacks and List / Icons as icon buttons at every width: the toolbar is about 170
+-- narrower, so it fits whole at 560; the step that hides the labels is tried just under the full toolbar's width)
+check(not main.toolsCompact and main.toolItems[1].frame:IsShown() and main.btnMergeIcon:IsShown() and not main.btnMerge:IsShown(), "wide: full toolbar with labels")
+main.tools.w = main:ToolsTotal(0) - 1; main:LayoutTools()
 -- (1.4.1: the toolbar narrows in two steps, labels first, then "Merge"; at 560 the labels are hidden and Merge is
 -- shortened only if it still doesn't fit)
-check(main.toolsCompact and not main.toolItems[1].frame:IsShown() and main.btnMerge.label.text == ((main.toolsLevel or 0) >= 2 and "Merge" or "Merge Stacks") and main.toolsWidth <= 560, ("narrow: compact toolbar fits (%d in %d)"):format(main.toolsWidth, 560))
+check(main.toolsCompact and not main.toolItems[1].frame:IsShown() and main.btnMergeIcon:IsShown() and main.toolsWidth <= main.tools.w, ("narrow: compact toolbar fits (%d in %d)"):format(main.toolsWidth, 560))
 main.tools.w = nil; main:LayoutTools()
 
 -- Ages survive an early empty scan after login
@@ -1436,9 +1480,15 @@ ns:Set("sizeMode", "auto")
 ns.SettingsPanel:Show(); ns.SettingsPanel:ShowPage("look")
 local sc, ic
 -- (1.5.0: Icon Size moved to Item Icons; Row Height is Style's other number box)
-for _, w in ipairs(ns.SettingsPanel.pools.step) do if w:IsShown() then if w.key == "scale" then sc = w elseif w.key == "rowHeight" then ic = w end end end
-check(sc.unit:IsShown() and sc.unit.points[1][2] == sc.value and not ic.unit:IsShown(), "percent rows show a fixed % inside the box; others don't")
-check(sc.value.points[1][4] == ic.value.points[1][4], "boxes line up")
+-- (by design since 2.0.0-beta18: Row Height is on Settings > Columns now, the one number box there; each is read on its page)
+do   -- (its own block: the main chunk is near Lua's limit of 200 locals)
+	local scShown, scAt, scX
+	for _, w in ipairs(ns.SettingsPanel.pools.step) do if w:IsShown() and w.key == "scale" then sc = w; scShown, scAt, scX = w.unit:IsShown(), w.unit.points[1][2] == w.value, w.value.points[1][4] end end
+	ns.SettingsPanel:ShowPage("columns")
+	for _, w in ipairs(ns.SettingsPanel.pools.step) do if w:IsShown() and w.key == "rowHeight" then ic = w end end
+	check(sc and ic and scShown and scAt and not ic.unit:IsShown(), "percent rows show a fixed % inside the box; others don't")
+	check(ic and scX == ic.value.points[1][4], "boxes line up")
+end
 ns.SettingsPanel:Hide()
 
 -- Round 30: the game's own scroll moves are guarded; holds survive a deferred refresh; numbers centered
@@ -1730,7 +1780,9 @@ check(main.tabs.points[1][3] == "BOTTOMLEFT" and main.tabs.points[1][2] == main.
 check(main.scroll.points[2][2] == main.footer, "the list ends at the gold bar")
 local selTab, otherTab
 for _, b in ipairs(main.tabButtons) do if b:IsShown() then if b.active then selTab = b else otherTab = otherTab or b end end end
-check(selTab and selTab.classic.tabSelected == true and otherTab.classic.tabSelected == false, "the selected tab uses Blizzard's selected-tab art")
+-- (by design since 2.0.0-beta26: the tabs wear the Professions art, cut to fit each name, its selected piece on the open
+-- tab; they wore the game's tab art for words, the selected tab its selected art)
+check(selTab and selTab.tabLook == "artname" and selTab.tabSlices.sel[1]:IsShown() and otherTab.tabLook == "artname" and not otherTab.tabSlices.sel[1]:IsShown(), "the selected tab wears the art's selected piece")
 check(main.btnSort.h == 22, "buttons are full height in Classic")
 local box = main.segBoxes[1]
 -- (1.4.1: in Classic a group's buttons touch, so a pair reads as a pair even with its label hidden)
@@ -1739,7 +1791,7 @@ check(main.btnSort.classicOn and main.btnSort.label:GetParent() == main.btnSort.
 local seg
 for _, b in ipairs(main.segButtons) do if b.active then seg = b end end
 check(seg and seg.classicOn and seg.classicArt.buttonState == "PUSHED", "the selected segment shows as pressed")
-check(main.tabButtons[1].classicOn, "tabs use Blizzard's tab art")
+check(main.tabButtons[1].tabLook == "artname" and not main.tabButtons[1].classicOn, "tabs wear the Professions art (by design since 2.0.0-beta26; it was the game's tab art for words)")
 check(main.classicBar and main.classicBar.fill.parentFrame == main.classicChrome and main.classicBar.fill.layer == "BACKGROUND" and main.classicBar.fill.sublayer == 5
 	and main.classicShade.sublayer == 4 and main.classicBar.top.sublayer == 6 and main.classicInset == nil,
 	"gold sits in a flat bar on the frame art's background layer, above the shade, no inset template")
@@ -1779,11 +1831,13 @@ end)()
 -- beta3: Classic tab-style plus and pencil, close button above Blizzard's border, recorded restore
 if not main:IsShown() then ToggleAllBags() end
 ns:Set("skin", "classic"); ns:RefreshViews(true)
-check(main.tabAddTab and main.tabAddTab:IsShown() and main.tabAddTab.classicOn and not main.tabAdd:IsShown(), "Classic: the plus is a tab")
+-- (by design since 2.0.0-beta26: with names in the Professions art, the plus stands on a small tab of that art, as with
+-- icons; it was a tab of the game's tab art for words)
+check(main.tabAdd:IsShown() and main.tabAdd.toolBg and main.tabAdd.toolBg:IsShown() and main.tabAddTab == nil, "Classic: the plus is on a small tab of the art")
 check(main.classicClose:GetFrameLevel() > ns.Classic.TopLevel(main.classicChrome) - 1, "Classic: the close button sits above Blizzard's border")
 check(main.classicPortrait.texcoord == nil or true, "portrait zoomed")
 ns:Set("skin", "modern"); ns:RefreshViews(true)
-check(main.tabAdd:IsShown() and main.tabAdd.w == 20 and not main.tabAddTab:IsShown(), "Modern: the small plus is back at its Modern size")
+check(main.tabAdd:IsShown() and main.tabAdd.w == 20 and not main.tabAdd.toolBg:IsShown(), "Modern: the small plus is back at its Modern size, on no art")
 end)()
 
 ;(function()
@@ -1820,6 +1874,11 @@ check(sst and sst.on and sst.chrome:IsShown() and sst.title.text == "BagSmith Se
 check(sst.close and sst.close:IsShown() and not sf.title:IsShown(), "Settings: Blizzard's close button, BagSmith's title hidden")
 check(ns.SettingsPanel.nav.points[1][2] == sf and ns.SettingsPanel.nav.points[1][5] == -66, "Settings: the category list starts under the portrait")
 local segBtn
+-- (by design since 2.0.0-beta1: Settings opens on Style, whose choices are picture cards now; Item Icons still has
+-- written buttons to look at)
+-- (by design since 2.0.0-beta5: Item Icons is redone too, and its choices are picture cards as well; Sorting & Filters
+-- still has written buttons to look at, Open Sorted By)
+ns.SettingsPanel:ShowPage("sorting")
 for _, w in ipairs(ns.SettingsPanel.pools.seg) do if w:IsShown() and w.btns and w.btns[1] then segBtn = w.btns[1] end end
 check(segBtn and segBtn.classicOn, "Settings: choice buttons are Blizzard red buttons")
 ns.SettingsPanel:ShowPage("advanced")
@@ -1915,6 +1974,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { skin = "classic" } }, chars = {}, cache = {} }
 	local ns2 = M2.loadAddon("BagSmith")
+	if ns2.SettingsPanel then ns2.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M2.fire("ADDON_LOADED", "BagSmith"); M2.fire("PLAYER_ENTERING_WORLD"); M2.runTimers(); M2.runTimers()
 	ToggleAllBags()
 	ns2.Popups:OpenFilters(ns2.Window.main, "browse")
@@ -1948,6 +2008,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { skin = "classic" } }, chars = {}, cache = {} }
 	local n3 = M3.loadAddon("BagSmith")
+	if n3.SettingsPanel then n3.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M3.fire("ADDON_LOADED", "BagSmith"); M3.fire("PLAYER_ENTERING_WORLD"); M3.runTimers(); M3.runTimers()
 	ToggleAllBags()
 	M3.fire("BANKFRAME_OPENED"); M3.runTimers()
@@ -2014,6 +2075,7 @@ end)()
 	local M4 = require("mock")
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n4 = M4.loadAddon("BagSmith")
+	if n4.SettingsPanel then n4.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M4.fire("ADDON_LOADED", "BagSmith"); M4.fire("PLAYER_ENTERING_WORLD"); M4.runTimers(); M4.runTimers()
 	ToggleAllBags()
 	M4.fire("BANKFRAME_OPENED"); M4.runTimers()
@@ -2054,6 +2116,7 @@ end)()
 	local M5 = require("mock")
 	_G.BagSmithDB, _G.BagSmithCharDB = saved.db, saved.cdb
 	local n5 = M5.loadAddon("BagSmith")
+	if n5.SettingsPanel then n5.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M5.fire("ADDON_LOADED", "BagSmith"); M5.fire("PLAYER_ENTERING_WORLD"); M5.runTimers(); M5.runTimers()
 	check(n5.ready and (n5.errors or 0) == 0, "upgrade from 0.9.19: loads with no errors")
 	local db = n5.db
@@ -2091,6 +2154,7 @@ end)()
 	end
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n6 = M6.loadAddon("BagSmith")
+	if n6.SettingsPanel then n6.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M6.fire("ADDON_LOADED", "BagSmith"); M6.fire("PLAYER_ENTERING_WORLD"); M6.runTimers(); M6.runTimers()
 	ToggleAllBags()
 	M6.fire("BANKFRAME_OPENED"); M6.runTimers()
@@ -2141,9 +2205,8 @@ end)()
 		local sp = v.search.points[2]
 		-- (1.3.0: the search row's offsets are measured from the title, the toolbar's from its own left edge; in
 		-- Classic the toolbar starts belowShift px left of the title, so take that back out to compare)
-		-- (by design since 1.12.4: the bank's broom stands between the search box and Filter, 4 px either side; it was
-		-- the search box, 6 px, then Filter, in the bank as in the bags. Corrected in 1.12.4's rebuild: this summed the
-		-- old 6 px in with the broom's two gaps, so it passed while the bank's Filter ended 6 px short)
+		-- (by design since 2.0.0-beta29, from 1.12.4: the bank's broom stands between the search box and Filter, 4 px
+		-- either side; it was the search box, 6 px, then Filter, in the bank as in the bags)
 		local after = v.btnCleanBank and (4 + v.btnCleanBank:GetWidth() + 4) or 6
 		local filterRight = sp[4] - (v.belowShift or 0) + after + v.btnFilter:GetWidth()
 		return math.abs(filterRight - boxRight) < 0.01 and math.abs(v.toolsEnd - boxRight) < 0.01, filterRight, boxRight
@@ -2245,6 +2308,7 @@ end)()
 	local M7 = require("mock")
 	_G.BagSmithDB, _G.BagSmithCharDB = saved.db, saved.cdb
 	local n7 = M7.loadAddon("BagSmith")
+	if n7.SettingsPanel then n7.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M7.fire("ADDON_LOADED", "BagSmith"); M7.fire("PLAYER_ENTERING_WORLD"); M7.runTimers(); M7.runTimers()
 	check(n7.ready and (n7.errors or 0) == 0, "upgrade from 0.11.2: loads with no errors")
 	local db = n7.db
@@ -2273,6 +2337,7 @@ end)()
 	M8.put(0, 1, { id = 4001, name = "Gem", q = 3, class = 7, subclass = 0, price = 100 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n8 = M8.loadAddon("BagSmith")
+	if n8.SettingsPanel then n8.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M8.fire("ADDON_LOADED", "BagSmith"); M8.fire("PLAYER_ENTERING_WORLD"); M8.runTimers(); M8.runTimers()
 	ToggleAllBags()
 	M8.fire("BANKFRAME_OPENED"); M8.runTimers()
@@ -2343,6 +2408,7 @@ end)()
 	M9.put(0, 1, { id = 5001, name = "Gem", q = 3, class = 7, subclass = 0, price = 100 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n9 = M9.loadAddon("BagSmith")
+	if n9.SettingsPanel then n9.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M9.fire("ADDON_LOADED", "BagSmith"); M9.fire("PLAYER_ENTERING_WORLD"); M9.runTimers(); M9.runTimers()
 	ToggleAllBags()
 	n9:Set("view", "list"); n9:RefreshViews(true)
@@ -2415,6 +2481,7 @@ end)()
 	MA.put(0, 1, { id = 6001, name = "Gem", q = 3, class = 7, subclass = 0, price = 100 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nA = MA.loadAddon("BagSmith")
+	if nA.SettingsPanel then nA.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MA.fire("ADDON_LOADED", "BagSmith"); MA.fire("PLAYER_ENTERING_WORLD"); MA.runTimers(); MA.runTimers()
 	ToggleAllBags()
 	MA.fire("BANKFRAME_OPENED"); MA.runTimers()
@@ -2504,6 +2571,7 @@ end)()
 	MB.put(0, 1, { id = 6101, name = "Gem", q = 3, class = 7, subclass = 0, price = 100 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nB = MB.loadAddon("BagSmith")
+	if nB.SettingsPanel then nB.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MB.fire("ADDON_LOADED", "BagSmith"); MB.fire("PLAYER_ENTERING_WORLD"); MB.runTimers(); MB.runTimers()
 	ToggleAllBags()
 	MB.fire("BANKFRAME_OPENED"); MB.runTimers()
@@ -2569,6 +2637,7 @@ end)()
 	MC.put(1, 2, { id = 7003, name = "Linen Cloth", q = 1, class = 7, subclass = 0, price = 1 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nC = MC.loadAddon("BagSmith")
+	if nC.SettingsPanel then nC.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MC.fire("ADDON_LOADED", "BagSmith"); MC.fire("PLAYER_ENTERING_WORLD"); MC.runTimers(); MC.runTimers()
 	ToggleAllBags()
 	MC.fire("BANKFRAME_OPENED"); MC.runTimers()
@@ -2756,6 +2825,7 @@ end)()
 	local MD = require("mock")
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nD = MD.loadAddon("BagSmith")
+	if nD.SettingsPanel then nD.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MD.fire("ADDON_LOADED", "BagSmith"); MD.fire("PLAYER_ENTERING_WORLD"); MD.runTimers(); MD.runTimers()
 	ToggleAllBags()
 	local main = nD.Window.main
@@ -2795,6 +2865,7 @@ end)()
 	ME.put(0, 1, { id = 8001, name = "Gem", q = 3, class = 7, subclass = 0, price = 100 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nE = ME.loadAddon("BagSmith")
+	if nE.SettingsPanel then nE.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	ME.fire("ADDON_LOADED", "BagSmith"); ME.fire("PLAYER_ENTERING_WORLD"); ME.runTimers(); ME.runTimers()
 	local W = nE.Window
 	local function shown() return W:IsShown() and true or false end
@@ -2871,6 +2942,7 @@ end)()
 	MF.put(0, 5, { id = 9005, name = "Junk Rock", q = 0, class = 15, subclass = 0, price = 3 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nF = MF.loadAddon("BagSmith")
+	if nF.SettingsPanel then nF.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MF.fire("ADDON_LOADED", "BagSmith"); MF.fire("PLAYER_ENTERING_WORLD"); MF.runTimers(); MF.runTimers()
 	ToggleAllBags()
 	local main = nF.Window.main
@@ -3054,6 +3126,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { recentSection = true } }, chars = {}, cache = {} }
 	local nG = MG.loadAddon("BagSmith")
+	if nG.SettingsPanel then nG.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MG.fire("ADDON_LOADED", "BagSmith"); MG.fire("PLAYER_ENTERING_WORLD", true, false); MG.runTimers(); MG.runTimers()
 	ToggleAllBags()
 	local recentShown = false
@@ -3076,6 +3149,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = {} }, chars = {}, cache = {} }
 	local nH = MH.loadAddon("BagSmith")
+	if nH.SettingsPanel then nH.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	nH.version = "0.11.0-beta2"
 	MH.fire("ADDON_LOADED", "BagSmith"); MH.fire("PLAYER_ENTERING_WORLD"); MH.runTimers(); MH.runTimers()
 	local WN = nH.WhatsNew
@@ -3167,6 +3241,7 @@ end)()
 	local MI = require("mock")
 	_G.BagSmithCharDB = nil; _G.BagSmithDB = nil
 	local nI = MI.loadAddon("BagSmith")
+	if nI.SettingsPanel then nI.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	nI.version = "0.11.0"
 	MI.fire("ADDON_LOADED", "BagSmith"); MI.fire("PLAYER_ENTERING_WORLD"); MI.runTimers(); MI.runTimers()
 	ToggleAllBags()
@@ -3181,6 +3256,7 @@ end)()
 	-- A beta tester who had Icon Columns set to two columns.
 	_G.BagSmithDB = { version = 2, profiles = { Default = { iconColumns = 2, skin = "modern" } }, chars = {}, cache = {} }
 	local nJ = MJ.loadAddon("BagSmith")
+	if nJ.SettingsPanel then nJ.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	nJ.version = "0.11.0-beta4"
 	MJ.fire("ADDON_LOADED", "BagSmith"); MJ.fire("PLAYER_ENTERING_WORLD"); MJ.runTimers(); MJ.runTimers()
 	check(nJ.db.splitView == true, "Icon Columns set to two columns carries over as Split View on")
@@ -3222,6 +3298,7 @@ end)()
 	local MK = require("mock")
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nK = MK.loadAddon("BagSmith")
+	if nK.SettingsPanel then nK.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MK.fire("ADDON_LOADED", "BagSmith"); MK.fire("PLAYER_ENTERING_WORLD"); MK.runTimers(); MK.runTimers()
 	local P = nK.SettingsPanel
 	P:Show(); P:ShowPage("sections")
@@ -3242,8 +3319,25 @@ end)()
 	local order = {}
 	for _, r in ipairs(pageRows()) do if r.label ~= "" then order[#order + 1] = r.label end end
 	local text = table.concat(order, " | ")
-	local want = { "Sections", "Open with Sections", "Remember Which Sections Are Collapsed", "Which Section an Item Goes To",
-		"Keys & Reagent Bag", "Keys in Their Own Section (All and By Bag)", "Reagent Bag (Sections: All)", "Move, Pin and Hide Sections" }   -- (1.7.0-beta5, by design: the card's name)   -- (1.7.0-beta4, by design: Vendors & AH are columns of Section Order)
+	-- (2.0.0-beta7: the page is redone to the settled pattern and this order still holds. "Sections" is the page's
+	-- title; the rule, Keys & Reagent Bag and Move, Pin and Hide Sections are folded More cards of those names, read
+	-- here with every card open, so each one's settings follow its name.)
+	-- (by design since 2.0.0-beta8: the rule is a callout at the foot of the page, How an Item Finds Its Section, under
+	-- every folded card, so it comes last here. It was a folded More card, Which Section an Item Goes To, between
+	-- Remember Which Sections Are Collapsed and Keys & Reagent Bag, and a row of that name is on the page no longer.
+	-- Highlight Pinned Sections has a folded card of its own, Pinned Sections, just above Move, Pin and Hide Sections;
+	-- it was the last row inside that card. The list wanted was: Sections, Open with Sections, Remember Which Sections
+	-- Are Collapsed, Which Section an Item Goes To, Keys & Reagent Bag, Keys in Their Own Section (All and By Bag),
+	-- Reagent Bag (Sections: All), Move, Pin and Hide Sections.)
+	-- (by design since 2.0.0-beta10: the order of the More cards on Sections, Move, Pin and Hide Sections and Pinned
+	-- Sections first, then Keys & Reagent Bag Slot; and the Reagent Bag Slot: the card "Keys & Reagent Bag" is "Keys &
+	-- Reagent Bag Slot", its row "Reagent Bag (Sections: All)" is "Reagent Bag Slot (Sections: All)". The list wanted
+	-- was: Sections, Open with Sections, Remember Which Sections Are Collapsed, Keys & Reagent Bag, Keys in Their Own
+	-- Section (All and By Bag), Reagent Bag (Sections: All), Pinned Sections, Highlight Pinned Sections, Move, Pin and
+	-- Hide Sections, How an Item Finds Its Section.)
+	local want = { "Sections", "Open with Sections", "Remember Which Sections Are Collapsed",
+		"Move, Pin and Hide Sections", "Pinned Sections", "Highlight Pinned Sections",
+		"Keys & Reagent Bag Slot", "Keys in Their Own Section", "Reagent Bag Slot (Sections: Combined)", "How an Item Finds Its Section" }   -- (by design since 2.0.0-beta18: the two names lost "(All and By Bag)" and say Combined)   -- (1.7.0-beta5, by design: the card's name)   -- (1.7.0-beta4, by design: Vendors & AH are columns of Section Order)
 	local pos, ok = 0, true
 	for _, label in ipairs(want) do
 		local found
@@ -3251,25 +3345,47 @@ end)()
 		if not found then ok = false; break end
 		pos = found
 	end
-	check(ok, "Standard Sections page: Sections, the rule, Keys & Reagent Bag, Move, Pin and Hide Sections, in that order: " .. text)
+	for _, label in ipairs(order) do if label == "Which Section an Item Goes To" then ok = false end end
+	check(ok, "Standard Sections page: Sections, Move, Pin and Hide Sections, Pinned Sections, Keys & Reagent Bag Slot, then the rule as a callout at the foot, in that order: " .. text)
 	P:ShowPage("dynamic")
-	local indented = {}
-	for _, r in ipairs(pageRows()) do if r.label == "Recent Items From" or r.label == "Recent Items Shown" then indented[#indented + 1] = r.x end end
-	local plain
-	for _, r in ipairs(pageRows()) do if r.label == "Recent Items" then plain = r.x end end
-	-- (rows sit 10 px inside their card since 0.14; the options are a further 18 px in)
-	check(#indented == 2 and indented[1] == plain + 18 and indented[2] == plain + 18 and plain == 10, "Recent's two options sit indented under it, inside the card")
+	-- (by design since 2.0.0-beta7: Dynamic Sections is redone. Recent's two options are no longer indented under Recent
+	-- Items on its card: they sit in a folded card of their own, Recent Items Options, below the plain card that holds
+	-- Recent Items and Favorites, at the card inset like every other row. It was: both 18 px further in than Recent
+	-- Items, "Recent's two options sit indented under it, inside the card".)
+	local indented, optionsY = {}, {}
+	for _, r in ipairs(pageRows()) do if r.label == "Recent Items From" or r.label == "Recent Items Shown" then indented[#indented + 1] = r.x; optionsY[#optionsY + 1] = r.y end end
+	local plain, recentY, favY
+	for _, r in ipairs(pageRows()) do
+		if r.label == "Recent Items" then plain, recentY = r.x, r.y end
+		if r.label == "Favorites" then favY = r.y end
+	end
+	local optionsCard
+	for _, w in ipairs(P.pools.more) do if w:IsShown() and w.title == "Recent Items Options" then optionsCard = w end end
+	local cardY = optionsCard and -optionsCard.points[1][5]
+	-- (rows sit 10 px inside their card since 0.14)
+	check(#indented == 2 and indented[1] == plain and indented[2] == plain and plain == 10
+		and optionsCard and optionsCard.open and optionsCard.points[1][4] == 0 and recentY and favY and recentY < favY and favY < cardY and cardY < optionsY[1] and cardY < optionsY[2],
+		"Recent's two options sit in a folded card of their own, Recent Items Options, under the card with Recent Items and Favorites, at the card inset")
 	nK:Set("recentSection", false); P:ShowPage("dynamic")
 	local still = false
-	for _, r in ipairs(pageRows()) do if r.label == "Recent Items From" then still = true end end
+	-- (by design since 2.0.0-beta7: the folded card that holds them goes with them)
+	for _, r in ipairs(pageRows()) do if r.label == "Recent Items From" or r.label == "Recent Items Shown" or r.label == "Recent Items Options" then still = true end end
 	check(not still, "Recent's options only show while it's on")
 	nK:Set("recentSection", true); P:ShowPage("dynamic")
 	-- The indent never leaks into other pages.
+	-- (by design since 2.0.0-beta7: Dynamic Sections has no indented row left, so the page visited just before Style is
+	-- Sections with Split Consumables on, whose Split Out row is indented under it, 18 px in. It was Dynamic Sections,
+	-- for Recent's options, and the check's words named them: "the indent stays with Recent's options".)
+	nK:Set("splitCons", true); P:ShowPage("sections")
+	local splitOutX
+	for _, r in ipairs(pageRows()) do if r.label == "Split Out" then splitOutX = r.x end end
+	check(splitOutX == 28, "(setup) on Sections, Split Out sits indented under Split Consumables by Type: " .. tostring(splitOutX))
 	P:ShowPage("look")
 	local leaked = false
 	-- (hairlines and cards have no label; rows sit at the card inset, 10, or indented, 28; headings at 0)
 	for _, r in ipairs(pageRows()) do if r.label ~= "" and r.x ~= 0 and r.x ~= 10 and r.x ~= 28 then leaked = true end end
-	check(not leaked, "the indent stays with Recent's options (rows elsewhere sit at the card inset only)")
+	check(not leaked, "the indent stays with the row it belongs to (rows elsewhere sit at the card inset only)")
+	nK:Set("splitCons", false)
 	P:Hide()
 end)()
 
@@ -3285,6 +3401,7 @@ end)()
 	-- An updating player's saved order, from before Recent existed.
 	_G.BagSmithDB = { version = 2, profiles = { Default = { laneOrder = { "Junk", "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Other", "~ky", "~rb" } } }, chars = {}, cache = {} }
 	local nL = ML.loadAddon("BagSmith")
+	if nL.SettingsPanel then nL.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	ML.fire("ADDON_LOADED", "BagSmith"); ML.fire("PLAYER_ENTERING_WORLD"); ML.runTimers(); ML.runTimers()
 	ToggleAllBags()
 	local main = nL.Window.main
@@ -3304,7 +3421,9 @@ end)()
 	hs[1]:GetScript("OnEnter")(hs[1])
 	local tip = table.concat(GameTooltip.lines or {}, " ")
 	hs[1]:GetScript("OnLeave")(hs[1])
-	check(tip:find("also in their usual sections") and tip:find("without moving or removing"), "hovering Recent's header explains the copies")
+	-- (by design since 2.0.0-beta8: the section an item goes to when nothing else claims it is called its default section
+	-- everywhere; this tooltip said "also in their usual sections")
+	check(tip:find("also in their default sections") and not tip:find("usual") and tip:find("without moving or removing"), "hovering Recent's header explains the copies")
 	check(hs[1].clearRecent.tip:find("^Empties the Recent list"), "Clear Recent's tooltip says what it empties")
 	-- Moving Recent in Section Order moves it in the bags.
 	local i = nL.IndexOf(nL.db.laneOrder, "~recent")
@@ -3382,6 +3501,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { skin = "classic" } }, chars = {}, cache = {} }
 	local nN = MN.loadAddon("BagSmith")
+	if nN.SettingsPanel then nN.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	nN.version = "0.11.0-beta7"
 	MN.fire("ADDON_LOADED", "BagSmith"); MN.fire("PLAYER_ENTERING_WORLD"); MN.runTimers(); MN.runTimers()
 	ToggleAllBags()
@@ -3395,19 +3515,27 @@ end)()
 	nN.WhatsNew:Close()
 	-- Since Login, with help that says where Clear Recent is.
 	local P = nN.SettingsPanel; P:Show(); P:ShowPage("dynamic")
-	local label, help, mainHelp
+	local label, help, mainHelp, mainHelpLine
 	for _, pool in pairs(P.pools) do
 		for _, w in ipairs(pool) do
 			if w:IsShown() and w.key == "recentWindow" then
 				for _, b in ipairs(w.btns or {}) do if b:IsShown() and b.label.text == "Since Login" then label = true end end
 				help = w.help and w.help.text
 			end
-			if w:IsShown() and w.key == "recentSection" then mainHelp = w.help and w.help.text end
+			-- (by design since 2.0.0-beta7: on the redone Dynamic Sections page Recent Items' help is behind an (i) after
+			-- its name, with the same words; the line under the name, which this read, is hidden)
+			if w:IsShown() and w.key == "recentSection" then
+				mainHelp = w.info and w.info:IsShown() and w.info.lines and w.info.lines[1]
+				mainHelpLine = w.help and w.help:IsShown()
+			end
 		end
 	end
 	check(label and help and help:find("Since Login: everything you've picked up since you logged in on this character") and help:find("Clear Recent in the section's header"),
 		"Recent Items From offers Since Login and explains it: " .. tostring(help))
-	check(mainHelp and mainHelp:find("Clear Recent empties the list", 1, true), "the Recent Items help names Clear Recent")   -- (1.6.0-beta4, by design) the approved wording
+	-- (by design since 2.0.0-beta8: the help says the items stay in their default sections too; it said "their usual
+	-- sections". The rest of its words are as they were, and that much is read here as well.)
+	check(mainHelp and mainHelp:find("Clear Recent empties the list", 1, true) and mainHelp:find("The items stay in their default sections too", 1, true) and not mainHelp:find("usual", 1, true) and not mainHelpLine,
+		"the Recent Items help names Clear Recent")   -- (1.6.0-beta4, by design) the approved wording
 	P:Hide()
 end)()
 
@@ -3418,6 +3546,7 @@ end)()
 	MO.put(0, 1, { id = 9301, name = "Shiny Gem", q = 3, class = 7, subclass = 0, price = 100 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nO = MO.loadAddon("BagSmith")
+	if nO.SettingsPanel then nO.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MO.fire("ADDON_LOADED", "BagSmith"); MO.fire("PLAYER_ENTERING_WORLD"); MO.runTimers(); MO.runTimers()
 	ToggleAllBags()
 	nO.cdb.recentSince = MO.now - 100
@@ -3456,6 +3585,7 @@ end)()
 	MP.put(0, 4, { id = 9404, name = "Letter", q = 1, class = 12, subclass = 0, price = 0 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nP = MP.loadAddon("BagSmith")
+	if nP.SettingsPanel then nP.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MP.fire("ADDON_LOADED", "BagSmith"); MP.fire("PLAYER_ENTERING_WORLD"); MP.runTimers(); MP.runTimers()
 	ToggleAllBags()
 	local main = nP.Window.main
@@ -3540,7 +3670,8 @@ end)()
 	nP.ui.sheet = "Bank"; nP:RefreshViews(true)
 	local dbg = table.concat(MP.log, " | ")
 	nP.db.debug = false; nP.ui.sheet = "All"; nP.ui.bagWindows = false; nP:RefreshViews(true)
-	check(dbg:find("not shown: the Bank sheet is showing"), "/bs debug explains a bag window that isn't showing: " .. dbg:sub(1, 200))
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the line says "the Bank tab is showing")
+	check(dbg:find("not shown: the Bank tab is showing"), "/bs debug explains a bag window that isn't showing: " .. dbg:sub(1, 200))
 end)()
 
 ;(function()
@@ -3553,6 +3684,7 @@ end)()
 	_G.BagSmithDB = { version = 2, profiles = { Default = {} }, chars = {}, cache = {
 		["Alt - Realm"] = { name = "Alt", realm = "Realm", class = "MAGE", level = 10, money = 0, items = {}, bankItems = {} } } }
 	local nQ = MQ.loadAddon("BagSmith")
+	if nQ.SettingsPanel then nQ.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MQ.fire("ADDON_LOADED", "BagSmith"); MQ.fire("PLAYER_ENTERING_WORLD"); MQ.runTimers(); MQ.runTimers()
 	ToggleAllBags()
 	local main = nQ.Window.main
@@ -3605,6 +3737,7 @@ end)()
 	for slot = 1, 6 do MR.put(0, slot, { id = 9600 + slot, name = "Thing " .. slot, q = 1, class = (slot % 2 == 0) and 7 or 0, subclass = 0, price = 10 }) end
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nR = MR.loadAddon("BagSmith")
+	if nR.SettingsPanel then nR.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MR.fire("ADDON_LOADED", "BagSmith"); MR.fire("PLAYER_ENTERING_WORLD"); MR.runTimers(); MR.runTimers()
 	ToggleAllBags()
 	local main = nR.Window.main
@@ -3651,6 +3784,7 @@ end)()
 	for slot = 1, 5 do MS.put(0, slot, { id = 9700 + slot, name = "Item " .. slot, q = 1, class = (slot % 2 == 0) and 7 or 0, subclass = 0, price = 10 }) end
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nS = MS.loadAddon("BagSmith")
+	if nS.SettingsPanel then nS.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MS.fire("ADDON_LOADED", "BagSmith"); MS.fire("PLAYER_ENTERING_WORLD"); MS.runTimers(); MS.runTimers()
 	ToggleAllBags()
 	local main = nS.Window.main
@@ -3713,6 +3847,7 @@ end)()
 	MT.put(0, 1, { id = 9801, name = "Gem", q = 2, class = 7, subclass = 0, price = 10 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nT = MT.loadAddon("BagSmith")
+	if nT.SettingsPanel then nT.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MT.fire("ADDON_LOADED", "BagSmith"); MT.fire("PLAYER_ENTERING_WORLD"); MT.runTimers(); MT.runTimers()
 	ToggleAllBags()
 	local main, W = nT.Window.main, nT.Window
@@ -3721,16 +3856,19 @@ end)()
 		for _, l in ipairs(P.pools.list) do if l:IsShown() then for _, r in ipairs(l.rows) do if r:IsShown() and r.text.text:find("^" .. label) then return r end end end end
 	end
 	P:Show(); P:ShowPage("sections")
-	local rec, keys, rb = orderRow("Recent Items"), orderRow("Keys"), orderRow("Reagent Bag")
-	check(rec and rec.text.text == "Recent Items" and not rec.tip and keys.text.text == "Keys" and rb.text.text == "Reagent Bag",
-		"new players: Recent, Keys and Reagent Bag are all active, nothing dimmed")
+	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: the section "Reagent Bag" is "Reagent Bag Slot", here, in its
+	-- row dimmed two checks down, and in that row's tooltip)
+	local rec, keys, rb = orderRow("Recent Items"), orderRow("Keys"), orderRow("Reagent Bag Slot")
+	check(rec and rec.text.text == "Recent Items" and not rec.tip and keys.text.text == "Keys" and rb.text.text == "Reagent Bag Slot",
+		"new players: Recent, Keys and Reagent Bag Slot are all active, nothing dimmed")
 	nT:Set("recentSection", false); nT:Set("keys", false); nT:Set("reagent", "inline"); P:ShowPage("sections")
-	rec, keys, rb = orderRow("Recent Items"), orderRow("Keys"), orderRow("Reagent Bag")
+	rec, keys, rb = orderRow("Recent Items"), orderRow("Keys"), orderRow("Reagent Bag Slot")
 	local muted = { nT.Skins:Color("muted") }
 	check(rec.text.text == "Recent Items (off)" and rec.text.textColor[1] == muted[1] and rec.tip:find("Tick Recent Items in Settings > Dynamic Sections", 1, true),
 		"Recent off: dimmed, (off), and the tooltip says how to turn it on")
 	check(keys.text.text == "Keys" and not keys.tip, "Keys off: not dimmed (By Type always gives keys their section)")
-	check(rb.text.text == "Reagent Bag (off)" and rb.tip:find("^Your reagent bag's items are mixed in") and rb.tip:find("Own Section"), "Reagent Bag mixed in: its own wording")
+	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: "Reagent Bag Slot (off)", and "Your reagent bag slot's items")
+	check(rb.text.text == "Reagent Bag Slot (off)" and rb.tip:find("^Your reagent bag slot's items are mixed in") and rb.tip:find("Own Section"), "Reagent Bag Slot mixed in: its own wording")
 	-- Dimmed rows still move.
 	local before = nT.IndexOf(nT.db.laneOrder, "~recent")
 	rec = orderRow("Recent Items"); rec.down:GetScript("OnClick")(rec.down)
@@ -3766,6 +3904,7 @@ end)()
 		if profile.skin == nil then profile.skin = "modern" end
 		_G.BagSmithDB = { version = 2, profiles = { Default = profile }, chars = {}, cache = {} }
 		local n = MU.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MU.fire("ADDON_LOADED", "BagSmith"); MU.fire("PLAYER_ENTERING_WORLD"); MU.runTimers(); MU.runTimers()
 		return n, MU
 	end
@@ -3807,15 +3946,21 @@ end)()
 	local row
 	for _, w in ipairs(P.pools.seg) do if w:IsShown() and w.key == "__openWindows" then row = w end end
 	local b1, b2, b3 = row and row.btns[1], row and row.btns[2], row and row.btns[3]
-	check(row and b1.label.text == "Open Main Window Only" and b2.label.text == "Auto-Open All Bags" and b3.label.text == "Auto-Open Reagent Bag"
+	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: "Auto-Open Reagent Bag" is "Auto-Open Reagent Bag Slot")
+	check(row and b1.label.text == "Open Main Window Only" and b2.label.text == "Auto-Open All Bags" and b3.label.text == "Auto-Open Reagent Bag Slot"
 		and b1.points[1][5] == b2.points[1][5] and b2.points[1][5] == b3.points[1][5]
 		and b1.points[1][4] == 0 and b2.points[1][4] > b1.points[1][4] and b3.points[1][4] > b2.points[1][4]
 		and b1.points[1][5] < (row.help.points[1] and row.help.points[1][5] or 0),
 		"Windows: When the Main Window Opens, three options side by side on a line under the label and help")
 	P:ShowPage("sections")
 	local rb
-	for _, w in ipairs(P.pools.seg) do if w:IsShown() and w.key == "reagent" then rb = w end end
-	check(rb and rb.btns[1]:IsShown() and rb.btns[2]:IsShown() and not (rb.btns[3] and rb.btns[3]:IsShown()), "Sections: Reagent Bag offers Mixed In and Own Section only")
+	-- (by design since 2.0.0-beta7: on the redone Sections page Reagent Bag is a row of picture cards, in the folded
+	-- card Keys & Reagent Bag; it was a row of written buttons, read from P.pools.seg. A card answers as a button did,
+	-- and its two names are read too.)
+	for _, w in ipairs(P.pools.pick) do if w:IsShown() and w.key == "reagent" then rb = w end end
+	check(rb and rb.btns[1]:IsShown() and rb.btns[2]:IsShown() and not (rb.btns[3] and rb.btns[3]:IsShown())
+		and rb.btns[1].label.text == "Mixed In" and rb.btns[1].value == "inline" and rb.btns[2].label.text == "Own Section" and rb.btns[2].value == "lane",
+		"Sections: Reagent Bag offers Mixed In and Own Section only")
 	P:Hide()
 end)()
 
@@ -3828,6 +3973,7 @@ end)()
 	MV.put(0, 2, { id = 9902, name = "Linen Cloth", q = 1, count = 4, class = 7, subclass = 5, price = 1 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nV = MV.loadAddon("BagSmith")
+	if nV.SettingsPanel then nV.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MV.fire("ADDON_LOADED", "BagSmith"); MV.fire("PLAYER_ENTERING_WORLD"); MV.runTimers(); MV.runTimers()
 	ToggleAllBags()
 	local main = nV.Window.main
@@ -3898,6 +4044,7 @@ end)()
 		_G.BagSmithDB = { version = 2, profiles = { Default = {} }, chars = {}, cache = {
 			[key] = { name = "Aldren", realm = "Forever", bank = cacheBank, bags = { ["0"] = { size = 16, free = 4 } } } } }
 		local n = MW.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MW.fire("ADDON_LOADED", "BagSmith"); MW.fire("PLAYER_ENTERING_WORLD"); MW.runTimers(); MW.runTimers()
 		return n, MW
 	end
@@ -3953,6 +4100,7 @@ end)()
 	MX.put(0, 5, { id = 9602, name = "Linen Cloth", q = 1, count = 4, class = 7, subclass = 5, price = 1 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nX = MX.loadAddon("BagSmith")
+	if nX.SettingsPanel then nX.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MX.fire("ADDON_LOADED", "BagSmith"); MX.fire("PLAYER_ENTERING_WORLD"); MX.runTimers(); MX.runTimers()
 	ToggleAllBags()
 	local main = nX.Window.main
@@ -4010,6 +4158,7 @@ end)()
 		if profile.skin == nil then profile.skin = "modern" end
 		_G.BagSmithDB = { version = 2, profiles = { Default = profile }, chars = {}, cache = {} }
 		local n = MY.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		n.version = "0.12.0-beta1"
 		MY.fire("ADDON_LOADED", "BagSmith"); MY.fire("PLAYER_ENTERING_WORLD"); MY.runTimers(); MY.runTimers()
 		ToggleAllBags(); MY.runTimers()
@@ -4023,13 +4172,16 @@ end)()
 			and rel(main.search, 1) == main.subText
 			-- (1.5.5, by design) it ends at Travel Mode's Collapse All Sections when that shows (with sections), which sits
 			-- just before the broom; otherwise at the broom, as before
-			and ((main.btnLanesTravel and main.btnLanesTravel:IsShown()) and (rel(main.search, 2) == main.btnLanesTravel and rel(main.btnLanesTravel) == main.btnClean)
-				or (not (main.btnLanesTravel and main.btnLanesTravel:IsShown()) and rel(main.search, 2) == main.btnClean))
+			-- (by design since 2.0.0-beta18, Shweep: List / Icons in Travel Mode, "to the right of the open close sections
+			-- arrows": it sits just before the broom, the arrows before it; without the arrows the search ends at it)
+			and main.btnViewTravel:IsShown() and rel(main.btnViewTravel) == main.btnClean
+			and ((main.btnLanesTravel and main.btnLanesTravel:IsShown()) and (rel(main.search, 2) == main.btnLanesTravel and rel(main.btnLanesTravel) == main.btnViewTravel)
+				or (not (main.btnLanesTravel and main.btnLanesTravel:IsShown()) and rel(main.search, 2) == main.btnViewTravel))
 			and rel(main.header, 1) == main.title and ((main.classicApplied and main.classicTitle.text) or main.titleText.text) == "Bags (Travel Mode)" and main.btnTravel.active
 	end
 	local function normalState()
 		return main.tools:IsShown() and main.btnFilter:IsShown() and main.charBtn:IsShown() and rel(main.search, 1) == main.title and rel(main.header, 1) == main.tools
-			and main.titleText.text == "Bags" and not main.btnTravel.active
+			and main.titleText.text == "Bags" and not main.btnTravel.active and not main.btnViewTravel:IsShown()
 	end
 	check(n.db.travelMode == false and main.btnTravel and main.btnTravel.tip == "Travel Mode" and rel(main.btnTravel) == main.closeBtn and not bank.btnTravel,
 		"Travel Mode: off by default; the signpost sits beside the close button; the bank window has none")
@@ -4094,7 +4246,9 @@ end)()
 	check(normalState(), "after combat the layout catches up")
 	-- Classic.
 	n:Set("skin", "classic"); main.btnTravel:GetScript("OnClick")(main.btnTravel); M.runTimers()
-	check(main.btnTravel.redOn and main.btnTravel.redArt and rel(main.btnTravel) == main.classicClose and rel(main.btnSettings) == main.closeBtn and not main.titleDivider:IsShown(),
+	-- (by design since 2.0.0-beta19, Shweep: "Yes": Settings ends the row below at its right edge, where the hidden close
+	-- button ended; it was anchored to that hidden button, a button short of the edge)
+	check(main.btnTravel.redOn and main.btnTravel.redArt and rel(main.btnTravel) == main.classicClose and rel(main.btnSettings) == main.title and not main.titleDivider:IsShown(),
 		"Classic: the signpost is a red button beside Blizzard's red close button; Settings stays on the row below; no divider")
 	check(main.btnTravel.points[1][4] == -1 and main.btnTravel.points[1][5] == 0, "Classic: the signpost lines up with the close button's red face (no lift with the map button art)")
 	check(main.btnTravel.w == 24 and main.btnTravel.h == 24, "Classic: 24 px, the size of the close button's red face")
@@ -4108,8 +4262,11 @@ end)()
 	-- Settings page.
 	local P = n.SettingsPanel; P:Show(); P:ShowPage("automation")
 	local keys = {}
-	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key then keys[w.key] = w.help and w.help.text or "" end end
-	check(keys.travelLeaveBank and keys.travelLeaveBank:find("back on when you close the bank") and keys.travelLeaveAH and keys.travelLeaveVendor,
+	-- (by design since 2.0.0-beta5: on the redone Automations page the Leave Travel Mode switches are round toggles
+	-- (pills) on one row in the Auto Travel Mode card, and each one's help, "Turns it back on when ...", is the second
+	-- line of what pointing at its pill says. They were switches on lines of their own, with the help under each.)
+	for _, w in ipairs(P.pools.toggles or {}) do if w:IsShown() then for _, b in ipairs(w.pills) do if b:IsShown() and b.key then keys[b.key] = b.tipHelp or "" end end end end
+	check(keys.travelLeaveBank and keys.travelLeaveBank:find("back on when you close the bank") and keys.travelLeaveAH and keys.travelLeaveAH:find("back on") and keys.travelLeaveVendor and keys.travelLeaveVendor:find("back on"),
 		"Settings > Automations: Auto Travel Mode with its settings, each saying it comes back on")
 	P:Hide()
 	-- Remembered across a reload.
@@ -4139,6 +4296,7 @@ end)()
 		return realInfo(name)
 	end
 	local nZ = MZ.loadAddon("BagSmith")
+	if nZ.SettingsPanel then nZ.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MZ.fire("ADDON_LOADED", "BagSmith"); MZ.fire("PLAYER_ENTERING_WORLD"); MZ.runTimers(); MZ.runTimers()
 	ToggleAllBags()
 	nZ:Set("skin", "classic")
@@ -4165,6 +4323,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = {} }, chars = {}, cache = {} }
 	local nA = MA.loadAddon("BagSmith")
+	if nA.SettingsPanel then nA.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	nA.version = "0.12.0-beta5"
 	MA.fire("ADDON_LOADED", "BagSmith"); MA.fire("PLAYER_ENTERING_WORLD"); MA.runTimers(); MA.runTimers()
 	nA.WhatsNew:ShowLatest()
@@ -4200,6 +4359,7 @@ end)()
 		if profile.skin == nil then profile.skin = "modern" end
 		_G.BagSmithDB = { version = 2, profiles = { Default = profile }, chars = {}, cache = {} }
 		local n = MB.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MB.fire("ADDON_LOADED", "BagSmith"); MB.fire("PLAYER_ENTERING_WORLD"); MB.runTimers(); MB.runTimers()
 		ToggleAllBags(); MB.runTimers()
 		return n, MB
@@ -4263,9 +4423,12 @@ end)()
 	-- Settings and What's New wording.
 	local P = n2.SettingsPanel; P:Show(); P:ShowPage("automation")
 	local help, intro
-	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == "travelLeaveTaxi" then help = w.help and w.help.text end end
+	-- (by design since 2.0.0-beta5: this switch is a pill on the redone Automations page; its name and help are what
+	-- pointing at it says)
+	local taxiName
+	for _, w in ipairs(P.pools.toggles or {}) do if w:IsShown() then for _, b in ipairs(w.pills) do if b:IsShown() and b.key == "travelLeaveTaxi" then help, taxiName = b.tipHelp, b.tip end end end end
 	for _, w in ipairs(P.pools.text) do if w:IsShown() and w.text and (w.text.text or ""):find("compact view for adventuring", 1, true) then intro = true end end   -- (1.6.0-beta4) approved wording
-	check(help == "Turns it back on when you land." and intro, "Settings: Leave Travel Mode During Flight Paths, and the intro describing Travel Mode")
+	check(help == "Turns it back on when you land." and taxiName == "Leave Travel Mode During Flight Paths" and intro, "Settings: Leave Travel Mode During Flight Paths, and the intro describing Travel Mode")
 	P:Hide()
 	local e
 	for _, x in ipairs(n2.WhatsNew.ENTRIES) do if x.v == "0.12.0" then e = x end end
@@ -4282,6 +4445,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = db
 		local n = MC.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MC.fire("ADDON_LOADED", "BagSmith"); MC.fire("PLAYER_ENTERING_WORLD"); MC.runTimers(); MC.runTimers()
 		ToggleAllBags(); MC.runTimers()
 		return n, MC
@@ -4428,6 +4592,7 @@ end)()
 			end
 		end
 		local n = MD.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MD.fire("ADDON_LOADED", "BagSmith"); MD.fire("PLAYER_ENTERING_WORLD"); MD.runTimers(); MD.runTimers()
 		ToggleAllBags(); MD.runTimers()
 		n:Set("skin", "classic"); MD.runTimers()
@@ -4464,6 +4629,7 @@ end)()
 	local ME = require("mock")
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nE = ME.loadAddon("BagSmith")
+	if nE.SettingsPanel then nE.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	ME.fire("ADDON_LOADED", "BagSmith"); ME.fire("PLAYER_ENTERING_WORLD"); ME.runTimers(); ME.runTimers()
 	local P = nE.SettingsPanel; P:Show()
 	-- Every visible widget on a page, top to bottom, labelled.
@@ -4475,6 +4641,15 @@ end)()
 		for _, w in ipairs(P.pools.head) do add("head", w, w.text.text) end
 		for _, w in ipairs(P.pools.check) do add("check", w, w.key) end
 		for _, w in ipairs(P.pools.seg) do add("seg", w, w.key) end
+		-- (by design since 2.0.0-beta1: a folded More card's name heads the settings in it, and a row of picture cards is a
+		-- choice like a row of written buttons)
+		for _, w in ipairs(P.pools.more or {}) do add("head", w, w.title) end
+		for _, w in ipairs(P.pools.pick or {}) do add("seg", w, w.key) end
+		-- (by design since 2.0.0-beta8: a callout's title heads what the callout holds, as a heading did. Loot Helper's What
+		-- Shows Up First is one: it was a sub-heading in the middle of the page's first card.)
+		for _, w in ipairs(P.pools.note or {}) do add("head", w, w.title) end
+		-- (by design since 2.0.0-beta5: a row of round toggles holds a switch for each of its pills, where the row is)
+		for _, w in ipairs(P.pools.toggles or {}) do for _, b in ipairs(w.pills) do if b:IsShown() then add("check", w, b.key) end end end
 		for _, w in ipairs(P.pools.step) do add("step", w, w.text and w.text.text) end
 		for _, w in ipairs(P.pools.text) do add("text", w, (w.text.text or ""):sub(1, 30)) end
 		table.sort(items, function(a, b) return a.y < b.y end)
@@ -4493,26 +4668,105 @@ end)()
 		table.sort(wrong)
 		check(#wrong == 0, page .. ": every setting sits under its own heading" .. (#wrong > 0 and (": " .. table.concat(wrong, ", ")) or ""))
 	end
+	-- (by design since 2.0.0-beta8: the last eight pages are redone to the settled pattern, so on Loot Helper, Disenchant
+	-- Helper and General the settings that sat under the page's first heading are on a plain card with no heading,
+	-- under the page's title. grouped() cannot say "under no heading", so those settings left its lists and are checked
+	-- here instead, as Automations' are just below: the page is called by its title (a pagetitle row), it has no
+	-- heading row left, and each of those settings is on the page, in this order, above the first folded card. Called
+	-- right after grouped(page, ...), while items is still that page.)
+	local function plainCard(page, title, keys)
+		local firstHead, at = nil, {}
+		for i, it in ipairs(items) do
+			if it.kind == "head" then firstHead = firstHead or i elseif it.label and not at[it.label] then at[it.label] = i end
+		end
+		local ok, seen = firstHead ~= nil, 0
+		for _, key in ipairs(keys) do
+			if not (at[key] and firstHead and at[key] < firstHead and at[key] > seen) then ok = false end
+			seen = at[key] or seen
+		end
+		local names, headed = {}, 0
+		for _, w in ipairs(P.pools.pagetitle) do if w:IsShown() then names[#names + 1] = w.text.text end end
+		for _, w in ipairs(P.pools.head) do if w:IsShown() then headed = headed + 1 end end
+		-- (the plain card is the page's first card, and its top is above the first folded card's line)
+		local firstCard, firstMore
+		for _, w in ipairs(P.pools.card) do if w:IsShown() then local y = -w.points[1][5]; if not firstCard or y < firstCard then firstCard = y end end end
+		for _, w in ipairs(P.pools.more) do if w:IsShown() then local y = -w.points[1][5]; if not firstMore or y < firstMore then firstMore = y end end end
+		check(ok and table.concat(names, "|") == title and headed == 0 and firstCard and firstMore and firstCard < firstMore,
+			page .. ": called " .. title .. " by its title, with no heading row, and " .. table.concat(keys, ", ") .. " on the plain card, in that order, above the folded cards (title: " .. table.concat(names, "|") .. ", headings: " .. headed .. ")")
+	end
 	-- (by design since 1.9.1-beta4, Shweep: Bag Cleanup, Vendors and Clear Soul Shards first, then Auto Travel Mode and Prompts)
 	-- (by design since 1.11.0-beta2: Auto-Open and Auto-Close, above Auto Travel Mode, with its six switches and When I Leave)
-	grouped("automation", "Bag Cleanup | Vendors | Clear Soul Shards | Auto-Open and Auto-Close | Auto Travel Mode | Prompts", {
-		autoOpenVendor = "Auto-Open and Auto-Close", autoOpenMail = "Auto-Open and Auto-Close", autoOpenTrade = "Auto-Open and Auto-Close", autoOpenAH = "Auto-Open and Auto-Close",
-		autoOpenBank = "Auto-Open and Auto-Close", autoOpenGuildBank = "Auto-Open and Auto-Close", closeOnLeave = "Auto-Open and Auto-Close",
-		travelLeaveBank = "Auto Travel Mode", travelLeaveAH = "Auto Travel Mode", travelLeaveVendor = "Auto Travel Mode", travelLeaveTaxi = "Auto Travel Mode", travelLeaveTrade = "Auto Travel Mode",
-		cleanOnOpen = "Bag Cleanup", autoSellJunk = "Vendors", ["Soul Shards to Keep"] = "Clear Soul Shards",
+	-- (by design since 2.0.0-beta5: Automations redone to the pattern Shweep settled with the mockup on 26 Nov. Its
+	-- essentials sit on a plain card with no heading: Clean Up Bags When Opened, Sell Junk, the six places BagSmith
+	-- opens the bags at (six pills on one row) and When I Leave. The rest is in three More cards, in the mockup's order:
+	-- Auto Travel Mode (its switches as pills), Prompts and Soul Shards. It had six headed cards: Bag Cleanup | Vendors
+	-- | Clear Soul Shards | Auto-Open and Auto-Close | Auto Travel Mode | Prompts.)
+	-- (by design since 2.0.0-beta6, Shweep on beta5: "move soul shards back up again"; "third row on top card": Soul
+	-- Shards to Keep is the plain card's third row, under no heading with the card's other rows, and the folded cards
+	-- are two. Its place on the card is checked with theirs, just below.)
+	grouped("automation", "Auto Travel Mode | Prompts", {
+		travelLeaveBank = "Auto Travel Mode", travelLeaveGuildBank = "Auto Travel Mode", travelLeaveAH = "Auto Travel Mode", travelLeaveVendor = "Auto Travel Mode", travelLeaveTaxi = "Auto Travel Mode", travelLeaveTrade = "Auto Travel Mode",
 		autoConfirm = "Prompts", autoConfirmEverywhere = "Prompts", autoConfirmEquip = "Prompts", autoConfirmUse = "Prompts", autoConfirmEnchant = "Prompts", autoConfirmRoll = "Prompts",
 		autoConfirmSrcGear = "Prompts", autoConfirmSrcItem = "Prompts", autoConfirmSrcJunk = "Prompts", autoConfirmSrcDE = "Prompts", autoConfirmKey = "Prompts",
 	})
-	grouped("loothelper", "Loot Helper | Loot Exclusion List | Protected Items", { makeRoom = "Loot Helper", makeRoomValue = "Loot Helper" })   -- (1.7.0-beta1, by design: Protected Items)
-	grouped("dehelper", "Disenchant Helper | Opt-in", {
-		deEnabled = "Disenchant Helper", deIncludeEpics = "Disenchant Helper", deSkipRefundable = "Disenchant Helper", ["Disenchant Must Beat Selling By"] = "Disenchant Helper",
+	do
+		-- (by design since 2.0.0-beta5: the settings that sat under Bag Cleanup, Vendors and Auto-Open and Auto-Close are
+		-- on the plain card, above the first More card and so under no heading; each is still on the page, in this order)
+		local firstHead, at = nil, {}
+		for i, it in ipairs(items) do
+			if it.kind == "head" then firstHead = firstHead or i elseif it.label and not at[it.label] then at[it.label] = i end
+		end
+		local plainOK = firstHead ~= nil
+		local seen = 0
+		-- (by design since 2.0.0-beta6, as above: Soul Shards to Keep third, between Sell Junk and the places)
+		for _, key in ipairs({ "cleanOnOpen", "autoSellJunk", "Soul Shards to Keep", "autoOpenVendor", "closeOnLeave" }) do
+			if not (at[key] and firstHead and at[key] < firstHead and at[key] > seen) then plainOK = false end
+			seen = at[key] or seen
+		end
+		for _, key in ipairs({ "autoOpenMail", "autoOpenTrade", "autoOpenAH", "autoOpenBank", "autoOpenGuildBank" }) do
+			if not (at[key] and firstHead and at[key] < firstHead and at[key] > at.autoSellJunk and at[key] < at.closeOnLeave) then plainOK = false end
+		end
+		check(plainOK, "automation: Clean Up, Sell Junk, the six places and When I Leave sit on the plain card, in that order, above the More cards")
+	end
+	-- (by design since 2.0.0-beta8: Loot Helper redone to the settled pattern. Its name is the page's title, and its
+	-- switch and its choices sit on a plain card with no heading: they are checked by plainCard() just below, where
+	-- this list had makeRoom = "Loot Helper", makeRoomValue = "Loot Helper". Its two lists are folded More cards of
+	-- the names their headings had, and how it decides is a callout at the foot, What Shows Up First. It had three
+	-- headed cards: Loot Helper | Loot Exclusion List | Protected Items. With no setting left under a heading, what is
+	-- read under each is its first line of text, by its first 30 letters as readPage() keeps it.)
+	grouped("loothelper", "Loot Exclusion List | Protected Items | What Shows Up First", {   -- (1.7.0-beta1, by design: Protected Items)
+		[("Items the Loot Helper won't make room for. This list only affects the Loot Helper."):sub(1, 30)] = "Loot Exclusion List",
+		[("Items in your bags the Loot Helper won't suggest destroying, without making them favorites."):sub(1, 30)] = "Protected Items",
+		[("It makes room for the most valuable item waiting, or the one you click."):sub(1, 30)] = "What Shows Up First",
+		[("Junk always shows up, even when it's worth more than what you're looting."):sub(1, 30)] = "What Shows Up First",
+		[("Favorites, gear-set items, quest items and items you protect are never suggested for destroying."):sub(1, 30)] = "What Shows Up First",
 	})
+	plainCard("loothelper", "Loot Helper", { "makeRoom", "makeRoomValue", "makeRoomAsk", "makeRoomAskRare" })
+	-- (by design since 2.0.0-beta8: Disenchant Helper redone to the settled pattern. Its name is the page's title, and
+	-- its switch sits on a plain card with no heading: plainCard() just below, where this list had deEnabled =
+	-- "Disenchant Helper". What it suggests, its exclusion list and its learned results are folded More cards of their
+	-- own, so the three settings that sat indented under the switch are under What It Suggests. It had two headed
+	-- cards: Disenchant Helper | Opt-in.)
+	-- (by design since 2.0.0-beta18, Shweep: the Opt-in card is called Helper Opt-In and shows only when it has
+	-- something to say: the helper is off and the character chose Don't Ask Again, or has Enchanting. This character
+	-- has neither, so the page has the other three; core_2_0_0_beta18_tests.lua reads it in each state.)
+	grouped("dehelper", "What It Suggests | DE Exclusion List | Learned Results", {
+		deIncludeEpics = "What It Suggests", deSkipRefundable = "What It Suggests", ["Disenchant Must Beat Selling By"] = "What It Suggests",
+	})
+	plainCard("dehelper", "Disenchant Helper", { "deEnabled" })
 	-- (1.6.0, by design) Opacity on Windows (Background Opacity, Fade While Moving, Opacity While Moving)
 	-- (1.8.0-beta5, by design, Shweep) "Main Window" and "Individual Bag Windows" (were "Bag Window" and "Bag Windows"); the
 	-- click setting has its own Combat heading, out of Opacity
-	grouped("window", "Main Window | Opacity | Combat | Individual Bag Windows | Currency Drawer", {   -- (1.6.0-beta3) Combat joins the Opacity card
-		__openWindows = "Individual Bag Windows", ["Icons per Row in Individual Bag Windows"] = "Individual Bag Windows", ["Individual Bag Window Scale"] = "Individual Bag Windows", ["Individual Bag Window Max Height"] = "Individual Bag Windows",
-		side = "Currency Drawer", combatFade = "Opacity", fadeMoving = "Opacity", combatLock = "Combat",
+	-- (by design since 2.0.0-beta1: Windows redone to the settled pattern. Its essentials sit on a plain card with no
+	-- heading, and the rest in five More cards: Size Limits, Opacity and Fading (Opacity's settings, and Combat's one,
+	-- beside the fade it goes with), Individual Bag Windows, Currency Drawer and Free Slot Count. It had five headed
+	-- cards: Main Window | Opacity | Combat | Individual Bag Windows | Currency Drawer.)
+	-- (by design since 2.0.0-beta18, Shweep: Size Limits is called Width & Height and Opacity and Fading is called
+	-- Opacity, Fading & Combat, and the bag window rows read Scale of Individual Bag Windows and Max Height of
+	-- Individual Bag Windows, the pattern Icons per Row in Individual Bag Windows already had)
+	grouped("window", "Width & Height | Opacity, Fading & Combat | Individual Bag Windows | Currency Drawer | Free Slot Count", {
+		__openWindows = "Individual Bag Windows", ["Icons per Row in Individual Bag Windows"] = "Individual Bag Windows", ["Scale of Individual Bag Windows"] = "Individual Bag Windows", ["Max Height of Individual Bag Windows"] = "Individual Bag Windows",
+		side = "Currency Drawer", combatFade = "Opacity, Fading & Combat", fadeMoving = "Opacity, Fading & Combat", combatLock = "Opacity, Fading & Combat", bagSlotCount = "Free Slot Count",
 	})
 	-- (1.6.0, by design) Auction Prices (Price Source, moved from Columns) and Tips (Show Help Tips) on General
 	-- (1.9.0-beta2, by design) the heading reads Tooltips (Shweep), with Show Inventory in Item Tooltips first
@@ -4520,11 +4774,16 @@ end)()
 	-- (1.10.0-beta8, by design: Shweep, "should we consider also putting the AH price stuff under Other Addons?") one
 	-- card, Other Addons, holds the price source, ItemTree and Pawn; the Auction Prices heading is gone
 	-- (1.10.0-beta9, by design: Shweep, "own page") that card became the Other Addons page: General has no card for it
-	grouped("general", "Opening BagSmith | Tooltips | Blizzard's Interface | Notices", {
-		replaceBlizzardBags = "Opening BagSmith", minimap = "Opening BagSmith", helpTips = "Tooltips", tipInventory = "Tooltips",
+	-- (by design since 2.0.0-beta8: General redone to the settled pattern. How BagSmith opens sits on a plain card with
+	-- no heading: plainCard() just below, where this list had replaceBlizzardBags = "Opening BagSmith", minimap =
+	-- "Opening BagSmith". Its other three cards are folded More cards under the names their headings had. It had four
+	-- headed cards: Opening BagSmith | Tooltips | Blizzard's Interface | Notices.)
+	grouped("general", "Tooltips | Blizzard's Interface | Notices", {
+		helpTips = "Tooltips", tipInventory = "Tooltips",
 		replaceBank = "Blizzard's Interface", hideBlizzBagBar = "Blizzard's Interface",
 		quiet = "Notices", whatsNew = "Notices",
 	})
+	plainCard("general", "General", { "replaceBlizzardBags", "minimap", "minimapFade" })
 	local order = {}
 	for _, b in ipairs(P.navButtons) do order[#order + 1] = b.text.text end
 	-- (1.9.0-beta6, by design) each of Sections, Columns and Sheets gains its Global page, last (beta8: "Global Inv ...")
@@ -4532,8 +4791,15 @@ end)()
 	-- (1.10.0-beta9, by design: Shweep, "own page") Other Addons, between Plugins and Profile
 	-- (1.10.0-beta10, by design: Shweep, "can we call it Addon Sources"; "let's move plugins above advanced") Addon
 	-- Sources after Keybindings, and Plugins between Profile and Advanced (Profile was just before Advanced since 1.5.0)
-	check(table.concat(order, "|") == "General|Style|Item Icons|Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns|Bag Columns|Bank Columns|Global Inv Columns|Sheets|Bag Sheets|Bank Sheets|Global Inv Sheets|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced",
-		"Settings pages: General first, Item Icons right after Style (1.5.0), Plugins just above Advanced (Automations has its two helper sub-pages since 1.2.0)")
+	-- (by design since 2.0.0-beta1: the list is in its four groups' order, Look, Organize, Helpers, System. Style leads
+	-- it and General leads the last group; Loot Helper and Disenchant Helper are pages of their own after Automations)
+	-- (by design since 2.0.0-beta3, Shweep: "General under System.. I feel like that belongs at the top above Look as a
+	-- dedicated spot": General is the first page of the list, above the Look heading; Style follows it, and the last
+	-- group starts at Keybindings)
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the pages Sheets, Bag Sheets, Bank Sheets and Global Inv
+	-- Sheets are Tabs, Bag Tabs, Bank Tabs and Global Inv Tabs)
+	check(table.concat(order, "|") == "General|Style|Item Icons|Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns|Bag Columns|Bank Columns|Global Inv Columns|Tabs|Bag Tabs|Bank Tabs|Global Inv Tabs|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced",
+		"Settings pages: General first, then Style with Item Icons right after it (1.5.0), the two Helpers after Automations, Keybindings first of the last group, Plugins just above Advanced")
 	local stray = false
 	for _, it in ipairs(items) do if it.kind == "text" and it.label:find("^Taller bags") then stray = true end end
 	check(not stray, "\"Taller bags scroll\" is the Max Height setting's help, not a stray line")
@@ -4555,6 +4821,7 @@ end)()
 		if profile.skin == nil then profile.skin = "modern" end
 		_G.BagSmithDB = { version = 2, profiles = { Default = profile }, chars = {}, cache = {} }
 		local n = MJ.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MJ.fire("ADDON_LOADED", "BagSmith"); MJ.fire("PLAYER_ENTERING_WORLD"); MJ.runTimers(); MJ.runTimers()
 		ToggleAllBags(); MJ.runTimers()
 		return n, MJ
@@ -4688,6 +4955,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { travelMode = true } }, chars = {}, cache = {} }
 	local n = MK.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MK.fire("ADDON_LOADED", "BagSmith"); MK.fire("PLAYER_ENTERING_WORLD"); MK.runTimers(); MK.runTimers()
 	ToggleAllBags(); MK.runTimers()
 	local main = n.Window.main
@@ -4705,7 +4973,11 @@ end)()
 	MK.fire("TRADE_CLOSED"); MK.reopenBags(); n:Set("travelLeaveTrade", true)
 	local P = n.SettingsPanel; P:Show(); P:ShowPage("automation")
 	local helps = {}
-	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key then helps[w.key] = w.help and w.help.text end end
+	-- (by design since 2.0.0-beta5: on the redone Automations page a switch's help is under it, or behind the (i)
+	-- after its name (Clean Up Bags When Opened), and a Leave Travel Mode switch is a pill whose help is the second
+	-- line of what pointing at it says. The words are the same; each is read from where it now is.)
+	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key then helps[w.key] = (w.info and w.info:IsShown() and w.info.lines[1]) or (w.help and w.help.text) end end
+	for _, w in ipairs(P.pools.toggles or {}) do if w:IsShown() then for _, b in ipairs(w.pills) do if b:IsShown() and b.key then helps[b.key] = b.tipHelp end end end end
 	check(helps.travelLeaveAH == "Turns it back on when you close the auction house." and helps.travelLeaveTrade == "Turns it back on when the trade is finished or canceled.",
 		"the auction house and trading help lines name what ends them")
 	-- (by design since 1.9.1-beta5, Shweep: "Tidies your bags...", was "...with Blizzard's Clean Up...")
@@ -4761,6 +5033,7 @@ end)()
 	local MW = require("mock")
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nW = MW.loadAddon("BagSmith")
+	if nW.SettingsPanel then nW.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MW.fire("ADDON_LOADED", "BagSmith"); MW.fire("PLAYER_ENTERING_WORLD"); MW.runTimers(); MW.runTimers()
 	local P = nW.SettingsPanel; P:Show(); P:ShowPage("window")
 	local sc = P.scroll
@@ -4790,6 +5063,7 @@ end)()
 	MB.put(0, 1, { id = 9601, name = "Linen Belt", q = 1, class = 4, subclass = 1, price = 22, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = MB.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MB.fire("ADDON_LOADED", "BagSmith"); MB.fire("PLAYER_ENTERING_WORLD"); MB.runTimers(); MB.runTimers()
 	ToggleAllBags(); MB.runTimers()
 	check(BINDING_CATEGORY_BAGSMITH == "BagSmith" and BINDING_NAME_BAGSMITH_MARKJUNK == "Mark as Junk" and BINDING_NAME_BAGSMITH_TRAVEL == "Toggle Travel Mode" and BINDING_NAME_BAGSMITH_CURRENCY == "Toggle Currency Drawer",
@@ -4801,7 +5075,13 @@ end)()
 	check(rows.BAGSMITH_MARKJUNK and rows.BAGSMITH_TRAVEL and rows.BAGSMITH_CURRENCY and rows.BAGSMITH_MARKJUNK.key.text == "Not Set", "Settings > Keybindings lists them all, Not Set at first")
 	local navNames = {}
 	for _, b in ipairs(P.navButtons) do navNames[#navNames + 1] = b.text.text end
-	check(table.concat(navNames, "|"):find("|Keybindings|") and P.pools.head[1].text.text == "Keybindings", "the page is called Keybindings (one word), like the game's")
+	-- (by design since 2.0.0-beta8: Keybindings is redone to the settled pattern, and its keys sit on a plain card with
+	-- no heading. The page's name is read where it is now, its title (a pagetitle row), and no heading row is left on
+	-- the page. It read the page's first heading, P.pools.head[1], which said Keybindings too.)
+	local pageNames, headRows = {}, 0
+	for _, w in ipairs(P.pools.pagetitle) do if w:IsShown() then pageNames[#pageNames + 1] = w.text.text end end
+	for _, w in ipairs(P.pools.head) do if w:IsShown() then headRows = headRows + 1 end end
+	check(table.concat(navNames, "|"):find("|Keybindings|") and table.concat(pageNames, "|") == "Keybindings" and headRows == 0, "the page is called Keybindings (one word), like the game's")
 	-- Set Key: the next key press, with modifiers.
 	local r = rows.BAGSMITH_MARKJUNK
 	r.set:GetScript("OnClick")(r.set)
@@ -4876,6 +5156,7 @@ end)()
 		stock(MR)
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 		local n = MR.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MR.fire("ADDON_LOADED", "BagSmith"); MR.fire("PLAYER_ENTERING_WORLD"); MR.runTimers(); MR.runTimers()
 		n.db.makeRoomAsk = true   -- (1.5.1-beta2) these checks test the asking path; Ask Before Destroying is off by default now
 		ToggleAllBags(); MR.runTimers()
@@ -5028,6 +5309,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = skin and { version = 2, profiles = { Default = { skin = skin } }, chars = {}, cache = {} } or nil
 		local n = MC.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MC.fire("ADDON_LOADED", "BagSmith"); MC.fire("PLAYER_ENTERING_WORLD"); MC.runTimers(); MC.runTimers()
 		ToggleAllBags(); MC.runTimers()
 		return n, MC
@@ -5106,6 +5388,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = db
 		local n = MP.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MP.fire("ADDON_LOADED", "BagSmith"); MP.fire("PLAYER_ENTERING_WORLD"); MP.runTimers(); MP.runTimers()
 		return n, MP
 	end
@@ -5166,6 +5449,7 @@ end)()
 	MD.put(0, 2, { id = 9921, name = "Belt", q = 1, class = 4, subclass = 1, price = 2, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nD = MD.loadAddon("BagSmith")
+	if nD.SettingsPanel then nD.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MD.fire("ADDON_LOADED", "BagSmith"); MD.fire("PLAYER_ENTERING_WORLD"); MD.runTimers(); MD.runTimers()
 	local realInfo = C_Item.GetItemInfo
 	C_Item.GetItemInfo = function(id) if id >= 9910 and id <= 9912 then return "Prize", nil, 2, nil, nil, nil, nil, 1, nil, nil, 500 end return realInfo(id) end
@@ -5213,12 +5497,14 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { makeRoomPos = { "TOPLEFT", "UIParent", "TOPLEFT", 120, -80 } } }, chars = {}, cache = {} }
 	local nE = ME.loadAddon("BagSmith")
+	if nE.SettingsPanel then nE.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	ME.fire("ADDON_LOADED", "BagSmith"); ME.fire("PLAYER_ENTERING_WORLD"); ME.runTimers()
 	local p = nE.db.makeRoomPos
 	check(type(p) == "table" and p[1] == "TOPLEFT" and p[4] == 120 and p[5] == -80, "the Make Room spot is kept across a reload")
 	_G.BagSmithDB = { version = 2, profiles = { Default = { makeRoomPos = "bad" } }, chars = {}, cache = {} }
 	package.loaded.mock = nil; ME = require("mock")
 	nE = ME.loadAddon("BagSmith"); ME.fire("ADDON_LOADED", "BagSmith")
+	if nE.SettingsPanel then nE.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	check(nE.db.makeRoomPos == false, "a damaged spot falls back to beside the loot window")
 end)()
 
@@ -5231,6 +5517,7 @@ end)()
 	MA.put(0, 3, { id = 9603, name = "Silk Cloth", q = 1, count = 5, class = 7, subclass = 5, price = 15 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {}, junkMarks = { [9602] = true } }; _G.BagSmithDB = nil
 	local n = MA.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MA.fire("ADDON_LOADED", "BagSmith"); MA.fire("PLAYER_ENTERING_WORLD"); MA.runTimers(); MA.runTimers()
 	_G.MerchantFrame = MerchantFrame or CreateFrame("Frame", "MerchantFrame", UIParent)
 	local used = {}
@@ -5266,14 +5553,21 @@ end)()
 	-- Settings wording.
 	local P = n.SettingsPanel; P:Show(); P:ShowPage("loothelper")
 	local heads, steps = {}, {}
-	for _, h in ipairs(P.pools.head) do if h:IsShown() then heads[h.text.text] = true end end
+	-- (by design since 2.0.0-beta8: Loot Helper's page is redone and takes the title every page has, a pagetitle row;
+	-- it led with a heading that carried its name and icon, read from P.pools.head, and has no heading row now)
+	local headRows = 0
+	for _, h in ipairs(P.pools.pagetitle) do if h:IsShown() then heads[h.text.text] = true end end
+	for _, h in ipairs(P.pools.head) do if h:IsShown() then headRows = headRows + 1 end end
 	for _, w in ipairs(P.pools.step) do if w:IsShown() then steps[w.text.text] = w.help and w.help.text end end
 	local checks = {}
 	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key then checks[w.key] = w.text and w.text.text end end
-	check(heads["Loot Helper"] and checks.makeRoom == "Show Loot Helper When Loot Won't Fit", "renamed: Loot Helper in Settings (on its own sub-page since 1.2.0)")
+	check(heads["Loot Helper"] and headRows == 0 and checks.makeRoom == "Show Loot Helper When Loot Won't Fit", "renamed: Loot Helper in Settings (on its own sub-page since 1.2.0)")
 	P:ShowPage("automation"); steps = {}
 	for _, w in ipairs(P.pools.step) do if w:IsShown() then steps[w.text.text] = w.help and w.help.text end end
 	-- (by design since 1.9.1-beta5, Shweep: "Warlocks only", where Clear Shards is, nothing cleared on its own)
+	-- (by design since 2.0.0-beta6: who it is for is the line under the row, and the rest of that help is behind the
+	-- row's (i), so the two are read together here; they were one line under the row)
+	for _, w in ipairs(P.pools.step) do if w:IsShown() and w.text.text == "Soul Shards to Keep" and w.info and w.info:IsShown() then steps[w.text.text] = (w.help.text or "") .. " " .. table.concat(w.info.lines or {}, " ") end end
 	check(steps["Soul Shards to Keep"] and steps["Soul Shards to Keep"]:find("^|cff8788eeWarlocks|r only%.") and steps["Soul Shards to Keep"]:find("count toward it and are never cleared", 1, true),
 		"the shard setting: Soul Shards to Keep, Warlock in the warlock color, clearer help")
 	P:Hide()
@@ -5299,6 +5593,7 @@ end)()
 	MT.put(0, 2, { id = 9702, name = "Broken Fang", q = 0, class = 15, subclass = 0, price = 3 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = MT.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MT.fire("ADDON_LOADED", "BagSmith"); MT.fire("PLAYER_ENTERING_WORLD"); MT.runTimers(); MT.runTimers()
 	ToggleAllBags(); MT.runTimers()
 	local KB = n.KeyBinds
@@ -5341,6 +5636,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {}, junkMarks = { [9801] = true } }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { autoSellJunk = true, debug = true } }, chars = {}, cache = {} }
 	local n = MS.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MS.fire("ADDON_LOADED", "BagSmith"); MS.fire("PLAYER_ENTERING_WORLD"); MS.runTimers(); MS.runTimers()
 	n.db.debug = true
 	_G.MerchantFrame = MerchantFrame or CreateFrame("Frame", "MerchantFrame", UIParent)
@@ -5375,7 +5671,9 @@ end)()
 	MS.elapse(); MS.runTimers(); MS.elapse(); MS.runTimers()   -- (1.3.1: the check looks again before it reports)
 	said = table.concat(MS.log, " ", before + 1)
 	local sb = _G.BagSmithSellMarkedButton
-	check(#used == 1 and said:find("Didn't sell: Linen Belt%. Click Sell Marked") and n.Junk.retry and sb and sb:IsShown(), "if items don't leave the bags, BagSmith names them and shows Sell Marked for a retry")
+	-- (by design since 2.0.0-beta24, the beta23 re-audit's BS23-03: the retry is of the sale that didn't finish, here an
+	-- automatic sale of all junk, so chat names Sell Junk; it named Sell Marked when no grey was left)
+	check(#used == 1 and said:find("Didn't sell: Linen Belt%. Click Sell Junk") and n.Junk.retry and n.Junk.retryJunk and sb and sb:IsShown(), "if items don't leave the bags, BagSmith names them and shows the pouch for a retry of the same sale")
 	sells = true; used = {}
 	sb:GetScript("OnClick")(sb); MS.runTimers(); MS.elapse(); MS.runTimers()
 	check(#used == 1 and not MS.bags[0][1], "one click on Sell Marked sells it")
@@ -5401,6 +5699,7 @@ end)()
 		if profile.skin == nil then profile.skin = "modern" end
 		_G.BagSmithDB = { version = 2, profiles = { Default = profile }, chars = {}, cache = {} }
 		local n = MF.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		MF.fire("ADDON_LOADED", "BagSmith"); MF.fire("PLAYER_ENTERING_WORLD"); MF.runTimers(); MF.runTimers()
 		ToggleAllBags(); MF.runTimers()
 		n:Set("view", "list"); n:Set("grp", "type"); n:RefreshViews(true)
@@ -5516,6 +5815,7 @@ end)()
 	upgrades[9803] = true
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = MP.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MP.fire("ADDON_LOADED", "BagSmith"); MP.fire("PLAYER_ENTERING_WORLD"); MP.runTimers(); MP.runTimers()
 	ToggleAllBags(); MP.runTimers()
 	local main = n.Window.main
@@ -5555,6 +5855,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { favItems = { 9602 }, customCurrencies = { 9602 } } }, chars = {}, cache = {} }
 	local n = MI.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MI.fire("ADDON_LOADED", "BagSmith"); MI.fire("PLAYER_ENTERING_WORLD"); MI.runTimers(); MI.runTimers()
 	ToggleAllBags(); MI.runTimers(); n:Set("view", "list"); n:RefreshViews(true)
 	local main = n.Window.main
@@ -5597,6 +5898,7 @@ end)()
 	MH.put(0, 1, { id = 9602, name = "Linen Belt", q = 1, class = 4, subclass = 1, price = 22, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = MH.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MH.fire("ADDON_LOADED", "BagSmith"); MH.fire("PLAYER_ENTERING_WORLD"); MH.runTimers(); MH.runTimers()
 	ToggleAllBags(); MH.runTimers(); n:Set("view", "list"); n:RefreshViews(true)
 	local main = n.Window.main
@@ -5633,6 +5935,7 @@ end)()
 	ML.put(0, 3, { id = 9703, name = "Linen Belt", q = 1, class = 4, subclass = 1, price = 22, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = ML.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	ML.fire("ADDON_LOADED", "BagSmith"); ML.fire("PLAYER_ENTERING_WORLD"); ML.runTimers(); ML.runTimers()
 	C_Container.PickupContainerItem = function(bag, slot) local it = ML.bags[bag] and ML.bags[bag][slot]; ML.cursorItem = it and it.id; ML.cursorFrom = { bag, slot } end
 	_G.ClearCursor = function() ML.cursorItem = nil end
@@ -5737,6 +6040,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, profiles = { Default = { debug = true } }, chars = {}, cache = {} }
 	local n = MP.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MP.fire("ADDON_LOADED", "BagSmith"); MP.fire("PLAYER_ENTERING_WORLD"); MP.runTimers(); MP.runTimers()
 	ToggleAllBags(); MP.runTimers()
 	n.db.debug = true
@@ -5784,6 +6088,7 @@ end)()
 		stock(M)
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.db.makeRoomAsk = true   -- (1.5.1-beta2) these checks test the asking path; Ask Before Destroying is off by default now
 		C_Container.PickupContainerItem = function(bag, slot) local it = M.bags[bag] and M.bags[bag][slot]; M.cursorItem = it and it.id; M.cursorFrom = { bag, slot } end
@@ -5959,6 +6264,7 @@ end)()
 	MM.put(0, 4, { id = 6002, name = "Linen Cloth", q = 1, count = 7, stack = 20, class = 7, subclass = 5, price = 1 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = MM.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MM.fire("ADDON_LOADED", "BagSmith"); MM.fire("PLAYER_ENTERING_WORLD"); MM.runTimers(); MM.runTimers()
 	local realInfo = C_Item.GetItemInfo
 	C_Item.GetItemInfo = function(x)
@@ -5997,6 +6303,7 @@ end)()
 	MP.put(0, 1, { id = 9851, name = "Belt", q = 2, class = 4, subclass = 1, price = 50, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = MP.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MP.fire("ADDON_LOADED", "BagSmith"); MP.fire("PLAYER_ENTERING_WORLD"); MP.runTimers(); MP.runTimers()
 	check(registered == "BagSmith", "BagSmith registers with Pawn as a bag addon")
 	check(calls[1] == true or #calls == 0, "Pawn is asked with its player-level check on")
@@ -6037,6 +6344,7 @@ end)()
 	MP.put(0, 1, { id = 9861, name = "Belt", q = 2, class = 4, subclass = 1, price = 50, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = MP.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MP.fire("ADDON_LOADED", "BagSmith"); MP.fire("PLAYER_ENTERING_WORLD"); MP.runTimers(); MP.runTimers()
 	ToggleAllBags(); MP.runTimers()
 	n.Window.bagViews[0]:Show(); MP.runTimers()
@@ -6063,6 +6371,7 @@ end)()
 			settingsPoint = { "TOPLEFT", "UIParent", "TOPLEFT", 50, -50 }, bagPoints = { ["0"] = { "TOPLEFT", "UIParent", "TOPLEFT", 800, -10 } }, accent = "0000ff" },
 	} }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -6100,6 +6409,7 @@ end)()
 	M.put(0, 3, { id = 7201, name = "Silk", q = 1, count = 19, class = 7, subclass = 5, price = 1 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local base = C_Item.GetItemInfo
 	C_Item.GetItemInfo = function(x) local id = tonumber(x) or tonumber(tostring(x):match("item:(%d+)")); if id == 7201 or id == 7210 then return "Silk", nil, 1, nil, nil, nil, nil, 20, nil, nil, 1 end; return base(x) end
@@ -6139,6 +6449,7 @@ end)()
 	M.put(0, 1, { id = 7301, name = "Thing", q = 1, class = 4, subclass = 1, price = 5, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	M.fire("BANKFRAME_OPENED"); M.runTimers(); M.fire("BANKFRAME_CLOSED"); M.reopenBags(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
@@ -6163,6 +6474,7 @@ end)()
 	M.put(0, 2, { id = 7401, name = "Herb", q = 1, count = 5, class = 7, subclass = 9, price = 1 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local a
 	for _, r in ipairs(n.items) do if r.slot == 1 then a = r end end
@@ -6179,6 +6491,7 @@ end)()
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {
 		point = { "NOT_AN_ANCHOR", "UIParent", "ALSO_BAD", 0, 0 }, sheets = { { n = "Bank", f = {} }, { n = "Mine", f = {} } } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	check(n.ANCHORS == nil and n.db.point[1] ~= "NOT_AN_ANCHOR", "an invalid saved anchor falls back to the default spot")
 	check(BagSmithCharDB.firstSeen.good == 1700000000 and BagSmithCharDB.firstSeen.bad == nil, "damaged history entries are dropped, good ones kept")
@@ -6224,6 +6537,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = profile and { version = 2, chars = {}, cache = {}, profiles = { Default = profile } } or nil
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.db.makeRoomAsk = true   -- (1.5.1-beta2) these checks test the asking path; Ask Before Destroying is off by default now
 		C_Container.PickupContainerItem = function(bag, slot) local it = M.bags[bag] and M.bags[bag][slot]; M.cursorItem = it and it.id; M.cursorFrom = { bag, slot } end
@@ -6318,6 +6632,7 @@ end)()
 	package.loaded.mock = nil
 	local M2 = require("mock")
 	local n2 = M2.loadAddon("BagSmith"); M2.fire("ADDON_LOADED", "BagSmith")
+	if n2.SettingsPanel then n2.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	local kept = false
 	for _, sh in ipairs(n2.db.sheets) do if sh.n == long then kept = true end end
 	check(kept, "a 46-character sheet saved in the window is still there after a reload")
@@ -6330,6 +6645,7 @@ end)()
 	MU.put(0, 2, { id = 6001, name = "Boots of the Eagle", q = 2, class = 4, subclass = 2, price = 140, equip = "INVTYPE_FEET" })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }; _G.BagSmithDB = nil
 	local nu = MU.loadAddon("BagSmith")
+	if nu.SettingsPanel then nu.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MU.fire("ADDON_LOADED", "BagSmith"); MU.fire("PLAYER_ENTERING_WORLD"); MU.runTimers(); MU.runTimers()
 	for _, r in ipairs(nu.items) do r.isNew = true; r.maxStack = 1 end
 	local a, b
@@ -6358,6 +6674,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, profiles = {}, cache = { ["Alt - Realm"] = { name = "Alt", realm = "Realm", items = { 5, { itemID = 1, bag = 0, slot = 1, name = "Ok" } }, bank = "bad" } } }
 	local nh = MH.loadAddon("BagSmith"); MH.fire("ADDON_LOADED", "BagSmith")
+	if nh.SettingsPanel then nh.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	local alt = BagSmithDB.cache["Alt - Realm"]
 	check(alt and #alt.items == 1 and alt.items[1].name == "Ok" and alt.bank == nil, "a damaged saved snapshot keeps its good items and drops the rest")
 	check(pcall(function() return nh:CachedRecords("Alt - Realm", false), nh:CachedRecords("Alt - Realm", true) end), "and browsing that character works")
@@ -6371,6 +6688,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { customCurrencies = { 123 } }, Blue = { customCurrencies = { 456 } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	n.Drawer:Show()
@@ -6394,6 +6712,7 @@ end)()
 	local M = require("mock")
 	_G.BagSmithCharDB = { version = 1, firstSeen = {}, makeRoomNever = {} }; _G.BagSmithDB = nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local MR = n.MakeRoom
 	local P = n.SettingsPanel; P:Show(); P:ShowPage("loothelper")
@@ -6455,6 +6774,7 @@ end)()
 	_G.BagSmithDB = { version = 2, chars = {}, profiles = { Default = { skin = "classic", travelMode = true } },
 		cache = { ["Alt - Realm"] = { name = "Alt", realm = "Realm", items = {}, bags = {} } } }
 	local nc = MC.loadAddon("BagSmith")
+	if nc.SettingsPanel then nc.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	MC.fire("ADDON_LOADED", "BagSmith"); MC.fire("PLAYER_ENTERING_WORLD"); MC.runTimers(); MC.runTimers()
 	local main = nc.Window.main
 	ToggleAllBags(); MC.runTimers()
@@ -6474,12 +6794,14 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = {}, whatsNewSeen = "0.12.0" }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local WN = n.WhatsNew
 	local tf = io.open("BagSmith/BagSmith.toc", "r"); local toc = tf and tf:read("*a") or ""; if tf then tf:close() end
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
-check(toc:find("## Version: 1%.12%.4\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 1.12.4, with a release date in YYYY-MM-DD form")
+-- (by design since 2.0.0: the version pin moves on, to the release itself)
+check(toc:find("## Version: 2%.0%.0\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.0.0, with a release date in YYYY-MM-DD form")
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -6511,11 +6833,13 @@ end)()
 	local M = require("mock")
 	_G.BagSmithCharDB = nil; _G.BagSmithDB = nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	check(n.db.sizeMode == "fixed" and n.db.fixW == 620 and n.db.fixH == 560, "a new player starts Scalable at 620 x 560 (the supported minimum width)")
 	local P = n.SettingsPanel; P:Show(); P:ShowPage("window")
 	local seg
-	for _, w in ipairs(P.pools.seg) do if w:IsShown() and w.key == "sizeMode" then seg = w end end
+	-- (by design since 2.0.0-beta1: two picture cards in place of the written buttons; a card answers as a button did)
+	for _, w in ipairs(P.pools.pick) do if w:IsShown() and w.key == "sizeMode" then seg = w end end
 	local labels = {}
 	for _, b in ipairs(seg and seg.btns or {}) do if b:IsShown() then labels[#labels + 1] = b.label.text end end
 	check(table.concat(labels, "|") == "Fit to Items|Scalable", "Window Size offers Fit to Items or Scalable")
@@ -6531,6 +6855,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { sizeMode = "auto", maxW = 680 } } }
 	local n2 = M2.loadAddon("BagSmith"); M2.fire("ADDON_LOADED", "BagSmith")
+	if n2.SettingsPanel then n2.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	check(n2.db.sizeMode == "auto", "an existing player who uses Fit to Items keeps it")
 end)()
 
@@ -6541,6 +6866,7 @@ end)()
 	M.put(0, 1, { id = 9901, name = "Belt", q = 1, class = 4, subclass = 1, price = 5, equip = "INVTYPE_WAIST" })
 	_G.BagSmithCharDB = nil; _G.BagSmithDB = nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	check(n.db.skin == "classic" and n.db.sizeMode == "fixed", "a new player starts in Classic, Scalable")
 	ToggleAllBags(); M.runTimers()
@@ -6625,6 +6951,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -6689,6 +7016,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", sizeMode = "fixed", fixW = 900, fixH = 700, view = "icons" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -6740,6 +7068,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -6779,6 +7108,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local ks = n.Window.main.bagBar.keySlot
@@ -6800,6 +7130,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local slot = n.Window.main.bagBar.slots[1]
@@ -6824,6 +7155,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true, bagWindows = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -6908,6 +7240,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true, view = "icons", emptySlots = true, grp = "none" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -6948,6 +7281,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = profile } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		return n, M
 	end
@@ -6990,6 +7324,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "classic", view = "icons" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local b = n.Buttons:Get(0, 1)
@@ -7004,6 +7339,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", minimapAngle = 140 } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local LDBIcon = LibStub and LibStub("LibDBIcon-1.0", true)
 	local mb = n.MinimapButton
@@ -7030,16 +7366,23 @@ end)()
 	check(fade and fade.text.text == "Fade Minimap Button", "General has Fade Minimap Button")
 	P:ShowPage("look")
 	local skinRow, reload
-	for _, w in ipairs(P.pools.seg) do if w:IsShown() and w.key == "skin" then skinRow = w end end
+	-- (by design since 2.0.0-beta1: Skin is two picture cards with its help line under them, and Reload Interface is a
+	-- button on the row below, at the left; it was a small button at the right, under the two written buttons)
+	-- (by design since 2.0.0-beta2, Shweep on 2.0.0-beta1: Reload Interface "just after the instructions explaining to use
+	-- it - but aligned right": it is a small button at the right end of the Skin row's help line again, as before 2.0)
+	for _, w in ipairs(P.pools.pick) do if w:IsShown() and w.key == "skin" then skinRow = w end end
 	reload = skinRow and skinRow.extraBtn
 	check(reload and reload:IsShown() and reload.label.text == "Reload Interface" and skinRow.help.text == "If anything looks off after switching skins, reload the interface.",
-		"Style: the Skin row's help line, with Reload Interface under the choices")
-	check(reload.points[1][1] == "TOPRIGHT" and reload.points[1][2] == skinRow, "Reload Interface sits on the right, under Modern and Classic")
+		"Style: the Skin row's help line, with Reload Interface beside it")
+	check(reload.points[1][1] == "TOPRIGHT" and reload.points[1][2] == skinRow, "Reload Interface sits at the right end of the Skin row, on its help line")
 	-- Pooled rows: another choice row on another page doesn't show the button.
 	P:ShowPage("window")
 	local stray = false
 	for _, w in ipairs(P.pools.seg) do if w:IsShown() and w.extraBtn and w.extraBtn:IsShown() then stray = true end end
-	check(not stray, "other choice rows (reused) don't show the Reload button")
+	-- (2.0.0-beta2) the button lives on a picture row now, so the reused picture rows are read as well
+	local picks = 0
+	for _, w in ipairs(P.pools.pick) do if w:IsShown() then picks = picks + 1; if w.extraBtn and w.extraBtn:IsShown() then stray = true end end end
+	check(not stray and picks >= 2, "other choice rows (reused) don't show the Reload button")
 	P:ShowPage("look")
 	local reloaded = 0
 	_G.ReloadUI = function() reloaded = reloaded + 1 end
@@ -7059,11 +7402,14 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.version = "0.13.2"
 	local P = n.SettingsPanel; P:Show()
 	local f = P.frame
-	check(f.about and f.about.points[1][2] == f.whatsNew and f.about.points[1][1] == "BOTTOMLEFT", "Settings: an About & Support button just above What's New")
+	-- (by design since 2.0.0-beta1, Shweep: "footer in 2.0") both buttons are in the footer: About & Support at its right
+	-- end, What's New before it; they were stacked at the bottom left, About & Support just above What's New
+	check(f.about and f.about:GetParent() == f.foot and f.about.points[1][1] == "RIGHT" and f.whatsNew.points[1][2] == f.about, "Settings: an About & Support button in the footer, What's New beside it")
 	check(f.about.label.text == "About & Support" and f.about.label:GetStringWidth() < f.about:GetWidth() - 8, "it reads About & Support, and the label fits the button")
 	f.about:GetScript("OnClick")(f.about)
 	check(P.page == "about" and f.about.active, "clicking it opens the About page (and the button shows it's selected)")
@@ -7137,6 +7483,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -7245,7 +7592,24 @@ end)()
 	check(csec == 1 and vis.Gear and vis.Gear[1] == false and vis.Gear[2] == true and vis["~fav"] and vis.c1, "Settings: the custom section, and Show at Vendor / Show at AH checkboxes for each section (Gear unchecked at vendors)")
 	-- (1.6.0-beta4, by design) the approved wording (item 41): the same order in one sentence
 	-- (by design since 1.10.0-beta11: your own sections' rules are named in it; they have had their place since beta1)
-	check(alltxt:find("An item goes to the first of these that fits: its gear set, Junk if you marked it, Favorites if starred, the section you moved it to, one of your sections whose rules it fits, or its usual section.", 1, true) and movedText:find(("moved %d item"):format(S:MoveCount())), "Settings explains which section wins, and counts the moved items")
+	-- (by design since 2.0.0-beta8, Shweep on beta7: "Callout A (it's default section - not usual) also don't like
+	-- speaking of it as a win"; "should we explain that the Recent (if used) is the one exception?". The rule is a
+	-- callout at the foot of Sections, How an Item Finds Its Section: the order as a row of steps, as it is on this
+	-- character (no gear sets here, Favorites on), then one line, with Recent Items named as the exception while it is
+	-- on, as it is here. It was one sentence in a folded card, Which Section an Item Goes To: "An item goes to the
+	-- first of these that fits: its gear set, Junk if you marked it, Favorites if starred, the section you moved it
+	-- to, one of your sections whose rules it fits, or its usual section.")
+	local ruleTitle, ruleSteps, ruleText = nil, {}, nil
+	for _, w in ipairs(P.pools.note) do if w:IsShown() then ruleTitle = (ruleTitle and (ruleTitle .. "|") or "") .. w.title end end
+	for _, w in ipairs(P.pools.steps) do if w:IsShown() then for _, c in ipairs(w.chips) do if c:IsShown() then ruleSteps[#ruleSteps + 1] = c.name end end end end
+	for _, s in ipairs(txt) do if s:find("^An item goes to") then ruleText = s end end
+	-- (by design since 2.0.0-beta10: the callout's last step "Its default section" is "Default section")
+	-- (by design since 2.0.0-beta11: sentence breaks; a line past its width breaks between its sentences, so the widget
+	-- holds a line break where the space between the callout's two sentences was)
+	check(ruleTitle == "How an Item Finds Its Section" and table.concat(ruleSteps, " > ") == "Junk > Favorites > Moved by hand > Your sections > Default section"
+		and ruleText == "An item goes to the first one that fits, so it is only ever in one section.\nRecent Items is the one exception: it lists what you just picked up as well."
+		and not alltxt:find("usual section", 1, true) and movedText:find(("moved %d item"):format(S:MoveCount())),
+		"Settings explains how an item finds its section, and counts the moved items (" .. tostring(ruleTitle) .. ": " .. table.concat(ruleSteps, " > ") .. " / " .. tostring(ruleText) .. ")")
 	P:Hide()
 	-- The moved-items window.
 	S:ManageMoves()
@@ -7268,6 +7632,7 @@ end)()
 		sectionHide = { Gear = { vendor = true }, ["~fav"] = { ah = true, vendor = "yes" } },
 		laneOrder = { "~recent", "c3", "Gear" } } } }
 	local n2 = M2.loadAddon("BagSmith"); M2.fire("ADDON_LOADED", "BagSmith")
+	if n2.SettingsPanel then n2.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	local d = n2.db
 	check(#d.customSections == 1 and d.customSections[1].id == "c3" and d.sectionMoves[7001] == "c3" and d.sectionMoves[7002] == nil and d.sectionMoves[7003] == nil
 		and d.sectionHide.Gear.vendor and d.sectionHide["~fav"].ah and not d.sectionHide["~fav"].vendor and n2.IndexOf(d.laneOrder, "c3"),
@@ -7285,6 +7650,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S = n.Sections
@@ -7439,6 +7805,7 @@ end)()
 		sheets = { { n = "Heals", f = { text = "", q = {}, cat = { c1 = true }, t = {}, bd = {}, w = {} } } } } },
 		cache = {} }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -7511,6 +7878,7 @@ end)()
 		customSections = { { id = "c1", name = longName } },
 		sheets = { { n = longName, f = { text = longName, q = {}, cat = {}, t = {}, bd = {}, w = {} } } } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -7567,6 +7935,7 @@ end)()
 		sheets = { { n = "Overview", f = { text = "", q = {}, cat = {}, t = {}, bd = {}, w = {} } } },
 		sheetPrefs = { bags = { Overview = { collapsed = { "c1" } } }, bank = { Vault = { collapsed = { "c4" } } } } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -7612,6 +7981,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local J, S = n.Junk, n.Sections
 	local function rec(id) for _, r in ipairs(n.items) do if r.itemID == id then return r end end end
@@ -7652,6 +8022,9 @@ end)()
 		local t = {}
 		for _, w in ipairs(P.pools.text) do if w:IsShown() then t[#t + 1] = w.text.text end end
 		for _, w in ipairs(P.pools.check) do if w:IsShown() and w.help then t[#t + 1] = w.help.text end end
+		-- (by design since 2.0.0-beta7: on the redone Dynamic Sections page a switch's help is behind an (i) after its
+		-- name, the same words; the line under the name is empty and hidden there. It read the line only.)
+		for _, w in ipairs(P.pools.check) do if w:IsShown() and w.info and w.info:IsShown() and not w.help:IsShown() then t[#t + 1] = (w.info.lines or {})[1] end end
 		return table.concat(t, " ")
 	end
 	-- (1.6.0-beta4, by design) the approved wording (items 20, 44, 46) says the same in plainer words
@@ -7672,6 +8045,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -7749,6 +8123,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "icons" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S = n.Sections
@@ -7779,7 +8154,9 @@ end)()
 	check(all:find("Linen Belt") and all:find("Move to Section:") and all:find("New Section") and all:find("Favorite") and all:find("Mark as Junk") and all:find("Track as Currency"),
 		"the item's name, New Section and the actions all stay in view")
 	local current
-	for _, r in ipairs(rows) do if r.check:IsShown() then current = r.text.text end end
+	-- (by design since 2.0.0-beta14: Move to Section is a pick-one list with round marks now, so every section's mark
+	-- is drawn and the current one's is the filled one; until then only the current section had a mark, a tick)
+	for _, r in ipairs(rows) do if r.check:IsShown() and r.radio and (r.check.texCoord or {})[1] == 0.25 then current = r.text.text end end
 	check(current == "   Section 25", "it opens with the item's current section in view (" .. tostring(current) .. ")")
 	local firstSec
 	for _, r in ipairs(rows) do if (r.text.text or ""):find("^   ") then firstSec = r.text.text; break end end
@@ -7809,6 +8186,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -7895,6 +8273,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list", reagent = "lane" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -8007,6 +8386,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list", mergeStacks = true, remember = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main, D = n.Sections, n.Window.main, n.Drop
@@ -8115,9 +8495,9 @@ end)()
 	C_Container.SortBags = function() sorted[#sorted + 1] = "bags" end
 	n.atBank = true
 	local bankWin = n.Window.bank or { isBank = true, st = { sheet = "All" } }
-	-- (by design since 1.12.4, a player's report and Shweep: "the hotfix would keep them synced always": at the bank,
-	-- Clean Up from either window sorts the bags and then the bank; it sorted the bank alone from the bank window, the
-	-- bags alone from the bags window's All tab)
+	-- (by design since 2.0.0-beta29, from 1.12.4, a player's report and Shweep: "the hotfix would keep them synced
+	-- always": at the bank, Clean Up from either window sorts the bags and then the bank; it sorted the bank alone from
+	-- the bank window, the bags alone from the bags window's All tab)
 	n.View.CleanUp(bankWin); M.runTimers()
 	check(table.concat(sorted, ",") == "bags,bank", "the bank window's Clean Up (All sheet) sorts the bags and the bank: " .. table.concat(sorted, ","))
 	n.View.CleanUp(main); M.runTimers()
@@ -8143,7 +8523,9 @@ end)()
 	for _, sh in ipairs(n.db.sheets) do if sh.n == "Herb Sheet" then herb = sh elseif sh.n == "Mixed" then mixed = sh end end
 	check(not next(herb.f.cat) and mixed.f.cat.Gear and not mixed.f.cat[h2], "deleting a section removes it from saved sheets' filters")
 	local said = table.concat(M.log, " ")
-	check(said:find('Sheet "Herb Sheet" was filtered by the section Herbs; it now shows every category') and not said:find('"Mixed"'), "chat names a sheet that now shows every category (not one with other filters left)")
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the chat line starts "The tab"; "Herb Sheet" is the name
+	-- this test gave its saved tab)
+	check(said:find('The tab "Herb Sheet" was filtered by the section Herbs; it now shows every category') and not said:find('"Mixed"'), "chat names a tab that now shows every category (not one with other filters left)")
 	-- F7: the menu budgets wrapped rows by their real height.
 	local ids = {}
 	for i = 1, 30 do ids[i] = S:Create(string.rep("W", 38) .. ("%02d"):format(i)) end
@@ -8206,6 +8588,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list", mergeStacks = true, remember = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main, D = n.Window.main, n.Drop
@@ -8350,6 +8733,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list", mergeStacks = true, remember = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main, D = n.Window.main, n.Drop
@@ -8488,6 +8872,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main, P = n.Sections, n.Window.main, n.Popups
@@ -8549,6 +8934,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local S, main = n.Sections, n.Window.main
@@ -8639,6 +9025,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list", autoSellJunk = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local J, main, P = n.Junk, n.Window.main, n.Popups
@@ -8701,6 +9088,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local J, main, P, S = n.Junk, n.Window.main, n.Popups, n.Sections
@@ -8784,19 +9172,27 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local S, P = n.Sections, n.SettingsPanel
 	P:Show()
 	local function checksOn(page)
 		P:ShowPage(page)
 		local t = {}
-		for _, pool in ipairs({P.pools.check, P.pools.seg or {}}) do for _, w in ipairs(pool) do if w:IsShown() then t[w.key] = true end end end
+		-- (by design since 2.0.0-beta1: a row of picture cards is a choice too, Icon Layout among them)
+		for _, pool in ipairs({P.pools.check, P.pools.seg or {}, P.pools.pick or {}}) do for _, w in ipairs(pool) do if w:IsShown() then t[w.key] = true end end end
 		return t
 	end
 	local function headsOn(page)
 		P:ShowPage(page)
 		local t = {}
 		for _, w in ipairs(P.pools.head) do if w:IsShown() then t[#t + 1] = { text = w.text.text, y = w.points[1][5] } end end
+		-- (by design since 2.0.0-beta7: Sections is redone to the settled pattern. The cards that had headings are folded
+		-- More cards of the same names, and a More card's title stands where its heading stood; the page's first card
+		-- is a plain one with no heading. It read P.pools.head alone.)
+		for _, w in ipairs(P.pools.more) do if w:IsShown() then t[#t + 1] = { text = w.title, y = w.points[1][5] } end end
+		-- (by design since 2.0.0-beta8: a callout's title stands where a heading stood too; the rule is one now)
+		for _, w in ipairs(P.pools.note) do if w:IsShown() then t[#t + 1] = { text = w.title, y = w.points[1][5] } end end
 		table.sort(t, function(a, b) return a.y > b.y end)
 		local names = {}
 		for _, h in ipairs(t) do names[#names + 1] = h.text end
@@ -8807,8 +9203,13 @@ end)()
 	local heads = headsOn("sections")
 	local pos = {}
 	for i, h in ipairs(heads) do pos[h] = i end
-	check(pos["Which Section an Item Goes To"] and pos["Keys & Reagent Bag"] and pos["Which Section an Item Goes To"] < pos["Keys & Reagent Bag"] and not pos["Layout"],
-		"on Standard Sections, the rule comes before Keys & Reagent Bag, and Layout is gone (" .. table.concat(heads, " > ") .. ")")
+	-- (by design since 2.0.0-beta8: the rule is the callout How an Item Finds Its Section at the foot of the page, after
+	-- Keys & Reagent Bag and every other folded card, so it is the last of these. It was the folded card Which Section
+	-- an Item Goes To, the first of them, before Keys & Reagent Bag; no card of that name is left.)
+	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: the card "Keys & Reagent Bag" is "Keys & Reagent Bag Slot")
+	check(pos["How an Item Finds Its Section"] and pos["Keys & Reagent Bag Slot"] and pos["Keys & Reagent Bag Slot"] < pos["How an Item Finds Its Section"] and pos["How an Item Finds Its Section"] == #heads
+		and not pos["Which Section an Item Goes To"] and not pos["Layout"],
+		"on Standard Sections, the rule comes after Keys & Reagent Bag Slot and every folded card, at the foot, and Layout is gone (" .. table.concat(heads, " > ") .. ")")
 	-- Custom Sections: empty state, then the reworked rows.
 	P:ShowPage("custom")
 	local texts = {}
@@ -8845,28 +9246,41 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("look")
 	local function shown(kind) local t = {}; for _, w in ipairs(P.pools[kind] or {}) do if w:IsShown() then t[#t + 1] = w end end; return t end
-	local heads, cards, seps = shown("head"), shown("card"), shown("sep")
-	local names = {}
-	for _, h in ipairs(heads) do names[#names + 1] = h.text.text end
+	-- (by design since 2.0.0-beta1: Style redone to the settled pattern. Its sub-sections are a plain card with no heading
+	-- and three More cards, each a line with its name and, open as they are here, a card of settings hanging from it. It
+	-- had four headings, Skin > Colors > Size > Layout, each over a card. What this block is about holds for the new
+	-- pieces: every sub-section sits on a card, a small gap before the next one, a faint fill, rows inset, hairlines
+	-- between rows.)
+	local heads, cards, seps = shown("more"), shown("card"), shown("sep")
 	table.sort(heads, function(a, b) return a.points[1][5] > b.points[1][5] end)
 	local order = {}
-	for _, h in ipairs(heads) do order[#order + 1] = h.text.text end
-	check(table.concat(order, " > ") == "Skin > Colors > Size > Layout", "Style is grouped as Skin, Colors, Size, Layout (1.5.0: the item-picture settings moved to Item Icons) (" .. table.concat(order, " > ") .. ")")
-	check(#cards == #heads, "every sub-section sits on a card (" .. #cards .. " cards for " .. #heads .. " headings)")
-	-- Each card starts under its heading and ends before the next heading, with a small gap.
+	for _, h in ipairs(heads) do order[#order + 1] = h.title end
+	-- (by design since 2.0.0-beta2: a fourth More card, Tabs, for whether a tab shows its name or an icon)
+	-- (by design since 2.0.0-beta3, settled with Shweep on 29 Nov, with no words of his to quote: that card is named
+	-- Sheet Tabs; it was Tabs)
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the card "Sheet Tabs" is "Tabs" again)
+	-- (by design since 2.0.0-beta15, Shweep: "also move Tabs just under More": Tabs is the first of Style's folded cards; it stood third)
+	-- (by design since 2.0.0-beta18, Shweep: Tabs moved to the Tabs page, List View Rows to Settings > Columns as its
+	-- Rows card, and Show Empty Slots, Icons View Extras' one setting, to the plain card under Split View; Size and
+	-- Text is called Scale, Text Size & Font. Style has the plain card and that one More card.)
+	check(table.concat(order, " > ") == "Scale, Text Size & Font", "Style is grouped as a plain card and Scale, Text Size & Font (1.5.0: the item-picture settings moved to Item Icons) (" .. table.concat(order, " > ") .. ")")
+	check(#cards == #heads + 1, "every sub-section sits on a card (" .. #cards .. " cards for the plain one and " .. #heads .. " More cards)")
+	-- Each More card's settings start under its line and end before the next line, with a small gap.
 	table.sort(cards, function(a, b) return a.points[1][5] > b.points[1][5] end)
 	local ok = true
-	for i, c in ipairs(cards) do
-		local top, h = -c.points[1][5], c:GetHeight()
-		local headTop = -heads[i].points[1][5]
+	for i, h in ipairs(heads) do
+		local c = cards[i + 1]   -- (the first card is the plain one, above them)
+		local top, ch = -c.points[1][5], c:GetHeight()
+		local headTop = -h.points[1][5]
 		if not (top > headTop) then ok = false end
 		local nextHead = heads[i + 1] and -heads[i + 1].points[1][5]
 		if nextHead then
-			local gap = nextHead - (top + h)
+			local gap = nextHead - (top + ch)
 			if gap < 6 or gap > 14 then ok = false; print("DBGGAP", i, gap) end
 		end
 		if c:GetWidth() ~= c:GetWidth() or c.fill.color[4] > 0.05 then ok = false end
@@ -8876,13 +9290,16 @@ end)()
 	local checks = shown("check")
 	local byKey = {}
 	for _, w in ipairs(checks) do byKey[w.key] = w end
-	check(byKey.dense and byKey.dense.points[1][4] == 10, "rows sit inside the card (inset)")
-	local layouts = shown("seg"); for _, w in ipairs(layouts) do byKey[w.key] = w end
-	check(byKey.dense and byKey.iconLayout and byKey.emptySlots, "Compact Rows, Split View and Show Empty Slots are on the Style page")
+	-- (by design since 2.0.0-beta18: Compact Rows moved to Settings > Columns with List View Rows, so the row read for
+	-- the inset is Show Empty Slots, a switch on Style's plain card now)
+	check(byKey.emptySlots and byKey.emptySlots.points[1][4] == 10, "rows sit inside the card (inset)")
+	local layouts = shown("pick"); for _, w in ipairs(layouts) do byKey[w.key] = w end
+	check(not byKey.dense and byKey.iconLayout and byKey.emptySlots, "Split View and Show Empty Slots are on the Style page, and Compact Rows is not")
 	local rowsInCards = 0
 	for kind, pool in pairs(P.pools) do
 		-- (1.9.0-beta10, by design) a main page's title sits above its cards, like a heading
-		if kind ~= "head" and kind ~= "card" and kind ~= "sep" and kind ~= "pagetitle" then for _, w in ipairs(pool) do if w:IsShown() then rowsInCards = rowsInCards + 1 end end end
+		-- (2.0.0-beta1) so do a More card's line, the quiet More above them, and the page's opening line of text
+		if kind ~= "head" and kind ~= "card" and kind ~= "sep" and kind ~= "pagetitle" and kind ~= "more" and kind ~= "caption" and kind ~= "text" then for _, w in ipairs(pool) do if w:IsShown() then rowsInCards = rowsInCards + 1 end end end
 	end
 	check(#seps == rowsInCards - #cards, "a hairline between every two rows inside a card (" .. #seps .. " for " .. rowsInCards .. " rows in " .. #cards .. " cards)")
 	for _, t in ipairs(seps) do if t.color and t.color[4] > 0.6 then ok = false end end
@@ -8908,6 +9325,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local P, main = n.Popups, n.Window.main
@@ -8934,9 +9352,23 @@ end)()
 		local cardW = nil
 		for _, c in ipairs(S.pools.card) do if c:IsShown() then cardW = c:GetWidth() end end
 		for kind, pool in pairs(S.pools) do
-			if kind ~= "card" and kind ~= "sep" and kind ~= "head" and kind ~= "pagetitle" then   -- (1.9.0-beta10, by design: the title is above the cards)
+			-- (by design since 2.0.0-beta1: a More card's line and the quiet More above them are not rows inside a card, nor is
+			-- the one line of text a redone page opens with, above its first card)
+			-- (by design since 2.0.0-beta8: a callout's title is not a row inside a card either, and its box is the callout's
+			-- own card, a kind of its own. Keybindings and Sections end with a callout now. The box is as wide as a card
+			-- and starts at the left edge; the title stands at the box's top left; and what the callout holds, its texts
+			-- and its row of steps, are rows like any other, checked with the rest below: at least 10 in and inside the
+			-- card's width.)
+			if kind == "notebox" or kind == "note" then
 				for _, w in ipairs(pool) do
-					if w:IsShown() and w.points[1] and w.points[1][2] == S.frame.child then
+					if w:IsShown() and not (w.points[1] and w.points[1][2] == S.frame.child and w.points[1][4] == 0 and (kind == "note" or (cardW and w:GetWidth() == cardW))) then
+						bad[#bad + 1] = page .. "/" .. kind .. " x=" .. tostring(w.points[1] and w.points[1][4]) .. " w=" .. tostring(w:GetWidth())
+					end
+				end
+			elseif kind ~= "card" and kind ~= "sep" and kind ~= "head" and kind ~= "pagetitle" and kind ~= "more" and kind ~= "caption" then   -- (1.9.0-beta10, by design: the title is above the cards)
+				for _, w in ipairs(pool) do
+					local opening = kind == "text" and w.points[1] and w.points[1][4] == 0 and -(w.points[1][5] or 0) < 40
+					if w:IsShown() and not opening and w.points[1] and w.points[1][2] == S.frame.child then
 						local x, wdt = w.points[1][4], w:GetWidth()
 						if x < 10 or (cardW and x + wdt > cardW - 10 + 0.5) then bad[#bad + 1] = page .. "/" .. kind .. " x=" .. tostring(x) .. " w=" .. tostring(wdt) end
 					end
@@ -8963,6 +9395,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local WN = n.WhatsNew
 	n.version = "0.14.0"   -- (the mock's own version is older than every entry)
@@ -9000,6 +9433,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	n.Popups:OpenFilters(n.Window.main, "browse")
@@ -9052,6 +9486,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	M.fire("BANKFRAME_OPENED"); M.runTimers()
 	local slots = n.Window.bank.bankBar.slots
@@ -9107,6 +9542,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local before = #M.log
 	SlashCmdList.BAGSMITH("check")
@@ -9167,6 +9603,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local GS = n.GearSets
@@ -9273,6 +9710,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local J = n.Junk
 	local function rec(slot) for _, r in ipairs(n.items) do if r.bag == 0 and r.slot == slot then return r end end end
@@ -9314,6 +9752,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local GS, P = n.GearSets, n.SettingsPanel
 	P:Show(); P:ShowPage("sections")
@@ -9332,9 +9771,26 @@ end)()
 	for _, w in ipairs(P.pools.gset) do if w:IsShown() and w.name == "Tank" then row = w end end
 	check(row and row.text.text:find("Tank", 1, true) and row.text.text:find("(1 item, in your bags)", 1, true) and row.pick.icon.texture == 135000,
 		"each set has a row with its icon, name and item count")
+	-- (by design since 2.0.0-beta7: Dynamic Sections is redone to the settled pattern. Its name is the page's title
+	-- (a pagetitle row) and no longer a heading; Recent Items and Favorites sit on a plain card with no heading; Gear
+	-- Sets is a folded More card, the last one, after Recent Items Options. So the page has no heading at all, and what
+	-- stood in P.pools.head as "Dynamic Sections|Gear Sets" is read where it is now, with the rows' places.)
 	local heads = {}
 	for _, w in ipairs(P.pools.head) do if w:IsShown() then heads[#heads + 1] = w.text and w.text.text or "" end end
-	check(table.concat(heads, "|") == "Dynamic Sections|Gear Sets", "the Gear Sets card is on Dynamic Sections, after Recent Items and Favorites")
+	local pageName
+	for _, w in ipairs(P.pools.pagetitle) do if w:IsShown() then pageName = w.text.text end end
+	local folded, gearSetsY = {}, nil
+	for _, w in ipairs(P.pools.more) do if w:IsShown() then folded[#folded + 1] = { title = w.title, y = -w.points[1][5] } end end
+	table.sort(folded, function(a, b) return a.y < b.y end)
+	for i, m in ipairs(folded) do folded[i] = m.title; if m.title == "Gear Sets" then gearSetsY = m.y end end
+	local recentY, favY
+	for _, w in ipairs(P.pools.check) do
+		if w:IsShown() and w.key == "recentSection" then recentY = -w.points[1][5] end
+		if w:IsShown() and w.key == "favSection" then favY = -w.points[1][5] end
+	end
+	check(#heads == 0 and pageName == "Dynamic Sections" and table.concat(folded, "|") == "Recent Items Options|Gear Sets"
+		and recentY and favY and gearSetsY and recentY < favY and favY < gearSetsY and row and gearSetsY < -row.points[1][5],
+		"the Gear Sets card is on Dynamic Sections, after Recent Items and Favorites")
 	-- Put on Action Bar from the row's icon
 	row.pick:GetScript("OnClick")(row.pick)
 	check(M.eqCalls[#M.eqCalls][1] == "pickup", "clicking a set's icon puts it on the cursor for an action bar")
@@ -9399,6 +9855,7 @@ end)()
 				{ bag = 0, slot = 2, itemID = 9403, name = "Wand", quality = 2, count = 1, cat = "Gear", ownCat = "Gear", gearSets = "bad" },
 				{ bag = 0, slot = 3, itemID = 9404, name = "Hood", quality = 2, count = 1, cat = "Gear", ownCat = "Gear", gearSets = { 5, "" } } } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local order = n.db.laneOrder
 	check(order[#order] == "~gs", "an older profile gets Gear Sets at the bottom of Section Order")
@@ -9436,6 +9893,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	check(not n.GearSets:Available() and n.errors == nil or n.errors == 0, "no equipment sets: no errors")
@@ -9459,6 +9917,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "classic" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	n.Window.main.frame:Hide()
@@ -9484,6 +9943,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -9570,6 +10030,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", recentSection = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local since = n.cdb.recentSince
 	local function rec(bag, slot) for _, list in ipairs({ n.items, n.bankItems or {} }) do for _, r in ipairs(list) do if r.bag == bag and r.slot == slot then return r end end end end
@@ -9633,6 +10094,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -9673,6 +10135,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", keys = false, recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -9696,10 +10159,23 @@ end)()
 	P:Show(); P:ShowPage("sections")
 	local keysLabel, keysHelp, reagent, reagentHelp, off = nil, nil, nil, nil, false
 	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == "keys" then keysLabel, keysHelp = w.text.text, w.help.text end end
-	for _, w in ipairs(P.pools.seg) do if w:IsShown() and w.key == "reagent" then reagent, reagentHelp = w.text.text, w.help.text end end
+	-- (by design since 2.0.0-beta7: Reagent Bag is a row of picture cards on the redone Sections page, with the same
+	-- name and help; it was a row of written buttons, read from P.pools.seg)
+	for _, w in ipairs(P.pools.pick) do if w:IsShown() and w.key == "reagent" then reagent, reagentHelp = w.text.text, w.help:IsShown() and w.help.text end end
 	for _, w in ipairs(P.pools.list) do for _, r in ipairs(w.rows or {}) do if r:IsShown() and r.text.text == "Keys (off)" then off = true end end end
-	check(keysLabel == "Keys in Their Own Section (All and By Bag)" and keysHelp == "By Section always gives keys their own section.", "the Keys setting says where it applies")
-	check(reagent == "Reagent Bag (Sections: All)" and reagentHelp == "By Section sorts reagent-bag items by type; By Bag shows each bag as a section.", "the Reagent Bag setting says where it applies")
+	-- (by design since 2.0.0-beta18, Shweep: "when we say things like 'By Section' at end of a sentence it's hard to
+	-- know it is speaking of a function". The name is the switch's own, and the help names the Sections setting and
+	-- its choices; Sections: All is called Combined. It read "Keys in Their Own Section (All and By Bag)", help "By
+	-- Section always gives keys their own section.")
+	-- (and the help is two sentences, which Settings sets on lines of their own: read as one line)
+	keysHelp = keysHelp and keysHelp:gsub("\n", " ")
+	reagentHelp = reagentHelp and reagentHelp:gsub("\n", " ")
+	check(keysLabel == "Keys in Their Own Section" and keysHelp == "When Sections is set to Combined or By Bag. By Section always gives keys their own section.", "the Keys setting says where it applies")
+	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: the row is "Reagent Bag Slot (Sections: All)", and its help
+	-- says "this slot's items"; it said "reagent-bag items")
+	-- (by design since 2.0.0-beta18, as for Keys just above: "Reagent Bag Slot (Sections: Combined)", and the help
+	-- names the setting: it said "By Section sorts this slot's items by type; By Bag shows each bag as a section.")
+	check(reagent == "Reagent Bag Slot (Sections: Combined)" and reagentHelp == "When Sections is set to By Section, this slot's items are sorted by type. By Bag shows each bag as a section.", "the Reagent Bag Slot setting says where it applies")
 	check(not off, "Section Order no longer shows Keys as off")
 	P:Hide()
 end)()
@@ -9716,6 +10192,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -9769,6 +10246,7 @@ end)()
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = true,
 		tabOrder = { "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "Bank" } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local order = n.db.tabOrder
@@ -9827,6 +10305,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local has = false
@@ -9853,6 +10332,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -9904,6 +10384,7 @@ end)()
 		Old = { skin = "modern", laneOrder = { "~recent", "~fav", "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Other", "Junk", "~ky", "~rb" },
 			tabOrder = { "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "Bank" } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = BagSmithDB.profiles
 	local function lastIs(o, id) return o[#o] == id end
@@ -9928,6 +10409,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = again } }
 	local n2 = M2.loadAddon("BagSmith")
+	if n2.SettingsPanel then n2.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M2.fire("ADDON_LOADED", "BagSmith"); M2.fire("PLAYER_ENTERING_WORLD"); M2.runTimers(); M2.runTimers()
 	local o2 = n2.db.laneOrder
 	check(n2.db.gearSetsPlaced == true and o2[n2.IndexOf(o2, "~fav") + 1] == "~gs", "after the one-time move, putting Gear Sets back after Favorites sticks across a reload")
@@ -9941,6 +10423,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Sections:Create("Professions")
 	local P = n.SettingsPanel
@@ -9949,21 +10432,56 @@ end)()
 	for _, b in ipairs(P.navButtons) do nav[#nav + 1] = b.text.text end
 	check(table.concat(nav, "|"):find("Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns", 1, true), "(1.9.0-beta6, by design: and Global Inv Sections) the list shows Standard, Dynamic and Custom Sections: " .. table.concat(nav, "|"))
 	local lastNav = P.navButtons[#P.navButtons]
-	local navBottom = -(lastNav.points[1][5] or lastNav.points[1][3] or 0) + 26
-	check(navBottom + 66 < 560 - 2 * 24 - 6 - 14, "the longer list still clears About & Support and What's New (bottom at " .. navBottom .. ")")
+	-- (by design since 2.0.0-beta1: the list ends above the footer, 46 px from the bottom of a window 656 tall, where
+	-- About & Support and What's New now sit; its rows are 22 tall)
+	local navBottom = -(lastNav.points[1][5] or lastNav.points[1][3] or 0) + 22
+	check(navBottom + 66 < 656 - 46, "the longer list still clears the footer, with About & Support and What's New (bottom at " .. navBottom .. ")")
 	local function heads() local t = {}; for _, w in ipairs(P.pools.head) do if w:IsShown() then t[#t + 1] = w.text.text end end; return table.concat(t, "|") end
 	local function shown(pool, key) for _, w in ipairs(P.pools[pool]) do if w:IsShown() and w.key == key then return w end end end
+	-- (by design since 2.0.0-beta7: the three Sections pages are redone to the settled pattern. A page's name is its
+	-- title (a pagetitle row) on the two sub-pages too, where it was their first heading; the first card is a plain
+	-- one with no heading; and the other cards are folded More cards, whose titles stand where their headings stood.
+	-- So none of the three has a heading left, and each check below reads the title and the More cards' titles, in
+	-- their order, where it read P.pools.head.)
+	local function title() local t = {}; for _, w in ipairs(P.pools.pagetitle) do if w:IsShown() then t[#t + 1] = w.text.text end end; return table.concat(t, "|") end
+	local function folded() local t = {}; for _, w in ipairs(P.pools.more) do if w:IsShown() then t[#t + 1] = w.title end end; return table.concat(t, "|") end
+	-- (by design since 2.0.0-beta8: the rule an item's section follows is a callout at the foot of Sections and of Custom
+	-- Sections, How an Item Finds Its Section, where each page had a folded card for it. A callout's title is a row of
+	-- P.pools.note, and it stands under every folded card: callouts() reads the titles, and whether they do.)
+	local function callouts()
+		local t, below = {}, true
+		for _, w in ipairs(P.pools.note) do
+			if w:IsShown() then
+				t[#t + 1] = w.title
+				for _, m in ipairs(P.pools.more) do if m:IsShown() and -m.points[1][5] >= -w.points[1][5] then below = false end end
+			end
+		end
+		return table.concat(t, "|") .. (below and "" or " (not under the folded cards)")
+	end
 	P:ShowPage("sections")
 	-- (1.7.0-beta4, by design) pins and vendor/AH hiding are columns of Section Order
-	check(heads() == "Sections|Which Section an Item Goes To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and Hide Sections", "Standard Sections: " .. heads())   -- (1.7.0-beta5, by design: the card's name; 1.7.0-beta6: the Gear card)
-	check(shown("check", "keys") and shown("seg", "reagent") and not shown("check", "recentSection") and #P.pools.csec == 0 or not P.pools.csec[1]:IsShown(), "keys and the reagent bag are here; Recent and custom sections aren't")
+	-- (by design since 2.0.0-beta7, as above; it was heads() == "Sections|Which Section an Item Goes To|Keys & Reagent
+	-- Bag|Consumables|Gear|Move, Pin and Hide Sections")
+	-- (by design since 2.0.0-beta8: Which Section an Item Goes To is no longer a folded card: the rule is the callout at
+	-- the foot. Highlight Pinned Sections has a folded card of its own, Pinned Sections, just above Move, Pin and Hide
+	-- Sections. It was folded() == "Which Section an Item Goes To|Keys & Reagent Bag|Consumables|Gear|Move, Pin and
+	-- Hide Sections".)
+	-- (by design since 2.0.0-beta10: the order of the More cards on Sections, Move, Pin and Hide Sections and Pinned
+	-- Sections first; and the card "Keys & Reagent Bag" is "Keys & Reagent Bag Slot". It was folded() == "Keys & Reagent
+	-- Bag|Consumables|Gear|Pinned Sections|Move, Pin and Hide Sections".)
+	check(heads() == "" and title() == "Sections" and folded() == "Move, Pin and Hide Sections|Pinned Sections|Keys & Reagent Bag Slot|Consumables|Gear" and callouts() == "How an Item Finds Its Section",
+		"Standard Sections: " .. title() .. " > " .. folded() .. " > " .. callouts() .. " (headings: " .. heads() .. ")")   -- (1.7.0-beta5, by design: the card's name; 1.7.0-beta6: the Gear card)
+	-- (by design since 2.0.0-beta7: Reagent Bag is a row of picture cards; it was written buttons, in P.pools.seg)
+	check(shown("check", "keys") and shown("pick", "reagent") and not shown("check", "recentSection") and #P.pools.csec == 0 or not P.pools.csec[1]:IsShown(), "keys and the reagent bag are here; Recent and custom sections aren't")
 	local list
 	for _, w in ipairs(P.pools.list) do if w:IsShown() then list = w end end
 	local recentRow
 	for _, r in ipairs(list.rows) do if r:IsShown() and r.text.text == "Recent Items (off)" then recentRow = r end end
 	check(recentRow and recentRow.tip == "Recent Items is off. Tick Recent Items in Settings > Dynamic Sections to turn it on.", "Section Order's (off) tips point to the right page")
 	P:ShowPage("dynamic")
-	check(heads() == "Dynamic Sections|Gear Sets", "Dynamic Sections: " .. heads())
+	-- (by design since 2.0.0-beta7, as above; it was heads() == "Dynamic Sections|Gear Sets". Recent Items is off in
+	-- this profile, so its folded card, Recent Items Options, is not there: Gear Sets is the only one.)
+	check(heads() == "" and title() == "Dynamic Sections" and folded() == "Gear Sets", "Dynamic Sections: " .. title() .. " > " .. folded() .. " (headings: " .. heads() .. ")")
 	local row
 	for _, w in ipairs(P.pools.gset) do if w:IsShown() then row = w end end
 	check(shown("check", "recentSection") and shown("check", "favSection") and shown("check", "gearSetSections") and row and row.name == "Tank", "Recent Items, Favorites and Gear Sets are on Dynamic Sections")
@@ -9971,7 +10489,13 @@ end)()
 	local csec
 	for _, w in ipairs(P.pools.csec) do if w:IsShown() then csec = w end end
 	-- (by design since 1.10.0-beta11: the page ends with a card, How an Item Finds Its Section)
-	check(heads() == "Custom Sections|How an Item Finds Its Section" and csec and csec.id and shown("check", "showEmptySections"), "your sections are on Custom Sections")
+	-- (by design since 2.0.0-beta7, as above; it was heads() == "Custom Sections|How an Item Finds Its Section". The
+	-- lines about sections that fill themselves, with the examples, left the first card for a folded card of their own.)
+	-- (by design since 2.0.0-beta8: the page still ends with How an Item Finds Its Section, which is the callout now,
+	-- the one Sections has; it was the page's second folded card, folded() == "Sections That Fill Themselves|How an
+	-- Item Finds Its Section")
+	check(heads() == "" and title() == "Custom Sections" and folded() == "Sections That Fill Themselves" and callouts() == "How an Item Finds Its Section" and csec and csec.id and shown("check", "showEmptySections"),
+		"your sections are on Custom Sections: " .. title() .. " > " .. folded() .. " > " .. callouts() .. " (headings: " .. heads() .. ")")
 	P:Hide()
 	M.removeEquipmentSets()
 end)()
@@ -9984,6 +10508,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", recentSection = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("general")
@@ -10024,8 +10549,13 @@ end)()
 	box:SetText("since login"); box:GetScript("OnTextChanged")(box, true)
 	local rows = results()
 	local text = labels(rows)
-	check(P.query == "since login" and text:find("^Results:") and text:find("Dynamic Sections | Dynamic Sections | Recent Items | Recent Items From", 1, true)
-		and not text:find("Favorites", 1, true), "searching shows Results: then the page and card, and only the matching row: " .. text)
+	-- (by design since 2.0.0-beta7: Dynamic Sections is redone. Recent Items From is no longer indented under Recent
+	-- Items on a card headed Dynamic Sections: it sits in the folded card Recent Items Options, and in search results
+	-- a folded card is a heading of that name. So the results are the page, that card and the row; Recent Items, which
+	-- came along as the setting the row was indented under, is not among them. It was "Dynamic Sections | Dynamic
+	-- Sections | Recent Items | Recent Items From".)
+	check(P.query == "since login" and text:find("^Results:") and text:find("Dynamic Sections | Recent Items Options | Recent Items From", 1, true)
+		and not text:find("| Recent Items |", 1, true) and not text:find("Favorites", 1, true), "searching shows Results: then the page and card, and only the matching row: " .. text)
 	local seg
 	for _, r in ipairs(rows) do if r.key == "recentWindow" then seg = r.w end end
 	check(seg and seg.btns and seg.btns[1], "the row in the results is the real control")
@@ -10066,9 +10596,12 @@ end)()
 	check(n.db.favSection == not before and P.query == "favorites", "a setting changed from the results takes effect, and the results stay")
 	-- clearing returns to the page; opening a page clears the search
 	box:SetText(""); box:GetScript("OnTextChanged")(box, true)
-	check(not P.query and P.page == "look" and P.navButtons[2].bar:IsShown(), "clearing the search returns to the page you were on")
+	-- (by design since 2.0.0-beta1: the list is in its groups' order, so Style and General are found by page here, not by
+	-- their old places, second and first)
+	local function navOf(page) for _, b in ipairs(P.navButtons) do if b.page == page then return b end end end
+	check(not P.query and P.page == "look" and navOf("look").bar:IsShown(), "clearing the search returns to the page you were on")
 	box:SetText("scale"); box:GetScript("OnTextChanged")(box, true)
-	P.navButtons[1]:GetScript("OnClick")(P.navButtons[1])
+	navOf("general"):GetScript("OnClick")(navOf("general"))
 	check(not P.query and box.text == "" and P.page == "general", "opening a page from the list ends the search")
 	box:SetText("x"); box:GetScript("OnTextChanged")(box, true)
 	check(not P.query, "one letter doesn't start a search")
@@ -10092,6 +10625,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -10135,6 +10669,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); tick(); tick()
 	ToggleAllBags(); tick()
 	for _ = 1, 25 do tick() end
@@ -10161,16 +10696,21 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", recentSection = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("general")
 	local function visible()
-		local t, gap, y = {}, false, 0
-		for _, b in ipairs(P.navButtons) do
+		-- (by design since 2.0.0-beta1: every row of the list is read, the four groups' headings among them (a heading is a
+		-- row, 22 apart like the rest, from 32 down under Quick Setup); only the pages are named in the result)
+		-- (by design since 2.0.0-beta2, Shweep: "Quick Setup button could use some space above it, maybe 3-5px": 4 px,
+		-- so the list starts 36 down)
+		local t, gap, y = {}, false, 36
+		for _, b in ipairs(P.navRows) do
 			if b:IsShown() then
-				t[#t + 1] = b.text.text
+				if not b.group then t[#t + 1] = b.text.text end
 				if -(b.points[1][3] or 0) ~= y and -(b.points[1][5] or 0) ~= y then gap = true end
-				y = y + 28
+				y = y + 22
 			end
 		end
 		return table.concat(t, "|"), gap
@@ -10179,23 +10719,34 @@ end)()
 	-- (by design since 1.9.0-beta22, Shweep: "rename to Automations"; was "Automations & Actions")
 	-- (by design since 1.10.0-beta9, Shweep: "own page": Other Addons, here and in the search's folded list further down)
 	-- (by design since 1.10.0-beta10: it is Addon Sources, and Plugins sits just above Advanced)
-	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Keybindings|Addon Sources|Profile|Plugins|Advanced" and not gap,
+	-- (by design since 2.0.0-beta1: the groups' order; Loot Helper and Disenchant Helper are pages of their own, always listed)
+	-- (by design since 2.0.0-beta3, Shweep: "General under System.. I feel like that belongs at the top above Look as a
+	-- dedicated spot": General is the first row of the list, here and in the search's folded list further down; it was
+	-- the first page of the last group)
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the page Sheets is Tabs, here and in the three lists
+	-- read further down)
+	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Tabs|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced" and not gap,
 		"the list is folded: sub-pages hidden, no gaps: " .. list)
 	local function nav(label) for _, b in ipairs(P.navButtons) do if b.text.text == label then return b end end end
 	check(nav("Sections").arrow:IsShown() and nav("Sections").arrow.texture:find("chev%-right") and not nav("General").arrow, "pages with sub-pages show a folded arrow")
 	P:ShowPage("columns")
 	list = visible()
-	check(list:find("Columns|Bag Columns|Bank Columns|Global Inv Columns|Sheets", 1, true) and not list:find("Dynamic Sections", 1, true) and nav("Columns").arrow.texture:find("chev%-down"),
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the page after the Columns pages is Tabs)
+	check(list:find("Columns|Bag Columns|Bank Columns|Global Inv Columns|Tabs", 1, true) and not list:find("Dynamic Sections", 1, true) and nav("Columns").arrow.texture:find("chev%-down"),
 		"opening Columns unfolds its pages (1.9.0-beta6, by design: three, with Global Inv Columns): " .. list)
 	P:ShowPage("bankcols")
 	list = visible()
-	check(list:find("Columns|Bag Columns|Bank Columns|Global Inv Columns|Sheets", 1, true) and nav("Bank Columns").bar:IsShown(), "on a sub-page, its siblings stay listed")
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the page after the Columns pages is Tabs)
+	check(list:find("Columns|Bag Columns|Bank Columns|Global Inv Columns|Tabs", 1, true) and nav("Bank Columns").bar:IsShown(), "on a sub-page, its siblings stay listed")
 	-- Columns: the parent has the Item Menu Button only; each window has its own page
 	local function onPage(page)
 		P:ShowPage(page)
 		local keys, lists = {}, 0
 		for _, w in ipairs(P.pools.check) do if w:IsShown() then keys[w.key] = true end end
 		for _, w in ipairs(P.pools.seg) do if w:IsShown() then keys[w.key] = true end end
+		-- (by design since 2.0.0-beta7: the Columns and Sheets pages are redone to the settled pattern, where a choice
+		-- can be a row of picture cards: those are read with the written buttons, so "no window switch" still means none)
+		for _, w in ipairs(P.pools.pick) do if w:IsShown() then keys[w.key] = true end end
 		for _, w in ipairs(P.pools.list) do if w:IsShown() then lists = lists + 1 end end
 		return keys, lists
 	end
@@ -10235,15 +10786,33 @@ end)()
 	local text, rows = search("bank")
 	local bankList = false
 	for i, r in ipairs(rows) do if r.label == "Bank Columns" and r.kind == "ptitle" then for j = i + 1, math.min(i + 4, #rows) do if rows[j].kind == "list" then bankList = true end end end end
-	check(text:find("Bank Columns | Bank Columns", 1, true) and text:find("Bank Sheets | Bank Sheets", 1, true) and bankList, "a page whose name matches shows whole (Bank Columns with its list): " .. text)
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the page Bank Sheets, and its card, are Bank Tabs)
+	check(text:find("Bank Columns | Bank Columns", 1, true) and text:find("Bank Tabs | Bank Tabs", 1, true) and bankList, "a page whose name matches shows whole (Bank Columns with its list): " .. text)
 	text = search("since login")
-	check(text:find("Recent Items | Recent Items From", 1, true), "an indented setting shows with the one it belongs to: " .. text)
+	-- (by design since 2.0.0-beta7: Recent Items From is no longer indented under Recent Items. It sits in the folded
+	-- card Recent Items Options, which heads it in the results, so this search has no indented setting left to show.
+	-- What the check is for is read on a setting that is indented now: Split Out, the round toggles under Split
+	-- Consumables by Type on Sections, found by one of its types (Elixirs), which the setting above it does not name.
+	-- It was text:find("Recent Items | Recent Items From").)
+	n:Set("splitCons", true)
+	local splitText = search("elixirs")
+	n:Set("splitCons", false)
+	check(text:find("Dynamic Sections | Recent Items Options | Recent Items From", 1, true) and splitText:find("Sections | Consumables | Split Consumables by Type | Split Out", 1, true),
+		"an indented setting shows with the one it belongs to: " .. splitText .. " (and Recent Items From under its folded card: " .. text .. ")")
 	text = search("keybind")
-	check(not text:find("Make your own sections", 1, true) and text:find("Keybindings | Keybindings | Click Set Key", 1, true) and text:find("Disenchant Helper", 1, true),   -- (1.6.0-beta4) a help line naming its keybinding: Disenchant Helper's now (Favorites' no longer does)
+	-- (by design since 2.0.0-beta8: Keybindings is redone to the settled pattern. "Click Set Key and press a key..." is
+	-- the line the page opens with, above its card; while searching it is the card's first line, so it still shows
+	-- with the keys as it always did. What Alt+Left-click does is a callout now, Item Menu, a heading of that name
+	-- while searching, with its line under it; that much is read too.)
+	check(not text:find("Make your own sections", 1, true) and text:find("Keybindings | Keybindings | Click Set Key", 1, true)
+		and text:find("Item Menu | Alt+Left-click an item opens BagSmith's item menu", 1, true) and text:find("Disenchant Helper", 1, true),   -- (1.6.0-beta4) a help line naming its keybinding: Disenchant Helper's now (Favorites' no longer does)
 		"explanations show only with their whole card (no stray Custom Sections note): " .. text)
 	list = visible()
 	-- (by design since 1.9.0-beta22, Shweep: "rename to Automations"; was "Automations & Actions")
-	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Keybindings|Addon Sources|Profile|Plugins|Advanced", "while searching the list is folded")
+	-- (by design since 2.0.0-beta3, Shweep: "General under System.. I feel like that belongs at the top above Look as a
+	-- dedicated spot": General first, as in the folded list above)
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the page Sheets is Tabs, as in the folded list above)
+	check(list == "General|Style|Item Icons|Windows|Sections|Columns|Tabs|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced", "while searching the list is folded")   -- (by design since 2.0.0-beta1: as above)
 	box:SetText(""); box:GetScript("OnTextChanged")(box, true)
 	P:Hide()
 end)()
@@ -10269,6 +10838,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", recentSection = false, debug = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	for _ = 1, 10 do M.runTimers() end
@@ -10309,6 +10879,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
 	P:Show()
@@ -10331,6 +10902,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } }, whatsNewSeen = "0.14.0" }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.version = "0.15.0-beta9"   -- (the mock reports 0.1.0 for every build)
 	local WN = n.WhatsNew
@@ -10385,6 +10957,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } }, whatsNewSeen = "0.14.0" }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.version = "0.15.0-beta10"
 	local WN = n.WhatsNew
@@ -10430,6 +11003,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } }, whatsNewSeen = "0.14.0" }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local WN = n.WhatsNew
 	-- (1.6.0, by design) the 1.6 entry leads (Blackthornes prices, Quest Starters, see-through windows, fewer tips); the
@@ -10438,32 +11012,32 @@ end)()
 	-- (1.8.0-beta2, by design) the 1.8 card leads now; every older card one place down (each check kept)
 	-- (1.9.0-beta9, by design) the 1.9 card leads now; every older card one place down (each check kept)
 	-- (by design since 1.10.0-beta12: the 1.10 card leads What's New, so every older entry is one place further down)
-	local e17 = WN.ENTRIES[16]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local e17 = WN.ENTRIES[17]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	-- (1.7.0-beta12, by design: Shweep's review) the 1.7 card has nine bullets (its body scrolls): up to nine
 	check(e17.v == "1.7.0" and e17.heading == "BagSmith 1.7" and #e17.items >= 2 and #e17.items <= 9 and table.concat(e17.items, " "):find("Split Gear by Binding:", 1, true), "What's New leads with a 1.7 entry: Split Gear by Binding among its bullets")
-	local e = WN.ENTRIES[17]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local e = WN.ENTRIES[18]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	local text = table.concat(e.items, " ")
 	check(e.v == "1.6.0" and e.heading == "BagSmith 1.6" and #e.items >= 2 and #e.items <= 8 and text:find("Blackthornes Tradeskills Prices:", 1, true) and text:find("Quest Starters:", 1, true), "What's New leads with a 1.6 entry: Blackthornes prices and Quest Starters among its bullets")
 	-- (1.5.1) the 1.5.1 entry: the Loot Helper's new destroy default and its two settings
-	e = WN.ENTRIES[18]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	e = WN.ENTRIES[19]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	text = table.concat(e.items, " ")
 	check(e.v == "1.5.1" and e.heading == "BagSmith 1.5.1" and #e.items >= 2 and #e.items <= 8 and text:find("Faster Destroying:", 1, true) and text:find("Ask Before Destroying", 1, true) and text:find("Always Ask for Rare or Better", 1, true) and not text:find("\226\128\148"), "What's New leads with a 1.5.1 entry: the destroy default and its two settings")
 	-- (1.5.0) the 1.5 entry: Icon Corners and marks from other addons
-	e = WN.ENTRIES[19]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	e = WN.ENTRIES[20]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	check(e.v == "1.5.0" and e.heading == "BagSmith 1.5" and #e.items >= 2 and #e.items <= 8 and text:find("Icon Corners:", 1, true) and text:find("Marks from Other Addons:", 1, true) and not text:find("\226\128\148"), "What's New leads with a 1.5 entry: Icon Corners, marks from other addons")
-	e = WN.ENTRIES[20]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	e = WN.ENTRIES[21]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	check(e.v == "1.4.0" and e.heading == "BagSmith 1.4" and #e.items >= 3 and #e.items <= 8 and text:find("Sort: Off:", 1, true) and text:find("Pinned Sections:", 1, true) and text:find("By Section:", 1, true), "What's New leads with a 1.4 entry: Sort Off, pinned sections, By Section")
-	e = WN.ENTRIES[21]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	e = WN.ENTRIES[22]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	check(e.v == "1.3.0" and e.heading == "BagSmith 1.3" and #e.items >= 3 and #e.items <= 8 and text:find("Loot Helper:", 1, true) and text:find("Why Things Are Left Out:", 1, true) and text:find("Exclusion Lists:", 1, true), "What's New leads with a 1.3 entry: the Loot Helper, why things are left out, the Exclusion Lists")
-	e = WN.ENTRIES[22]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	e = WN.ENTRIES[23]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	check(e.v == "1.2.0" and e.heading == "BagSmith 1.2" and #e.items >= 3 and #e.items <= 8 and text:find("Disenchant Helper:", 1, true) and text:find("Fewer Yes/No Boxes:", 1, true) and text:find("Mail and Trade:", 1, true), "What's New leads with a 1.2 entry: the Disenchant Helper, fewer yes/no boxes, mail and trade")
-	e = WN.ENTRIES[23]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	e = WN.ENTRIES[24]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	check(e.v == "1.1.0" and e.heading == "BagSmith 1.1" and #e.items >= 3 and #e.items <= 8 and text:find("Item Level on Icons:", 1, true) and text:find("List View:", 1, true) and text:find("Classic Style:", 1, true) and text:find("Smoother Scrolling:", 1, true) and text:find("Pawn Arrow:", 1, true), "the 1.1 entry follows: the item level feature, List view, Classic style, smoother scrolling, the Pawn arrow")
-	e = WN.ENTRIES[24]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	e = WN.ENTRIES[25]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	check(e.v == "1.0.0" and e.heading == "BagSmith 1.0" and #e.items >= 2 and #e.items <= 8, "the 1.0 entry follows")
 	check(text:find("Thank you:", 1, true) and text:find("Discord", 1, true) and text:find("Plugins:", 1, true) and text:find("Coming soon, BagSmith Gamepad Plugin:", 1, true) and text:find("alpha testing", 1, true) and text:find("testers", 1, true),
 		"it thanks the players, invites them to the Discord, introduces plugins, and announces the Gamepad companion as coming soon with testers wanted at beta")
-	local e15 = WN.ENTRIES[25]   -- (1.9.0-beta9, by design: one place down)   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local e15 = WN.ENTRIES[26]   -- (1.9.0-beta9, by design: one place down)   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	local text15 = table.concat(e15.items, " ")
 	check(e15.v == "0.15.0" and e15.heading == "BagSmith 0.15" and #e15.items >= 5 and #e15.items <= 8 and text15:find("Gear Sets:", 1, true) and text15:find("Settings Search:", 1, true) and text15:find("Recent Items:", 1, true) and text15:find("Tidier Settings:", 1, true),
 		"the 0.15 entry follows, covering gear sets, Settings search, Recent Items and the reorganized Settings")
@@ -10472,6 +11046,18 @@ end)()
 	P:Show()
 	local names = { "About & Support" }
 	for _, b in ipairs(P.navButtons) do names[#names + 1] = b.text.text end
+	-- (by design since 2.0.0-beta10: sheets are called tabs, so the pages Sheets, Bag Sheets, Bank Sheets and Global Inv
+	-- Sheets are Tabs, Bag Tabs, Bank Tabs and Global Inv Tabs in the list. What's New's notes for older versions are
+	-- history and were not changed: 0.11.0's still says "Settings > Sheets". Each of those four names still names a real
+	-- page here, but only while Panel:PageLabels, where What's New's links find their pages, leads from it to a page
+	-- that is in the list.)
+	local listed = {}
+	for _, b in ipairs(P.navButtons) do listed[b.page] = true end
+	for _, p in ipairs(P:PageLabels()) do
+		for _, was in ipairs({ "Sheets", "Bag Sheets", "Bank Sheets", "Global Inv Sheets" }) do
+			if p[2] == was and listed[p[1]] then names[#names + 1] = was end
+		end
+	end
 	table.sort(names, function(a, b) return #a > #b end)   -- longest first ("Dynamic Sections" before "Sections")
 	local bad = {}
 	for _, entry in ipairs(WN.ENTRIES) do
@@ -10520,6 +11106,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = legacy(false), Clash = legacy(true) } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local function find(list, name) for _, s in ipairs(list or {}) do if s.n == name then return s end end end
 	local function check4(p, label, renamed)
@@ -10563,6 +11150,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = combo[1], view = combo[2], bankView = combo[2], recentSection = false, mergeStacks = false, bankMerge = false } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		ToggleAllBags(); M.fire("BANKFRAME_OPENED"); M.runTimers()
 		local main, bank = n.Window.main, n.Window.bank
@@ -10613,6 +11201,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", recentSection = false, mergeStacks = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -10644,6 +11233,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {}, junkMarks = { [301] = true } }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.cdb.junkMarks[301] = true
 	_G.MerchantFrame = MerchantFrame or CreateFrame("Frame", "MerchantFrame", UIParent); MerchantFrame:Show()
@@ -10681,6 +11271,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", replaceBlizzardBags = replace } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		ToggleAllBags(); M.runTimers()
 		local main = n.Window.main
@@ -10707,6 +11298,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -10732,6 +11324,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type" } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		M.now = M.now + 120
 		ToggleAllBags(); M.fire("BANKFRAME_OPENED"); M.runTimers(); M.runTimers()
@@ -10792,6 +11385,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } }, whatsNewSeen = "0.14.0" }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.version = "0.15.0-rc2"
 	n.WhatsNew:ShowLatest()
@@ -10815,6 +11409,7 @@ end)()
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", newdot = true, newdotClearRecent = opts.clearDots ~= false } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		M.now = M.now + 120
 		ToggleAllBags(); M.fire("BANKFRAME_OPENED"); M.runTimers(); M.runTimers()
@@ -10957,7 +11552,7 @@ end)()
 ;(function()
 	-- 0.15.0 (prod): one clean 0.15.0 changelog section; the sword-and-shield replaces the helmet everywhere.
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
-	check(log:find("^## 1%.12%.4\n") and log:find("\n## 1%.12%.3\n") and log:find("\n## 1%.12%.2\n") and log:find("\n## 1%.12%.1\n") and log:find("\n## 1%.12%.0\n") and log:find("\n## 1%.11%.0\n") and log:find("\n## 1%.10%.1\n") and log:find("\n## 1%.10%.0\n") and log:find("\n## 1%.9%.8\n") and log:find("\n## 1%.9%.7\n") and log:find("\n## 1%.9%.6\n") and log:find("\n## 1%.9%.5\n") and log:find("\n## 1%.9%.4\n") and log:find("\n## 1%.9%.3\n") and log:find("\n## 1%.9%.2\n") and log:find("\n## 1%.9%.1\n") and log:find("\n## 1%.9%.0\n") and log:find("\n## 1%.8%.0\n") and log:find("\n## 1%.7%.5\n") and log:find("\n## 1%.7%.4\n") and log:find("\n## 1%.7%.3\n") and log:find("\n## 1%.7%.2\n") and log:find("\n## 1%.7%.1\n") and log:find("\n## 1%.7%.0\n") and log:find("\n## 1%.6%.3\n") and log:find("\n## 1%.6%.2\n") and log:find("\n## 1%.6%.1\n") and log:find("\n## 1%.6%.0\n") and log:find("\n## 1%.5%.8\n") and log:find("\n## 1%.5%.7\n") and log:find("\n## 1%.5%.6\n") and log:find("\n## 1%.5%.5\n") and log:find("\n## 1%.5%.4\n") and log:find("\n## 1%.5%.3\n") and log:find("\n## 1%.5%.2\n") and log:find("\n## 1%.5%.1\n") and log:find("\n## 1%.5%.0\n") and log:find("\n## 1%.4%.2\n") and log:find("\n## 1%.4%.1\n") and log:find("\n## 1%.4%.0\n") and log:find("\n## 1%.3%.1\n") and log:find("\n## 1%.3%.0\n") and log:find("\n## 1%.2%.0\n") and log:find("\n## 1%.1%.0\n") and log:find("\n## 1%.0%.1\n") and log:find("\n## 1%.0%.0\n") and log:find("\n## 0%.15%.0\n") and not log:find("## 0%.15%.0%-beta") and not log:find("## 0%.15%.0%-rc"), "the changelog leads with 1.12.2 (the release in progress, by design since 1.12.2), then 1.12.1, 1.12.0, 1.11.0, 1.10.1, 1.10.0, 1.9.8, 1.9.7, 1.9.6, 1.9.5, 1.9.4, 1.9.3, 1.9.2, 1.9.1, 1.9.0, 1.8.0, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.3, 1.6.2, 1.6.1, 1.6.0, 1.5.8, 1.5.7, 1.5.6, 1.5.5, 1.5.4, 1.5.3, 1.5.2, 1.5.1, 1.5.0, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.0, 1.1.0, 1.0.1 and 1.0.0, then one 0.15.0 section (the beta and rc entries folded in)")
+	check(log:find("^## 2%.0%.0\n") and log:find("\n## 1%.12%.3\n") and log:find("\n## 1%.12%.2\n") and log:find("\n## 1%.12%.1\n") and log:find("\n## 1%.12%.0\n") and log:find("\n## 1%.11%.0\n") and log:find("\n## 1%.10%.1\n") and log:find("\n## 1%.10%.0\n") and log:find("\n## 1%.9%.8\n") and log:find("\n## 1%.9%.7\n") and log:find("\n## 1%.9%.6\n") and log:find("\n## 1%.9%.5\n") and log:find("\n## 1%.9%.4\n") and log:find("\n## 1%.9%.3\n") and log:find("\n## 1%.9%.2\n") and log:find("\n## 1%.9%.1\n") and log:find("\n## 1%.9%.0\n") and log:find("\n## 1%.8%.0\n") and log:find("\n## 1%.7%.5\n") and log:find("\n## 1%.7%.4\n") and log:find("\n## 1%.7%.3\n") and log:find("\n## 1%.7%.2\n") and log:find("\n## 1%.7%.1\n") and log:find("\n## 1%.7%.0\n") and log:find("\n## 1%.6%.3\n") and log:find("\n## 1%.6%.2\n") and log:find("\n## 1%.6%.1\n") and log:find("\n## 1%.6%.0\n") and log:find("\n## 1%.5%.8\n") and log:find("\n## 1%.5%.7\n") and log:find("\n## 1%.5%.6\n") and log:find("\n## 1%.5%.5\n") and log:find("\n## 1%.5%.4\n") and log:find("\n## 1%.5%.3\n") and log:find("\n## 1%.5%.2\n") and log:find("\n## 1%.5%.1\n") and log:find("\n## 1%.5%.0\n") and log:find("\n## 1%.4%.2\n") and log:find("\n## 1%.4%.1\n") and log:find("\n## 1%.4%.0\n") and log:find("\n## 1%.3%.1\n") and log:find("\n## 1%.3%.0\n") and log:find("\n## 1%.2%.0\n") and log:find("\n## 1%.1%.0\n") and log:find("\n## 1%.0%.1\n") and log:find("\n## 1%.0%.0\n") and log:find("\n## 0%.15%.0\n") and not log:find("## 0%.15%.0%-beta") and not log:find("## 0%.15%.0%-rc"), "the changelog leads with 2.0.0 (the release in progress, by design since 2.0.0-beta1), then 1.12.2 (by design since it was published, 30 Nov), 1.12.1, 1.12.0, 1.11.0, 1.10.1, 1.10.0, 1.9.8, 1.9.7, 1.9.6, 1.9.5, 1.9.4, 1.9.3, 1.9.2, 1.9.1, 1.9.0, 1.8.0, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.3, 1.6.2, 1.6.1, 1.6.0, 1.5.8, 1.5.7, 1.5.6, 1.5.5, 1.5.4, 1.5.3, 1.5.2, 1.5.1, 1.5.0, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.0, 1.1.0, 1.0.1 and 1.0.0, then one 0.15.0 section (the beta and rc entries folded in)")
 	local section = log:match("(## 0%.15%.0\n.-)\n## ") or ""
 	local bad = false
 	for _, w in ipairs({ "colour", "favourite", "behaviour", "cancelled", "helmet", "\226\128\148" }) do if section:find(w) then bad = true end end
@@ -10979,6 +11574,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -11002,6 +11598,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "all", view = "icons", mergeStacks = true, debug = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	ToggleAllBags(); M.runTimers()
 	local main = n.Window.main
@@ -11047,6 +11644,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", recentSection = false } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	local run, elapse = M.runTimers, M.elapse
 	local function tick() budget = 3; run() end
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); tick(); tick()

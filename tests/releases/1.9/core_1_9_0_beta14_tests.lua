@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 ;(function()
 	-- ======== 1.9.0-beta14 (Shweep, 17 Nov) ========
 	-- The setting in Shweep's words ("Global Inventory: Custom Window Size"), and "preset width and height as sub-settings
@@ -8,6 +12,7 @@
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { sizeMode = "fixed", fixW = 620, fixH = 560, view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	local V = n.Window.main
@@ -20,7 +25,9 @@
 		return c, w, h
 	end
 	local c, w, h = rows()
-	check(c and c.text.text == "Global Inventory: Custom Window Size", "the name: " .. tostring(c and c.text.text))
+	-- (by design since 2.0.0-beta18, Shweep: "a better pattern here is Scale of Individual Bag Windows - etc.": the setting
+	-- first, then what it edits)
+	check(c and c.text.text == "Custom Window Size for Global Inventory", "the name: " .. tostring(c and c.text.text))
 	check(c and c.help.text == "Opens Global Inventory in a custom window size, then puts your bags back to their previous size when you leave Global Inventory.", "the help, word for word")
 	check(w and h and w.text.text == "Width" and h.text.text == "Height", "Width and Height under it")
 	check(w.value.text == "750" and h.value.text == "620", "preset: 750 and 620")
@@ -60,6 +67,7 @@
 	M = require("mock")
 	_G.BagSmithDB = saved; _G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	G = n.Inventory:Settings()
 	check(G.w == 860 and G.h == 700, "after a reload: 860 by 700")

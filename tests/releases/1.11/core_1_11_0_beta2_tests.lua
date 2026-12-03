@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- ======== 1.11.0-beta2 (Shweep, 25 Nov: "ready for beta 2 now") ========
 -- 1.11's second beta, as scoped with him on 24 Nov:
 --   1. Auto-Open and Auto-Close (Settings > Automations). His idea after 1.10.1: "wouldn't it make more sense for the
@@ -69,6 +73,7 @@ local function boot(opt)
 	_G.BagSmithWhatsNew = nil
 	_G.GuildBankFrame = nil
 	local n = M.loadAddon("BagSmith"); n.version = "1.11.0-beta2"
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	for _ = 1, 20 do M.runTimers() end
 	return M, n, G
@@ -287,39 +292,62 @@ do
 	local order = {}
 	for i, h in ipairs(heads) do order[i] = h[1] end
 	local joined = table.concat(order, " | ")
-	check(joined:find("Auto-Open and Auto-Close | Auto Travel Mode", 1, true), "the page has Auto-Open and Auto-Close, just above Auto Travel Mode: " .. joined)
+	-- (by design since 2.0.0-beta5: the Automations page is redone to the pattern Shweep settled with the mockup on
+	-- 26 Nov, and has no headed cards. Auto-Open and Auto-Close's settings are the last two rows of the page's plain
+	-- card: the six places as six round toggles (pills) on one row, Open My Bags At, then When I Leave. They are still
+	-- just above Auto Travel Mode, now the first More card, and a link to the old heading lands on their card.)
+	local function toggles(label) for _, w in ipairs(P.pools.toggles or {}) do if w:IsShown() and w.label == label then return w end end end
+	local function pill(key) for _, w in ipairs(P.pools.toggles or {}) do if w:IsShown() then for _, b in ipairs(w.pills) do if b:IsShown() and b.key == key then return b end end end end end
+	local places = toggles("Open My Bags At")
+	local firstMore
+	for _, w in ipairs(P.pools.more or {}) do if w:IsShown() and (not firstMore or top(w) > top(firstMore)) then firstMore = w end end
+	local landed, landedY = P:Open("automation", "Auto-Open and Auto-Close")
+	check(joined == "" and places and seg("closeOnLeave") and firstMore and firstMore.title == "Auto Travel Mode" and top(places) > top(seg("closeOnLeave")) and top(seg("closeOnLeave")) > top(firstMore) and landed and landedY ~= nil,
+		"the page has Auto-Open and Auto-Close, just above Auto Travel Mode: " .. joined)
 	local WANT = { { "autoOpenVendor", "Auto-Open at Vendors" }, { "autoOpenMail", "Auto-Open at the Mailbox" }, { "autoOpenTrade", "Auto-Open When Trading" },
 		{ "autoOpenAH", "Auto-Open at the Auction House" }, { "autoOpenBank", "Auto-Open at the Bank" }, { "autoOpenGuildBank", "Auto-Open at the Guild Bank" } }
+	-- (by design since 2.0.0-beta5: each place is a pill, not a switch on a line of its own. The name its row had is
+	-- what pointing at it says; on is its ticked; a pill that is not disabled is usable; their order is their order
+	-- along the row.)
+	places = toggles("Open My Bags At")
 	local last
-	for _, w in ipairs(WANT) do
-		local r = row(w[1])
-		check(r and r.text.text == w[2] and r.box:GetChecked() == true and r.box:IsEnabled(), w[2] .. ": there, ticked, usable")
-		check(r and (not last or top(last) > top(r)), w[2] .. ": in order")
+	for i, w in ipairs(WANT) do
+		local r = pill(w[1])
+		check(r and r.tip == w[2] and r.on == true and not r.disabled and row(w[1]) == nil, w[2] .. ": there, ticked, usable")
+		check(r and places.pills[i] == r, w[2] .. ": in order")
 		last = r
 	end
 	local s = seg("closeOnLeave")
-	check(s and s.text.text == "When I Leave" and top(last) > top(s), "under them, When I Leave")
+	-- (by design since 2.0.0-beta5: under the row of pills)
+	check(s and s.text.text == "When I Leave" and last and top(places) > top(s), "under them, When I Leave")
 	local labels, active = {}, nil
 	for _, b in ipairs(s.btns) do if b:IsShown() then labels[#labels + 1] = b.label.text; if b.active then active = b.label.text end end end
 	check(table.concat(labels, " | ") == "Always Close | Close If Auto-Opened | Never Close", "its three choices: " .. table.concat(labels, " | "))
-	check(s.help.text == "Always Close closes your bags when you leave, even if you already had them open. Close If Auto-Opened leaves bags you already had open. Never Close leaves them all open.",
+	check(s.help.text == "Always Close closes your bags when you leave, even if you already had them open.\nClose If Auto-Opened leaves bags you already had open.\nNever Close leaves them all open.",   -- (by design since 2.0.0-beta11: sentence breaks: this help runs past its width, so each of its three sentences starts a line; a line break where each space between two sentences was)
 		"its help, word for word: " .. tostring(s.help.text))
 	check(not (s.help.text .. table.concat(labels)):find("\226\128\148"), "no dashes")
 	check(n.db.closeOnLeave == "always", "(Always Close is the one in use)")
 	for _, b in ipairs(s.btns) do if b.label.text == "Never Close" then b:GetScript("OnClick")(b) end end
 	check(n.db.closeOnLeave == "never" and BagSmithDB.profiles.Default.closeOnLeave == "never", "clicking Never Close sets it, in the profile")
-	local r = row("autoOpenMail")
-	r.box:SetChecked(false); r.box:GetScript("OnClick")(r.box)
-	check(n.db.autoOpenMail == false and n.db.autoOpenVendor == true, "unticking the mailbox turns that one off and no other")
+	-- (by design since 2.0.0-beta5: a click on the Mailbox pill is what unticking its switch was)
+	local r = pill("autoOpenMail")
+	r:GetScript("OnClick")(r)
+	check(n.db.autoOpenMail == false and n.db.autoOpenVendor == true and pill("autoOpenMail").on == false, "unticking the mailbox turns that one off and no other")
 	-- with Blizzard's bags on the bag key, BagSmith opens for none of them but the bank
 	n:Set("replaceBlizzardBags", false); M.runTimers()
+	-- (by design since 2.0.0-beta5: a greyed pill is a disabled one, showing its saved value as on or off, and a click
+	-- on it changes nothing)
 	for _, w in ipairs(WANT) do
-		local rr = row(w[1])
-		if w[1] == "autoOpenBank" then check(rr.box:IsEnabled(), "with Open with the Bag Keybind off, the bank's switch stays usable (the bank opens BagSmith's bags either way)")
-		else check(not rr.box:IsEnabled() and rr.box:GetChecked() == (n.db[w[1]] and true or false), w[2] .. ": greyed then, showing what it is set to") end
+		local rr = pill(w[1])
+		if w[1] == "autoOpenBank" then check(not rr.disabled, "with Open with the Bag Keybind off, the bank's switch stays usable (the bank opens BagSmith's bags either way)")
+		else
+			local was = n.db[w[1]]
+			rr:GetScript("OnClick")(rr)
+			check(rr.disabled and rr.on == (n.db[w[1]] and true or false) and n.db[w[1]] == was, w[2] .. ": greyed then, showing what it is set to")
+		end
 	end
 	n:Set("replaceBlizzardBags", true); M.runTimers()
-	check(row("autoOpenVendor").box:IsEnabled(), "and usable again with it on")
+	check(not pill("autoOpenVendor").disabled, "and usable again with it on")
 	-- General no longer has 1.10.1's switch
 	P:ShowPage("general"); M.runTimers()
 	check(row("autoCloseOwnBags") == nil and row("replaceBlizzardBags") ~= nil, "General no longer has Auto-Close Bags I Opened")
@@ -338,12 +366,14 @@ do
 	local leather = S:CreateWithRules("Leather", { mode = "all", rows = { { k = "type", v = { "7:6" } } } })
 	check(cloth and herbs and leather, "(set up: three sections of the player's own, by rule)")
 	-- the setting, from the sheet's side
-	check(S:SheetNote(cloth, "TradeGoods") == "every sheet" and not S:SetToSheet(cloth, "TradeGoods"), "a section with no sheets set shows on every sheet")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "every sheet" is "every tab")
+	check(S:SheetNote(cloth, "TradeGoods") == "every tab" and not S:SetToSheet(cloth, "TradeGoods"), "a section with no tabs set shows on every tab")
 	check(S:SetOnSheet(cloth, "TradeGoods", true) and S:SetToSheet(cloth, "TradeGoods") and S:SheetNote(cloth, "TradeGoods") == "only here", "set to a sheet: it shows there only")
 	check(S:SheetNote(cloth, "Gear") == "only on Trade Goods", "from another sheet: \"only on Trade Goods\"")
 	check(S:SetOnSheet(cloth, "Gear", true) and S:SheetNote(cloth, "TradeGoods") == "here and Gear" and S:SheetNote(cloth, "Bank") == "only on Trade Goods and Gear", "a second sheet: \"here and Gear\"")
 	check(S:SetOnSheet(cloth, "Gear", false) and S:SheetNote(cloth, "TradeGoods") == "only here", "taken off one: only the other")
-	check(S:SetOnSheet(cloth, "TradeGoods", false) and S:Sheets(cloth) == nil and S:SheetNote(cloth, "TradeGoods") == "every sheet", "taken off its last sheet: every sheet again")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "every sheet" is "every tab")
+	check(S:SetOnSheet(cloth, "TradeGoods", false) and S:Sheets(cloth) == nil and S:SheetNote(cloth, "TradeGoods") == "every tab", "taken off its last tab: every tab again")
 	check(S:SetOnSheet(cloth, "TradeGoods", false) and S:Sheets(cloth) == nil, "taking off what isn't on changes nothing")
 	local many = {}
 	for i = 1, 24 do many[i] = "Sheet " .. i end
@@ -351,7 +381,8 @@ do
 	-- (by design since 1.11.0-beta5, the beta4 audit's B4-1: a section is only put on a sheet there is, so the 25th
 	-- here is one of BagSmith's own tabs; it was "One More", a name that is no sheet)
 	local ok, why = S:SetOnSheet(herbs, "Gear", true)
-	check(ok == false and why == "A section can be set to 24 sheets at most." and #S:Sheets(herbs) == 24, "a 25th sheet is refused, with why: " .. tostring(why))
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the line that says why names tabs)
+	check(ok == false and why == "A section can be set to 24 tabs at most." and #S:Sheets(herbs) == 24, "a 25th tab is refused, with why: " .. tostring(why))
 	S:SetSheets(herbs, nil)
 	check(S:SetOnSheet("nope", "TradeGoods", true) == false and S:SetOnSheet(cloth, "", true) == false, "no such section, or no sheet: refused")
 
@@ -360,11 +391,14 @@ do
 	n.Window.main:SetSheet("TradeGoods"); for _ = 1, 5 do M.runTimers() end
 	local f = S:OpenSheetSections()
 	check(f:IsShown() and f.sheet == "TradeGoods" and f.pick.label.text == "Trade Goods", "Sections on a Sheet opens on the tab the bags are on: " .. tostring(f.pick.label.text))
-	check(f.title.text == "Sections on a Sheet" and f.intro.text == "Tick the sections that should show on this sheet only. A section you leave unticked keeps showing where it does now.", "its title and its one line of help")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "Sections on a Sheet" is "Sections on a Tab", and its line
+	-- of help says "this tab")
+	check(f.title.text == "Sections on a Tab" and f.intro.text == "Tick the sections that should show on this tab only. A section you leave unticked keeps showing where it does now.", "its title and its one line of help")
 	local function rows() local t = {}; for _, r in ipairs(f.rows) do if r:IsShown() then t[#t + 1] = r end end return t end
 	local function rowOf(name) for _, r in ipairs(rows()) do if r.name.text == name then return r end end end
 	check(#rows() == 3 and rowOf("Cloth") and rowOf("Herbs") and rowOf("Leather"), "it lists the player's three sections")
-	check(rowOf("Cloth").check:GetChecked() == false and rowOf("Cloth").note.text == "every sheet", "each unticked, \"every sheet\"")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "every sheet" is "every tab")
+	check(rowOf("Cloth").check:GetChecked() == false and rowOf("Cloth").note.text == "every tab", "each unticked, \"every tab\"")
 	check(not f.empty:IsShown() and not f.scroll.ScrollBar:IsShown(), "(no empty note, no scroll bar for three)")
 	-- tick three, one after the other, without closing: that is the point
 	for _, name in ipairs({ "Cloth", "Herbs", "Leather" }) do local r = rowOf(name); r:GetScript("OnClick")(r) end
@@ -376,7 +410,8 @@ do
 	-- the tick box itself works as the row does
 	local c = rowOf("Leather").check
 	c:GetScript("OnClick")(c)
-	check(not S:SetToSheet(leather, "TradeGoods") and rowOf("Leather").note.text == "every sheet", "unticking takes it off the sheet: every sheet again")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "every sheet" is "every tab")
+	check(not S:SetToSheet(leather, "TradeGoods") and rowOf("Leather").note.text == "every tab", "unticking takes it off the tab: every tab again")
 	-- another sheet
 	S:PickSheetMenu(f.pick)
 	local m = n.menuFrame
@@ -393,7 +428,8 @@ do
 	S:Delete(herbs); for _ = 1, 5 do M.runTimers() end
 	check(#rows() == 2 and not rowOf("Herbs"), "a section deleted elsewhere leaves the list")
 	local made = S:Create("Gems"); for _ = 1, 5 do M.runTimers() end
-	check(#rows() == 3 and rowOf("Gems") and rowOf("Gems").note.text == "every sheet", "and a new one joins it")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "every sheet" is "every tab")
+	check(#rows() == 3 and rowOf("Gems") and rowOf("Gems").note.text == "every tab", "and a new one joins it")
 	f.done:GetScript("OnClick")(f.done)
 	check(not f:IsShown(), "Done closes it")
 	-- asked for a sheet by name; a sheet that isn't one falls back to the first
@@ -423,8 +459,10 @@ do
 	-- from a section's menu in the bags
 	S:SectionMenu(first, n.Window.main.frame)
 	local entry
-	for _, it in ipairs(n.menuFrame.items) do if it.text == "Sections on This Sheet..." then entry = it end end
-	check(entry and entry.tip == "Choose which of your sections show on this sheet only, several at once.", "a section's menu in the bags has Sections on This Sheet...")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "Sections on This Sheet..." is "Sections on This Tab...",
+	-- and its tooltip says "this tab")
+	for _, it in ipairs(n.menuFrame.items) do if it.text == "Sections on This Tab..." then entry = it end end
+	check(entry and entry.tip == "Choose which of your sections show on this tab only, several at once.", "a section's menu in the bags has Sections on This Tab...")
 	n.menuFrame:Hide(); entry.onClick()
 	check(S.sheetFrame:IsShown() and S.sheetFrame.sheet == "All", "it opens the window for the tab the bags are on")
 	S.sheetFrame:Hide()
@@ -432,8 +470,9 @@ do
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("custom"); M.runTimers()
 	local btn
-	for _, b in ipairs(P.pools.btn or {}) do if b:IsShown() and b.label.text == "Sections on a Sheet..." then btn = b end end
-	check(btn ~= nil, "Settings > Custom Sections has Sections on a Sheet...")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the button "Sections on a Sheet..." is "Sections on a Tab...")
+	for _, b in ipairs(P.pools.btn or {}) do if b:IsShown() and b.label.text == "Sections on a Tab..." then btn = b end end
+	check(btn ~= nil, "Settings > Custom Sections has Sections on a Tab...")
 	btn:GetScript("OnClick")(btn)
 	check(S.sheetFrame:IsShown(), "and it opens the window")
 	check((n.errors or 0) == 0, "no errors")
@@ -449,5 +488,5 @@ do
 		"the changelog's 1.11.0 has Auto-Open and Auto-Close, and Sections on a Sheet")
 	check(top and top:find("\nChanged:\n%- Auto%-Close Bags I Opened, from 1%.10%.1, is now the When I Leave choice on Automations%."), "and says where 1.10.1's switch went")
 	check(top and not top:find("\226\128\148"), "no dashes")
-	check(slurp("BagSmith/BagSmith.toc"):find("## Version: 1%.1[1-9]%.%d"), "the TOC version is 1.11.0's or later (by design since 1.12.0-beta1; the exact one is pinned in tests/run.lua)")
+	check((function(t) local a, b = t:match("## Version: (%d+)%.(%d+)%."); a, b = tonumber(a) or 0, tonumber(b) or 0; return a > 1 or (a == 1 and b >= 11) end)(slurp("BagSmith/BagSmith.toc")), "the TOC version is 1.11.0's or later (by design since 1.12.0-beta1; the exact one is pinned in tests/run.lua)")   -- (by design since 2.0.0-beta1: the pattern stopped at 1.x; 1.11.0 or later is now worked out from the numbers)
 end

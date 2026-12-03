@@ -58,6 +58,17 @@ function ns.MenuFace(fs, path, object)
 		elseif C_Timer and C_Timer.After then faceTicks = 0; C_Timer.After(0.5, retryFaces) end
 	end
 end
+-- (2.0.0-beta13) The art for a menu row's box to tick: the game's own menu box and its tick, each where this client
+-- has it (nil where it has not, and the old checkbox is drawn instead).
+function ns.MenuBoxArt()
+	local function has(name)
+		if type(C_Texture) ~= "table" or type(C_Texture.GetAtlasInfo) ~= "function" then return nil end
+		local ok, info = pcall(C_Texture.GetAtlasInfo, name)
+		return (ok and info) and name or nil
+	end
+	local box = has("common-dropdown-ticksquare")
+	return box, box and has("common-dropdown-icon-checkmark-yellow") or nil
+end
 function ns.ShowMenu(items, anchor, keepPlace)
 	local m = ns.menuFrame
 	if not m then
@@ -95,7 +106,7 @@ function ns.ShowMenu(items, anchor, keepPlace)
 	local pad = classic and 14 or 6
 	if m.items ~= items then m.listOffset, m.offset = nil, 0 end
 	m.items, m.pad = items, pad
-	if not keepPlace then m.owner = anchor end
+	if anchor or not keepPlace then m.owner = anchor end   -- (2.0.0-beta12: a menu opened again in place by one of its own rows keeps its owner; a click on a row hides the menu first, which forgets it)
 	-- Width: wide enough for the longest row, up to MENU_MAX; a row still
 	-- too long wraps to two lines.
 	m.measure = m.measure or m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -236,6 +247,12 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			r.arrow:SetTexture(it.arrow < 0 and "Interface\\ChatFrame\\UI-ChatIcon-ScrollUp-Up" or "Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
 			r.arrow:SetAlpha(it.enabled and 1 or 0.25); r.arrow:Show()
 			r.text:SetText(""); r.check:Hide(); r.icon:Hide()
+			-- (2.0.0-beta15, Shweep, of an item's menu in beta14: "what's this checkbox box here for at top?") the row
+			-- may last have been a choice with a box (a section's Show at Vendor sits on the row the up arrow takes
+			-- here), or a pick-one row: an arrow's row wears none of it
+			if r.box then r.box:Hide() end
+			if r.ring then r.ring:Hide() end
+			r.boxed, r.radio, r.ringed = nil, nil, nil
 			r.fn = nil
 			r:SetHeight(16)
 			r:EnableMouse(it.enabled and true or false)
@@ -270,6 +287,41 @@ function ns.ShowMenu(items, anchor, keepPlace)
 				r.check:SetSize(12, 12); r.check:SetShown(it.checked and true or false)
 			end
 			r.radio = it.radio and true or nil
+			-- (2.0.0-beta15, Shweep, of the filled mark in beta14's pick-one lists: "these radio buttons when selected
+			-- don't have a circle around them like the empty") the game's filled mark is the dot alone, made to sit
+			-- on its ring: the ring is drawn under it, where the empty mark's ring is
+			local ringed = (it.radio and it.checked) and true or nil
+			if ringed then
+				if not r.ring then
+					r.ring = r:CreateTexture(nil, "ARTWORK"); r.ring:SetTexture("Interface\\Buttons\\UI-RadioButton")
+					r.ring:SetTexCoord(0, 0.25, 0, 1); r.ring:SetSize(14, 14); r.ring:SetPoint("LEFT", 6, 0)
+				end
+				r.ring:Show()
+			elseif r.ring then
+				r.ring:Hide()
+			end
+			r.ringed = ringed
+			-- (2.0.0-beta13, Shweep, of the bag sorting menus: "we could use some boxes to check in those menus for
+			-- this, otherwise it's not a good UX") a toggle that asks for one (it.box) has a box to tick, empty when
+			-- off: the game's own menu box and tick where the client has them, its old checkbox otherwise (whose
+			-- picture has a margin, so it is drawn a little larger and further left).
+			local boxed = (it.box and not it.radio) and true or nil
+			r.check:ClearAllPoints()
+			if boxed then
+				if not r.box then r.box = r:CreateTexture(nil, "ARTWORK") end
+				local boxAtlas, tickAtlas = ns.MenuBoxArt()
+				local size = boxAtlas and 14 or 20
+				r.box:ClearAllPoints(); r.box:SetPoint("LEFT", boxAtlas and 4 or 1, 0); r.box:SetSize(size, size)
+				if boxAtlas then r.box:SetAtlas(boxAtlas) else r.box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up"); r.box:SetTexCoord(0, 1, 0, 1) end
+				if tickAtlas then r.check:SetAtlas(tickAtlas) end
+				r.check:SetSize(size, size)
+				r.check:SetPoint("CENTER", r.box, "CENTER", boxAtlas and 1 or 0, boxAtlas and 1 or 0)
+				r.box:Show()
+			else
+				if r.box then r.box:Hide() end
+				r.check:SetPoint("LEFT", 6, 0)
+			end
+			r.boxed = boxed
 			r.fn = (not it.disabled and not it.title) and it.onClick or nil
 			r.tipTitle, r.tipNote, r.tipText = it.text, it.tipNote, it.tip
 			r:EnableMouse(r.fn ~= nil or it.tip ~= nil)
@@ -429,7 +481,8 @@ function S:ItemMenu(rec, owner)
 		-- (1.10.0-beta5) a section that isn't shown on this tab says where it is
 		local sc = S:Custom(sec)
 		if sc and sc.sheets and not S:OnSheet(sc, sheet) then label = ("%s (on %s)"):format(label, S:SheetsText(sc.sheets)) end
-		items[#items + 1] = { text = "   " .. label, checked = sec == current, group = true, onClick = guard(function() S:Move(id, sec) end) }
+		-- (2.0.0-beta14, Shweep: "Round marks on the four pick-one lists") one section holds the item: a round mark
+		items[#items + 1] = { text = "   " .. label, radio = true, checked = sec == current, group = true, onClick = guard(function() S:Move(id, sec) end) }
 	end
 	items[#items + 1] = { text = "   New Section...", onClick = guard(function() S:PromptNew(id) end) }
 	-- (1.10.0-beta1) a section that fills itself with items like this one
@@ -604,7 +657,15 @@ function S:IntoAllItems(itemID)
 	return true
 end
 function S:SectionMenu(laneId, owner)
-	if not laneId or laneId == "" or laneId == "~all" or laneId:match("^bag:") then return end
+	-- (2.0.0-beta12, Shweep: "also yes the bag section header menus - add it there too") a By Bag section is a bag: its
+	-- menu is that bag's sorting choices, the game's own (Core/BagSorting.lua). It had no menu until then, and has
+	-- none still for a bag the game gives no choices (the bank's, an empty slot's).
+	if type(laneId) == "string" and laneId:match("^bag:") then
+		local bag = tonumber(laneId:match("^bag:(%-?%d+)$"))
+		if bag and ns.BagSorting then return ns.BagSorting:Menu(bag, owner) end
+		return
+	end
+	if not laneId or laneId == "" or laneId == "~all" then return end
 	local items = { { text = S:Label(laneId), title = true, gap = true } }
 	local db = ns.db
 	local function same() return ns.db == db end
@@ -634,8 +695,12 @@ function S:SectionMenu(laneId, owner)
 				onClick = function() GS:PromptNew() end }
 		end
 		-- (one choice for every set, like their one place in Section Order)
-		items[#items + 1] = { text = "Show Gear Sets at Vendor", checked = S:Shown("~gs", "vendor"), onClick = function() if same() then S:SetShown("~gs", "vendor", not S:Shown("~gs", "vendor")) end end }
-		items[#items + 1] = { text = "Show Gear Sets at Auction House", checked = S:Shown("~gs", "ah"), onClick = function() if same() then S:SetShown("~gs", "ah", not S:Shown("~gs", "ah")) end end }
+		-- (2.0.0-beta14, Shweep, after the bag sorting menus got them: "I would like boxes in similar places"; of the
+		-- places listed to him, "boxes on the five on/off rows, and leave the action-worded ones alone. Round marks on
+		-- the four pick-one lists.") The five on/off rows are these two and, below, Show at Vendor, Show at Auction
+		-- House and Show When Empty: each has a box to tick (it.box).
+		items[#items + 1] = { text = "Show Gear Sets at Vendor", box = true, checked = S:Shown("~gs", "vendor"), onClick = function() if same() then S:SetShown("~gs", "vendor", not S:Shown("~gs", "vendor")) end end }
+		items[#items + 1] = { text = "Show Gear Sets at Auction House", box = true, checked = S:Shown("~gs", "ah"), onClick = function() if same() then S:SetShown("~gs", "ah", not S:Shown("~gs", "ah")) end end }
 		return ns.ShowMenu(items, owner)
 	end
 	-- Pin to Top (1.4.0): item sections only (not Recent, Favorites, Keys, Reagent Bag, gear sets or All Items).
@@ -648,19 +713,19 @@ function S:SectionMenu(laneId, owner)
 	end
 	-- (Recent, Keys and Reagent Bag are views of other sections, so they have no toggles.)
 	if laneId ~= "~recent" and laneId ~= "~ky" and laneId ~= "~rb" then
-		items[#items + 1] = { text = "Show at Vendor", checked = S:Shown(laneId, "vendor"), onClick = function() if same() then S:SetShown(laneId, "vendor", not S:Shown(laneId, "vendor")) end end }
-		items[#items + 1] = { text = "Show at Auction House", checked = S:Shown(laneId, "ah"), onClick = function() if same() then S:SetShown(laneId, "ah", not S:Shown(laneId, "ah")) end end, gap = S:IsCustom(laneId) }
+		items[#items + 1] = { text = "Show at Vendor", box = true, checked = S:Shown(laneId, "vendor"), onClick = function() if same() then S:SetShown(laneId, "vendor", not S:Shown(laneId, "vendor")) end end }
+		items[#items + 1] = { text = "Show at Auction House", box = true, checked = S:Shown(laneId, "ah"), onClick = function() if same() then S:SetShown(laneId, "ah", not S:Shown(laneId, "ah")) end end, gap = S:IsCustom(laneId) }
 	end
 	if S:IsCustom(laneId) then
 		local c = S:Custom(laneId)
-		items[#items + 1] = { text = "Show When Empty", checked = c and c.showEmpty ~= false, disabled = not ns.db.showEmptySections,
+		items[#items + 1] = { text = "Show When Empty", box = true, checked = c and c.showEmpty ~= false, disabled = not ns.db.showEmptySections,
 			onClick = function() if same() then local cc = S:Custom(laneId); if cc then S:SetShowEmpty(laneId, cc.showEmpty == false) end end end, gap = true }
 		-- (1.10.0-beta3) its name and its rules, in the editor
 		items[#items + 1] = { text = "Edit Section...", onClick = function() if same() then S:EditSection(laneId) end end,
 			tip = "Change its name, and the rules that fill it by itself." }
 		-- (1.11.0-beta2) and, from the sheet's side, which of your sections show on the tab you're on
-		items[#items + 1] = { text = "Sections on This Sheet...", onClick = function() if same() then S:OpenSheetSections() end end,
-			tip = "Choose which of your sections show on this sheet only, several at once." }
+		items[#items + 1] = { text = "Sections on This Tab...", onClick = function() if same() then S:OpenSheetSections() end end,
+			tip = "Choose which of your sections show on this tab only, several at once." }
 		items[#items + 1] = { text = "Rename...", onClick = function() if same() then S:PromptRename(laneId) end end }
 		items[#items + 1] = { text = "Delete...", onClick = function() if same() then S:ConfirmDelete(laneId) end end }
 	end
@@ -801,12 +866,12 @@ function S:SheetWindow()
 		t:SetJustifyH("LEFT"); t:SetJustifyV("TOP"); t:SetWidth(width or (SW - SPAD * 2)); t:SetWordWrap(wrap and true or false)
 		return t
 	end
-	f.title = text("GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText("Sections on a Sheet")
-	f.sheetLabel = text(nil, 40); f.sheetLabel:SetPoint("TOPLEFT", SPAD, -46); f.sheetLabel:SetText("Sheet")
+	f.title = text("GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText("Sections on a Tab")
+	f.sheetLabel = text(nil, 40); f.sheetLabel:SetPoint("TOPLEFT", SPAD, -46); f.sheetLabel:SetText("Tab")
 	f.pick = ns.TextButton(f, "", 180, function(b) S:PickSheetMenu(b) end); f.pick:SetHeight(22); f.pick:SetPoint("TOPLEFT", SPAD + 44, -42)
-	f.pick.tip = "The sheet to set sections for."
+	f.pick.tip = "The tab to set sections for."
 	f.intro = text(nil, nil, true); f.intro:SetPoint("TOPLEFT", SPAD, -72)
-	f.intro:SetText("Tick the sections that should show on this sheet only. A section you leave unticked keeps showing where it does now.")
+	f.intro:SetText("Tick the sections that should show on this tab only. A section you leave unticked keeps showing where it does now.")
 	f.scroll = CreateFrame("ScrollFrame", "BagSmithSheetSectionsScroll", f, "UIPanelScrollFrameTemplate")
 	f.scroll:SetPoint("TOPLEFT", SPAD, -112); f.scroll:SetSize(SW - SPAD * 2 - 22, SVIEW * SROW)
 	f.child = CreateFrame("Frame", nil, f.scroll); f.child:SetSize(SW - SPAD * 2 - 22, 1); f.scroll:SetScrollChild(f.child)
@@ -859,7 +924,7 @@ function S:PickSheetMenu(anchor)
 	end
 	return ns.ShowMenu(items, anchor)
 end
-S.SHEET_GONE = "That sheet isn't there any more, so nothing was changed."
+S.SHEET_GONE = "That tab isn't there any more, so nothing was changed."
 function S:TickSheetSection(id)
 	local f = self.sheetFrame
 	if not (f and f.sheet and id) then return end
@@ -914,7 +979,7 @@ function S:SheetListChanged(old, new)
 			local gone = f.sheet == old and not self:IsTabChoice(old)
 			if gone and new and self:IsTabChoice(new) then f.sheet, gone = new, false; f.err:SetText("") end
 			self:RefreshSheetSections()
-			if gone then f.err:SetText(("The sheet \"%s\" is gone. Now on \"%s\"."):format(tostring(old), self:TabLabel(f.sheet))) end
+			if gone then f.err:SetText(("The tab \"%s\" is gone. Now on \"%s\"."):format(tostring(old), self:TabLabel(f.sheet))) end
 		end
 	end
 	local E = ns.SectionEditor

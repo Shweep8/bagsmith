@@ -97,6 +97,8 @@ local function tooltip(btn)
 	end
 	if info and (info.size or 0) > 0 then
 		ns.TipLine(GameTooltip, ("%d of %d slots free"):format(info.free or 0, info.size), 0.6, 0.6, 0.6)
+		-- (2.0.0-beta12) what the game is told about this bag: "Assigned To: Equipment", "Ignore this bag: Cleanup"
+		if ns.BagSorting then for _, line in ipairs(ns.BagSorting:TipLines(btn.bag)) do ns.TipLine(GameTooltip, line, 1, 0.82, 0) end end
 		ns.TipLine(GameTooltip, "Click to open or close its own window", 0.6, 0.6, 0.6)
 	end
 	GameTooltip:Show()
@@ -327,6 +329,16 @@ function BB:FillBar(bar)
 		elseif open then local r, g, bl = ns.Skins:Accent(); b:SetBackdropBorderColor(r, g, bl, 0.9)
 		else b:SetBackdropBorderColor(1, 1, 1, 0.12) end
 		b.icon:SetTexture(tex or EMPTY); b.icon:SetDesaturated(tex == nil); b.icon:SetAlpha(tex and 1 or 0.5)
+		-- (2.0.0-beta12) a bag assigned to a kind of item wears the game's small picture for it in its corner (the
+		-- game's own "several" for more than one); none where the client has no such picture
+		local atlas = ns.BagSorting and ns.BagSorting:Atlas(bag) or nil
+		if atlas and not b.sortMark then
+			b.sortMark = b:CreateTexture(nil, "OVERLAY"); b.sortMark:SetSize(14, 14); b.sortMark:SetPoint("BOTTOMRIGHT", 1, -1)
+		end
+		if b.sortMark then
+			if atlas then b.sortMark:SetAtlas(atlas); b.sortMark:Show() else b.sortMark:Hide() end
+		end
+		b.sortAtlas = atlas
 		b:ClearAllPoints(); b:SetPoint("LEFT", bar, "LEFT", x, 0)
 		b:Show()
 		x = x + SLOT + 4

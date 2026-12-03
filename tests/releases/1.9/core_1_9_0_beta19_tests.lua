@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- ======== 1.9.0-beta19 (Shweep, 17 Nov) ========
 -- Fonts (Shweep: "we lost fonts", his /run: 15 of 20 left out, all nine of BagSmith's among them). As FlareUI 6.10.1
 -- found on Forever: a font file loads only when a drawn text asks for it (until then SetFont answers false and the text
@@ -80,6 +84,7 @@ local function boot(skin, cache, prof)
 	for k, v in pairs(prof or {}) do p[k] = v end
 	_G.BagSmithDB = { version = 2, chars = {}, cache = cache or {}, profiles = { Default = p } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	local LSM = LibStub("LibSharedMedia-3.0")
 	LSM:Register("font", "Gone Font", "Interface\\AddOns\\Other\\gone.ttf")
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_LOGIN"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()

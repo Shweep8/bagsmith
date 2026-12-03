@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- ======== 1.11.0-beta1 (Shweep, 24 Nov: "Build beta1") ========
 -- 1.11's first beta, as scoped with him the same day:
 --   1. Gear sets from the bags. A player: "how do I add another gear set? I can make one, but theres no way to make a
@@ -82,6 +86,7 @@ local function boot(opts)
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = prof }, whatsNewSeen = "1.10.0" }
 	_G.BagSmithWhatsNew = nil
 	local n = M.loadAddon("BagSmith"); n.version = "1.11.0-beta1"
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	if opts.screen then UIParent.GetHeight = function() return opts.screen end end
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); pump(M)
@@ -404,5 +409,5 @@ do
 	-- (by design since 1.11.0-beta2: Changed now opens with where 1.10.1's Auto-Close switch went)
 	check(top and top:find("\nChanged:\n") and top:find("\n%- A menu too long for your screen shows arrows") and top:find("\n%- The lists for a Type, Slot or Section rule open in a taller window"), "its Changed lines: the arrows, the taller list window")
 	check(top and not top:find("\226\128\148"), "no dashes")
-	check(slurp("BagSmith/BagSmith.toc"):find("## Version: 1%.1[1-9]%.%d"), "the TOC version is 1.11.0's or later (by design since 1.12.0-beta1; the exact one is pinned in tests/run.lua)")
+	check((function(t) local a, b = t:match("## Version: (%d+)%.(%d+)%."); a, b = tonumber(a) or 0, tonumber(b) or 0; return a > 1 or (a == 1 and b >= 11) end)(slurp("BagSmith/BagSmith.toc")), "the TOC version is 1.11.0's or later (by design since 1.12.0-beta1; the exact one is pinned in tests/run.lua)")   -- (by design since 2.0.0-beta1: the pattern stopped at 1.x; 1.11.0 or later is now worked out from the numbers)
 end

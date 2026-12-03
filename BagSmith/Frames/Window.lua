@@ -86,7 +86,7 @@ function ns:ApplyLayout()
 			-- /bs debug: why a bag window that's switched on isn't showing (logged when it changes).
 			local why
 			if toggled and not want then
-				why = (not mainShown and "the bags window is closed") or (ns.ui.sheet == "Bank" and "the Bank sheet is showing")
+				why = (not mainShown and "the bags window is closed") or (ns.ui.sheet == "Bank" and "the Bank tab is showing")
 					or (ns.ui.owner and "browsing another character") or (size == 0 and "the game hasn't reported the bag's size yet") or "unknown"
 			end
 			if why ~= W.bagWhy[bag] then
@@ -140,7 +140,8 @@ function ns:ApplyLayout()
 	-- each anchored to the screen so they can be moved independently.
 	if anyNew then
 		local main = W.main.frame
-		local right = (main:GetLeft() or 400) - 8
+		-- (2.0.0-beta10) left of the main window's tabs too, when they stand on its left edge
+		local right = (main:GetLeft() or 400) - 8 - W.main:TabsPast("left")
 		local bottom = main:GetBottom() or 200
 		for i = #ns.BAGS, 1, -1 do
 			local bag = ns.BAGS[i]
@@ -421,13 +422,15 @@ function ns:SaveSheet(name, view)
 	view = view or Window.main
 	local list, order = view.isBank and ns.db.bankSheets or ns.db.sheets, view.isBank and ns.db.bankTabOrder or ns.db.tabOrder
 	name = tostring(name or ""):gsub("^%s+", ""):gsub("%s+$", "")
-	if name == "" then return false, "Enter a sheet name first." end
+	if name == "" then return false, "Enter a tab name first." end
 	if ns.TAB_LABEL[name] then return false, "That name is taken." end
 	for _, s in ipairs(list) do if s.n == name then return false, "That name is taken." end end
 	-- (1.10.0-beta4) saved the way an older version reads it, wherever the filters only use what it knows
 	table.insert(list, { n = name, f = ns.UnfoldFilters(view.st.filters) })
 	table.insert(order, name)
-	view.st.sheet = name
+	-- (2.0.0-beta16, Shweep, of Save as Tab with the tabs hidden: "the saved tab waits until tabs are shown") the
+	-- window goes to its new tab only when there are tabs to go to; hidden, it stays where it is, its filters as set
+	if not ns.db.tabsHidden then view.st.sheet = name end
 	ns:RefreshViews(true)
 	return true
 end
@@ -436,7 +439,7 @@ function ns:UpdateSheet(oldName, newName, view)
 	view = view or Window.main
 	local list, order = view.isBank and ns.db.bankSheets or ns.db.sheets, view.isBank and ns.db.bankTabOrder or ns.db.tabOrder
 	newName = tostring(newName or ""):gsub("^%s+", ""):gsub("%s+$", "")
-	if newName == "" then return false, "Enter a sheet name first." end
+	if newName == "" then return false, "Enter a tab name first." end
 	if newName ~= oldName then
 		if ns.TAB_LABEL[newName] then return false, "That name is taken." end
 		for _, s in ipairs(list) do if s.n == newName then return false, "That name is taken." end end
@@ -457,7 +460,7 @@ function ns:UpdateSheet(oldName, newName, view)
 			return true
 		end
 	end
-	return false, "No sheet named " .. oldName .. "."
+	return false, "No tab named " .. oldName .. "."
 end
 
 function ns:DeleteSheet(name, view)

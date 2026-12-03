@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Columns pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 ;(function()
 	-- 1.6.0-beta8: the 1.6.0-beta7 audit's A1, and Shweep's changes after it.
 	--  A1  a Loot Helper pick ends when nothing is offered (as when its own row goes), and with a new loot window
@@ -34,6 +36,7 @@
 		_G.ClearCursor = function() M.cursorItem = nil; M.cursorFrom = nil end
 		_G.DeleteCursorItem = function() if M.cursorFrom then M.bags[M.cursorFrom[1]][M.cursorFrom[2]] = nil end; M.cursorItem = nil end
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		M.fire("LOOT_OPENED"); M.runTimers(); M.runTimers()
 		return n, M
@@ -74,6 +77,7 @@
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = p } }
 		_G.Auctionator = nil; _G.BlackthornesTS_API = nil
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.Window:Show(); M.runTimers(); M.runTimers()
 		return n, M, n.Window.main
@@ -121,6 +125,7 @@
 	_G.GetNumSkillLines = function() return 1 end
 	_G.GetSkillLineInfo = function() return "Enchanting", false, nil, skill.rank, 0, 0, skill.max end
 	n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local DE = n.Disenchant
 	local function v(vendor, ah, mats) return DE:Verdict({ vendor = vendor, ah = ah, mats = mats }) end
@@ -197,6 +202,7 @@ end)()
 		GetAuctionAgeByItemLink = function() return nil end,
 	} } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local DE = n.Disenchant
 	DE:Show(); M.runTimers()

@@ -17,17 +17,21 @@
 		return n, M
 	end
 
+	local function labelsOn(V) for _, it in ipairs(V.toolItems) do if it.isLabel and not it.frame:IsShown() then return false end end return V.btnMergeIcon:IsShown() end
 	-- ---- 1: the header on the first open
 	for _, skin in ipairs({ "modern", "classic" }) do
 		local n, M = boot(skin)
 		local V = n.Window.main
 		local full, noLabels = V:ToolsTotal(0), V:ToolsTotal(1)
 		V.tools.w = 0; V:LayoutTools()
-		check(V.toolsLevel == 0 and V.btnMerge.label.text == "Merge Stacks", skin .. ": a width that reads 0 (not laid out yet) isn't taken as too narrow: the full header")
+		-- (by design since 2.0.0-beta18: Merge Stacks is its icon button at every width; the full header was told by its words)
+		check(V.toolsLevel == 0 and labelsOn(V), skin .. ": a width that reads 0 (not laid out yet) isn't taken as too narrow: the full header")
 		-- the window opens; the real width arrives, but no size event fires (as on this client for a window built closed)
 		V.tools.w = noLabels - 1
 		n.Window:Show(); M.runTimers(); M.runTimers()
-		check(V.toolsLevel == 2, skin .. ": opening the window lays the header out again for its real width (level " .. tostring(V.toolsLevel) .. ")")
+		-- (by design since 2.0.0-beta18: the step that made Merge Stacks "Merge" has nothing left to shorten, its words being
+		-- gone, so a width just under the label-less header's is the Sections menu's step, 3; it was 2)
+		check(V.toolsLevel == 3, skin .. ": opening the window lays the header out again for its real width (level " .. tostring(V.toolsLevel) .. ")")
 		n.Window:Hide()
 		V.tools.w = full + 20
 		n.Window:Show(); M.runTimers(); M.runTimers()
@@ -73,7 +77,9 @@
 		for _, p in ipairs(V.search.points) do if p[1] == "RIGHT" then sp = p end end
 		local tp = T and T.points[1]
 		check(sp and sp[2] == T and sp[3] == "LEFT", skin .. ": the search box ends at the button's left (the button is on its right)")
-		check(tp and tp[2] == V.btnClean and tp[3] == "LEFT", skin .. ": and the button sits just before the Clean Up broom")
+		-- (by design since 2.0.0-beta18, Shweep: List / Icons in Travel Mode, "to the right of the open close sections arrows":
+		-- it sits between them and the broom)
+		check(tp and tp[2] == V.btnViewTravel and tp[3] == "LEFT" and V.btnViewTravel.points[1][2] == V.btnClean, skin .. ": and the button sits just before List / Icons, which sits before the Clean Up broom")
 		check(T and T.tip == V.btnLanes.tip and T.tip == "Collapse All Sections", skin .. ": it says what the toolbar's says (" .. tostring(T and T.tip) .. ")")
 		if T then T:GetScript("OnClick")(T) end; M.runTimers(); M.runTimers()
 		check(T and T.tip == "Expand All Sections" and V.btnLanes.tip == "Expand All Sections", skin .. ": clicking it collapses every section, and it turns into Expand All")
@@ -89,7 +95,8 @@
 		T = V.btnLanesTravel
 		sp = nil
 		for _, p in ipairs(V.search.points) do if p[1] == "RIGHT" then sp = p end end
-		check(T and not T:IsShown() and sp and sp[2] == V.btnClean, skin .. ": with no sections, no button, and the search box reaches the broom")
+		-- (by design since 2.0.0-beta18: and so the search box reaches Travel Mode's List / Icons button, before the broom)
+		check(T and not T:IsShown() and sp and sp[2] == V.btnViewTravel and V.btnViewTravel:IsShown(), skin .. ": with no sections, no button, and the search box reaches List / Icons, before the broom")
 		n:Set("travelMode", false); M.runTimers(); M.runTimers()
 		n.Window:Hide(); n.Window:Show(); M.runTimers(); M.runTimers()
 		check(not V.btnLanes:IsShown(), skin .. ": and the toolbar's own Collapse All Sections stays hidden when the header is laid out again on open")

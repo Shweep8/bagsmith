@@ -16,7 +16,7 @@ payloads and snapshots, new event names, new result codes. Nothing documented is
 given a different meaning. A plugin declaring `X-BagSmith-API: 1` with a minor at or below the host's
 activates on every 1.x host at or above that minor.
 
-**A new major (2.0):** anything documented may change. A plugin declaring major 1 is listed as
+**A new API major (API 2.0):** anything documented may change. A plugin declaring major 1 is listed as
 *Incompatible, requires API 1* on a 2.x host and is never activated, even if the game loads it. Hosts
 may support more than one major at a time; `GetVersion` reports the newest.
 
@@ -33,6 +33,14 @@ active through the API.
 **Undocumented internals** (`BagSmith`'s own namespace, `_G.BagSmith` members other than `API`, frame
 names, the profile table) are unsupported and may change in any release without notice. They remain
 present for existing integrations; no new integration should depend on them.
+
+## BagSmith 2.0 (API 1.3)
+
+BagSmith 2.0 is a new release of the addon, and provides API 1.3: 1.2 with auction price sources added
+(`RegisterPriceSource`, `PricesChanged`, `IsPriceSourceInUse`). Purely additive: nothing documented changed, and a
+plugin declaring `X-BagSmith-API: 1` with a minor of 0, 1 or 2 activates as before. Check for
+`api.RegisterPriceSource` (or a minor of 3 or more) before calling it. "A new API major" above means an API 2.0, which
+does not exist.
 
 ## API 1.2 (BagSmith 1.12.0)
 

@@ -16,14 +16,14 @@ are on CurseForge and under this repository's Releases.
 - **List or Icons view**, in a Classic look that matches the game or a flat Modern one.
 - **Sections:** items grouped by type, by bag, or all together; sections of your own that you fill by hand or
   with rules, pinned sections, and an optional split of Consumables into Food, Drink, Potions and more.
-- **Sorting, Merge Stacks and search,** with filters and saved views as tabs (sheets).
+- **Sorting, Merge Stacks and search,** with filters and saved views as tabs of your own.
 - **Your bank and other characters,** including their bags, gold and currencies.
 - **Item icons that tell you more:** item level, junk, gear sets, Pawn upgrades and cooldowns, with Icon Corners
   to choose what shows where, and marks from other addons too.
 - **Helpers:** marking and selling junk, a Disenchant Helper for enchanters with Results for what your disenchants
   gave you, and optional auto-confirm for some yes/no boxes, all off until you turn them on.
-- **Works with other addons, none required:** auction prices from Auctionator or Blackthornes Tradeskills, and
-  what ItemTree and Pawn know about your items.
+- **Works with other addons, none required:** auction prices from Auctionator, Blackthornes Tradeskills or
+  TradeSkillMaster, and what ItemTree and Pawn know about your items.
 - **Plugins:** a public API for other addons, and a gamepad companion, BagSmith Gamepad (in alpha).
 
 ## Installing
@@ -37,6 +37,17 @@ folder (the `BagSmith_Gamepad` folder too, if you want the companion). Then `/bs
 Start with [docs/README.md](docs/README.md): adding marks to BagSmith's item icons, writing a plugin, the full API,
 and a starter plugin in [BagSmith_ExamplePlugin](BagSmith_ExamplePlugin). The docs and the example plugin are
 MIT licensed.
+
+### What you can build
+
+- **Icon marks:** an arrow, a badge or a ring on BagSmith's item icons. No plugin needed.
+- **List view columns:** your own text for each item, under a heading the player can sort by. No plugin needed.
+- **Auction prices:** register as a price source, and the player can pick your prices for the AH Price column, item
+  tooltips and both Helpers. No plugin needed.
+- **Full plugins:** follow the bags window and what it shows, react to changes, show item tooltips, keep preferences
+  per profile, and add an options page under Settings > Plugins and your own `/bs` commands.
+
+The API never performs an item action: it doesn't move, use, sell or delete items.
 
 ## Running the tests
 

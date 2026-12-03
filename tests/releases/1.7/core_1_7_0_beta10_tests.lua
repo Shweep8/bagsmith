@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 ;(function()
 	-- ======== 1.7.0-beta10: the Loot Helper's layout (Shweep) ========
 	-- What's waiting, the one it's making room for highlighted (click another to switch); one list of the ways to make
@@ -28,6 +30,7 @@
 		for k, v in pairs(prof or {}) do pr[k] = v end
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = pr } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local realInfo = C_Item.GetItemInfo
 		C_Item.GetItemInfo = function(id)
@@ -205,6 +208,7 @@ end)()
 		_G.Auctionator = { API = { v1 = { GetAuctionPriceByItemLink = function() return nil end,
 			GetAuctionPriceByItemID = function(_, id) return ({ [9401] = 10000, [9402] = 5000, [2589] = 20 })[id] end } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		table.insert(n.db.cols, "ah"); table.insert(n.db.iconCols or {}, "ah")
 		n.Window:Show(); n:RefreshViews(true); M.runTimers(); M.runTimers()
@@ -260,6 +264,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); n:RefreshViews(true); M.runTimers()
 	local V = n.Window.main

@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- ======== 1.11.0-beta3 (Shweep, 26 Nov: "1, and yes to the Special Bag plan, build beta3") ========
 -- 1.11's third beta:
 --   1. When I Leave at the mailbox. His in-game check of beta2: "Never close doesn't seem to work at a mailbox, worked
@@ -73,6 +77,7 @@ local function boot(opt)
 	-- the game's mail window, there from the start unless the test says it loads later
 	if not opt.lateMail then G.mail = CreateFrame("Frame", "MailFrame", UIParent); G.mail:Hide() end
 	local n = M.loadAddon("BagSmith"); n.version = "1.11.0-beta3"
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	for _ = 1, 20 do M.runTimers() end
 	if opt.lateMail then G.mail = CreateFrame("Frame", "MailFrame", UIParent); G.mail:Hide() end
@@ -269,7 +274,9 @@ do
 		P:Show(); P:ShowPage("icons"); M.runTimers()
 		local function checks() local t = {}; for _, w in ipairs(P.pools.check or {}) do if w:IsShown() and tostring(w.key):find("^glow_") then t[#t + 1] = w end end return t end
 		local function drop() for _, w in ipairs(P.pools.dropdown or {}) do if w:IsShown() and w.key == "bagKindPick" then return w end end end
-		local function kindRows() local t = {}; for _, pool in ipairs({ "seg", "step", "color" }) do for _, w in ipairs(P.pools[pool] or {}) do if w:IsShown() and tostring(w.key):find("^glow") then t[#t + 1] = w.key end end end table.sort(t); return table.concat(t, " ") end
+		-- (by design since 2.0.0-beta5: on the redone Item Icons page a kind's Empty and Filled Slots are picture rows, so
+		-- its rows are looked for among those too; they were rows of written buttons. Their keys are unchanged.)
+		local function kindRows() local t = {}; for _, pool in ipairs({ "seg", "pick", "step", "color" }) do for _, w in ipairs(P.pools[pool] or {}) do if w:IsShown() and tostring(w.key):find("^glow") then t[#t + 1] = w.key end end end table.sort(t); return table.concat(t, " ") end
 		return M, n, P, checks, drop, kindRows
 	end
 	local M, n, P, checks, drop, kindRows = open()
@@ -361,6 +368,7 @@ local function deBoot(opt)
 		} } }
 	end
 	local n = M.loadAddon("BagSmith"); n.version = "1.11.0-beta3"
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	for _ = 1, 10 do M.runTimers() end
 	local DE = n.Disenchant
@@ -546,7 +554,8 @@ do
 	disenchant(M, DE, 7001, { { DE:Expectation(boots.rec)[1][1], 2 } })
 	DE:ShowResults(true)
 	local L = linesOf(DE)
-	check(lineFor(DE, "Materials Received")[2] == "" and L[4][2] == "-" and lineFor(DE, "AH values need Auctionator or Blackthornes Tradeskills.") and not lineFor(DE, "Total"), "with no price addon: dashes for values, and a note saying what they need")
+	-- (by design since 2.0.0-beta31: the note names TradeSkillMaster too)
+	check(lineFor(DE, "Materials Received")[2] == "" and L[4][2] == "-" and lineFor(DE, "AH values need Auctionator, Blackthornes Tradeskills or TradeSkillMaster.") and not lineFor(DE, "Total"), "with no price addon: dashes for values, and a note saying what they need")
 	check(lineFor(DE, "To a Vendor")[2] == DE.Money(452) and not lineFor(DE, "At the Auction House") and not lineFor(DE, "Best of the Two") and not lineFor(DE, "Disenchanting Came Out Ahead By"), "the vendor line alone")
 	check(lineFor(DE, "Sturdy Boots") and lineFor(DE, "Sturdy Boots")[2] == "Vendor " .. DE.Money(452), "the most valuable item by its vendor price")
 	check((n.errors or 0) == 0, "no errors")
@@ -595,5 +604,5 @@ do
 	check(top and top:find("\n%- Always Close now also closes bags you already had open when you finish a trade or leave the guild bank") and top:find("\n%- Special Bag Slot Indicators %(Settings > Item Icons%): pick a kind of bag from a list"), "under Changed: Always Close at trades and the guild bank, and the Special Bag list")
 	check(top and top:find("\nFixed:\n%- Leaving the mailbox closed bags you had opened yourself even with Auto%-Close Bags I Opened turned off %(1%.10%.1%)%."), "under Fixed: the mailbox")
 	check(top and not top:find("\226\128\148"), "no dashes")
-	check(slurp("BagSmith/BagSmith.toc"):find("## Version: 1%.1[1-9]%.%d"), "the TOC version is 1.11.0's or later (by design since 1.12.0-beta1; the exact one is pinned in tests/run.lua)")
+	check((function(t) local a, b = t:match("## Version: (%d+)%.(%d+)%."); a, b = tonumber(a) or 0, tonumber(b) or 0; return a > 1 or (a == 1 and b >= 11) end)(slurp("BagSmith/BagSmith.toc")), "the TOC version is 1.11.0's or later (by design since 1.12.0-beta1; the exact one is pinned in tests/run.lua)")   -- (by design since 2.0.0-beta1: the pattern stopped at 1.x; 1.11.0 or later is now worked out from the numbers)
 end

@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- ======== 1.12.1-beta1 (Shweep, 28 Nov: "build") ========
 -- The patch he asked for at 1.12.0's approval ("add these new findings into a patch for post"): the beta7 re-audit's
 -- advisory and what was found beside it, in the wider reading he chose ("yes the second is the best one right?").
@@ -61,6 +65,7 @@ local function boot(o)
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = o.db and { version = 2, chars = {}, cache = {}, profiles = { Default = o.db } } or nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local main
 	if not o.closed then
@@ -328,14 +333,15 @@ do
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } }, whatsNewSeen = seen }
 		_G.BagSmithWhatsNew = nil
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		n.version = version
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		return n, M
 	end
 	local n, M = wn("1.12.0", "1.12.1-beta1")
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
-	check(e.v == "1.12.1" and e.heading == "BagSmith 1.12.1" and #e.items == 2 and not e.opens and WN.ENTRIES[2].v == "1.12.0", "What's New: 1.12.1's entry is first, two bullets, an ordinary update above the 1.12 card")
+	local e = WN.ENTRIES[2]   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New; under the version this set runs as, newer cards are left out, so it is still the first one shown)
+	check(e.v == "1.12.1" and e.heading == "BagSmith 1.12.1" and #e.items == 2 and not e.opens and WN.ENTRIES[3].v == "1.12.0", "What's New: 1.12.1's entry is first, two bullets, an ordinary update above the 1.12 card")   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	check(plain(e.items[1]) == "Sorting Stays Where You Chose It: Global Inventory no longer borrows a sort from your bags for a column it doesn't have, such as Pawn or Favorite, and your bags no longer borrow one from it. Each uses its own sort, and yours is still there when you switch back.", "its first bullet")
 	check(plain(e.items[2]) == "Unticked Columns: untick a column you had sorted by and the list goes back to your usual sort. Tick it again and its sort returns.", "its second bullet")
 	local lead, dash = true, false
@@ -350,11 +356,11 @@ do
 	local n2 = wn("1.11.0", "1.12.1-beta1")
 	local unseen = n2.WhatsNew:UnseenReleases()
 	check(#unseen == 1 and unseen[1].v == "1.12.0" and n2.WhatsNew:Pending(), "coming from 1.11.0: the 1.12 card is still what opens")
-	check(n.SettingsPanel.NEW.release == "1.11" and not (n.SettingsPanel.NEW.added and n.SettingsPanel.NEW.added["1.12.1"]), "Settings: the patch adds no setting, so nothing is tagged NEW for it")
+	check(n.SettingsPanel.NEW.release == "2.0" and not (n.SettingsPanel.NEW.added and n.SettingsPanel.NEW.added["1.12.1"]), "Settings: the patch adds no setting, so nothing is tagged NEW for it")   -- (by design since 2.0.0-beta11: Settings' NEW list is 2.0's, it was 1.11's; it has nothing added for 1.12.1 either)
 	local toc = slurp("BagSmith/BagSmith.toc")
-	-- (by design since 1.12.2: the hotfix moves the version on, so what holds from that beta on is 1.12.1 or later; it
-	-- read toc:find("\n## Version: 1%.12%.1"))
-	check((function(t) local a, b, c = t:match("\n## Version: (%d+)%.(%d+)%.(%d+)"); a, b, c = tonumber(a) or 0, tonumber(b) or 0, tonumber(c) or 0; return a > 1 or (a == 1 and (b > 12 or (b == 12 and c >= 1))) end)(toc), "the TOC version is 1.12.1's or later (the exact one is pinned in tests/run.lua)")
+	-- (by design since 1.12.2 too: the hotfix moved the version on from 1.12.1 on its own line of releases, and widened
+	-- this check the same way there; it read toc:find("\n## Version: 1%.12%.1"))
+	check((function(t) local a, b, c = t:match("\n## Version: (%d+)%.(%d+)%.(%d+)"); a, b, c = tonumber(a) or 0, tonumber(b) or 0, tonumber(c) or 0; return a > 1 or (a == 1 and (b > 12 or (b == 12 and c >= 1))) end)(toc), "the TOC version is 1.12.1's or later (the exact one is pinned in tests/run.lua)")   -- (by design since 2.0.0-beta1: the TOC has moved on to 2.0.0)
 	check(not toc:find("X%-BagSmith%-Dev"), "no development marker in the TOC")
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")
 end

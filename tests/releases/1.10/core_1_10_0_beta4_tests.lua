@@ -173,9 +173,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(table.concat(picks, ", ") == "New, Usable by Me" and not f.realmsCheck:IsShown(), S0 .. "Quick picks: New and Usable by Me (Include Other Rulesets only in Global Inventory)")
 	check(f.ask.text == "Only show items that fit" and f.all.label.text == "all of these" and f.any.label.text == "any one of these" and f.all.active and not f.any.active and f.add.label.text == "+ Add a Rule" and not f.hint:IsShown(),
 		S0 .. "Only show items that fit [all of these] [any one of these], and + Add a Rule")
-	check(f.count.text == "All 9 items shown" and f.sheetLabel.text == "Keep these filters:" and f.saveBtn.label.text == "Save as Sheet" and f.sectionBtn.label.text == "Save as Section..."
-		and f.saveHint.text == "A sheet is a tab that shows only these items. A section groups them together wherever they show." and not f.deleteBtn:IsShown(),
-		S0 .. "the count, and Keep these filters: Save as Sheet, Save as Section..., with what each one is")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "Save as Sheet" is "Save as Tab", and the line under it
+	-- says what a tab is)
+	check(f.count.text == "All 9 items shown" and f.sheetLabel.text == "Keep these filters:" and f.saveBtn.label.text == "Save as Tab" and f.sectionBtn.label.text == "Save as Section..."
+		and f.saveHint.text == "A tab shows only these items. A section groups them together wherever they show." and not f.deleteBtn:IsShown(),
+		S0 .. "the count, and Keep these filters: Save as Tab, Save as Section..., with what each one is")
 	local h0 = f:GetHeight()
 	-- Quality
 	click(chipOf(f, "q", 2)); M.runTimers()
@@ -273,8 +275,10 @@ end
 	P:OpenFilters(main, "edit", "Old Gear"); M.runTimers()
 	local f = P.filter
 	local L = f.list
-	check(f.title.text == "Sheet: Old Gear" and f.where.text == "Bags, on the Old Gear tab" and f.sheetLabel.text == "Edit Sheet" and f.saveBtn.label.text == "Save Changes" and f.deleteBtn:IsShown() and f.sheetBox:GetText() == "Old Gear"
-		and f.saveHint.text == "Change the name or the filters above, then save. Delete removes the tab.", "the pencil: the sheet's name, Save Changes and Delete Sheet")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "Sheet: X" is "Tab: X", "Edit Sheet" is "Edit Tab", and
+	-- the button "Delete Sheet" is "Delete Tab")
+	check(f.title.text == "Tab: Old Gear" and f.where.text == "Bags, on the Old Gear tab" and f.sheetLabel.text == "Edit Tab" and f.saveBtn.label.text == "Save Changes" and f.deleteBtn:IsShown() and f.sheetBox:GetText() == "Old Gear"
+		and f.saveHint.text == "Change the name or the filters above, then save. Delete removes the tab.", "the pencil: the tab's name, Save Changes and Delete Tab")
 	check(#L.draft.rows == 4 and L.rows[1].label.text == "Section" and L.rows[2].label.text == "Binding" and L.rows[3].label.text == "Bag" and L.rows[4].label.text == "Time in Bags", "its four boxes are four rules: Section, Binding, Bag, Time in Bags")
 	check(L.rows[2].verb.label.text == "is" and L.rows[4].verb.label.text == "at most" and L.rows[4].num[1].boxes[1]:GetText() == "3" and f.all.active, "Binding is Binds when equipped; Time in Bags at most 3 hours; all of these")
 	check(shown(main) == before and main.btnFilter.label.text == "Filter (4)" and f.count.text == "1 of 9 items shown", "the list and the count on the Filter button are as they were")
@@ -308,7 +312,8 @@ end
 	main:SetSheet("All"); M.runTimers()
 	P:OpenFilters(main, "new"); M.runTimers()
 	f = P.filter; L = f.list
-	check(f.sheetBox:GetText() == "" and f.saveBtn.label.text == "Save as Sheet" and #L.draft.rows == 0 and f.where.text == "Bags, on the All tab", "the plus: a clean window, waiting for a name")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "Save as Sheet" is "Save as Tab")
+	check(f.sheetBox:GetText() == "" and f.saveBtn.label.text == "Save as Tab" and #L.draft.rows == 0 and f.where.text == "Bags, on the All tab", "the plus: a clean window, waiting for a name")
 	L:AddRow("type"); L:PickerClick(entry(L.picker, "Trade Goods")); L:PickerClick(entry(L.picker, "Cloth")); click(L.picker.ok); M.runTimers()
 	click(chipOf(f, "q", 1)); M.runTimers()
 	check(shown(main) == "Linen Cloth, Silk Cloth, Wool Cloth", "Type is Trade Goods: Cloth, Common")
@@ -375,9 +380,11 @@ end)()
 	-- a sheet being edited, and another tab picked: the edit is over (Save Changes can't put that tab's filters in it)
 	main:SetSheet("Armor"); M.runTimers()
 	P:OpenFilters(main, "edit", "Armor"); M.runTimers()
-	check(P.editing == "Armor" and f.title.text == "Sheet: Armor" and f.saveBtn.label.text == "Save Changes", "(the Armor sheet is being edited)")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "Sheet: X" is "Tab: X")
+	check(P.editing == "Armor" and f.title.text == "Tab: Armor" and f.saveBtn.label.text == "Save Changes", "(the Armor tab is being edited)")
 	main:SetSheet("All"); M.runTimers()
-	check(P.editing == nil and f:IsShown() and f.title.text == "Filters" and f.saveBtn.label.text == "Save as Sheet" and not f.deleteBtn:IsShown() and #L.draft.rows == 0, "another tab picked while a sheet is edited: the edit ends, and the window is that tab's")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "Save as Sheet" is "Save as Tab")
+	check(P.editing == nil and f:IsShown() and f.title.text == "Filters" and f.saveBtn.label.text == "Save as Tab" and not f.deleteBtn:IsShown() and #L.draft.rows == 0, "another tab picked while a saved tab is edited: the edit ends, and the window is that tab's")
 	check(n.db.sheets[1].f.rules and #n.db.sheets[1].f.rules.rows == 2, "and the sheet is as it was saved")
 	-- closed with the second window up: that one goes too
 	L:AddRow("type"); M.runTimers()

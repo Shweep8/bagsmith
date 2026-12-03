@@ -1,3 +1,6 @@
+-- (by design since 2.0.0-beta8: Settings' Loot Helper page is redone, its Protected Items card is a folded More card
+-- there. This set is about the list and its count, the fold is the beta8 set's; so every More card is opened after
+-- each load.)
 ;(function()
 	-- 1.7.0-beta1 (Shweep: a Quest Starter in Recent wore a smaller "!" than the same item in any other section). The mark
 	-- was sized once, when made, from the icon's width at that moment, and placing it only ever shrank it (the cap at half
@@ -12,6 +15,7 @@
 		for k, v in pairs(prof or {}) do pr[k] = v end
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = pr } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 		C_Container.GetContainerItemQuestInfo = function(bag, slot) if bag == 0 and slot == 1 then return { questID = 101, isActive = false } end return { isQuestItem = false } end
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		return n, M
@@ -86,6 +90,7 @@
 		_G.BagSmithCharDB = cdb or { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin or "modern", makeRoom = true, makeRoomValue = "vendor", makeRoomAsk = false } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local realInfo = C_Item.GetItemInfo
 		C_Item.GetItemInfo = function(id)

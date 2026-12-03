@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
+-- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
+-- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
+-- itself is tested in tests/releases/2.0/core_2_0_0_beta5_itemicons_tests.lua and core_2_0_0_beta5_automations_tests.lua.
 ;(function()
 	-- 1.6.0-beta4 (the 1.6.0 plan, agreed with Shweep on 9 Nov): narrower windows, and the approved Settings wording.
 	--  * the bags window's minimum 620 -> 440 (both skins); the bank 620 -> 500 (its bag strip needs the room)
@@ -16,6 +20,7 @@
 		for k, v in pairs(profile or {}) do p[k] = v end
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = p } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.Window:Show(); M.runTimers(); M.runTimers()
 		return n, M, n.Window.main
@@ -95,11 +100,15 @@
 		n, M, V = boot(skin)
 		local full = V:ToolsTotal(0)
 		check(V:ToolsTotal(4) <= 300, skin .. ": the narrowest toolbar needs about 300 px (" .. V:ToolsTotal(4) .. ")")
-		check(V:ToolsTotal(4) < V:ToolsTotal(3) and V:ToolsTotal(3) < V:ToolsTotal(2) and V:ToolsTotal(2) < V:ToolsTotal(1) and V:ToolsTotal(1) < full, skin .. ": each step is narrower than the one before")
+		-- (by design since 2.0.0-beta18, Shweep: Merge Stacks and List / Icons as icon buttons at every width ("honestly could
+		-- replace the words when not in travel mode")) The second step made Merge Stacks "Merge": with the words gone it has
+		-- nothing to shorten, and is no narrower than the first. Every other step still is.
+		check(V:ToolsTotal(4) < V:ToolsTotal(3) and V:ToolsTotal(3) < V:ToolsTotal(2) and V:ToolsTotal(2) == V:ToolsTotal(1) and V:ToolsTotal(1) < full, skin .. ": each step is narrower than the one before (the second, none now)")
 		V.tools.w = V:ToolsTotal(3) - 1; V:LayoutTools()
 		check(V.toolsLevel == 4, skin .. ": too narrow for the fourth step: the fifth")
 		check(V.btnGrpMenu:IsShown() and V.btnMergeIcon:IsShown() and V.btnViewIcon:IsShown() and V.btnSort:IsShown(), skin .. ": Sections button, Sort, Merge Stacks and List / Icons icons show")
-		check(not V.btnMerge:IsShown() and not V.segBoxes[1]:IsShown() and not V.segBoxes[2]:IsShown(), skin .. ": the joined groups and the Merge Stacks button step aside")
+		-- (by design since 2.0.0-beta18: one joined group is left, Sections; the worded Merge Stacks is never drawn)
+		check(not V.btnMerge:IsShown() and not V.segBoxes[1]:IsShown() and V.segBoxes[2] == nil, skin .. ": the joined group and the Merge Stacks words step aside")
 		check(V.btnGrpMenu.label.text == "By Section" and V.btnSort.label.text == "Quality", skin .. ": the Sections button names the choice; Sort drops \"Sort:\" (" .. tostring(V.btnSort.label.text) .. ")")
 		check(V.btnViewIcon.tex.texture:find("ui%-list") and V.btnViewIcon.tip == "List View", skin .. ": the view icon shows List")
 		-- the Sections menu
@@ -107,21 +116,25 @@
 		local m = n.menuFrame
 		local texts, checked = {}, nil
 		for _, it in ipairs(m.items or {}) do texts[#texts + 1] = it.text; if it.checked then checked = it.text end end
-		check(m:IsShown() and table.concat(texts, "|") == "All|By Section|By Bag" and checked == "By Section", skin .. ": its menu: All, By Section, By Bag, with the current one ticked")
+		-- (by design since 2.0.0-beta18, Shweep: "Combined", where it said All)
+		check(m:IsShown() and table.concat(texts, "|") == "Combined|By Section|By Bag" and checked == "By Section", skin .. ": its menu: Combined, By Section, By Bag, with the current one ticked")
 		m.items[3].onClick(); m:Hide()
 		check(V:Pref("grp") == "bag" and V.btnGrpMenu.label.text == "By Bag", skin .. ": choosing By Bag sets it and the button says so")
 		-- the icons
 		local merged = V:Pref("mergeStacks") and true or false
 		V.btnMergeIcon:GetScript("OnClick")(V.btnMergeIcon)
-		check((V:Pref("mergeStacks") and true or false) ~= merged and V.btnMergeIcon.active == (not merged), skin .. ": the Merge Stacks icon toggles it and lights while on")
+		-- (by design since 2.0.0-beta21, Shweep: "seems odd that merge is the only one that changes color of those 3": it no
+		-- longer lights while on; its picture says so: two boxes overlapping when on, side by side when off)
+		check((V:Pref("mergeStacks") and true or false) ~= merged and not V.btnMergeIcon.active and (V.btnMergeIcon.tex.texture:find("ui%-merge%-off") == nil) == (not merged), skin .. ": the Merge Stacks icon toggles it and shows it (it lit while on until beta21)")
 		V.btnViewIcon:GetScript("OnClick")(V.btnViewIcon)
 		check(V:Pref("view") == "icons" and V.btnViewIcon.tex.texture:find("ui%-grid") and V.btnViewIcon.tip == "Icons View", skin .. ": the view icon switches to Icons and shows it")
 		V.btnViewIcon:GetScript("OnClick")(V.btnViewIcon)
 		check(V:Pref("view") == "list", skin .. ": and back to List")
 		-- widening brings everything back
 		V.tools.w = full + 20; V:LayoutTools(); V:SyncTools()
-		check(V.toolsLevel == 0 and V.btnMerge:IsShown() and V.segBoxes[1]:IsShown() and V.segBoxes[2]:IsShown() and V.btnMerge.label.text == "Merge Stacks", skin .. ": room for everything: the full toolbar again")
-		check(not V.btnGrpMenu:IsShown() and not V.btnMergeIcon:IsShown() and not V.btnViewIcon:IsShown() and V.btnSort.label.text == "Sort: Quality", skin .. ": and the narrow controls hide; Sort says \"Sort:\" again")
+		-- (by design since 2.0.0-beta18: the two icon buttons are the full toolbar's too, so they stay)
+		check(V.toolsLevel == 0 and not V.btnMerge:IsShown() and V.segBoxes[1]:IsShown() and V.btnMergeIcon:IsShown() and V.btnViewIcon:IsShown(), skin .. ": room for everything: the full toolbar again, with the two icon buttons")
+		check(not V.btnGrpMenu:IsShown() and V.btnSort.label.text == "Sort: Quality", skin .. ": and the Sections menu hides; Sort says \"Sort:\" again")
 		V.tools.w = nil; V:LayoutTools()
 	end
 
@@ -134,6 +147,7 @@
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin, view = "list", grp = "type", deEnabled = true } } }
 		n = MM.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 		MM.fire("ADDON_LOADED", "BagSmith"); MM.fire("PLAYER_ENTERING_WORLD"); MM.runTimers(); MM.runTimers()
 		n.Window:Show(); MM.runTimers(); MM.runTimers()
 		V = n.Window.main
@@ -155,7 +169,10 @@
 				end
 			end
 			check(inside and not overlaps(items), tag .. ": every toolbar control sits inside the row, none overlapping (" .. tostring(overlaps(items) or "none") .. ", level " .. tostring(V.toolsLevel) .. ")")
-			if W == 440 then check(V.toolsLevel >= 3, tag .. ": the Sections menu step or narrower (" .. tostring(V.toolsLevel) .. ")") end
+			-- (by design since 2.0.0-beta18: with Merge Stacks and List / Icons as icon buttons the toolbar is about 170 narrower,
+			-- so the narrowest window keeps the Sections switch whole; at most its label steps aside. It needed the Sections
+			-- menu's step, 3, or narrower)
+			if W == 440 then check(V.toolsLevel <= 1 and V.segBoxes[1]:IsShown(), tag .. ": the full toolbar, or it without its label (" .. tostring(V.toolsLevel) .. ")") end
 			-- the search row ends with the toolbar, inside the window
 			local sl, sr = span(V.search, V.frame)
 			local fl, fr = span(V.btnFilter, V.frame)
@@ -284,7 +301,8 @@
 		return table.concat(out, "\n")
 	end
 	local SAMPLE = {
-		{ "general", "Turn off to keep Blizzard's bags on B. You can still open BagSmith from the minimap button or /bs." },
+		-- (by design since 2.0.0-beta11: sentence breaks; a line past its width breaks between its sentences, so the widget holds a line break where this space was)
+		{ "general", "Turn off to keep Blizzard's bags on B.\nYou can still open BagSmith from the minimap button or /bs." },
 		-- (by design since 1.10.0-beta9: auction prices have a card on the Other Addons page)
 		{ "addons", "Used for the AH Price column, item tooltips and both Helpers." },
 		{ "general", "Stops BagSmith's hello in chat when you log in." },
@@ -297,10 +315,21 @@
 		{ "loothelper", "Blue and purple items always ask first, as they do in the game." },
 		{ "dehelper", "Estimates start from typical disenchant results. After 20 disenchants of the same kind of item, BagSmith uses your own results instead. Your characters share them, so a disenchant on any of them counts for all." },
 		{ "keys", "Click Set Key and press a key. Shift, Ctrl and Alt combinations work, and Esc cancels. These are also in the game's Keybindings under BagSmith." },
-		{ "sections", "An item goes to the first of these that fits: its gear set, Junk if you marked it, Favorites if starred, the section you moved it to, one of your sections whose rules it fits, or its usual section." },
+		-- (by design since 2.0.0-beta8: how an item finds its section is a callout at the foot of Sections, its order a row
+		-- of steps and one line under them. It was one sentence in a folded card: "An item goes to the first of these that
+		-- fits: its gear set, Junk if you marked it, Favorites if starred, the section you moved it to, one of your
+		-- sections whose rules it fits, or its usual section." The last step says "default section" where that said
+		-- "usual section".)
+		-- (by design since 2.0.0-beta11: sentence breaks; a line past its width breaks between its sentences, so the widget holds a line break where this space was)
+		{ "sections", "An item goes to the first one that fits, so it is only ever in one section.\nRecent Items is the one exception: it lists what you just picked up as well." },
+		-- (by design since 2.0.0-beta10: the callout's last step "Its default section" is "Default section")
+		{ "sections", "Junk\nFavorites\nMoved by hand\nYour sections\nDefault section" },
 		{ "custom", "Make your own sections. Drag an item onto a section's title, or Alt+Left-click it, to move it there. Every copy of the item moves with it." },
 		{ "sorting", "Click a column header to sort by it. Click again to reverse the order." },
-		{ "plugins", "Want to build on BagSmith? The guide and a starter example are in the docs/plugins folder of the source." },
+		-- (by design since 2.0.0-beta11: sentence breaks; a line past its width breaks between its sentences, so the widget holds a line break where this space was)
+		-- (by design since 2.0.0-beta31: the callout says where the guide is, the docs folder on GitHub; "docs/plugins" was a
+		-- folder of the private repository. A line past its width still breaks between its sentences.)
+		{ "plugins", "Want to build on BagSmith?\nThe guide and a starter plugin are in the docs folder on GitHub." },
 	}
 	local cache = {}
 	for _, s in ipairs(SAMPLE) do

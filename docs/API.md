@@ -1,7 +1,7 @@
-# BagSmith.API 1.2 reference
+# BagSmith.API 1.3 reference
 
-1.2 (BagSmith 1.12.0) adds List view columns; 1.1 (BagSmith 1.5.0) added icon corner widgets. Everything from 1.0
-is unchanged.
+1.3 (BagSmith 2.0.0) adds auction price sources; 1.2 (BagSmith 1.12.0) added List view columns; 1.1 (BagSmith 1.5.0)
+added icon corner widgets. Everything from 1.0 is unchanged.
 
 `BagSmith.API` (also `_G.BagSmith.API`) is the only supported surface. Everything else is unsupported.
 No method performs an item action. Every failure is `nil` (or `false`) followed by a stable code from
@@ -301,6 +301,60 @@ Each accepts a dot or a colon call.
 - **What the player keeps.** Their tick, the column's place and its width are saved under your id. If your addon
   isn't loaded for a session, they are kept for when it is.
 - The column is never shown in Global Inventory.
+
+## Auction price sources (1.3)
+
+An addon that knows auction prices can give them to BagSmith. A registered source is listed in Settings > Addon
+Sources > Auction Price Source after BagSmith's own (Auctionator, Blackthornes Tradeskills, TradeSkillMaster), and
+comes after them on Automatic. Once the player uses it, its prices are BagSmith's AH prices everywhere: the AH Price
+column and section totals, sorting by AH price, item tooltips, the Loot Helper and the Disenchant Helper. An addon
+doesn't need to register as a plugin to add a source.
+
+```lua
+local api = BagSmith and BagSmith.API
+if api and api.RegisterPriceSource then
+  api.RegisterPriceSource("My Prices", "myprices",
+    function(details)                          -- asked whenever BagSmith needs a price
+      local copper, seenAt = MyPrices.Lookup(details.itemLink or details.itemID)
+      if not copper then return nil end        -- no price for this item
+      local days = seenAt and (time() - seenAt) / 86400 or nil
+      return copper, days                      -- copper for one item; how old it is, if you know
+    end)
+end
+-- when your prices change (a scan finished):
+if api and api.PricesChanged then api.PricesChanged("myprices") end
+```
+
+| Function | |
+|---|---|
+| `RegisterPriceSource(name, id, getPrice)` | Returns true, or false if refused: a missing name, an id that isn't letters, digits, `_`, `-` or `.` (40 at most), no `getPrice`, an id already registered, or more than eight sources from addons. A refusal is said once in chat. |
+| `PricesChanged(id)` | Your prices changed. While your source is the one in use, what shows prices redraws, and an open Loot Helper or Disenchant Helper repaints from them. A Loot Helper question about an offer is closed, to be asked again with the new prices; the Disenchant Helper's question about disenchanting a held piece anyway stays, since it is about the piece and why it is held, not its price, and is checked again when answered. Any number of calls in one frame, from any sources, make at most one redraw, for the source in use when it runs: report your change even if the player is about to switch to your source, and it isn't lost. Returns false for an id that isn't registered. |
+| `IsPriceSourceInUse(id)` | True when your source is the one BagSmith takes prices from now. A source registered after BagSmith has loaded is not in use before the end of that frame. |
+
+Each accepts a dot or a colon call.
+
+- **name** is the source's name as players see it: in Auction Price Source, in the tooltip ("From My Prices" when a
+  price has no age) and in the helpers' hints. Plain text, 40 characters at most.
+- **getPrice(details)** gets `itemLink` (the item's link, or nil) and `itemID` (its number, or nil); BagSmith asks
+  about items in the player's bags and bank and about the materials the Disenchant Helper compares. It returns the
+  price of **one** item in copper. Anything that isn't a number above zero (nil, 0, a string, NaN, infinity) is "no
+  price". A second return, optional, is how old the price is, in days (0 or more); older than 21 days counts as
+  old, as for BagSmith's own sources. Without it, the tooltip says where the price is from instead of its age.
+- **Nothing is remembered.** BagSmith asks again whenever it needs a price (a redraw, a sort, a tooltip), so answer
+  quickly from what you already have; don't scan or query the server from `getPrice`. Within one sort each item is
+  asked once; a tooltip asks once for an item's price and its age together.
+- **The player chooses.** Registering doesn't make your source the one in use: on Automatic, BagSmith's own sources
+  come first, then registered ones in the order they registered. The choice is saved as `x:<id>`; when your addon
+  isn't loaded, Automatic is used until it is.
+- **When.** Register while your addon loads, and your source is offered at once. A source registered after BagSmith
+  has loaded (an addon loading late, or a call from inside another source's `getPrice`) joins at the end of that
+  frame: until then it isn't listed or used; then BagSmith redraws once, from whichever source is in use.
+- **Errors.** getPrice runs protected. After five errors your source stops being asked at once, and at the end of
+  that frame it is switched off until the next reload, said once in chat; BagSmith then redraws from the next source
+  it can use. So sources arrive and leave only between frames, and a sort or a total never mixes your prices with
+  another's; a sort by AH Price keeps the source it started with in any case.
+- **Words.** BagSmith's hints about your source are its own sentences with your name in them ("My Prices has no
+  price for Linen Cloth yet."); there is no way to set their text.
 
 ## Discovery and status (read-only, for tooling)
 

@@ -664,6 +664,7 @@ function DE:NeverWindow()
 	f:SetSize(NW, 360); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end
 	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() f:Hide() end)
+	ns.WindowCloseIcon(f.closeX)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.closeX:SetSize(18, 18); f.closeX:SetPoint("TOPRIGHT", -10, -10)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
 	f:SetMovable(true); f:RegisterForDrag("LeftButton")
@@ -1413,6 +1414,7 @@ function DE:Frame()
 	if f.SetToplevel then f:SetToplevel(true) end   -- above the bags window, and forward when clicked, like Settings
 	-- the corner X (Modern; the Classic chrome brings its own)
 	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() DE:Close() end)
+	ns.WindowCloseIcon(f.closeX)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.closeX:SetSize(18, 18); f.closeX:SetPoint("TOPRIGHT", -10, -10)
 	f:SetMovable(true); f:RegisterForDrag("LeftButton")
 	-- a frame anchored to another frame leaps when moved or sized: it is put on the screen first, at its own spot
@@ -1812,7 +1814,7 @@ end
 
 -- The wording for a missing price: one message everywhere.
 -- (1.6.0) either price addon (Core/AH.lua); the name stays for anything that reads it
-DE.NO_AUCTIONATOR = "Install Auctionator or Blackthornes Tradeskills to enable this column. It shows prices from your auction house scans."
+DE.NO_AUCTIONATOR = "Install Auctionator, Blackthornes Tradeskills or TradeSkillMaster to enable this column. It shows the auction house prices they have."
 function DE.NoPriceTip(what)
 	return ns.AH:NoPriceText(what or "this item")   -- (1.6.0) the source in use, with its own way to scan
 end
@@ -2080,7 +2082,7 @@ function DE:ResultLines(which)
 	if r.ahOn and #r.mats > 1 then
 		add("row", r.matsUnpriced > 0 and ("Total (%d with no price yet)"):format(r.matsUnpriced) or "Total", coins(r.matsValue))
 	end
-	if not r.ahOn then add("note", "AH values need Auctionator or Blackthornes Tradeskills.") end
+	if not r.ahOn then add("note", "AH values need Auctionator, Blackthornes Tradeskills or TradeSkillMaster.") end
 	local t = r.tracked
 	if t and t.cn > 0 then
 		add("gap")
@@ -2102,15 +2104,16 @@ function DE:ResultLines(which)
 		if t.matsKnown then add("row", "Their Materials, Sold at the AH Now", coins(t.matsNet)) end
 		if r.pending then
 			-- (B5-3) the last disenchant's loot may not all be in yet
-			add("note", "No winner yet: a disenchant is still collecting its loot.")
+			-- (2.0.0-beta8, Shweep: "yes update DE helper lang too") these three notes said "No winner yet" and "No winner named"
+			add("note", "Can't compare yet: a disenchant is still collecting its loot.")
 		elseif t.gap then
 			-- (B5-4) the saved record lost part of itself when it was read
-			add("note", "No winner named: part of the saved record couldn't be read.")
+			add("note", "Can't compare: part of the saved record couldn't be read.")
 		elseif t.ahU > 0 then
 			-- the best sale isn't known for all of them: no Best of the Two, no winner (said where one could have been
 			-- named: with no auction prices at all, the line above about AH values is the whole story)
-			if r.ahOn then add("note", t.ahU == 1 and "No winner named: 1 of these had no auction price when you disenchanted it."
-				or ("No winner named: %d of these had no auction price when you disenchanted them."):format(t.ahU)) end
+			if r.ahOn then add("note", t.ahU == 1 and "Can't compare: 1 of these had no auction price when you disenchanted it."
+				or ("Can't compare: %d of these had no auction price when you disenchanted them."):format(t.ahU)) end
 		elseif t.ahead then
 			if t.ahead > 0 then add("row", "Disenchanting Came Out Ahead By", coins(t.ahead))
 			elseif t.ahead < 0 then add("row", "Selling Would Have Paid More By", coins(-t.ahead))
@@ -2376,7 +2379,7 @@ function DE:Paint()
 	end
 	local notes = {}
 	if empty then f.status:SetText(""); f.status:Hide(); return end
-	if not ahOn then notes[#notes + 1] = "AH prices need Auctionator or Blackthornes Tradeskills; without one the helper compares against vendor prices only and makes no recommendation." end
+	if not ahOn then notes[#notes + 1] = "AH prices need Auctionator, Blackthornes Tradeskills or TradeSkillMaster; without one the helper compares against vendor prices only and makes no recommendation." end
 	if GetCVar and (GetCVar("autoLootDefault") == "0" or GetCVar("autoLootDefault") == nil) then notes[#notes + 1] = "Auto Loot is off: after each cast, take the materials from the loot window before the next item is ready." end
 	-- (1.11.0-beta4, Shweep: "can we somehow explain both") this sitting is "just now", since login is "this
 	-- session"; the second is only said when it is more than the first
@@ -2440,7 +2443,9 @@ function DE:Refresh()
 end
 
 function DE:Show()
-	if not (ns.db and ns.db.deEnabled) then ns:Print("Turn on the Disenchant Helper in Settings > Automations > Disenchant Helper first."); return end
+	-- (2.0.0-beta8) "Settings > Disenchant Helper": the page has been one of its own, under Helpers, since 2.0.0-beta1;
+	-- this still sent the player to Settings > Automations > Disenchant Helper
+	if not (ns.db and ns.db.deEnabled) then ns:Print("Turn on the Disenchant Helper in Settings > Disenchant Helper first."); return end
 	-- (1.5.6) closed in combat as far as the player can tell, and wanted again: it comes back as it was
 	if self.frame and self.frame.bsSoftClosed then self:Restore(); return end
 	-- in combat the game won't let a protected window be shown or moved: it doesn't open (or move) until combat ends
@@ -2461,15 +2466,21 @@ function DE:Show()
 		local main = ns.Window and ns.Window.main and ns.Window.main.frame
 		local mLeft, mTop, mRight = main and main:IsShown() and main.GetLeft and main:GetLeft(), main and main.GetTop and main:GetTop(), main and main.GetRight and main:GetRight()
 		-- GetLeft and friends answer in the bags window's own scale; the helper hangs on UIParent at its scale
+		local k = 1
 		if mLeft and mTop and mRight then
 			local ms = main.GetEffectiveScale and main:GetEffectiveScale() or 1
 			local hs = f.GetEffectiveScale and f:GetEffectiveScale() or 1
-			if ms ~= hs and hs > 0 then local k = ms / hs; mLeft, mTop, mRight = mLeft * k, mTop * k, mRight * k end
+			if ms ~= hs and hs > 0 then k = ms / hs; mLeft, mTop, mRight = mLeft * k, mTop * k, mRight * k end
 		end
 		if mLeft and mTop and mRight then
 			local gap, w = 12, f:GetWidth()
-			if mLeft - gap - w >= 0 then f:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", mLeft - gap, mTop)
-			else f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", mRight + gap, mTop) end
+			-- (2.0.0-beta10, Shweep: "it doesn't respect tabs being on that side") the bags' tabs can stand on their left
+			-- or right edge, outside the window: the helper opens past them, and counts them when it looks for room
+			local W = ns.Window.main
+			local pastL = (W.TabsPast and W:TabsPast("left") or 0) * k
+			local pastR = (W.TabsPast and W:TabsPast("right") or 0) * k
+			if mLeft - pastL - gap - w >= 0 then f:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", mLeft - pastL - gap, mTop)
+			else f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", mRight + pastR + gap, mTop) end
 		else f:SetPoint("CENTER", UIParent, "CENTER", 0, 60) end
 	end
 	self.skipped = self.skipped or {}
@@ -2642,11 +2653,19 @@ end)
 ------------------------------------------------------------------------
 -- Add Now turns the helper on (the toolbar button appears); Ask Later asks again next session; Don't Ask
 -- Again is remembered for the character and can be undone on the settings page.
+-- (2.0.0-beta35, Shweep: "If you are a new player and have enchanting does Quick Setup and the Enchanter prompt compete
+-- with each other?" They did: Quick Setup opens the bags, and the offer opened over it a moment later.) One window at a
+-- time, in this order: Quick Setup, What's New, this offer. While either of the others is open the offer waits for the
+-- next time the bags open; Quick Setup opening puts away an offer already showing (DE:Withdraw), unanswered. Quick
+-- Setup's Helpers step left with Next and the helper off answers it on this character (cdb.deOfferSetup), as Don't Ask
+-- Again does, and Settings > Disenchant Helper > Helper Opt-In says so, with Ask Again.
 function DE:OfferDue()
 	if not (ns.db and ns.cdb) then return false end
 	if ns.db.deEnabled then return false end
-	if ns.cdb.deOfferDeclined then return false end
+	if ns.cdb.deOfferDeclined or ns.cdb.deOfferSetup then return false end
 	if self.offeredThisSession then return false end
+	if ns.QuickSetup and ns.QuickSetup.IsOpen and ns.QuickSetup:IsOpen() then return false end
+	if ns.WhatsNew and ns.WhatsNew.IsOpen and ns.WhatsNew:IsOpen() then return false end
 	if InCombatLockdown and InCombatLockdown() then return false end
 	if ns.atBank or (ns.ui and (ns.ui.atVendor or ns.ui.owner)) then return false end
 	return self:Known()
@@ -2659,6 +2678,7 @@ function DE:OfferFrame()
 	if f.SetToplevel then f:SetToplevel(true) end
 	f:SetMovable(true); f:RegisterForDrag("LeftButton"); f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
 	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Ask Later", function() DE:OfferAnswer("later") end)
+	ns.WindowCloseIcon(f.closeX)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.closeX:SetSize(18, 18); f.closeX:SetPoint("TOPRIGHT", -10, -10)
 	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 16, -14); f.title:SetText("Disenchant Helper")
 	-- the icon at the left with a rule beside it, the text to the right
@@ -2710,7 +2730,18 @@ function DE:OfferAnswer(what)
 	elseif what == "never" then if ns.cdb then ns.cdb.deOfferDeclined = true end end
 	self.lastOfferAnswer = what
 end
-function DE:AskAgain() if ns.cdb then ns.cdb.deOfferDeclined = nil end end
+-- (2.0.0-beta18) and the offer comes the next time the bags open, as Settings > Disenchant Helper > Helper Opt-In says,
+-- even when Don't Ask Again was chosen this session (that offer had marked the session as offered)
+function DE:AskAgain() if ns.cdb then ns.cdb.deOfferDeclined = nil; ns.cdb.deOfferSetup = nil end; self.offeredThisSession = nil end   -- (2.0.0-beta35) and Quick Setup's answer
+-- (2.0.0-beta35) Quick Setup or What's New opening by itself: an offer showing is put away unanswered, and comes the next
+-- time the bags open. True if one was showing.
+function DE:Withdraw()
+	local f = self.offer
+	if not (f and f:IsShown()) then return false end
+	f:Hide()
+	self.offeredThisSession = nil
+	return true
+end
 -- Forget what your characters' disenchants taught the helper (1.9.0-beta1: the shared log): the estimates go back to the
 -- typical results.
 function DE:ResetLearned()

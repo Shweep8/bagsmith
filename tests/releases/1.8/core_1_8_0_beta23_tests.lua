@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
+-- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
+-- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
+-- itself is tested in tests/releases/2.0/core_2_0_0_beta5_itemicons_tests.lua and core_2_0_0_beta5_automations_tests.lua.
 ;(function()
 	-- ======== 1.8.0-beta23 (Shweep: "we def should open it when guild bank opens") ========
 	-- Forever doesn't open the bags with the guild bank. BagSmith follows its window, loaded on demand, as it follows a
@@ -7,6 +11,7 @@
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {} } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	check(not n.Hooks.guildBankFollowed, "(setup) the guild bank's window isn't loaded yet")
 	-- the game loads Blizzard_GuildBankUI when you first open the guild bank
@@ -41,6 +46,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { travelMode = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	local gb = CreateFrame("Frame", "GuildBankFrame", UIParent); gb:Hide()
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	M.fire("ADDON_LOADED", "Blizzard_GuildBankUI")
@@ -61,8 +67,11 @@ end)()
 	gb:Hide(); M.runTimers()
 	-- the setting is on the page
 	n.SettingsPanel:Show(); n.SettingsPanel:ShowPage("automation")
+	-- (by design since 2.0.0-beta5: on the redone Automations page the six Leave Travel Mode switches are six round
+	-- toggles on one row, Step Aside At, in the Auto Travel Mode card. This one is the pill named Guild Bank; pointing at
+	-- it says the name its row had. It was looked up among the page's switches by its key.)
 	local row
-	for _, w in ipairs(n.SettingsPanel.pools.check) do if w:IsShown() and w.key == "travelLeaveGuildBank" then row = w end end
-	check(row and row.text.text == "Leave Travel Mode at the Guild Bank", "Settings > Automations lists it")
+	for _, w in ipairs(n.SettingsPanel.pools.toggles or {}) do if w:IsShown() then for _, b in ipairs(w.pills) do if b:IsShown() and b.key == "travelLeaveGuildBank" then row = b end end end end
+	check(row and row.tip == "Leave Travel Mode at the Guild Bank" and row.label.text == "Guild Bank" and row.on == (n.db.travelLeaveGuildBank and true or false) and not row.disabled, "Settings > Automations lists it")
 	check((n.errors or 0) == 0, "no errors")
 end)()

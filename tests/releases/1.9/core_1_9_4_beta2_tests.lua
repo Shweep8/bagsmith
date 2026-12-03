@@ -75,8 +75,11 @@ end
 	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == "sectionValues" then c = w end end
 	check(c and c.text.text == "Show Section Values", "Settings > Sections: Show Section Values")
 	-- (by design since 1.9.4: Shweep's sentence at the end, with the coin drawn inline)
-	check(c and c.help.text == "Each section's header shows what its items are worth: V for vendor, and AH while the AH Price column is on. Turn it off to keep headers clean; you can still hover a section's name to see them. At smaller widths this is displayed as a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t.", "its help, as planned, with Shweep's sentence about the coin")
-	check(c and c.help.text:find("|TInterface\\MoneyFrame\\UI-GoldIcon:0|t", 1, true) and c.help.text:find("UI-GoldIcon", 1, true) and select(2, c.help.text:gsub("|T", "")) == 1, "the coin in it: the same gold coin texture the headers use, once")
+	-- (by design since 2.0.0-beta7: the Sections page is redone and this help is behind the row's (i), word for word,
+	-- as its one line under the row's own name; it was a line under the row, which is hidden now)
+	local help = c and c.info and c.info:IsShown() and #c.info.lines == 1 and c.info.lines[1] or nil
+	check(c and c.info and c.info.title == "Show Section Values" and not c.help:IsShown() and help == "Each section's header shows what its items are worth: V for vendor, and AH while the AH Price column is on. Turn it off to keep headers clean; you can still hover a section's name to see them. At smaller widths this is displayed as a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t.", "its help, as planned, with Shweep's sentence about the coin (by design since 2.0.0-beta7: behind its (i))")
+	check(help and help:find("|TInterface\\MoneyFrame\\UI-GoldIcon:0|t", 1, true) and help:find("UI-GoldIcon", 1, true) and select(2, help:gsub("|T", "")) == 1, "the coin in it: the same gold coin texture the headers use, once")
 	local r
 	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == "remember" then r = w end end
 	check(c and r and c.points[1][5] < r.points[1][5], "right after Remember Which Sections Are Collapsed")
@@ -169,7 +172,7 @@ end)()
 	-- What's New: 1.9.4's entry, under 1.9 as an update
 	local n, M = boot(nil, { whatsNewSeen = "1.9.3", whatsNewPatchSeen = { ["1.9.2"] = true, ["1.9.1"] = true }, whatsNewButtonSeen = "1.9.2" })
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[10]   -- (by design since 1.9.8: four places down, after 1.9.8's, 1.9.7's, 1.9.6's and 1.9.5's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local e = WN.ENTRIES[11]   -- (by design since 1.9.8: four places down, after 1.9.8's, 1.9.7's, 1.9.6's and 1.9.5's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	check(e.v == "1.9.4" and e.heading == "BagSmith 1.9.4" and #e.items == 2, "the 1.9.4 entry, two bullets")
 	check(e.items[1] == "|cfffac775Section Values in Compact View:|r Compact View now shows what each section is worth, too. Just hover over or click the little coin on a section's header.", "Section Values in Compact View, word for word as chosen")
 	check(e.items[2] == "|cfffac775Show Section Values:|r prefer clean headers? Turn the values off in Settings > Sections. You can still hover a section's name to see them.", "Show Section Values, word for word as chosen")

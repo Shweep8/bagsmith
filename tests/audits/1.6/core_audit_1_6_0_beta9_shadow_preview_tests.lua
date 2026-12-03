@@ -1,6 +1,11 @@
+-- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
+-- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
+-- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
+-- itself is tested in tests/releases/2.0/core_2_0_0_beta5_itemicons_tests.lua and core_2_0_0_beta5_automations_tests.lua.
 -- 1.6.0-beta10: the 1.6.0-beta9 audit's own probe (independent-beta9/quest_shadow_preview_matrix.lua, its checks unchanged), kept in the suite. Evidence and the
 -- report: docs/plugins/audit-1.6.0-beta9/.
--- (Run by the suite's runner, which has no AUDIT_CORE: the working copy's BagSmith. The only line added to the probe.)
+-- (Run by the suite's runner, which has no AUDIT_CORE: the working copy's BagSmith. One of the two lines added to the
+-- probe; the other, since 2.0.0-beta5, follows the line that loads the addon: the note at the top of this file.)
 AUDIT_CORE = AUDIT_CORE or "BagSmith"
 -- Independent beta9 positive controls: corners, modes, skins, preview sizes and runtime profile corner changes.
 local samples=0
@@ -11,6 +16,7 @@ for _,skin in ipairs({'modern','classic'})do
  _G.BagSmithDB={version=2,chars={},cache={},profiles={Default={view='icons',skin=skin}}}
  _G.Auctionator=nil;_G.BlackthornesTS_API=nil
  local n=M.loadAddon(AUDIT_CORE)
+ if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
  C_Container.GetContainerItemQuestInfo=function()return {questID=101,isActive=false}end
  M.fire('ADDON_LOADED','BagSmith');M.fire('PLAYER_ENTERING_WORLD');M.runTimers();M.runTimers();n.Window:Show();M.runTimers();M.runTimers()
  local C=n.Corners;local P=n.SettingsPanel;P:Show();P:ShowPage('icons')

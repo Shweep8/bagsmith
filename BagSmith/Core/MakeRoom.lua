@@ -1512,6 +1512,7 @@ function MR:Frame()
 		if point then ns.db.makeRoomPos = { point, "UIParent", rel or point, math.floor(x + 0.5), math.floor(yy + 0.5) } end
 	end)
 	f.closeX = ns.IconButton(f, MEDIA .. "ui-close.tga", "Close", function() f:Hide() end)
+	ns.WindowCloseIcon(f.closeX)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.closeX:SetSize(18, 18); f.closeX:SetPoint("TOPRIGHT", -10, -10)
 	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12)
 	f.sub = f:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlight")); f.sub:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -3)

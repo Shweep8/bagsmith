@@ -1,3 +1,6 @@
+-- (by design since 2.0.0-beta8: Settings' Addon Sources page is redone, its three cards are folded More cards there.
+-- This set is about the NEW tags on its settings, the fold is the beta8 sets'; so every More card is opened after each
+-- load.)
 -- (by design since 1.11.0-beta4: 1.11's NEW list replaced 1.10's in the addon, as each release's does. This set puts
 -- 1.10's back, as it stood in 1.10.1, to go on checking what it checked; tests/releases/1.9 does the same with NEW19.)
 local function NEW110()
@@ -29,6 +32,7 @@ local function boot(opts)
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = opts.skin or "modern", view = "list" } }, whatsNewSeen = opts.seen }
 	if opts.fresh then _G.BagSmithDB = nil end
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW110()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta8: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta12"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	return n, M
@@ -39,7 +43,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local S0 = skin .. ": "
 	local n, M = boot({ skin = skin, seen = "1.9.8" })
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[5]   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local e = WN.ENTRIES[6]   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	-- (by design since 1.10.0-beta16, Shweep, 23 Nov: "our what's new card is not player friendly, it's more technical
 	-- than sells the new features"; on the rewrite: "rest looks better tho, ty". Seven bullets that lead with what the
 	-- player gets, where there were nine that read like a list of features. The checks below follow the new text.)
@@ -142,9 +146,20 @@ end)()
 	P:ShowPage("sections"); M.runTimers()
 	check(table.concat(shownTags(), ","):find("custom", 1, true), "with Sections open, Custom Sections under it wears the tag too (" .. table.concat(shownTags(), ",") .. ")")
 	P:ShowPage("custom"); M.runTimers()
+	-- (by design since 2.0.0-beta7: on the redone page the card is a More card with the name its heading had, and a More
+	-- card has no NEW tag. Its name is a heading only in search results now, and there it wears the tag as it did. It
+	-- was a heading on the page, tagged there.)
+	-- (by design since 2.0.0-beta8: it is a callout at the page's foot, its name the callout's title, so the callouts are
+	-- read: pool note. A callout has no NEW tag either; in search results it is still a heading, tagged as before. It
+	-- was a More card.)
+	local card, headed = nil, 0
+	for _, m in ipairs(P.pools.note or {}) do if m:IsShown() and m.title == "How an Item Finds Its Section" then card = m end end
+	for _, h in ipairs(P.pools.head or {}) do if h:IsShown() then headed = headed + 1 end end
+	P:SetQuery("how an item finds its section"); M.runTimers()
 	local headTag
 	for _, h in ipairs(P.pools.head or {}) do if h:IsShown() and h.text.text == "How an Item Finds Its Section" then headTag = h.newTag and h.newTag:IsShown() end end
-	check(headTag, "How an Item Finds Its Section wears the tag")
+	P:SetQuery(""); M.runTimers()
+	check(card and headed == 0 and P.page == "custom" and P:IsNew("heads", "How an Item Finds Its Section") and headTag, "How an Item Finds Its Section wears the tag (by design since 2.0.0-beta7: where it is a heading, in search results)")
 	-- seen once, the tags go the next time Settings opens
 	P:Hide(); P.page = "about"; P:Show()
 	tags = shownTags()

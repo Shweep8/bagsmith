@@ -50,6 +50,6 @@ do
 	-- build; what still holds on every build is that the TOC is at 1.11.0 or later and has no development marker.
 	-- The exact version is pinned in tests/run.lua.
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 1%.1[1-9]%.%d"), "the TOC's version is 1.11.0 or later")
+	check((function(t) local a, b = t:match("## Version: (%d+)%.(%d+)%."); a, b = tonumber(a) or 0, tonumber(b) or 0; return a > 1 or (a == 1 and b >= 11) end)(toc), "the TOC's version is 1.11.0 or later")   -- (by design since 2.0.0-beta1: the pattern stopped at 1.x; 1.11.0 or later is now worked out from the numbers)
 	check(not toc:find("X%-BagSmith%-Dev"), "and no development marker")
 end

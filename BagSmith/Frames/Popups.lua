@@ -7,6 +7,8 @@ local ADDON, ns = ...
 local Skins = ns.Skins
 local Popups = {}
 ns.Popups = Popups
+-- (2.0.0-beta16) said under Save as Tab while the tabs are hidden (Settings > Style > Tabs > Tab Type: No Tabs)
+Popups.TABS_HIDDEN_HINT = "Tabs are hidden right now. Turn them on in Settings > Tabs to see this one."   -- (2.0.0-beta18) was Settings > Style > Tabs
 
 local function fs(parent, template, justify)
 	local s = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
@@ -88,6 +90,7 @@ end
 -- Profile Sharing window: "share" shows this profile's code, selected and
 -- ready to copy; "import" takes a pasted code and a name for the new profile.
 function ns.ShareWindow(mode, mode2)
+	ns.ShareWindowImported = nil   -- (2.0.0-beta9) what follows an import is asked for afresh each time the box opens
 	local f = Popups.share
 	if not f then
 		f = CreateFrame("Frame", "BagSmithShare", UIParent, "BackdropTemplate")
@@ -140,7 +143,11 @@ function ns.ShareWindow(mode, mode2)
 			local result, err = ns.Share:Import(f.edit:GetText(), f.name:GetText())
 			if not result then f.hint:SetText("|cffff6060" .. err .. "|r"); return end
 			f:Hide()
-			ns:Print("Imported the profile \"%s\". Assign it in Settings > Profile to use it.", result)
+			-- (2.0.0-beta9) opened from Quick Setup, the import is how the player sets up: Quick Setup takes the new
+			-- profile into use and says so itself (ns.ShareWindowImported, asked for once)
+			local then_ = ns.ShareWindowImported
+			ns.ShareWindowImported = nil
+			if then_ then then_(result) else ns:Print("Imported the profile \"%s\". Assign it in Settings > Profile to use it.", result) end
 			if ns.SettingsPanel and ns.SettingsPanel.Refresh then ns.SettingsPanel:Refresh() end
 		end)
 		f.ok:SetHeight(24); f.ok:SetPoint("BOTTOMRIGHT", -14, 12)
@@ -175,7 +182,7 @@ function ns.ShareWindow(mode, mode2)
 	elseif mode == "share" then
 		local code, err = ns.Share:Export()
 		f.title:SetText("Share Profile: " .. ns.profileName); if ns.Classic then ns.Classic:RefreshTitle(f) end
-		f.help:SetText("This code holds the profile's settings and saved sheets. Copy it to keep it, or give it to someone; they import it in Settings > Profile.")
+		f.help:SetText("This code holds the profile's settings and saved tabs. Copy it to keep it, or give it to someone; they import it in Settings > Profile.")
 		f.locked = code or ""
 		f.edit:SetText(code or "")
 		f.hint:SetText(code and ((IsMacClient and IsMacClient()) and "Press Cmd+C to copy" or "Press Ctrl+C to copy") or ("|cffff6060" .. tostring(err) .. "|r"))
@@ -345,6 +352,7 @@ function Popups:BuildFilters(view)
 	f.title = fs(f, "GameFontNormal"); f.title:SetPoint("TOPLEFT", FPAD, -11)
 	tint(f.title, "heading")
 	local close = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() f:Hide() end)
+	ns.WindowCloseIcon(close)   -- (2.0.0-beta19) the larger X every window's close button wears
 	close:SetPoint("TOPRIGHT", -8, -6)
 	-- Classic: Blizzard's window frame (no portrait), title in the strip.
 	f.classicSpec = {
@@ -387,7 +395,7 @@ function Popups:BuildFilters(view)
 	search:SetScript("OnEscapePressed", function(box) box:ClearFocus() end)
 	f.search = search
 	local shint = fs(f); shint:SetPoint("TOPLEFT", FPAD, y - 28); tint(shint, "muted")
-	shint:SetText("Words match names and types. Shortcuts: boe, bop, new, q:rare, t:herb, il>20. A saved sheet keeps its search.")
+	shint:SetText("Words match names and types. Shortcuts: boe, bop, new, q:rare, t:herb, il>20. A saved tab keeps its search.")
 	shint:SetWidth(FW - FPAD * 2); shint:SetWordWrap(true)
 	y = y - 28 - 32
 
@@ -505,7 +513,7 @@ function Popups:BuildFilters(view)
 	box:SetScript("OnEnterPressed", function() Popups:CommitSheet() end)
 	box:SetScript("OnEscapePressed", function(b) b:ClearFocus() end)
 	f.sheetBox = box
-	local save = ns.TextButton(tail, "Save as Sheet", 116, function() Popups:CommitSheet() end)
+	local save = ns.TextButton(tail, "Save as Tab", 116, function() Popups:CommitSheet() end)
 	save:SetHeight(24); save:SetPoint("LEFT", box, "RIGHT", 8, 0)
 	f.saveBtn = save
 	local section = ns.TextButton(tail, "Save as Section...", 132, function() Popups:SaveAsSection(f) end)
@@ -516,10 +524,10 @@ function Popups:BuildFilters(view)
 	hint:SetWidth(FW - FPAD * 2); hint:SetWordWrap(true)
 	f.saveHint = hint
 	ty = ty - 30 - 34
-	f.deleteBtn = ns.TextButton(tail, "Delete Sheet", 100, function(btn)
+	f.deleteBtn = ns.TextButton(tail, "Delete Tab", 100, function(btn)
 		local v, name = Popups.view, Popups.editing
 		if not name then return end
-		ns.Confirm(btn, ("Delete the sheet \"%s\"?"):format(name), function()
+		ns.Confirm(btn, ("Delete the tab \"%s\"?"):format(name), function()
 			ns:DeleteSheet(name, v); f:Hide()
 		end)
 	end)
@@ -708,16 +716,22 @@ function Popups:SyncFilters()
 	local what = v.isBank and "Bank" or ((v.isMain and ns.ui.global) and "Global Inventory" or "Bags")
 	f.where:SetText(("%s, on the %s tab"):format(what, tab))
 	if self.editing then
-		f.title:SetText((v.isBank and "Bank Sheet: " or "Sheet: ") .. self.editing)
-		f.sheetLabel:SetText("Edit Sheet")
+		f.title:SetText((v.isBank and "Bank Tab: " or "Tab: ") .. self.editing)
+		f.sheetLabel:SetText("Edit Tab")
 		f.saveBtn.label:SetText("Save Changes")
 		f.saveHint:SetText("Change the name or the filters above, then save. Delete removes the tab.")
 		f.deleteBtn:Show()
 	else
 		f.title:SetText(v.isBank and "Bank Filters" or "Filters")
 		f.sheetLabel:SetText("Keep these filters:")
-		f.saveBtn.label:SetText("Save as Sheet")
-		f.saveHint:SetText("A sheet is a tab that shows only these items. A section groups them together wherever they show.")
+		f.saveBtn.label:SetText("Save as Tab")
+		-- (2.0.0-beta16, Shweep, of Save as Tab while the tabs are hidden: it "stays available ... the saved tab waits
+		-- until tabs are shown. (but has a warning that tabs are set to hidden currently - if applicable)")
+		if ns.db and ns.db.tabsHidden then
+			f.saveHint:SetText(Popups.TABS_HIDDEN_HINT)
+		else
+			f.saveHint:SetText("A tab shows only these items. A section groups them together wherever they show.")
+		end
 		f.deleteBtn:Hide()
 	end
 	ns.Classic:Retitle(f, f.title:GetText())

@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
+-- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
+-- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
+-- itself is tested in tests/releases/2.0/core_2_0_0_beta5_itemicons_tests.lua and core_2_0_0_beta5_automations_tests.lua.
 ;(function()
 	-- ======== 1.8.0-beta7: what characters using a profile share (Shweep) ========
 	-- Settings > Profile > Shared Between Characters: each part (Favorites, Custom Sections, Pinned
@@ -11,6 +15,7 @@
 		_G.BagSmithCharDB = cdb or { version = 1, firstSeen = {} }
 		_G.BagSmithDB = db
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		return n, M
 	end
@@ -98,6 +103,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", glow_herb = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); n.ui.bagWindows = true; n:RefreshViews(true); M.runTimers(); M.runTimers()
 	local cell = n.Buttons.mirrors[n.Window.bagViews[3].child][1]
@@ -119,6 +125,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local names = {}
 	for _, k in ipairs(n:BagKindsSorted()) do names[#names + 1] = n:BagKindName(k.key) end
@@ -128,7 +135,9 @@ end)()
 	P:Show(); P:ShowPage("icons"); M.runTimers()
 	local rows, head = {}, false
 	for _, w in ipairs(P.pools.check or {}) do if w:IsShown() and w.key and w.key:find("^glow_") then rows[#rows + 1] = { y = w.points[1] and w.points[1][5] or 0, t = w.text.text } end end
-	for _, h in ipairs(P.pools.head or {}) do if h:IsShown() and h.text and h.text.text == "Special Bag Slot Indicators" then head = true end end
+	-- (by design since 2.0.0-beta5: on the redone Item Icons page Special Bag Slot Indicators is a folded More card, and
+	-- the card's line is its heading; it was a headed card. The name is the same.)
+	for _, h in ipairs(P.pools.more or {}) do if h:IsShown() and h.text and h.text.text == "Special Bag Slot Indicators" then head = true end end
 	table.sort(rows, function(a, b) return a.y > b.y end)
 	local shown = {}
 	for _, r in ipairs(rows) do shown[#shown + 1] = r.t end
@@ -149,15 +158,26 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {} } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("profile"); M.runTimers()
-	local heads = {}
-	for _, h in ipairs(P.pools.head or {}) do if h:IsShown() and h.text then heads[#heads + 1] = { y = h.points[1] and h.points[1][5] or 0, t = h.text.text } end end
+	-- (by design since 2.0.0-beta8: the Profile page is redone and has no headings. What sat under "Profile: Default"
+	-- and "All Profiles" is one plain card straight under the page's title: the line saying which profile this character
+	-- uses, then the list of profiles. Shared Between Characters and Profile Codes are folded More cards, named as the
+	-- headings were. The order is the same and is read from those pieces: the title, that line, the list, the two cards.
+	-- It was read from four headings: "Profile: Default > All Profiles > Shared Between Characters > Profile Codes".)
+	local heads, headings = {}, 0
+	for _, h in ipairs(P.pools.head or {}) do if h:IsShown() then headings = headings + 1 end end
+	local function at(w) return w.points[1] and w.points[1][5] or 0 end
+	for _, h in ipairs(P.pools.pagetitle or {}) do if h:IsShown() and h.text then heads[#heads + 1] = { y = at(h), t = "(title) " .. tostring(h.text.text) } end end
+	for _, h in ipairs(P.pools.text or {}) do if h:IsShown() and tostring(h.text.text):find("^This character uses: ") then heads[#heads + 1] = { y = at(h), t = h.text.text } end end
+	for _, h in ipairs(P.pools.profiles or {}) do if h:IsShown() then heads[#heads + 1] = { y = at(h), t = "(the list of profiles)" } end end
+	for _, h in ipairs(P.pools.more or {}) do if h:IsShown() and h.text then heads[#heads + 1] = { y = at(h), t = h.text.text } end end
 	table.sort(heads, function(a, b) return a.y > b.y end)
 	local t = {}
 	for _, h in ipairs(heads) do t[#t + 1] = h.t end
-	check(table.concat(t, " > ") == "Profile: Default > All Profiles > Shared Between Characters > Profile Codes", "the Profile page's order: " .. table.concat(t, " > "))
+	check(headings == 0 and table.concat(t, " > ") == "(title) Profile > This character uses: Default > (the list of profiles) > Shared Between Characters > Profile Codes", "the Profile page's order: " .. table.concat(t, " > "))
 	P:Hide()
 end)()
 
@@ -172,6 +192,7 @@ end)()
 		_G.BagSmithCharDB = cdb or { version = 1, firstSeen = {} }
 		_G.BagSmithDB = db
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		return n, M
 	end
@@ -204,6 +225,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { favItems = { 6948 } }, Other = { favItems = { 1004, 2589 } } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	check(n.db.shareFavorites == false and n.db.favItems[1] == 6948, "(setup) favorites are his own, from Default's")
 	n.db.favItems[#n.db.favItems + 1] = 765

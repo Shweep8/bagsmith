@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
+-- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
+-- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
+-- itself is tested in tests/releases/2.0/core_2_0_0_beta5_itemicons_tests.lua and core_2_0_0_beta5_automations_tests.lua.
 -- ======== 1.9.2-beta2 (Shweep, 18 Nov) ========
 -- "default should be 35% opacity": Unusable Item Opacity starts at 35% (was 50%). A save that already holds a value
 -- keeps it (Shweep: "leave it"): only beta1's testers have one, and they set it by hand.
@@ -12,6 +16,7 @@ local function boot(profile, tip)
 	_G.C_TooltipInfo = tip and { GetHyperlink = tip } or nil
 	_G.ITEM_MIN_LEVEL = "Requires Level %d"   -- the game's (the mock has none)
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	n.version = "1.9.2-beta2"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	return n, M

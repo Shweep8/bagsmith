@@ -416,10 +416,22 @@ function Buttons:ApplyIconCrop(b)
 		local want = masked and CLASSIC_MASK or "Interface\\Buttons\\WHITE8X8"
 		if b.classicMaskIs ~= want then b.classicMask:SetTexture(want); b.classicMaskIs = want end
 	end
+	-- (2.0.0-beta7) the red wash on an item you can't use follows the artwork's shape, here too: a look changed while
+	-- the bags are open reaches this before anything decorates the button again
+	if b.unusableOverlay and ns.Usability and ns.Usability.Shape then ns.Usability:Shape(b) end
 	if b.globalChildIcon then return end
 	local left, right = modern and 0.08 or 0.07, modern and 0.92 or 0.93
 	b.icon:SetTexCoord(left, right, left, right)
 end
+
+-- (2.0.0-beta7) The image whose shape this button's artwork has right now: the Classic look's cut-corner contour while
+-- the artwork is masked to it, a plain square otherwise (Modern; a Global Inventory child icon; a client without mask
+-- textures, whose Classic artwork is square too). What is laid over the artwork takes the same shape (Usability's wash).
+function Buttons:IconShape(b)
+	if b.classicMask and b.classicMaskIs == CLASSIC_MASK then return CLASSIC_MASK end
+	return "Interface\\Buttons\\WHITE8X8"
+end
+Buttons.CLASSIC_MASK = CLASSIC_MASK   -- (for the tests)
 
 function Buttons:ApplyFrame(b)
 	self:ApplyIconCrop(b)

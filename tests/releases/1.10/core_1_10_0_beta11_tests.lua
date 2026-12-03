@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 -- ======== 1.10.0-beta11 (Shweep, 22 Nov: "build beta 11"; in scope by his "I think 5 and 6 should be done too") ========
 -- (1) Five more kinds of rule, from the mockup's Add a Rule list: Name (its name contains a word you type), Food,
 -- Drink and Potions (BagSmith's kinds of consumable), Quest Item, Crafting Material and Usable by Me. + Add a Rule
@@ -59,6 +61,7 @@ local function boot(opts)
 	for k, v in pairs(opts.prof or {}) do prof[k] = v end
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = prof } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta11"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
@@ -301,7 +304,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		return table.concat(t, "\n")
 	end
 	local function button(label) for _, b in ipairs(P.pools.btn or {}) do if b:IsShown() and b.label.text == label then return b end end end
-	check(texts():find("Or start from an example. It opens filled in for you to look over, and nothing is made until you create it:", 1, true), S0 .. "the page offers examples, and says nothing is made until you create it")
+	-- (by design since 2.0.0-beta11: sentence breaks: the line runs past its width, so it holds a line break where the
+	-- space between its two sentences was; its words are the same)
+	check(texts():find("Or start from an example.\nIt opens filled in for you to look over, and nothing is made until you create it:", 1, true), S0 .. "the page offers examples, and says nothing is made until you create it")
 	local row
 	for _, label in ipairs({ "Cloth", "Herbs", "Gear to Sell", "Food and Drink" }) do
 		local b = button(label)
@@ -338,16 +343,42 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(E.frame.cancel)
 	-- how an item finds its section
 	P:Show(); P:ShowPage("custom"); M.runTimers()
-	local head
-	for _, w in ipairs(P.pools.head or {}) do if w:IsShown() and w.text.text == "How an Item Finds Its Section" then head = w end end
-	check(head ~= nil and texts():find("Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section", 1, true)
-		and texts():find("The first one that fits wins, so an item is only ever in one section.", 1, true), S0 .. "How an Item Finds Its Section: the order, and that the first one wins")
+	-- (by design since 2.0.0-beta7: How an Item Finds Its Section is a More card on the redone page, with the name its
+	-- heading had, so the More cards are read; it was a heading, and the page has none now)
+	-- (by design since 2.0.0-beta8: it is a callout at the page's foot, its name the callout's title, so the callouts are
+	-- read: pool note. Its order is a row of steps, pool steps, each step a chip, where it was one line of text with
+	-- "  >  " between the steps; "Your sections" was "Your sections, top to bottom" and "Its default section" was "Its
+	-- usual section". The line under it was "The first one that fits wins, so an item is only ever in one section.")
+	local function steps()
+		local t, rows = {}, 0
+		for _, w in ipairs(P.pools.steps or {}) do
+			if w:IsShown() then
+				rows = rows + 1
+				for _, c in ipairs(w.chips) do if c:IsShown() then t[#t + 1] = c.label.text end end
+			end
+		end
+		return rows == 1 and table.concat(t, "  >  ") or ("(" .. rows .. " rows of steps)")
+	end
+	local head, headed = nil, 0
+	for _, w in ipairs(P.pools.note or {}) do if w:IsShown() and w.title == "How an Item Finds Its Section" then head = w end end
+	for _, w in ipairs(P.pools.head or {}) do if w:IsShown() then headed = headed + 1 end end
+	-- (by design since 2.0.0-beta10: the callout's steps; "Its default section" is "Default section")
+	check(head ~= nil and head.text.text == "How an Item Finds Its Section" and headed == 0 and steps() == "Junk  >  Favorites  >  Moved by hand  >  Your sections  >  Default section"
+		and ("\n" .. texts() .. "\n"):find("\nAn item goes to the first one that fits, so it is only ever in one section.\n", 1, true), S0 .. "How an Item Finds Its Section: the order, and that the first one wins (" .. steps() .. ")")
 	n:Set("favSection", false); pump(M)
-	check(texts():find("Junk  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section", 1, true) and not texts():find("Favorites  >", 1, true), S0 .. "with Favorites off as a section, it isn't in the order")
+	-- (by design since 2.0.0-beta10: the callout's steps; "Its default section" is "Default section")
+	check(steps() == "Junk  >  Moved by hand  >  Your sections  >  Default section" and not steps():find("Favorites", 1, true), S0 .. "with Favorites off as a section, it isn't in the order (" .. steps() .. ")")
 	n:Set("favSection", true); pump(M)
 	-- the Sections page's own sentence has your sections in it
+	-- (by design since 2.0.0-beta8: Sections has the same callout as Custom Sections, so its order names your sections as
+	-- a step, and so does the line this reads. Its own sentence, in a folded card, ended "the section you moved it to,
+	-- one of your sections whose rules it fits, or its usual section.")
 	P:ShowPage("sections"); M.runTimers()
-	check(texts():find("the section you moved it to, one of your sections whose rules it fits, or its usual section.", 1, true), S0 .. "Settings > Sections: its sentence names your sections' rules too")
+	head = nil
+	for _, w in ipairs(P.pools.note or {}) do if w:IsShown() and w.title == "How an Item Finds Its Section" then head = w end end
+	-- (by design since 2.0.0-beta10: the callout's steps; "Its default section" is "Default section")
+	check(head ~= nil and steps() == "Junk  >  Favorites  >  Moved by hand  >  Your sections  >  Default section"
+		and ("\n" .. texts() .. "\n"):find("\nAn item goes to the first one that fits, so it is only ever in one section.\n", 1, true), S0 .. "Settings > Sections: its sentence names your sections' rules too (" .. steps() .. ")")
 	P:Hide()
 	check((n.errors or 0) == 0, S0 .. "no errors")
 end
@@ -362,12 +393,22 @@ end
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { gearSetSections = true, favSection = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("custom"); M.runTimers()
-	local t = {}
-	for _, w in ipairs(P.pools.text or {}) do if w:IsShown() then t[#t + 1] = w.text.text end end
-	check(table.concat(t, "\n"):find("Its gear set  >  Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section", 1, true), "with gear sets showing as sections, an item's gear set comes first")
+	-- (by design since 2.0.0-beta8: the order is the callout's row of steps, pool steps, a chip each; it was one line of
+	-- text, "Its gear set  >  Junk  >  Favorites  >  Moved by hand  >  Your sections, top to bottom  >  Its usual section")
+	local t, rows = {}, 0
+	for _, w in ipairs(P.pools.steps or {}) do
+		if w:IsShown() then
+			rows = rows + 1
+			for _, c in ipairs(w.chips) do if c:IsShown() then t[#t + 1] = c.label.text end end
+		end
+	end
+	-- (by design since 2.0.0-beta10: the callout's steps; "Its gear set" is "Gear set" and "Its default section" is
+	-- "Default section")
+	check(rows == 1 and table.concat(t, "  >  ") == "Gear set  >  Junk  >  Favorites  >  Moved by hand  >  Your sections  >  Default section", "with gear sets showing as sections, an item's gear set comes first (" .. table.concat(t, "  >  ") .. ")")
 	P:Hide()
 	M.removeEquipmentSets()
 end)()

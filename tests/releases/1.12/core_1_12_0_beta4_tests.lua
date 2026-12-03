@@ -50,7 +50,7 @@ end
 do
 	local n = boot({ whatsNewSeen = "1.11.0" })
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[2]   -- (by design since 1.12.1-beta1: one more place down, after the 1.12.1 update)
+	local e = WN.ENTRIES[3]   -- (by design since 1.12.1-beta1: one more place down, after the 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	check(e.v == "1.12.0" and e.heading == "BagSmith 1.12" and #e.items == 4, "the 1.12 card leads What's New, four bullets")
 	check(plain(e.items[1]) == "A Pawn Column: in List view, see how much of an upgrade Pawn says each item is, beside a green arrow, and sort by it. Tick Pawn in Settings > Bag Columns or Bank Columns.", "the Pawn column, and where to tick it")
 	check(plain(e.items[2]) == "Swap Bags With a Right-Click: right-click a bag when every bag slot is full, and pick which of the bags you're wearing it should replace.", "the bag menu")
@@ -62,14 +62,14 @@ do
 		if item:find("\226\128\148") or item:find("\226\128\147") then dash = true end
 	end
 	check(lead and not dash, "each bullet leads with what you get, in the accent; no dashes")
-	check(WN.ENTRIES[3].v == "1.11.0" and #WN.ENTRIES[3].items == 8, "1.11's card is under it, its eight bullets as they were")   -- (by design since 1.12.1-beta1: one more place down, after the 1.12.1 update)
+	check(WN.ENTRIES[4].v == "1.11.0" and #WN.ENTRIES[4].items == 8, "1.11's card is under it, its eight bullets as they were")   -- (by design since 1.12.1-beta1: one more place down, after the 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)
 	check(WN:Pending() and WN:UnseenReleases()[1].v == "1.12.0", "someone updating from 1.11 has the 1.12 card waiting")
 	-- someone who has seen it has nothing waiting
 	local n2 = boot({ whatsNewSeen = "1.12.0" })
 	check(not n2.WhatsNew:Pending(), "once seen, it doesn't open again")
 	-- Settings' NEW tags: 1.11's list is left in place and shows nothing in 1.12
 	local P = n.SettingsPanel
-	check(P.NEW.release == "1.11" and tostring(n.version):match("^1%.12"), "Settings' NEW list is still 1.11's, and this is 1.12: nothing in Settings is tagged NEW")
+	check(P.NEW.release == "2.0" and tostring(n.version):match("^1%.12"), "Settings' NEW list is 2.0's, and this is 1.12: nothing in Settings is tagged NEW")   -- (by design since 2.0.0-beta11: Settings' NEW list is 2.0's, it was 1.11's; under 1.12 it tags nothing either)
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")
 end
 

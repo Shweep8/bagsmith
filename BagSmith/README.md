@@ -16,7 +16,7 @@ Spreadsheet-style bags for World of Warcraft: Forever.
   vendor and AH totals). Full-Width Recent gives Recent its own row in Split View or Compact View.
   Headers show each section's item count and vendor value (and AH total with Auctionator).
 - Recent Items: what you got since logging in (loot, vendors, mail, trades, quest rewards, crafting), in a section at the top
-  (also kept in its usual section). Gear you take off and items from the bank don't count.
+  (also kept in its default section). Gear you take off and items from the bank don't count.
 - Reagent bag: mixed in, or its own section.
 - Optional small window per bag and for the reagent bag: icon grids with every slot, placed where you leave
   them, with their own icons-per-row, max height and a scale applied on top of the main Scale. Windows fade and ignore clicks during combat.
@@ -41,8 +41,8 @@ Spreadsheet-style bags for World of Warcraft: Forever.
 - Settings search: find any setting from the box at the top of Settings.
 - Track as Currency: show any item in the currency drawer (the wallet column, or Add Item in the drawer), kept even when you have none.
 - Pawn support: Pawn's upgrade arrow on BagSmith's item icons.
-- Addon Sources (Settings): what BagSmith does with other addons, each optional. Auction prices from Auctionator or
-  Blackthornes Tradeskills; rules from ItemTree (Used by My Professions, Needed for a Quest and more); and whether
+- Addon Sources (Settings): what BagSmith does with other addons, each optional. Auction prices from Auctionator,
+  Blackthornes Tradeskills or TradeSkillMaster (or another addon that offers them through BagSmith's API); rules from ItemTree (Used by My Professions, Needed for a Quest and more); and whether
   the Loot Helper and Disenchant Helper hold back what ItemTree says to keep or what Pawn calls an upgrade.
 - Travel Mode: a compact, on-the-go view. The signpost beside the close button hides the toolbar and filters (search moves into the title row); click it again for the full tools. Auto Travel Mode can switch it off at the bank, the auction house, vendors and on flight paths, and back on afterwards.
 - Sorting: rarity, name, item level, newest, oldest, or click any column header. Merge stacks into one row.

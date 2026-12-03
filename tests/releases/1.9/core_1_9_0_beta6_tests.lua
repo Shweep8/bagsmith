@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- (by design since 1.10.0-beta12) this set tests the NEW tags with 1.9's list, which the panel's own list (each
 -- release's) replaced: 1.9's, as it stood at 1.9.8, is put back after the addon loads
 local function NEW19()
@@ -28,6 +32,7 @@ local function boot(skin, extra)
 	for k, v in pairs(extra or {}) do prof[k] = v end
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = prof }, whatsNewSeen = "1.8.0" }
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW19()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	return n, M, n.Window.main
@@ -94,9 +99,14 @@ end)()
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("globalcols")
 	-- (by design since 1.9.0-beta8: "Global Inv Columns", the globe its own icon beside the heading, not in its text)
+	-- (by design since 2.0.0-beta7: the page's name and its globe are its page title, as on every page, and the page has
+	-- no heading of its own; it was the page's first heading, P.pools.head, that carried both)
 	local head
-	for _, h in ipairs(P.pools.head) do if h:IsShown() and tostring(h.text.text):find("Global Inv Columns", 1, true) then head = h end end
+	for _, h in ipairs(P.pools.pagetitle) do if h:IsShown() and tostring(h.text.text):find("Global Inv Columns", 1, true) then head = h end end
 	check(head and head.icon and head.icon:IsShown() and tostring(head.icon.texture):find("ui%-globe%.tga"), "Global Inv Columns' heading, with the globe")
+	local headed = 0
+	for _, h in ipairs(P.pools.head or {}) do if h:IsShown() then headed = headed + 1 end end
+	check(head and head.text.text == "Global Inv Columns" and headed == 0, "(by design since 2.0.0-beta7) it is the page's title, and no heading on the page repeats it")
 	local said = false
 	for _, w in ipairs(P.pools.text or {}) do if w:IsShown() and tostring(w.text and w.text.text or w.text):find("outside your profiles", 1, true) then said = true end end
 	check(said, "saying these live outside your profiles")
@@ -118,8 +128,10 @@ end)()
 	check(n.IndexOf(G.hiddenTabs, "Junk") and not n.IndexOf(tabs, "Junk") and not n.IndexOf(n.db.hiddenTabs, "Junk"), "Junk unticked: gone from Global Inventory only")
 	-- Global Sections
 	P:ShowPage("globalsections")
+	-- (by design since 2.0.0-beta7: Open with Sections is a row of picture cards, P.pools.pick, each card answering as a
+	-- written button did; it was a row of written buttons, P.pools.seg)
 	local seg
-	for _, w in ipairs(P.pools.seg or {}) do if w:IsShown() and w.key == "__globalGrp" then seg = w end end
+	for _, w in ipairs(P.pools.pick or {}) do if w:IsShown() and w.key == "__globalGrp" then seg = w end end
 	check(seg ~= nil, "Global Sections: Open with Sections")
 	local before = n.db.grp
 	for _, b in ipairs(seg.btns) do if b:IsShown() and b.value == "none" then b:GetScript("OnClick")(b) end end
@@ -140,6 +152,7 @@ end)()
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {} },
 		globalInv = { cols = { "c", "bogus", 7, "c" }, colOrder = { "n", "c" }, tabOrder = { "Gear", "Nope" }, hiddenTabs = { "Junk", "Nope" } } }
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW19()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local G = BagSmithDB.globalInv
 	check(#G.cols == 1 and G.cols[1] == "c", "columns: unknown and repeated ones dropped")
@@ -157,13 +170,17 @@ end)()
 		P:Show()
 		-- (by design since 1.10.0-beta9: one more page, Other Addons, so 17 entries, and Settings 612 tall to keep the
 		-- full spacing this check is about)
-		check(P.frame:GetHeight() == 612, skin .. ": Settings is 612 tall")
+		-- (by design since 2.0.0-beta1: the grouped list, four headings and Quick Setup above it: 656 tall, rows 22 apart,
+		-- which is what keeps the full spacing this check is about; 23 rows with a Global page open, the headings counted,
+		-- 19 of them pages: Loot Helper and Disenchant Helper are always listed now)
+		check(P.frame:GetHeight() == 656, skin .. ": Settings is 656 tall")
 		for _, page in ipairs({ "globalsections", "globalcols", "globalsheets" }) do
 			P:ShowPage(page)
 			local shown = 0
 			for _, b in ipairs(P.navButtons) do if b:IsShown() then shown = shown + 1 end end
-			local need = (shown - 1) * 28 + 26
-			check(shown == 17 and P:NavRoom() >= need, skin .. ": " .. page .. ": 17 entries fit at full spacing (" .. P:NavRoom() .. " for " .. need .. ")")
+			local rows = shown + #P.GROUPS   -- (the four groups' headings are rows of the list too)
+			local need = (rows - 1) * 22 + 22
+			check(shown == 19 and rows == 23 and P:NavRoom() >= need, skin .. ": " .. page .. ": 19 pages and 4 headings fit at full spacing (" .. P:NavRoom() .. " for " .. need .. ")")
 		end
 		check(P:NewPage("globalsections") and P:NewPage("globalcols") and P:NewPage("globalsheets") and P:NewPage("sections"), skin .. ": the Global pages are NEW, and the pages they're under")
 		check((n.errors or 0) == 0, skin .. ": no errors")
@@ -185,6 +202,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {} } }
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW19()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	local C = n.CompactCategories
 	local W, CELL, GAP, GUT, GG = 560, 40, 4, 3, 16
 	local boxes = { { count = 3, minWidth = 120 }, { count = 8, minWidth = 90 }, { count = 1, minWidth = 80 }, { count = 4, minWidth = 100 }, { count = 6, minWidth = 100 } }

@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 -- ======== 1.10.0-beta10 (Shweep, 22 Nov: "Build w/ Beta 10") ========
 -- (1) All Items in Section Order (a player's request, relayed 20 Nov: "I have 4 pinned sections. I want 3 above and 1
 -- below All Items"; Shweep: "okay i'm good w/ what you suggest"). With Sections: All, each section beside All Items
@@ -31,6 +33,7 @@ local function boot(opts)
 	for k, v in pairs(opts.prof or {}) do p[k] = v end
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = p } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta10"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
@@ -262,8 +265,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local txt = {}
 	for _, w in ipairs(P.pools.text or {}) do if w:IsShown() then txt[#txt + 1] = w.text.text end end
 	local all = table.concat(txt, "\n")
-	check(all:find("Pin shows a section ahead of your other sections, just under Recent. You can also pin one by right-clicking its title. By Bag ignores pins.", 1, true)
-		and all:find("All Items is the list you see with Sections: All. There, a pinned or dynamic section shows above it or below it by its place in this list.", 1, true)
+	-- (by design since 2.0.0-beta11: sentence breaks: the line about pins runs past its width, so it holds a line break
+	-- where the space after its first sentence was; its other two sentences share the second line, and its words are
+	-- the same)
+	-- (by design since 2.0.0-beta18, Shweep: "when we say things like \"By Section\" at end of a sentence it's hard to know it is
+	-- speaking of a function": the lines name the Sections switch, and All is Combined ("wonder if All was ever the best
+	-- name?"). The pin line's last sentence is longer, so each of its three sentences has a line of its own.)
+	check(all:find("Pin shows a section ahead of your other sections, just under Recent.\nYou can also pin one by right-clicking its title.\nPins don't apply when Sections is set to By Bag.", 1, true)
+		and all:find("All Items is the list you see when Sections is set to Combined. There, a pinned or dynamic section shows above it or below it by its place in this list.", 1, true)
 		and not all:find("at the top", 1, true), S0 .. "Settings > Sections says what Pin does, and what All Items' place is for")
 	local row, before, after
 	for _, l in ipairs(P.pools.list or {}) do
@@ -277,7 +286,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local o = n.db.laneOrder
 	local at = n.IndexOf(o, "~all")
 	check(row and row.text.text == "All Items" and before and before.id == o[at - 1] and after and after.id == o[at + 1], S0 .. "the list has All Items, in its place in Section Order (after " .. tostring(before and before.id) .. ")")
-	check(row and row.tip == "With Sections: All, the sections above this one in the list show above All Items, and the ones below it show below. By Section and By Bag pass over it.", S0 .. "and pointing at it says what its place does")
+	-- (by design since 2.0.0-beta18: the switch named, and Combined)
+	check(row and row.tip == "When Sections is set to Combined, the sections above this one in the list show above All Items, and the ones below it show below. The other two choices pass over it.", S0 .. "and pointing at it says what its place does")
 	local boxes = 0
 	for _, c in ipairs(row and row.cols or {}) do if c:IsShown() then boxes = boxes + 1 end end
 	check(row and boxes == 0, S0 .. "it has no Pin, Vendor or AH box: there's nothing to pin or hide")
@@ -286,7 +296,15 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- the page list: Addon Sources, and Plugins just above Advanced
 	local names = {}
 	for i, b in ipairs(P.navButtons) do if not b.parent then names[#names + 1] = b.text.text end end
-	check(table.concat(names, "|") == "General|Style|Item Icons|Windows|Sections|Columns|Sheets|Sorting & Filters|Automations|Keybindings|Addon Sources|Profile|Plugins|Advanced",
+	-- (by design since 2.0.0-beta1: the list is in its four groups' order, Look, Organize, Helpers, System, so General now
+	-- leads the last group, and Loot Helper and Disenchant Helper are pages of their own after Automations. What this
+	-- check is about holds: Addon Sources after Keybindings, Plugins just above Advanced)
+	-- (by design since 2.0.0-beta3, Shweep: "General under System.. I feel like that belongs at the top above Look as a
+	-- dedicated spot": General is the first page of the list, above the Look heading, and no longer leads the last
+	-- group, which starts at Keybindings. What this check is about still holds.)
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the page "Sheets" is "Tabs". What this check is about
+	-- still holds.)
+	check(table.concat(names, "|") == "General|Style|Item Icons|Windows|Sections|Columns|Tabs|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced",
 		S0 .. "Settings' pages: Addon Sources after Keybindings, Plugins just above Advanced (" .. table.concat(names, "|") .. ")")
 	P:Show(); P:ShowPage("addons"); M.runTimers()
 	txt = {}

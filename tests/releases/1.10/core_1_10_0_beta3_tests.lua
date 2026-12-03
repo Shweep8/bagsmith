@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 -- ======== 1.10.0-beta3 (Shweep, 22 Nov) ========
 -- The rule editor ("ready for next beta"): a section's name and its rules in one window, with what the rules would do
 -- on the right; Add a Rule, with the game's own item types to tick; number rules (Item Level, Vendor Value) as a
@@ -50,6 +52,7 @@ local function boot(opts)
 	for k, v in pairs(opts.prof or {}) do prof[k] = v end
 	_G.BagSmithDB = opts.saved or { version = 2, chars = {}, cache = {}, profiles = { Default = prof } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta3"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
@@ -460,7 +463,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local edit, rename
 	for i, it in ipairs(menu) do if it.text == "Edit Section..." then edit = i end if it.text == "Rename..." then rename = i end end
 	-- (by design since 1.11.0-beta2: Sections on This Sheet... sits between the two)
-	check(edit and rename and edit == rename - 2 and menu[edit + 1].text == "Sections on This Sheet...", S0 .. "a custom section's menu: Edit Section..., above Sections on This Sheet... and Rename...")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; "Sections on This Sheet..." is "Sections on This Tab...")
+	check(edit and rename and edit == rename - 2 and menu[edit + 1].text == "Sections on This Tab...", S0 .. "a custom section's menu: Edit Section..., above Sections on This Tab... and Rename...")
 	menu[edit].onClick(); M.runTimers()
 	check(f:IsShown() and E.draft.id == cloth and #E.draft.rows == 2, S0 .. "and it opens the editor with the section's two rules")
 	click(f.cancel)
@@ -488,6 +492,7 @@ end
 	_G.RegisterStateDriver = function() end
 	_G.UnregisterStateDriver = function() end
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta3"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local DE = n.Disenchant
