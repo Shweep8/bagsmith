@@ -48,7 +48,8 @@ New:
   like the Professions window's tabs.
 - Tabs outside or inside the window: Tab Placement (Settings > Tabs > Placement, Collapsing & Hiding) puts your
   tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they
-  stand in a sidebar beside your items.
+  stand in a sidebar beside your items. Inside the window in the Classic skin, each tab is a framed button in
+  Classic's own style, with a slim strip of the window's edge between your tabs and your items.
 - Collapsible Tabs: with your tabs outside the window, Collapsible Tabs (Settings > Tabs > Placement, Collapsing &
   Hiding) adds a handle where they meet the window. Click it to collapse the tabs, and again to bring them back.
 - Hide Tabs in Travel Mode: hides your tabs while Travel Mode (the signpost by the close button) is on, giving your

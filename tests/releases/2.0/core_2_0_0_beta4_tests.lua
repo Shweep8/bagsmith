@@ -279,24 +279,27 @@ do
 	-- art, cut to fit each name, 44 tall on 46, 2 px apart, the pencil on a small tab of the art. Inside they wore the
 	-- game's plain button art, 22 tall on 24, 2 px apart, with a plus and a pencil of the same art; below, the game's tab
 	-- art, 28 tall on 30, overlapping by 2 px.)
-	check(V.TabsBelow(true) == false and V.tabsOut == false and place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40" and V.tabs:GetHeight() == 38, "Classic, inside, names: the bar sits above the footer, 38 tall: " .. place(V, V.tabs))
+	-- (by design since 2.0.0-beta41, Shweep on the mockups: "work w/ B but make them full buttons", "framed buttons all the way around": inside, Classic's tabs are framed buttons of the tab art, with a rail over the row)
+	local FR, RL = n.View.TAB_FRAMED, n.View.TAB_RAIL
+	local drop = RL.plain + RL.gap   -- (this set's client has no edge art: the rail a plain line)
+	check(V.TabsBelow(true) == false and V.tabsOut == false and place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40" and V.tabs:GetHeight() == FR.h + 2 + drop, "Classic, inside, names: the bar sits above the footer, as tall as the row and its rail: " .. place(V, V.tabs))
 	check(pt(V, V.scroll.points[2]) == "BOTTOMRIGHT,tabs,TOPRIGHT,0,4", "and the list ends at it")
 	local own, spots = true, {}
 	for _, b in ipairs(shownTabs(V)) do
-		if not (not b.classicOn and not (b.classic and b.classic:IsShown()) and not (b.tabArt and b.tabArt:IsShown()) and b.tabLook == nil and b.tabHover and b:GetHeight() == 36 and b.label.text ~= "") then own = false end
+		if not (not b.classicOn and not (b.classic and b.classic:IsShown()) and not (b.tabArt and b.tabArt:IsShown()) and b.tabLook == "framedname" and b.tabFramed:IsShown() and b:GetHeight() == FR.h and b.label.text ~= "") then own = false end
 		spots[#spots + 1] = at(V, b)
 	end
-	check(own and ids(V) == EIGHT, "each tab is BagSmith's own, 36 tall, no game art, lifting on hover")
-	check(spots[1] == "TOPLEFT,tabs,TOPLEFT,0,0" and spots[2] == "TOPLEFT,tabs,TOPLEFT,48,0", "4 px apart: " .. spots[2])
+	check(own and ids(V) == EIGHT, "each tab a framed button of the art, " .. FR.h .. " tall")
+	local first = shownTabs(V)[1]
+	check(spots[1] == "TOPLEFT,tabs,TOPLEFT,0," .. -drop and spots[2] == "TOPLEFT,tabs,TOPLEFT," .. (first:GetWidth() + FR.gap) .. "," .. -drop, FR.gap .. " px apart, under the rail: " .. spots[2])
 	local g = tab(V, "Gear"); g:GetScript("OnEnter")(g)
-	local lifted = g.bgColor or {}
+	local lit = g.tabFramed.hov[2]:IsShown()
 	g:GetScript("OnLeave")(g)
-	local rest = g.bgColor or {}
-	check(lifted[1] and rest[1] and lifted[1] > rest[1], "a tab not open lifts a step under the pointer, in the Classic skin too")
+	check(lit and not g.tabFramed.hov[2]:IsShown(), "a tab not open lights under the pointer (the art's hover piece)")
 	-- (by design since 2.0.0-beta27, Shweep on beta26: "classic when tabs inside the \">\" needs a slim tab of some kind":
 	-- inside, the plus, the pencil and the more stand on a slim tab of BagSmith's own, 22 wide and as tall as the tabs;
 	-- they were bare 20 px glyphs)
-	check(V.tabAdd:IsShown() and V.tabAdd:GetWidth() == 22 and V.tabAdd:GetHeight() == 36 and V.tabAdd.slimOn and not (V.tabAdd.toolBg and V.tabAdd.toolBg:IsShown()) and V.tabAddTab == nil, "the plus on a slim tab, no Professions art")
+	check(V.tabAdd:IsShown() and V.tabAdd:GetWidth() == FR.tool and V.tabAdd:GetHeight() == FR.h and V.tabAdd.framedOn and not V.tabAdd.slimOn and not (V.tabAdd.toolBg and V.tabAdd.toolBg:IsShown()) and V.tabAddTab == nil, "the plus on a framed button, not the outside's small tab")   -- (by design since 2.0.0-beta41, Shweep on the mockups: "work w/ B but make them full buttons", "framed buttons all the way around": inside, Classic's tabs are framed buttons of the tab art, with a rail over the row)
 	local cloth = tab(V, "Cloth"); cloth:GetScript("OnClick")(cloth); settle(M)
 	check(V.tabEdit:IsShown() and not (V.tabEdit.toolBg and V.tabEdit.toolBg:IsShown()), "and the small pencil, on no art")
 	-- below: the Professions art around each name
@@ -308,13 +311,13 @@ do
 	-- icons inside: BagSmith's own tab, as Modern's; the Professions art is for tabs hanging from an edge
 	n:Set("tabBottom", "inside"); n:Set("tabStyle", "icons"); settle(M)
 	b = tab(V, "Gear")
-	check(b.tabLook == "chip" and b:GetWidth() == 44 and b:GetHeight() == 36 and b.tabChip:IsShown() and not (b.tabArt and b.tabArt:IsShown()) and not b.classicOn and V.tabs:GetHeight() == 38 and place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40",
-		"icons inside: BagSmith's own 44 by 36 tab, no Professions art")
+	check(b.tabLook == "framed" and b:GetWidth() == FR.icon and b:GetHeight() == FR.icon and b.tabFramed:IsShown() and not (b.tabChip and b.tabChip:IsShown()) and not (b.tabArt and b.tabArt:IsShown()) and not b.classicOn and V.tabs:GetHeight() == FR.icon + 2 + drop and place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40",
+		"icons inside: a square framed button of the art, not the outside's tab")   -- (by design since 2.0.0-beta41, Shweep on the mockups: "work w/ B but make them full buttons", "framed buttons all the way around": inside, Classic's tabs are framed buttons of the tab art, with a rail over the row)
 	-- (by design since 2.0.0-beta27: the slim tab, with icons too, so a change of Tab Type leaves the tools as they are)
-	check(V.tabAdd:IsShown() and V.tabAdd:GetWidth() == 22 and V.tabAdd.slimOn and not (V.tabAdd.toolBg and V.tabAdd.toolBg:IsShown()), "and the plus on its slim tab, no Professions art")
+	check(V.tabAdd:IsShown() and V.tabAdd:GetWidth() == FR.tool and V.tabAdd.framedOn and not (V.tabAdd.toolBg and V.tabAdd.toolBg:IsShown()), "and the plus on its framed button")   -- (by design since 2.0.0-beta41, Shweep on the mockups: "work w/ B but make them full buttons", "framed buttons all the way around": inside, Classic's tabs are framed buttons of the tab art, with a rail over the row)
 	n:Set("tabBottom", "below"); settle(M)
 	b = tab(V, "Gear")
-	check(b.tabLook == "art" and b.tabArt:IsShown() and not b.tabChip:IsShown() and V.tabs:GetHeight() == 46, "icons below: the Professions art again")
+	check(b.tabLook == "art" and b.tabArt:IsShown() and not (b.tabChip and b.tabChip:IsShown()) and not b.tabFramed:IsShown() and V.tabs:GetHeight() == 46, "icons below: the Professions art again")   -- (by design since 2.0.0-beta41: no chip had been made; the framed button put away)
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -424,7 +427,7 @@ do
 	-- window", for every edge; it was "Tabs below or inside the window: with your tabs along the bottom, ...")
 	-- (by design since 2.0.0-beta32: Tab Placement is in the Tabs page's folded Placement and Collapsing, so the entry
 	-- says "Tab Placement (Settings > Tabs > Placement and Collapsing)"; it said "Settings > Tabs > Tab Placement")
-	check(flat:find("\n- Tabs outside or inside the window: Tab Placement (Settings > Tabs > Placement, Collapsing & Hiding) puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true), "New: tabs below or inside the window")   -- (by design since 2.0.0-beta39: the fold's new name)
+	check(flat:find("\n- Tabs outside or inside the window: Tab Placement (Settings > Tabs > Placement, Collapsing & Hiding) puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items. Inside the window in the Classic skin, each tab is a framed button in Classic's own style, with a slim strip of the window's edge between your tabs and your items.\n", 1, true), "New: tabs below or inside the window")   -- (by design since 2.0.0-beta39: the fold's new name; by design since 2.0.0-beta41: Classic's framed buttons inside)
 	-- (by design since 2.0.0-beta10: the changelog's Currency Drawer line speaks of every window that opens beside the
 	-- bags, the Disenchant Helper among them; it read "The Currency Drawer opens just past your tabs when they stand
 	-- on its side of the window.")

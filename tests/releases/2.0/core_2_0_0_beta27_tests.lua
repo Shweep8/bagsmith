@@ -192,7 +192,7 @@ do
 end
 
 ------------------------------------------------------------------------
--- 4. Classic inside: the more, the plus and the pencil on slim tabs
+-- 4. Classic inside: the more, the plus and the pencil on slim tabs (since 2.0.0-beta41, framed buttons of the art)
 ------------------------------------------------------------------------
 for _, kind in ipairs({ "text", "both", "icons" }) do
 	local n, M = boot("classic", { sheets = SHEETS, tabStyle = kind, tabPosition = "bottom", tabBottom = "inside" })
@@ -200,20 +200,24 @@ for _, kind in ipairs({ "text", "both", "icons" }) do
 	local realWidth = V.tabs.GetWidth
 	V.tabs.GetWidth = function() return 3000 end   -- (room for every tab first: with both, eight do not fit the mock's bar)
 	V:UpdateTabs()
-	local sk = n.Skins:Current()
+	-- (by design since 2.0.0-beta41, Shweep on the mockups: "framed buttons all the way around": inside, Classic's tabs are
+	-- framed buttons of the tab art, under a rail (a plain line on this client, which has no edge art), and the more, the
+	-- plus and the pencil stand on framed buttons of the art too, F.tool wide and as tall as the tabs, F.gap apart; the
+	-- slim tab, beta27's, is what a client without the art keeps)
+	local FR, RL = n.View.TAB_FRAMED, n.View.TAB_RAIL
 	local add = V.tabAdd
-	local SW = n.View.TAB_TOOL_SLIM
-	check(add:IsShown() and add.slimOn and add:GetWidth() == SW and add:GetHeight() == I.h and add.slim[1]:IsShown() and not (add.toolBg and add.toolBg:IsShown()), kind .. ": the plus on a slim tab, 22 wide and as tall as the tabs (" .. add:GetWidth() .. " by " .. add:GetHeight() .. ")")
-	check(near(add.slim[1].color[1], sk.chip[1]) and near(add.slim[2].color[1], sk.line[1]) and add.slim[5]:IsShown(), kind .. ": in Classic's tones, the tabs' own fill and edge")
+	local SW, TH, drop = FR.tool, (kind == "icons") and FR.icon or FR.h, RL.plain + RL.gap
+	check(add:IsShown() and add.framedOn and add:GetWidth() == SW and add:GetHeight() == TH and add.toolFramed:IsShown() and add.toolFramed.bg[1]:IsShown() and not add.slimOn and not (add.toolBg and add.toolBg:IsShown()), kind .. ": the plus on a framed button, " .. SW .. " wide and as tall as the tabs (" .. add:GetWidth() .. " by " .. add:GetHeight() .. ")")
+	check(add.toolFramed.bg[1].texture == 8124215 and add.toolFramed.bg[3]:IsShown(), kind .. ": the tab art, framed at both ends")
 	local shown = shownTabs(V)
 	local last = shown[#shown]
-	check(add.points[1][4] == x(last) + last:GetWidth() + I.gap and add.points[1][5] == 0, kind .. ": in the row, a tab's gap past the last tab, level with the tabs")
+	check(add.points[1][4] == x(last) + last:GetWidth() + FR.gap and add.points[1][5] == -drop, kind .. ": in the row, a tab's gap past the last tab, level with the tabs under the rail")
 	add:GetScript("OnEnter")(add)
-	local lifted = add.slim[1].color[1]
+	local lit = add.toolFramed.hov[1]:IsShown()
 	add:GetScript("OnLeave")(add)
-	check(lifted > add.slim[1].color[1] and near(add.slim[1].color[1], sk.chip[1]), kind .. ": it lifts a step on hover, and back")
+	check(lit and not add.toolFramed.hov[1]:IsShown(), kind .. ": it lights on hover (the art's hover piece), and back")
 	local cloth = tab(V, "Cloth"); cloth:GetScript("OnClick")(cloth); settle(M)
-	check(V.tabEdit.slimOn and V.tabEdit:GetHeight() == I.h and V.tabEdit.points[1][4] == add.points[1][4] + SW + I.gap, kind .. ": the pencil on its own slim tab, beside the plus")
+	check(V.tabEdit.framedOn and V.tabEdit:GetHeight() == TH and V.tabEdit.points[1][4] == add.points[1][4] + SW + FR.gap, kind .. ": the pencil on its own framed button, beside the plus")
 	-- a narrow bar: the more on a slim tab, and nothing past the bar's end
 	-- the tools' room is counted to the pixel: at the width that just holds every tab and the plus, nothing folds; a
 	-- pixel less, everything still ends inside the bar
@@ -234,17 +238,16 @@ for _, kind in ipairs({ "text", "both", "icons" }) do
 	local right = 0
 	for _, b in ipairs(shownTabs(V)) do right = math.max(right, x(b) + b:GetWidth()) end
 	for _, t in ipairs({ more, V.tabEdit }) do if t:IsShown() then right = math.max(right, t.points[1][4] + t:GetWidth()) end end
-	check(more:IsShown() and more.slimOn and more:GetHeight() == I.h and right <= 260, kind .. ": a narrow bar: the more on a slim tab, everything inside the bar (" .. right .. ")")
+	check(more:IsShown() and more.framedOn and more:GetHeight() == TH and right <= 260, kind .. ": a narrow bar: the more on a framed button, everything inside the bar (" .. right .. ")")   -- (by design since 2.0.0-beta41)
 	V.tabs.GetWidth = realWidth; V:UpdateTabs()
 	-- below, or Modern: no slim tabs
 	n:Set("tabBottom", "below"); settle(M)
-	check(not add.slimOn and not add.slim[1]:IsShown() and add.toolBg:IsShown(), kind .. ": below: the slim tab put away, the small art tab instead")
+	-- (by design since 2.0.0-beta41: the framed button where the slim tab was)
+	check(not add.framedOn and not add.toolFramed:IsShown() and add.toolBg:IsShown(), kind .. ": below: the framed button put away, the small art tab instead")
 	n:Set("tabBottom", "inside"); settle(M)
-	local whole = true
-	for k = 1, 5 do if not add.slim[k]:IsShown() then whole = false end end
-	check(add.slimOn and whole and not add.toolBg:IsShown(), kind .. ": inside again: the slim tab back, fill and edges")
+	check(add.framedOn and add.toolFramed:IsShown() and not add.toolBg:IsShown(), kind .. ": inside again: the framed button back")
 	n:Set("tabBottom", "inside"); n:Set("skin", "modern"); settle(M)
-	check(not add.slimOn and not add.slim[1]:IsShown() and add:GetWidth() == n.View.TAB_TOOL, kind .. ": Modern inside: the bare glyph (his \"bare is fine in modern\")")
+	check(not add.slimOn and not add.framedOn and not add.toolFramed:IsShown() and add:GetWidth() == n.View.TAB_TOOL, kind .. ": Modern inside: the bare glyph (his \"bare is fine in modern\")")
 	check((n.errors or 0) == 0, kind .. ": no errors")
 end
 
@@ -267,7 +270,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		else
 			local edges = false
 			for k = 1, 4 do if f.edge[k]:IsShown() then edges = true end end
-			check(f and f.outline:IsShown() and f.outline.texture:find("ui%-icon%-frame") and near(f.outline.color[1], 0.72) and not edges, tag .. ": the cut-corner outline Classic's ordinary items wear")
+			-- (by design since 2.0.0-beta41, his pick on the mockups, "the icon alone, then the name": on Classic's framed
+			-- buttons inside the window, the small icon has no frame of its own; outside, the outline as before)
+			if place[2] == "inside" then check(f and not f.outline:IsShown() and not edges, tag .. ": on the framed button, no frame of its own")
+			else check(f and f.outline:IsShown() and f.outline.texture:find("ui%-icon%-frame") and near(f.outline.color[1], 0.72) and not edges, tag .. ": the cut-corner outline Classic's ordinary items wear") end
 			check(f.mask and mini.mask == f.mask and f.mask.texture == n.Buttons.CLASSIC_MASK and near(mini.texCoord[1], 0.07), tag .. ": the icon masked to the same contour")
 		end
 		check((n.errors or 0) == 0, tag .. ": no errors")

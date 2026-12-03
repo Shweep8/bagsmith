@@ -2119,7 +2119,8 @@ function View:UpdateTabs()
 	end
 	-- (2.0.0-beta27) on a side, names make the strip as wide as they need (View:TabNameW), worked out before the bar is
 	-- placed: its width, the window's hold on the screen and the windows that open beside all follow it
-	self.tabNameW = (side and View.TabKind() ~= "icons") and self:TabNameW(widths, labels, (self.classicApplied and not inside) and true or false) or nil
+	-- (2.0.0-beta41) the framed buttons inside have the art's rim too
+	self.tabNameW = (side and View.TabKind() ~= "icons") and self:TabNameW(widths, labels, (self.classicApplied and (not inside or View.FramedOK())) and true or false) or nil
 	self:PlaceTabs(side, below, inside, away, collapsible)
 	self:TabHandle(collapsible and (side or "bottom") or nil, away == "fold")
 	if away then self.tabs:Hide(); return end
@@ -2720,6 +2721,72 @@ View.TAB_TOOL_ART = { size = 28, scale = 0.5 }       -- (2.0.0-beta4) in Classic
 View.TAB_SIDE_TOP = { modern = 42, classic = 72 }    -- a side strip starts under the title (in Classic, under the portrait)
 View.TAB_SIDE_BOTTOM = 12
 View.TAB_LAP = { modern = 1, classic = 2 }           -- how far a side strip tucks over the window's edge
+-- (2.0.0-beta41, Shweep on the mockups: "could we work w/ B but make them full buttons and not tabs inside?", for icons
+-- "making them more like framed buttons all the way around", "make sure we have no clipping of icons outside the
+-- frames") Classic's tabs inside the window (a sidebar, or along the bottom with Tab Placement Inside): each a full
+-- button of the art its tabs wear outside (View.TAB_ART), framed at both ends: the art's framed end (its rim and cut
+-- corners), once mirrored, with its middle stretched between (View.FrameSlices). h: a button's height with a name; icon:
+-- an icon button's size, square, its icon inset inside the rim on every side and cut to the shape items have, so its
+-- corners stay clear of the rim's (inset; insetBare on a client without masks, where the icon keeps its square corners);
+-- tool: the plus, pencil and more's length; gap: between buttons. A client without the art's pieces keeps BagSmith's
+-- own tabs there, as before.
+View.TAB_FRAMED = { h = 40, icon = 44, inset = 6, insetBare = 9, tool = 28, gap = 5 }
+-- (2.0.0-beta41) The line between Classic's inside tabs and the items: the window's own edge art (its left edge beside a
+-- sidebar, its top edge over a row along the bottom), at three quarters of its thickness (his "maybe 25% less thick for
+-- when they are inside"); the names it may go by after the window's own; without any, a line in the edge's bronze.
+-- gap: from the rail to the row along the bottom.
+View.TAB_RAIL = { scale = 0.75, min = 3, max = 14, plain = 2, gap = 5, line = { 0.55, 0.38, 0.2 },
+	vert = { "!UI-Frame-Metal-EdgeLeft", "UI-Frame-Metal-EdgeLeft" }, horiz = { "_UI-Frame-Metal-EdgeTop", "UI-Frame-Metal-EdgeTop" } }
+local function atlasInfo(name)
+	if not (C_Texture and C_Texture.GetAtlasInfo) then return nil end
+	local ok, v = pcall(C_Texture.GetAtlasInfo, name)
+	return ok and type(v) == "table" and v or nil
+end
+-- whether this client gives the tab art's pieces, which the framed buttons are cut from
+function View.FramedOK()
+	local info = atlasInfo(View.TAB_ART.bg)
+	return (info and info.file and info.leftTexCoord) and true or false
+end
+-- (2.0.0-beta41) whether this window's tabs, inside the window, are framed buttons: Classic, the art to hand (its two
+-- callers ask only of tabs inside: View:PlaceTabs for a sidebar, View:LayoutTabs where the outside art is not worn)
+function View:TabsFramed()
+	return (self.classicApplied and View.FramedOK()) and true or false
+end
+-- (2.0.0-beta41) The rail's art for this window: the atlas its own frame's edge wears (or the first of the known names
+-- this client has) and the rail's thickness, three quarters of the edge's; nil and a plain line's thickness without one.
+function View:RailArt(horiz)
+	local R = View.TAB_RAIL
+	local names = {}
+	local nine = self.classicChrome and self.classicChrome.NineSlice
+	local piece = nine and nine[horiz and "TopEdge" or "LeftEdge"]
+	if piece and piece.GetAtlas then
+		local ok, a = pcall(piece.GetAtlas, piece)
+		if ok and type(a) == "string" and a ~= "" then names[1] = a end
+	end
+	for _, n in ipairs(horiz and R.horiz or R.vert) do names[#names + 1] = n end
+	for _, n in ipairs(names) do
+		local info = atlasInfo(n)
+		if info then
+			local t = (horiz and info.height or info.width) or (R.max / R.scale)
+			return n, math.max(R.min, math.min(R.max, math.floor(t * R.scale + 0.5)))
+		end
+	end
+	return nil, R.plain
+end
+-- a texture as the rail: the edge art tiled along it, or the plain line
+function View.RailTex(tex, name, horiz)
+	if name then
+		if tex.SetTexture then tex:SetTexture(nil) end
+		pcall(tex.SetAtlas, tex, name, false)
+		tex:SetVertexColor(1, 1, 1, 1)
+		if horiz then if tex.SetHorizTile then tex:SetHorizTile(name:sub(1, 1) == "_") end
+		elseif tex.SetVertTile then tex:SetVertTile(name:sub(1, 1) == "!") end
+	else
+		tex:SetTexture("Interface\\Buttons\\WHITE8X8")
+		local c = View.TAB_RAIL.line
+		tex:SetVertexColor(c[1], c[2], c[3], 1)
+	end
+end
 
 -- (2.0.0-beta26) A side strip's width: as wide as its tabs (names are wider than icons), with Modern's shelf margin.
 -- nameW: the width names need on this window (View:TabNameW; beta27), sideMin when it is not known.
@@ -2767,9 +2834,14 @@ function View:PlaceTabs(side, below, inside, away, collapsible)
 	-- list and its column headers step aside by the sidebar, a gap, the divider and a gap (tabsInset)
 	local inset = 0
 	if side and inside then
-		local w = (View.TabKind() ~= "icons") and (self.tabNameW or View.TAB_NAME.sideMin) or View.TAB_ICON.w
+		local framed = self:TabsFramed()
+		local w = (View.TabKind() ~= "icons") and (self.tabNameW or View.TAB_NAME.sideMin) or (framed and View.TAB_FRAMED.icon or View.TAB_ICON.w)
 		local g = View.TAB_SIDEBAR.gap
-		inset = w + 2 * g + 1
+		-- (2.0.0-beta41) in Classic with framed buttons, the divider is the rail: its thickness (View:RailArt)
+		local railName, railT = nil, 1
+		if framed then railName, railT = self:RailArt(false) end
+		self.tabsRail = framed and { name = railName, t = railT } or nil
+		inset = w + 2 * g + railT
 		tabs:SetWidth(w)
 		if side == "left" then
 			tabs:SetPoint("TOPLEFT", self.header, "TOPLEFT", -inset, 0); tabs:SetPoint("BOTTOMLEFT", self.footer, "TOPLEFT", 0, 4)
@@ -2839,13 +2911,14 @@ function View:PlaceTabs(side, below, inside, away, collapsible)
 end
 -- (2.0.0-beta28) The sidebar's divider: a line in the window's own line color, from the top of the list to the footer,
 -- between the tabs and the items.
+-- (2.0.0-beta41) In Classic with framed buttons, the rail: the window's own edge art, three quarters as thick (tabsRail,
+-- worked out with the sidebar's room in View:PlaceTabs).
 function View:TabDivider()
 	local d = self.tabDivider
 	local at = self.tabsInSide
 	if not at then if d then d:Hide() end return end
 	if not d then
 		d = self.frame:CreateTexture(nil, "ARTWORK")
-		d:SetTexture("Interface\\Buttons\\WHITE8X8")
 		self.tabDivider = d
 	end
 	local g = View.TAB_SIDEBAR.gap
@@ -2855,10 +2928,32 @@ function View:TabDivider()
 	else
 		d:SetPoint("TOPRIGHT", self.tabs, "TOPLEFT", -g, 0); d:SetPoint("BOTTOMRIGHT", self.tabs, "BOTTOMLEFT", -g, 0)
 	end
-	d:SetWidth(1)
-	local line = Skins:Current().line
-	d:SetVertexColor(line[1], line[2], line[3], 1)
+	local rail = self.tabsRail
+	if rail then
+		d:SetWidth(rail.t)
+		View.RailTex(d, rail.name, false)
+		d.rail = rail.name or "plain"
+	else
+		d:SetTexture("Interface\\Buttons\\WHITE8X8")
+		d:SetWidth(1)
+		local line = Skins:Current().line
+		d:SetVertexColor(line[1], line[2], line[3], 1)
+		d.rail = nil
+	end
 	d:Show()
+end
+-- (2.0.0-beta41) Along the bottom inside, in Classic with framed buttons: the rail over the row, at the bar's top, the
+-- row under it (the bar is that much taller, so the list ends above the rail). on false: put away.
+function View:TabRailBottom(on, name, t)
+	local r = self.tabRailB
+	if not on then if r then r:Hide() end return end
+	if not r then r = self.tabs:CreateTexture(nil, "ARTWORK"); self.tabRailB = r end
+	r:ClearAllPoints()
+	r:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", 0, 0); r:SetPoint("TOPRIGHT", self.tabs, "TOPRIGHT", 0, 0)
+	r:SetHeight(t)
+	View.RailTex(r, name, true)
+	r.rail = name or "plain"
+	r:Show()
 end
 -- One tab's button, made the first time it is needed (both layouts).
 function View:TabButton(i)
@@ -2902,12 +2997,19 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below, inside)
 	-- (2.0.0-beta28) inside: the sidebar inside the window on a side; there, as inside along the bottom, BagSmith's own
 	-- tabs (Classic's art and Modern's shelf are for tabs outside the window)
 	local art = classic and ((side ~= nil and not inside) or below)
-	local A, I, N = View.TAB_ART, View.TAB_ICON, View.TAB_NAME
+	-- (2.0.0-beta41) inside the window, Classic's tabs are full buttons of that art, framed at both ends (View.TAB_FRAMED)
+	local framed = (not art) and self:TabsFramed()
+	self.tabsFramed = framed
+	local A, I, N, F = View.TAB_ART, View.TAB_ICON, View.TAB_NAME, View.TAB_FRAMED
 	local named = kind ~= "icons"
 	local TOOL = art and View.TAB_TOOL_ART.size or View.TAB_TOOL
 	-- len: a tab's size along the strip; thick: across it
 	local len, thick, gap
 	if art then len, thick, gap = A.along, (named and side) and (self.tabNameW or N.sideMin) or A.out, A.gap
+	elseif framed then
+		len = named and F.h or F.icon
+		thick = side and (named and (self.tabNameW or N.sideMin) or F.icon) or (named and F.h or F.icon)
+		gap = F.gap
 	elseif side then len, thick, gap = I.h, named and (self.tabNameW or N.sideMin) or I.w, I.gap
 	else len, thick, gap = I.w, I.h, I.gap end
 	local shelf = (not classic) and ((side ~= nil and not inside) or below)   -- Modern outside the window: on a shelf
@@ -2920,12 +3022,23 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below, inside)
 	-- length along the strip, TT its size across it
 	-- (2.0.0-beta28) in the sidebar, across its whole width, one under the other
 	local slim = classic and not art
-	local TL, TT = slim and View.TAB_TOOL_SLIM or TOOL, slim and thick or TOOL
+	-- (2.0.0-beta41) with framed buttons, each stands on a framed button of the art too, F.tool long
+	local TL, TT = slim and (framed and F.tool or View.TAB_TOOL_SLIM) or TOOL, slim and thick or TOOL
 	local TW, TH = side and TT or TL, side and TL or TT   -- (its width and height: across and along on a side)
 	add:SetSize(TW, TH); edit:SetSize(TW, TH); more:SetSize(TW, TH)
 	more.tex:SetTexture("Interface\\AddOns\\BagSmith\\Media\\" .. (side and "ui-chev-down.tga" or "ui-chev-right.tga"))
 	-- (2.0.0-beta4, Shweep: "YES", "and the carrot too") in Classic's art the three stand on small tabs of the same art
-	for _, t in ipairs({ add, edit, more }) do View.ToolArt(t, art, side); View.ToolSlim(t, slim) end
+	for _, t in ipairs({ add, edit, more }) do View.ToolArt(t, art, side); View.ToolSlim(t, slim and not framed); View.ToolFramed(t, framed, TW, TH) end
+	-- (2.0.0-beta41) along the bottom with framed buttons: the rail over the row, the row that far down the bar
+	local drop = 0
+	if framed and not side then
+		local railName, railT = self:RailArt(true)
+		drop = railT + View.TAB_RAIL.gap
+		self:TabRailBottom(true, railName, railT)
+	else
+		self:TabRailBottom(false)
+	end
+	local dy = (drop > 0) and -drop or 0   -- (the row's place down the bar; 0, not -0, without a rail)
 	local isCustom = not ns.TAB_LABEL[self.st.sheet]
 	-- the room along the strip: the bar's own width along the bottom; on a side, the window's height under the title
 	-- (2.0.0-beta28) in the sidebar, its own height: from the top of the list to the footer
@@ -2955,7 +3068,7 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below, inside)
 	local wOf = {}
 	if named and not side then
 		self.tabMeasure:SetFontObject(faceFont())
-		local extra = 2 * (N.pad + (art and N.artPad or 0)) + ((kind == "both") and (N.icon + N.gap) or 0)
+		local extra = 2 * (N.pad + ((art or framed) and N.artPad or 0)) + ((kind == "both") and (N.icon + N.gap) or 0)
 		for _, t in ipairs(widths) do
 			self.tabMeasure:SetText(labels[t.id] or t.id)
 			t.w = math.max(N.min, math.min(N.max, math.ceil((self.tabMeasure:GetStringWidth() or 0) + extra)))
@@ -2993,11 +3106,11 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below, inside)
 		local bw, bh = side and thick or along, side and along or thick
 		b:SetSize(bw, bh)
 		b:ClearAllPoints()
-		if side then b:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", pad, -(pad + pos)) else b:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", pos, 0) end
-		if named then self:TabName(b, id, labels[id], kind, side, art, bw, bh)
+		if side then b:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", pad, -(pad + pos)) else b:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", pos, dy) end
+		if named then self:TabName(b, id, labels[id], kind, side, art, bw, bh, framed)
 		else
 			View.TabNameOff(b)
-			self:TabIcon(b, id, labels[id], side, art and "art" or "chip")
+			self:TabIcon(b, id, labels[id], side, (framed and "framed") or (art and "art") or "chip", bw, bh)
 		end
 		b:SetActive(self.st.sheet == id)   -- (paints the tab in its look: View.TabLook)
 		View.GlobalOff(b, gbl and id == "GearSets", "Gear Sets", View.GLOBAL_WHY.gearSets)
@@ -3010,7 +3123,7 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below, inside)
 	more:SetShown(#folded > 0); add:SetShown(#folded == 0 and not G); edit:SetShown(isCustom)
 	local function put(btn, along, across)
 		btn:ClearAllPoints()
-		if side then btn:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", pad + across, -(pad + along)) else btn:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", along, -across) end
+		if side then btn:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", pad + across, -(pad + along)) else btn:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", along, (drop > 0) and -(across + drop) or -across) end
 	end
 	if side and stacked then
 		-- (2.0.0-beta5, Shweep on beta4: "the + / > tab is floating in classic") in the art the small tabs stand
@@ -3035,7 +3148,7 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below, inside)
 		if first then put(first, at, down); last = at + TL; at = at + step end
 		if isCustom then put(edit, at, down); last = at + TL end
 		pos = last + gap
-		if self.tabs:GetHeight() ~= thick + 2 then self.tabs:SetHeight(thick + 2) end
+		if self.tabs:GetHeight() ~= thick + 2 + drop then self.tabs:SetHeight(thick + 2 + drop) end
 	end
 	-- Modern outside the window: the shelf the tabs stand on, as long as what it holds. On a side the bar is the
 	-- shelf's width; below the window the shelf reaches a margin round the bar.
@@ -3124,7 +3237,7 @@ end
 -- (2.0.0-beta3) The icon fills the tab. Modern: on BagSmith's own chip. Classic: inside the game's Professions tab art
 -- (View.TabArt). side: where the strip stands (nil along the bottom).
 View.TAB_ICON_W, View.TAB_ICON_SIZE = View.TAB_ICON.w, View.TAB_ICON.h   -- (the names beta2 gave them)
-function View:TabIcon(b, id, name, side, look)
+function View:TabIcon(b, id, name, side, look, w, h)
 	-- once: after the button paints itself, an icon tab paints its own look over that
 	if not b.tabWrapped then
 		b.tabWrapped = true
@@ -3139,16 +3252,31 @@ function View:TabIcon(b, id, name, side, look)
 	if not id then
 		if b.tabChip then b.tabChip:Hide() end
 		if b.tabArt then b.tabArt:Hide() end
+		if b.tabFramed then b.tabFramed:Hide() end
 		if b.tabIconTip then b.tip, b.tabIconTip = nil, nil end
 		b.tabIcon, b.tabIconID, b.tabLook, b.tabSide = nil, nil, nil, nil
 		return
 	end
 	-- (2.0.0-beta4) look: "art" (Classic's Professions tab art) or "chip" (BagSmith's own tab: Modern, and Classic's
 	-- tabs inside the window)
-	local art = (look or (self.classicApplied and "art" or "chip")) == "art"
+	look = look or (self.classicApplied and "art" or "chip")
+	local art = look == "art"
 	b.tabIconID = ns.TabIcons:For(id, self)
 	b.tabLook, b.tabSide = art and "art" or "chip", side
 	b.tip, b.tabIconTip = name, true
+	-- (2.0.0-beta41) "framed": Classic inside the window, a square button of the art framed all the way round, the icon
+	-- inside its rim (View.FramedArt)
+	if look == "framed" then
+		if b.tabChip then b.tabChip:Hide() end
+		if b.tabArt then b.tabArt:Hide() end
+		local F = View.TAB_FRAMED
+		local fr = View.FramedArt(b, w or (b.GetWidth and b:GetWidth()) or F.icon, h or (b.GetHeight and b:GetHeight()) or F.icon, true)
+		b.tabLook = "framed"
+		b.tabIcon = fr.icon
+		b.tabIcon:SetTexture(b.tabIconID)
+		return
+	end
+	if b.tabFramed then b.tabFramed:Hide() end
 	if art then
 		if b.tabChip then b.tabChip:Hide() end
 		View.TabArt(b, side)
@@ -3176,24 +3304,26 @@ end
 -- as an icon tab's chip. Classic outside the window: the game's Professions tab art, stretched to fit (View.TabArtName).
 -- Along the bottom the name is in the middle; on a side it starts after the margin, so names line up. A name cut short
 -- for its room has its whole name as the tooltip.
-function View:TabName(b, id, name, kind, side, art, w, h)
+function View:TabName(b, id, name, kind, side, art, w, h, framed)
 	self:TabIcon(b, nil, name)   -- (no icon look of its own: its chip and its art put away)
 	local N, A = View.TAB_NAME, View.TAB_ART
 	local both = kind == "both"
+	-- (2.0.0-beta41) framed: Classic inside the window, a full button of the art; a name alone in its middle (a button,
+	-- not a tab against an edge), the small icon and the name from its start; the small icon with no frame of its own
 	-- where the art's opening is: a little toward the window, as an icon in it is
 	local shift = art and math.floor(A.iconShift * A.scale + 0.5) or 0
 	local dx = (art and side == "right" and -shift) or (art and side == "left" and shift) or 0
 	local dy = (art and side == nil) and shift or 0
-	local pad = N.pad + (art and N.artPad or 0)
+	local pad = N.pad + ((art or framed) and N.artPad or 0)
 	local x = pad
 	local mini = b.tabMini
 	if both then
 		if not mini then mini = b:CreateTexture(nil, "OVERLAY"); b.tabMini = mini end
-		local size = math.min(N.icon, h - (art and 16 or 10))
+		local size = math.min(N.icon, h - ((art or framed) and 16 or 10))
 		mini:SetTexture(ns.TabIcons and ns.TabIcons:For(id, self) or nil)
 		mini:SetSize(size, size)
 		mini:Show()
-		View.MiniFrame(b, true)
+		View.MiniFrame(b, true, framed)
 		x = pad + size + N.gap
 	elseif mini then mini:Hide(); View.MiniFrame(b, false) end
 	local room = math.max(10, w - x - pad)
@@ -3202,7 +3332,7 @@ function View:TabName(b, id, name, kind, side, art, w, h)
 	lab:SetWordWrap(false)
 	lab:ClearAllPoints()
 	local fits = (lab:GetStringWidth() or 0) <= room + 0.5
-	if side then
+	if side and not (framed and not both) then
 		lab:SetJustifyH("LEFT"); lab:SetWidth(room)
 		lab:SetPoint("LEFT", b, "LEFT", x + dx, dy)
 		if both then mini:ClearAllPoints(); mini:SetPoint("LEFT", b, "LEFT", pad + dx, dy) end
@@ -3218,6 +3348,10 @@ function View:TabName(b, id, name, kind, side, art, w, h)
 	if art then
 		View.TabArtName(b, side, w, h)
 		b.tabLook, b.tabHover = "artname", nil
+	elseif framed then
+		if b.tabSlices then b.tabSlices:Hide() end
+		View.FramedArt(b, w, h, false)
+		b.tabLook, b.tabHover = "framedname", nil
 	else
 		if b.tabSlices then b.tabSlices:Hide() end
 		b.tabLook, b.tabHover = nil, true
@@ -3228,7 +3362,9 @@ end
 -- bags' ordinary items wear (the icon masked to it); Modern, a 1 px edge round the icon. One tone for both, the
 -- outline Classic gives an ordinary item. on false: put away.
 View.TAB_MINI_FRAME = { 0.72, 0.72, 0.72 }
-function View.MiniFrame(b, on)
+-- (2.0.0-beta41) bare: on Classic's framed buttons inside the window, the icon cut to the same shape with no frame of its
+-- own (his pick: "the icon alone, then the name")
+function View.MiniFrame(b, on, bare)
 	local mini = b.tabMini
 	local f = b.tabMiniFrame
 	if not on then
@@ -3266,7 +3402,8 @@ function View.MiniFrame(b, on)
 		if f.mask and Buttons and Buttons.CLASSIC_MASK then f.mask:SetTexture(Buttons.CLASSIC_MASK) end
 		if mini.SetTexCoord then mini:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
 		for k = 1, 4 do f.edge[k]:Hide() end
-		if Buttons and Buttons.DrawClassicFrame then Buttons:DrawClassicFrame(f.outline, c[1], c[2], c[3], 1) else f.outline:Hide() end
+		if bare then f.outline:Hide()
+		elseif Buttons and Buttons.DrawClassicFrame then Buttons:DrawClassicFrame(f.outline, c[1], c[2], c[3], 1) else f.outline:Hide() end
 	end
 end
 -- A tab that shows its icon alone again: its name's pieces put away.
@@ -3288,6 +3425,19 @@ function View.TabLook(b)
 		end
 		if b.active then b.label:SetTextColor(1, 1, 1) elseif b.hover then b.label:SetTextColor(1, 0.95, 0.8) else b.label:SetTextColor(1, 0.82, 0) end
 		if b.tabMini then local c = lit and 1 or 0.9; b.tabMini:SetVertexColor(c, c, c) end
+	elseif b.tabLook == "framed" or b.tabLook == "framedname" then
+		-- (2.0.0-beta41) a framed button: the art's own selected and pointed-at pieces, as a tab's; a name as a tab's
+		b:SetBackdropColor(0, 0, 0, 0); b:SetBackdropBorderColor(0, 0, 0, 0)
+		local fr = b.tabFramed
+		if fr then
+			for k = 1, 3 do fr.sel[k]:SetShown(b.active and fr.sel[k].on and true or false); fr.hov[k]:SetShown((b.hover and not b.active) and fr.hov[k].on and true or false) end
+			local c = lit and 1 or 0.9
+			fr.icon:SetVertexColor(c, c, c)
+		end
+		if b.tabLook == "framedname" then
+			if b.active then b.label:SetTextColor(1, 1, 1) elseif b.hover then b.label:SetTextColor(1, 0.95, 0.8) else b.label:SetTextColor(1, 0.82, 0) end
+			if b.tabMini then local c = lit and 1 or 0.9; b.tabMini:SetVertexColor(c, c, c) end
+		end
 	elseif b.tabLook == "art" then
 		b:SetBackdropColor(0, 0, 0, 0); b:SetBackdropBorderColor(0, 0, 0, 0)
 		local a = b.tabArt
@@ -3448,6 +3598,115 @@ function View.SliceArt(frame, texs, atlas, side, w, h)
 		t.on = ws[k] > 0
 		x = x + ws[k]
 	end
+end
+-- (2.0.0-beta41) Classic's framed button (View.TAB_FRAMED) on a tab: the art's plain, selected and pointed-at pieces, each
+-- cut in three by View.FrameSlices, and, for an icon tab (icon true), the icon inside the rim. Made once, laid out again
+-- when its size changes. Returns the frame that holds them.
+function View.FramedArt(b, w, h, icon)
+	local F, A = View.TAB_FRAMED, View.TAB_ART
+	local fr = b.tabFramed
+	if not fr then
+		fr = CreateFrame("Frame", nil, b)
+		fr:SetAllPoints(b)
+		if fr.SetFrameLevel and b.GetFrameLevel then fr:SetFrameLevel(b:GetFrameLevel()) end
+		for _, key in ipairs({ "bg", "sel", "hov" }) do
+			fr[key] = {}
+			for k = 1, 3 do
+				local t = fr:CreateTexture(nil, key == "bg" and "BACKGROUND" or "BORDER")
+				if key == "hov" and t.SetBlendMode then t:SetBlendMode("ADD") end
+				fr[key][k] = t
+			end
+		end
+		fr.icon = fr:CreateTexture(nil, "ARTWORK")
+		-- the icon cut to the shape the bags' items have (cut corners), so its corners stay inside the rim's
+		if fr.CreateMaskTexture and fr.icon.AddMaskTexture and Buttons and Buttons.CLASSIC_MASK then
+			local ok, mk = pcall(fr.CreateMaskTexture, fr)
+			if ok and mk then
+				fr.mask = mk
+				pcall(mk.SetTexture, mk, Buttons.CLASSIC_MASK)
+				pcall(fr.icon.AddMaskTexture, fr.icon, mk)
+			end
+		end
+		b.tabFramed = fr
+	end
+	local stamp = math.floor(w + 0.5) .. "x" .. math.floor(h + 0.5)
+	if fr.stamp ~= stamp then
+		fr.stamp = stamp
+		for _, key in ipairs({ "bg", "sel", "hov" }) do View.FrameSlices(fr, fr[key], A[key], w, h) end
+		for k = 1, 3 do fr.bg[k]:SetShown(fr.bg[k].on and true or false) end   -- (the selected and pointed-at pieces: View.TabLook)
+		-- (his "make sure we have no clipping of icons outside the frames") the icon inside the rim on every side: the
+		-- rim's inset from each edge, its size what is left; with no mask, a wider inset, so its square corners clear
+		-- the rim's cut ones
+		local inset = fr.mask and F.inset or F.insetBare
+		local size = math.max(2, math.min(w, h) - 2 * inset)
+		fr.icon:ClearAllPoints(); fr.icon:SetPoint("CENTER", fr, "CENTER", 0, 0)
+		fr.icon:SetSize(size, size)
+		if fr.icon.SetTexCoord then fr.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
+		if fr.mask then fr.mask:ClearAllPoints(); fr.mask:SetAllPoints(fr.icon) end
+		fr.iconInset = inset
+	end
+	fr.icon:SetShown(icon and true or false)
+	fr:Show()
+	return fr
+end
+-- (2.0.0-beta41) One piece of the tab art as a full button, w by h: the art's framed end (from slice[2] to its outer edge,
+-- its cut corners and rim) mirrored at the start, the art's middle (slice[1] to slice[2]) stretched between, and the
+-- framed end as drawn at the finish. Each end keeps its own proportions at the button's height, and each is at most
+-- half the button. Returns false where the client cannot give the art's pieces (nothing is shown).
+function View.FrameSlices(frame, texs, atlas, w, h)
+	local A = View.TAB_ART
+	local info = atlasInfo(atlas)
+	for k = 1, 3 do texs[k].on = false; texs[k]:Hide() end
+	if not (info and info.file and info.leftTexCoord and texs[1].SetTexCoord) then return false end
+	local l, r, top, bot = info.leftTexCoord, info.rightTexCoord, info.topTexCoord, info.bottomTexCoord
+	local u1, u2 = l + (r - l) * A.slice[1], l + (r - l) * A.slice[2]
+	local ew = math.min(w / 2, (info.width or 55) * (1 - A.slice[2]) * h / (info.height or 60))
+	local mid = math.max(0, w - 2 * ew)
+	local spec = { { r, u2, 0, ew }, { u1, u2, ew, mid }, { u2, r, ew + mid, ew } }
+	for k = 1, 3 do
+		local t, c = texs[k], spec[k]
+		pcall(t.SetTexture, t, info.file)
+		t:SetTexCoord(c[1], c[2], top, bot)
+		t:ClearAllPoints(); t:SetPoint("TOPLEFT", frame, "TOPLEFT", c[3], 0)
+		t:SetSize(math.max(0.01, c[4]), h)
+		t.on = c[4] > 0
+	end
+	return true
+end
+-- (2.0.0-beta41) The plus, the pencil and the small more on a framed button of the same art, w by h, lit when pointed at
+-- (the art's own pointed-at piece). on false: put away.
+function View.ToolFramed(btn, on, w, h)
+	btn.framedOn = on and true or nil
+	local fr = btn.toolFramed
+	if not on then if fr then fr:Hide() end return end
+	if not fr then
+		fr = CreateFrame("Frame", nil, btn)
+		fr:SetAllPoints(btn)
+		if fr.SetFrameLevel and btn.GetFrameLevel then fr:SetFrameLevel(btn:GetFrameLevel()) end
+		fr.bg, fr.hov = {}, {}
+		for k = 1, 3 do
+			fr.bg[k] = fr:CreateTexture(nil, "BACKGROUND")
+			local t = fr:CreateTexture(nil, "BORDER"); if t.SetBlendMode then t:SetBlendMode("ADD") end
+			fr.hov[k] = t
+		end
+		btn.toolFramed = fr
+		local function look(x)
+			local f = x.toolFramed
+			if not (f and x.framedOn) then return end
+			for k = 1, 3 do f.hov[k]:SetShown(x.hover and f.hov[k].on and true or false) end
+		end
+		btn:HookScript("OnEnter", look); btn:HookScript("OnLeave", look)
+		fr.look = look
+	end
+	local stamp = math.floor(w + 0.5) .. "x" .. math.floor(h + 0.5)
+	if fr.stamp ~= stamp then
+		fr.stamp = stamp
+		View.FrameSlices(fr, fr.bg, View.TAB_ART.bg, w, h)
+		View.FrameSlices(fr, fr.hov, View.TAB_ART.hov, w, h)
+		for k = 1, 3 do fr.bg[k]:SetShown(fr.bg[k].on and true or false) end
+	end
+	fr:Show()
+	fr.look(btn)
 end
 -- A right-clicked tab's menu.
 function View:TabMenu(btn)

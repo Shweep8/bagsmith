@@ -168,7 +168,11 @@ do
 	-- (by design since 2.0.0-beta27, Shweep on beta26: "classic when tabs inside the \">\" needs a slim tab of some
 	-- kind": inside, the plus stands on a slim tab as tall as the tabs, at the row's top, a tab's gap (4) past the last
 	-- tab; it was a bare glyph level with the tabs' middle, 2 px further on and 8 down)
-	check(at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,384,-0" and V.tabAdd.slimOn and V.tabAdd:GetHeight() == 36 and glyph(V.tabAdd) == "CENTER,other,CENTER,0,0" and not V.tabAdd.toolBg:IsShown(), "Classic, inside the window (BagSmith's own tabs): the plus on a slim tab in the row, its glyph centered again: " .. at(V, V.tabAdd))
+	-- (by design since 2.0.0-beta41, Shweep on the mockups: "framed buttons all the way around": inside, Classic's tabs are
+	-- square framed buttons of the art, 44 a side, 5 apart, under a rail (here a plain line: no edge art on this client);
+	-- the plus on a framed button of the art too, as tall as the tabs, its glyph centered)
+	local FR, RL = n.View.TAB_FRAMED, n.View.TAB_RAIL
+	check(at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT," .. 8 * (FR.icon + FR.gap) .. "," .. -(RL.plain + RL.gap) and V.tabAdd.framedOn and V.tabAdd:GetHeight() == FR.icon and glyph(V.tabAdd) == "CENTER,other,CENTER,0,0" and not V.tabAdd.toolBg:IsShown(), "Classic, inside the window: the plus on a framed button in the row, its glyph centered again: " .. at(V, V.tabAdd))
 	n:Set("tabBottom", "auto"); n:Set("skin", "modern"); settle(M)
 	check(at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,386,-8" and at(V, V.tabEdit) == "TOPLEFT,tabs,TOPLEFT,410,-8" and glyph(V.tabAdd) == "CENTER,other,CENTER,0,0", "Modern: as before")
 	n:Set("tabPosition", "right"); settle(M)

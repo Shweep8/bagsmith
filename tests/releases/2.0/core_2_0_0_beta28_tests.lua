@@ -116,8 +116,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			local n, M = boot(skin, { sheets = SHEETS, tabStyle = kind, tabPosition = side, tabBottom = "inside" })
 			local V = open(n, M)
 			local tag = skin .. ", " .. side .. ", " .. kind
-			local w = (kind == "icons") and I.w or (OWN + 2 * N.pad + (kind == "both" and (N.icon + N.gap) or 0))
-			local inset = w + 2 * n.View.TAB_SIDEBAR.gap + 1
+			-- (by design since 2.0.0-beta41, Shweep on the mockups: "work w/ B but make them full buttons", "framed buttons all
+			-- the way around": in Classic the tabs are framed buttons of the tab art, their names inside its rim (artPad), and
+			-- the divider the rail, the window's edge at three quarters (a plain bronze line, 2 wide, on this client, which has
+			-- no edge art))
+			local FR, RL = n.View.TAB_FRAMED, n.View.TAB_RAIL
+			local classic = skin == "classic"
+			local w = (kind == "icons") and (classic and FR.icon or I.w) or (OWN + 2 * (N.pad + (classic and N.artPad or 0)) + (kind == "both" and (N.icon + N.gap) or 0))
+			local inset = w + 2 * n.View.TAB_SIDEBAR.gap + (classic and RL.plain or 1)
 			check(V.tabsInSide == side and V.tabsSide == nil and V.tabsOut == false and V.tabs:IsShown() and V.tabs:GetWidth() == w and V.tabsInset == inset, tag .. ": a sidebar inside the window, " .. w .. " wide (" .. tostring(V.tabs:GetWidth()) .. ")")
 			if side == "left" then
 				check(pointsOf(V, V.tabs, 1) == "TOPLEFT,header,TOPLEFT," .. -inset .. ",0" and pointsOf(V, V.tabs, 2) == "BOTTOMLEFT,footer,TOPLEFT,0,4", tag .. ": from the top of the list to the footer, at the window's left margin: " .. pointsOf(V, V.tabs, 1))
@@ -128,17 +134,20 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			end
 			check(V.scroll.points[2][2] == V.footer, tag .. ": the list runs down to the footer")
 			local d = V.tabDivider
-			check(d and d:IsShown() and d.points[1][2] == V.tabs and d.points[2][2] == V.tabs and d.points[1][4] == (side == "left" and 6 or -6) and near(d.color[1], n.Skins:Current().line[1]), tag .. ": the divider, a line in the window's line color, between the sidebar and the items")
+			local lineC = classic and RL.line or n.Skins:Current().line
+			check(d and d:IsShown() and d.points[1][2] == V.tabs and d.points[2][2] == V.tabs and d.points[1][4] == (side == "left" and 6 or -6) and near(d.color[1], lineC[1]) and (d.rail == (classic and "plain" or nil)), tag .. ": the divider, a line in the window's line color (Classic: the rail), between the sidebar and the items")
 			check(not (V.tabShelf and V.tabShelf:IsShown()) and V:TabsPast(side) == 0 and (V.frame.clamp == nil or (V.frame.clamp[1] == 0 and V.frame.clamp[2] == 0)), tag .. ": no shelf, nothing past the window's edge, nothing for the windows beside to step past")
 			local b = tab(V, "Gear")
-			local own = (kind == "icons") and (b.tabLook == "chip" and b.tabChip:IsShown()) or (b.tabLook == nil and b.tabHover)
-			check(own and not (b.tabSlices and b.tabSlices:IsShown()) and not (b.tabArt and b.tabArt:IsShown()) and b:GetWidth() == w and b:GetHeight() == I.h, tag .. ": BagSmith's own tabs, as tall as ever, as wide as the sidebar")
-			if kind == "both" then check(b.tabMini:IsShown() and b.tabMiniFrame and (skin == "modern" and b.tabMiniFrame.edge[1]:IsShown() or skin == "classic" and b.tabMiniFrame.outline:IsShown()), tag .. ": the small icon framed, as elsewhere") end
+			local own
+			if classic then own = b.tabFramed and b.tabFramed:IsShown() and b.tabLook == ((kind == "icons") and "framed" or "framedname") and b:GetHeight() == ((kind == "icons") and FR.icon or FR.h)
+			else own = ((kind == "icons") and (b.tabLook == "chip" and b.tabChip:IsShown()) or (b.tabLook == nil and b.tabHover)) and b:GetHeight() == I.h end
+			check(own and not (b.tabSlices and b.tabSlices:IsShown()) and not (b.tabArt and b.tabArt:IsShown()) and b:GetWidth() == w, tag .. ": BagSmith's own tabs (Classic: framed buttons of the art), as wide as the sidebar")
+			if kind == "both" then check(b.tabMini:IsShown() and b.tabMiniFrame and (skin == "modern" and b.tabMiniFrame.edge[1]:IsShown() or skin == "classic" and not b.tabMiniFrame.outline:IsShown()), tag .. ": the small icon framed (Classic: on the framed button, no frame of its own)") end
 			-- the tools under the last tab: Classic's slim tabs, the sidebar's width, one under the other; Modern's bare
 			local cloth = tab(V, "Cloth"); cloth:GetScript("OnClick")(cloth); settle(M)
 			local add, edit = V.tabAdd, V.tabEdit
 			if skin == "classic" then
-				check(add.slimOn and add:GetWidth() == w and add:GetHeight() == n.View.TAB_TOOL_SLIM and edit.slimOn and add.points[1][4] == 0 and edit.points[1][4] == 0 and edit.points[1][5] == add.points[1][5] - n.View.TAB_TOOL_SLIM - I.gap, tag .. ": the plus and the pencil on slim tabs across the sidebar, one under the other")
+				check(add.framedOn and add:GetWidth() == w and add:GetHeight() == FR.tool and edit.framedOn and add.points[1][4] == 0 and edit.points[1][4] == 0 and edit.points[1][5] == add.points[1][5] - FR.tool - FR.gap, tag .. ": the plus and the pencil on framed buttons across the sidebar, one under the other")
 			else
 				check(not add.slimOn and add:GetWidth() == n.View.TAB_TOOL and add.points[1][5] == edit.points[1][5], tag .. ": the bare plus and pencil, side by side")
 			end
@@ -464,7 +473,7 @@ do
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta32, his Option A: Tab Placement and Collapsible Tabs are in the Tabs page's folded
 	-- Placement and Collapsing, and the entries say so: "Tab Placement (Settings > Tabs > Placement and Collapsing)")
-	check(flat:find("\n- Tabs outside or inside the window: Tab Placement (Settings > Tabs > Placement, Collapsing & Hiding) puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.\n", 1, true), "New: tabs outside or inside the window, on every side")   -- (by design since 2.0.0-beta39: the fold's new name)
+	check(flat:find("\n- Tabs outside or inside the window: Tab Placement (Settings > Tabs > Placement, Collapsing & Hiding) puts your tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items. Inside the window in the Classic skin, each tab is a framed button in Classic's own style, with a slim strip of the window's edge between your tabs and your items.\n", 1, true), "New: tabs outside or inside the window, on every side")   -- (by design since 2.0.0-beta39: the fold's new name; by design since 2.0.0-beta41: Classic's framed buttons inside)
 	-- (by design since 2.0.0-beta31, Shweep: "collapse" for "fold"; Hide Tabs in Travel Mode names the signpost and is no
 	-- longer turned on with Collapsible Tabs, his "we should not set hide tabs in travel mode as a default")
 	check(flat:find("\n- Collapsible Tabs: with your tabs outside the window, Collapsible Tabs (Settings > Tabs > Placement, Collapsing & Hiding) adds a handle where they meet the window. Click it to collapse the tabs, and again to bring them back.\n", 1, true), "New: Collapsible Tabs")   -- (by design since 2.0.0-beta39: the fold's new name)

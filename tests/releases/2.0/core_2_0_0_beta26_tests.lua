@@ -242,17 +242,21 @@ for _, skin in ipairs({ "modern", "classic" }) do
 end
 
 ------------------------------------------------------------------------
--- 6. Classic inside the window: BagSmith's own tab, as with icons
+-- 6. Classic inside the window: BagSmith's own tab, as with icons (since 2.0.0-beta41, a framed button of the art)
 ------------------------------------------------------------------------
 do
 	local n, M = boot("classic", { tabStyle = "both", tabPosition = "bottom", tabBottom = "inside" })
 	local V = open(n, M)
 	local b = tab(V, "Gear")
-	check(V.tabsOut == false and b.tabLook == nil and b.tabHover and not (b.tabSlices and b.tabSlices:IsShown()) and not b.classicOn and b:GetHeight() == I.h and b.tabMini:IsShown(), "Classic inside, Icons and Names: BagSmith's own tab in Classic's tones, no art, the small icon")
+	-- (by design since 2.0.0-beta41, Shweep on the mockups: "work w/ B but make them full buttons and not tabs inside":
+	-- inside, Classic's tabs are framed buttons of the tab art, 40 tall, lit by the art's hover piece; the small icon with
+	-- no frame of its own)
+	local FR = n.View.TAB_FRAMED
+	check(V.tabsOut == false and b.tabLook == "framedname" and b.tabFramed:IsShown() and not (b.tabSlices and b.tabSlices:IsShown()) and not b.classicOn and b:GetHeight() == FR.h and b.tabMini:IsShown() and not b.tabMiniFrame.outline:IsShown(), "Classic inside, Icons and Names: a framed button of the art, the small icon")
 	b:GetScript("OnEnter")(b)
-	local lifted = b.bgColor
+	local lit = b.tabFramed.hov[1]:IsShown()
 	b:GetScript("OnLeave")(b)
-	check(lifted and b.bgColor and lifted[1] > b.bgColor[1], "it lifts a step under the pointer, in the Classic skin too")
+	check(lit and not b.tabFramed.hov[1]:IsShown(), "it lights under the pointer")
 	check((n.errors or 0) == 0, "no errors")
 end
 
