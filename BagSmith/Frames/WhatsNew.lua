@@ -972,7 +972,11 @@ function WN:Close()
 end
 
 -- The first bag open after updating.
+-- (2.0.0-beta37, the beta36 audit's BS36-01) Not while the card is showing, however it opened: it is already there. With a
+-- release unread, every bag-open opened the card again (back on that release's notes, whatever the player had open)
+-- and, since beta36, marked it as opened by itself, so Quick Setup put away a card opened by hand.
 function WN:Check()
+	if card and card:IsShown() then return end
 	if not self:Pending() or InCombatLockdown() then return end
 	-- (2.0.0-beta35) one window at a time: while Quick Setup is open the card waits for the next time the bags open, and
 	-- an enchanter offer showing steps aside for it, unanswered (Core/Disenchant.lua, DE:OfferDue)
