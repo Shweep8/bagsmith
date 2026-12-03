@@ -325,7 +325,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		pinnedHighlight = { [true] = 37, [false] = 36 },
 		-- (by design since 2.0.0-beta28: two more, Collapsible Tabs' Off and On, names hanging below, the second with its
 		-- handle)
-		tabsCollapsible = { [false] = 33, [true] = 36 } }
+		-- (by design since 2.0.0-beta30, Shweep: "fix the skeleton for the collapsible tabs so the handle looks better and
+		-- more like a pointy thing": the On card's handle is one piece drawn from a small file; it was three)
+		tabsCollapsible = { [false] = 33, [true] = 34 } }
 	local OTHERS = { panel = true, edge = true, dim = true, bar = true, block = true, accent = true, accentfill = true }
 	-- (by design since 2.0.0-beta5: Item Icons' drawings show item icons and a bag slot, not a window, so they have tones
 	-- of their own, the five rarity colors and the glow's two, and a slot's pieces say how far up they are drawn where

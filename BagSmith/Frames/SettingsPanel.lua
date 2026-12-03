@@ -1599,10 +1599,12 @@ do
 	local function windowAt(o, x, y, w, h, cols, rows)
 		o[#o + 1] = { x, y, w, h, "panel" }; frameOf(o, x, y, w, h, "edge"); return grid(o, x + 6, y + 6, cols, rows, 7, 3)
 	end
-	local function handleAt(o, x, y, w, h)
-		o[#o + 1] = { x, y, w, h, "accent" }; o[#o + 1] = { x + 1, y + 1, w - 2, h - 2, "panel" }   -- (beta28: "panel"; "hole" is the Classic drawing's own)
-		if h >= w then o[#o + 1] = { x + math.floor(w / 2) - 1, y + math.floor(h / 2) - 3, 2, 6, "accent" }
-		else o[#o + 1] = { x + math.floor(w / 2) - 3, y + math.floor(h / 2) - 1, 6, 2, "accent" } end
+	-- (2.0.0-beta30, Shweep: "can we also fix the skeleton for the collapsible tabs so the handle looks better and more
+	-- like a pointy thing or something") The handle as the real one: the window's edge bending into a small six-sided tab,
+	-- an arrow in it pointing out at the tabs. One small file in the accent (tools/generate_tab_handle.py), its edge one
+	-- unit in from its outside end; along a side, turned, and on the right turned over. (beta28 drew a box with a bar.)
+	local function handleAt(o, x, y, w, h, along, flip)
+		o[#o + 1] = { x, y, w, h, "accent", file = Panel.HANDLE_CARD .. along .. ".tga", flip = flip }
 		return o
 	end
 	-- pos: "bottom", "left" or "right" (nil: where the tabs are); place: "outside" or "inside" (nil: as set)
@@ -1627,7 +1629,7 @@ do
 				windowAt(o, 22, 2, 76, 36, 6, 2)
 				local x = 24
 				for i = 1, 6 do if x + tw > 100 then break end tabAt(o, x, 40, tw, 10, i == 1, kind); x = x + tw + 2 end
-				if handle then handleAt(o, 52, 34, 16, 8) end
+				if handle then handleAt(o, 52, 30.5, 16, 8, "h") end   -- (its edge on the window's foot, 37.5)
 			end
 			return o
 		end
@@ -1644,12 +1646,14 @@ do
 			local x0 = math.floor((120 - (tw + 2 + 76)) / 2)
 			for i = 0, 3 do tabAt(o, X(x0, tw), 6 + i * 12, tw, 10, i == 0, kind) end
 			for _, r in ipairs(windowAt({}, x0 + tw + 2, 2, 76, 52, 6, 3)) do r[1] = X(r[1], r[3]); o[#o + 1] = r end
-			if handle then handleAt(o, X(x0 + tw - 3, 8), 20, 8, 16) end
+			-- (its edge on the window's edge, the column at x0 + tw + 2)
+			if handle then handleAt(o, X(x0 + tw + 2 - 0.5, 8), 20, 8, 16, "v", flip) end
 		end
 		return o
 	end
 end
 Panel.PICTURES = PICTURES
+Panel.HANDLE_CARD = "Interface\\AddOns\\BagSmith\\Media\\ui-tabhandle-card-"   -- (2.0.0-beta30) the card's handle
 -- (2.0.0-beta5) Item Icons' drawings. They show item icons and one bag slot, not a window, so they have two pieces of
 -- their own. The borders are in the game's rarity colors (the tones "q0", Poor's grey, to "q4", Epic's purple): what
 -- Rarity Borders changes is which icons wear their color, and the look's own quiet tones could not say that.
@@ -1828,8 +1832,14 @@ local function drawPicture(card, spec, w, h)
 		n = n + 1
 		local t = card.px[n]
 		if not t then t = card.canvas:CreateTexture(nil, "ARTWORK"); card.px[n] = t end
-		-- a round piece (the Classic look's portrait): the game's round mask as a filled disc
-		t:SetTexture(r[6] and "Interface\\CharacterFrame\\TempPortraitAlphaMask" or "Interface\\Buttons\\WHITE8X8")
+		-- a round piece (the Classic look's portrait): the game's round mask as a filled disc; (2.0.0-beta30) a piece that
+		-- names a file draws it, in its tone (a client not restarted since the file came draws the plain piece instead)
+		local drawn = r.file and t:SetTexture(r.file)
+		if not r.file or drawn == false then
+			t:SetTexture(r[6] and "Interface\\CharacterFrame\\TempPortraitAlphaMask" or "Interface\\Buttons\\WHITE8X8")
+		end
+		if t.SetTexCoord then t:SetTexCoord(r.flip and 1 or 0, r.flip and 0 or 1, 0, 1) end
+		t.file = (r.file and drawn ~= false) and r.file or nil
 		t:SetVertexColor(toneColor(r[5]))
 		if t.SetDrawLayer then t:SetDrawLayer("ARTWORK", r[7] or 0) end   -- where pieces overlap, the higher one is on top
 		t:ClearAllPoints(); t:SetPoint("TOPLEFT", card.canvas, "TOPLEFT", ox + r[1] * k, -(oy + r[2] * k))

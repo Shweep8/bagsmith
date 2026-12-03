@@ -916,8 +916,21 @@ function View:Refresh(force, reason)
 	self:UpdateFooter(bagInfo)
 	if self.big then self:UpdateTabs(); self:SyncTools() end
 	-- Auto size: content height plus chrome, capped by maxH.
-	local chrome = self.frame:GetHeight() - self.scroll:GetHeight()
-	self.lastChrome = chrome
+	-- (2.0.0-beta30) a list the game hasn't placed yet (just moved by the tabs above) reads no height: the chrome it
+	-- had last time for now, and measured again the next frame, once it is placed (the tabs may have taken room from
+	-- the list or given it back)
+	local sc = self.scroll
+	local chrome
+	if sc.IsRectValid and not sc:IsRectValid() then
+		chrome = self.lastChrome or (self.frame:GetHeight() - sc:GetHeight())
+		self.chromeRetries = (self.chromeRetries or 0) + 1
+		if self.chromeRetries <= ROW_RETRIES then
+			ns:NextFrame("chrome:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true) end end)
+		end
+	else
+		chrome = self.frame:GetHeight() - sc:GetHeight()
+		self.lastChrome, self.chromeRetries = chrome, 0
+	end
 	self.autoHeight = height + chrome + 4
 	self:ApplySize()
 	-- Only now is the final scroll height known; show the bar only if the

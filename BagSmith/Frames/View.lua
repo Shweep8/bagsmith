@@ -2155,7 +2155,8 @@ function View:LayoutFooter()
 	local h = ns.Fonts and ns.Fonts:FooterGrow(FOOTER_H) or FOOTER_H
 	local drop = self.classicApplied and 0 or FOOTER_DROP
 	-- (2.0.0-beta29) higher while the handle is along the bottom, so the open handle has its full depth under it
-	local lift = (self.tabsHandleAt == "bottom") and View.TAB_HANDLE.lift or 0
+	-- (beta30: by skin, Modern's more, as Shweep asked: "on bottom in modern especially it could use a bit more breathing space")
+	local lift = (self.tabsHandleAt == "bottom") and View.TAB_HANDLE.lift[self.classicApplied and "classic" or "modern"] or 0
 	local key = h .. ":" .. drop .. ":" .. lift
 	if self.footerKey ~= key then
 		self.footerKey = key
@@ -2501,13 +2502,21 @@ end
 -- strip's; his "no way to be middle for bottom?": the bottom's is the middle of the bottom edge, and the tab bar no
 -- longer stops short of it). The art is new files (tools/generate_tab_handle.py): a game running when the update came
 -- sees them only after a restart, and until then the handle keeps beta28's look rather than vanish.
---   long, deep: the tab along the edge and how far it bends; line: how far inside the window's bounds each skin's edge
---   line runs (measured on Shweep's beta28 shots); art: the files' size (UI units), their edge line through the middle;
---   step: how much further the list and its column headers sit from the edge the handle is on (his "can even be 1 or 2
---   px more"); lift: how much higher the footer sits while the handle is along the bottom (his "add a handful of pixels
---   to help w/ that collapse handle when it is present"), so the open handle has its full depth there too.
-View.TAB_HANDLE = { long = 46, deep = 8, arrow = 8, line = { modern = 3.45, classic = 2.07 }, art = { long = 64, across = 32 },
-	step = 2, lift = 4 }
+-- (2.0.0-beta30, Shweep on beta29: "can we improve how the collapsible handle looks so that it feels more like an
+-- extension of the frame rather than layered on top of it? including it being a bit thicker framed so it matches in
+-- each theme") Drawn anew, as his own mockup had it: the frame's own edge, in each skin's colors and thickness (measured
+-- on his beta29 shots), bends out of its line and back round a six-sided button set into the bend; nothing laid over
+-- the frame past the window's bounds. Open, the edge bends into the window and the button sits in the notch; folded, it
+-- bends out and the button sits in the bump. ("also looks like on bottom in modern especially it could use a bit more
+-- breathing space": the footer higher and the list further from the handle's side, for the deeper, thicker edge.)
+--   long: the tab along the edge; deep: how far the edge bends; button: the button's depth (the arrow at its middle);
+--   line: how far inside the window's bounds each skin's edge begins (its outer side); edge: how thick each skin's edge
+--   is; art: the files' size (UI units), the edge's outer side art.line in from their outside end; step: how much
+--   further the list and its column headers sit from the edge the handle is on; lift: how much higher the footer sits
+--   while the handle is along the bottom. The art's numbers are tools/generate_tab_handle.py's.
+View.TAB_HANDLE = { long = 46, deep = 9.5, button = 8, arrow = 8, line = { modern = 2.4, classic = 0 },
+	edge = { modern = 2.76, classic = 7.59 }, art = { long = 64, across = 32, line = 12 },
+	step = { modern = 4, classic = 6 }, lift = { modern = 10, classic = 9 } }
 View.TAB_HANDLE_MEDIA = "Interface\\AddOns\\BagSmith\\Media\\ui-tabhandle-"
 -- The handle's place on the frame, for a distance outward from the window's bounds (out) at the edge's middle.
 local function handlePoint(where, out)
@@ -2554,16 +2563,18 @@ function View:TabHandle(where, folded)
 	local line = H.line[skin]
 	local way = folded and "out" or "in"
 	local side = where ~= "bottom"
-	-- the clicks: the tab and a little either side of the edge's line
+	-- the button's middle, inward from the edge's outer side: open, half the button's depth in; folded, the button ends
+	-- where the edge's inner side was
+	local mid = folded and (H.edge[skin] - H.button / 2) or (H.button / 2)
+	-- the clicks: the button and a little round it
 	local across = H.deep + 5
 	if side then h:SetSize(across, H.long) else h:SetSize(H.long, across) end
-	local mid = folded and (-line + (H.deep - 1) / 2) or (-line - (H.deep - 1) / 2)
 	h:ClearAllPoints()
-	local p, x, y = handlePoint(where, mid)
+	local p, x, y = handlePoint(where, -(line + mid))
 	h:SetPoint("CENTER", f, p, x, y)
-	-- the art: its edge line on the window's
+	-- the art: its edge's outer side on the window's, its middle art.line from its outside end
 	h.art:ClearAllPoints()
-	p, x, y = handlePoint(where, -line)
+	p, x, y = handlePoint(where, -(line + H.art.across / 2 - H.art.line))
 	h.art:SetPoint("CENTER", f, p, x, y)
 	if side then h.art:SetSize(H.art.across, H.art.long) else h.art:SetSize(H.art.long, H.art.across) end
 	local file = View.TabHandleFile(skin, way, side and "v" or "h")
@@ -2575,7 +2586,7 @@ function View:TabHandle(where, folded)
 	h.dir, h.folded, h.where, h.skin = dir, folded and true or false, where, skin
 	h.arrow:ClearAllPoints()
 	if seen then
-		p, x, y = handlePoint(where, -line + (folded and 1 or -1) * H.deep * 0.55)
+		p, x, y = handlePoint(where, -(line + mid))   -- in the button's middle
 		h.arrow:SetPoint("CENTER", f, p, x, y)
 		h.arrow:SetSize(H.arrow, H.arrow)
 		if dir == "left" or dir == "right" then
@@ -2880,12 +2891,28 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below, inside)
 	local isCustom = not ns.TAB_LABEL[self.st.sheet]
 	-- the room along the strip: the bar's own width along the bottom; on a side, the window's height under the title
 	-- (2.0.0-beta28) in the sidebar, its own height: from the top of the list to the footer
+	-- (2.0.0-beta30, Shweep on beta29: "the window being too small when it is set to inside - seems to only happen tho
+	-- when you swap to inside after shrinking the window") measured only from frames the game has placed. Right after a
+	-- change moves the bar, the header or the footer (or widens the window), the game has no answer for them yet: the
+	-- sidebar read nothing and showed every tab, past the window's foot; along the bottom the bar's width was the one
+	-- from before. Until they are placed, an estimate from the window's own size; the list moved with them, so the next
+	-- frame lays the window out again once it is placed (View:RowWidth, and Fit to Items' room round the list in
+	-- View:Refresh), and the tabs with it. Tabs that don't fit fold into the small more (his "fold as you suggest": the
+	-- window keeps the size he gave it).
 	local avail
+	local function placed(r) return not (r.IsRectValid and not r:IsRectValid()) end
 	if side and inside then
 		local t, b = self.header.GetTop and self.header:GetTop(), self.footer.GetTop and self.footer:GetTop()
-		avail = (t and b and (t - b - 4)) or self.tabs:GetHeight() or 0
+		local fh = self.frame:GetHeight() or 0
+		if t and b and placed(self.header) and placed(self.footer) then
+			avail = t - b - 4
+			if avail > 0 and fh > avail then self.sidebarChrome = fh - avail end
+		else
+			avail = self.sidebarChrome and (fh - self.sidebarChrome) or nil
+		end
 	elseif side then avail = (self.frame:GetHeight() or 0) - View.TAB_SIDE_TOP[classic and "classic" or "modern"] - View.TAB_SIDE_BOTTOM - 2 * pad
-	else avail = self.tabs:GetWidth() end
+	elseif placed(self.tabs) then avail = self.tabs:GetWidth()
+	else avail = (self.frame:GetWidth() or 0) - 2 * PAD end   -- (the bar is PAD in from each side: PlaceTabs, LayoutFooter)
 	-- (beta26) along the bottom, a tab with a name is as long as its name (and its small icon, with Icons and Names)
 	local wOf = {}
 	if named and not side then
@@ -3662,7 +3689,7 @@ end
 -- (View.TAB_HANDLE.step), so the open handle clears the items and the section headers' bars.
 function View:ListSteps()
 	local ins, at, handle = self.tabsInset or 0, self.tabsInSide, self.tabsHandleAt
-	local step = View.TAB_HANDLE.step
+	local step = View.TAB_HANDLE.step[self.classicApplied and "classic" or "modern"]   -- (beta30: by skin, for its edge)
 	return ((at == "left") and ins or 0) + ((handle == "left") and step or 0), ((at == "right") and ins or 0) + ((handle == "right") and step or 0)
 end
 -- (2.0.0-beta29, Shweep on beta28: "scroll bar issues w/ right side in both themes") With the sidebar on the right,

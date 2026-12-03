@@ -125,7 +125,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		local H, h = n.View.TAB_HANDLE, V.tabHandle
 		local side = where ~= "bottom"
 		local line = H.line[skin]
-		check(H.long == 46 and H.deep == 8 and H.step == 2 and H.lift == 4 and H.art.long == 64 and H.art.across == 32, "the handle's measures")
+		-- (by design since 2.0.0-beta30, Shweep on beta29: "feels more like an extension of the frame"; "it could use a bit more breathing space": the edge
+		-- bends 9.5 round a button, and the step and the lift are each skin's own; they were 8, 2 and 4)
+		check(H.long == 46 and H.deep == 9.5 and H.step[skin] == (skin == "classic" and 6 or 4) and H.lift[skin] == (skin == "classic" and 9 or 10) and H.art.long == 64 and H.art.across == 32, "the handle's measures")
 		check(h and h:IsShown() and h.seen and h.art:IsShown() and not h.fill:IsShown() and not h.edge[1]:IsShown(), tag .. ": the new art shows (beta28's flat pieces hidden)")
 		check(h.art.texture == MEDIA .. "ui-tabhandle-" .. skin .. "-in-" .. (side and "v" or "h") .. ".tga", tag .. ": open: the art bending into the window, in this skin's edge: " .. tostring(h.art.texture))
 		local tc = h.art.texCoord
@@ -134,6 +136,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		local ap = h.art.points[1]
 		local edgePoint = (where == "left" and "LEFT") or (where == "right" and "RIGHT") or "BOTTOM"
 		check(ap[1] == "CENTER" and ap[2] == V.frame and ap[3] == edgePoint, tag .. ": on the window's " .. edgePoint .. " (its middle)")
+		-- (by design since 2.0.0-beta30, Shweep on beta29: the art's own edge, the frame's, now begins `line` inside the bounds, and the art's middle is
+		-- 4 further in, its canvas 12 outside the edge and 20 inside; it was centered on the edge's line)
+		line = line + H.art.across / 2 - H.art.line
 		if where == "left" then check(near(ap[4], line) and ap[5] == 0, tag .. ": on the edge's line, " .. line .. " inside the bounds")
 		elseif where == "right" then check(near(ap[4], -line) and ap[5] == 0, tag .. ": on the edge's line, " .. line .. " inside the bounds")
 		else check(ap[4] == 0 and near(ap[5], line), tag .. ": in the middle of the bottom edge, on its line") end
@@ -144,7 +149,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		local atc = h.arrow.texCoord
 		check((where == "left" and atc[1] == 1) or (where == "right" and atc[1] == 0) or (where == "bottom" and atc[3] == 0 and atc[4] == 1), tag .. ": drawn that way")
 		local arp = h.arrow.points[1]
-		local inward = line + H.deep * 0.55
+		-- (by design since 2.0.0-beta30, Shweep on beta29: the arrow in the middle of the button set into the bend, half its depth in from the edge's
+		-- outer side; it was 0.55 of the bend in from the edge's line)
+		local inward = H.line[skin] + H.button / 2
 		if where == "left" then check(near(arp[4], inward), tag .. ": inside the tab, in the window")
 		elseif where == "right" then check(near(arp[4], -inward), tag .. ": inside the tab, in the window")
 		else check(near(arp[5], inward), tag .. ": inside the tab, in the window") end
@@ -173,7 +180,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		check(h.arrow.texture == MEDIA .. "ui-tabhandle-arrow-" .. (side and "right" or "down") .. ".tga" and ((where == "left" and tc[1] == 0 and tc[2] == 1 and tc[3] == 0) or (where == "right" and tc[1] == 1 and tc[2] == 0 and tc[3] == 0)
 			or (where == "bottom" and tc[1] == 0 and tc[3] == 1 and tc[4] == 0)), tag .. ": its arrow drawn that way, turned over from the open one")
 		arp = h.arrow.points[1]
-		local outward = line - H.deep * 0.55
+		-- (by design since 2.0.0-beta30, Shweep on beta29: folded, the button ends where the edge's inner side was, the arrow in its middle; it was
+		-- 0.55 of the bend out from the edge's line)
+		local outward = H.line[skin] + H.edge[skin] - H.button / 2
 		if where == "left" then check(near(arp[4], outward), tag .. ": the arrow in the tab, outside the window")
 		elseif where == "right" then check(near(arp[4], -outward), tag .. ": the arrow in the tab, outside the window")
 		else check(near(arp[5], outward), tag .. ": the arrow in the tab, outside the window") end
@@ -187,9 +196,11 @@ do
 	local n, M = boot("modern", { sheets = SHEETS, tabStyle = "text", tabPosition = "left", tabsCollapsible = true })
 	local V = open(n, M)
 	n:Set("skin", "classic"); settle(M); V:UpdateTabs()
-	check(V.tabHandle.art.texture:find("classic%-in%-v") and near(V.tabHandle.art.points[1][4], n.View.TAB_HANDLE.line.classic), "Modern to Classic: Classic's art on Classic's line")
+	-- (by design since 2.0.0-beta30, Shweep on beta29: the art's middle 4 inside its edge's outer side, which is the skin's own line)
+	local H = n.View.TAB_HANDLE
+	check(V.tabHandle.art.texture:find("classic%-in%-v") and near(V.tabHandle.art.points[1][4], H.line.classic + H.art.across / 2 - H.art.line), "Modern to Classic: Classic's art on Classic's line")
 	n:Set("skin", "modern"); settle(M); V:UpdateTabs()
-	check(V.tabHandle.art.texture:find("modern%-in%-v") and near(V.tabHandle.art.points[1][4], n.View.TAB_HANDLE.line.modern), "and back: Modern's")
+	check(V.tabHandle.art.texture:find("modern%-in%-v") and near(V.tabHandle.art.points[1][4], H.line.modern + H.art.across / 2 - H.art.line), "and back: Modern's")
 end
 do
 	-- Classic's frame art is a frame of its own, which the game can stack above the window's edge: the handle goes
@@ -232,13 +243,16 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local drop = skin == "classic" and 0 or 6
 	local function yOf(p) if not p then return nil end if type(p[2]) == "number" then return p[3] end return p[5] end   -- (the footer is placed by x and y alone)
 	local function footY() return yOf(pointOf(V.footer, "BOTTOMLEFT")) end
+	-- (by design since 2.0.0-beta30, Shweep on beta29: "on bottom in modern especially it could use a bit more breathing space": the lift is the
+	-- skin's own, Modern 10 and Classic 9; it was 4)
+	local LIFT = n.View.TAB_HANDLE.lift[skin]
 	check(footY() == PAD - drop, skin .. ": Collapsible Tabs off: the footer where it was")
 	n:Set("tabsCollapsible", true); settle(M)
 	check(V.tabHandle:IsShown() and V.tabsHandleAt == "bottom", skin .. ": the handle along the bottom")
-	check(footY() == PAD - drop + 4 and yOf(pointOf(V.footer, "BOTTOMRIGHT")) == PAD - drop + 4, skin .. ": the footer 4 px higher while it is there")
+	check(footY() == PAD - drop + LIFT and yOf(pointOf(V.footer, "BOTTOMRIGHT")) == PAD - drop + LIFT, skin .. ": the footer higher while it is there")
 	check(V.tabs.points[2][4] == -PAD and V.tabs.points[1][4] == PAD, skin .. ": the tab bar runs the whole width (it stopped short of the handle)")
 	V.tabHandle:GetScript("OnClick")(V.tabHandle); settle(M)
-	check(V.tabHandle.folded and footY() == PAD - drop + 4, skin .. ": folded, the handle stays and so does the footer")
+	check(V.tabHandle.folded and footY() == PAD - drop + LIFT, skin .. ": folded, the handle stays and so does the footer")
 	V.tabHandle:GetScript("OnClick")(V.tabHandle); settle(M)
 	-- the list ends at the footer, so it is 4 px shorter, nothing else
 	local p = pointOf(V.scroll, "BOTTOMRIGHT")
@@ -249,12 +263,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n:Set("tabsCollapsible", true); n:Set("tabPosition", "left"); settle(M); V:UpdateTabs()
 	check(V.tabsHandleAt == "left" and footY() == PAD - drop, skin .. ": the handle on a side: the footer where it was")
 	n:Set("tabPosition", "bottom"); settle(M); V:UpdateTabs()
-	check(footY() == PAD - drop + 4, skin .. ": back along the bottom: higher again")
+	check(footY() == PAD - drop + LIFT, skin .. ": back along the bottom: higher again")
 	-- No Tabs: no handle, the footer back
 	n:Set("tabsHidden", true); settle(M)
 	check(footY() == PAD - drop and V.tabsHandleAt == nil, skin .. ": No Tabs: the footer back where it was")
 	n:Set("tabsHidden", false); settle(M)
-	check(footY() == PAD - drop + 4, skin .. ": tabs back: higher again")
+	check(footY() == PAD - drop + LIFT, skin .. ": tabs back: higher again")
 	-- Modern's tabs inside the window along the bottom: no handle (Collapsible Tabs is for tabs outside), no lift
 	if skin == "modern" then
 		n:Set("tabBottom", "inside"); settle(M); V:UpdateTabs()
@@ -271,6 +285,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		local n, M = boot(skin, { sheets = SHEETS, tabStyle = "text", tabPosition = where })
 		local V = open(n, M)
 		local tag = skin .. ", " .. where
+		-- (by design since 2.0.0-beta30, Shweep on beta29: "it could use a bit more breathing space": the step is the skin's own, Modern 4 and Classic 6,
+		-- for the deeper, thicker edge; it was 2)
+		local STEP = n.View.TAB_HANDLE.step[skin]
 		local function headerX() local l, r = pointOf(V.header, "TOPLEFT"), pointOf(V.header, "TOPRIGHT"); return l[4], r[4] end
 		local function listR() return pointOf(V.scroll, "BOTTOMRIGHT")[4] end
 		V.barHidden = false; V:PlaceScroll()
@@ -281,12 +298,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		local l1, r1 = headerX()
 		local s1 = listR()
 		if where == "left" then
-			check(l1 == l0 + 2 and r1 == r0 and s1 == s0, tag .. ": the column headers and the list (which starts under them) 2 px from the left edge; the right as it was")
+			check(l1 == l0 + STEP and r1 == r0 and s1 == s0, tag .. ": the column headers and the list (which starts under them) " .. STEP .. " px from the left edge; the right as it was")
 		else
-			check(r1 == r0 - 2 and l1 == l0 and s1 == s0 - 2, tag .. ": the column headers' and the list's right ends 2 px from the right edge (the scrollbar with them); the left as it was")
+			check(r1 == r0 - STEP and l1 == l0 and s1 == s0 - STEP, tag .. ": the column headers' and the list's right ends " .. STEP .. " px from the right edge (the scrollbar with them); the left as it was")
 		end
 		local sl, sr = V:ListSteps()
-		check((where == "left" and sl == 2 and sr == 0) or (where == "right" and sl == 0 and sr == 2), tag .. ": ListSteps says so")
+		check((where == "left" and sl == STEP and sr == 0) or (where == "right" and sl == 0 and sr == STEP), tag .. ": ListSteps says so")
 		-- folded: the handle is still there, so is the step
 		V.tabHandle:GetScript("OnClick")(V.tabHandle); settle(M)
 		local l2, r2 = headerX()
@@ -294,7 +311,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		V.tabHandle:GetScript("OnClick")(V.tabHandle); settle(M)
 		-- the narrowest width counts it
 		V:ApplyMinWidth(); settle(M)
-		check(V.minWidth == math.max(n.View.MinWidthFor(false), V:FooterNeed()) + 2, tag .. ": the narrowest width counts the 2 px")
+		check(V.minWidth == math.max(n.View.MinWidthFor(false), V:FooterNeed()) + STEP, tag .. ": the narrowest width counts the step")
 		n:Set("tabsCollapsible", false); settle(M); V:UpdateTabs()
 		local l3, r3 = headerX()
 		check(l3 == l0 and r3 == r0, tag .. ": off: back as they were")
@@ -415,7 +432,9 @@ do
 		check(w == 32 and h == 32 and depth == 32 and kind == 10 and desc == 8, "the arrow, " .. d .. ": 32 by 32, 32-bit, compressed")
 	end
 	local tool = slurp("tools/generate_tab_handle.py")
-	check(tool:find("CANVAS = (64, 32)", 1, true) and tool:find("LONG, DEPTH, CHAMFER = 46, 8, 8", 1, true) and tool:find("PX, SAMPLES = 4, 4", 1, true), "the tool draws them at the measures View.TAB_HANDLE uses")
+	-- (by design since 2.0.0-beta30: the tool draws the edge round a button, its measures LONG, CHAMFER and BUTTON,
+	-- RECESS; it read LONG, DEPTH, CHAMFER = 46, 8, 8)
+	check(tool:find("CANVAS = (64, 32)", 1, true) and tool:find("LONG, CHAMFER = 46, 8", 1, true) and tool:find("BUTTON, RECESS = 8, 1.5", 1, true) and tool:find("PX, SAMPLES = 4, 4", 1, true), "the tool draws them at the measures View.TAB_HANDLE uses")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	check(not toc:find("tabhandle", 1, true), "art, not code: nothing for the TOC (the load check is for files of code)")
 end
@@ -425,7 +444,9 @@ end
 ------------------------------------------------------------------------
 do
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.0%.0%-beta29\n") and toc:find("\n## X%-Date: 2026%-12%-02\n"), "the TOC is 2.0.0-beta29, dated the day it was built")
+	-- (by design since 2.0.0-beta30: a later beta; the exact version is pinned in tests/run.lua)
+	local beta = tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "")
+	check(((beta and beta >= 29) or toc:find("\n## Version: 2%.0%.0\n")) and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC is 2.0.0-beta29 or later, with its build day")
 	-- the bank's Clean Up is 1.12.4's: its own section comes into this changelog with 1.12.4, when main is merged back
 	-- into dev after it is published (as 1.12.3's did); 2.0.0's section doesn't say it again
 	local log = slurp("BagSmith/CHANGELOG.md")

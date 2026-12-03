@@ -417,7 +417,10 @@ do
 	local function accentCount(sp) local c = 0; for _, r in ipairs(sp) do if r[5] == "accent" then c = c + 1 end end return c end
 	local win
 	for _, r in ipairs(on) do if r[5] == "panel" and not win then win = r end end
-	check(#on == #off + 3 and accentCount(on) == accentCount(off) + 2, "Collapsible Tabs' On card adds the handle (its edge and arrow) to the Off card's drawing")
+	-- (by design since 2.0.0-beta30, Shweep: "fix the skeleton for the collapsible tabs so the handle looks better and
+	-- more like a pointy thing": the handle is one piece in the accent, drawn from a small file of the real one's shape;
+	-- it was a box, its inside and a bar)
+	check(#on == #off + 1 and accentCount(on) == accentCount(off) + 1 and on[#on].file ~= nil, "Collapsible Tabs' On card adds the handle (its edge and arrow) to the Off card's drawing")
 	local tabPiece
 	for _, r in ipairs(off) do if r[5] == "accentfill" then tabPiece = r end end
 	check(tabPiece and win and tabPiece[1] + tabPiece[3] <= win[1], "and both show the tabs outside the window, what the setting needs")
