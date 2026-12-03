@@ -243,13 +243,14 @@ end
 QS.SHORT = { ["Below the Window"] = "below", ["Outside the Window"] = "outside", ["Inside the Window"] = "inside" }
 -- (2.0.0-beta31) Collapsible's column: the handle's On or Off, and this when Hide Tabs in Travel Mode is on
 QS.SAYS_TRAVEL = "hidden in Travel"
+QS.SAYS_TRAVEL_FOLD = "collapsed in Travel"   -- (2.0.0-beta40) with the handle: they collapse to it (Panel.TravelCollapses)
 function QS.Says(step)
 	if step.tell then return step.tell(step) end   -- (2.0.0-beta35) the Helpers step's own
 	local t = {}
 	for _, id in ipairs(step.says or {}) do
 		local v = Panel.RowValue(id)
 		if v and #t > 0 and step.short and step.short[id] then v = QS.SHORT[v] or v:lower() end
-		if id == "tabsTravelHide" then v = (v == "On") and QS.SAYS_TRAVEL or nil end
+		if id == "tabsTravelHide" then v = (v == "On") and (Panel.TravelCollapses(ns.db) and QS.SAYS_TRAVEL_FOLD or QS.SAYS_TRAVEL) or nil end
 		if v then t[#t + 1] = v end
 	end
 	return table.concat(t, ", ")

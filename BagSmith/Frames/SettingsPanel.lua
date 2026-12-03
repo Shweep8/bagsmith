@@ -3153,7 +3153,8 @@ Panel.COLLAPSE_WHY = "Only tabs outside the window can collapse. Set Tab Placeme
 Panel.COLLAPSE_HELP = "Adds a handle where your tabs meet the window. Click it to collapse the tabs, and again to bring them back."
 -- (2.0.0-beta32, his Option A) the Tabs page's folded card: Tab Placement, Collapsible Tabs and Hide Tabs in Travel Mode.
 -- Its line says how they stand, in Quick Setup's short words for where the tabs sit (Outside, Below, Inside), then
--- "collapsible" and "hidden in Travel" while those are on; with No Tabs, that the tabs are off.
+-- "collapsible" and "hidden in Travel" while those are on; with No Tabs, that the tabs are off. (2.0.0-beta40)
+-- "collapsed in Travel" where Hide Tabs in Travel Mode collapses them to the handle (Panel.TravelCollapses).
 -- (2.0.0-beta39, Shweep: "update Placement and Collapsing to Placement, Collapsing & Hiding") it holds Hide Tabs in Travel
 -- Mode too; its old name still finds it (a link that names it, or a search for it)
 Panel.PLACEMENT_FOLD = "Placement, Collapsing & Hiding"
@@ -3167,8 +3168,13 @@ function Panel.PlacementSummary(db)
 	local inside = Panel.TabsInsideNow(db)
 	local t = { inside and "Inside" or (side and "Outside" or "Below") }
 	if db.tabsCollapsible and not inside then t[#t + 1] = "collapsible" end
-	if db.tabsTravelHide then t[#t + 1] = "hidden in Travel" end
+	if db.tabsTravelHide then t[#t + 1] = Panel.TravelCollapses(db) and "collapsed in Travel" or "hidden in Travel" end   -- (beta40)
 	return table.concat(t, ", ")
+end
+-- (2.0.0-beta40, Shweep: "possibly should say hide/collapse if applicable") whether Hide Tabs in Travel Mode collapses
+-- the tabs to the handle (Collapsible Tabs on, the tabs outside the window) rather than hiding them: the words follow it
+function Panel.TravelCollapses(db)
+	return (db and db.tabsCollapsible and not Panel.TabsInsideNow(db)) and true or false
 end
 -- (2.0.0-beta31, Shweep: "be sure to show the icon clearly with that setting in onboarding and in settings so players
 -- learn the connection") the help names the signpost too, and the row's name and its drawings show it
@@ -5004,12 +5010,14 @@ end
 -- says it, or nil when there is nothing to remind.
 Panel.REMINDER_COLOR, Panel.REMINDER_HOT = { 0.91, 0.36, 0.31 }, { 1, 0.52, 0.46 }
 Panel.TRAVEL_REMINDER = "Reminder: Tabs are currently set to hide in Travel Mode"
+Panel.TRAVEL_REMINDER_FOLD = "Reminder: Tabs are currently set to collapse in Travel Mode"   -- (beta40: with the handle)
 Panel.TRAVEL_REMINDER_TIP = "Click to show the setting."
 Panel.PAGE_NOTE = {
 	-- Hide Tabs in Travel Mode on, and the tabs not off (No Tabs): the link opens Placement, Collapsing & Hiding at it
 	sheets = function(db)
 		if not (db and db.tabsTravelHide and not db.tabsHidden) then return nil end
-		return { text = Panel.TRAVEL_REMINDER, icon = Panel.SIGNPOST, tip = Panel.TRAVEL_REMINDER_TIP,
+		local text = Panel.TravelCollapses(db) and Panel.TRAVEL_REMINDER_FOLD or Panel.TRAVEL_REMINDER
+		return { text = text, icon = Panel.SIGNPOST, tip = Panel.TRAVEL_REMINDER_TIP,
 			go = function() Panel:Open("sheets", "Hide Tabs in Travel Mode") end }
 	end,
 }

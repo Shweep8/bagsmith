@@ -195,7 +195,7 @@ do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local top = (log:match("^## 2%.0%.0\n(.-)\n## 1%.") or ""):gsub("\n  ", " ")
 	check(top:find("Click it to collapse the tabs, and again to bring them back.", 1, true) and not top:find("fold the tabs away", 1, true), "the changelog: collapse")
-	check(top:find("\n- Hide Tabs in Travel Mode: hides your tabs while Travel Mode (the signpost by the close button) is on, giving your items more room. With Collapsible Tabs on, click the handle to bring them back anytime. While it's on, Settings > Tabs reminds you, and so does the signpost's tooltip in Travel Mode: right-click the signpost to go to the setting.\n", 1, true)   -- (by design since 2.0.0-beta39, Shweep: "my concern is a player finding the setting": the entry says the reminder and the signpost)
+	check(top:find("\n- Hide Tabs in Travel Mode: hides your tabs while Travel Mode (the signpost by the close button) is on, giving your items more room. With Collapsible Tabs on, they collapse to the handle instead: click it to bring them back anytime, and they collapse again when you close your bags. While it's on, Settings > Tabs reminds you, and so does the signpost's tooltip in Travel Mode: right-click the signpost to go to the setting.\n", 1, true)   -- (by design since 2.0.0-beta39, Shweep: "my concern is a player finding the setting": the entry says the reminder and the signpost; by design since 2.0.0-beta40, Shweep: "possibly should say hide/collapse if applicable": collapse with the handle, again on close)
 		and not top:find("turns this on too", 1, true), "the changelog: the signpost named, and not turned on with Collapsible Tabs")
 	check((n.errors or 0) == 0, "no errors")
 end
@@ -248,7 +248,7 @@ do
 	-- what Collapsible says
 	check(QS.Says(s8) == "Off", "with the handle off: Off")
 	n:Set("tabsCollapsible", true); n:Set("tabsTravelHide", true); settle(M)
-	check(QS.Says(s8) == "On, hidden in Travel", "both on: " .. QS.Says(s8))
+	check(QS.Says(s8) == "On, collapsed in Travel", "both on: " .. QS.Says(s8))   -- (by design since 2.0.0-beta40, Shweep: "possibly should say hide/collapse if applicable": with the handle they collapse)
 	n:Set("tabsCollapsible", false)
 	check(QS.Says(s8) == "Off, hidden in Travel", "the handle off, hidden in Travel: " .. QS.Says(s8))
 	-- the step itself: Settings' rows, the signpost before the second's name

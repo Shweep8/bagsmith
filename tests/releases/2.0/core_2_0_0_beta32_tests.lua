@@ -117,7 +117,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		for k, v in pairs(prof) do n:Set(k, v) end
 		settle(M); return fold(P).sum.text
 	end
-	check(says({ tabsTravelHide = true }) == "Outside, collapsible, hidden in Travel", S0 .. "and hidden in Travel")
+	check(says({ tabsTravelHide = true }) == "Outside, collapsible, collapsed in Travel", S0 .. "and collapsed in Travel")   -- (by design since 2.0.0-beta40, Shweep: "possibly should say hide/collapse if applicable": with the handle they collapse)
 	check(says({ tabsCollapsible = false }) == "Outside, hidden in Travel", S0 .. "the handle off: not said")
 	check(says({ tabsTravelHide = false, tabPosition = "bottom" }) == "Below", S0 .. "along the bottom: Below")
 	check(says({ tabsCollapsible = true }) == "Below, collapsible", S0 .. "Below, collapsible")
@@ -163,7 +163,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- the cards inside work as before, and the line follows
 	n.db.tabsTravelHide = false
 	click(tr.cards[2]); settle(M)
-	check(n.db.tabsTravelHide == true and fold(P).sum.text == "Outside, collapsible, hidden in Travel", S0 .. "a card inside sets its choice; the line says so")
+	check(n.db.tabsTravelHide == true and fold(P).sum.text == "Outside, collapsible, collapsed in Travel", S0 .. "a card inside sets its choice; the line says so")   -- (by design since 2.0.0-beta40: collapsed with the handle)
 	click(row(P, "pick", "tabBottom").cards[2]); settle(M)
 	check(n.db.tabBottom == "inside" and fold(P).open, S0 .. "Inside picked: it stays open")
 	click(fold(P)); settle(M)

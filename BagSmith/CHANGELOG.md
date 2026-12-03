@@ -52,9 +52,9 @@ New:
 - Collapsible Tabs: with your tabs outside the window, Collapsible Tabs (Settings > Tabs > Placement, Collapsing &
   Hiding) adds a handle where they meet the window. Click it to collapse the tabs, and again to bring them back.
 - Hide Tabs in Travel Mode: hides your tabs while Travel Mode (the signpost by the close button) is on, giving your
-  items more room. With Collapsible Tabs on, click the handle to bring them back anytime. While it's on, Settings >
-  Tabs reminds you, and so does the signpost's tooltip in Travel Mode: right-click the signpost to go to the
-  setting.
+  items more room. With Collapsible Tabs on, they collapse to the handle instead: click it to bring them back
+  anytime, and they collapse again when you close your bags. While it's on, Settings > Tabs reminds you, and so
+  does the signpost's tooltip in Travel Mode: right-click the signpost to go to the setting.
 - No tabs: Tab Type also has No Tabs, for bags, a bank and a Global Inventory with no tab bar at all.
   The Gear Sets and Bank buttons at the top of your bags still open those views, and your tabs are as you left
   them when you turn them back on.

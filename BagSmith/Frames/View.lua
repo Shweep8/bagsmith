@@ -593,8 +593,8 @@ function View:Build()
 		end)
 		self.btnTravel:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		self.btnTravel.tipSub = function()
-			local tip = ns:TravelTip()
-			if self:TabsTravelHidden() then tip = tip .. "\n\n" .. View.TRAVEL_TABS_TIP end
+			local tip, tabs = ns:TravelTip(), self:TabsTravelTip()   -- (beta40: the line follows the tabs)
+			if tabs then tip = tip .. "\n\n" .. tabs end
 			return tip
 		end
 		self.btnTravel:SetPoint("RIGHT", close, "LEFT", 0, 0)
@@ -1198,6 +1198,10 @@ function View:Build()
 		-- (1.9.0-beta2, Shweep) closing BagSmith leaves Global Inventory: the bags come back as they were
 		if self.isMain and ns.ui.global then self:SetGlobal(false) end
 		if self.isMain then ns:OnMainHidden() end
+		-- (2.0.0-beta40, Shweep: "will they auto collapse on bag close if travel mode is left on and that setting to hide
+		-- them in travel mode is true?") tabs shown with the handle in Travel Mode fold again when the bags close: the next
+		-- open's redraw (View:Refresh, through ns:RefreshViews) puts them back to the handle
+		if self.isMain then ns.ui.tabsTravelShown = nil end
 	end)
 
 	Skins:Register(f, function() self:ApplySkin() end)
@@ -1432,10 +1436,25 @@ function View:TravelOn()
 end
 -- (2.0.0-beta39) Travel Mode has the tabs put away now (Hide Tabs in Travel Mode; the tabs not off): what the signpost's
 -- tooltip adds, and what its right-click opens Settings at
+-- (2.0.0-beta40, Shweep: "possibly should say hide/collapse if applicable") the words follow what happens: with the
+-- handle (Collapsible Tabs, the tabs outside the window) they are collapsed to it, or shown with it until the bags close;
+-- without it, hidden
 View.TRAVEL_TABS_TIP = "Your tabs are hidden while Travel Mode is on. Right-click for the setting."
+View.TRAVEL_TABS_FOLDED_TIP = "Your tabs are collapsed while Travel Mode is on. Click the handle to show them, or right-click for the setting."
+View.TRAVEL_TABS_SHOWN_TIP = "Your tabs collapse again when you close your bags. Right-click for the setting."
 function View:TabsTravelHidden()
 	local db = ns.db
 	return db and db.tabsTravelHide and not db.tabsHidden and self:TravelOn() and true or false
+end
+-- the signpost tooltip's line while the tabs are put away (View:TabsAway's handle, read as UpdateTabs reads it)
+function View:TabsTravelTip()
+	if not self:TabsTravelHidden() then return nil end
+	local side = View.TabSide()
+	local inside = View.TabsInside(side)
+	local below = (not side) and View.TabsBelow(self.classicApplied) or false
+	local _, handle = self:TabsAway(side, below, inside)
+	if not handle then return View.TRAVEL_TABS_TIP end
+	return ns.ui.tabsTravelShown and View.TRAVEL_TABS_SHOWN_TIP or View.TRAVEL_TABS_FOLDED_TIP
 end
 function View:ApplyTravel()
 	if not (self.isMain and self.tools and self.header) then return end
