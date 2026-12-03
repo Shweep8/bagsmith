@@ -258,7 +258,7 @@ local DEFAULTS = {
 local CHAR_DEFAULTS = { version = 1, realm = "", realmFor = "", own = {}, firstSeen = {}, seen = {}, seenSlots = {}, recentSince = 0, recentSticky = {}, junkMarks = {}, makeRoomNever = {}, makeRoomProtect = {}, professionMats = {},
 	deNever = {}, deResults = {}, deResultsVersion = 0, deOfferDeclined = false,
 	deOfferSetup = false,   -- (2.0.0-beta35) the Disenchant Helper left off in Quick Setup's Helpers step: its offer answered
-	quickResume = false,   -- (2.0.0-beta10) where Quick Setup was when the interface reloaded: false, or { step, picked }
+	quickResume = false,   -- (2.0.0-beta10) where Quick Setup was when the interface reloaded: false, or { at, done } (2.0.0-beta36; was { step, picked })
 	deMaterials = {},   -- (1.8.0) the Disenchant Helper's learned materials: item ID -> true
 	blizzPicksSeen = {} }   -- (1.7.0-beta14) currency ID -> true: the game's Show on Backpack picks already pinned once   -- the Disenchant Helper's per-character data (1.2.0): the never list, learned results and their schema version, the declined offer   -- recentSince: start of the Recent section's session (0 = not set)   -- seen: guid -> count at dismissal; seenSlots: "bag:slot" -> "itemID:count"
 
@@ -484,15 +484,22 @@ local validators = {
 	-- (2.0.0-beta10) Quick Setup's place across a reload of the interface (Frames/QuickSetup.lua, QS:Keep): the step
 	-- and the steps gone through with Next. Anything else is "nowhere". (2.0.0-beta11) beta10 also kept whether this
 	-- was someone new; nothing reads it any more, so it is not kept, and one saved by beta10 loads without it.
+	-- (2.0.0-beta36, the audit's BS35-02) by the steps' keys: { at = the step's key, done = the keys of the steps gone
+	-- through }. A record in the numbered shape (beta10 to beta35) is read as Quick Setup open on its first page with
+	-- nothing marked: its numbers meant other steps before Helpers came in (beta35), and before Collapsible (beta31), and
+	-- which build wrote it is not known. The picks themselves are saved settings, so nothing is lost.
 	quickResume = function(v)
-		if type(v) ~= "table" or type(v.step) ~= "number" or v.step ~= v.step then return false end
-		local out = { step = clamp(math.floor(v.step), 0, 50), picked = {} }
-		if type(v.picked) == "table" then
-			for _, i in ipairs(v.picked) do
-				if type(i) == "number" and i == math.floor(i) and i >= 1 and i <= 50 and #out.picked < 50 then out.picked[#out.picked + 1] = i end
+		if type(v) ~= "table" then return false end
+		local function key(k) return type(k) == "string" and #k <= 20 and k:match("^[a-z]+$") ~= nil end
+		if key(v.at) then
+			local out = { at = v.at, done = {} }
+			if type(v.done) == "table" then
+				for _, k in ipairs(v.done) do if key(k) and #out.done < 50 then out.done[#out.done + 1] = k end end
 			end
+			return out
 		end
-		return out
+		if type(v.step) == "number" and v.step == v.step then return { at = "welcome", done = {} } end
+		return false
 	end,
 	bankSheets = sheetsValidator,
 	tabStyle = oneOf("text", "both", "icons"), tabIcons = tabIconsValidator,   -- (2.0.0-beta2; beta26: "both", Icons and Names)

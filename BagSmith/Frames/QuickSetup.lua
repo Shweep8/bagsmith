@@ -52,6 +52,14 @@ ns.filesRead = ns.filesRead or {}; ns.filesRead["Frames/QuickSetup.lua"] = true 
 -- the Disenchant Helper's only for a character with Enchanting and Soul Shards to Keep only for a warlock (step.only).
 -- Next there with the Disenchant Helper off answers its offer on this character (QS.AnswerOffer). The offer and What's
 -- New wait while Quick Setup is open (QS:IsOpen), and the last page names the addons BagSmith is working with.
+--
+-- (2.0.0-beta36) The audit of beta35 ("keep in beta"), Shweep's picks: BS35-01, Next answered the offer for a switch the
+-- player never saw (a character that learned Enchanting with the step open): the answer now goes by the rows drawn
+-- (QS.drawn), the step is drawn again when the character's spells change, and the step's line says what leaving it off
+-- means, with his addition, that it can be turned on in Settings anytime. BS35-02, the reload record kept step numbers,
+-- which moved when Helpers came in: it keeps each step's key now (step.key), and a record in the old numbered shape
+-- brings Quick Setup back on its first page. BS35-03, a What's New that had opened by itself stayed beside Quick
+-- Setup opened by hand: Quick Setup puts it away, unread, as it does the enchanter offer.
 local Panel = ns.SettingsPanel
 local Skins = ns.Skins
 local QS = {}
@@ -73,50 +81,51 @@ QS.GUIDE_X, QS.TICK_W = 23, 11
 QS.CENTER_W = 430  -- how wide the first and last page's lines run before they wrap
 QS.GO_W, QS.GO_H = 170, 32   -- the first and last page's one button
 
--- The steps. name: the step in the Your Setup column. ask and line: its question and the one line under it (a step
+-- The steps. key (2.0.0-beta36): the step's name in the record a reload of the interface keeps (QS:Keep), which a step
+-- keeps when others come in before it; never shown. name: the step in the Your Setup column. ask and line: its question and the one line under it (a step
 -- whose rows say it all has no line). rows: Settings' rows, by their ids in Panel.ROWS. says: the row whose choice
 -- the column shows beside the step's name.
 -- (2.0.0-beta10) nine (seven until then), so no step is taller than two rows of picture cards: Tab Position and
 -- Finishing Touches are new, and take the rows that made Sections, Item Icons and Tabs three rows tall.
 QS.STEPS = {
-	{ name = "Skin", ask = "Pick a look", line = "Modern is flat. Classic looks like the game's own windows.",
+	{ name = "Skin", key = "skin", ask = "Pick a look", line = "Modern is flat. Classic looks like the game's own windows.",
 		rows = { "skin" }, says = { "skin" } },
-	{ name = "View", ask = "List or icons?", line = "You can switch anytime from the top of your bags.",
+	{ name = "View", key = "view", ask = "List or icons?", line = "You can switch anytime from the top of your bags.",
 		rows = { "view", "iconLayout" }, says = { "view" } },
-	{ name = "Windows", ask = "How big?",
+	{ name = "Windows", key = "windows", ask = "How big?",
 		rows = { "sizeMode", "side" }, says = { "sizeMode" } },
-	{ name = "Sections", ask = "Group your items?", line = "By type, by bag, or not at all.",
+	{ name = "Sections", key = "sections", ask = "Group your items?", line = "By type, by bag, or not at all.",
 		rows = { "grp", "reagent" }, says = { "grp" } },
-	{ name = "Item Icons", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
+	{ name = "Item Icons", key = "icons", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
 		rows = { "border", "questFrame" }, says = { "border" } },
 	-- (2.0.0-beta16) Tab Type has a third choice, No Tabs: the question names it
 	-- (2.0.0-beta26) and a fourth, Icons and Names: a question for four choices (it was "Names, icons or no tabs?")
-	{ name = "Tabs", ask = "How should your tabs look?",
+	{ name = "Tabs", key = "tabs", ask = "How should your tabs look?",
 		rows = { "tabStyle" }, says = { "tabStyle" } },
 	-- (2.0.0-beta26) the column says where and how: "Left, outside" (Tab Placement applies on every side now)
 	-- (2.0.0-beta31, Shweep: "wonder if we should show the two secondary tab steps in onboarding slightly indented under
 	-- the first") sub: under Tabs in Your Setup, one step in, named without the word Tabs ("prefer collapsible from
 	-- folding")
-	{ name = "Position", sub = true, ask = "Where do your tabs go?",
+	{ name = "Position", key = "position", sub = true, ask = "Where do your tabs go?",
 		rows = { "tabPosition", "tabBottom" }, says = { "tabPosition", "tabBottom" }, short = { tabBottom = true } },
 	-- (2.0.0-beta31, Shweep: "we need to update quick setup w/ collapsable tabs + travel mode setting") Collapsible Tabs
 	-- and Hide Tabs in Travel Mode, Settings' own rows. With the tabs inside the window Collapsible Tabs is greyed, its
 	-- reason in view under it ("still think a player should be aware"); with No Tabs both are, as Position's are.
 	-- (No line of its own: Collapsible Tabs' help right under it says what the handle does, and two rows of cards with
 	-- their help fill the room a step has.)
-	{ name = "Collapsible", sub = true, ask = "Collapse your tabs?",
+	{ name = "Collapsible", key = "collapsible", sub = true, ask = "Collapse your tabs?",
 		rows = { "tabsCollapsible", "tabsTravelHide" }, says = { "tabsCollapsible", "tabsTravelHide" }, travel = true },
-	{ name = "Finishing Touches", ask = "Two finishing touches",
+	{ name = "Finishing Touches", key = "touches", ask = "Two finishing touches",
 		rows = { "pinnedHighlight", "borderWeight" } },
 	-- (2.0.0-beta35) the two Helpers, and a warlock's shards (which the Loot Helper can clear). only: a row shown only
 	-- where QS.ONLY says so. lineFor: its line, what each helper shown does, in its page's opening words (the rows are
 	-- Settings' own, word for word). offer: Next here answers the Disenchant Helper's offer. tell: what Your Setup says.
-	{ name = "Helpers", ask = "Want a helping hand?",
+	{ name = "Helpers", key = "helpers", ask = "Want a helping hand?",
 		rows = { "makeRoom", "shardKeep", "deEnabled" }, only = { shardKeep = "warlock", deEnabled = "enchanter" }, offer = true,
 		lineFor = function(step)
 			local t = { QS.HELPERS.loot }
 			if QS.Shows(step, "shardKeep") then t[#t + 1] = QS.HELPERS.shards end
-			if QS.Shows(step, "deEnabled") then t[#t + 1] = QS.HELPERS.de end
+			if QS.Shows(step, "deEnabled") then t[#t + 1] = QS.HELPERS.de; t[#t + 1] = QS.HELPERS.deOff end
 			return table.concat(t, " ")
 		end,
 		tell = function(step)
@@ -125,7 +134,7 @@ QS.STEPS = {
 			if ns.db and ns.db.deEnabled and QS.Shows(step, "deEnabled") then t[#t + 1] = QS.TELL.de end
 			return #t > 0 and table.concat(t, ", ") or QS.TELL.off
 		end },
-	{ name = "A Few More", ask = "A few extras",
+	{ name = "A Few More", key = "more", ask = "A few extras",
 		rows = { "sort", "autoSellJunk", "openAt", "minimap" } },
 }
 QS.WELCOME = {
@@ -154,7 +163,24 @@ QS.HELPERS = {
 	loot = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest.",
 	shards = "It can clear Soul Shards too, and always leaves you the number you keep.",
 	de = "The Disenchant Helper lists the gear in your bags worth disenchanting and takes you through it one click at a time.",
+	-- (2.0.0-beta36, the audit's BS35-01: "Make the consequence of leaving it off clear on the page"; Shweep: "let them know
+	-- while we may not ask again they can always still turn it on in settings anytime")
+	deOff = "If you leave it off, BagSmith won't ask again on this character, but you can turn it on in Settings anytime.",
 }
+-- (2.0.0-beta36) the first and the last page's keys in the reload record
+QS.KEY_WELCOME, QS.KEY_DONE = "welcome", "done"
+-- A step's key by its number (0, the first page; #STEPS + 1, the last), and the number by its key (nil: not one of ours).
+function QS.KeyOf(i)
+	if i <= 0 then return QS.KEY_WELCOME end
+	if i > #QS.STEPS then return QS.KEY_DONE end
+	return QS.STEPS[i].key
+end
+function QS.IndexOf(key)
+	if key == QS.KEY_WELCOME then return 0 end
+	if key == QS.KEY_DONE then return #QS.STEPS + 1 end
+	for i, st in ipairs(QS.STEPS) do if st.key == key then return i end end
+	return nil
+end
 QS.BUTTONS = {
 	import = "Import a profile code", reset = "Reset to defaults",
 	back = "Back", skip = "Skip Step", next = "Next", start = "Start", done = "Done", settings = "Open Settings",
@@ -235,13 +261,16 @@ end
 function QS:Draw(P, db)
 	local n = #QS.STEPS
 	P.frame.sub:SetText("")   -- (2.0.0-beta10) nothing beside the title: the count is in the footer
+	-- (2.0.0-beta36, BS35-01) the rows on the page now, for the step in hand: what the player sees, which is what Next
+	-- answers for (QS.AnswerOffer). Every move to another step draws the page again, so this is always the step in hand's.
+	QS.drawn = {}
 	if self.step >= 1 and self.step <= n then
 		local s = QS.STEPS[self.step]
 		P:PageTitle(s.ask)
 		local line = s.lineFor and s.lineFor(s) or s.line   -- (2.0.0-beta35) the Helpers step's, by what it shows
 		if line then P:Text(line) end
 		P:Card(s.name)
-		for _, id in ipairs(QS.Rows(s)) do P:Row(id) end   -- (2.0.0-beta35) the rows it shows
+		for _, id in ipairs(QS.Rows(s)) do P:Row(id); QS.drawn[id] = true end   -- (2.0.0-beta35) the rows it shows
 		P:CloseCard()
 		local where = QS.Where(s)
 		if where then P:Text(where) end
@@ -584,10 +613,17 @@ function QS:Open(auto, at)
 	-- (2.0.0-beta35) the enchanter offer, if it is showing, steps aside unanswered: the Helpers step asks it here, or it
 	-- comes the next time the bags open after Quick Setup has closed
 	if ns.Disenchant and ns.Disenchant.Withdraw then ns.Disenchant:Withdraw() end
+	-- (2.0.0-beta36, the audit's BS35-03) and so does a What's New that opened by itself: unread, it comes the next time
+	-- the bags open after Quick Setup has closed (one opened by hand stays)
+	if ns.WhatsNew and ns.WhatsNew.Withdraw then ns.WhatsNew:Withdraw() end
 	self.step, self.picked, self.importedName = 0, {}, nil
+	-- (2.0.0-beta36, BS35-02) where a reload left it, by the steps' keys: a key this version does not have is the first page
 	if type(at) == "table" then
-		self.step = math.max(0, math.min(#QS.STEPS + 1, tonumber(at.step) or 0))
-		for _, i in ipairs(at.picked or {}) do if QS.STEPS[i] then self.picked[i] = true end end
+		self.step = QS.IndexOf(at.at) or 0
+		for _, key in ipairs(at.done or {}) do
+			local i = QS.IndexOf(key)
+			if i and QS.STEPS[i] then self.picked[i] = true end
+		end
 	end
 	self.opened = auto and "auto" or (at and "resume" or "hand")
 	if Panel.MarkPageSeen then Panel:MarkPageSeen(Panel.NEW_QUICK) end   -- (2.0.0-beta11) its NEW tag goes, from the next time Settings opens
@@ -646,8 +682,11 @@ end
 -- (2.0.0-beta35) The Helpers step left with Next, where it showed the Disenchant Helper's switch: that is this
 -- character's answer to the offer. Left off, the offer does not come (Settings' Helper Opt-In says so, with Ask Again);
 -- turned on, it is as Add Now. A Don't Ask Again already given stays as it is.
+-- (2.0.0-beta36, the audit's BS35-01) "Showed" is the switch on the page for this step (QS.drawn), not whether the
+-- character can disenchant when Next is clicked: one that learned Enchanting with the step open answered for a switch it
+-- never saw. (The step is drawn again when the character's spells change, below, so the switch is there to see.)
 function QS.AnswerOffer(step)
-	if not (ns.cdb and ns.db and QS.Shows(step, "deEnabled")) then return end
+	if not (ns.cdb and ns.db and QS.drawn and QS.drawn.deEnabled) then return end
 	if ns.db.deEnabled then ns.cdb.deOfferSetup = false
 	elseif not ns.cdb.deOfferDeclined then ns.cdb.deOfferSetup = true end
 end
@@ -722,9 +761,11 @@ function QS:Keep()
 	if not ns.cdb then return end
 	local f = Panel.frame
 	if Panel.wizard ~= self or not (f and f:IsShown()) then ns.cdb.quickResume = false return end
-	local picked = {}
-	for i in ipairs(QS.STEPS) do if self.picked[i] then picked[#picked + 1] = i end end
-	ns.cdb.quickResume = { step = self.step, picked = picked }
+	-- (2.0.0-beta36, the audit's BS35-02) by the steps' keys, not their numbers, which move when a step comes in before
+	-- them (Helpers, in beta35, read a beta34 record one step off)
+	local done = {}
+	for i, st in ipairs(QS.STEPS) do if self.picked[i] then done[#done + 1] = st.key end end
+	ns.cdb.quickResume = { at = QS.KeyOf(self.step), done = done }
 end
 function QS.Resume(at)
 	whenCalm(function() QS:Open(false, at) end)
@@ -748,6 +789,19 @@ ns:On("PLAYER_ENTERING_WORLD", function(isInitialLogin, isReloadingUi)
 	QS.asked = true
 	if C_Timer and C_Timer.After then C_Timer.After(2, offer) else offer() end
 end)
+-- (2.0.0-beta36, the audit's BS35-01) The character's spells changed (Enchanting learned, or its spells known at last
+-- after logging in): the step in hand is drawn again if the rows it shows would change (only a step with rows for some
+-- characters can), so a switch is there to see before Next answers for it.
+local function spellsChanged()
+	if not QS:IsOpen() then return end
+	local s = QS.STEPS[QS.step]
+	if not (s and QS.drawn) then return end
+	local same = true
+	for _, id in ipairs(s.rows) do if (QS.drawn[id] or false) ~= QS.Shows(s, id) then same = false end end
+	if not same then Panel:Refresh() end
+end
+ns:On("SPELLS_CHANGED", spellsChanged)
+ns:On("SKILL_LINES_CHANGED", spellsChanged)
 ns:On("PLAYER_REGEN_ENABLED", function()
 	local fn = QS.afterCombat
 	if fn then QS.afterCombat = nil; fn() end

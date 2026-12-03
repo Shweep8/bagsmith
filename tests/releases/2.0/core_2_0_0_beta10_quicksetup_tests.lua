@@ -337,7 +337,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(BagSmithCharDB.quickResume == false, skin .. ": nothing is kept while the game is running")
 	local n2, M2, P2, QS2, enter = again(M, "reload")
 	local kept = BagSmithCharDB.quickResume
-	check(type(kept) == "table" and kept.step == 4 and #kept.picked == 2 and kept.picked[1] == 1 and kept.picked[2] == 3 and kept.new == nil, skin .. ": the reload keeps the step and the steps gone through, for this character (by design since 2.0.0-beta11: and nothing else)")
+	-- (by design since 2.0.0-beta36, the beta35 audit's BS35-02: the record keeps the steps' keys, { at, done }, not their numbers; a numbered one brings Quick Setup back on its first page, nothing marked)
+	check(type(kept) == "table" and kept.at == "sections" and #kept.done == 2 and kept.done[1] == "skin" and kept.done[2] == "windows" and kept.new == nil, skin .. ": the reload keeps the step and the steps gone through, for this character (by design since 2.0.0-beta11: and nothing else)")
 	check(P2.wizard == nil, skin .. ": (nothing opens before the interface is up)")
 	enter()
 	check(P2.wizard == QS2 and P2.frame:IsShown() and QS2.step == 4 and QS2.opened == "resume", skin .. ": after the reload Quick Setup is back on step 4")
@@ -351,7 +352,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(P2.wizard == QS2 and QS2.step == 5 and BagSmithCharDB.quickResume == false, skin .. ": a loading screen (not a reload) while it runs: nothing moves")
 	-- logging out and in again is not a reload: it does not come back
 	local n3, M3, P3, QS3, enter3 = again(M2, "login")
-	check(type(BagSmithCharDB.quickResume) == "table" and BagSmithCharDB.quickResume.step == 5, skin .. ": (logging out keeps it too: the game does not say yet which it is)")
+	check(type(BagSmithCharDB.quickResume) == "table" and BagSmithCharDB.quickResume.at == "icons", skin .. ": (logging out keeps it too: the game does not say yet which it is)")
 	enter3()
 	check(P3.wizard == nil and not (P3.frame and P3.frame:IsShown()) and BagSmithCharDB.quickResume == false, skin .. ": logged out and in again: Quick Setup does not come back, and what was kept is dropped")
 	-- closed before the reload: nothing to come back to
@@ -373,7 +374,7 @@ do
 	local n, M, P, QS = boot("modern")
 	P:Show(); M.runTimers(); click(M, P.frame.quick)
 	local n2, M2, P2, QS2, enter = again(M, "reload")
-	check(type(BagSmithCharDB.quickResume) == "table" and BagSmithCharDB.quickResume.step == 0, "a reload on the first page is kept as that")
+	check(type(BagSmithCharDB.quickResume) == "table" and BagSmithCharDB.quickResume.at == "welcome", "a reload on the first page is kept as that")   -- (by design since 2.0.0-beta36, the beta35 audit's BS35-02: the record keeps the steps' keys, { at, done }, not their numbers; a numbered one brings Quick Setup back on its first page, nothing marked)
 	enter()
 	check(P2.wizard == QS2 and QS2.step == 0 and QS2.center:IsShown() and QS2.center.ask.text == "Welcome to BagSmith" and #lines(QS2) == 2, "and comes back on the first page")   -- (by design since 2.0.0-beta11: two lines)
 	QS2:Go(99); M2.runTimers()
@@ -400,7 +401,7 @@ do
 	check(n.db.skin == "classic" and QS.step == 1, "(setup) Classic picked on step 1, as the question was asked")
 	local n2, M2, P2, QS2, enter = again(M, "reload")
 	-- (by design since 2.0.0-beta11: whether this is someone new is not kept; the first page no longer has a line for it)
-	check(BagSmithCharDB.quickResume.new == nil and BagSmithCharDB.quickResume.step == 1, "the reload keeps the step, and no longer whether this is someone new")
+	check(BagSmithCharDB.quickResume.new == nil and BagSmithCharDB.quickResume.at == "skin", "the reload keeps the step, and no longer whether this is someone new")   -- (by design since 2.0.0-beta36, the beta35 audit's BS35-02: the record keeps the steps' keys, { at, done }, not their numbers; a numbered one brings Quick Setup back on its first page, nothing marked)
 	enter()
 	check(P2.wizard == QS2 and QS2.step == 1 and QS2.opened == "resume" and n2.db.skin == "classic" and rowOf(P2, "skin").cards[2].active == true, "after the reload they are back on step 1, in the Classic skin they picked")
 	check(QS2.new == false, "(by design since 2.0.0-beta11: the offer having opened, they are not counted as new after the reload; nothing they see depends on it)")
@@ -459,28 +460,33 @@ do
 	local fresh0 = loaded(nil)
 	check(fresh0 == false, "a character with nothing saved: nowhere to come back to")
 	-- (by design since 2.0.0-beta11: beta10 also wrote whether this was someone new; one it saved loads without that)
-	local ok = loaded({ step = 4, picked = { 1, 3 }, new = true })
-	check(type(ok) == "table" and ok.step == 4 and #ok.picked == 2 and ok.picked[2] == 3 and ok.new == nil, "what Quick Setup wrote loads as written (and what beta10 wrote, without its mark for someone new)")
+	-- (by design since 2.0.0-beta36, the beta35 audit's BS35-02: the record keeps the steps' keys, { at, done }, not their numbers; a numbered one brings Quick Setup back on its first page, nothing marked)
+	local ok = loaded({ at = "sections", done = { "skin", "windows" }, new = true })
+	check(type(ok) == "table" and ok.at == "sections" and #ok.done == 2 and ok.done[2] == "windows" and ok.new == nil, "what Quick Setup wrote loads as written (and what beta10 wrote, without its mark for someone new)")
+	local older = loaded({ step = 4, picked = { 1, 3 }, new = true })
+	check(type(older) == "table" and older.at == "welcome" and #older.done == 0 and older.new == nil and older.step == nil, "a numbered record (beta10 to beta35) loads as the first page, nothing marked")
 	for _, bad in ipairs({ "step 3", 3, true, {}, { step = "3" }, { step = 0 / 0 }, { picked = { 1 } } }) do
 		local v = loaded(bad)
 		check(v == false, "damaged (" .. type(bad) .. "): nowhere to come back to")
 	end
-	local odd = loaded({ step = 7.6, picked = { 2, "x", 2.5, -1, 0, 9, 99, 4 }, new = "yes", extra = "x" })
-	check(type(odd) == "table" and odd.step == 7 and table.concat(odd.picked, ",") == "2,9,4" and odd.new == nil and odd.extra == nil, "a step with a fraction is rounded down; marks that are not step numbers are dropped; nothing else is kept")
+	-- (by design since 2.0.0-beta36, the beta35 audit's BS35-02: the record keeps the steps' keys, { at, done }, not their numbers; a numbered one brings Quick Setup back on its first page, nothing marked)
+	local odd = loaded({ at = "position", done = { "view", "x y", 2.5, "Skin", "icons" }, new = "yes", extra = "x" })
+	check(type(odd) == "table" and odd.at == "position" and table.concat(odd.done, ",") == "view,icons" and odd.new == nil and odd.extra == nil, "a step with a fraction is rounded down; marks that are not step numbers are dropped; nothing else is kept")
 	local far = loaded({ step = 999, picked = "all" })
-	check(type(far) == "table" and far.step == 50 and #far.picked == 0, "a step far past the end is held to 50")
+	check(type(far) == "table" and far.at == "welcome" and #far.done == 0, "a step far past the end is held to 50")
 	local neg = loaded({ step = -4 })
-	check(type(neg) == "table" and neg.step == 0, "a step below the first is the first page")
+	check(type(neg) == "table" and neg.at == "welcome", "a step below the first is the first page")
 	-- kept, and then the game closes before the interface was ever up (Quick Setup never opened): it is dropped, not
 	-- carried to the reload after that
 	local held, _, Mh = loaded({ step = 3, picked = { 1 }, new = false })
 	Mh.fire("PLAYER_LOGOUT")
 	check(type(held) == "table" and BagSmithCharDB.quickResume == false, "kept, then logged out with Quick Setup closed before the interface was up: dropped")
 	-- a step this version does not have (a later one had more) opens on the last page; marks past the end are dropped
-	local _, n, M = loaded({ step = 30, picked = { 1, 30 }, new = false })
+	-- (by design since 2.0.0-beta36, the beta35 audit's BS35-02: the record keeps the steps' keys, { at, done }, not their numbers; a numbered one brings Quick Setup back on its first page, nothing marked): a key this version does not have opens on the first page; marks it does not know are dropped
+	local _, n, M = loaded({ at = "later", done = { "skin", "later" }, new = false })
 	M.fire("PLAYER_ENTERING_WORLD", false, true); M.runTimers(); M.runTimers()
 	local QS, P = n.QuickSetup, n.SettingsPanel
-	check(P.wizard == QS and QS.step == #QS.STEPS + 1 and QS.picked[1] == true and QS.picked[30] == nil, "a step this version does not have: the last page, and no mark for a step that is not there")
+	check(P.wizard == QS and QS.step == 0 and QS.picked[1] == true and next(QS.picked, 1) == nil, "a step this version does not have: the last page, and no mark for a step that is not there")
 	check((n.errors or 0) == 0, "no errors")
 	-- the profile does not hold it, and a character cannot share it: it is this character's, in its own saved data
 	local inProfile = false

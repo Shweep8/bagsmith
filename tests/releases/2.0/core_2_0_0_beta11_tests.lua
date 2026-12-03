@@ -495,7 +495,8 @@ do
 	local fields = {}
 	for k in pairs(kept) do fields[#fields + 1] = k end
 	table.sort(fields)
-	check(table.concat(fields, ",") == "picked,step" and kept.step == 2 and kept.picked[1] == 1, "across a reload Quick Setup keeps its step and its marks, and nothing else: " .. table.concat(fields, ","))
+	-- (by design since 2.0.0-beta36, the beta35 audit's BS35-02: the record keeps the steps' keys, { at, done }, not their numbers; a numbered one brings Quick Setup back on its first page, nothing marked)
+	check(table.concat(fields, ",") == "at,done" and kept.at == "view" and kept.done[1] == "skin", "across a reload Quick Setup keeps its step and its marks, and nothing else: " .. table.concat(fields, ","))
 	-- one saved by beta10, with its mark for someone new, loads without it and still brings Quick Setup back
 	local M2 = fresh(true)
 	M2.put(0, 1, { id = 2589, name = "Linen Cloth", q = 1, count = 5, class = 7, subclass = 5, price = 13 })
@@ -503,10 +504,11 @@ do
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } }, whatsNewSeen = "1.12.2" }
 	local n2 = M2.loadAddon("BagSmith")
 	M2.fire("ADDON_LOADED", "BagSmith")
-	check(BagSmithCharDB.quickResume.step == 6 and BagSmithCharDB.quickResume.new == nil, "what beta10 kept loads without its mark for someone new")
+	-- (by design since 2.0.0-beta36, the beta35 audit's BS35-02: the record keeps the steps' keys, { at, done }, not their numbers; a numbered one brings Quick Setup back on its first page, nothing marked)
+	check(BagSmithCharDB.quickResume.at == "welcome" and BagSmithCharDB.quickResume.new == nil, "what beta10 kept loads without its mark for someone new")
 	M2.fire("PLAYER_ENTERING_WORLD", false, true); M2.runTimers(); M2.runTimers()
 	local P2, QS2 = n2.SettingsPanel, n2.QuickSetup
-	check(P2.wizard == QS2 and QS2.step == 6 and QS2.picked[1] and QS2.picked[2] and QS2.new == false, "and Quick Setup comes back on its step all the same")
+	check(P2.wizard == QS2 and QS2.step == 0 and next(QS2.picked) == nil and QS2.new == false, "and Quick Setup comes back on its step all the same")
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))

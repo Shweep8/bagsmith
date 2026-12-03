@@ -952,6 +952,7 @@ function WN:Tabs()
 	return out
 end
 function WN:ShowLatest()
+	self.auto, self.autoOpener = nil, nil   -- (2.0.0-beta36) by hand: Quick Setup leaves it be
 	self:Open(self:Tabs(), 1)
 	-- (1.9.8-beta3) an update that opens the card and hasn't been read is what it opens on, from Settings too
 	local opener, j = self:UnseenOpener()
@@ -961,6 +962,7 @@ end
 -- (1.9.8-beta3, Shweep) Closing it, by Got It, the X or Escape, also counts every update listed as seen: NEW then
 -- means "arrived since you last had this open", so the tags no longer pile up for someone who never clicks them.
 function WN:Close()
+	self.auto, self.autoOpener = nil, nil   -- (2.0.0-beta36)
 	local shown = card and card:IsShown()
 	if card then card:Hide() end
 	self:MarkSeen()
@@ -987,14 +989,28 @@ function WN:Check()
 	if opener then
 		self:Open(tabs, 1)
 		self:SelectPatch(j)
+		self.auto, self.autoOpener = true, opener   -- (2.0.0-beta36) opened by itself, on this update's notes
 		return
 	end
 	local sel = 1
 	for i, e in ipairs(tabs) do if unseen[1] and e.v == unseen[1].v then sel = i end end
 	self:Open(tabs, sel)
+	self.auto, self.autoOpener = true, nil   -- (2.0.0-beta36) opened by itself
 end
 -- (2.0.0-beta35) The card is showing (the enchanter offer waits for it).
 function WN:IsOpen() return card ~= nil and card:IsShown() and true or false end
+-- (2.0.0-beta36, the audit's BS35-03) Quick Setup opening while the card is up because it opened by itself (WN:Check):
+-- the card is put away unread (not WN:Close, which marks it seen), so it opens again the next time the bags open after
+-- Quick Setup has closed. An update's notes it opened on count as unread again too. One opened by hand stays. True if
+-- one was put away.
+function WN:Withdraw()
+	if not (self.auto and card and card:IsShown()) then return false end
+	card:Hide()
+	local p = self.autoOpener
+	if p and type(BagSmithDB.whatsNewPatchSeen) == "table" then BagSmithDB.whatsNewPatchSeen[base(p.v)] = nil end
+	self.auto, self.autoOpener = nil, nil
+	return true
+end
 
 -- Hidden testing: make the next bag open behave as the first after updating.
 function WN:ResetForTesting(skipped)

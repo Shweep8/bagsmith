@@ -17,9 +17,9 @@ New:
   each change as you make it. Close it whenever you want: what you picked is kept.
 - Quick Setup has a Helpers step: turn on the Loot Helper and, if your character has Enchanting, the Disenchant
   Helper. Warlocks also choose how many Soul Shards to keep. Leaving the Disenchant Helper off there is your answer,
-  so BagSmith won't ask about it again on that character (Settings > Disenchant Helper > Helper Opt-In can bring the
-  question back). At the end, Quick Setup tells you which of your addons BagSmith is working with, like Auctionator
-  or Pawn.
+  so BagSmith won't ask about it again on that character, but you can turn it on in Settings anytime (and Settings >
+  Disenchant Helper > Helper Opt-In can bring the question back). At the end, Quick Setup tells you which of your
+  addons BagSmith is working with, like Auctionator or Pawn.
 - BagSmith shows you one window at a time when it has something to show: Quick Setup first, then What's New, then
   the Disenchant Helper's offer. The next one waits until you open your bags again.
 - Choose what goes in each bag: the game's own sorting choices for a bag are in BagSmith. Assign a bag to

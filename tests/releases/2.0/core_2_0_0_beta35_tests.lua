@@ -100,7 +100,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		QS:Go(HELPERS); M.runTimers()
 		local want, line = { "makeRoom=Show Loot Helper When Loot Won't Fit|" }, { LOOT_LINE }
 		if who.warlock then want[#want + 1] = "shardKeep=Soul Shards to Keep|" .. SHARD_HELP; line[#line + 1] = SHARD_LINE end
-		if who.enchanter then want[#want + 1] = "deEnabled=Disenchant Helper|" .. DE_HELP; line[#line + 1] = DE_LINE end
+		-- (by design since 2.0.0-beta36, the beta35 audit's BS35-01 and Shweep's words: with the switch, what leaving it off means)
+		if who.enchanter then want[#want + 1] = "deEnabled=Disenchant Helper|" .. DE_HELP; line[#line + 1] = DE_LINE; line[#line + 1] = "If you leave it off, BagSmith won't ask again on this character, but you can turn it on in Settings anytime." end
 		local got = rows(P, true):gsub("\n", " ")
 		check(got == table.concat(want, "; "), tag .. ": the rows it shows, Settings' own: " .. got)
 		local said = {}
@@ -276,7 +277,8 @@ do
 	local n4, M4, P4, QS4 = boot({ enchanter = true })
 	P4:QuickSetup(); M4.runTimers(); QS4:Go(HELPERS); M4.runTimers()
 	M4.fire("PLAYER_LOGOUT")
-	check(type(n4.cdb.quickResume) == "table" and n4.cdb.quickResume.step == HELPERS, "a reload keeps the Helpers step")
+	-- (by design since 2.0.0-beta36, the beta35 audit's BS35-02: the record keeps the step's key)
+	check(type(n4.cdb.quickResume) == "table" and n4.cdb.quickResume.at == "helpers", "a reload keeps the Helpers step")
 end
 
 ------------------------------------------------------------------------
@@ -356,5 +358,7 @@ do
 		check(not slurp(f):find("\226\128\148", 1, true), f .. ": no em dashes")
 	end
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.0%.0%-beta35\n") ~= nil and toc:find("\n## X%-Date: 2026%-12%-03\n") ~= nil, "the TOC is 2.0.0-beta35, dated the day it was built")
+	-- (by design since 2.0.0-beta36: the version moves on; this build's set pins it and its date)
+	local v = tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
+	check(v >= 35 and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta35 or later, with a date")
 end
