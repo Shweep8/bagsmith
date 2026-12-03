@@ -2730,12 +2730,18 @@ View.TAB_LAP = { modern = 1, classic = 2 }           -- how far a side strip tuc
 -- corners stay clear of the rim's (inset; insetBare on a client without masks, where the icon keeps its square corners);
 -- tool: the plus, pencil and more's length; gap: between buttons. A client without the art's pieces keeps BagSmith's
 -- own tabs there, as before.
-View.TAB_FRAMED = { h = 40, icon = 44, inset = 6, insetBare = 9, tool = 28, gap = 5 }
+-- (2.0.0-beta42, Shweep on beta41 in the game: "a tad too much space between each - maybe reduce 25%") gap 3 (it was 5):
+-- the art shows about 36 of a button's 40 px, so the space seen goes from about 9 to 7.
+View.TAB_FRAMED = { h = 40, icon = 44, inset = 6, insetBare = 9, tool = 28, gap = 3 }
 -- (2.0.0-beta41) The line between Classic's inside tabs and the items: the window's own edge art (its left edge beside a
 -- sidebar, its top edge over a row along the bottom), at three quarters of its thickness (his "maybe 25% less thick for
 -- when they are inside"); the names it may go by after the window's own; without any, a line in the edge's bronze.
--- gap: from the rail to the row along the bottom.
-View.TAB_RAIL = { scale = 0.75, min = 3, max = 14, plain = 2, gap = 5, line = { 0.55, 0.38, 0.2 },
+-- gap: from the rail's line to the row along the bottom.
+-- (2.0.0-beta42, Shweep on beta41 in the game: "on bottom the hr has a bit too much space above the tabs") shows: the share
+-- of the edge art that shows, its line along the top and the rest clear (about 4 of its 12 px, on his screenshots); the
+-- row is set that far under the line, not under the art's clear part, so about 7 px are seen between them, as between
+-- the buttons. A plain line shows whole.
+View.TAB_RAIL = { scale = 0.75, min = 3, max = 14, plain = 2, gap = 5, shows = 0.35, line = { 0.55, 0.38, 0.2 },
 	vert = { "!UI-Frame-Metal-EdgeLeft", "UI-Frame-Metal-EdgeLeft" }, horiz = { "_UI-Frame-Metal-EdgeTop", "UI-Frame-Metal-EdgeTop" } }
 local function atlasInfo(name)
 	if not (C_Texture and C_Texture.GetAtlasInfo) then return nil end
@@ -3033,7 +3039,9 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below, inside)
 	local drop = 0
 	if framed and not side then
 		local railName, railT = self:RailArt(true)
-		drop = railT + View.TAB_RAIL.gap
+		-- (2.0.0-beta42) the row under the rail's line: of the edge art, the share that shows; a plain line, all of it
+		local line = railName and math.max(1, math.floor(railT * View.TAB_RAIL.shows + 0.5)) or railT
+		drop = line + View.TAB_RAIL.gap
 		self:TabRailBottom(true, railName, railT)
 	else
 		self:TabRailBottom(false)
@@ -3323,7 +3331,7 @@ function View:TabName(b, id, name, kind, side, art, w, h, framed)
 		mini:SetTexture(ns.TabIcons and ns.TabIcons:For(id, self) or nil)
 		mini:SetSize(size, size)
 		mini:Show()
-		View.MiniFrame(b, true, framed)
+		View.MiniFrame(b, true)   -- (2.0.0-beta42, Shweep: "losing the frame breaks their consistency inside and out": framed, as outside)
 		x = pad + size + N.gap
 	elseif mini then mini:Hide(); View.MiniFrame(b, false) end
 	local room = math.max(10, w - x - pad)
@@ -3362,9 +3370,7 @@ end
 -- bags' ordinary items wear (the icon masked to it); Modern, a 1 px edge round the icon. One tone for both, the
 -- outline Classic gives an ordinary item. on false: put away.
 View.TAB_MINI_FRAME = { 0.72, 0.72, 0.72 }
--- (2.0.0-beta41) bare: on Classic's framed buttons inside the window, the icon cut to the same shape with no frame of its
--- own (his pick: "the icon alone, then the name")
-function View.MiniFrame(b, on, bare)
+function View.MiniFrame(b, on)
 	local mini = b.tabMini
 	local f = b.tabMiniFrame
 	if not on then
@@ -3402,8 +3408,7 @@ function View.MiniFrame(b, on, bare)
 		if f.mask and Buttons and Buttons.CLASSIC_MASK then f.mask:SetTexture(Buttons.CLASSIC_MASK) end
 		if mini.SetTexCoord then mini:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
 		for k = 1, 4 do f.edge[k]:Hide() end
-		if bare then f.outline:Hide()
-		elseif Buttons and Buttons.DrawClassicFrame then Buttons:DrawClassicFrame(f.outline, c[1], c[2], c[3], 1) else f.outline:Hide() end
+		if Buttons and Buttons.DrawClassicFrame then Buttons:DrawClassicFrame(f.outline, c[1], c[2], c[3], 1) else f.outline:Hide() end
 	end
 end
 -- A tab that shows its icon alone again: its name's pieces put away.
@@ -3646,6 +3651,14 @@ function View.FramedArt(b, w, h, icon)
 		fr.iconInset = inset
 	end
 	fr.icon:SetShown(icon and true or false)
+	-- (2.0.0-beta42, Shweep on beta41 in the game: "icons-only: think there is some room to improve the inside glow") on an
+	-- icon button the selected and pointed-at pieces are drawn over the icon, as the outside tabs' are (View.TabArt), so
+	-- their gold rim and glow lap the icon's edge; under it, only a thin square of gold showed round the icon. A name's
+	-- button keeps them under its name.
+	local layer = icon and "OVERLAY" or "BORDER"
+	for k = 1, 3 do
+		if fr.sel[k].SetDrawLayer then fr.sel[k]:SetDrawLayer(layer); fr.hov[k]:SetDrawLayer(layer) end
+	end
 	fr:Show()
 	return fr
 end

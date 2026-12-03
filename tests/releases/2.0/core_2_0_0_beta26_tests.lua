@@ -252,7 +252,7 @@ do
 	-- inside, Classic's tabs are framed buttons of the tab art, 40 tall, lit by the art's hover piece; the small icon with
 	-- no frame of its own)
 	local FR = n.View.TAB_FRAMED
-	check(V.tabsOut == false and b.tabLook == "framedname" and b.tabFramed:IsShown() and not (b.tabSlices and b.tabSlices:IsShown()) and not b.classicOn and b:GetHeight() == FR.h and b.tabMini:IsShown() and not b.tabMiniFrame.outline:IsShown(), "Classic inside, Icons and Names: a framed button of the art, the small icon")
+	check(V.tabsOut == false and b.tabLook == "framedname" and b.tabFramed:IsShown() and not (b.tabSlices and b.tabSlices:IsShown()) and not b.classicOn and b:GetHeight() == FR.h and b.tabMini:IsShown() and b.tabMiniFrame.outline:IsShown(), "Classic inside, Icons and Names: a framed button of the art, the small icon")   -- (by design since 2.0.0-beta42, Shweep on beta41 in the game: "losing the frame breaks their consistency inside and out": the small icon framed inside as outside)
 	b:GetScript("OnEnter")(b)
 	local lit = b.tabFramed.hov[1]:IsShown()
 	b:GetScript("OnLeave")(b)

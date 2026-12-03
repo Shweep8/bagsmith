@@ -142,7 +142,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			if classic then own = b.tabFramed and b.tabFramed:IsShown() and b.tabLook == ((kind == "icons") and "framed" or "framedname") and b:GetHeight() == ((kind == "icons") and FR.icon or FR.h)
 			else own = ((kind == "icons") and (b.tabLook == "chip" and b.tabChip:IsShown()) or (b.tabLook == nil and b.tabHover)) and b:GetHeight() == I.h end
 			check(own and not (b.tabSlices and b.tabSlices:IsShown()) and not (b.tabArt and b.tabArt:IsShown()) and b:GetWidth() == w, tag .. ": BagSmith's own tabs (Classic: framed buttons of the art), as wide as the sidebar")
-			if kind == "both" then check(b.tabMini:IsShown() and b.tabMiniFrame and (skin == "modern" and b.tabMiniFrame.edge[1]:IsShown() or skin == "classic" and not b.tabMiniFrame.outline:IsShown()), tag .. ": the small icon framed (Classic: on the framed button, no frame of its own)") end
+			if kind == "both" then check(b.tabMini:IsShown() and b.tabMiniFrame and (skin == "modern" and b.tabMiniFrame.edge[1]:IsShown() or skin == "classic" and b.tabMiniFrame.outline:IsShown()), tag .. ": the small icon framed, as elsewhere") end   -- (by design since 2.0.0-beta42, Shweep on beta41 in the game: "losing the frame breaks their consistency inside and out": the small icon framed inside as outside)
 			-- the tools under the last tab: Classic's slim tabs, the sidebar's width, one under the other; Modern's bare
 			local cloth = tab(V, "Cloth"); cloth:GetScript("OnClick")(cloth); settle(M)
 			local add, edit = V.tabAdd, V.tabEdit

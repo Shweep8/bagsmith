@@ -115,7 +115,8 @@ for _, side in ipairs({ "left", "right" }) do
 		else
 			local mini, f = all.tabMini, all.tabMiniFrame
 			check(mini:IsShown() and mini.points[1][4] == N.pad + N.artPad and mini.w <= F.h - 16 and lab.points[1][4] == N.pad + N.artPad + mini.w + N.gap, tag .. ": the small icon at the start, inside the rim, then the name")
-			check(f and not f.outline:IsShown() and not f.edge[1]:IsShown() and f.mask and f.mask.texture == n.Buttons.CLASSIC_MASK, tag .. ": the small icon cut to the items' shape, with no frame of its own")
+			-- (by design since 2.0.0-beta42, Shweep on beta41 in the game: "losing the frame breaks their consistency inside and out": the small icon framed inside as outside)
+			check(f and f.outline:IsShown() and not f.edge[1]:IsShown() and f.mask and f.mask.texture == n.Buttons.CLASSIC_MASK, tag .. ": the small icon cut to the items' shape, in the outline it wears outside")
 		end
 		-- the tools: framed buttons of the art too, the sidebar's width, F.tool tall, one under the other
 		local cloth = tab(V, "Cloth"); cloth:GetScript("OnClick")(cloth); settle(M)
@@ -179,7 +180,9 @@ for _, kind in ipairs({ "text", "both", "icons" }) do
 	local n, M = boot("classic", { tabStyle = kind, tabPosition = "bottom", tabBottom = "inside" })
 	local V = open(n, M)
 	local railT = math.floor(16 * 0.75 + 0.5)
-	local drop = railT + RAIL.gap
+	-- (by design since 2.0.0-beta42, Shweep on beta41 in the game: "the hr has a bit too much space above the tabs": the row
+	-- under the rail's line, the share of the edge art that shows, not under its clear part)
+	local drop = math.floor(railT * RAIL.shows + 0.5) + RAIL.gap
 	local thick = (kind == "icons") and F.icon or F.h
 	local all, gear = tab(V, "All"), tab(V, "Gear")
 	check(V.tabsFramed and V.tabsInSide == nil and V.tabsOut == false and all.tabFramed:IsShown() and all:GetHeight() == thick, tag .. ": framed buttons along the bottom, " .. thick .. " tall")
@@ -323,5 +326,7 @@ do
 		check(not slurp(f):find("\226\128\148", 1, true), f .. ": no em dashes")
 	end
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.0%.0%-beta41\n") ~= nil and toc:find("\n## X%-Date: 2026%-12%-03\n") ~= nil, "the TOC is 2.0.0-beta41, dated the day it was built")
+	-- (by design since 2.0.0-beta42: the version moves on; this build's set pins it and its date)
+	local v = tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
+	check(v >= 41 and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta41 or later, with a date")
 end

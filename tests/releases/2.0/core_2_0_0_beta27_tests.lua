@@ -272,8 +272,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			for k = 1, 4 do if f.edge[k]:IsShown() then edges = true end end
 			-- (by design since 2.0.0-beta41, his pick on the mockups, "the icon alone, then the name": on Classic's framed
 			-- buttons inside the window, the small icon has no frame of its own; outside, the outline as before)
-			if place[2] == "inside" then check(f and not f.outline:IsShown() and not edges, tag .. ": on the framed button, no frame of its own")
-			else check(f and f.outline:IsShown() and f.outline.texture:find("ui%-icon%-frame") and near(f.outline.color[1], 0.72) and not edges, tag .. ": the cut-corner outline Classic's ordinary items wear") end
+			-- (by design since 2.0.0-beta42, Shweep on beta41 in the game: "losing the frame breaks their consistency inside and out": the small icon framed inside as outside)
+			check(f and f.outline:IsShown() and f.outline.texture:find("ui%-icon%-frame") and near(f.outline.color[1], 0.72) and not edges, tag .. ": the cut-corner outline Classic's ordinary items wear")
 			check(f.mask and mini.mask == f.mask and f.mask.texture == n.Buttons.CLASSIC_MASK and near(mini.texCoord[1], 0.07), tag .. ": the icon masked to the same contour")
 		end
 		check((n.errors or 0) == 0, tag .. ": no errors")
