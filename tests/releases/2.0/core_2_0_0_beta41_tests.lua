@@ -62,6 +62,14 @@ local function near(a, b) return a and b and math.abs(a - b) < 1e-6 end
 local function sum(ts) local s = 0; for k = 1, 3 do s = s + (ts[k].on and ts[k].w or 0) end return s end
 local function shownPieces(ts) local c = 0; for k = 1, 3 do if ts[k]:IsShown() then c = c + 1 end end return c end
 local F, RAIL
+-- (since 2.0.0-beta43) the rail's lines (View:TabRail): all four shown, in the window edge's colors
+local function railOn(set)
+	if not set or #set ~= 4 then return false end
+	for k, t in ipairs(set) do if not t:IsShown() or not near(t.color[1], RAIL.colors[k][1]) then return false end end
+	return true
+end
+local function railAny(set) return (set and set[1] and set[1]:IsShown()) and true or false end
+local function divAny(V) return (V.tabDivider and V.tabDivider:IsShown()) or railAny(V.tabRailV) end
 
 -- the art cut as a full button: the framed end mirrored, the middle, the framed end
 local function framedOK(ts, w, h, atlas, tag)
@@ -129,8 +137,9 @@ for _, side in ipairs({ "left", "right" }) do
 		add:GetScript("OnLeave")(add)
 		check(shownPieces(add.toolFramed.hov) == 0, tag .. ": and not after")
 		-- the divider: the window's edge, three quarters as thick
-		local d, railT = V.tabDivider, math.floor(16 * 0.75 + 0.5)
-		check(d:IsShown() and d.rail == "!UI-Frame-Metal-EdgeLeft" and d.atlas == "!UI-Frame-Metal-EdgeLeft" and d.w == railT and d.vertTile == true and d.points[1][2] == V.tabs, tag .. ": the divider, the window's left edge at three quarters (" .. tostring(d.w) .. " of 16)")
+		-- (by design since 2.0.0-beta43, Shweep on beta42 in the game: "why the classic dividers so dark?": the rail drawn as 4 lines in the window edge's own colors on the tab bar, in place of the edge atlas)
+		local railT = RAIL.thick
+		check(railOn(V.tabRailV) and not (V.tabDivider and V.tabDivider:IsShown()) and V.tabRailV[1].points[1][2] == V.tabs, tag .. ": the divider, the rail: 4 lines in the window edge's colors")
 		check(V.tabsInset == w + 2 * n.View.TAB_SIDEBAR.gap + railT, tag .. ": the list steps aside by the sidebar, the gaps and the rail: " .. V.tabsInset)
 		if side == "left" then check(V.header.points[1][4] == V.tabsInset, tag .. ": the headers too")
 		else check(V.header.points[2][4] == -V.tabsInset, tag .. ": the headers end short of it") end
@@ -179,19 +188,19 @@ for _, kind in ipairs({ "text", "both", "icons" }) do
 	local tag = "bottom, " .. kind
 	local n, M = boot("classic", { tabStyle = kind, tabPosition = "bottom", tabBottom = "inside" })
 	local V = open(n, M)
-	local railT = math.floor(16 * 0.75 + 0.5)
 	-- (by design since 2.0.0-beta42, Shweep on beta41 in the game: "the hr has a bit too much space above the tabs": the row
-	-- under the rail's line, the share of the edge art that shows, not under its clear part)
-	local drop = math.floor(railT * RAIL.shows + 0.5) + RAIL.gap
+	-- under the rail's line, not under its clear part; by design since 2.0.0-beta43, Shweep on beta42 in the game: "why the classic dividers so dark?": the rail drawn as 4 lines in the window edge's own colors on the tab bar, in place of the edge atlas, all of it showing)
+	local railT = RAIL.thick
+	local drop = RAIL.thick + RAIL.gap
 	local thick = (kind == "icons") and F.icon or F.h
 	local all, gear = tab(V, "All"), tab(V, "Gear")
 	check(V.tabsFramed and V.tabsInSide == nil and V.tabsOut == false and all.tabFramed:IsShown() and all:GetHeight() == thick, tag .. ": framed buttons along the bottom, " .. thick .. " tall")
 	check(all.points[1][4] == 0 and all.points[1][5] == -drop and gear.points[1][5] == -drop and gear.points[1][4] == all:GetWidth() + F.gap, tag .. ": the row under the rail, " .. F.gap .. " apart")
 	check(V.tabs:GetHeight() == thick + 2 + drop, tag .. ": the bar as tall as the row and the rail: " .. tostring(V.tabs:GetHeight()))
 	local r = V.tabRailB
-	check(r and r:IsShown() and r.rail == "_UI-Frame-Metal-EdgeTop" and r.atlas == "_UI-Frame-Metal-EdgeTop" and r.h == railT and r.horizTile == true and r.points[1][1] == "TOPLEFT" and r.points[1][2] == V.tabs and r.points[2][1] == "TOPRIGHT",
-		tag .. ": the rail, the window's top edge at three quarters (" .. tostring(r and r.h) .. " of 16), across the bar's top")
-	check(V.scroll.points[2][2] == V.tabs and V.scroll.points[2][5] >= 4, tag .. ": the list ends above it")
+	check(railOn(r) and r[1].points[1][1] == "TOPLEFT" and r[1].points[1][2] == V.tabs and r[1].points[2][1] == "TOPRIGHT" and r[1].h == 1 and r[4].points[1][5] == -3,
+		tag .. ": the rail, 4 lines in the window edge's colors across the bar's top")   -- (by design since 2.0.0-beta43, Shweep on beta42 in the game: "why the classic dividers so dark?": the rail drawn as 4 lines in the window edge's own colors on the tab bar, in place of the edge atlas)
+	check(V.scroll.points[2][2] == V.tabs and V.scroll.points[2][5] == RAIL.above, tag .. ": the list ends above it, " .. RAIL.above .. " px")   -- (by design since 2.0.0-beta43, his "option B": 2 above, not 4)
 	if kind ~= "icons" then
 		local N = n.View.TAB_NAME
 		local cons = tab(V, "Consumables")
@@ -205,38 +214,24 @@ for _, kind in ipairs({ "text", "both", "icons" }) do
 	check(add:IsShown() and add.framedOn and add:GetHeight() == thick and add:GetWidth() == F.tool and add.points[1] and add.points[1][5] == -drop, tag .. ": the " .. (add == V.tabAdd and "plus" or "small more") .. " on a framed button in the row, under the rail")
 	-- a button shorter than its two framed ends: each end held to half of it, nothing past its edges
 	framedOK(add.toolFramed.bg, F.tool, thick, "common-sidetab", tag .. ": the " .. F.tool .. " px tool, its ends at half each")
-	check(not (V.tabDivider and V.tabDivider:IsShown()), tag .. ": no sidebar divider")
+	check(not divAny(V), tag .. ": no sidebar divider")
 	check((n.errors or 0) == 0, tag .. ": no errors")
 end
 
 ------------------------------------------------------------------------
--- 4. The rail's art: the window's own edge first, then the known names, then a plain line
+-- 4. The rail's art
+-- (by design since 2.0.0-beta43, Shweep on beta42 in the game: "why the classic dividers so dark?": the rail drawn as 4 lines in the window edge's own colors on the tab bar, in place of the edge atlas). beta41 read the window's own edge atlas, then two known names, then a plain line; there is no atlas
+-- now, so the rail is the same on every client.
 ------------------------------------------------------------------------
 do
-	local n, M = boot("classic", { tabStyle = "text", tabPosition = "left", tabBottom = "inside" }, { atlas = { ["Edge-Of-The-Window"] = { width = 12, height = 64 } } })
-	local V = open(n, M)
-	V.classicChrome.NineSlice = { LeftEdge = { GetAtlas = function() return "Edge-Of-The-Window" end } }
-	V:UpdateTabs()
-	check(V.tabDivider.rail == "Edge-Of-The-Window" and V.tabDivider.w == 9, "the window's own edge, read from its frame: " .. tostring(V.tabDivider.rail) .. ", " .. tostring(V.tabDivider.w) .. " wide (three quarters of 12)")
-	check(V.tabsInset == V.tabs:GetWidth() + 2 * n.View.TAB_SIDEBAR.gap + 9, "the list steps aside by it")
-	V.classicChrome.NineSlice = { LeftEdge = { GetAtlas = function() return "Not-On-This-Client" end } }
-	V:UpdateTabs()
-	check(V.tabDivider.rail == "!UI-Frame-Metal-EdgeLeft", "a name this client doesn't have: the next known one")
-	check((n.errors or 0) == 0, "no errors")
-	-- none at all: a plain line in the edge's bronze, 2 wide; along the bottom too
+	check(RAIL.thick == 4 and #RAIL.colors == 4 and near(RAIL.colors[2][1], 0.596) and RAIL.colors[2][1] > RAIL.colors[1][1] and RAIL.colors[4][1] < 0.05,
+		"4 lines: bronze, the bright highlight, dark brown, a shadow (the window edge's own colors)")
 	local n2, M2 = boot("classic", { tabStyle = "text", tabPosition = "left", tabBottom = "inside" }, { noRail = true })
 	local V2 = open(n2, M2)
-	local d = V2.tabDivider
-	check(d.rail == "plain" and d.w == RAIL.plain and d.texture == "Interface\\Buttons\\WHITE8X8" and near(d.color[1], RAIL.line[1]) and near(d.color[2], RAIL.line[2]), "no edge art: a plain line in the edge's bronze, " .. RAIL.plain .. " wide")
-	check(V2.tabsInset == V2.tabs:GetWidth() + 2 * n2.View.TAB_SIDEBAR.gap + RAIL.plain, "and the list steps aside by that")
+	check(railOn(V2.tabRailV) and V2.tabsInset == V2.tabs:GetWidth() + 2 * n2.View.TAB_SIDEBAR.gap + RAIL.thick, "no edge atlas on the client: the same rail, the same room")
 	n2:Set("tabPosition", "bottom"); settle(M2)
-	check(V2.tabRailB:IsShown() and V2.tabRailB.rail == "plain" and V2.tabRailB.h == RAIL.plain and V2.tabs:GetHeight() == F.h + 2 + RAIL.plain + RAIL.gap, "along the bottom, the same")
+	check(railOn(V2.tabRailB) and V2.tabs:GetHeight() == F.h + 2 + RAIL.thick + RAIL.gap, "along the bottom, the same")
 	check((n2.errors or 0) == 0, "no errors")
-	-- a scale that is three quarters, kept between its bounds
-	check(RAIL.scale == 0.75 and RAIL.min >= 2 and RAIL.max >= 12, "three quarters of the edge (his \"maybe 25% less thick\")")
-	local n3, M3 = boot("classic", { tabStyle = "text", tabPosition = "left", tabBottom = "inside" }, { atlas = { ["!UI-Frame-Metal-EdgeLeft"] = { width = 64, height = 128 } } })
-	local V3 = open(n3, M3)
-	check(V3.tabDivider.w == RAIL.max, "a very wide edge: no wider than " .. RAIL.max)
 end
 
 ------------------------------------------------------------------------
@@ -259,7 +254,7 @@ for _, case in ipairs({ { "modern", "inside" }, { "classic", "below" } }) do
 		local n, M = boot(skin, { tabStyle = kind, tabPosition = "left", tabBottom = where })
 		local V = open(n, M)
 		local b = tab(V, "Gear")
-		check(not V.tabsFramed and not (b.tabFramed and b.tabFramed:IsShown()) and not V.tabAdd.framedOn and not (V.tabRailB and V.tabRailB:IsShown()), tag .. ": no framed buttons, no rail")
+		check(not V.tabsFramed and not (b.tabFramed and b.tabFramed:IsShown()) and not V.tabAdd.framedOn and not railAny(V.tabRailB) and not railAny(V.tabRailV), tag .. ": no framed buttons, no rail")
 		if skin == "modern" then
 			check(V.tabDivider.rail == nil and V.tabDivider.w == 1 and (kind == "icons" and b.tabLook == "chip" or b.tabLook == nil), tag .. ": BagSmith's own tabs and its line, as before")
 		else
@@ -279,7 +274,7 @@ do
 	check(not V.tabsFramed and not b.tabFramed:IsShown() and b.tabLook == "chip" and b.tabChip:IsShown() and not V.tabAdd.toolFramed:IsShown() and V.tabDivider.w == 1 and V.tabDivider.texture == "Interface\\Buttons\\WHITE8X8", "to Modern: BagSmith's own tabs, the line")
 	n:Set("skin", "classic"); settle(M); V:UpdateTabs()
 	b = tab(V, "Gear")
-	check(V.tabsFramed and b.tabFramed:IsShown() and not b.tabChip:IsShown() and V.tabDivider.rail == "!UI-Frame-Metal-EdgeLeft", "back to Classic: framed again")
+	check(V.tabsFramed and b.tabFramed:IsShown() and not b.tabChip:IsShown() and railOn(V.tabRailV), "back to Classic: framed again")
 	n:Set("tabStyle", "text"); settle(M); V:UpdateTabs()
 	b = tab(V, "Gear")
 	check(b.tabLook == "framedname" and b.tabFramed:IsShown() and not b.tabFramed.icon:IsShown(), "icons to names: the icon put away, the button kept")
@@ -288,13 +283,13 @@ do
 	check(b.tabLook == "framed" and b.tabFramed.icon:IsShown() and b.label.text == "", "and back: the icon, no name")
 	n:Set("tabBottom", "below"); settle(M); V:UpdateTabs()
 	b = tab(V, "Gear")
-	check(not b.tabFramed:IsShown() and b.tabLook == "art" and b.tabArt:IsShown() and not V.tabDivider:IsShown(), "outside: the outside's tab art; no divider")
+	check(not b.tabFramed:IsShown() and b.tabLook == "art" and b.tabArt:IsShown() and not divAny(V), "outside: the outside's tab art; no divider")
 	n:Set("tabBottom", "inside"); n:Set("tabPosition", "bottom"); settle(M); V:UpdateTabs()
-	check(V.tabRailB:IsShown() and not V.tabDivider:IsShown(), "inside along the bottom: the rail over the row, no sidebar divider")
+	check(railOn(V.tabRailB) and not divAny(V), "inside along the bottom: the rail over the row, no sidebar divider")
 	n:Set("tabPosition", "right"); settle(M); V:UpdateTabs()
-	check(not V.tabRailB:IsShown() and V.tabDivider:IsShown() and V.tabDivider.rail == "!UI-Frame-Metal-EdgeLeft", "to a side: the bottom's rail put away, the sidebar's divider instead")
+	check(not railAny(V.tabRailB) and railOn(V.tabRailV), "to a side: the bottom's rail put away, the sidebar's divider instead")
 	n:Set("tabPosition", "bottom"); settle(M); V:UpdateTabs()
-	check(V.tabRailB:IsShown(), "and back along the bottom: the rail again")
+	check(railOn(V.tabRailB) and not railAny(V.tabRailV), "and back along the bottom: the rail again")
 	n:Set("tabsHidden", true); settle(M)
 	check(not V.tabs:IsShown(), "No Tabs: the bar and its rail gone")
 	check((n.errors or 0) == 0, "no errors")
@@ -307,7 +302,7 @@ do
 	local B = n.Window.bank
 	B:UpdateTabs()
 	local b = tab(B, "All") or B.tabButtons[1]
-	check(B.tabsFramed and b.tabFramed and b.tabFramed:IsShown() and B.tabRailB:IsShown(), "the bank's tabs inside: framed, the rail over them")
+	check(B.tabsFramed and b.tabFramed and b.tabFramed:IsShown() and railOn(B.tabRailB), "the bank's tabs inside: framed, the rail over them")
 	check((n.errors or 0) == 0, "no errors")
 end
 

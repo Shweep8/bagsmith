@@ -281,9 +281,9 @@ do
 	-- art, 28 tall on 30, overlapping by 2 px.)
 	-- (by design since 2.0.0-beta41, Shweep on the mockups: "work w/ B but make them full buttons", "framed buttons all the way around": inside, Classic's tabs are framed buttons of the tab art, with a rail over the row)
 	local FR, RL = n.View.TAB_FRAMED, n.View.TAB_RAIL
-	local drop = RL.plain + RL.gap   -- (this set's client has no edge art: the rail a plain line)
+	local drop = RL.thick + RL.gap   -- (by design since 2.0.0-beta43, Shweep: "why the classic dividers so dark?": the rail drawn as 4 lines in the window edge's colors, all of it showing; and his "option B": the list ends 2 px above the bar there, not 4)
 	check(V.TabsBelow(true) == false and V.tabsOut == false and place(V, V.tabs) == "BOTTOMLEFT,12,40 / BOTTOMRIGHT,-12,40" and V.tabs:GetHeight() == FR.h + 2 + drop, "Classic, inside, names: the bar sits above the footer, as tall as the row and its rail: " .. place(V, V.tabs))
-	check(pt(V, V.scroll.points[2]) == "BOTTOMRIGHT,tabs,TOPRIGHT,0,4", "and the list ends at it")
+	check(pt(V, V.scroll.points[2]) == "BOTTOMRIGHT,tabs,TOPRIGHT,0," .. RL.above, "and the list ends at it, " .. RL.above .. " above")
 	local own, spots = true, {}
 	for _, b in ipairs(shownTabs(V)) do
 		if not (not b.classicOn and not (b.classic and b.classic:IsShown()) and not (b.tabArt and b.tabArt:IsShown()) and b.tabLook == "framedname" and b.tabFramed:IsShown() and b:GetHeight() == FR.h and b.label.text ~= "") then own = false end

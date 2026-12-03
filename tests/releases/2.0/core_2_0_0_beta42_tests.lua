@@ -113,41 +113,24 @@ end
 
 ------------------------------------------------------------------------
 -- 3. Along the bottom: the row under the rail's line
+-- (by design since 2.0.0-beta43, Shweep on beta42 in the game: "why the classic dividers so dark?": the rail is 4 lines in
+-- the window edge's own colors, all of it showing, so the row is its whole thickness and 5 under its top; beta42 set the
+-- row under the share of the edge atlas that showed, which is gone with the atlas)
 ------------------------------------------------------------------------
 do
-	local railT = math.floor(16 * 0.75 + 0.5)                  -- 12: the edge art at three quarters
-	local line = math.floor(railT * 0.35 + 0.5)                -- 4 of it show
-	check(RAIL.shows == 0.35 and RAIL.gap == 5, "the edge art's line: about a third of it; 5 px under it")
+	check(RAIL.thick == 4 and RAIL.gap == 5, "the rail 4 thick; the row 5 under it")
 	for _, kind in ipairs({ "text", "icons" }) do
 		local n, M = boot("classic", { tabStyle = kind, tabPosition = "bottom", tabBottom = "inside" })
 		local V = open(n, M)
 		local thick = (kind == "icons") and F.icon or F.h
 		local all = tab(V, "All")
 		local r = V.tabRailB
-		check(r:IsShown() and r.h == railT and r.points[1][2] == V.tabs, kind .. ": the rail as before, " .. railT .. " tall at the bar's top")
-		check(all.points[1][5] == -(line + RAIL.gap) and V.tabs:GetHeight() == thick + 2 + line + RAIL.gap, kind .. ": the row " .. (line + RAIL.gap) .. " down (it was " .. (railT + RAIL.gap) .. "): the line's " .. line .. " and 5")
-		check(line + RAIL.gap < railT + RAIL.gap and line + RAIL.gap > line, kind .. ": under the line, over the art's clear part")
+		check(r and #r == 4 and r[1]:IsShown() and r[1].points[1][2] == V.tabs and r[1].points[1][5] == 0 and r[4].points[1][5] == -3, kind .. ": the rail's 4 lines at the bar's top")
+		check(all.points[1][5] == -(RAIL.thick + RAIL.gap) and V.tabs:GetHeight() == thick + 2 + RAIL.thick + RAIL.gap, kind .. ": the row " .. (RAIL.thick + RAIL.gap) .. " down: the rail's 4 and 5")
 		local tool = V.tabMoreI:IsShown() and V.tabMoreI or V.tabAdd
-		check(tool.points[1][5] == -(line + RAIL.gap), kind .. ": the tools in the row with it")
+		check(tool.points[1][5] == -(RAIL.thick + RAIL.gap), kind .. ": the tools in the row with it")
 		check((n.errors or 0) == 0, kind .. ": no errors")
 	end
-	-- the plain line shows whole: the row 2 + 5 down, as before
-	local n, M = boot("classic", { tabStyle = "text", tabPosition = "bottom", tabBottom = "inside" }, { noRail = true })
-	local V = open(n, M)
-	check(V.tabRailB.rail == "plain" and tab(V, "All").points[1][5] == -(RAIL.plain + RAIL.gap), "a plain line: the row under it, as before")
-	-- the window's own edge, thicker: the share that shows of it
-	local n2, M2 = boot("classic", { tabStyle = "text", tabPosition = "bottom", tabBottom = "inside" }, { atlas = { ["Edge-Along"] = { width = 128, height = 12 } } })
-	local V2 = open(n2, M2)
-	V2.classicChrome.NineSlice = { TopEdge = { GetAtlas = function() return "Edge-Along" end } }
-	V2:UpdateTabs()
-	local t2 = math.floor(12 * 0.75 + 0.5)
-	check(V2.tabRailB.rail == "Edge-Along" and V2.tabRailB.h == t2 and tab(V2, "All").points[1][5] == -(math.floor(t2 * 0.35 + 0.5) + RAIL.gap), "the window's own top edge (" .. t2 .. " tall): the row under its line")
-	-- a thick edge, kept to 14: 14 at a third is 4.9, so 5 show (the line rounded, not cut short)
-	V2.classicChrome.NineSlice = { TopEdge = { GetAtlas = function() return "Edge-Thick" end } }
-	C_Texture.GetAtlasInfo = (function(get) return function(name) if name == "Edge-Thick" then return { width = 128, height = 20 } end return get(name) end end)(C_Texture.GetAtlasInfo)
-	V2:UpdateTabs()
-	check(V2.tabRailB.rail == "Edge-Thick" and V2.tabRailB.h == RAIL.max and tab(V2, "All").points[1][5] == -(5 + RAIL.gap), "a thick top edge (" .. RAIL.max .. " tall): its line rounded, 5 show: the row " .. (5 + RAIL.gap) .. " down")
-	check((n.errors or 0) + (n2.errors or 0) == 0, "no errors")
 end
 
 ------------------------------------------------------------------------
@@ -180,5 +163,7 @@ do
 	check(top:find("Inside the window in the Classic skin, each tab is a framed button in Classic's own style, with a slim strip of the window's edge between your tabs and your items.", 1, true) ~= nil, "the CHANGELOG's entry as beta41's (it still says what it does)")
 	check(not slurp("BagSmith/Frames/View.lua"):find("\226\128\148", 1, true), "no em dashes")
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.0%.0%-beta42\n") ~= nil and toc:find("\n## X%-Date: 2026%-12%-03\n") ~= nil, "the TOC is 2.0.0-beta42, dated the day it was built")
+	-- (by design since 2.0.0-beta43: the version moves on; this build's set pins it and its date)
+	local v = tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
+	check(v >= 42 and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta42 or later, with a date")
 end

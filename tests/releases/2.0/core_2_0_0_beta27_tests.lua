@@ -206,7 +206,7 @@ for _, kind in ipairs({ "text", "both", "icons" }) do
 	-- slim tab, beta27's, is what a client without the art keeps)
 	local FR, RL = n.View.TAB_FRAMED, n.View.TAB_RAIL
 	local add = V.tabAdd
-	local SW, TH, drop = FR.tool, (kind == "icons") and FR.icon or FR.h, RL.plain + RL.gap
+	local SW, TH, drop = FR.tool, (kind == "icons") and FR.icon or FR.h, RL.thick + RL.gap   -- (by design since 2.0.0-beta43, Shweep: "why the classic dividers so dark?": the rail drawn as 4 lines in the window edge's colors, all of it showing; and his "option B": the list ends 2 px above the bar there, not 4)
 	check(add:IsShown() and add.framedOn and add:GetWidth() == SW and add:GetHeight() == TH and add.toolFramed:IsShown() and add.toolFramed.bg[1]:IsShown() and not add.slimOn and not (add.toolBg and add.toolBg:IsShown()), kind .. ": the plus on a framed button, " .. SW .. " wide and as tall as the tabs (" .. add:GetWidth() .. " by " .. add:GetHeight() .. ")")
 	check(add.toolFramed.bg[1].texture == 8124215 and add.toolFramed.bg[3]:IsShown(), kind .. ": the tab art, framed at both ends")
 	local shown = shownTabs(V)

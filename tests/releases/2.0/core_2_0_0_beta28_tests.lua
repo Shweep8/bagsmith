@@ -43,6 +43,8 @@ local function boot(skin, profile, o)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	return n, M
 end
+-- (since 2.0.0-beta43) the sidebar's divider shown: Modern's line, or Classic's rail (View:TabRail)
+local function divShown(V) return (V.tabDivider and V.tabDivider:IsShown()) or (V.tabRailV and V.tabRailV[1]:IsShown()) or false end
 local function settle(M, times) for _ = 1, times or 3 do M.runTimers() end end
 local function open(n, M)
 	ToggleAllBags(); settle(M)
@@ -123,7 +125,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			local FR, RL = n.View.TAB_FRAMED, n.View.TAB_RAIL
 			local classic = skin == "classic"
 			local w = (kind == "icons") and (classic and FR.icon or I.w) or (OWN + 2 * (N.pad + (classic and N.artPad or 0)) + (kind == "both" and (N.icon + N.gap) or 0))
-			local inset = w + 2 * n.View.TAB_SIDEBAR.gap + (classic and RL.plain or 1)
+			local inset = w + 2 * n.View.TAB_SIDEBAR.gap + (classic and RL.thick or 1)   -- (by design since 2.0.0-beta43, Shweep: "why the classic dividers so dark?": in Classic the divider is the rail, 4 lines in the window edge's colors on the tab bar, its whole thickness in the sidebar's room)
 			check(V.tabsInSide == side and V.tabsSide == nil and V.tabsOut == false and V.tabs:IsShown() and V.tabs:GetWidth() == w and V.tabsInset == inset, tag .. ": a sidebar inside the window, " .. w .. " wide (" .. tostring(V.tabs:GetWidth()) .. ")")
 			if side == "left" then
 				check(pointsOf(V, V.tabs, 1) == "TOPLEFT,header,TOPLEFT," .. -inset .. ",0" and pointsOf(V, V.tabs, 2) == "BOTTOMLEFT,footer,TOPLEFT,0,4", tag .. ": from the top of the list to the footer, at the window's left margin: " .. pointsOf(V, V.tabs, 1))
@@ -134,8 +136,18 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			end
 			check(V.scroll.points[2][2] == V.footer, tag .. ": the list runs down to the footer")
 			local d = V.tabDivider
-			local lineC = classic and RL.line or n.Skins:Current().line
-			check(d and d:IsShown() and d.points[1][2] == V.tabs and d.points[2][2] == V.tabs and d.points[1][4] == (side == "left" and 6 or -6) and near(d.color[1], lineC[1]) and (d.rail == (classic and "plain" or nil)), tag .. ": the divider, a line in the window's line color (Classic: the rail), between the sidebar and the items")
+			if classic then
+				-- (by design since 2.0.0-beta43, Shweep: "why the classic dividers so dark?": in Classic the divider is the rail, 4 lines in the window edge's colors on the tab bar, its whole thickness in the sidebar's room; beta41 and beta42 drew the edge atlas, here a plain line)
+				local r = V.tabRailV
+				local ok = r ~= nil and #r == RL.thick and not (d and d:IsShown())
+				for k = 1, RL.thick do
+					local x = (side == "left") and (6 + k - 1) or (-6 - RL.thick + k - 1)
+					if not (ok and r[k]:IsShown() and r[k].points[1][2] == V.tabs and r[k].points[1][4] == x and near(r[k].color[1], RL.colors[k][1])) then ok = false end
+				end
+				check(ok, tag .. ": the divider, the rail: 4 lines in the window edge's colors, 6 from the sidebar, between it and the items")
+			else
+				check(d and d:IsShown() and d.points[1][2] == V.tabs and d.points[2][2] == V.tabs and d.points[1][4] == (side == "left" and 6 or -6) and near(d.color[1], n.Skins:Current().line[1]), tag .. ": the divider, a line in the window's line color, between the sidebar and the items")
+			end
 			check(not (V.tabShelf and V.tabShelf:IsShown()) and V:TabsPast(side) == 0 and (V.frame.clamp == nil or (V.frame.clamp[1] == 0 and V.frame.clamp[2] == 0)), tag .. ": no shelf, nothing past the window's edge, nothing for the windows beside to step past")
 			local b = tab(V, "Gear")
 			local own
@@ -165,12 +177,12 @@ do
 	check(#V.tabFolded > 0 and V.tabMoreI:IsShown() and tab(V, "All") ~= nil, "a short sidebar (200 tall): the tabs that don't fit fold into the small more: " .. ids(V))
 	-- back outside: the list takes its room back
 	n:Set("tabBottom", "below"); settle(M)
-	check(V.tabsInSide == nil and V.tabsSide == "left" and not V.tabDivider:IsShown() and V.header.points[1][4] == 0 and V.tabsInset == 0, "Outside the Window again: no divider, the headers and the list back at the window's margin")
+	check(V.tabsInSide == nil and V.tabsSide == "left" and not divShown(V) --[[ (by design since 2.0.0-beta43: either look's divider) ]] and V.header.points[1][4] == 0 and V.tabsInset == 0, "Outside the Window again: no divider, the headers and the list back at the window's margin")
 	n:Set("tabBottom", "inside"); settle(M)
 	n:Set("tabPosition", "bottom"); settle(M)
-	check(V.tabsInSide == nil and V.tabsOut == false and not V.tabDivider:IsShown() and V.header.points[1][4] == 0 and V.scroll.points[2][2] == V.tabs, "along the bottom, inside: the row above the footer as before, the list ending at it")
+	check(V.tabsInSide == nil and V.tabsOut == false and not divShown(V) --[[ (by design since 2.0.0-beta43: either look's divider) ]] and V.header.points[1][4] == 0 and V.scroll.points[2][2] == V.tabs, "along the bottom, inside: the row above the footer as before, the list ending at it")
 	n:Set("skin", "classic"); n:Set("tabPosition", "right"); settle(M)
-	check(V.tabsInSide == "right" and V.tabDivider:IsShown() and V.header.points[2][4] == -V.tabsInset, "a change of skin and side: the sidebar follows")
+	check(V.tabsInSide == "right" and divShown(V) --[[ (by design since 2.0.0-beta43: either look's divider) ]] and V.header.points[2][4] == -V.tabsInset, "a change of skin and side: the sidebar follows")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -318,9 +330,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- inside the window: the items take the room
 	n:Set("tabBottom", "inside"); settle(M)
 	n:Set("travelMode", true); settle(M)
-	check(not V.tabs:IsShown() and V.tabsInSide == nil and V.tabsInset == 0 and not V.tabDivider:IsShown() and V.header.points[1][4] == (V.belowShift or 0) and V.scroll.points[2][2] == V.footer, skin .. ": a sidebar: hidden, the headers and the list across the whole window (" .. tostring(V.header.points[1][4]) .. ")")
+	check(not V.tabs:IsShown() and V.tabsInSide == nil and V.tabsInset == 0 and not divShown(V) --[[ (by design since 2.0.0-beta43: either look's divider) ]] and V.header.points[1][4] == (V.belowShift or 0) and V.scroll.points[2][2] == V.footer, skin .. ": a sidebar: hidden, the headers and the list across the whole window (" .. tostring(V.header.points[1][4]) .. ")")
 	n:Set("travelMode", false); settle(M)
-	check(V.tabs:IsShown() and V.tabsInSide == "left" and V.tabDivider:IsShown() and V.header.points[1][4] == V.tabsInset, skin .. ": back: the sidebar and its divider")
+	check(V.tabs:IsShown() and V.tabsInSide == "left" and divShown(V) --[[ (by design since 2.0.0-beta43: either look's divider) ]] and V.header.points[1][4] == V.tabsInset, skin .. ": back: the sidebar and its divider")
 	n:Set("tabPosition", "bottom"); settle(M)
 	n:Set("travelMode", true); settle(M)
 	check(not V.tabs:IsShown() and V.scroll.points[2][2] == V.footer, skin .. ": inside along the bottom: hidden, the list down to the footer")

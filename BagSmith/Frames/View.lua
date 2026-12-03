@@ -2733,16 +2733,20 @@ View.TAB_LAP = { modern = 1, classic = 2 }           -- how far a side strip tuc
 -- (2.0.0-beta42, Shweep on beta41 in the game: "a tad too much space between each - maybe reduce 25%") gap 3 (it was 5):
 -- the art shows about 36 of a button's 40 px, so the space seen goes from about 9 to 7.
 View.TAB_FRAMED = { h = 40, icon = 44, inset = 6, insetBare = 9, tool = 28, gap = 3 }
--- (2.0.0-beta41) The line between Classic's inside tabs and the items: the window's own edge art (its left edge beside a
--- sidebar, its top edge over a row along the bottom), at three quarters of its thickness (his "maybe 25% less thick for
--- when they are inside"); the names it may go by after the window's own; without any, a line in the edge's bronze.
--- gap: from the rail's line to the row along the bottom.
--- (2.0.0-beta42, Shweep on beta41 in the game: "on bottom the hr has a bit too much space above the tabs") shows: the share
--- of the edge art that shows, its line along the top and the rest clear (about 4 of its 12 px, on his screenshots); the
--- row is set that far under the line, not under the art's clear part, so about 7 px are seen between them, as between
--- the buttons. A plain line shows whole.
-View.TAB_RAIL = { scale = 0.75, min = 3, max = 14, plain = 2, gap = 5, shows = 0.35, line = { 0.55, 0.38, 0.2 },
-	vert = { "!UI-Frame-Metal-EdgeLeft", "UI-Frame-Metal-EdgeLeft" }, horiz = { "_UI-Frame-Metal-EdgeTop", "UI-Frame-Metal-EdgeTop" } }
+-- (2.0.0-beta41) The line between Classic's inside tabs and the items (the rail). beta41 and beta42 drew the window's own
+-- edge atlas at three quarters of its thickness (his "maybe 25% less thick for when they are inside"); in the game only
+-- its darker inner part showed, and down a sidebar it lay under the Classic frame's own background.
+-- (2.0.0-beta43, Shweep on beta42 in the game: "why the classic dividers so dark?") Drawn as lines in the window edge's own
+-- colors, read from his screenshot of its edge, outer to inner (bronze, its bright highlight, dark brown, a dark shadow),
+-- one pixel each: 4 in all, about three quarters of the edge; on the tab bar, so over the frame's background, and all of it
+-- shows, so the room round it is counted whole. gap: from it to the row along the bottom. above: the list's end above the
+-- bar along the bottom (his pick, "option B", of three spacings on his screenshot: 2, not the 4 used elsewhere). lane: the
+-- scrollbar's extra lane beside a right sidebar (his "lose some of the extra padding here between inside tabs and scroll
+-- bar and the scroll bar and the vert divider": 1, not TAB_SIDEBAR.lane's 6, which Modern keeps, his "seems fine w/
+-- modern").
+View.TAB_RAIL = { gap = 5, above = 2, lane = 1,
+	colors = { { 0.467, 0.329, 0.129 }, { 0.596, 0.467, 0.322 }, { 0.259, 0.165, 0.043 }, { 0.035, 0.024, 0.008 } } }
+View.TAB_RAIL.thick = #View.TAB_RAIL.colors
 local function atlasInfo(name)
 	if not (C_Texture and C_Texture.GetAtlasInfo) then return nil end
 	local ok, v = pcall(C_Texture.GetAtlasInfo, name)
@@ -2758,42 +2762,6 @@ end
 function View:TabsFramed()
 	return (self.classicApplied and View.FramedOK()) and true or false
 end
--- (2.0.0-beta41) The rail's art for this window: the atlas its own frame's edge wears (or the first of the known names
--- this client has) and the rail's thickness, three quarters of the edge's; nil and a plain line's thickness without one.
-function View:RailArt(horiz)
-	local R = View.TAB_RAIL
-	local names = {}
-	local nine = self.classicChrome and self.classicChrome.NineSlice
-	local piece = nine and nine[horiz and "TopEdge" or "LeftEdge"]
-	if piece and piece.GetAtlas then
-		local ok, a = pcall(piece.GetAtlas, piece)
-		if ok and type(a) == "string" and a ~= "" then names[1] = a end
-	end
-	for _, n in ipairs(horiz and R.horiz or R.vert) do names[#names + 1] = n end
-	for _, n in ipairs(names) do
-		local info = atlasInfo(n)
-		if info then
-			local t = (horiz and info.height or info.width) or (R.max / R.scale)
-			return n, math.max(R.min, math.min(R.max, math.floor(t * R.scale + 0.5)))
-		end
-	end
-	return nil, R.plain
-end
--- a texture as the rail: the edge art tiled along it, or the plain line
-function View.RailTex(tex, name, horiz)
-	if name then
-		if tex.SetTexture then tex:SetTexture(nil) end
-		pcall(tex.SetAtlas, tex, name, false)
-		tex:SetVertexColor(1, 1, 1, 1)
-		if horiz then if tex.SetHorizTile then tex:SetHorizTile(name:sub(1, 1) == "_") end
-		elseif tex.SetVertTile then tex:SetVertTile(name:sub(1, 1) == "!") end
-	else
-		tex:SetTexture("Interface\\Buttons\\WHITE8X8")
-		local c = View.TAB_RAIL.line
-		tex:SetVertexColor(c[1], c[2], c[3], 1)
-	end
-end
-
 -- (2.0.0-beta26) A side strip's width: as wide as its tabs (names are wider than icons), with Modern's shelf margin.
 -- nameW: the width names need on this window (View:TabNameW; beta27), sideMin when it is not known.
 function View.TabStripW(classic, nameW)
@@ -2843,11 +2811,10 @@ function View:PlaceTabs(side, below, inside, away, collapsible)
 		local framed = self:TabsFramed()
 		local w = (View.TabKind() ~= "icons") and (self.tabNameW or View.TAB_NAME.sideMin) or (framed and View.TAB_FRAMED.icon or View.TAB_ICON.w)
 		local g = View.TAB_SIDEBAR.gap
-		-- (2.0.0-beta41) in Classic with framed buttons, the divider is the rail: its thickness (View:RailArt)
-		local railName, railT = nil, 1
-		if framed then railName, railT = self:RailArt(false) end
-		self.tabsRail = framed and { name = railName, t = railT } or nil
-		inset = w + 2 * g + railT
+		-- (2.0.0-beta41) in Classic with framed buttons, the divider is the rail (View.TAB_RAIL; beta43: drawn whole, so its
+		-- whole thickness is the room it takes)
+		self.tabsRail = framed or nil
+		inset = w + 2 * g + (framed and View.TAB_RAIL.thick or 1)
 		tabs:SetWidth(w)
 		if side == "left" then
 			tabs:SetPoint("TOPLEFT", self.header, "TOPLEFT", -inset, 0); tabs:SetPoint("BOTTOMLEFT", self.footer, "TOPLEFT", 0, 4)
@@ -2917,14 +2884,17 @@ function View:PlaceTabs(side, below, inside, away, collapsible)
 end
 -- (2.0.0-beta28) The sidebar's divider: a line in the window's own line color, from the top of the list to the footer,
 -- between the tabs and the items.
--- (2.0.0-beta41) In Classic with framed buttons, the rail: the window's own edge art, three quarters as thick (tabsRail,
--- worked out with the sidebar's room in View:PlaceTabs).
+-- (2.0.0-beta41) In Classic with framed buttons, the rail (tabsRail, worked out with the sidebar's room in View:PlaceTabs);
+-- (beta43) its lines on the tab bar (View:TabRail), the gap from the tabs.
 function View:TabDivider()
 	local d = self.tabDivider
 	local at = self.tabsInSide
-	if not at then if d then d:Hide() end return end
+	local rail = at and self.tabsRail
+	self:TabRail("tabRailV", rail and true or false, false, at)
+	if not at or rail then if d then d:Hide() end return end
 	if not d then
 		d = self.frame:CreateTexture(nil, "ARTWORK")
+		d:SetTexture("Interface\\Buttons\\WHITE8X8")
 		self.tabDivider = d
 	end
 	local g = View.TAB_SIDEBAR.gap
@@ -2934,32 +2904,43 @@ function View:TabDivider()
 	else
 		d:SetPoint("TOPRIGHT", self.tabs, "TOPLEFT", -g, 0); d:SetPoint("BOTTOMRIGHT", self.tabs, "BOTTOMLEFT", -g, 0)
 	end
-	local rail = self.tabsRail
-	if rail then
-		d:SetWidth(rail.t)
-		View.RailTex(d, rail.name, false)
-		d.rail = rail.name or "plain"
-	else
-		d:SetTexture("Interface\\Buttons\\WHITE8X8")
-		d:SetWidth(1)
-		local line = Skins:Current().line
-		d:SetVertexColor(line[1], line[2], line[3], 1)
-		d.rail = nil
-	end
+	d:SetWidth(1)
+	local line = Skins:Current().line
+	d:SetVertexColor(line[1], line[2], line[3], 1)
 	d:Show()
 end
--- (2.0.0-beta41) Along the bottom inside, in Classic with framed buttons: the rail over the row, at the bar's top, the
--- row under it (the bar is that much taller, so the list ends above the rail). on false: put away.
-function View:TabRailBottom(on, name, t)
-	local r = self.tabRailB
-	if not on then if r then r:Hide() end return end
-	if not r then r = self.tabs:CreateTexture(nil, "ARTWORK"); self.tabRailB = r end
-	r:ClearAllPoints()
-	r:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", 0, 0); r:SetPoint("TOPRIGHT", self.tabs, "TOPRIGHT", 0, 0)
-	r:SetHeight(t)
-	View.RailTex(r, name, true)
-	r.rail = name or "plain"
-	r:Show()
+-- (2.0.0-beta43) The rail's lines, on the tab bar (over the Classic frame's background): one per color of View.TAB_RAIL,
+-- outer to inner, one pixel each. horiz: across the bar's top (along the bottom; the row under it); else down beside the
+-- bar, the gap from it, on its items' side (at: the sidebar's side). key: where the set is kept. on false: put away.
+function View:TabRail(key, on, horiz, at)
+	local R = View.TAB_RAIL
+	local set = self[key]
+	if not on then if set then for _, t in ipairs(set) do t:Hide() end end return end
+	if not set then
+		set = {}
+		for k = 1, R.thick do
+			local t = self.tabs:CreateTexture(nil, "ARTWORK")
+			t:SetTexture("Interface\\Buttons\\WHITE8X8")
+			set[k] = t
+		end
+		self[key] = set
+	end
+	local g = View.TAB_SIDEBAR.gap
+	for k, t in ipairs(set) do
+		local c = R.colors[k]
+		t:SetVertexColor(c[1], c[2], c[3], 1)
+		t:ClearAllPoints()
+		if horiz then
+			t:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", 0, 1 - k); t:SetPoint("TOPRIGHT", self.tabs, "TOPRIGHT", 0, 1 - k)
+			t:SetHeight(1)
+		else
+			local x = (at == "left") and (g + k - 1) or (-g - R.thick + k - 1)
+			local top, bottom = (at == "left") and "TOPRIGHT" or "TOPLEFT", (at == "left") and "BOTTOMRIGHT" or "BOTTOMLEFT"
+			t:SetPoint("TOPLEFT", self.tabs, top, x, 0); t:SetPoint("BOTTOMLEFT", self.tabs, bottom, x, 0)
+			t:SetWidth(1)
+		end
+		t:Show()
+	end
 end
 -- One tab's button, made the first time it is needed (both layouts).
 function View:TabButton(i)
@@ -3036,15 +3017,13 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below, inside)
 	-- (2.0.0-beta4, Shweep: "YES", "and the carrot too") in Classic's art the three stand on small tabs of the same art
 	for _, t in ipairs({ add, edit, more }) do View.ToolArt(t, art, side); View.ToolSlim(t, slim and not framed); View.ToolFramed(t, framed, TW, TH) end
 	-- (2.0.0-beta41) along the bottom with framed buttons: the rail over the row, the row that far down the bar
+	-- (2.0.0-beta42) the row under the rail's line; (beta43) the rail drawn whole, its lines (View:TabRail)
 	local drop = 0
 	if framed and not side then
-		local railName, railT = self:RailArt(true)
-		-- (2.0.0-beta42) the row under the rail's line: of the edge art, the share that shows; a plain line, all of it
-		local line = railName and math.max(1, math.floor(railT * View.TAB_RAIL.shows + 0.5)) or railT
-		drop = line + View.TAB_RAIL.gap
-		self:TabRailBottom(true, railName, railT)
+		drop = View.TAB_RAIL.thick + View.TAB_RAIL.gap
+		self:TabRail("tabRailB", true, true)
 	else
-		self:TabRailBottom(false)
+		self:TabRail("tabRailB", false)
 	end
 	local dy = (drop > 0) and -drop or 0   -- (the row's place down the bar; 0, not -0, without a rail)
 	local isCustom = not ns.TAB_LABEL[self.st.sheet]
@@ -4006,8 +3985,10 @@ end
 -- the scrollbar stood against its divider (in Classic its arrows reached it). Its lane is wider there, so the bar is
 -- as far from the divider as it is from the window's edge with the sidebar on the left (PAD); given back with the
 -- lane when nothing scrolls.
+-- (2.0.0-beta43) Beside Classic's rail, View.TAB_RAIL.lane (his "lose some of the extra padding").
 function View:BarLane()
-	return BAR_ROOM + ((self.tabsInSide == "right") and View.TAB_SIDEBAR.lane or 0)
+	if self.tabsInSide ~= "right" then return BAR_ROOM end
+	return BAR_ROOM + (self.tabsRail and View.TAB_RAIL.lane or View.TAB_SIDEBAR.lane)
 end
 
 -- The list's place in its window. The scrollbar's lane on the right is
@@ -4033,7 +4014,9 @@ function View:PlaceScroll(classic)
 		local out = self.tabsOut
 		if out == nil then out = classic and true or false end
 		-- (2.0.0-beta28) and when they stand in a sidebar beside it, or are folded or hidden away
-		if self.tabs and (out or self.tabsInSide or self.tabsAway) then base, y = self.footer, classic and 6 or 4 end
+		if self.tabs and (out or self.tabsInSide or self.tabsAway) then base, y = self.footer, classic and 6 or 4
+		-- (2.0.0-beta43, his "option B") over Classic's rail along the bottom, the list ends nearer it
+		elseif self.tabs and classic and View.FramedOK() then y = View.TAB_RAIL.above end
 		local insL, insR = self:ListSteps()
 		sc:SetPoint("BOTTOMRIGHT", base, "TOPRIGHT", room - insR, y + below + (self.placeNudge or 0))   -- (beta15) see EnsureListPlaced
 		if self.totalRow then

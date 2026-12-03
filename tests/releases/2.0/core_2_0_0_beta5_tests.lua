@@ -172,7 +172,7 @@ do
 	-- square framed buttons of the art, 44 a side, 5 apart, under a rail (here a plain line: no edge art on this client);
 	-- the plus on a framed button of the art too, as tall as the tabs, its glyph centered)
 	local FR, RL = n.View.TAB_FRAMED, n.View.TAB_RAIL
-	check(at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT," .. 8 * (FR.icon + FR.gap) .. "," .. -(RL.plain + RL.gap) and V.tabAdd.framedOn and V.tabAdd:GetHeight() == FR.icon and glyph(V.tabAdd) == "CENTER,other,CENTER,0,0" and not V.tabAdd.toolBg:IsShown(), "Classic, inside the window: the plus on a framed button in the row, its glyph centered again: " .. at(V, V.tabAdd))
+	check(at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT," .. 8 * (FR.icon + FR.gap) .. "," .. -(RL.thick + RL.gap) and V.tabAdd.framedOn and V.tabAdd:GetHeight() == FR.icon and glyph(V.tabAdd) == "CENTER,other,CENTER,0,0" and not V.tabAdd.toolBg:IsShown(), "Classic, inside the window: the plus on a framed button in the row, its glyph centered again: " .. at(V, V.tabAdd))   -- (by design since 2.0.0-beta43, Shweep: "why the classic dividers so dark?": the rail drawn as 4 lines in the window edge's colors, all of it showing; and his "option B": the list ends 2 px above the bar there, not 4)
 	n:Set("tabBottom", "auto"); n:Set("skin", "modern"); settle(M)
 	check(at(V, V.tabAdd) == "TOPLEFT,tabs,TOPLEFT,386,-8" and at(V, V.tabEdit) == "TOPLEFT,tabs,TOPLEFT,410,-8" and glyph(V.tabAdd) == "CENTER,other,CENTER,0,0", "Modern: as before")
 	n:Set("tabPosition", "right"); settle(M)
