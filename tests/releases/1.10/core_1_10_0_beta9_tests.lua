@@ -335,7 +335,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 
 	-- nothing installed: three cards, each its heading, state and sentence
 	local n, M, P = open()
-	check(outline(P) == INTRO .. " [Auction Prices | No price addon installed] " .. PRICES .. " \"Works with: Auctionator (not installed), Blackthornes Tradeskills (not installed)\""
+	-- (by design since 2.0.0-beta31: TradeSkillMaster is the third price addon BagSmith knows, in the list and on the Works with line)
+	check(outline(P) == INTRO .. " [Auction Prices | No price addon installed] " .. PRICES .. " \"Works with: Auctionator (not installed), Blackthornes Tradeskills (not installed), TradeSkillMaster (not installed)\""
 		.. " [ItemTree | Not installed] " .. TREE .. " [Pawn | Not installed] " .. PAWN, S0 .. "nothing installed: each card is its heading, state and sentence (" .. outline(P) .. ")")
 	local hs = head(P, "ItemTree")
 	-- (by design since 2.0.0-beta8: the state is the More card's summary, at the right end of the card's line, 10 in from
@@ -355,7 +356,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local it, pawn = { facts = {} }, { upgrades = {} }
 	n, M, P = open({ it = it, pawn = pawn, prices = { auctionator = true } })
 	local HOLD_L, HOLD_D = "Hold Back in the Loot Helper", "Hold Back in the Disenchant Helper"
-	check(outline(P) == INTRO .. " [Auction Prices | Using Auctionator] " .. PRICES .. " Auction Price Source: Automatic \"Works with: Auctionator (installed), Blackthornes Tradeskills (not installed)\""
+	-- (by design since 2.0.0-beta31: TradeSkillMaster is the third price addon BagSmith knows, in the list and on the Works with line)
+	check(outline(P) == INTRO .. " [Auction Prices | Using Auctionator] " .. PRICES .. " Auction Price Source: Automatic \"Works with: Auctionator (installed), Blackthornes Tradeskills (not installed), TradeSkillMaster (not installed)\""
 		.. " [ItemTree | Installed] " .. TREE .. " Section and Filter Rules=on " .. HOLD_L .. "=on " .. HOLD_D .. "=on"
 		.. " [Pawn | Installed] " .. PAWN .. " " .. HOLD_L .. "=on " .. HOLD_D .. "=off", S0 .. "everything installed: the page, top to bottom (" .. outline(P) .. ")")
 	local tr, tg, tb = n.Skins:Color("text")
@@ -406,7 +408,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(dd.btn)
 	local texts = {}
 	for i, item in ipairs(menu) do texts[i] = item.text .. (item.disabled and " (can't be picked)" or "") .. (item.checked and " *" or "") end
-	check(table.concat(texts, " | ") == "Automatic * | Auctionator | Blackthornes Tradeskills (not installed) (can't be picked)", S0 .. "its list: Automatic, then every price addon, one you don't have marked so (" .. table.concat(texts, " | ") .. ")")
+	-- (by design since 2.0.0-beta31: TradeSkillMaster is the third price addon BagSmith knows, in the list and on the Works with line)
+	check(table.concat(texts, " | ") == "Automatic * | Auctionator | Blackthornes Tradeskills (not installed) (can't be picked) | TradeSkillMaster (not installed) (can't be picked)", S0 .. "its list: Automatic, then every price addon, one you don't have marked so (" .. table.concat(texts, " | ") .. ")")
 	menu[2].onClick(); pump(M)
 	dd = row(P, "dropdown", "priceSource")
 	check(n.db.priceSource == "auctionator" and dd.btn.label.text == "Auctionator", S0 .. "picking Auctionator sets it")
@@ -432,7 +435,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:Hide()
 	-- both price addons
 	n, M, P = open({ prices = { auctionator = true, bts = true }, prof = { priceSource = "blackthornes" } })
-	check(head(P, "Auction Prices").summary == "Using Blackthornes Tradeskills" and head(P, "Auction Prices").sum.text == "Using Blackthornes Tradeskills" and outline(P):find("\"Works with: Auctionator (installed), Blackthornes Tradeskills (installed)\"", 1, true)
+	-- (by design since 2.0.0-beta31: TradeSkillMaster is the third price addon BagSmith knows, in the list and on the Works with line)
+	check(head(P, "Auction Prices").summary == "Using Blackthornes Tradeskills" and head(P, "Auction Prices").sum.text == "Using Blackthornes Tradeskills" and outline(P):find("\"Works with: Auctionator (installed), Blackthornes Tradeskills (installed), TradeSkillMaster (not installed)\"", 1, true)
 		and row(P, "dropdown", "priceSource").btn.label.text == "Blackthornes Tradeskills", S0 .. "both installed, Blackthornes chosen: the state, the list and the Works with line agree")
 	P:Hide()
 	-- the list is made from the price addons BagSmith knows: one more needs no change to the page
@@ -442,8 +446,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:Refresh(); M.runTimers()
 	n.ShowMenu = function(items) menu = items end
 	click(row(P, "dropdown", "priceSource").btn)
-	check(#menu == 4 and menu[4].text == "Test House" and not menu[4].disabled and outline(P):find("Blackthornes Tradeskills (not installed), Test House (installed)\"", 1, true),
-		S0 .. "a third price addon shows in the list and the Works with line by itself")
+	-- (by design since 2.0.0-beta31: with TradeSkillMaster known, the one more is the fourth)
+	check(#menu == 5 and menu[5].text == "Test House" and not menu[5].disabled and outline(P):find("TradeSkillMaster (not installed), Test House (installed)\"", 1, true),
+		S0 .. "a fourth price addon shows in the list and the Works with line by itself")
 	n.AH.SOURCES.testhouse = nil; table.remove(n.AH.ORDER)
 	P:Hide()
 

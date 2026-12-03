@@ -696,7 +696,8 @@ do
 	-- (by design since 2.0.0-beta16: forty-one with Tab Type's third, No Tabs; it was forty)
 	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
 	-- (by design since 2.0.0-beta28: two more, Collapsible Tabs' Off and On: 44)
-	check(all == 44 and pics.pinnedHighlight and pics.pinnedHighlight[true] and pics.pinnedHighlight[false], "seven more drawings, and six more since: 44 in all (" .. all .. ")")
+	-- (by design since 2.0.0-beta31: two more, Hide Tabs in Travel Mode's Off and On: 46)
+	check(all == 46 and pics.pinnedHighlight and pics.pinnedHighlight[true] and pics.pinnedHighlight[false], "seven more drawings, and eight more since: 46 in all (" .. all .. ")")
 	local inside, whole, drawn, toned, framed, apart, room = true, true, 0, true, true, true, true
 	for key, values in pairs(MINE) do
 		for _, v in ipairs(values) do

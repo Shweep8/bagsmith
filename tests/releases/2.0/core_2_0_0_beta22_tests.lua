@@ -22,13 +22,15 @@ end
 ------------------------------------------------------------------------
 do
 	local doc = slurp("docs/COMPATIBILITY.md")
-	check(doc:find("## BagSmith 2.0 (still API 1.2)", 1, true) ~= nil and doc:find("BagSmith 2.0 is a new release of the addon, not a new API. It provides API 1.2", 1, true) ~= nil,
-		"COMPATIBILITY.md: BagSmith 2.0 is still API 1.2")
+	-- (by design since 2.0.0-beta31: BagSmith 2.0 provides API 1.3, which adds price sources; still a minor, not API 2.0)
+	check(doc:find("## BagSmith 2.0 (API 1.3)", 1, true) ~= nil and doc:find("BagSmith 2.0 is a new release of the addon, and provides API 1.3: 1.2 with auction price sources added", 1, true) ~= nil,
+		"COMPATIBILITY.md: BagSmith 2.0 provides API 1.3, an addition to 1.2")
 	check(doc:find("**A new API major (API 2.0):**", 1, true) ~= nil and doc:find("**A new major (2.0):**", 1, true) == nil, "COMPATIBILITY.md: the rule for a new major names the API's major, not BagSmith 2.0")
 	check(doc:find("\226\128\148") == nil, "COMPATIBILITY.md: no dashes")
 	local n = boot("2.0.0")
 	local major, minor = n.API:GetVersion()
-	check(major == 1 and minor == 2, "the API reports 1.2 (" .. tostring(major) .. "." .. tostring(minor) .. ")")
+	-- (by design since 2.0.0-beta31: 1.3)
+	check(major == 1 and minor == 3, "the API reports 1.3 (" .. tostring(major) .. "." .. tostring(minor) .. ")")
 end
 
 ------------------------------------------------------------------------

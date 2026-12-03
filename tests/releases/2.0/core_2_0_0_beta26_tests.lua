@@ -399,7 +399,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n = boot(skin, { tabStyle = "text", tabPosition = "left" })
 	local QS = n.QuickSetup
 	local tabs, pos
-	for _, st in ipairs(QS.STEPS) do if st.name == "Tabs" then tabs = st elseif st.name == "Tab Position" then pos = st end end
+	-- (by design since 2.0.0-beta31, Shweep: "slightly indented under the first": the step is Position, under Tabs)
+	for _, st in ipairs(QS.STEPS) do if st.name == "Tabs" then tabs = st elseif st.name == "Position" then pos = st end end
 	check(tabs and tabs.ask == "How should your tabs look?", skin .. ": the Tabs step asks \"How should your tabs look?\"")
 	check(QS.Says(tabs) == "Names" and QS.Says(pos) == "Left, outside", skin .. ": the column: Names; Left, outside: " .. QS.Says(pos))
 	n:Set("tabStyle", "both")

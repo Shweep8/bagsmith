@@ -189,7 +189,9 @@ local ICONS_CALLOUT = "Click a tab's icon in Bag Tabs or Bank Tabs, or right-cli
 local SHORTCUTS_CALLOUT = "Type one in the search box: boe, bop, new, q:rare, t:herb, il>20."
 local function callout(P, title) for _, w in ipairs(P.pools.note or {}) do if w:IsShown() and w.title == title then return w end end end
 local ITEM_TIP = "Item is always shown. You can still move it, like the other columns."
-local AH_HINT = "Install Auctionator or Blackthornes Tradeskills to enable this column. It shows prices from your auction house scans."
+-- (by design since 2.0.0-beta31: TradeSkillMaster is the third price addon; its prices come from its Desktop App, not
+-- scans, so the hint says "the auction house prices they have")
+local AH_HINT = "Install Auctionator, Blackthornes Tradeskills or TradeSkillMaster to enable this column. It shows the auction house prices they have."
 local AH_TIP = "Prices from Auctionator's last auction house scan. Shows the stack's value, or \"-\" when an item hasn't been scanned. Auction Price Source is in Settings > Addon Sources."
 -- a fresh profile's columns, as the list shows them, and the columns its Narrow Windows list holds
 local FRESH_COLS = "c+v n+~^v pawn-~^v t+^v bd+^v v+^v w+^v age+^v fv+^v cc+^v jk+^v il-^v rq-^v sl-^v ah-~^"
@@ -938,8 +940,12 @@ local WAS = {
 	-- side too; Bottom Tab Placement is Tab Placement, for every side)
 	-- (by design since 2.0.0-beta28: Collapsible Tabs and Hide Tabs in Travel Mode, and Tabs Remember Their Setup)
 	{ "sheets", rows = { { "check", "sheetViews", "Tabs Remember Their Setup", VIEWS_HELP }, { "pick", "tabStyle", "Tab Type", "Right-click any tab to choose its icon.\nWith Icons alone, its name shows in a tooltip on mouseover." }, { "pick", "tabPosition", "Tab Position" }, { "pick", "tabBottom", "Tab Placement" },
-		{ "pick", "tabsCollapsible", "Collapsible Tabs", "Adds a handle where your tabs meet the window.\nClick it to fold the tabs away, and again to bring them back." },
-		{ "check", "tabsTravelHide", "Hide Tabs in Travel Mode", "Hides your tabs while Travel Mode is on, giving your items more room.\nWith Collapsible Tabs on, click the handle to bring them back anytime." } }, lists = 0, btns = "" },
+		-- (by design since 2.0.0-beta31, Shweep: "still think a player should be aware": with the tabs inside, as Modern's
+		-- are here, Collapsible Tabs' line is its reason, in view; "prefer collapsible from folding": the handle collapses
+		-- them. Hide Tabs in Travel Mode is picture cards, the Travel Mode signpost before its name; its line names the
+		-- signpost, and fits its width here without a break. A name or line given as a function is worked out for the skin.)
+		{ "pick", "tabsCollapsible", "Collapsible Tabs", function(n, skin) return skin == "modern" and "Only tabs outside the window can collapse.\nSet Tab Placement to Below the Window to use this." or "Adds a handle where your tabs meet the window.\nClick it to collapse the tabs, and again to bring them back." end },
+		{ "pick", "tabsTravelHide", function(n) return n.SettingsPanel.IconText("Interface\\AddOns\\BagSmith\\Media\\ui-signpost.tga", 16) .. " Hide Tabs in Travel Mode" end, "Hides your tabs in Travel Mode (the signpost by the close button), for more room. With Collapsible Tabs on, the handle brings them back." } }, lists = 0, btns = "" },
 	{ "bagsheets", rows = {}, lists = 1, btns = "" },
 	{ "banksheets", rows = {}, lists = 1, btns = "" },
 	{ "globalsheets", rows = {}, lists = 1, btns = "" },
@@ -965,9 +971,12 @@ for _, skin in ipairs(LOOKS) do
 			local w = row(P, r[1], r[2])
 			if not w then wrong[#wrong + 1] = page .. ": " .. r[2] .. " is missing"
 			else
-				if w.text.text ~= r[3] then wrong[#wrong + 1] = page .. ": " .. r[2] .. " is named " .. tostring(w.text.text) end
+				local name, want = r[3], r[4]
+				if type(name) == "function" then name = name(n, skin) end
+				if type(want) == "function" then want = want(n, skin) end
+				if w.text.text ~= name then wrong[#wrong + 1] = page .. ": " .. r[2] .. " is named " .. tostring(w.text.text) end
 				local help = w.help:IsShown() and w.help.text or nil
-				if help ~= r[4] then wrong[#wrong + 1] = page .. ": " .. r[2] .. "'s help is " .. tostring(help) end
+				if help ~= want then wrong[#wrong + 1] = page .. ": " .. r[2] .. "'s help is " .. tostring(help) end
 			end
 		end
 		table.sort(keys)

@@ -524,6 +524,7 @@ do
 	-- had too: 36 "- " lines)
 	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
 	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: 36 entries, sixteen new, sixteen changed; 41 "- " lines)
-	check(entries == 41, "the 2.0.0 changelog has the entries beta12 left, beta14's one, beta16's two, beta17's one, beta18's two, beta24's one, beta28's four and its five Heads up lines: a fault mended within a beta added none (" .. entries .. ")")
+	-- (by design since 2.0.0-beta31: three more under New, TradeSkillMaster prices, price sources from other addons (BagSmith.API 1.3) and what plugins can do on Settings > Plugins: 39 entries, nineteen new; 44 "- " lines)
+	check(entries == 44, "the 2.0.0 changelog has the entries beta12 left, beta14's one, beta16's two, beta17's one, beta18's two, beta24's one, beta28's four, beta31's three and its five Heads up lines: a fault mended within a beta added none (" .. entries .. ")")
 	check(not sec:find("\226\128\148", 1, true), "(no em dash in it)")
 end

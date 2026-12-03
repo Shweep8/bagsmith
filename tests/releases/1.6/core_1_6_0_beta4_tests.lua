@@ -327,7 +327,9 @@
 		{ "custom", "Make your own sections. Drag an item onto a section's title, or Alt+Left-click it, to move it there. Every copy of the item moves with it." },
 		{ "sorting", "Click a column header to sort by it. Click again to reverse the order." },
 		-- (by design since 2.0.0-beta11: sentence breaks; a line past its width breaks between its sentences, so the widget holds a line break where this space was)
-		{ "plugins", "Want to build on BagSmith?\nThe guide and a starter example are in the docs/plugins folder of the source." },
+		-- (by design since 2.0.0-beta31: the callout says where the guide is, the docs folder on GitHub; "docs/plugins" was a
+		-- folder of the private repository. A line past its width still breaks between its sentences.)
+		{ "plugins", "Want to build on BagSmith?\nThe guide and a starter plugin are in the docs folder on GitHub." },
 	}
 	local cache = {}
 	for _, s in ipairs(SAMPLE) do

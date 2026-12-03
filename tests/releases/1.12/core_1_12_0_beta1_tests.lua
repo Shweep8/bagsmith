@@ -539,5 +539,6 @@ do
 	local a, b, c = toc:find("\nCore\\Settings.lua\n", 1, true), toc:find("\nCore\\Columns.lua\n", 1, true), toc:find("\nCore\\Pawn.lua\n", 1, true)
 	check(a and b and c and a < b and b < c, "Core/Columns.lua loads after the settings and before Pawn's module, which registers the first column")
 	-- (by design since 1.12.0-beta3: columns from other addons are offered now, as API 1.2; in beta1 this read 1.1)
-	check(slurp("BagSmith/Core/API.lua"):find("local API = { VERSION = { major = 1, minor = 2 } }", 1, true) ~= nil, "the public API is 1.2, which offers columns from other addons")
+	-- (by design since 2.0.0-beta31: the API is 1.3, which adds auction price sources; 1.2's column functions are unchanged)
+	check(slurp("BagSmith/Core/API.lua"):find("local API = { VERSION = { major = 1, minor = 3 } }", 1, true) ~= nil, "the public API is 1.3, which still offers columns from other addons")
 end

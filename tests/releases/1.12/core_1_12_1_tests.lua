@@ -83,5 +83,6 @@ do
 	check(a > 1 or (a == 1 and (b > 12 or (b == 12 and c >= 1))), "the TOC's version is 1.12.1 or later: " .. ver)
 	check(not ver:find("^1%.12%.1%-"), "and 1.12.1 has no beta mark: " .. ver)
 	check(not toc:find("X%-BagSmith%-Dev"), "no development marker")
-	check(slurp("BagSmith/Core/API.lua"):find("VERSION = { major = 1, minor = 2 }", 1, true), "BagSmith.API is still 1.2: the patch adds nothing to it")
+	-- (by design since 2.0.0-beta31: the API is 1.3, which adds auction price sources; 1.2's column functions are unchanged)
+	check(slurp("BagSmith/Core/API.lua"):find("VERSION = { major = 1, minor = 3 }", 1, true), "BagSmith.API is 1.3 (2.0.0 added price sources); the 1.12.1 patch added nothing to it")
 end

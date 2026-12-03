@@ -41,8 +41,8 @@ Spreadsheet-style bags for World of Warcraft: Forever.
 - Settings search: find any setting from the box at the top of Settings.
 - Track as Currency: show any item in the currency drawer (the wallet column, or Add Item in the drawer), kept even when you have none.
 - Pawn support: Pawn's upgrade arrow on BagSmith's item icons.
-- Addon Sources (Settings): what BagSmith does with other addons, each optional. Auction prices from Auctionator or
-  Blackthornes Tradeskills; rules from ItemTree (Used by My Professions, Needed for a Quest and more); and whether
+- Addon Sources (Settings): what BagSmith does with other addons, each optional. Auction prices from Auctionator,
+  Blackthornes Tradeskills or TradeSkillMaster (or another addon that offers them through BagSmith's API); rules from ItemTree (Used by My Professions, Needed for a Quest and more); and whether
   the Loot Helper and Disenchant Helper hold back what ItemTree says to keep or what Pawn calls an upgrade.
 - Travel Mode: a compact, on-the-go view. The signpost beside the close button hides the toolbar and filters (search moves into the title row); click it again for the full tools. Auto Travel Mode can switch it off at the bank, the auction house, vendors and on flight paths, and back on afterwards.
 - Sorting: rarity, name, item level, newest, oldest, or click any column header. Merge stacks into one row.

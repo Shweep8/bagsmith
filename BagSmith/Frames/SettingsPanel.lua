@@ -1578,6 +1578,13 @@ local PICTURES = {
 		[false] = function(db) return Panel.TabsPicture(db, nil, "outside") end,
 		[true] = function(db) return Panel.TabsPicture(db, nil, "outside", true) end,
 	},
+	-- (2.0.0-beta31) Hide Tabs in Travel Mode: the window in Travel Mode, its signpost lit; Off, the tabs beside it, On,
+	-- gone. The handle only while Collapsible Tabs is on (his "we will only show the collapse version for travel mode if
+	-- that is also on?": yes)
+	tabsTravelHide = {
+		[false] = function(db) return Panel.TravelPicture(db, false) end,
+		[true] = function(db) return Panel.TravelPicture(db, true) end,
+	},
 }
 -- (2.0.0-beta26) The tabs as Tab Type, Tab Position and Tab Placement set them, for the drawings of the last two (and,
 -- with handle, of Collapsible Tabs). On the right the layout is the left's mirrored, but never a tab's own contents: the
@@ -1649,6 +1656,43 @@ do
 			-- (its edge on the window's edge, the column at x0 + tw + 2)
 			if handle then handleAt(o, X(x0 + tw + 2 - 0.5, 8), 20, 8, 16, "v", flip) end
 		end
+		return o
+	end
+	-- (2.0.0-beta31) The window in Travel Mode, for Hide Tabs in Travel Mode's cards: the tabs where Tab Position puts
+	-- them, outside (hide: gone); the title strip with the Travel Mode signpost lit at its right end, as on the toolbar
+	-- (the card teaches the icon); the handle while Collapsible Tabs is on.
+	function Panel.TravelPicture(db, hide)
+		db = db or ns.db or {}
+		local kind = (db.tabStyle == "icons" or db.tabStyle == "both") and db.tabStyle or "text"
+		local pos = (db.tabPosition == "left" or db.tabPosition == "right") and db.tabPosition or "bottom"
+		local handle = db.tabsCollapsible and true or false
+		local o = {}
+		local wx, wy, ww, wh
+		if pos == "bottom" then
+			wx, wy, ww, wh = 22, 2, 76, 36
+			o[#o + 1] = { wx, wy, ww, wh, "panel" }; frameOf(o, wx, wy, ww, wh, "edge")
+			if not hide then
+				local tw, x = ALONG[kind], 24
+				for i = 1, 6 do if x + tw > 100 then break end tabAt(o, x, 40, tw, 10, i == 1, kind); x = x + tw + 2 end
+			end
+			if handle then handleAt(o, 52, 30.5, 16, 8, "h") end
+		else
+			local tw = ACROSS[kind]
+			local flip = pos == "right"
+			local function X(x, w) if flip then return 120 - x - w end return x end
+			local x0 = math.floor((120 - (tw + 2 + 76)) / 2)
+			if not hide then for i = 0, 3 do tabAt(o, X(x0, tw), 6 + i * 12, tw, 10, i == 0, kind) end end
+			wx, wy, ww, wh = X(x0 + tw + 2, 76), 2, 76, 52
+			o[#o + 1] = { wx, wy, ww, wh, "panel" }; frameOf(o, wx, wy, ww, wh, "edge")
+			if handle then handleAt(o, X(x0 + tw + 2 - 0.5, 8), 20, 8, 16, "v", flip) end
+		end
+		-- the title strip, the signpost lit at its right end beside the close button
+		o[#o + 1] = { wx + 1, wy + 11, ww - 2, 1, "edge" }
+		o[#o + 1] = { wx + ww - 21, wy + 2, 10, 8, "accentfill" }
+		o[#o + 1] = { wx + ww - 20, wy + 2, 8, 8, "accent", file = Panel.SIGNPOST }
+		o[#o + 1] = { wx + ww - 8, wy + 3.5, 5, 5, "dim" }
+		-- a compact window's items: two rows
+		grid(o, wx + 6, wy + 16, 6, 2, 7, 3)
 		return o
 	end
 end
@@ -2003,7 +2047,9 @@ function Panel:OpenMore(key, on)
 end
 -- head (optional, 2.0.0-beta7): the heading's own extras where the card is a heading, in search results: { noIcon =
 -- true, keywords = "..." }, as Panel:Head takes them (the card a More replaced may have been found by such words).
-function Panel:More(title, summary, fn, also, head)
+-- (2.0.0-beta31) icon: a picture before the card's name, in the accent (Auto Travel Mode's signpost); the name itself
+-- stays plain, as search and the links that land on the card know it
+function Panel:More(title, summary, fn, also, head, icon)
 	if self.filter then
 		self:Head(title, head)
 		return fn()
@@ -2030,7 +2076,7 @@ function Panel:More(title, summary, fn, also, head)
 	end)
 	m:SetWidth(ROW_W)
 	m.key, m.title, m.summary, m.open = key, title, summary, open
-	m.text:SetText(title); m.text:SetTextColor(Skins:Color("heading"))
+	m.text:SetText(icon and (Panel.IconText(icon, 16) .. " " .. title) or title); m.text:SetTextColor(Skins:Color("heading"))
 	-- (2.0.0-beta11) NEW after a folded card's name while it holds something new this release (Panel.NEW.heads names
 	-- the card by its key): folded, its settings' own tags are out of sight
 	newTag(m, self:IsNew("heads", key), m.text, (m.text:GetStringWidth() or 0) + 6)
@@ -2955,9 +3001,19 @@ Panel.OPEN_AT_WHY = "Turn on Open with the Bag Keybind in Settings > General to 
 Panel.GLOBAL_SIZE_WHY = "Turn on Custom Window Size for Global Inventory, just above, to set this."
 -- (2.0.0-beta28) what a greyed tab card says when pointed at (beta26's "Inside comes in the next beta" line is gone: it has)
 Panel.TABS_OFF_WHY = "Your tabs are turned off. Set Tab Type to Names, Icons and Names, or Icons to use this."
-Panel.COLLAPSE_WHY = "Only tabs outside the window can fold away. Set Tab Placement to %s to use this."
-Panel.COLLAPSE_HELP = "Adds a handle where your tabs meet the window. Click it to fold the tabs away, and again to bring them back."
-Panel.TRAVEL_HIDE_HELP = "Hides your tabs while Travel Mode is on, giving your items more room. With Collapsible Tabs on, click the handle to bring them back anytime."
+-- (2.0.0-beta31, Shweep: "no asking about term collapsible") "collapse" wherever players read "fold" for this feature
+Panel.COLLAPSE_WHY = "Only tabs outside the window can collapse. Set Tab Placement to %s to use this."
+Panel.COLLAPSE_HELP = "Adds a handle where your tabs meet the window. Click it to collapse the tabs, and again to bring them back."
+-- (2.0.0-beta31, Shweep: "be sure to show the icon clearly with that setting in onboarding and in settings so players
+-- learn the connection") the help names the signpost too, and the row's name and its drawings show it
+Panel.TRAVEL_HIDE_HELP = "Hides your tabs in Travel Mode (the signpost by the close button), for more room. With Collapsible Tabs on, the handle brings them back."
+Panel.SIGNPOST = "Interface\\AddOns\\BagSmith\\Media\\ui-signpost.tga"
+-- An icon in a line of text, in the look's accent: the Travel Mode signpost before its settings' names (2.0.0-beta31)
+function Panel.IconText(path, size)
+	local r, g, b = Skins:Accent()
+	size = size or 16
+	return ("|T%s:%d:%d:0:0:64:64:0:64:0:64:%d:%d:%d|t"):format(path, size, size, math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
+end
 -- whether the tabs stand inside the window now (a sidebar on a side, or above the footer along the bottom)
 function Panel.TabsInsideNow(db)
 	local _, side = tabsNow(db)
@@ -3042,10 +3098,29 @@ Panel.ROWS = {
 			local why = (hidden and Panel.TABS_OFF_WHY) or (inside and Panel.COLLAPSE_WHY:format(side and "Outside the Window" or "Below the Window")) or nil
 			return { { false, "Off", off = off, why = why }, { true, "On", off = off, why = why }, keywords = "collapse collapsible fold handle hide tabs" }
 		end,
+		-- (2.0.0-beta31, Shweep: "still think a player should be aware") while the tabs are inside, the reason is the row's
+		-- line, in view under the cards (it was only on pointing at a card), in Settings and in Quick Setup alike
+		help = function(db)
+			local _, side, hidden = tabsNow(db)
+			if hidden then return Panel.TABS_HIDDEN_ROW end
+			if Panel.TabsInsideNow(db) then return Panel.COLLAPSE_WHY:format(side and "Outside the Window" or "Below the Window") end
+			return Panel.COLLAPSE_HELP
+		end },
+	-- (2.0.0-beta31, Shweep: "we need to update quick setup w/ collapsable tabs + travel mode setting (be sure to show the
+	-- icon clearly with that setting in onboarding and in settings so players learn the connection") Hide Tabs in Travel
+	-- Mode, Off or On, as picture cards (it was a check box): the Travel Mode signpost before its name, lit in each card's
+	-- drawing; greyed with No Tabs, saying why. Off unless a player turns it on (his "we should not set hide tabs in
+	-- travel mode as a default").
+	tabsTravelHide = { page = "sheets", kind = "Pick", key = "tabsTravelHide", label = "Hide Tabs in Travel Mode", icon = Panel.SIGNPOST,
+		options = function(db)
+			local _, _, hidden = tabsNow(db)
+			local why = hidden and Panel.TABS_OFF_WHY or nil
+			return { { false, "Off", off = hidden, why = why }, { true, "On", off = hidden, why = why }, keywords = "travel mode hide tabs signpost compact" }
+		end,
 		help = function(db)
 			local _, _, hidden = tabsNow(db)
 			if hidden then return Panel.TABS_HIDDEN_ROW end
-			return Panel.COLLAPSE_HELP
+			return Panel.TRAVEL_HIDE_HELP
 		end },
 	-- Item Icons
 	-- (2.0.0-beta12) no line under it. beta11 gave it a hint at Icon Frame Weight on his ask; seen in the game, Shweep:
@@ -3115,7 +3190,9 @@ end
 function Panel:Row(id)
 	local r = Panel.ROWS[id]
 	local options, help = rowParts(r, ns.db)
-	if r.kind == "Pick" then return self:Pick(r.key, r.label, options, help, r.extra) end
+	-- (2.0.0-beta31) a row with an icon of its own: the icon before its name (Hide Tabs in Travel Mode's signpost)
+	local label = r.icon and (Panel.IconText(r.icon, 16) .. " " .. r.label) or r.label
+	if r.kind == "Pick" then return self:Pick(r.key, label, options, help, r.extra) end
 	if r.kind == "Seg" then return self:Seg(r.key, r.label, options, help) end
 	if r.kind == "Check" then return self:Check(r.key, r.label, help, r.opts) end
 	if r.kind == "Toggles" then return self:Toggles(r.label, options, help) end
@@ -3196,8 +3273,12 @@ pages.addons = function(self, db)
 		local names, choices = {}, { { key = "auto", label = "Automatic" } }
 		for _, k in ipairs(AH.ORDER) do
 			local has = AH:Installed(k)
-			names[#names + 1] = ("%s (%s)"):format(AH.SOURCES[k].name, has and "installed" or "not installed")
-			choices[#choices + 1] = { key = k, label = has and AH.SOURCES[k].name or (AH.SOURCES[k].name .. " (not installed)"), disabled = not has or nil }
+			local src = AH.SOURCES[k]
+			-- (2.0.0-beta31) a source another addon added is listed while it answers; "Works with" names BagSmith's own
+			if not src.addon then names[#names + 1] = ("%s (%s)"):format(src.name, has and "installed" or "not installed") end
+			if not src.addon or has then
+				choices[#choices + 1] = { key = k, label = has and src.name or (src.name .. " (not installed)"), disabled = not has or nil }
+			end
 		end
 		-- (2.0.0-beta8) each card is a folded card whose line is the state its heading carried; while searching it is
 		-- that heading again, state and all
@@ -3209,6 +3290,13 @@ pages.addons = function(self, db)
 				local picked = db.priceSource ~= "auto" and AH.SOURCES[db.priceSource]
 				if picked and not AH:Installed(db.priceSource) then help = help .. (" %s isn't installed, so BagSmith uses %s."):format(picked.name, using) end
 				self:Dropdown("priceSource", "Auction Price Source", choices, help)
+				-- (2.0.0-beta31, Shweep: "let them pick as a secondary choice if TSM is selected or the default - preselect
+				-- Market Value by default") while TradeSkillMaster is the source in use, picked or by Automatic
+				if AH:Source() == "tsm" then
+					local tsm = {}
+					for _, o in ipairs(AH.TSM_PRICES) do tsm[#tsm + 1] = { key = o.key, label = o.label } end
+					self:Dropdown("tsmPrice", "TSM Price", tsm, "Which of TradeSkillMaster's prices BagSmith uses.")
+				end
 			end
 			self:Text("Works with: " .. table.concat(names, ", "))
 		end, nil, { noIcon = true, state = state, stateOn = using and true or false })
@@ -3271,7 +3359,7 @@ pages.general = function(self, db)
 		-- (1.9.0-beta1, Shweep)
 		self:Check("tipInventory", "Show Inventory in Item Tooltips", "Any item's tooltip lists how many your characters on this realm have, in their bags, bank and gear, with the total.")
 		-- (1.9.0-beta2, Shweep)
-		self:Check("tipAHPrice", "Show AH Price in Item Tooltips", "Your items' tooltips show their auction house price each, and how old it is. Needs Auctionator or Blackthornes Tradeskills.")
+		self:Check("tipAHPrice", "Show AH Price in Item Tooltips", "Your items' tooltips show their auction house price each, and how old it is. Needs Auctionator, Blackthornes Tradeskills or TradeSkillMaster.")
 		-- (1.9.0-beta2, Shweep) "Show Help Tooltips" (was "Show Help Tips"), last in its card
 		self:Check("helpTips", "Show Help Tooltips", "Explains BagSmith's buttons, columns and marks when you point at them. Item tooltips always show.")
 	end)
@@ -3494,10 +3582,12 @@ pages.automation = function(self, db)
 	local leaves = 0
 	for _, t in ipairs(TRAVEL) do if db[t.key] then leaves = leaves + 1 end end
 	local travelLine = (leaves == #TRAVEL and "Full bags at all six places") or (leaves == 0 and "Travel Mode stays on everywhere") or ("Full bags at %d of six places"):format(leaves)
+	-- (2.0.0-beta31, Shweep: "can we also include the sign post under automations for travel mode header?") the signpost
+	-- before the card's name, and in its first line where it names it
 	self:More("Auto Travel Mode", travelLine, function()
-		self:Text("Travel Mode is a compact view for adventuring. The signpost by the close button turns it on and off. It steps aside at these places, and comes back when you leave.")
+		self:Text("Travel Mode is a compact view for adventuring. The signpost " .. Panel.IconText(Panel.SIGNPOST, 14) .. " by the close button turns it on and off. It steps aside at these places, and comes back when you leave.")
 		self:Toggles("Step Aside At", TRAVEL)
-	end)
+	end, nil, nil, Panel.SIGNPOST)
 	self:More("Prompts", db.autoConfirm and "BagSmith answers some for you" or "BagSmith answers none for you", function()
 		self:Text("Some actions ask yes or no first, like equipping gear that binds or replacing an enchant. BagSmith can answer Yes for you on the kinds you choose. Hold Shift to answer yourself.")
 		self:Check("autoConfirm", "Auto-Confirm Prompts From BagSmith Actions", "Answers Yes only right after you do one of these in BagSmith. Each one is noted in chat.")
@@ -4130,12 +4220,17 @@ pages.sheets = function(self, db)
 	self:Text("How your tabs look and where they sit. Choose and order each window's tabs in Bag Tabs and Bank Tabs.")
 	self:Card("Tabs", { "Sheets", "Sheet Tabs" })   -- (2.0.0-beta10) "Sheets" until then; "Sheet Tabs", Style's card: links that name them land here
 	self:Row("tabStyle")
-	self:Row("tabPosition")
-	self:Row("tabBottom")
-	-- (2.0.0-beta28) Collapsible Tabs and Hide Tabs in Travel Mode, under where the tabs stand
-	self:Row("tabsCollapsible")
-	self:Check("tabsTravelHide", "Hide Tabs in Travel Mode", hidden and Panel.TABS_HIDDEN_ROW or Panel.TRAVEL_HIDE_HELP,
-		hidden and { disabled = true, checked = db.tabsTravelHide, why = Panel.TABS_OFF_WHY } or nil)
+	self:Indented(function()
+		self:Row("tabPosition")
+		self:Row("tabBottom")
+		-- (2.0.0-beta28) Collapsible Tabs and Hide Tabs in Travel Mode, under where the tabs stand
+		-- (2.0.0-beta31, Shweep: "wonder if we should show the two secondary tab steps in onboarding slightly indented under
+		-- the first"; "and setings?") under Tab Type, one step in, as Quick Setup has them under Tabs: where the tabs stand,
+		-- and collapsing them. Hide Tabs in Travel Mode is picture cards now, beside Collapsible Tabs (it works without the
+		-- handle, so it is not under it).
+		self:Row("tabsCollapsible")
+		self:Row("tabsTravelHide")
+	end)
 	-- (2.0.0-beta28, Shweep: "should the header of this maybe changed to \"setup\" since view is just one aspect of it?")
 	-- Tabs Remember Their Setup: each keeps its view, sort and sections. It was Tabs Remember Their View.
 	self:Check("sheetViews", "Tabs Remember Their Setup", hidden and Panel.TABS_HIDDEN_ROW or "Each tab keeps its own view, sort and sections. The All tab uses the window's.",
@@ -4588,8 +4683,19 @@ pages.plugins = function(self, db)
 		self:Card("Featured plugins")
 		self:FeaturedCard({ title = "BagSmith Gamepad: coming soon", text = "Browse your bags from a gamepad or controller: friendly and easy to use, just like with a keyboard and mouse. It's in alpha testing now; when it reaches beta we'll be looking for testers. Interested? Join the Discord." })
 	end
+	-- (2.0.0-beta31, the 2.1.0 list, Shweep: "can we make sure the plugin page also has a brief outline of what can done
+	-- w/ plugins") what a plugin can do, as a callout: it explains, it isn't a setting. Nothing is said about what one
+	-- can't do: the API gives no item actions, but a plugin is an addon and can call the game itself.
+	self:Note("What plugins can do", function()
+		self:Text("Add marks to your item icons, like an upgrade arrow or a badge.")
+		self:Text("Add a column of their own to List view.")
+		self:Text("Bring auction prices from another addon.")
+		self:Text("Add their own options on this page, and their own /bs commands.")
+	end)
+	-- (2.0.0-beta31) where the guide is: the public source's docs folder ("docs/plugins" is a folder of the private
+	-- repository, not of the source players can see)
 	self:Note("Build a plugin", function()
-		self:Text("Want to build on BagSmith? The guide and a starter example are in the docs/plugins folder of the source.")
+		self:Text("Want to build on BagSmith? The guide and a starter plugin are in the docs folder on GitHub.")
 	end)
 end
 -- A plugin's options page, drawn by the plugin's registered render function through a small bridge of core

@@ -565,7 +565,8 @@ do
 	-- (by design since 2.0.0-beta28: ten bullets, Collapsible Tabs the seventh, so the bag sorting choices are the
 	-- eighth, the naming the ninth and the helpers' pages the tenth; and the tabs' sixth is "Tabs Outside or Inside the
 	-- Window"; they were nine, the seventh, eighth and ninth)
-	check(e.v == "2.0.0" and #e.items == 10, "the 2.0 card has ten bullets")
+	-- (by design since 2.0.0-beta31: eleven, with TradeSkillMaster Prices the eleventh)
+	check(e.v == "2.0.0" and #e.items == 11, "the 2.0 card has eleven bullets")
 	-- (by design since 2.0.0-beta14, Shweep: "the What's New doesn't say you can right click bag icons also for Bag
 	-- Assignment": its last sentence names all three ways, the first of the two wordings offered to him)
 	-- (by design since 2.0.0-beta18, Shweep: "when we say things like \"By Section\" at end of a sentence it's hard to know it is
@@ -606,7 +607,8 @@ do
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
 	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
 	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: 36 entries, sixteen new, sixteen changed; 41 "- " lines)
-	check(nNew == 16 and nAll == 41 and not long and not dash, "sixteen new, 36 entries in all under five Heads up lines; no long line, no dashes (" .. nNew .. ", " .. nAll .. ")")
+	-- (by design since 2.0.0-beta31: three more under New, TradeSkillMaster prices, price sources from other addons (BagSmith.API 1.3) and what plugins can do on Settings > Plugins: 39 entries, nineteen new; 44 "- " lines)
+	check(nNew == 19 and nAll == 44 and not long and not dash, "nineteen new, 39 entries in all under five Heads up lines; no long line, no dashes (" .. nNew .. ", " .. nAll .. ")")
 	-- the version and the load order
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))

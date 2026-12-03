@@ -12,7 +12,7 @@
 New:
 - Settings has a new look. General sits at the top of its list, the other pages are grouped under Look, Organize,
   Helpers and System, and a bar along the bottom shows your version with What's New and About & Support.
-- Quick Setup: nine short steps to set up your bags, each with a small drawing of what it does. It opens by itself
+- Quick Setup: ten short steps to set up your bags, each with a small drawing of what it does. It opens by itself
   the first time you install BagSmith, and anytime from the top of Settings. Your bags open beside it, so you see
   each change as you make it. Close it whenever you want: what you picked is kept.
 - Choose what goes in each bag: the game's own sorting choices for a bag are in BagSmith. Assign a bag to
@@ -42,9 +42,9 @@ New:
 - Tabs outside or inside the window: Settings > Tabs > Tab Placement puts your tabs outside the window or inside it,
   along the bottom or on either side, in either skin. Inside on a side, they stand in a sidebar beside your items.
 - Collapsible Tabs: with your tabs outside the window, Settings > Tabs > Collapsible Tabs adds a handle where they
-  meet the window. Click it to fold the tabs away, and again to bring them back.
-- Hide Tabs in Travel Mode: hides your tabs while Travel Mode is on, giving your items more room. With Collapsible
-  Tabs on, click the handle to bring them back anytime. Turning on Collapsible Tabs turns this on too.
+  meet the window. Click it to collapse the tabs, and again to bring them back.
+- Hide Tabs in Travel Mode: hides your tabs while Travel Mode (the signpost by the close button) is on, giving your
+  items more room. With Collapsible Tabs on, click the handle to bring them back anytime.
 - No tabs: Tab Type also has No Tabs, for bags, a bank and a Global Inventory with no tab bar at all.
   The Gear Sets and Bank buttons at the top of your bags still open those views, and your tabs are as you left
   them when you turn them back on.
@@ -54,6 +54,12 @@ New:
   Wowhead link.
 - Restart reminder: if you update BagSmith while the game is running and only reload, part of it can't load yet.
   BagSmith now tells you to exit the game and start it again, and automatic junk selling waits until you do.
+- TradeSkillMaster prices: BagSmith can take auction prices from TradeSkillMaster too, as well as Auctionator and
+  Blackthornes Tradeskills. Pick it in Settings > Addon Sources, and choose which of its prices to use: Market
+  Value, Minimum Buyout or Region Market Average.
+- Other addons can give BagSmith their auction prices. Pick one in Settings > Addon Sources, like the others. (For
+  addon authors: BagSmith.API 1.3.)
+- Settings > Plugins says what plugins can do, and where to find the guide to building one.
 
 Changed:
 - Greyed-out choices in Settings say why when you point at them, and what to change to use them.

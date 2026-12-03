@@ -240,7 +240,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	else
 		check(same(B.next.label.textColor, 1, 0.82, 0) and not same(B.back.label.textColor, 1, 0.82, 0), "classic: Next has the gold letters, Back does not")
 	end
-	check(QS.count.text == "Step 1 of 9" and QS.count:IsShown() and QS.count.points[1][1] == "LEFT" and f.sub.text == "", skin .. ": the count at the footer's left, nothing beside the title")
+	-- (by design since 2.0.0-beta31, Shweep: "we need to update quick setup w/ collapsable tabs + travel mode setting": ten steps, Collapsible Tabs' own the eighth; it was nine)
+	check(QS.count.text == "Step 1 of 10" and QS.count:IsShown() and QS.count.points[1][1] == "LEFT" and f.sub.text == "", skin .. ": the count at the footer's left, nothing beside the title")
 	if skin == "modern" then
 		n:Set("accent", "33cc66"); M.runTimers()
 		local r2, g2, b2 = n.Skins:Accent()
@@ -285,18 +286,23 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P, QS = boot(skin, { tabStyle = "icons", tabPosition = "left" })
 	P:Show(); M.runTimers(); click(M, P.frame.quick)
 	local col = QS.col
-	check(#col.rows == 9 and QS.ROW_H == 26, skin .. ": nine lines")
+	-- (by design since 2.0.0-beta31, Shweep: "we need to update quick setup w/ collapsable tabs + travel mode setting": ten steps, Collapsible Tabs' own the eighth; it was nine)
+	check(#col.rows == 10 and QS.ROW_H == 26, skin .. ": ten lines")
 	local even, oneLine = true, true
 	for i, b in ipairs(col.rows) do
 		if b.points[1][1] ~= "TOPLEFT" or b.points[1][3] ~= -(32 + (i - 1) * 26) or b:GetHeight() ~= 24 then even = false end
 		-- the name at the left and the choice at the right end of the same line
-		if not (b.name.points[1][1] == "LEFT" and b.name.points[1][2] == 20 and b.value.points[1][1] == "RIGHT" and b.value.points[1][2] == -8 and b.value.justifyH == "RIGHT"
+		-- (by design since 2.0.0-beta31, Shweep: "slightly indented under the first": the two tab steps under Tabs sit
+		-- QS.SUB_IN further in)
+		if not (b.name.points[1][1] == "LEFT" and b.name.points[1][2] == 20 + (QS.STEPS[i].sub and QS.SUB_IN or 0) and b.value.points[1][1] == "RIGHT" and b.value.points[1][2] == -8 and b.value.justifyH == "RIGHT"
 			and b.value.points[2][1] == "LEFT" and b.value.points[2][2] == b.name and b.value.points[2][3] == "RIGHT") then oneLine = false end
 	end
 	check(even, skin .. ": every step's line is as tall as the next, 26 apart: \"A Few More\" sits like the rest")
 	check(oneLine, skin .. ": a step's name at the left and what it is set to at the right of the same line (a long one stops short of the name)")
 	-- (by design since 2.0.0-beta26: Tab Position says where and how, "Left, outside")
-	check(column(QS) == "Skin=" .. (skin == "classic" and "Classic" or "Modern") .. "; View=List; Windows=Scalable; Sections=By Section; Item Icons=All; Tabs=Icons; Tab Position=Left, outside; Finishing Touches=; A Few More=",
+	-- (by design since 2.0.0-beta31: the tab steps under Tabs are Position and Collapsible, his "prefer collapsible from
+	-- folding"; Collapsible says the handle's Off or On)
+	check(column(QS) == "Skin=" .. (skin == "classic" and "Classic" or "Modern") .. "; View=List; Windows=Scalable; Sections=By Section; Item Icons=All; Tabs=Icons; Position=Left, outside; Collapsible=Off; Finishing Touches=; A Few More=",
 		skin .. ": what each is set to: " .. column(QS))
 	-- the two tab steps follow their rows
 	QS:Go(6); M.runTimers()
@@ -309,9 +315,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(pos and not pos.cards[2].off and not pos.cards[3].off and rowOf(P, "tabBottom") ~= nil, skin .. ": step 7 with names on: Left and Right can be chosen, as in Settings")
 	click(M, pos.cards[1])
 	check(n.db.tabPosition == "bottom" and col.rows[7].value.text == (skin == "classic" and "Bottom, below" or "Bottom, inside"), skin .. ": (and Bottom picked there moves them: " .. tostring(col.rows[7].value.text) .. ")")
-	-- the eighth step's two rows
-	QS:Go(8); M.runTimers()
-	check(rowOf(P, "pinnedHighlight") ~= nil and rowOf(P, "borderWeight") ~= nil and col.rows[8].name.text == "Finishing Touches" and col.rows[8].here, skin .. ": step 8 holds Highlight Pinned Sections and Icon Frame Weight")
+	-- the ninth step's two rows ((by design since 2.0.0-beta31, Shweep: "we need to update quick setup w/ collapsable tabs + travel mode setting": ten steps, Collapsible Tabs' own the eighth; it was nine))
+	QS:Go(9); M.runTimers()
+	check(rowOf(P, "pinnedHighlight") ~= nil and rowOf(P, "borderWeight") ~= nil and col.rows[9].name.text == "Finishing Touches" and col.rows[9].here, skin .. ": step 9 holds Highlight Pinned Sections and Icon Frame Weight")
 	click(M, rowOf(P, "borderWeight").cards[2])
 	check(n.db.borderWeight == "bold" or n.db.borderBold == true or n.SettingsPanel.RowValue("borderWeight") == "Bold", skin .. ": Bold picked there is saved at once")
 	check((n.errors or 0) == 0, skin .. ": no errors")
@@ -333,7 +339,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(P2.wizard == nil, skin .. ": (nothing opens before the interface is up)")
 	enter()
 	check(P2.wizard == QS2 and P2.frame:IsShown() and QS2.step == 4 and QS2.opened == "resume", skin .. ": after the reload Quick Setup is back on step 4")
-	check(QS2.col.rows[1].picked == true and QS2.col.rows[2].picked == false and QS2.col.rows[3].picked == true and QS2.col.rows[4].here == true and QS2.count.text == "Step 4 of 9", skin .. ": with its marks: " .. column(QS2))
+	check(QS2.col.rows[1].picked == true and QS2.col.rows[2].picked == false and QS2.col.rows[3].picked == true and QS2.col.rows[4].here == true and QS2.count.text == "Step 4 of 10", skin .. ": with its marks: " .. column(QS2))
 	check(P2.frame:GetWidth() == 820 and P2.frame:GetHeight() == 520 and not P2.nav:IsShown() and n2.Window.main:IsShown(), skin .. ": in its own shape, the bags open beside it")
 	check(BagSmithCharDB.quickResume == false, skin .. ": what was kept is used once")
 	check((n2.errors or 0) == 0, skin .. ": no errors")
@@ -371,7 +377,8 @@ do
 	QS2:Go(99); M2.runTimers()
 	local n3, M3, P3, QS3, enter3 = again(M2, "reload")
 	enter3()
-	check(P3.wizard == QS3 and QS3.step == 10 and QS3.center.ask.text == "You're all set", "a reload on the last page comes back there")
+	-- (by design since 2.0.0-beta31: ten steps, so the last page is the eleventh; it was the tenth)
+	check(P3.wizard == QS3 and QS3.step == #QS3.STEPS + 1 and QS3.step == 11 and QS3.center.ask.text == "You're all set", "a reload on the last page comes back there")
 	-- in combat when the interface comes up: it waits for the fight to end
 	QS3:Go(3); M3.runTimers()
 	local n4, M4, P4, QS4, enter4 = again(M3, "reload")

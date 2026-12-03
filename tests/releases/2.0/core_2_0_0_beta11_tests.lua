@@ -168,8 +168,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(rowOf(P, "side").text.text == "Currency Drawer Opens to the", skin .. ": the Windows step: Currency Drawer Opens to the")
 	QS:Go(5); M.runTimers()
 	-- (by design since 2.0.0-beta12: no hint here either; it is the same row)
-	check(not rowOf(P, "border").help:IsShown() and rowOf(P, "questFrame") ~= nil and QS.col.rows[8].name.text == "Finishing Touches", skin .. ": the Item Icons step: Rarity Frames with no line under it")
-	QS:Go(8); M.runTimers()
+	-- (by design since 2.0.0-beta31: a tenth step, Collapsible, after Position, so Finishing Touches is the ninth)
+	check(not rowOf(P, "border").help:IsShown() and rowOf(P, "questFrame") ~= nil and QS.col.rows[9].name.text == "Finishing Touches", skin .. ": the Item Icons step: Rarity Frames with no line under it")
+	QS:Go(9); M.runTimers()
 	check(rowOf(P, "pinnedHighlight").help.text == PIN and rowOf(P, "borderWeight") ~= nil, skin .. ": the Finishing Touches step: how to pin a section")
 	-- every step still fits the window
 	local room = 520 - (skin == "classic" and 66 or 50) - 46
@@ -298,7 +299,8 @@ do
 	local e = WN.ENTRIES[1]
 	-- (by design since 2.0.0-beta12: nine, with the bag sorting choices seventh)
 	-- (by design since 2.0.0-beta28: ten, with Collapsible Tabs after the tabs' others; it was nine)
-	check(e.v == "2.0.0" and e.heading == "BagSmith 2.0" and #e.items == 10, "the 2.0 card leads What's New, ten bullets")
+	-- (by design since 2.0.0-beta31: eleven, with TradeSkillMaster Prices last; it was ten)
+	check(e.v == "2.0.0" and e.heading == "BagSmith 2.0" and #e.items == 11, "the 2.0 card leads What's New, eleven bullets")
 	local WANT = {
 		"A New Look for Settings: enjoy a redesigned and improved settings experience.",
 		-- (by design since 2.0.0-beta16, Shweep: "\"anytime\" not \"any time\"", and "yes fix \"anytime\" everywhere")
@@ -312,12 +314,15 @@ do
 		-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": Tab Placement on every edge, and a bullet
 		-- of its own for Collapsible Tabs and Hide Tabs in Travel Mode)
 		"Tabs Outside or Inside the Window: Tab Placement puts your tabs outside the window or inside it, along the bottom or on either side.",
-		"Collapsible Tabs: with your tabs outside the window, a handle folds them away. Hide Tabs in Travel Mode gives your items more room while you travel.",
+		-- (by design since 2.0.0-beta31, Shweep: "prefer collapsible from folding": the handle collapses them)
+		"Collapsible Tabs: with your tabs outside the window, a handle collapses them. Hide Tabs in Travel Mode gives your items more room while you travel.",
 		-- (by design since 2.0.0-beta14, Shweep: "the What's New doesn't say you can right click bag icons also for Bag
 		-- Assignment"; of the two wordings offered he took the first, all three ways to reach it)
 		"Choose What Goes in Each Bag: assign a bag to equipment, consumables and more, or have Cleanup and Sell Junk leave it alone, just like the game's own bags. Right-click the Clean Up button, a bag window's icon or a bag's section (Sections: By Bag) to set it.",
 		"New Uniform Naming: sheets are now simply called tabs, borders are universally called frames, and the reagent bag is the Reagent Bag Slot.",
 		"Loot Helper and Disenchant Helper Have Their Own Pages: find them under Helpers in Settings.",
+		-- (by design since 2.0.0-beta31: the 2.1.0 list folded into 2.0, TradeSkillMaster as a price source)
+		"TradeSkillMaster Prices: BagSmith can take auction prices from TradeSkillMaster too. Pick it in Settings > Addon Sources.",
 	}
 	for i, want in ipairs(WANT) do
 		check(plain(e.items[i]) == want, "bullet " .. i .. ", word for word: " .. plain(e.items[i]))

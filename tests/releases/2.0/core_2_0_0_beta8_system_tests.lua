@@ -258,7 +258,8 @@ local BAG_HELP = "Turn off to keep Blizzard's bags on B.\nYou can still open Bag
 local MINIMAP_HELP = "With it off, you can still open BagSmith with /bs or from the game's addon list."
 local FADE_HELP = "The button only appears when you point at the minimap."
 local TIP_INV_HELP = "Any item's tooltip lists how many your characters on this realm have, in their bags, bank and gear, with the total."
-local TIP_AH_HELP = "Your items' tooltips show their auction house price each, and how old it is. Needs Auctionator or Blackthornes Tradeskills."
+-- (by design since 2.0.0-beta31: TradeSkillMaster is the third price addon)
+local TIP_AH_HELP = "Your items' tooltips show their auction house price each, and how old it is. Needs Auctionator, Blackthornes Tradeskills or TradeSkillMaster."
 local HELP_TIPS_HELP = "Explains BagSmith's buttons, columns and marks when you point at them.\nItem tooltips always show."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local BANK_HELP = "Opens your bank in a BagSmith window instead of Blizzard's."
 local NO_BANK_TEXT = "This game version can't replace the bank window. Your bank opens in Blizzard's window, and you can still see it on BagSmith's Bank tab."
@@ -288,7 +289,11 @@ local PLUGINS_TEXT = "Optional add-ons that build on BagSmith."
 local NO_PLUGINS_TEXT = "No plugins installed yet. See Featured plugins below."   -- (it went on to say what plugins are; the page's opening line says that now)
 local FEATURED_TITLE = "BagSmith Gamepad: coming soon"
 local FEATURED_TEXT = "Browse your bags from a gamepad or controller: friendly and easy to use, just like with a keyboard and mouse. It's in alpha testing now; when it reaches beta we'll be looking for testers. Interested? Join the Discord."
-local BUILD_TEXT = "Want to build on BagSmith?\nThe guide and a starter example are in the docs/plugins folder of the source."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
+-- (by design since 2.0.0-beta31, the 2.1.0 list folded into 2.0: a callout says what plugins can do, before Build a
+-- plugin, and Build a plugin says where the guide is: the docs folder on GitHub; "docs/plugins" was a folder of the
+-- private repository)
+local BUILD_TEXT = "Want to build on BagSmith?\nThe guide and a starter plugin are in the docs folder on GitHub."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
+local WHAT_TEXTS = { "T: Add marks to your item icons, like an upgrade arrow or a badge.", "T: Add a column of their own to List view.", "T: Bring auction prices from another addon.", "T: Add their own options on this page, and their own /bs commands." }
 local ADVANCED_TEXT = "For when something looks wrong, or you want to start over."
 local RESET_TEXT = "Puts every setting in this profile back the way BagSmith came, including columns, tabs, and colors."   -- (by design since 2.0.0-beta10: sheets are called tabs: it said "including columns, sheets, and colors")
 
@@ -305,7 +310,8 @@ local KEY_ROWS = { "key BAGSMITH_MARKJUNK: Mark as Junk = Not Set", "key BAGSMIT
 	"key BAGSMITH_MOVESECTION: Move to Section = Not Set", "key BAGSMITH_TRAVEL: Toggle Travel Mode = Not Set", "key BAGSMITH_CURRENCY: Toggle Currency Drawer = Not Set",
 	"key CLICK BagSmithDisenchantButton:LeftButton: Disenchant Next Item = Not Set", "key BAGSMITH_CONFIRMKEY: Confirm Prompts (hold) = Not Set" }
 local A_M1, A_M2, A_M3 = "Auction Prices = No price addon installed", "ItemTree = Not installed", "Pawn = Not installed"
-local A_PRICES = { "T: " .. PRICES_TEXT, "T: Works with: Auctionator (not installed), Blackthornes Tradeskills (not installed)" }
+-- (by design since 2.0.0-beta31: the Works with line names TradeSkillMaster too)
+local A_PRICES = { "T: " .. PRICES_TEXT, "T: Works with: Auctionator (not installed), Blackthornes Tradeskills (not installed), TradeSkillMaster (not installed)" }
 local A_TREE = { "T: " .. TREE_TEXT }
 local A_PAWN = { "T: " .. PAWN_TEXT, "T: " .. PAWN_COLUMN_TEXT }
 local P_TOP = { "<Profile>", "T: " .. PROFILE_TEXT, "T: This character uses: Default", "[____] [Create Profile]", "T: " .. ASSIGN_TEXT, "{Default  (this character) }", "(More)" }
@@ -340,7 +346,7 @@ local function addonsPage(open) return L("<Addon Sources>", "T: " .. ADDONS_TEXT
 local function profilePage(open) return L(P_TOP, folded(open, { P_M1, P_SHARED }, { P_M2, P_CODES })) end
 local function advancedPage(open) return L(V_TOP, folded(open, { V_M1, V_CMDS }, { V_M2, V_RESET })) end
 local KEYS_PAGE = L("<Keybindings>", "T: " .. KEYS_TEXT, KEY_ROWS, "(i) Item Menu", "T: " .. MENU_TEXT)
-local PLUGINS_PAGE = L("<Plugins>", "T: " .. PLUGINS_TEXT, "T: " .. NO_PLUGINS_TEXT, "(Featured plugins)", "* " .. FEATURED_TITLE .. " // " .. FEATURED_TEXT, "(i) Build a plugin", "T: " .. BUILD_TEXT)
+local PLUGINS_PAGE = L("<Plugins>", "T: " .. PLUGINS_TEXT, "T: " .. NO_PLUGINS_TEXT, "(Featured plugins)", "* " .. FEATURED_TITLE .. " // " .. FEATURED_TEXT, "(i) What plugins can do", WHAT_TEXTS, "(i) Build a plugin", "T: " .. BUILD_TEXT)
 -- each page: its name in the list, its icon's file, its opening line, how many plain cards, its caption, its folded
 -- cards with what a fresh profile's say, its callouts, the settings that show while it is folded, and all of it
 local SIX = {
@@ -349,7 +355,7 @@ local SIX = {
 	{ page = "keys", name = "Keybindings", icon = "ui-set-keys.tga", text = KEYS_TEXT, cards = 1, caption = "", mores = "", notes = "Item Menu", keys = "", all = KEYS_PAGE },
 	{ page = "addons", name = "Addon Sources", icon = "ui-set-addons.tga", text = ADDONS_TEXT, cards = 0, caption = "", mores = A_M1 .. " | " .. A_M2 .. " | " .. A_M3, notes = "", keys = "", all = addonsPage() },
 	{ page = "profile", name = "Profile", icon = "ui-set-profile.tga", text = PROFILE_TEXT, cards = 1, caption = "More", mores = P_M1 .. " | " .. P_M2, notes = "", keys = "", all = profilePage() },
-	{ page = "plugins", name = "Plugins", icon = "ui-set-plugins.tga", text = PLUGINS_TEXT, cards = 2, caption = "Featured plugins", mores = "", notes = "Build a plugin", keys = "", all = PLUGINS_PAGE },
+	{ page = "plugins", name = "Plugins", icon = "ui-set-plugins.tga", text = PLUGINS_TEXT, cards = 2, caption = "Featured plugins", mores = "", notes = "What plugins can do|Build a plugin", keys = "", all = PLUGINS_PAGE },
 	{ page = "advanced", name = "Advanced", icon = "ui-set-advanced.tga", text = ADVANCED_TEXT, cards = 1, caption = "More", mores = V_M1 .. " | " .. V_M2, notes = "", keys = "debug", all = advancedPage() },
 }
 
@@ -378,7 +384,9 @@ for _, skin in ipairs(LOOKS) do
 		check(#shown(P, "head") == 0 and #shown(P, "ptitle") == 0 and #shown(P, "sub") == 0, W .. "no heading anywhere on the page")
 		check(line and line.text.text == S.text and top(line) == top(t[1]) + 18 and left(line) == 0 and line:GetWidth() == 513 and same(line.text.textColor, mr, mg, mb),
 			W .. "it opens with one quiet line, the page's full width, 18 under the title's top: " .. tostring(line and line.text.text))
-		check(#shown(P, "card") == S.cards and captions(P) == S.caption and notes(P) == S.notes and #shown(P, "notebox") == (S.notes == "" and 0 or 1),
+		-- (by design since 2.0.0-beta31: Plugins has two callouts, so a box for each callout named)
+		local _, boxes = S.notes:gsub("[^|]+", "")
+		check(#shown(P, "card") == S.cards and captions(P) == S.caption and notes(P) == S.notes and #shown(P, "notebox") == boxes,
 			W .. S.cards .. " plain card(s), its caption (" .. S.caption .. ") and its callout (" .. S.notes .. "): " .. #shown(P, "card") .. ", " .. captions(P) .. ", " .. notes(P))
 		check(mores(P) == S.mores and openOnes(P) == "", W .. "its folded cards in order, each saying what it holds, all closed: " .. mores(P))
 		check(keyList(P) == S.keys, W .. "only the plain card's settings are on the page while it is folded: " .. keyList(P))
@@ -463,18 +471,31 @@ for _, skin in ipairs(LOOKS) do
 	line, cap = shown(P, "text")[1], shown(P, "caption")[1]
 	local c1, c2 = shown(P, "card")[1], shown(P, "card")[2]
 	local none, feat = shown(P, "text")[2], shown(P, "feat")[1]
-	nt, box = note(P, "Build a plugin"), shown(P, "notebox")[1]
-	inner = shown(P, "text")[3]
+	-- (by design since 2.0.0-beta31: two callouts, What plugins can do with its four texts, then Build a plugin)
+	local wt, wbox = note(P, "What plugins can do"), shown(P, "notebox")[1]
+	nt, box = note(P, "Build a plugin"), shown(P, "notebox")[2]
+	inner = shown(P, "text")[7]
 	check(bottom(line) == top(c1) and top(none) == top(c1) + 6 and left(none) == 10 and none.text.text == NO_PLUGINS_TEXT and bottom(c1) == bottom(none) + 6 and #shown(P, "plug") == 0 and #shown(P, "pnotice") == 0,
 		skin .. ": Plugins: the first card says no plugins are installed, and holds nothing else")
 	check(cap.label == "Featured plugins" and cap.text.text == "Featured plugins" and same(cap.text.textColor, mr, mg, mb) and top(cap) == bottom(c1) + 8 and top(c2) == top(cap) + 22 and top(feat) == top(c2) + 6 and left(feat) == 10 and bottom(c2) == bottom(feat) + 6,
 		skin .. ": Plugins: a quiet Featured under it, and the featured plugin on a card of its own")
 	check(#shown(P, "feat") == 1 and feat.text.text == FEATURED_TITLE and feat.help.text == FEATURED_TEXT and feat.link.label.text == "CurseForge" and feat.discord.label.text == "Discord" and feat.link.linkKey == "gamepad" and feat.discord.linkKey == "discord",
 		skin .. ": Plugins: the featured card is the Gamepad plugin's, with its two links")
-	check(nt and top(nt) == bottom(c2) + 8 and top(box) == top(nt) and nt.title == "Build a plugin" and nt.text.text == "Build a plugin" and nt.icon.texture == MEDIA .. "ui-info.tga" and same(nt.icon.color, ar, ag, ab) and nt.icon.color[4] == 1
+	check(wt and top(wt) == bottom(c2) + 8 and top(wbox) == top(wt) and wt.text.text == "What plugins can do" and wt.icon.texture == MEDIA .. "ui-info.tga" and same(wt.icon.color, ar, ag, ab) and wt.icon.color[4] == 1
+		and same(wbox.bar.color, ar, ag, ab) and wbox.bar.color[4] == 0.9 and same(wbox.wash.color, ar, ag, ab) and wbox.wash.color[4] == 0.05 and wash(wbox) and edged(wbox),
+		skin .. ": Plugins: the callout What plugins can do under the featured card, with its (i), its bar and its faint accent")
+	local four, even = {}, true
+	for i = 3, 6 do
+		local t = shown(P, "text")[i]
+		four[#four + 1] = "T: " .. t.text.text
+		if not (inside(wbox, t) and left(t) == 13 and t:GetWidth() == 490 and (i == 3 and top(t) == top(wt) + 26 or i > 3 and top(t) == bottom(shown(P, "text")[i - 1]))) then even = false end
+	end
+	check(table.concat(four, "|") == table.concat(WHAT_TEXTS, "|") and even and bottom(wbox) == bottom(shown(P, "text")[6]) + 6,
+		skin .. ": Plugins: its four texts inside its box, one under another: " .. table.concat(four, "|"))
+	check(nt and top(nt) == bottom(wbox) + 8 and top(box) == top(nt) and nt.title == "Build a plugin" and nt.text.text == "Build a plugin" and nt.icon.texture == MEDIA .. "ui-info.tga" and same(nt.icon.color, ar, ag, ab) and nt.icon.color[4] == 1
 		and same(box.bar.color, ar, ag, ab) and box.bar.color[4] == 0.9 and same(box.wash.color, ar, ag, ab) and box.wash.color[4] == 0.05 and wash(box) and edged(box),
-		skin .. ": Plugins: the callout Build a plugin under the featured card, with its (i), its bar and its faint accent")
-	check(inner.text.text == BUILD_TEXT and top(inner) == top(nt) + 26 and left(inner) == 13 and inner:GetWidth() == 490 and bottom(box) == bottom(inner) + 6 and #shown(P, "text") == 3 and P.frame.child:GetHeight() == bottom(box) + 8 + 10,
+		skin .. ": Plugins: the callout Build a plugin under it, with its (i), its bar and its faint accent")
+	check(inner.text.text == BUILD_TEXT and top(inner) == top(nt) + 26 and left(inner) == 13 and inner:GetWidth() == 490 and bottom(box) == bottom(inner) + 6 and #shown(P, "text") == 7 and P.frame.child:GetHeight() == bottom(box) + 8 + 10,
 		skin .. ": Plugins: its one text inside the box, and the page ends under it")
 
 	-- Advanced: the line, the card with its switch, More, two folded cards
@@ -727,7 +748,7 @@ do
 	n, M, P = boot("classic", nil, { ah = true, it = true, pawn = true })
 	go(P, M, "addons")
 	local top3 = { "<Addon Sources>", "T: " .. ADDONS_TEXT }
-	local PRICES = { "T: " .. PRICES_TEXT, "[v] priceSource: Auction Price Source = Automatic // " .. SOURCE_HELP, "T: Works with: Auctionator (installed), Blackthornes Tradeskills (not installed)" }
+	local PRICES = { "T: " .. PRICES_TEXT, "[v] priceSource: Auction Price Source = Automatic // " .. SOURCE_HELP, "T: Works with: Auctionator (installed), Blackthornes Tradeskills (not installed), TradeSkillMaster (not installed)" }   -- (by design since 2.0.0-beta31: TradeSkillMaster too)
 	local TREE = { "T: " .. TREE_TEXT, "[x] useItemTree: Section and Filter Rules // " .. RULES_HELP, "[x] makeRoomHoldItemTree: Hold Back in the Loot Helper // " .. TREE_LOOT_HELP, "[x] deHoldItemTree: Hold Back in the Disenchant Helper // " .. TREE_DE_HELP }
 	local PAWN = { "T: " .. PAWN_TEXT, "T: " .. PAWN_COLUMN_TEXT, "[x] makeRoomHoldPawn: Hold Back in the Loot Helper // " .. PAWN_HELP, "[ ] deHoldPawn: Hold Back in the Disenchant Helper // " .. PAWN_HELP }
 	local function page(open) return L(top3, folded(open, { "Auction Prices = Using Auctionator", PRICES }, { "ItemTree = Installed", TREE }, { "Pawn = Installed", PAWN })) end
@@ -877,7 +898,8 @@ do
 	click(M, dd.btn)
 	local t = {}
 	for i, item in ipairs(menu or {}) do t[i] = item.text .. (item.disabled and " (can't be picked)" or "") .. (item.checked and " *" or "") end
-	check(table.concat(t, " | ") == "Automatic * | Auctionator | Blackthornes Tradeskills", "Auction Price Source lists Automatic and every price addon: " .. table.concat(t, " | "))
+	-- (by design since 2.0.0-beta31: TradeSkillMaster is the third, marked here since it isn't installed)
+	check(table.concat(t, " | ") == "Automatic * | Auctionator | Blackthornes Tradeskills | TradeSkillMaster (not installed) (can't be picked)", "Auction Price Source lists Automatic and every price addon: " .. table.concat(t, " | "))
 	local s0 = snap(n.db)
 	menu[3].onClick(); M.runTimers()
 	check(n.db.priceSource == "blackthornes" and differ(s0, snap(n.db)) == "priceSource" and row(P, "dropdown", "priceSource").btn.label.text == "Blackthornes Tradeskills" and more(P, "Auction Prices").summary == "Using Blackthornes Tradeskills"
@@ -900,7 +922,8 @@ do
 	click(M, row(P, "dropdown", "priceSource").btn)
 	t = {}
 	for i, item in ipairs(menu or {}) do t[i] = item.text .. (item.disabled and " (can't be picked)" or "") .. (item.checked and " *" or "") end
-	check(table.concat(t, " | ") == "Automatic * | Auctionator | Blackthornes Tradeskills (not installed) (can't be picked)", "with Auctionator alone, the list marks the price addon you don't have, and it can't be picked: " .. table.concat(t, " | "))
+	-- (by design since 2.0.0-beta31: TradeSkillMaster too)
+	check(table.concat(t, " | ") == "Automatic * | Auctionator | Blackthornes Tradeskills (not installed) (can't be picked) | TradeSkillMaster (not installed) (can't be picked)", "with Auctionator alone, the list marks the price addon you don't have, and it can't be picked: " .. table.concat(t, " | "))
 	n.ShowMenu = realMenu
 	check((n.errors or 0) == 0, "no errors")
 	tidy()
@@ -1096,7 +1119,8 @@ local RELOAD_TEXT = "Enabling or disabling a plugin here applies to Aldren only 
 local THIRD_ROW = "# Third Thing // v1.2.3  |  by Someone // Status: Loaded, not registered with the BagSmith API [x]"
 local GAMEPAD_ROW = "# BagSmith Gamepad // v0.1.1  |  by BagSmith  |  Official // Status: Enabled, not loaded (reload required) [x]"
 local FEATURED = { "(Featured plugins)", "* " .. FEATURED_TITLE .. " // " .. FEATURED_TEXT }
-local BUILD = { "(i) Build a plugin", "T: " .. BUILD_TEXT }
+-- (by design since 2.0.0-beta31: the callouts are What plugins can do, then Build a plugin)
+local BUILD = { "(i) What plugins can do", WHAT_TEXTS[1], WHAT_TEXTS[2], WHAT_TEXTS[3], WHAT_TEXTS[4], "(i) Build a plugin", "T: " .. BUILD_TEXT }
 for _, skin in ipairs(LOOKS) do
 	-- an addon list with no plugin in it: as with no plugins at all
 	local n, M, P = boot(skin, nil, { addons = { { name = "Unrelated", meta = {}, loaded = true, enabled = true } } })
@@ -1109,9 +1133,12 @@ for _, skin in ipairs(LOOKS) do
 	local want = L("<Plugins>", "T: " .. PLUGINS_TEXT, "T: " .. RELOAD_TEXT, THIRD_ROW, FEATURED, BUILD)
 	check(outline(P) == want, skin .. ": a plugin installed: the line about reloading and its row on the first card, then Featured, then the callout" .. parts(outline(P), want))
 	local c1, c2, cap, plug, feat = shown(P, "card")[1], shown(P, "card")[2], shown(P, "caption")[1], shown(P, "plug")[1], shown(P, "feat")[1]
-	local nt, box = note(P, "Build a plugin"), shown(P, "notebox")[1]
-	check(#shown(P, "card") == 2 and inside(c1, plug) and inside(c1, shown(P, "text")[2]) and left(plug) == 10 and plug:GetWidth() == 493 and top(cap) == bottom(c1) + 8 and inside(c2, feat) and top(nt) == bottom(c2) + 8 and inside(box, shown(P, "text")[3]),
-		skin .. ": each on its own card, in that order, the callout last")
+	-- (by design since 2.0.0-beta31: two callouts, What plugins can do, then Build a plugin last)
+	local wt, wbox = note(P, "What plugins can do"), shown(P, "notebox")[1]
+	local nt, box = note(P, "Build a plugin"), shown(P, "notebox")[2]
+	check(#shown(P, "card") == 2 and inside(c1, plug) and inside(c1, shown(P, "text")[2]) and left(plug) == 10 and plug:GetWidth() == 493 and top(cap) == bottom(c1) + 8 and inside(c2, feat) and top(wt) == bottom(c2) + 8 and inside(wbox, shown(P, "text")[3])
+		and top(nt) == bottom(wbox) + 8 and inside(box, shown(P, "text")[7]),
+		skin .. ": each on its own card, in that order, the callouts last")
 	-- unticking the row: one notice about reloading, above the rows
 	tick(M, shown(P, "plug")[1], false)
 	want = L("<Plugins>", "T: " .. PLUGINS_TEXT, "T: " .. RELOAD_TEXT, "! 1 change to plugin addons for Aldren takes effect after you reload the interface. Nothing has stopped or started yet.",
@@ -1131,9 +1158,11 @@ for _, skin in ipairs(LOOKS) do
 	want = L("<Plugins>", "T: " .. PLUGINS_TEXT, "T: " .. RELOAD_TEXT, GAMEPAD_ROW, THIRD_ROW, BUILD)
 	check(outline(P) == want, skin .. ": the Gamepad plugin installed: a row for each plugin, no Featured, the callout" .. parts(outline(P), want))
 	c1 = shown(P, "card")[1]
-	nt, box = note(P, "Build a plugin"), shown(P, "notebox")[1]
-	check(#shown(P, "card") == 1 and captions(P) == "" and #shown(P, "feat") == 0 and #shown(P, "plug") == 2 and top(nt) == bottom(c1) + 8 and top(box) == top(nt) and P.frame.child:GetHeight() == bottom(box) + 8 + 10,
-		skin .. ": one plain card, no caption, and the callout straight under the card")
+	-- (by design since 2.0.0-beta31: What plugins can do straight under the card, Build a plugin under it)
+	wt, wbox = note(P, "What plugins can do"), shown(P, "notebox")[1]
+	nt, box = note(P, "Build a plugin"), shown(P, "notebox")[2]
+	check(#shown(P, "card") == 1 and captions(P) == "" and #shown(P, "feat") == 0 and #shown(P, "plug") == 2 and top(wt) == bottom(c1) + 8 and top(wbox) == top(wt) and top(nt) == bottom(wbox) + 8 and top(box) == top(nt) and P.frame.child:GetHeight() == bottom(box) + 8 + 10,
+		skin .. ": one plain card, no caption, and the callouts straight under the card")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 	-- only the Gamepad plugin
 	n, M, P = boot(skin, nil, { addons = { gamepad() } })
@@ -1317,11 +1346,15 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 	check(f and under(P, f) == "Featured plugins" and onPage(P, f) == "Plugins" and resultsOf(P, "Plugins") == L("== Featured plugins", FEATURED[2]) and #shown(P, "caption") == 0, "Plugins: the featured plugin is found under Featured plugins, with no caption in the results")
 	k = find("build a plugin")
 	check(titles(P) == "Results:|Plugins" and resultsOf(P, "Plugins") == L("== Build a plugin", "T: " .. BUILD_TEXT) and #shown(P, "note") == 0, "Build a plugin, the callout's title, finds it as a heading with its text")
+	-- (by design since 2.0.0-beta31: the new callout is found by its title too, whole)
+	k = find("what plugins can do")
+	check(titles(P) == "Results:|Plugins" and resultsOf(P, "Plugins") == L("== What plugins can do", WHAT_TEXTS) and #shown(P, "note") == 0, "What plugins can do, the callout's title, finds it as a heading with its four texts")
 	k = find("installed plugins")
 	check(resultsOf(P, "Plugins") == L("== Installed plugins", "T: " .. NO_PLUGINS_TEXT), "Installed plugins finds the first card, which says none is installed")
 	k = find("plugins")
-	local pluginsWhole = L("== Installed plugins", "T: " .. NO_PLUGINS_TEXT, "== Featured plugins", FEATURED[2], "== Build a plugin", "T: " .. BUILD_TEXT)
-	check(resultsOf(P, "Plugins") == pluginsWhole, "Plugins, the page's name, finds all of it under the three headings it had" .. parts(resultsOf(P, "Plugins"), pluginsWhole))
+	-- (by design since 2.0.0-beta31: four headings, What plugins can do the third)
+	local pluginsWhole = L("== Installed plugins", "T: " .. NO_PLUGINS_TEXT, "== Featured plugins", FEATURED[2], "== What plugins can do", WHAT_TEXTS, "== Build a plugin", "T: " .. BUILD_TEXT)
+	check(resultsOf(P, "Plugins") == pluginsWhole, "Plugins, the page's name, finds all of it under its four headings" .. parts(resultsOf(P, "Plugins"), pluginsWhole))
 
 	-- Advanced: the switch, each command, the button
 	k = find("debug messages in chat")
@@ -1393,7 +1426,8 @@ do
 	h = headOver(P, row(P, "check", "deHoldPawn"))
 	check(keyList(P) == "deHoldPawn,makeRoomHoldPawn" and h.text.text == "Pawn" and h.state.text == "Installed, bag upgrade advisor off" and same(h.state.textColor, mr, mg, mb), "Pawn's two rows by their help, under Pawn, whose heading says its advisor is off, quietly")
 	k = find("addon sources")
-	local whole = L("== Auction Prices :: Using Auctionator", "T: " .. PRICES_TEXT, "[v] priceSource: Auction Price Source = Automatic // " .. SOURCE_HELP, "T: Works with: Auctionator (installed), Blackthornes Tradeskills (not installed)",
+	-- (by design since 2.0.0-beta31: the Works with line names TradeSkillMaster too)
+	local whole = L("== Auction Prices :: Using Auctionator", "T: " .. PRICES_TEXT, "[v] priceSource: Auction Price Source = Automatic // " .. SOURCE_HELP, "T: Works with: Auctionator (installed), Blackthornes Tradeskills (not installed), TradeSkillMaster (not installed)",
 		"== ItemTree :: Installed", "T: " .. TREE_TEXT, "[x] useItemTree: Section and Filter Rules // " .. RULES_HELP, "[x] makeRoomHoldItemTree: Hold Back in the Loot Helper // " .. TREE_LOOT_HELP, "[x] deHoldItemTree: Hold Back in the Disenchant Helper // " .. TREE_DE_HELP,
 		"== Pawn :: Installed, bag upgrade advisor off", "T: " .. PAWN_TEXT, "T: " .. PAWN_COLUMN_TEXT, "T: " .. PAWN_OFF_TEXT, "[x] makeRoomHoldPawn: Hold Back in the Loot Helper // " .. PAWN_HELP, "[ ] deHoldPawn: Hold Back in the Disenchant Helper // " .. PAWN_HELP)
 	check(resultsOf(P, "Addon Sources") == whole, "Addon Sources, the page's name, finds all of it: three headings with their states, every text and row" .. parts(resultsOf(P, "Addon Sources"), whole))
@@ -1455,8 +1489,11 @@ do
 		go(P, M, "look")
 		ok, y = P:Open(link[1], link[2])
 		M.runTimers()
-		local nt = shown(P, "note")[1]
-		check(ok == true and y ~= nil and P.page == link[1] and nt and y == top(nt) and y == top(shown(P, "notebox")[1]) and #shown(P, "head") == 0, "a link to " .. link[1] .. " > " .. link[2] .. " lands on the callout (" .. tostring(y) .. ")")
+		-- (by design since 2.0.0-beta31: Plugins has two callouts; the link lands on the one it names, and its box)
+		local nt, box
+		for _, w in ipairs(shown(P, "note")) do if w.title:lower() == link[2]:lower() then nt = w end end
+		for _, b in ipairs(shown(P, "notebox")) do if nt and top(b) == top(nt) then box = b end end
+		check(ok == true and y ~= nil and P.page == link[1] and nt and y == top(nt) and box ~= nil and #shown(P, "head") == 0, "a link to " .. link[1] .. " > " .. link[2] .. " lands on the callout (" .. tostring(y) .. ")")
 	end
 	-- the scroll goes there
 	P.scroll.h = 300
@@ -1485,7 +1522,8 @@ do
 	ok, y = P:Open("plugins", "Featured plugins")
 	check(ok and y == nil and P.page == "plugins" and #shown(P, "card") == 1, "with the Gamepad plugin installed there is no Featured card for a link to land on: the top of the page")
 	ok, y = P:Open("plugins", "Build a plugin")
-	check(ok and y == top(shown(P, "note")[1]) and y == bottom(shown(P, "card")[1]) + 8, "the callout is still there, straight under the one card")
+	-- (by design since 2.0.0-beta31: What plugins can do stands between the card and Build a plugin)
+	check(ok and y == top(note(P, "Build a plugin")) and top(note(P, "What plugins can do")) == bottom(shown(P, "card")[1]) + 8 and y == bottom(shown(P, "notebox")[1]) + 8, "the callout is still there, under What plugins can do, under the one card")
 	check((n.errors or 0) == 0, "no errors")
 	_G.C_AddOns = nil
 	tidy()

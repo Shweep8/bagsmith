@@ -327,7 +327,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		-- handle)
 		-- (by design since 2.0.0-beta30, Shweep: "fix the skeleton for the collapsible tabs so the handle looks better and
 		-- more like a pointy thing": the On card's handle is one piece drawn from a small file; it was three)
-		tabsCollapsible = { [false] = 33, [true] = 34 } }
+		tabsCollapsible = { [false] = 33, [true] = 34 },
+		-- (by design since 2.0.0-beta31, Shweep: "be sure to show the icon clearly with that setting": two more, Hide Tabs in
+		-- Travel Mode's Off and On, the window in Travel Mode with its signpost lit, the tabs below it or gone)
+		tabsTravelHide = { [false] = 37, [true] = 21 } }
 	local OTHERS = { panel = true, edge = true, dim = true, bar = true, block = true, accent = true, accentfill = true }
 	-- (by design since 2.0.0-beta5: Item Icons' drawings show item icons and a bag slot, not a window, so they have tones
 	-- of their own, the five rarity colors and the glow's two, and a slot's pieces say how far up they are drawn where
@@ -355,7 +358,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta16: forty-one with Tab Type's third, No Tabs; it was forty)
 	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
 	-- (by design since 2.0.0-beta28: forty-four with Collapsible Tabs' two)
-	check(total == 44 and counts, skin .. ": forty-four drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, beta7 seven, beta8 two, and each of the other twelve beside the Classic one has as many pieces as it had")
+	-- (by design since 2.0.0-beta31: forty-six with Hide Tabs in Travel Mode's two)
+	check(total == 46 and counts, skin .. ": forty-six drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, beta7 seven, beta8 two, and each of the other twelve beside the Classic one has as many pieces as it had")
 	check(plainTones, skin .. ": the others use none of the Classic drawing's own tones, round pieces or levels")
 	-- the look changed with Settings open: the drawing takes the new look's line and background
 	local other = skin == "modern" and "classic" or "modern"

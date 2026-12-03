@@ -424,7 +424,8 @@ end
 	-- the TOC and the changelog
 	local f = io.open("BagSmith/BagSmith.toc"); local toc = f:read("*a"); f:close()
 	check(toc:find("Core\\Rules.lua\nCore\\ItemTree.lua\nCore\\Sections.lua\n", 1, true), "the TOC loads the ItemTree bridge with the rules")
-	check(toc:find("## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, ItemTree\n", 1, true), "and names ItemTree as optional, so it loads first when it's there")
+	-- (by design since 2.0.0-beta31: TradeSkillMaster joins the optional addons, before ItemTree)
+	check(toc:find("## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, TradeSkillMaster, ItemTree\n", 1, true), "and names ItemTree as optional, so it loads first when it's there")
 	f = io.open("BagSmith/CHANGELOG.md"); local log = f:read("*a"); f:close()
 	local section = ("\n" .. log):match("\n(## 1%.10%.0\n.-)\n## 1%.9%.8\n") or ""
 	check(section:find("With the ItemTree addon installed", 1, true) and section:find("Used by My Professions", 1, true) and section:find("ItemTree is optional, and BagSmith works the same without it.", 1, true), "the changelog's 1.10.0 section: ItemTree's rules, and that it's optional")

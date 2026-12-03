@@ -406,7 +406,8 @@ do
 	-- (by design since 2.0.0-beta16: forty-one with Tab Type's third, No Tabs; it was forty)
 	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
 	-- (by design since 2.0.0-beta28: forty-four with Collapsible Tabs' two; it was forty-two)
-	check(inside and count == 44, "both inside the 120 by 56 field, square and flat; forty-four drawings in all")
+	-- (by design since 2.0.0-beta31: forty-six with Hide Tabs in Travel Mode's two; it was forty-four)
+	check(inside and count == 46, "both inside the 120 by 56 field, square and flat; forty-six drawings in all")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -666,7 +667,8 @@ do
 	-- the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
 	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
 	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: 36 entries, sixteen new, sixteen changed; 41 "- " lines)
-	check(entries == 41 and not long, "sixteen new, sixteen changed, four fixed, under five Heads up lines; no long line (" .. entries .. ")")
+	-- (by design since 2.0.0-beta31: three more under New, TradeSkillMaster prices, price sources from other addons (BagSmith.API 1.3) and what plugins can do on Settings > Plugins: 39 entries, nineteen new; 44 "- " lines)
+	check(entries == 44 and not long, "nineteen new, sixteen changed, four fixed, under five Heads up lines; no long line (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	check((beta ~= nil and beta >= 8) or (beta == nil and toc:find("## Version: %d+%.%d+%.%d+\n") ~= nil), "the TOC says 2.0.0-beta8 or a later build")

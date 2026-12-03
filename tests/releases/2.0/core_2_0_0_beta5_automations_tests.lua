@@ -456,7 +456,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- Auto Travel Mode, open
 	click(M, more(P, "Auto Travel Mode"))
 	local tl = texts(P)
-	check(more(P, "Auto Travel Mode").open and #tl == 2 and tl[2] == "Travel Mode is a compact view for adventuring. The signpost by the close button turns it on and off. It steps aside at these places, and comes back when you leave.",
+	-- (by design since 2.0.0-beta31, Shweep: "can we also include the sign post under automations for travel mode header?":
+	-- the signpost in the line where it names it, and before the card's name)
+	check(more(P, "Auto Travel Mode").open and #tl == 2 and tl[2] == "Travel Mode is a compact view for adventuring. The signpost " .. P.IconText(P.SIGNPOST, 14) .. " by the close button turns it on and off. It steps aside at these places, and comes back when you leave."
+		and more(P, "Auto Travel Mode").text.text == P.IconText(P.SIGNPOST, 16) .. " Auto Travel Mode",
 		skin .. ": Auto Travel Mode opens with its two sentences about Travel Mode and one about these places: " .. tostring(tl[2]))
 	local r = toggles(P, "Step Aside At")
 	check(r and r.text.text == "Step Aside At" and said(r) == "Bank*|Guild Bank*|Auction House*|Vendors*|Flight Paths*|Trading*" and not r.help:IsShown() and #shown(P, "toggles") == 2,

@@ -427,7 +427,8 @@ do
 	disenchant(M, DE, 7002, { { matOf(DE, 7002), 3 } })
 	local t = DE:Results("session").tracked
 	check(t.cn == 1 and t.ahU == 1 and t.ahead == nil and not t.matsKnown, "(no auction addon: nothing priced)")
-	check(line(DE, "AH values need Auctionator or Blackthornes Tradeskills.") and line(DE, "To a Vendor")[2] == DE.Money(800), "the view says AH values need an addon, and shows the vendor total")
+	-- (by design since 2.0.0-beta31: the note names TradeSkillMaster too)
+	check(line(DE, "AH values need Auctionator, Blackthornes Tradeskills or TradeSkillMaster.") and line(DE, "To a Vendor")[2] == DE.Money(800), "the view says AH values need an addon, and shows the vendor total")
 	-- (by design since 2.0.0-beta8: the note says "Can't compare:"; it said "No winner named:")
 	check(line(DE, "Can't compare: 1 of these had no auction price when you disenchanted it.") == nil and line(DE, "Their Materials, Sold at the AH Now") == nil and line(DE, "Best of the Two") == nil,
 		"and doesn't add a second note about a winner nobody could have named")

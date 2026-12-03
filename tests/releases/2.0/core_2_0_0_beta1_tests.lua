@@ -405,7 +405,8 @@ do
 	-- the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
 	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names, Shweep: "the new tabs we have for icons, I want to use that with names"; 37 "- " lines)
 	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: 36 entries, sixteen new, sixteen changed; 41 "- " lines)
-	check(entries == 41 and newN == 16 and changedN == 16 and fixedN == 4 and not long and not dash, "sixteen new, sixteen changed, four fixed, under five Heads up lines; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
+	-- (by design since 2.0.0-beta31: three more under New, TradeSkillMaster prices, price sources from other addons (BagSmith.API 1.3) and what plugins can do on Settings > Plugins: 39 entries, nineteen new; 44 "- " lines)
+	check(entries == 44 and newN == 19 and changedN == 16 and fixedN == 4 and not long and not dash, "nineteen new, sixteen changed, four fixed, under five Heads up lines; no long line, no dashes (" .. entries .. ": " .. newN .. ", " .. changedN .. ", " .. fixedN .. ")")
 	local n, M, P = boot("modern")
 	local WN = n.WhatsNew
 	-- (by design since 2.0.0-beta11: What's New has a 2.0 card on top; until then 1.12.1's entry led, the 2.0 card
@@ -419,6 +420,7 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	check(toc:find("\n## Version: 2%.0%.0"), "the TOC version is 2.0.0's (the exact one is pinned in tests/run.lua)")
 	check(not toc:find("X%-BagSmith%-Dev"), "no development marker in the TOC")
-	check(slurp("BagSmith/Core/API.lua"):find("VERSION = { major = 1, minor = 2 }", 1, true), "BagSmith.API is still 1.2: BagSmith 2.0 is not API 2.0")
+	-- (by design since 2.0.0-beta31: 2.0 adds price sources, so the API is 1.3; still not API 2.0)
+	check(slurp("BagSmith/Core/API.lua"):find("VERSION = { major = 1, minor = 3 }", 1, true), "BagSmith.API is 1.3: BagSmith 2.0 is not API 2.0")
 	check((n.errors or 0) == 0, "no errors")
 end

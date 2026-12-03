@@ -501,7 +501,8 @@ do
 	local e = WN.ENTRIES[1]
 	local function plain(s) return (tostring(s):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 	-- (by design since 2.0.0-beta28: ten, with Collapsible Tabs)
-	check(e.v == "2.0.0" and #e.items == 10, "(the 2.0 card has ten bullets)")
+	-- (by design since 2.0.0-beta31: eleven, with TradeSkillMaster Prices the eleventh)
+	check(e.v == "2.0.0" and #e.items == 11, "(the 2.0 card has eleven bullets)")
 	check(plain(e.items[2]) == "Quick Setup: onboarding is now here for both new and existing BagSmith users. Open it anytime from the top of Settings.", "What's New, Quick Setup: anytime: " .. plain(e.items[2]))
 	-- (by design since 2.0.0-beta26: Tab Placement)
 	-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": the bullet speaks of every edge)
@@ -569,7 +570,8 @@ do
 	-- Merge Stacks and List / Icons, and a fourth Heads up line, the rename: 31 entries, fourteen changed; 35 "- " lines)
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
 	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: 36 entries, sixteen new, sixteen changed; 41 "- " lines)
-	check(nNew == 16 and nChanged == 16 and nFixed == 4 and not long and not dash, "sixteen new, sixteen changed, four fixed: 36 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
+	-- (by design since 2.0.0-beta31: three more under New, TradeSkillMaster prices, price sources from other addons (BagSmith.API 1.3) and what plugins can do on Settings > Plugins: 39 entries, nineteen new; 44 "- " lines)
+	check(nNew == 19 and nChanged == 16 and nFixed == 4 and not long and not dash, "nineteen new, sixteen changed, four fixed: 39 in all; no long line, no dashes (" .. nNew .. ", " .. nChanged .. ", " .. nFixed .. ")")
 	-- older releases' sections are left as they were written
 	check(log:find("- Gear sets can be made from your bags any time.", 1, true) ~= nil, "(1.11.0's own section is left as it was written)")
 	local toc = slurp("BagSmith/BagSmith.toc")

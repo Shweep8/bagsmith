@@ -56,3 +56,20 @@ end
 -- when your scores change:
 if api and api.RefreshColumn then api.RefreshColumn("myaddon_score") end
 ```
+
+## An auction price source (BagSmith.API 1.3)
+
+An addon that keeps auction prices can offer them to BagSmith. The player picks it in Settings > Addon Sources >
+Auction Price Source. The full contract is in [API.md](API.md).
+
+```lua
+local api = BagSmith and BagSmith.API
+if api and api.RegisterPriceSource then
+  api.RegisterPriceSource("My Prices", "myprices", function(details)
+    local copper = MyPrices.Lookup(details.itemLink or details.itemID)
+    return copper   -- the price of one, in copper; nil when you have none
+  end)
+end
+-- after a scan:
+if api and api.PricesChanged then api.PricesChanged("myprices") end
+```

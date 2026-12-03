@@ -2476,11 +2476,9 @@ function View:TabsAway(side, below, inside)
 	end
 	return (collapsible and db.tabsFolded) and "fold" or nil, collapsible
 end
--- Turning on Collapsible Tabs turns on Hide Tabs in Travel Mode (Shweep: "yes" to "turning on Collapsible Tabs turns
--- it on"); it can be turned off again on its own.
-ns:OnSignal("SETTINGS_CHANGED", function(key)
-	if key == "tabsCollapsible" and ns.db and ns.db.tabsCollapsible and not ns.db.tabsTravelHide then ns:Set("tabsTravelHide", true) end
-end)
+-- (2.0.0-beta31, Shweep: "I do think we should not set hide tabs in travel mode as a default") Turning on Collapsible
+-- Tabs leaves Hide Tabs in Travel Mode as it is (beta28 turned it on with it, his "yes" then); it is off until a player
+-- turns it on.
 -- The handle's click: in Travel Mode with Hide Tabs in Travel Mode, for this spell of it; otherwise saved.
 function View:ToggleTabsFold()
 	if ns.db.tabsTravelHide and self:TravelOn() then
@@ -2546,7 +2544,7 @@ function View:TabHandle(where, folded)
 			btn.hover = true; View.PaintTabHandle(btn)
 			if ns.HelpTipsOK() then
 				GameTooltip:SetOwner(btn, "ANCHOR_TOP")
-				ns.TipText(GameTooltip, btn.folded and "Show Tabs" or "Fold Tabs Away")
+				ns.TipText(GameTooltip, btn.folded and "Show Tabs" or "Collapse Tabs")   -- (beta31: "collapse", his word; was "Fold Tabs Away")
 				GameTooltip:Show()
 			end
 		end)

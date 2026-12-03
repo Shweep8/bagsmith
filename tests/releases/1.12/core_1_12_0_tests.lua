@@ -50,7 +50,8 @@ do
 	check(not dash, "no em or en dashes")
 	check(not log:find("## 1%.12%.0%-beta") and not log:find("## 1%.12%.0%-rc"), "one 1.12.0 section, no beta entries")
 	-- what the entries name is what the addon says
-	check(slurp("BagSmith/Core/API.lua"):find("VERSION = { major = 1, minor = 2 }", 1, true), "BagSmith.API is 1.2, as the entry tells addon authors")
+	-- (by design since 2.0.0-beta31: the API is 1.3, which adds auction price sources; 1.2's column functions are unchanged)
+	check(slurp("BagSmith/Core/API.lua"):find("VERSION = { major = 1, minor = 3 }", 1, true), "BagSmith.API is 1.3, which still has what the entry tells addon authors")
 end
 
 ------------------------------------------------------------------------

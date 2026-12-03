@@ -146,8 +146,12 @@ local STEPS = {
 	-- (by design since 2.0.0-beta26: and a fourth, Icons and Names: a question for four choices)
 	{ name = "Tabs", ask = "How should your tabs look?",
 		rows = "pick:tabStyle", where = "Find this later in Settings > Tabs." },   -- (by design since 2.0.0-beta18: was Style)
-	{ name = "Tab Position", ask = "Where do your tabs go?",
+	-- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": the tab steps under Tabs are Position and Collapsible, his "prefer collapsible from folding"; Collapsible
+	-- the eighth, with Collapsible Tabs and Hide Tabs in Travel Mode, no line of its own)
+	{ name = "Position", ask = "Where do your tabs go?",
 		rows = "pick:tabPosition > pick:tabBottom", where = "Find these later in Settings > Tabs." },   -- (by design since 2.0.0-beta18: was Style)
+	{ name = "Collapsible", ask = "Collapse your tabs?",
+		rows = "pick:tabsCollapsible > pick:tabsTravelHide", where = "Find these later in Settings > Tabs." },
 	{ name = "Finishing Touches", ask = "Two finishing touches",
 		rows = "pick:pinnedHighlight > pick:borderWeight", where = "Find these later in Settings > Sections and Item Icons." },
 	{ name = "A Few More", ask = "A few extras",
@@ -159,15 +163,17 @@ local WELCOME1 = "Let's set up your bags."
 local WELCOME2 = "Your bags have been opened so you can preview your choices."
 local DONE = "You can return to Quick Setup anytime from Settings."
 -- (by design since 2.0.0-beta26: Tab Position says where and how, "Bottom, inside" in Modern and "Bottom, below" in Classic)
-local FRESH_COLUMN = "Skin=Modern; View=List; Windows=Scalable; Sections=By Section; Item Icons=All; Tabs=Names; Tab Position=Bottom, inside; Finishing Touches=; A Few More="
+-- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": the tab steps under Tabs are Position and Collapsible, which says nothing while the tabs are inside)
+local FRESH_COLUMN = "Skin=Modern; View=List; Windows=Scalable; Sections=By Section; Item Icons=All; Tabs=Names; Position=Bottom, inside; Collapsible=; Finishing Touches=; A Few More="
 
 ------------------------------------------------------------------------
 -- 1. The shared rows: written once, the same in Settings and in Quick Setup
 ------------------------------------------------------------------------
 -- (by design since 2.0.0-beta28: nineteen, with Collapsible Tabs, on the Tabs page; it was eighteen)
-local ROW_IDS = { "skin", "view", "iconLayout", "sizeMode", "side", "grp", "reagent", "pinnedHighlight", "border", "questFrame", "borderWeight", "tabStyle", "tabPosition", "tabBottom", "tabsCollapsible", "sort", "autoSellJunk", "openAt", "minimap" }
+-- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": twenty, with Hide Tabs in Travel Mode as picture cards, on the Tabs page)
+local ROW_IDS = { "skin", "view", "iconLayout", "sizeMode", "side", "grp", "reagent", "pinnedHighlight", "border", "questFrame", "borderWeight", "tabStyle", "tabPosition", "tabBottom", "tabsCollapsible", "tabsTravelHide", "sort", "autoSellJunk", "openAt", "minimap" }
 -- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs": their page is Tabs, "sheets")
-local ROW_PAGE = { skin = "look", iconLayout = "look", tabStyle = "sheets", tabPosition = "sheets", tabBottom = "sheets", tabsCollapsible = "sheets", view = "window", sizeMode = "window", side = "window",
+local ROW_PAGE = { skin = "look", iconLayout = "look", tabStyle = "sheets", tabPosition = "sheets", tabBottom = "sheets", tabsCollapsible = "sheets", tabsTravelHide = "sheets", view = "window", sizeMode = "window", side = "window",
 	grp = "sections", reagent = "sections", pinnedHighlight = "sections", border = "icons", questFrame = "icons", borderWeight = "icons", sort = "sorting",
 	autoSellJunk = "automation", openAt = "automation", minimap = "general" }
 for _, skin in ipairs({ "modern", "classic" }) do
@@ -181,7 +187,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		local want = {}
 		for _, id in ipairs(ROW_IDS) do want[#want + 1] = id end
 		table.sort(want)
-		check(table.concat(ids, ",") == table.concat(want, ",") and #pages == 0, S .. "nineteen rows are written once, each naming the page it lives on (" .. table.concat(ids, ",") .. ")")
+		check(table.concat(ids, ",") == table.concat(want, ",") and #pages == 0, S .. "twenty rows are written once, each naming the page it lives on (" .. table.concat(ids, ",") .. ")")
 		-- as Settings draws them, every folded card open
 		P:Show(); M.runTimers()
 		P.moreOpen = setmetatable({}, { __index = function() return true end })
@@ -203,7 +209,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			local _, t = rows(P)
 			for j, id in ipairs(step.rows) do
 				local got = says(t[j])
-				if got ~= inSettings[id] then differ[#differ + 1] = id .. ": " .. got .. " ~= " .. tostring(inSettings[id]) end
+				-- (by design since 2.0.0-beta31: a help line breaks between its sentences where its row has no room for it
+				-- on one line, and Quick Setup's rows are narrower than Settings'; Hide Tabs in Travel Mode's help is the first
+				-- to fit Settings' row and not Quick Setup's. The words are compared, the break as a space.)
+				local function words(x) return x and (x:gsub("\n", " ")) end
+				if words(got) ~= words(inSettings[id]) then differ[#differ + 1] = id .. ": " .. got .. " ~= " .. tostring(inSettings[id]) end
 				if not inSettings[id] or inSettings[id]:find("(no row)", 1, true) or inSettings[id]:find("nil", 1, true) then blank[#blank + 1] = id end
 			end
 		end
@@ -226,7 +236,7 @@ do
 	-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": Inside can be chosen on a side, no line)
 	check(says(t[1]) == "pick | Tab Position | Bottom/Left*/Right |  | " and says(t[2]) == "pick | Tab Placement | Outside the Window*/Inside the Window |  | ",   -- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": Bottom Tab Placement)
 		"a row that depends on other settings says the same here: Tab Position with icons on, the bottom placement greyed with its line (" .. says(t[1]) .. " ;; " .. says(t[2]) .. ")")
-	QS:Go(9); M.runTimers()   -- (A Few More is the ninth)
+	QS:Go(10); M.runTimers()   -- (A Few More is the tenth: (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": Collapsible is the eighth)
 	_, t = rows(P)
 	check(says(t[1]):find("^seg | Open Sorted By | Rarity%*/A%-Z/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags%.") ~= nil, "Open Sorted By, in full: " .. says(t[1]))
 	check(says(t[3]):find("^toggles | Open My Bags At | Vendors") ~= nil and says(t[3]):find("BagSmith opens your bags when you visit these, and closes them when you leave.", 1, true) ~= nil, "Open My Bags At, with its six places and its help: " .. says(t[3]))
@@ -281,7 +291,8 @@ do
 		tabPosition = "pick | Tab Position | Bottom*/Left/Right |  | ",
 		tabBottom = "pick | Tab Placement | Below the Window/Inside the Window* |  | ",
 		-- (by design since 2.0.0-beta28: Collapsible Tabs, greyed while the tabs are inside the window, as here)
-		tabsCollapsible = "pick | Collapsible Tabs | [Off]/[On] | Adds a handle where your tabs meet the window.\nClick it to fold the tabs away, and again to bring them back. | ",
+		-- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": while the tabs are inside, its line is the reason, in view; "collapse", his word, for "fold")
+		tabsCollapsible = "pick | Collapsible Tabs | [Off]/[On] | Only tabs outside the window can collapse.\nSet Tab Placement to Below the Window to use this. | ",
 		sort = "seg | Open Sorted By | Rarity*/A-Z/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags. | ",
 		autoSellJunk = "check | Sell Junk Automatically at Vendors |  | Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12. |  | false",
 		openAt = "toggles | Open My Bags At | Vendors*/Mailbox*/Trading*/Auction House*/Bank*/Guild Bank* | BagSmith opens your bags when you visit these, and closes them when you leave. | ",
@@ -297,7 +308,7 @@ do
 		tabPosition = "pick | Tab Position | Bottom/Left*/Right |  | ",
 		-- (by design since 2.0.0-beta28: Inside can be chosen on a side, no line; and Collapsible Tabs, open with tabs outside)
 		tabBottom = "pick | Tab Placement | Outside the Window*/Inside the Window |  | ",
-		tabsCollapsible = "pick | Collapsible Tabs | Off*/On | Adds a handle where your tabs meet the window.\nClick it to fold the tabs away, and again to bring them back. | ",
+		tabsCollapsible = "pick | Collapsible Tabs | Off*/On | Adds a handle where your tabs meet the window.\nClick it to collapse the tabs, and again to bring them back. | ",
 		sort = "seg | Open Sorted By | Rarity/A-Z*/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags. | ",
 		autoSellJunk = "check | Sell Junk Automatically at Vendors |  | Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12. |  | true",
 		-- with the bag key left to the game, only the Bank can open the bags: the others are greyed, showing what is saved
@@ -308,6 +319,8 @@ do
 		{ tag = "a varied profile", p = { tabStyle = "icons", tabPosition = "left", sizeMode = "auto", splitView = true, autoSellJunk = true, replaceBlizzardBags = false, autoOpenMail = false, minimap = false, sort = "name", questFrame = false },
 			want = setmetatable(VARIED, { __index = FULL }) } }) do
 		local n, M, P = boot("modern", prof.p)
+		-- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": Hide Tabs in Travel Mode, the Travel Mode signpost before its name, in the accent)
+		FULL.tabsTravelHide = "pick | " .. P.IconText(P.SIGNPOST, 16) .. " Hide Tabs in Travel Mode | Off*/On | Hides your tabs in Travel Mode (the signpost by the close button), for more room.\nWith Collapsible Tabs on, the handle brings them back. | "
 		local QS = open(n, M, P)
 		local wrong, count = {}, 0
 		for i, step in ipairs(QS.STEPS) do
@@ -318,9 +331,9 @@ do
 				if says(t[j]) ~= prof.want[id] then wrong[#wrong + 1] = id .. ": " .. says(t[j]) end
 			end
 		end
-		check(count == 18 and #wrong == 0, prof.tag .. ": all eighteen rows say exactly what they should (" .. table.concat(wrong, " ;; ") .. ")")
+		check(count == 20 and #wrong == 0, prof.tag .. ": all twenty rows say exactly what they should (" .. table.concat(wrong, " ;; ") .. ")")
 		-- a help line that sits behind an (i) in Settings sits behind it here; one that is written out is written out
-		QS:Go(9); M.runTimers()
+		QS:Go(10); M.runTimers()   -- (A Few More, the tenth since 2.0.0-beta31)
 		local mini, sell = rowOf(P, "minimap"), rowOf(P, "autoSellJunk")
 		check(mini.info and mini.info:IsShown() and not (mini.help and mini.help:IsShown()) and sell.help and sell.help:IsShown() and not (sell.info and sell.info:IsShown()),
 			prof.tag .. ": Show Minimap Button keeps its help behind an (i); Sell Junk's is written under it")
@@ -358,12 +371,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta10: the window is 820 by 520 while Quick Setup runs; the page is as wide as a page of Settings still)
 	check(QS.WIN_W - 12 - (34 + 235 + 14) == 525 and QS.WIN_W == 820 and QS.WIN_H == 520 and P.WIN_W == 757 and f:GetWidth() == 820 and f:GetHeight() == 520,
 		skin .. ": (the page is 525 wide, as a page of Settings is, in a window 820 by 520)")
-	check(col.head.text == "Your Setup" and #col.rows == 9 and column(QS) == (skin == "classic" and FRESH_COLUMN:gsub("Skin=Modern", "Skin=Classic"):gsub("Bottom, inside", "Bottom, below") or FRESH_COLUMN), skin .. ": it lists the nine steps with what each is set to now: " .. column(QS))
+	-- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": ten)
+	check(col.head.text == "Your Setup" and #col.rows == 10 and column(QS) == (skin == "classic" and FRESH_COLUMN:gsub("Skin=Modern", "Skin=Classic"):gsub("Bottom, inside", "Bottom, below"):gsub("Collapsible=;", "Collapsible=Off;") or FRESH_COLUMN), skin .. ": it lists the ten steps with what each is set to now: " .. column(QS))
 	local mr, mg, mb = n.Skins:Color("muted")
 	check(same(col.head.textColor, mr, mg, mb) and same(col.rows[1].value.textColor, mr, mg, mb), skin .. ": its heading and the choices are quiet")
 	-- the progress bar
 	local bar = QS.bar
-	check(bar:IsShown() and bar.done == 0 and bar.of == 9 and not bar.fill:IsShown() and bar:GetHeight() == 3 and bar.points[1][2] == P.nav and bar:GetWidth() == 820 - 24, skin .. ": a progress bar across the window under the header, empty on the first page")
+	check(bar:IsShown() and bar.done == 0 and bar.of == 10 and not bar.fill:IsShown() and bar:GetHeight() == 3 and bar.points[1][2] == P.nav and bar:GetWidth() == 820 - 24, skin .. ": a progress bar across the window under the header, empty on the first page")
 	-- (by design since 2.0.0-beta10, Shweep: "7 quick steps feels like an after thought at the top") nothing beside the title
 	check(f.sub.text == "", skin .. ": nothing beside the title: " .. tostring(f.sub.text))
 	-- the first page (by design since 2.0.0-beta10: centered lines of the window's own, not rows of the page)
@@ -400,12 +414,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	local QS = open(n, M, P)
 	local f = P.frame
-	check(#QS.STEPS == 9 and #STEPS == 9, skin .. ": nine steps")
+	check(#QS.STEPS == 10 and #STEPS == 10, skin .. ": ten steps")   -- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": it was nine)
 	click(M, QS.center.go)   -- Start
 	for i, want in ipairs(STEPS) do
 		local S = skin .. ", step " .. i .. ": "
 		-- (by design since 2.0.0-beta10) the count is in the footer, at its left
-		check(QS.step == i and QS.count:IsShown() and QS.count.text == ("Step %d of 9"):format(i) and f.sub.text == "" and QS.count.points[1][1] == "LEFT", S .. "the footer says so: " .. tostring(QS.count.text))
+		check(QS.step == i and QS.count:IsShown() and QS.count.text == ("Step %d of 10"):format(i) and f.sub.text == "" and QS.count.points[1][1] == "LEFT", S .. "the footer says so: " .. tostring(QS.count.text))
 		local t = texts(P)
 		check(title(P) == want.ask and (want.line == nil or t[1].text.text == want.line) and QS.STEPS[i].line == want.line, S .. "its question and its line: " .. title(P))
 		check(rows(P) == want.rows, S .. "its rows, in this order: " .. rows(P))
@@ -417,11 +431,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		local inside = #cards == 1
 		for _, w in ipairs(rw) do if not (inside and top(w) >= top(cards[1]) and top(w) + w:GetHeight() <= top(cards[1]) + cards[1]:GetHeight() + 1 and w.points[1][4] == 10) then inside = false end end
 		check(inside and (want.line == nil or top(cards[1]) > top(t[1])) and top(t[#t]) >= top(cards[1]) + cards[1]:GetHeight(), S .. "its rows on one card, under the line and above the where-line")
-		check(#rw <= 2 or i == 9, S .. "no more than two rows of picture cards (the last step's four are a switch, toggles and a row of words)")
+		check(#rw <= 2 or i == #STEPS, S .. "no more than two rows of picture cards (the last step's four are a switch, toggles and a row of words)")
 		check(#shown(P, "head") == 0 and #shown(P, "more") == 0 and #shown(P, "pagetitle") == 0 and #shown(P, "caption") == 0, S .. "no heading, no folded card, no page title of Settings")
 		-- nothing scrolls: the least room the page has is the Classic skin's, 408 in a window 520 tall (544 of 656 until 2.0.0-beta10)
 		check(f.child:GetHeight() <= 520 - 66 - 46, S .. "the step fits the window without scrolling (" .. f.child:GetHeight() .. ")")
-		check(QS.bar.done == i and QS.bar.fill:IsShown() and math.abs(QS.bar.fill.w - (820 - 24) * i / 9) < 1e-6, S .. "the bar is " .. i .. " ninths full")
+		-- (by design since 2.0.0-beta31: ten steps, a tenth of the bar each; it was a ninth)
+		check(QS.bar.done == i and QS.bar.fill:IsShown() and math.abs(QS.bar.fill.w - (820 - 24) * i / 10) < 1e-6, S .. "the bar is " .. i .. " tenths full")
 		check(buttons(QS) == "Back | Skip Step | Next" and not QS.center:IsShown(), S .. "its buttons: " .. buttons(QS))
 		local B = QS.buttons
 		-- (by design since 2.0.0-beta11, Shweep: "skip step and back as well": Back and Skip Step are links, either side of a divider, before Next)
@@ -430,7 +445,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			S .. "Back, a divider, Skip Step and Next at the right, Next last and the one button")
 		click(M, QS.buttons.next)
 	end
-	check(QS.step == 10 and (n.errors or 0) == 0, skin .. ": after the ninth, the last page; no errors")
+	-- (by design since 2.0.0-beta31: ten steps; the last page is the eleventh)
+	check(QS.step == 11 and (n.errors or 0) == 0, skin .. ": after the tenth, the last page; no errors")
 	-- every picture card of these steps has its drawing
 	QS:Go(1); M.runTimers()
 	local cards = 0
@@ -467,10 +483,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, QS.buttons.next)
 	click(M, rowOf(P, "view").cards[2])
 	check(n.db.view == "icons" and QS.col.rows[2].value.text == "Icons", skin .. ": step 2: Icons picked, saved, and said in the column")
-	QS:Go(9); M.runTimers()
+	QS:Go(10); M.runTimers()   -- (A Few More, the tenth since 2.0.0-beta31)
 	local sell = rowOf(P, "autoSellJunk")
 	sell.box:SetChecked(true); click(M, sell.box)
-	check(n.db.autoSellJunk == true, skin .. ": step 9: a switch turned on is saved at once")
+	check(n.db.autoSellJunk == true, skin .. ": step 10: a switch turned on is saved at once")
 	local _, t = rows(P)
 	local pills = t[3].pills
 	local vendors; for _, p in ipairs(pills) do if p:IsShown() and p.label and p.label.text == "Vendors" then vendors = p end end
@@ -524,18 +540,18 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, QS.col.rows[5])
 	check(QS.step == 5 and title(P) == "Frames on your icons?" and QS.col.rows[5].here, skin .. ": a click on a step in the column goes there")
 	QS:Go(99); M.runTimers()
-	check(QS.step == 10, skin .. ": (a step past the end is the last page)")
+	check(QS.step == 11, skin .. ": (a step past the end is the last page)")   -- (by design since 2.0.0-beta31: the eleventh)
 	-- the last page (by design since 2.0.0-beta10: centered like the first, Done the button that stands out, Open
 	-- Settings a link under it, Back alone in the footer)
 	local t = lines(QS)
 	check(QS.center:IsShown() and QS.center.ask.text == "You're all set" and #t == 1 and t[1].text == DONE and rows(P) == "" and #texts(P) == 0 and #shown(P, "ptitle") == 0, skin .. ": the last page: " .. tostring(QS.center.ask.text))
 	check(buttons(QS) == "Done | Open Settings | Back" and B.back.points[1][1] == "RIGHT" and B.back.points[1][2] == f.foot and not QS.center.sep:IsShown() and link(QS, "settings").points[1][1] == "TOP", skin .. ": what there is to press: " .. buttons(QS))
-	check(QS.bar.done == 9 and math.abs(QS.bar.fill.w - (820 - 24)) < 1e-6 and f.sub.text == "" and QS.count.text == "", skin .. ": the bar is full")
+	check(QS.bar.done == 10 and math.abs(QS.bar.fill.w - (820 - 24)) < 1e-6 and f.sub.text == "" and QS.count.text == "", skin .. ": the bar is full")
 	local noneHere = true
 	for _, b in ipairs(QS.col.rows) do if b.here then noneHere = false end end
 	check(noneHere, skin .. ": no step is in hand")
 	click(M, B.back)
-	check(QS.step == 9, skin .. ": Back from the last page is step 9")
+	check(QS.step == 10, skin .. ": Back from the last page is step 10")   -- (by design since 2.0.0-beta31: ten steps)
 	click(M, B.next); click(M, QS.center.go)
 	check(not f:IsShown() and P.wizard == nil, skin .. ": Done closes it")
 	-- opened again, it starts clean: the first page, and no step marked from the last time
@@ -545,7 +561,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(QS.step == 0 and marks == 0 and next(QS.picked) == nil, skin .. ": opened again it starts over: no step marked from the last time")
 	exit(M, P)
 	-- Open Settings
-	P:Show(); M.runTimers(); click(M, f.quick); QS:Go(10); M.runTimers()
+	P:Show(); M.runTimers(); click(M, f.quick); QS:Go(#QS.STEPS + 1); M.runTimers()   -- (the last page: by design since 2.0.0-beta31 the eleventh; it was the tenth)
 	click(M, link(QS, "settings"))
 	check(f:IsShown() and P.wizard == nil and P.nav:IsShown() and f.title.text == "BagSmith Settings" and f.sub.text == "Profile: Default" and #shown(P, "pagetitle") == 1, skin .. ": Open Settings: the same window is Settings again")
 	-- Esc, and the window's X
@@ -582,7 +598,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(#M.log == said + 1 and line:find("Imported the profile \"From A Friend\" and switched to it.", 1, true) ~= nil, skin .. ": and chat says so: " .. line)
 	local t = lines(QS)
 	local xr, xg, xb = n.Skins:Color("text")
-	check(P.wizard == QS and QS.step == 10 and QS.center.ask.text == "You're all set" and #t == 2 and t[1].text == "Your imported profile, From A Friend, is in use." and same(t[1].textColor, xr, xg, xb) and t[2].text == DONE,
+	-- (by design since 2.0.0-beta31: ten steps; the last page is the eleventh)
+	check(P.wizard == QS and QS.step == 11 and QS.center.ask.text == "You're all set" and #t == 2 and t[1].text == "Your imported profile, From A Friend, is in use." and same(t[1].textColor, xr, xg, xb) and t[2].text == DONE,
 		skin .. ": Quick Setup ends on its last page, naming the profile")
 	check(n.ShareWindowImported == nil and not share:IsShown(), skin .. ": (asked for once: the hand-over is gone)")
 	click(M, QS.center.go)   -- Done
@@ -831,7 +848,8 @@ do
 	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta10: nine steps, and the plainer words its pages got)
-	check(flat:find("\n- Quick Setup: nine short steps to set up your bags, each with a small drawing of what it does. It opens by itself the first time you install BagSmith, and anytime from the top of Settings. Your bags open beside it, so you see each change as you make it. Close it whenever you want: what you picked is kept.\n", 1, true),
+	-- (by design since 2.0.0-beta31: ten, with Collapsible Tabs' step)
+	check(flat:find("\n- Quick Setup: ten short steps to set up your bags, each with a small drawing of what it does. It opens by itself the first time you install BagSmith, and anytime from the top of Settings. Your bags open beside it, so you see each change as you make it. Close it whenever you want: what you picked is kept.\n", 1, true),
 		"New: Quick Setup")
 	local newAt, calm = flat:find("\n- Quick Setup:", 1, true), flat:find("\n- Picture cards:", 1, true)
 	check(newAt and calm and newAt < calm and flat:find("\n- Settings has a new look.", 1, true) < newAt, "it stands second under New, after the new look")
@@ -853,7 +871,8 @@ do
 	-- (by design since 2.0.0-beta24: one more under Fixed, the pouch's retry, the beta23 re-audit's BS23-03: 32 entries, four fixed; 36 "- " lines)
 	-- (by design since 2.0.0-beta26: a fifth Heads up line, the new look of tabs with names; 37 "- " lines)
 	-- (by design since 2.0.0-beta28: two more under New, Collapsible Tabs and Hide Tabs in Travel Mode, and two more under Changed, greyed choices saying why and Tabs Remember Their Setup: 36 entries, sixteen new, sixteen changed; 41 "- " lines)
-	check(entries == 41 and not long and not dash, "sixteen new, sixteen changed, four fixed, under five Heads up lines; no long line, no dashes (" .. entries .. ")")
+	-- (by design since 2.0.0-beta31: three more under New, TradeSkillMaster prices, price sources from other addons (BagSmith.API 1.3) and what plugins can do on Settings > Plugins: 39 entries, nineteen new; 44 "- " lines)
+	check(entries == 44 and not long and not dash, "nineteen new, sixteen changed, four fixed, under five Heads up lines; no long line, no dashes (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
 	local final = toc:find("## Version: 2%.0%.%d+\n") ~= nil or toc:find("## Version: [3-9]%.") ~= nil or toc:find("## Version: 2%.[1-9]") ~= nil

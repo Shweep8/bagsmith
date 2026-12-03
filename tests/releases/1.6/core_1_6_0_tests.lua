@@ -93,7 +93,8 @@
 	check(not n.AH:Available(), "an API without a version isn't used")
 
 	-- ---- the setting, its validation, its row
-	n, M = boot({ source = "tsm" })
+	-- (by design since 2.0.0-beta31: "tsm" is a source now, TradeSkillMaster; a value that is none of them still becomes Automatic)
+	n, M = boot({ source = "pricesite" })
 	check(n.db.priceSource == "auto", "a saved value that isn't a source becomes Automatic")
 	n, M = boot({ auctionator = { [2592] = 40 }, bts = { [2592] = 55 } })
 	local P = n.SettingsPanel

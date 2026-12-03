@@ -1814,7 +1814,7 @@ end
 
 -- The wording for a missing price: one message everywhere.
 -- (1.6.0) either price addon (Core/AH.lua); the name stays for anything that reads it
-DE.NO_AUCTIONATOR = "Install Auctionator or Blackthornes Tradeskills to enable this column. It shows prices from your auction house scans."
+DE.NO_AUCTIONATOR = "Install Auctionator, Blackthornes Tradeskills or TradeSkillMaster to enable this column. It shows the auction house prices they have."
 function DE.NoPriceTip(what)
 	return ns.AH:NoPriceText(what or "this item")   -- (1.6.0) the source in use, with its own way to scan
 end
@@ -2082,7 +2082,7 @@ function DE:ResultLines(which)
 	if r.ahOn and #r.mats > 1 then
 		add("row", r.matsUnpriced > 0 and ("Total (%d with no price yet)"):format(r.matsUnpriced) or "Total", coins(r.matsValue))
 	end
-	if not r.ahOn then add("note", "AH values need Auctionator or Blackthornes Tradeskills.") end
+	if not r.ahOn then add("note", "AH values need Auctionator, Blackthornes Tradeskills or TradeSkillMaster.") end
 	local t = r.tracked
 	if t and t.cn > 0 then
 		add("gap")
@@ -2379,7 +2379,7 @@ function DE:Paint()
 	end
 	local notes = {}
 	if empty then f.status:SetText(""); f.status:Hide(); return end
-	if not ahOn then notes[#notes + 1] = "AH prices need Auctionator or Blackthornes Tradeskills; without one the helper compares against vendor prices only and makes no recommendation." end
+	if not ahOn then notes[#notes + 1] = "AH prices need Auctionator, Blackthornes Tradeskills or TradeSkillMaster; without one the helper compares against vendor prices only and makes no recommendation." end
 	if GetCVar and (GetCVar("autoLootDefault") == "0" or GetCVar("autoLootDefault") == nil) then notes[#notes + 1] = "Auto Loot is off: after each cast, take the materials from the loot window before the next item is ready." end
 	-- (1.11.0-beta4, Shweep: "can we somehow explain both") this sitting is "just now", since login is "this
 	-- session"; the second is only said when it is more than the first

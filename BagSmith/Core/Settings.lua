@@ -109,6 +109,8 @@ local DEFAULTS = {
 	autoSellJunk = false,      -- sell grey and junk-marked items on opening a vendor
 	makeRoomValue = "ah",      -- rank Make Room's suggestions by "ah" (AH price when known, else vendor) or "vendor"
 	priceSource = "auto",      -- (1.6.0) auction prices from "auto" (the installed one; Auctionator when both), "auctionator" or "blackthornes"
+	                           -- (2.0.0-beta31) or "tsm", or "x:<id>", a source another addon registered (BagSmith.API 1.3)
+	tsmPrice = "DBMarket",     -- (2.0.0-beta31) which TradeSkillMaster price: DBMarket, DBMinBuyout or DBRegionMarketAvg
 	shardKeep = 0,             -- Clear Soul Shards never offers your last N shards
 	makeRoomAsk = false,       -- (1.5.1-beta2) the Loot Helper asks before destroying anything but junk (off: at once)
 	makeRoomAskRare = true,    -- (1.5.1-beta2) ...and while that's off, still asks for rare quality or better, as the game does
@@ -504,7 +506,11 @@ local validators = {
 		for k, p in pairs(v) do local pv = pointV(p); if pv then out[tostring(k)] = pv end end
 		return out
 	end,
-	reagent = oneOf("inline", "lane"), makeRoomValue = oneOf("ah", "vendor"), priceSource = oneOf("auto", "auctionator", "blackthornes"), deMargin = num(0, 2), deAhMargin = num(0, 2), deLeveling = oneOf("auto", "always", "never"), autoConfirmKey = oneOf("always", "shift", "ctrl", "custom"), grp = oneOf("none", "type", "bag"),
+	reagent = oneOf("inline", "lane"), makeRoomValue = oneOf("ah", "vendor"), priceSource = function(v)   -- (2.0.0-beta31) and "tsm", and a registered source's "x:<id>"
+		if v == "auto" or v == "auctionator" or v == "blackthornes" or v == "tsm" then return v end
+		if type(v) == "string" and #v <= 42 and v:match("^x:[%w_%-%.]+$") then return v end
+		return nil
+	end, tsmPrice = oneOf("DBMarket", "DBMinBuyout", "DBRegionMarketAvg"), deMargin = num(0, 2), deAhMargin = num(0, 2), deLeveling = oneOf("auto", "always", "never"), autoConfirmKey = oneOf("always", "shift", "ctrl", "custom"), grp = oneOf("none", "type", "bag"),
 	recentWindow = oneOf("session", "1h", "15m"), recentMax = num(0, 200, true),
 	closeOnLeave = oneOf("always", "auto", "never"),   -- (1.11.0-beta2)
 	sheetPrefs = function(v)

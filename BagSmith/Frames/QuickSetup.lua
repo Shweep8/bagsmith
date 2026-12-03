@@ -31,7 +31,7 @@ ns.filesRead = ns.filesRead or {}; ns.filesRead["Frames/QuickSetup.lua"] = true 
 -- Quick Setup back where it was, "yes".
 --   * The window takes a shape of its own while Quick Setup runs (QS.WIN_W by QS.WIN_H: wider than Settings and a
 --     good deal shorter), and Settings' own when it ends.
---   * Nine steps, none taller than two rows of picture cards.
+--   * Nine steps, none taller than two rows of picture cards. (2.0.0-beta31: ten, Collapsible Tabs' own.)
 --   * The first and the last page are a few centered lines, one button that stands out, and plain links under it.
 --   * No Exit button: the X closes it. The count ("Step 2 of 9") sits in the footer beside the buttons that move
 --     you along, and nothing sits beside the title.
@@ -56,6 +56,7 @@ QS.WIN_W, QS.WIN_H = 820, 520
 QS.SETUP_W = 235   -- the Your Setup column (172 until 2.0.0-beta10: one line a step needs the room)
 QS.BAR_H = 3
 QS.ROW_H = 26      -- a step's line in Your Setup
+QS.SUB_IN = 16     -- (2.0.0-beta31) how far a step under another sits in, in Your Setup
 QS.CENTER_W = 430  -- how wide the first and last page's lines run before they wrap
 QS.GO_W, QS.GO_H = 170, 32   -- the first and last page's one button
 
@@ -80,8 +81,18 @@ QS.STEPS = {
 	{ name = "Tabs", ask = "How should your tabs look?",
 		rows = { "tabStyle" }, says = { "tabStyle" } },
 	-- (2.0.0-beta26) the column says where and how: "Left, outside" (Tab Placement applies on every side now)
-	{ name = "Tab Position", ask = "Where do your tabs go?",
+	-- (2.0.0-beta31, Shweep: "wonder if we should show the two secondary tab steps in onboarding slightly indented under
+	-- the first") sub: under Tabs in Your Setup, one step in, named without the word Tabs ("prefer collapsible from
+	-- folding")
+	{ name = "Position", sub = true, ask = "Where do your tabs go?",
 		rows = { "tabPosition", "tabBottom" }, says = { "tabPosition", "tabBottom" }, short = { tabBottom = true } },
+	-- (2.0.0-beta31, Shweep: "we need to update quick setup w/ collapsable tabs + travel mode setting") Collapsible Tabs
+	-- and Hide Tabs in Travel Mode, Settings' own rows. With the tabs inside the window Collapsible Tabs is greyed, its
+	-- reason in view under it ("still think a player should be aware"); with No Tabs both are, as Position's are.
+	-- (No line of its own: Collapsible Tabs' help right under it says what the handle does, and two rows of cards with
+	-- their help fill the room a step has.)
+	{ name = "Collapsible", sub = true, ask = "Collapse your tabs?",
+		rows = { "tabsCollapsible", "tabsTravelHide" }, says = { "tabsCollapsible", "tabsTravelHide" }, travel = true },
 	{ name = "Finishing Touches", ask = "Two finishing touches",
 		rows = { "pinnedHighlight", "borderWeight" } },
 	{ name = "A Few More", ask = "A few extras",
@@ -133,11 +144,14 @@ end
 -- What a step is set to, for the column: its row's choice in its own words ("Fit to Items").
 -- (2.0.0-beta26) short: rows said in one lowercase word after the first ("Outside the Window": "outside")
 QS.SHORT = { ["Below the Window"] = "below", ["Outside the Window"] = "outside", ["Inside the Window"] = "inside" }
+-- (2.0.0-beta31) Collapsible's column: the handle's On or Off, and this when Hide Tabs in Travel Mode is on
+QS.SAYS_TRAVEL = "hidden in Travel"
 function QS.Says(step)
 	local t = {}
 	for _, id in ipairs(step.says or {}) do
 		local v = Panel.RowValue(id)
 		if v and #t > 0 and step.short and step.short[id] then v = QS.SHORT[v] or v:lower() end
+		if id == "tabsTravelHide" then v = (v == "On") and QS.SAYS_TRAVEL or nil end
 		if v then t[#t + 1] = v end
 	end
 	return table.concat(t, ", ")
@@ -218,7 +232,17 @@ function QS:Build()
 		-- a small mark before the name of a step that was gone through with Next
 		b.mark = b:CreateTexture(nil, "ARTWORK"); b.mark:SetTexture("Interface\\Buttons\\WHITE8X8"); b.mark:SetSize(5, 5)
 		b.mark:SetPoint("LEFT", 9, 0)
-		b.name = fs(b); b.name:SetPoint("LEFT", 20, 0)
+		-- (2.0.0-beta31) a step under the one before it (the tab steps under Tabs): one step in, on a faint guide
+		local inset = step.sub and QS.SUB_IN or 0
+		b.mark:ClearAllPoints(); b.mark:SetPoint("LEFT", 9 + inset, 0)
+		b.name = fs(b); b.name:SetPoint("LEFT", 20 + inset, 0)
+		if step.sub then
+			b.guide = b:CreateTexture(nil, "ARTWORK"); b.guide:SetTexture("Interface\\Buttons\\WHITE8X8"); b.guide:SetWidth(1)
+			b.guide:SetPoint("TOPLEFT", 12, 2); b.guide:SetPoint("BOTTOMLEFT", 12, QS.ROW_H / 2 - 1)
+			b.guideTo = b:CreateTexture(nil, "ARTWORK"); b.guideTo:SetTexture("Interface\\Buttons\\WHITE8X8"); b.guideTo:SetHeight(1)
+			b.guideTo:SetPoint("LEFT", 12, 0); b.guideTo:SetWidth(inset - 4)
+		end
+		b.inset = inset
 		-- what it is set to, at the right end of the same line; a long one shortens before it reaches the name
 		b.value = fs(b, "GameFontHighlightSmall", "RIGHT"); b.value:SetPoint("RIGHT", -8, 0)
 		b.value:SetPoint("LEFT", b.name, "RIGHT", 8, 0)
@@ -404,6 +428,7 @@ function QS:Sync()
 		b.wash:SetVertexColor(ar, ag, ab, here and 0.08 or 0)
 		b.mark:SetShown(picked); b.mark:SetVertexColor(ar, ag, ab, 1)
 		b.name:SetTextColor(Skins:Color(here and "heading" or "text"))
+		if b.guide then b.guide:SetVertexColor(lr, lg, lb, 0.9); b.guideTo:SetVertexColor(lr, lg, lb, 0.9) end
 		b.value:SetTextColor(Skins:Color("muted"))
 		b.here, b.picked = here, picked and true or false
 	end

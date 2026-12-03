@@ -1,14 +1,14 @@
 ## Interface: 16001
 ## Title: BagSmith
 ## Notes: Spreadsheet-style bags for WoW Forever.
-## Version: 2.0.0-beta30
+## Version: 2.0.0-beta31
 ## X-Date: 2026-12-02
 ## Author: BagSmith
 ## IconTexture: Interface\AddOns\BagSmith\Media\icon.tga
 ## Category: Bags & Inventory
 ## SavedVariables: BagSmithDB
 ## SavedVariablesPerCharacter: BagSmithCharDB
-## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, ItemTree
+## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, TradeSkillMaster, ItemTree
 ## AddonCompartmentFunc: BagSmith_OnAddonCompartmentClick
 ## X-Game: [Game]
 ## X-Family: [Family]
