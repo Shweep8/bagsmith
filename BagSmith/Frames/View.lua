@@ -2017,22 +2017,83 @@ end
 -- bags or Global Inventory, which can't be cleaned up (the icon is as it was there).
 View.CLEAN_ICON_TIP = "Right-click to clean up."
 -- (2.1.0-beta2, Shweep on beta1: "the ring around the top left bagsmith icon in classic has no soft glow on hover"; "the
--- modern bag icon in top left would be nice to see that soft glow with the accent color on hover for clean up") The
--- light is a soft ring with a clear centre (Media/ui-glow-ring.tga, tools/generate_glow_ring.py), drawn with ADD: in
--- Classic on the portrait's ring and a little past it, warm gold; in Modern round the icon, in the accent, read each
--- time it is pointed at, so a changed accent follows. beta1's wash lit the icon inside the ring, and barely.
+-- modern bag icon in top left would be nice to see that soft glow with the accent color on hover for clean up") A soft
+-- ring of light (Media/ui-glow-ring.tga, tools/generate_glow_ring.py).
+-- (2.1.0-beta3, Shweep on beta2, with two screenshots: "in classic the ring itself around the bagsmith icon should have a
+-- soft glow - the texture itself"; "in modern the icon itself should glow") Not light round the art: the art itself.
+--   Classic ("ring"): the ring is drawn by the frame's top-left corner piece (NineSlice.TopLeftCorner). A copy of that
+--     piece, its own art and coordinates, lies over it with ADD in warm gold while the icon is pointed at, masked by the
+--     ring file (its soft ring of alpha, as a mask) centred on the portrait, so only the ring lights and not the corner's
+--     straight edges, and the light's edge is soft. It is a texture of the corner piece's own frame, above the piece.
+--   Modern ("icon"): copies of the icon itself over it with ADD in the accent, one its size and one a little larger and
+--     fainter, so the light spreads just past its edges; the accent is read each time it is pointed at. No new file.
+-- Classic without the corner piece (another client's frame) keeps beta2's halo ("halo"); a game running since before the
+-- update can't see the new file until it restarts (a /reload is not enough), and there Classic keeps beta1's wash ("wash").
 View.CLEAN_ICON_GLOW = { art = "Interface\\AddOns\\BagSmith\\Media\\ui-glow-ring.tga",
-	classic = { size = 100, color = { 1, 0.82, 0.38 }, alpha = 0.8 }, modern = { size = 36, alpha = 0.85 } }
--- A game running since before the update can't see the new file until it restarts (a /reload is not enough): there
--- the icon keeps beta1's wash, round over the portrait and square over the mark, at these strengths.
-View.CLEAN_ICON_WASH = { classic = 0.16, modern = 0.08 }
--- Modern's glow in the accent as it is now
-function View.TintCleanIcon(b)
-	if not (b and b.wash and b.ring and b.overPortrait == false) then return end
-	local r, g, bl = Skins:Accent()
-	b.wash:SetVertexColor(r, g, bl, View.CLEAN_ICON_GLOW.modern.alpha)
-end
+	ring = { mask = 104, color = { 1, 0.82, 0.38 }, alpha = 0.75 },   -- (the mask 104 across: its brightest circle, 64 across, on the ring)
+	icon = { alpha = 0.65, spread = 6, spreadAlpha = 0.3 },
+	halo = { size = 100, color = { 1, 0.82, 0.38 }, alpha = 0.8 } }
+View.CLEAN_ICON_WASH = { classic = 0.16 }
+View.MARK_ART = "Interface\\AddOns\\BagSmith\\Media\\mark.tga"
 function View:CleanIconTitle() return (self.isBank or ns.atBank) and "Clean Up Bags and Bank" or "Clean Up Bags" end
+-- The ring's own art, lit (Classic): made once, over the corner piece
+function View:RingGlow(piece)
+	if self.ringGlow then return self.ringGlow end
+	local host = (piece.GetParent and piece:GetParent()) or self.classicChrome
+	local t = host:CreateTexture(nil, "OVERLAY", nil, 7)
+	local atlas = piece.GetAtlas and piece:GetAtlas()
+	if atlas then t:SetAtlas(atlas) elseif piece.GetTexture then t:SetTexture(piece:GetTexture()) end
+	if piece.GetTexCoord then t:SetTexCoord(piece:GetTexCoord()) end
+	t:SetAllPoints(piece)
+	t:SetBlendMode("ADD")
+	local G = View.CLEAN_ICON_GLOW.ring
+	t:SetVertexColor(G.color[1], G.color[2], G.color[3], G.alpha)
+	if host.CreateMaskTexture and t.AddMaskTexture then
+		local m = host:CreateMaskTexture()
+		m:SetSize(G.mask, G.mask)
+		m:SetPoint("CENTER", self.classicPortrait or self.cleanIcon, "CENTER", 0, 0)
+		local ok, r = pcall(m.SetTexture, m, View.CLEAN_ICON_GLOW.art, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+		if ok and r ~= false then t:AddMaskTexture(m); self.ringMask = m end
+	end
+	t:Hide()
+	self.ringGlow = t
+	return t
+end
+-- The icon itself, lit (Modern): made once, over the mark
+function View:IconGlow()
+	if self.iconGlow then return self.iconGlow end
+	local m = self.mark
+	local host = m:GetParent() or self.title
+	local G = View.CLEAN_ICON_GLOW.icon
+	local own = host:CreateTexture(nil, "ARTWORK", nil, 7)
+	own:SetAllPoints(m)
+	local spread = host:CreateTexture(nil, "ARTWORK", nil, 6)
+	spread:SetPoint("TOPLEFT", m, "TOPLEFT", -G.spread / 2, G.spread / 2)
+	spread:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", G.spread / 2, -G.spread / 2)
+	for _, t in ipairs({ own, spread }) do t:SetBlendMode("ADD"); t:Hide() end
+	self.iconGlow = { own, spread }
+	return self.iconGlow
+end
+-- Lit while the icon is pointed at
+function View:CleanGlow(on)
+	local b = self.cleanIcon
+	local mode = b and b.mode
+	if self.ringGlow then self.ringGlow:SetShown((on and mode == "ring") and true or false) end
+	if self.iconGlow then
+		local show = (on and mode == "icon") and true or false
+		if show then
+			local r, g, bl = Skins:Accent()
+			local G = View.CLEAN_ICON_GLOW.icon
+			local art = (self.mark.GetTexture and self.mark:GetTexture()) or View.MARK_ART
+			for k, t in ipairs(self.iconGlow) do
+				t:SetTexture(art)
+				if self.mark.GetTexCoord then t:SetTexCoord(self.mark:GetTexCoord()) end
+				t:SetVertexColor(r, g, bl, k == 1 and G.alpha or G.spreadAlpha)
+			end
+		end
+		for _, t in ipairs(self.iconGlow) do t:SetShown(show) end
+	end
+end
 function View:UpdateCleanIcon()
 	if not self.big then return end
 	local can = self.isBank or not (ns.ui.owner or ns.ui.global)
@@ -2048,20 +2109,20 @@ function View:UpdateCleanIcon()
 		end
 		b:SetScript("OnDragStart", function() band("OnDragStart") end)
 		b:SetScript("OnDragStop", function() band("OnDragStop") end)
+		-- Classic's halo or wash (where the ring's own art can't be lit); unused, and clear, otherwise
 		local wash = b:CreateTexture(nil, "HIGHLIGHT")
 		wash:SetBlendMode("ADD")
 		b.wash = wash
-		-- the ring, or (the file not seen yet: the game's SetTexture says false) beta1's wash
-		b.ring = wash:SetTexture(View.CLEAN_ICON_GLOW.art) ~= false
-		if not b.ring then wash:SetTexture("Interface\\Buttons\\WHITE8X8") end
-		if not b.ring and b.CreateMaskTexture and wash.AddMaskTexture then
+		-- whether the game sees the new file (its SetTexture says false for one an update added while it ran)
+		b.fileOK = wash:SetTexture(View.CLEAN_ICON_GLOW.art) ~= false
+		if b.CreateMaskTexture and wash.AddMaskTexture then
 			local mask = b:CreateMaskTexture()
 			mask:SetAllPoints(b)
 			local ok = pcall(mask.SetTexture, mask, "Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 			if ok then b.washMask = mask end
 		end
 		b:SetScript("OnEnter", function(btn)
-			View.TintCleanIcon(btn)
+			self:CleanGlow(true)
 			if not ns.HelpTipsOK() then return end
 			GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
 			ns.TipText(GameTooltip, self:CleanIconTitle())
@@ -2069,40 +2130,53 @@ function View:UpdateCleanIcon()
 			ns.TipLine(GameTooltip, away and View.CLEAN_BANK_AWAY or View.CLEAN_ICON_TIP, nil, nil, nil, true)
 			GameTooltip:Show()
 		end)
-		b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		b:SetScript("OnLeave", function() self:CleanGlow(false); GameTooltip:Hide() end)
 		self.cleanIcon = b
 	end
 	local b = self.cleanIcon
 	if not b then return end
 	b:SetShown(can)
-	if not can then return end
+	if not can then self:CleanGlow(false); return end
 	local classic = self.classicApplied and self.classicChrome and true or false   -- (the bags and bank windows' Classic: Classic:Apply)
-	if b.overPortrait ~= classic then
+	local nine = classic and self.classicChrome.NineSlice
+	local piece = nine and nine.TopLeftCorner
+	local mode = classic and (b.fileOK and (piece and "ring" or "halo") or "wash") or "icon"
+	if b.overPortrait ~= classic or b.mode ~= mode then
+		self:CleanGlow(false)
 		b:ClearAllPoints()
-		if classic then
-			b:SetPoint("TOPLEFT", self.frame, "TOPLEFT", -5, 7); b:SetSize(58, 58)   -- the portrait's place (Classic.lua)
+		if classic and self.classicPortrait then   -- the portrait where the frame put it
+			b:SetPoint("TOPLEFT", self.classicPortrait, "TOPLEFT", 0, 0); b:SetPoint("BOTTOMRIGHT", self.classicPortrait, "BOTTOMRIGHT", 0, 0)
+		elseif classic then b:SetPoint("TOPLEFT", self.frame, "TOPLEFT", -5, 7); b:SetSize(58, 58)   -- (its place in Classic.lua)
 		else
 			b:SetPoint("TOPLEFT", self.mark, "TOPLEFT", -3, 3); b:SetPoint("BOTTOMRIGHT", self.mark, "BOTTOMRIGHT", 3, -3)
 		end
+		if mode == "ring" then
+			self:RingGlow(piece)
+			if not self.ringMask then mode = "halo" end   -- (no mask: the whole corner would light, so the halo instead)
+		end
 		local w = b.wash
 		w:ClearAllPoints()
-		if b.ring then
-			-- centred on the portrait (so on its ring) or on the mark
-			local g = classic and View.CLEAN_ICON_GLOW.classic or View.CLEAN_ICON_GLOW.modern
-			w:SetSize(g.size, g.size); w:SetPoint("CENTER", b, "CENTER", 0, 0)
-			if classic then w:SetVertexColor(g.color[1], g.color[2], g.color[3], g.alpha) end
+		if b.washMasked and w.RemoveMaskTexture then w:RemoveMaskTexture(b.washMask); b.washMasked = nil end
+		if mode == "halo" then
+			local G = View.CLEAN_ICON_GLOW.halo
+			w:SetTexture(View.CLEAN_ICON_GLOW.art)
+			w:SetSize(G.size, G.size); w:SetPoint("CENTER", b, "CENTER", 0, 0)
+			w:SetVertexColor(G.color[1], G.color[2], G.color[3], G.alpha)
+		elseif mode == "wash" then
+			w:SetTexture("Interface\\Buttons\\WHITE8X8")
+			w:SetAllPoints(b)
+			if b.washMask then w:AddMaskTexture(b.washMask); b.washMasked = true end
+			w:SetVertexColor(1, 0.92, 0.75, View.CLEAN_ICON_WASH.classic)
 		else
 			w:SetAllPoints(b)
-			if b.washMask then
-				if classic then w:AddMaskTexture(b.washMask) elseif b.overPortrait and w.RemoveMaskTexture then w:RemoveMaskTexture(b.washMask) end
-			end
-			w:SetVertexColor(1, 0.92, 0.75, classic and View.CLEAN_ICON_WASH.classic or View.CLEAN_ICON_WASH.modern)
+			w:SetVertexColor(1, 1, 1, 0)   -- (the art itself lights, ring or icon)
 		end
-		b.overPortrait = classic
-		View.TintCleanIcon(b)
+		if mode == "icon" then self:IconGlow() end
+		b.mode, b.overPortrait = mode, classic
 	end
 	b:SetFrameLevel((self.frame:GetFrameLevel() or 1) + 20)
 end
+
 function View:SyncTools()
 	if not self.tools then return end
 	self.syncGrp(); self.syncView()

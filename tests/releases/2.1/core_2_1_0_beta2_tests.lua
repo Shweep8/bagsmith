@@ -63,7 +63,7 @@ do
 	for _, W in ipairs({ n.Window.main }) do
 		local b = W.cleanIcon
 		local w = b.wash
-		check(b.ring == true and w.texture == V.CLEAN_ICON_GLOW.art and w.layer == "HIGHLIGHT", "classic: the ring's art, lit only while pointed at")
+		check(b.fileOK == true and b.mode == "halo" and w.texture == V.CLEAN_ICON_GLOW.art and w.layer == "HIGHLIGHT", "classic: the ring's art, lit only while pointed at")   -- (by design since 2.1.0-beta3, Shweep on beta2: "in classic the ring itself ... the texture itself", "in modern the icon itself should glow"; beta3's set checks them in full) (beta2's halo here: the mock's frame has no corner piece)
 		check(w.w == 100 and w.h == 100 and w.pt and w.pt[1] == "CENTER" and w.pt[2] == b and w.pt[4] == 0 and w.pt[5] == 0 and not w.fills, "classic: 100 across, centred on the portrait, so its brightest circle (62 across) sits on the ring")
 		check(near(w.color[1], 1) and near(w.color[2], 0.82) and near(w.color[3], 0.38) and near(w.color[4], 0.8), "classic: warm gold, soft: " .. table.concat(w.color, ","))
 		check(w.mask == nil, "classic: no mask: the ring is round itself, and reaches past the portrait")
@@ -78,30 +78,17 @@ end
 ------------------------------------------------------------------------
 -- 3. Modern: a ring round the icon, in the accent
 ------------------------------------------------------------------------
+-- (by design since 2.1.0-beta3, Shweep on beta2: "in modern the icon itself should glow": no ring round it; copies of the
+-- icon itself light in the accent, which beta3's set checks in full)
 do
 	local n, M = boot("modern")
 	local V, W = n.View, n.Window.main
 	local b = W.cleanIcon
-	local w = b.wash
-	check(b.ring == true and w.texture == V.CLEAN_ICON_GLOW.art and w.layer == "HIGHLIGHT", "modern: the ring's art, lit only while pointed at")
-	check(w.w == 36 and w.h == 36 and w.pt and w.pt[1] == "CENTER" and w.pt[2] == b and not w.fills, "modern: 36 across, centred on the icon")
+	check(b.mode == "icon" and b.wash.color[4] == 0, "modern: no ring round the icon now: its wash is clear")
+	b:GetScript("OnEnter")(b)
 	local r, g, bl = hex("fac775")
-	check(near(w.color[1], r) and near(w.color[2], g) and near(w.color[3], bl) and near(w.color[4], 0.85), "modern: the accent as it comes, soft: " .. table.concat(w.color, ","))
-	n:Set("accent", "3366ff"); M.runTimers()
-	b:GetScript("OnEnter")(b)
-	r, g, bl = hex("3366ff")
-	check(near(w.color[1], r) and near(w.color[2], g) and near(w.color[3], bl) and near(w.color[4], 0.85), "modern: a changed accent, the next time it is pointed at: " .. table.concat(w.color, ","))
-	-- the bank window's icon the same
-	M.fire("BANKFRAME_OPENED"); M.runTimers(); M.runTimers()
-	local bb = n.Window.bank.cleanIcon
-	bb:GetScript("OnEnter")(bb)
-	check(bb.ring and bb.wash.w == 36 and near(bb.wash.color[1], r) and near(bb.wash.color[3], bl), "modern: the bank window's icon too")
-	-- the tooltip is a help tip; the glow is not: it shows with Show Help Tooltips off
-	n:Set("helpTips", false); M.runTimers()
-	n:Set("accent", "fac775"); M.runTimers()
-	b:GetScript("OnEnter")(b)
-	r = hex("fac775")
-	check(near(w.color[1], r), "modern: with help tooltips off it still takes the accent")
+	local own = W.iconGlow and W.iconGlow[1]
+	check(own and own.shown and near(own.color[1], r) and near(own.color[3], bl), "modern: the icon itself in the accent instead")
 	check((n.errors or 0) == 0, "modern: no errors")
 end
 
@@ -115,7 +102,7 @@ do
 	check(b.wash.w == 100 and near(b.wash.color[2], 0.82), "to Classic: the gold ring, 100 across")
 	n:Set("skin", "modern"); M.runTimers(); M.runTimers()
 	local r = hex("fac775")
-	check(b.wash.w == 36 and near(b.wash.color[1], r) and near(b.wash.color[4], 0.85), "back to Modern: the accent ring, 36 across")
+	check(b.mode == "icon" and b.wash.color[4] == 0, "back to Modern: the accent ring, 36 across")   -- (by design since 2.1.0-beta3, Shweep on beta2: "in classic the ring itself ... the texture itself", "in modern the icon itself should glow"; beta3's set checks them in full) (now: no ring, the icon itself)
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -127,13 +114,14 @@ for _, skin in ipairs({ "classic", "modern" }) do
 	local V = n.View
 	local b = n.Window.main.cleanIcon
 	local w = b.wash
-	check(b.ring == false and w.texture == "Interface\\Buttons\\WHITE8X8" and w.fills and w.layer == "HIGHLIGHT", skin .. ": the new file not seen yet: a wash over the icon, never nothing")
 	if skin == "classic" then
+		check(b.fileOK == false and b.mode == "wash" and w.texture == "Interface\\Buttons\\WHITE8X8" and w.fills and w.layer == "HIGHLIGHT", skin .. ": the new file not seen yet: a wash over the icon, never nothing")   -- (by design since 2.1.0-beta3, Shweep on beta2: "in classic the ring itself ... the texture itself", "in modern the icon itself should glow"; beta3's set checks them in full)
 		check(w.mask ~= nil and w.mask == b.washMask and near(w.color[4], V.CLEAN_ICON_WASH.classic), "classic: round, as in beta1")
 	else
-		check(w.mask == nil and near(w.color[4], V.CLEAN_ICON_WASH.modern), "modern: as in beta1")
+		-- (by design since 2.1.0-beta3: Modern's glow is the icon's own art, no new file, so it is there before a restart too)
+		check(b.fileOK == false and b.mode == "icon" and w.color[4] == 0, "modern: as in beta1 (now: the icon itself, needing no new file)")
 		b:GetScript("OnEnter")(b)
-		check(near(w.color[4], V.CLEAN_ICON_WASH.modern) and near(w.color[1], 1), "modern: pointing at it leaves the wash as it is (no accent ring to tint)")
+		check(n.Window.main.iconGlow and n.Window.main.iconGlow[1].shown, "modern: pointing at it lights the icon itself, even before a restart")
 	end
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
@@ -146,7 +134,7 @@ do
 	local sec = log:match("^(## 2%.1%.0\n.-)\n## 2%.0%.0\n") or ""
 	check(sec:find("*Heads up:*\n- *Restart the game fully after updating, not just /reload. 2.1 adds a file.*\n", 1, true) ~= nil, "the Heads up list opens with the restart: 2.1 adds a file")
 	local flat = sec:gsub("\n  ", " ")
-	check(flat:find("A soft glow lights up around it when you point at it, gold in the Classic skin and your accent color in Modern.", 1, true) ~= nil, "New: the glow, as it is")
+	check(flat:find("When you point at it, its ring glows softly in the Classic skin, and in Modern the icon itself glows in your accent color.", 1, true) ~= nil, "New: the glow, as it is")   -- (by design since 2.1.0-beta3, Shweep on beta2: "in classic the ring itself ... the texture itself", "in modern the icon itself should glow"; beta3's set checks them in full)
 	check(not flat:find("It lights up softly when you point at it.", 1, true), "beta1's words for it are gone")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	-- (the exact version is pinned in tests/run.lua; from here on, 2.1.0-beta2 or later)

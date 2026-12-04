@@ -108,6 +108,9 @@
 # built after it are numbered one higher. Nothing else moved.
 # 2.1.0-beta2: the portrait's highlight is a soft gold ring, 100 px centred on it so it lights the portrait's
 # ring (Shweep on beta1: "the ring ... has no soft glow on hover"); nothing else moved.
+# 2.1.0-beta3: the icon's button sits on the portrait itself, where the frame put it (main.13, bank.14; main.11
+# when switched); the ring's own art lights when pointed at (Shweep on beta2), where the frame has its corner
+# piece, which the mock's has not, so the halo here is as before. Nothing else moved.
 == classic
 look main bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=620 h=560 at=BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-80,140
 look main.1 w=nil h=54 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
@@ -274,7 +277,7 @@ look main.11.r10 color=0.45,0.36,0.22,0.85 w=nil h=nil at=BOTTOMLEFT,frame,BOTTO
 look main.11.r11 color=0.45,0.36,0.22,0.85 w=nil h=nil at=TOPLEFT,frame,TOPLEFT,0,0;BOTTOMLEFT,frame,BOTTOMLEFT,0,0 layer=BACKGROUND/6
 look main.11.r12 color=0.45,0.36,0.22,0.85 w=nil h=nil at=TOPRIGHT,frame,TOPRIGHT,0,0;BOTTOMRIGHT,frame,BOTTOMRIGHT,0,0 layer=BACKGROUND/6
 look main.12 w=nil h=nil at=TOPRIGHT,main,TOPRIGHT,-4,-4 level=11
-look main.13 w=58 h=58 at=TOPLEFT,main,TOPLEFT,-5,7 level=21
+look main.13 w=nil h=nil at=TOPLEFT,frame,TOPLEFT,0,0;BOTTOMRIGHT,frame,BOTTOMRIGHT,0,0 level=21
 look main.13.r1 color=1.00,0.82,0.38,0.80 w=100 h=100 at=CENTER,main.13,CENTER,0,0 layer=HIGHLIGHT/nil
 look drawer bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=280 h=560 at=TOPRIGHT,BagSmithFrame,TOPLEFT,-4,0
 look drawer.r2 text=0.60,0.55,0.45,1.00
@@ -608,7 +611,7 @@ look bank.12.r10 color=0.45,0.36,0.22,0.85 w=nil h=nil at=BOTTOMLEFT,frame,BOTTO
 look bank.12.r11 color=0.45,0.36,0.22,0.85 w=nil h=nil at=TOPLEFT,frame,TOPLEFT,0,0;BOTTOMLEFT,frame,BOTTOMLEFT,0,0 layer=BACKGROUND/6
 look bank.12.r12 color=0.45,0.36,0.22,0.85 w=nil h=nil at=TOPRIGHT,frame,TOPRIGHT,0,0;BOTTOMRIGHT,frame,BOTTOMRIGHT,0,0 layer=BACKGROUND/6
 look bank.13 w=nil h=nil at=TOPRIGHT,bank,TOPRIGHT,-4,-4 level=11
-look bank.14 w=58 h=58 at=TOPLEFT,bank,TOPLEFT,-5,7 level=21
+look bank.14 w=nil h=nil at=TOPLEFT,frame,TOPLEFT,0,0;BOTTOMRIGHT,frame,BOTTOMRIGHT,0,0 level=21
 look bank.14.r1 color=1.00,0.82,0.38,0.80 w=100 h=100 at=CENTER,bank.14,CENTER,0,0 layer=HIGHLIGHT/nil
 == toClassic
 look main bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=620 h=560 at=BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-80,140
@@ -764,7 +767,7 @@ look main.8.4.1 w=nil h=nil at=
 look main.9 w=nil h=nil at=TOPLEFT,main.6,BOTTOMLEFT,0,-2;BOTTOMRIGHT,main.8,TOPRIGHT,0,6
 look main.10 w=16 h=16 at=BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4
 look main.10.r1 w=nil h=nil at= layer=ARTWORK/nil
-look main.11 w=58 h=58 at=TOPLEFT,main,TOPLEFT,-5,7 level=21
+look main.11 w=nil h=nil at=TOPLEFT,frame,TOPLEFT,0,0;BOTTOMRIGHT,frame,BOTTOMRIGHT,0,0 level=21
 look main.11.r1 color=1.00,0.82,0.38,0.80 w=100 h=100 at=CENTER,main.11,CENTER,0,0 layer=HIGHLIGHT/nil
 look main.12 w=nil h=nil at= level=1
 look main.12.r1 w=58 h=58 at=TOPLEFT,parent,TOPLEFT,-5,7 layer=OVERLAY/nil
@@ -1110,5 +1113,5 @@ look bank.12.r10 color=0.45,0.36,0.22,0.85 w=nil h=nil at=BOTTOMLEFT,frame,BOTTO
 look bank.12.r11 color=0.45,0.36,0.22,0.85 w=nil h=nil at=TOPLEFT,frame,TOPLEFT,0,0;BOTTOMLEFT,frame,BOTTOMLEFT,0,0 layer=BACKGROUND/6
 look bank.12.r12 color=0.45,0.36,0.22,0.85 w=nil h=nil at=TOPRIGHT,frame,TOPRIGHT,0,0;BOTTOMRIGHT,frame,BOTTOMRIGHT,0,0 layer=BACKGROUND/6
 look bank.13 w=nil h=nil at=TOPRIGHT,bank,TOPRIGHT,-4,-4 level=11
-look bank.14 w=58 h=58 at=TOPLEFT,bank,TOPLEFT,-5,7 level=21
+look bank.14 w=nil h=nil at=TOPLEFT,frame,TOPLEFT,0,0;BOTTOMRIGHT,frame,BOTTOMRIGHT,0,0 level=21
 look bank.14.r1 color=1.00,0.82,0.38,0.80 w=100 h=100 at=CENTER,bank.14,CENTER,0,0 layer=HIGHLIGHT/nil

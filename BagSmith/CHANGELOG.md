@@ -6,8 +6,8 @@
 
 New:
 - Right-click the bag icon at the top left of your bags or bank to clean up, the same as the Clean Up button.
-  A soft glow lights up around it when you point at it, gold in the Classic skin and your accent color in Modern.
-  A left click does nothing, so you can't sort by accident, and you can still drag the window by it.
+  When you point at it, its ring glows softly in the Classic skin, and in Modern the icon itself glows in your
+  accent color. A left click does nothing, so you can't sort by accident, and you can still drag the window by it.
 - Hide the Clean Up Button, in Settings > Style, if you'd rather clean up from the bag icon. The search box gets the
   room.
 - Quick Setup asks what happens in combat: whether your windows fade while you fight, and whether clicks on them go
