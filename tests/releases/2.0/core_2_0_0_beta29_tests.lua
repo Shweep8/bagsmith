@@ -446,10 +446,11 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	-- (by design since 2.0.0-beta30: a later beta; the exact version is pinned in tests/run.lua)
 	local beta = tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "")
-	check(((beta and beta >= 29) or toc:find("\n## Version: 2%.0%.0\n")) and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC is 2.0.0-beta29 or later, with its build day")
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
+	check(((beta and beta >= 29) or toc:find("\n## Version: 2%.0%.0\n") or (toc:find("\n## Version: 2%.0%.[1-9]") or toc:find("\n## Version: 2%.[1-9]") or toc:find("\n## Version: [3-9]%."))) and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC is 2.0.0-beta29 or later, with its build day")
 	-- the bank's Clean Up is 1.12.4's: its own section comes into this changelog with 1.12.4, when main is merged back
 	-- into dev after it is published (as 1.12.3's did); 2.0.0's section doesn't say it again
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.") or ""
+	local top = log:match("## 2%.0%.0\n(.-)\n## 1%.") or ""   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	check(#top > 1000 and not top:find("bank window has a Clean Up", 1, true), "2.0.0's changelog doesn't repeat 1.12.4's fix")
 end

@@ -90,11 +90,12 @@ QS.GO_W, QS.GO_H = 170, 32   -- the first and last page's one button
 QS.STEPS = {
 	{ name = "Skin", key = "skin", ask = "Pick a look", line = "Modern is flat. Classic looks like the game's own windows.",
 		rows = { "skin" }, says = { "skin" } },
-	{ name = "View", key = "view", ask = "List or icons?", line = "You can switch anytime from the top of your bags.",
+	-- (2.0.1-beta1, Shweep's pick A) View and Sections set the bank too (SettingsPanel.lua, QS_BANK), and their lines say so
+	{ name = "View", key = "view", ask = "List or icons?", line = "Your bags and bank both open this way. You can switch either one anytime at the top of its window.",
 		rows = { "view", "iconLayout" }, says = { "view" } },
 	{ name = "Windows", key = "windows", ask = "How big?",
 		rows = { "sizeMode", "side" }, says = { "sizeMode" } },
-	{ name = "Sections", key = "sections", ask = "Group your items?", line = "By type, by bag, or not at all.",
+	{ name = "Sections", key = "sections", ask = "Group your items?", line = "By type, by bag, or not at all. Your bags and bank both open this way.",
 		rows = { "grp", "reagent" }, says = { "grp" } },
 	{ name = "Item Icons", key = "icons", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
 		rows = { "border", "questFrame" }, says = { "border" } },
@@ -117,6 +118,16 @@ QS.STEPS = {
 		rows = { "tabsCollapsible", "tabsTravelHide" }, says = { "tabsCollapsible", "tabsTravelHide" }, travel = true },
 	{ name = "Finishing Touches", key = "touches", ask = "Two finishing touches",
 		rows = { "pinnedHighlight", "borderWeight" } },
+	-- (2.0.1-beta1, Shweep: "we should update Quick Setup w/ Combat Fading and Clicks in Combat so players are not surprised
+	-- if they don't want either of those") both are on to start, as ever; this asks. Settings' own rows (Panel.ROWS).
+	{ name = "Combat", key = "combat", ask = "What happens in combat?",
+		line = "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn either one off if you'd rather not.",
+		rows = { "combatFade", "combatLock" },
+		tell = function()
+			local db = ns.db or {}
+			if not db.combatFade then return QS.TELL.solid end
+			return db.combatLock and QS.TELL.fadeLock or QS.TELL.fade
+		end },
 	-- (2.0.0-beta35) the two Helpers, and a warlock's shards (which the Loot Helper can clear). only: a row shown only
 	-- where QS.ONLY says so. lineFor: its line, what each helper shown does, in its page's opening words (the rows are
 	-- Settings' own, word for word). offer: Next here answers the Disenchant Helper's offer. tell: what Your Setup says.
@@ -157,7 +168,9 @@ QS.ONLY = {
 	enchanter = function() local DE = ns.Disenchant; return DE and DE.Known and DE:Known() and true or false end,
 	warlock = function() local MR = ns.MakeRoom; return MR and MR.IsWarlock and MR:IsWarlock() and true or false end,
 }
-QS.TELL = { loot = "Loot", de = "Disenchant", off = "Off" }
+QS.TELL = { loot = "Loot", de = "Disenchant", off = "Off",
+	-- (2.0.1-beta1) the Combat step's
+	fadeLock = "Fades, clicks go to the game", fade = "Fades", solid = "Stays solid" }
 -- the Helpers step's line, a sentence for each helper it shows
 QS.HELPERS = {
 	loot = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest.",

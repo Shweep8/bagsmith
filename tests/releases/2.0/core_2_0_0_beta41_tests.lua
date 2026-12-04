@@ -311,10 +311,10 @@ end
 ------------------------------------------------------------------------
 do
 	local cl = slurp("BagSmith/CHANGELOG.md")
-	local top = (cl:match("^## 2%.0%.0\n(.-)\n## 1%.") or ""):gsub("\n  ", " ")
+	local top = (cl:match("## 2%.0%.0\n(.-)\n## 1%.") or ""):gsub("\n  ", " ")   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	check(top:find("Inside on a side, they stand in a sidebar beside your items. Inside the window in the Classic skin, each tab is a framed button in Classic's own style, with a slim strip of the window's edge between your tabs and your items.\n", 1, true) ~= nil,
 		"the CHANGELOG: Classic's tabs inside, framed buttons and the window's edge")
-	for line in (cl:match("^## 2%.0%.0\n(.-)\n## 1%.") or ""):gmatch("[^\n]+") do
+	for line in (cl:match("## 2%.0%.0\n(.-)\n## 1%.") or ""):gmatch("[^\n]+") do   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 		if #line > 116 then check(false, "a 2.0.0 line over 116: " .. line) end
 	end
 	for _, f in ipairs({ "BagSmith/CHANGELOG.md", "BagSmith/Frames/View.lua" }) do
@@ -323,6 +323,7 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	-- (by design since 2.0.0-beta42: the version moves on; this build's set pins it and its date)
 	-- (by design since 2.0.0: the release itself, 2.0.0 with no beta mark, is later than any beta)
-	local v = toc:find("\n## Version: 2%.0%.0\n") and math.huge or tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
+	local v = (toc:find("\n## Version: 2%.0%.0\n") or (toc:find("\n## Version: 2%.0%.[1-9]") or toc:find("\n## Version: 2%.[1-9]") or toc:find("\n## Version: [3-9]%."))) and math.huge or tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
 	check(v >= 41 and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta41 or later, with a date")
 end

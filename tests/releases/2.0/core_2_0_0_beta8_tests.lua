@@ -638,7 +638,7 @@ end
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
+	local top = log:match("## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	local flat = top:gsub("\n  ", " ")
 	check(flat:find("\n- Calmer pages: every page shows what most players change, and the rest sits in folded More cards that say in a line what they hold. Click one to open it, and the one you had open folds away. Search still finds every setting.\n", 1, true),
 		"New: calmer pages, on every page now")
@@ -672,5 +672,6 @@ do
 	check(entries == 46 and not long, "twenty-one new, sixteen changed, four fixed, under five Heads up lines; no long line (" .. entries .. ")")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local beta = tonumber(toc:match("## Version: 2%.0%.0%-beta(%d+)\n"))
-	check((beta ~= nil and beta >= 8) or (beta == nil and toc:find("## Version: %d+%.%d+%.%d+\n") ~= nil), "the TOC says 2.0.0-beta8 or a later build")
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
+	check((beta ~= nil and beta >= 8) or (beta == nil and toc:find("## Version: %d+%.%d+%.%d+\n") ~= nil) or (toc:find("\n## Version: 2%.0%.[1-9]") or toc:find("\n## Version: 2%.[1-9]") or toc:find("\n## Version: [3-9]%.")) ~= nil, "the TOC says 2.0.0-beta8 or a later build")
 end

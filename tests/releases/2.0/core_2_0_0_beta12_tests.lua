@@ -561,7 +561,7 @@ do
 	P:SetQuery(""); M.runTimers()
 	P:Hide(); M.runTimers()
 	-- What's New: a ninth bullet, before the naming and the helpers' pages
-	local e = n.WhatsNew.ENTRIES[1]
+	local e = n.WhatsNew.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	-- (by design since 2.0.0-beta28: ten bullets, Collapsible Tabs the seventh, so the bag sorting choices are the
 	-- eighth, the naming the ninth and the helpers' pages the tenth; and the tabs' sixth is "Tabs Outside or Inside the
 	-- Window"; they were nine, the seventh, eighth and ninth)
@@ -583,7 +583,7 @@ do
 	-- the changelog
 	local log = slurp("BagSmith/CHANGELOG.md")
 	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
+	local top = log:match("## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta18: the changelog's entry names the switch too, "a bag's section when Sections is set to By Bag")
 	-- (by design since 2.0.0-beta23, the beta22 audit's BS20-02: the entry says what happens to a bag whose setting can't be

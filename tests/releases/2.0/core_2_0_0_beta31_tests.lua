@@ -193,7 +193,7 @@ do
 	-- tabs outside the window"; it was "with your tabs outside the window, a handle collapses them")
 	check(wn:find("a handle collapses tabs outside the window.", 1, true) and not wn:find("folds them away", 1, true), "What's New: a handle collapses them")
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = (log:match("^## 2%.0%.0\n(.-)\n## 1%.") or ""):gsub("\n  ", " ")
+	local top = (log:match("## 2%.0%.0\n(.-)\n## 1%.") or ""):gsub("\n  ", " ")   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	check(top:find("Click it to collapse the tabs, and again to bring them back.", 1, true) and not top:find("fold the tabs away", 1, true), "the changelog: collapse")
 	check(top:find("\n- Hide Tabs in Travel Mode: hides your tabs while Travel Mode (the signpost by the close button) is on, giving your items more room. With Collapsible Tabs on, they collapse to the handle instead: click it to bring them back anytime, and they collapse again when you close your bags. While it's on, Settings > Tabs reminds you, and so does the signpost's tooltip in Travel Mode: right-click the signpost to go to the setting.\n", 1, true)   -- (by design since 2.0.0-beta39, Shweep: "my concern is a player finding the setting": the entry says the reminder and the signpost; by design since 2.0.0-beta40, Shweep: "possibly should say hide/collapse if applicable": collapse with the handle, again on close)
 		and not top:find("turns this on too", 1, true), "the changelog: the signpost named, and not turned on with Collapsible Tabs")
@@ -230,10 +230,10 @@ do
 	local n, M = boot("modern", { sheets = SHEETS, tabStyle = "text", tabPosition = "left", tabBottom = "below" })
 	local P, QS = n.SettingsPanel, n.QuickSetup
 	-- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
-	check(#QS.STEPS == 11, "ten steps")
+	check(#QS.STEPS == 12, "ten steps")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)
 	local names = {}
 	for i, s in ipairs(QS.STEPS) do names[i] = s.name .. (s.sub and "(sub)" or "") end
-	check(table.concat(names, ",") == "Skin,View,Windows,Sections,Item Icons,Tabs,Position(sub),Collapsible(sub),Finishing Touches,Helpers,A Few More", "the steps: " .. table.concat(names, ","))
+	check(table.concat(names, ",") == "Skin,View,Windows,Sections,Item Icons,Tabs,Position(sub),Collapsible(sub),Finishing Touches,Combat,Helpers,A Few More", "the steps: " .. table.concat(names, ","))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)
 	local s8 = QS.STEPS[8]
 	check(s8.ask == "Collapse your tabs?" and s8.line == nil and table.concat(s8.rows, ",") == "tabsCollapsible,tabsTravelHide", "the eighth asks \"Collapse your tabs?\", with Collapsible Tabs and Hide Tabs in Travel Mode")
 	check(QS.STEPS[7].ask == "Where do your tabs go?", "the seventh keeps its question")
@@ -255,7 +255,7 @@ do
 	QS:Go(8); settle(M)
 	local c, t = row(P, "pick", "tabsCollapsible"), row(P, "pick", "tabsTravelHide")
 	check(c and t and t.text.text == P.IconText(P.SIGNPOST, 16) .. " Hide Tabs in Travel Mode", "the step's rows, the signpost before Hide Tabs in Travel Mode's name")
-	check(QS.count.text == "Step 8 of 11", "Step 8 of 10")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
+	check(QS.count.text == "Step 8 of 12", "Step 8 of 10")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
 	-- the tabs inside: Collapsible Tabs greyed, its reason in view; Hide Tabs in Travel Mode can be picked
 	n:Set("tabBottom", "inside"); settle(M); QS:Go(8); settle(M)
 	c, t = row(P, "pick", "tabsCollapsible"), row(P, "pick", "tabsTravelHide")
@@ -268,7 +268,7 @@ do
 	check(QS.step == 8 and cards(c):gsub("%*", "") == "Off(off)|On(off)" and cards(t):gsub("%*", "") == "Off(off)|On(off)", "No Tabs: the step shows, both rows greyed")
 	n:Set("tabsHidden", false); settle(M)
 	QS:Go(99); settle(M)
-	check(QS.step == 12, "the last page is the eleventh")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
+	check(QS.step == 13, "the last page is the eleventh")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
 	P:Hide()
 	check((n.errors or 0) == 0, "no errors")
 end
@@ -513,20 +513,21 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = (log:match("^## 2%.0%.0\n(.-)\n## 1%.") or ""):gsub("\n  ", " ")
+	local top = (log:match("## 2%.0%.0\n(.-)\n## 1%.") or ""):gsub("\n  ", " ")   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	check(top:find("\n- Quick Setup: eleven short steps", 1, true), "Quick Setup: ten steps")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
 	check(top:find("\n- TradeSkillMaster prices: BagSmith can take auction prices from TradeSkillMaster too, as well as Auctionator and Blackthornes Tradeskills. Pick it in Settings > Addon Sources, and choose which of its prices to use: Market Value, Minimum Buyout or Region Market Average.\n", 1, true), "New: TradeSkillMaster prices")
 	check(top:find("\n- Other addons can give BagSmith their auction prices. Pick one in Settings > Addon Sources, like the others. (For addon authors: BagSmith.API 1.3.)\n", 1, true), "New: other addons' prices")
 	check(top:find("\n- Settings > Plugins says what plugins can do, and where to find the guide to building one.\n", 1, true), "New: what plugins can do")
 	local long = false
-	for line in (log:match("^## 2%.0%.0\n(.-)\n## 1%.") .. "\n"):gmatch("(.-)\n") do if #line > 116 then long = true end end
+	for line in (log:match("## 2%.0%.0\n(.-)\n## 1%.") .. "\n"):gmatch("(.-)\n") do if #line > 116 then long = true end end   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	check(not long and not top:find("\226\128\148", 1, true), "no long line, no em dash")
 	local n = boot("modern")
-	local e = n.WhatsNew.ENTRIES[1]
+	local e = n.WhatsNew.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs": ten bullets)
 	check(e and e.v == "2.0.0" and #e.items == 10 and e.items[10]:find("TradeSkillMaster Prices:|r BagSmith can take auction prices from TradeSkillMaster too. Pick it in Settings > Addon Sources.", 1, true), "What's New: ten, TradeSkillMaster Prices the last")
 	local toc = slurp("BagSmith/BagSmith.toc")
 	-- (by design since 2.0.0-beta32: the version moves on; the build day is the newest beta's set's to check)
 	local beta = tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "")
-	check(((beta and beta >= 31) or toc:find("\n## Version: 2%.0%.0\n")) and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC is 2.0.0-beta31 or later, with its build day")
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
+	check(((beta and beta >= 31) or toc:find("\n## Version: 2%.0%.0\n") or (toc:find("\n## Version: 2%.0%.[1-9]") or toc:find("\n## Version: 2%.[1-9]") or toc:find("\n## Version: [3-9]%."))) and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC is 2.0.0-beta31 or later, with its build day")
 end

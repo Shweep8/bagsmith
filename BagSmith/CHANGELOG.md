@@ -1,3 +1,29 @@
+## 2.1.0
+
+*Heads up:*
+- *Restart the game fully after updating, not just /reload. 2.1 adds a file.*
+- *Right-clicking the bag icon at the top left of your bags or bank now cleans them up.*
+
+New:
+- Right-click the bag icon at the top left of your bags or bank to clean up, the same as the Clean Up button.
+  When you point at it, its ring glows softly in the Classic skin, and in Modern the icon itself glows in your
+  accent color. A left click does nothing, so you can't sort by accident, and you can still drag the window by it.
+- Hide the Clean Up Button, in Settings > Style, if you'd rather clean up from the bag icon. The search box gets the
+  room.
+- Quick Setup asks what happens in combat: whether your windows fade while you fight, and whether clicks on them go
+  to the game so you don't use an item by accident.
+
+Changed:
+- Quick Setup's View and Sections choices now set your bank too. In Settings, Start In and Open with Sections are
+  for your bags only, and say so: your bank remembers its own, set from the top of the bank window.
+- Prevent Accidental Clicks in Combat is greyed out while Fade in Combat is off, since it only works while your
+  windows are faded.
+
+Fixed:
+- When only junk can make room for your loot, the Loot Helper now says so plainly: everything else is worth more
+  than what you're looting. It used to say your loot was worth less than anything you'd let go, even with cheaper
+  junk listed right under it.
+
 ## 2.0.0
 
 *Heads up:*

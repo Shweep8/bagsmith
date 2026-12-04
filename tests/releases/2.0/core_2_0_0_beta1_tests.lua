@@ -342,7 +342,7 @@ end
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n")   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
+	local top = log:match("## 2%.0%.0\n(.-)\n## 1%.12%.4\n")   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	check(top ~= nil, "the changelog opens with 2.0.0, above 1.12.1")
 	top = top or ""
 	local flat = top:gsub("\n  ", " ")
@@ -412,14 +412,15 @@ do
 	local WN = n.WhatsNew
 	-- (by design since 2.0.0-beta11: What's New has a 2.0 card on top; until then 1.12.1's entry led, the 2.0 card
 	-- being left for the candidate)
-	check(WN.ENTRIES[1].v == "2.0.0", "What's New has its 2.0 card, on top")
+	check(WN.ENTRIES[2].v == "2.0.0", "What's New has its 2.0 card, on top")   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	-- (by design since 2.0.0-beta11: with the 2.0 card there, it is the one release unseen by someone updating from
 	-- 1.12, as this boot is, and it is waiting to open; until then none was)
 	check(#WN:UnseenReleases() == 1 and WN:Pending(), "so it is waiting to open for someone updating from 1.12")
 	-- (by design since 2.0.0-beta11: Settings' NEW list is 2.0's; it was still 1.11's)
-	check(P.NEW.release == "2.0", "and Settings' NEW list is 2.0's")
+	check(P.NEW.release == "2.1", "and Settings' NEW list is 2.1's")   -- (by design since 2.1.0-beta1: each release's list replaces the last; it was 2.0's)
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.0%.0"), "the TOC version is 2.0.0's (the exact one is pinned in tests/run.lua)")
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
+	check(toc:find("\n## Version: 2%.0%.0") or (toc:find("\n## Version: 2%.0%.[1-9]") or toc:find("\n## Version: 2%.[1-9]") or toc:find("\n## Version: [3-9]%.")), "the TOC version is 2.0.0's (the exact one is pinned in tests/run.lua)")
 	check(not toc:find("X%-BagSmith%-Dev"), "no development marker in the TOC")
 	-- (by design since 2.0.0-beta31: 2.0 adds price sources, so the API is 1.3; still not API 2.0)
 	check(slurp("BagSmith/Core/API.lua"):find("VERSION = { major = 1, minor = 3 }", 1, true), "BagSmith.API is 1.3: BagSmith 2.0 is not API 2.0")

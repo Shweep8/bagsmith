@@ -55,7 +55,8 @@ do
 	P:Show(); M.runTimers(); P:ShowPage("sheets"); M.runTimers()
 	local f = fold(P)
 	check(f and f.title == "Placement, Collapsing & Hiding", "Settings > Tabs draws it by its new name: " .. tostring(f and f.title))
-	check(P.NEW.heads["sheets/Placement, Collapsing & Hiding"] == "sheets" and P.NEW.heads["sheets/Placement and Collapsing"] == nil, "its NEW tag goes by its new name")
+	-- (by design since 2.1.0-beta1: each release's NEW list replaces the last; 2.0's named the fold by its new name, 2.1's by neither)
+	check(P.NEW.release == "2.1" and P.NEW.heads["sheets/Placement, Collapsing & Hiding"] == nil and P.NEW.heads["sheets/Placement and Collapsing"] == nil, "its NEW tag went by its new name in 2.0; 2.1's list names neither")
 	-- a link that names it, by either name, or names a setting in it, opens it
 	for _, name in ipairs({ "Placement, Collapsing & Hiding", "Placement and Collapsing", "Hide Tabs in Travel Mode" }) do
 		P.moreOpen = {}; P:Hide(); M.runTimers()
@@ -234,6 +235,7 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	-- (by design since 2.0.0-beta40: the version moves on; this build's set pins it and its date)
 	-- (by design since 2.0.0: the release itself, 2.0.0 with no beta mark, is later than any beta)
-	local v = toc:find("\n## Version: 2%.0%.0\n") and math.huge or tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
+	local v = (toc:find("\n## Version: 2%.0%.0\n") or (toc:find("\n## Version: 2%.0%.[1-9]") or toc:find("\n## Version: 2%.[1-9]") or toc:find("\n## Version: [3-9]%."))) and math.huge or tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
 	check(v >= 39 and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta39 or later, with a date")
 end

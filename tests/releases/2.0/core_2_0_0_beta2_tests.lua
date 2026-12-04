@@ -770,13 +770,14 @@ end
 ------------------------------------------------------------------------
 do
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.0%.0"), "the TOC version is 2.0.0's (the exact one is pinned in tests/run.lua)")
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
+	check(toc:find("\n## Version: 2%.0%.0") or (toc:find("\n## Version: 2%.0%.[1-9]") or toc:find("\n## Version: 2%.[1-9]") or toc:find("\n## Version: [3-9]%.")), "the TOC version is 2.0.0's (the exact one is pinned in tests/run.lua)")
 	local corners, tabIcons, settings = toc:find("\nCore\\Corners.lua\n", 1, true), toc:find("\nCore\\TabIcons.lua\n", 1, true), toc:find("\nCore\\Settings.lua\n", 1, true)
 	local popups, picker, view = toc:find("\nFrames\\Popups.lua\n", 1, true), toc:find("\nFrames\\IconPicker.lua\n", 1, true), toc:find("\nFrames\\View.lua\n", 1, true)
 	check(tabIcons and picker and settings and settings < tabIcons and corners < tabIcons and tabIcons < picker and popups < picker, "the two new files are loaded, the icons before the window that chooses them")
 	local log = slurp("BagSmith/CHANGELOG.md")
 	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
+	local top = log:match("## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta3: the card is named Sheet Tabs, an icon fills its tab and is no longer small, an icon
 	-- can also be chosen from the Sheets pages, and the link the chooser reads is said to be a Wowhead link)

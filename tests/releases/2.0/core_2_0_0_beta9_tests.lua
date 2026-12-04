@@ -134,11 +134,12 @@ local STEPS = {
 	{ name = "Skin", ask = "Pick a look", line = "Modern is flat. Classic looks like the game's own windows.",
 		rows = "pick:skin", where = "Find this later in Settings > Style." },
 	-- (by design since 2.0.0-beta16, Shweep: "yes fix \"anytime\" everywhere")
-	{ name = "View", ask = "List or icons?", line = "You can switch anytime from the top of your bags.",
+	-- (by design since 2.1.0-beta1, Shweep's pick A on a player's report: View and Sections set the bank too, and say so)
+	{ name = "View", ask = "List or icons?", line = "Your bags and bank both open this way. You can switch either one anytime at the top of its window.",
 		rows = "pick:view > pick:iconLayout", where = "Find these later in Settings > Windows and Style." },
 	{ name = "Windows", ask = "How big?",
 		rows = "pick:sizeMode > pick:side", where = "Find these later in Settings > Windows." },
-	{ name = "Sections", ask = "Group your items?", line = "By type, by bag, or not at all.",
+	{ name = "Sections", ask = "Group your items?", line = "By type, by bag, or not at all. Your bags and bank both open this way.",
 		rows = "pick:grp > pick:reagent", where = "Find these later in Settings > Sections." },
 	{ name = "Item Icons", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
 		rows = "pick:border > pick:questFrame", where = "Find these later in Settings > Item Icons." },
@@ -154,6 +155,10 @@ local STEPS = {
 		rows = "pick:tabsCollapsible > pick:tabsTravelHide", where = "Find these later in Settings > Tabs." },
 	{ name = "Finishing Touches", ask = "Two finishing touches",
 		rows = "pick:pinnedHighlight > pick:borderWeight", where = "Find these later in Settings > Sections and Item Icons." },
+	-- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat so players are not
+	-- surprised": twelve steps, Combat the tenth, Settings' own two rows)
+	{ name = "Combat", ask = "What happens in combat?", line = "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn either one off if you'd rather not.",
+		rows = "check:combatFade > check:combatLock", where = "Find these later in Settings > Windows." },
 	-- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth): its line says what the Loot Helper does (a sentence more for a warlock and for a character with
 	-- Enchanting, whose rows show only for them; not this one)
 	{ name = "Helpers", ask = "Want a helping hand?", line = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest.",
@@ -169,7 +174,7 @@ local DONE = "You can return to Quick Setup anytime from Settings."
 -- (by design since 2.0.0-beta26: Tab Position says where and how, "Bottom, inside" in Modern and "Bottom, below" in Classic)
 -- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": the tab steps under Tabs are Position and Collapsible, which says nothing while the tabs are inside)
 -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth): Helpers says Loot, the Loot Helper being on as BagSmith comes
-local FRESH_COLUMN = "Skin=Modern; View=List; Windows=Scalable; Sections=By Section; Item Icons=All; Tabs=Names; Position=Bottom, inside; Collapsible=; Finishing Touches=; Helpers=Loot; A Few More="
+local FRESH_COLUMN = "Skin=Modern; View=List; Windows=Scalable; Sections=By Section; Item Icons=All; Tabs=Names; Position=Bottom, inside; Collapsible=; Finishing Touches=; Combat=Fades, clicks go to the game; Helpers=Loot; A Few More="   -- (by design since 2.1.0-beta1: Combat, both on as BagSmith comes)
 
 ------------------------------------------------------------------------
 -- 1. The shared rows: written once, the same in Settings and in Quick Setup
@@ -177,11 +182,12 @@ local FRESH_COLUMN = "Skin=Modern; View=List; Windows=Scalable; Sections=By Sect
 -- (by design since 2.0.0-beta28: nineteen, with Collapsible Tabs, on the Tabs page; it was eighteen)
 -- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": twenty, with Hide Tabs in Travel Mode as picture cards, on the Tabs page)
 -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": twenty-three, with the Loot Helper's and the Disenchant Helper's switches and Soul Shards to Keep, on their pages, for Quick Setup's Helpers step; compared as an enchanting warlock, who sees all three)
-local ROW_IDS = { "skin", "view", "iconLayout", "sizeMode", "side", "grp", "reagent", "pinnedHighlight", "border", "questFrame", "borderWeight", "tabStyle", "tabPosition", "tabBottom", "tabsCollapsible", "tabsTravelHide", "makeRoom", "shardKeep", "deEnabled", "sort", "autoSellJunk", "openAt", "minimap" }
+local ROW_IDS = { "skin", "view", "iconLayout", "sizeMode", "side", "grp", "reagent", "pinnedHighlight", "border", "questFrame", "borderWeight", "tabStyle", "tabPosition", "tabBottom", "tabsCollapsible", "tabsTravelHide", "makeRoom", "shardKeep", "deEnabled", "sort", "autoSellJunk", "openAt", "minimap", "combatFade", "combatLock" }   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twenty-five, with Settings' two combat rows for Quick Setup's Combat step)
 -- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs": their page is Tabs, "sheets")
 local ROW_PAGE = { skin = "look", iconLayout = "look", tabStyle = "sheets", tabPosition = "sheets", tabBottom = "sheets", tabsCollapsible = "sheets", tabsTravelHide = "sheets", view = "window", sizeMode = "window", side = "window",
 	grp = "sections", reagent = "sections", pinnedHighlight = "sections", border = "icons", questFrame = "icons", borderWeight = "icons", sort = "sorting",
-	autoSellJunk = "automation", openAt = "automation", minimap = "general", makeRoom = "loothelper", shardKeep = "automation", deEnabled = "dehelper" }
+	autoSellJunk = "automation", openAt = "automation", minimap = "general", makeRoom = "loothelper", shardKeep = "automation", deEnabled = "dehelper",
+	combatFade = "window", combatLock = "window" }   -- (by design since 2.1.0-beta1: on Windows, where they always were)
 -- (2.0.0-beta35) the character all three Helpers rows show for: Enchanting, and a warlock
 local function enchantingWarlock(n) _G.IsSpellKnown = function(id) return id == n.Disenchant.SPELL_ID end; _G.UnitClass = function() return "Warlock", "WARLOCK" end end
 for _, skin in ipairs({ "modern", "classic" }) do
@@ -228,7 +234,17 @@ for _, skin in ipairs({ "modern", "classic" }) do
 				-- Quick Setup keeps its greyed cards. There the cards are left out of the comparison, and the rest of the
 				-- row, its name and its line, still reads the same.)
 				if oneLine[id] then got = (got:gsub("^([^|]*|[^|]*| )[^|]*( | )", "%1%2")) end
-				if words(got) ~= words(inSettings[id]) then differ[#differ + 1] = id .. ": " .. got .. " ~= " .. tostring(inSettings[id]) end
+				-- (by design since 2.1.0-beta1, Shweep's pick A on a player's report: Start In and Open with Sections set the bags only
+				-- in Settings and say so there, in a line of Settings' own; in Quick Setup they set the bank too and its step's line
+				-- says that. The rest of the row reads the same; Settings' line is checked to be there.)
+				local want = inSettings[id]
+				local own = P.ROWS[id].settingsHelp
+				if own and want then
+					local flat = words(want)
+					local a, b = flat:find(own, 1, true)
+					if not a then differ[#differ + 1] = id .. ": Settings lacks its own line" else want = flat:sub(1, a - 1) .. flat:sub(b + 1) end
+				end
+				if words(got) ~= words(want) then differ[#differ + 1] = id .. ": " .. got .. " ~= " .. tostring(inSettings[id]) end
 				if not inSettings[id] or inSettings[id]:find("(no row)", 1, true) or inSettings[id]:find("nil", 1, true) then blank[#blank + 1] = id end
 			end
 		end
@@ -252,7 +268,7 @@ do
 	-- (by design since 2.0.0-beta28, Shweep: "I like the one setting idea": Inside can be chosen on a side, no line)
 	check(says(t[1]) == "pick | Tab Position | Bottom/Left*/Right |  | " and says(t[2]) == "pick | Tab Placement | Outside the Window*/Inside the Window |  | ",   -- (by design since 2.0.0-beta16, Shweep: "also can we rename \"Along the bottom\"": Bottom Tab Placement)
 		"a row that depends on other settings says the same here: Tab Position with icons on, the bottom placement greyed with its line (" .. says(t[1]) .. " ;; " .. says(t[2]) .. ")")
-	QS:Go(11); M.runTimers()   -- (A Few More is the tenth: (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": Collapsible is the eighth) (by design since 2.0.0-beta35: the eleventh, after Helpers)
+	QS:Go(12); M.runTimers()   -- (A Few More is the tenth: (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": Collapsible is the eighth) (by design since 2.0.0-beta35: the eleventh, after Helpers) (by design since 2.1.0-beta1: the twelfth, after Combat)
 	_, t = rows(P)
 	check(says(t[1]):find("^seg | Open Sorted By | Rarity%*/A%-Z/iLvl/New/Old/Off | Off keeps items in bag order, where they sit in your bags%.") ~= nil, "Open Sorted By, in full: " .. says(t[1]))
 	check(says(t[3]):find("^toggles | Open My Bags At | Vendors") ~= nil and says(t[3]):find("BagSmith opens your bags when you visit these, and closes them when you leave.", 1, true) ~= nil, "Open My Bags At, with its six places and its help: " .. says(t[3]))
@@ -313,6 +329,9 @@ do
 		autoSellJunk = "check | Sell Junk Automatically at Vendors |  | Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12. |  | false",
 		openAt = "toggles | Open My Bags At | Vendors*/Mailbox*/Trading*/Auction House*/Bank*/Guild Bank* | BagSmith opens your bags when you visit these, and closes them when you leave. | ",
 		minimap = "check | Show Minimap Button |  | With it off, you can still open BagSmith with /bs or from the game's addon list. |  | true",
+		-- (by design since 2.1.0-beta1: Quick Setup's Combat step, Settings' own two rows)
+		combatFade = "check | Fade in Combat |  | Dims every BagSmith window during combat, including the helpers. |  | true",
+		combatLock = "check | Prevent Accidental Clicks in Combat |  | While your BagSmith windows are faded in combat (Fade in Combat, above), clicks on them go to the game instead, so you can't use an item by accident. |  | true",
 		-- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": twenty-three, with the Loot Helper's and the Disenchant Helper's switches and Soul Shards to Keep, on their pages, for Quick Setup's Helpers step; compared as an enchanting warlock, who sees all three)
 		makeRoom = "check | Show Loot Helper When Loot Won't Fit |  |  |  | true",
 		shardKeep = "step | Soul Shards to Keep |  | |cff8788eeWarlocks|r only. | ",
@@ -352,9 +371,9 @@ do
 				if says(t[j]) ~= prof.want[id] then wrong[#wrong + 1] = id .. ": " .. says(t[j]) end
 			end
 		end
-		check(count == 23 and #wrong == 0, prof.tag .. ": all twenty rows say exactly what they should (" .. table.concat(wrong, " ;; ") .. ")")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": twenty-three, with the Loot Helper's and the Disenchant Helper's switches and Soul Shards to Keep, on their pages, for Quick Setup's Helpers step; compared as an enchanting warlock, who sees all three)
+		check(count == 25 and #wrong == 0, prof.tag .. ": all twenty-five rows say exactly what they should (by design since 2.1.0-beta1: twenty-five, with the Combat step's two) (" .. table.concat(wrong, " ;; ") .. ")")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": twenty-three, with the Loot Helper's and the Disenchant Helper's switches and Soul Shards to Keep, on their pages, for Quick Setup's Helpers step; compared as an enchanting warlock, who sees all three)
 		-- a help line that sits behind an (i) in Settings sits behind it here; one that is written out is written out
-		QS:Go(11); M.runTimers()   -- (A Few More, the tenth since 2.0.0-beta31) (by design since 2.0.0-beta35: the eleventh, after Helpers)
+		QS:Go(12); M.runTimers()   -- (A Few More, the tenth since 2.0.0-beta31) (by design since 2.0.0-beta35: the eleventh, after Helpers) (by design since 2.1.0-beta1: the twelfth, after Combat)
 		local mini, sell = rowOf(P, "minimap"), rowOf(P, "autoSellJunk")
 		check(mini.info and mini.info:IsShown() and not (mini.help and mini.help:IsShown()) and sell.help and sell.help:IsShown() and not (sell.info and sell.info:IsShown()),
 			prof.tag .. ": Show Minimap Button keeps its help behind an (i); Sell Junk's is written under it")
@@ -395,12 +414,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		skin .. ": (the page is 525 wide, as a page of Settings is, in a window 820 by 520)")
 	-- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": ten)
 	-- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
-	check(col.head.text == "Your Setup" and #col.rows == 11 and column(QS) == (skin == "classic" and FRESH_COLUMN:gsub("Skin=Modern", "Skin=Classic"):gsub("Bottom, inside", "Bottom, below"):gsub("Collapsible=;", "Collapsible=Off;") or FRESH_COLUMN), skin .. ": it lists the ten steps with what each is set to now: " .. column(QS))
+	check(col.head.text == "Your Setup" and #col.rows == 12 and column(QS) == (skin == "classic" and FRESH_COLUMN:gsub("Skin=Modern", "Skin=Classic"):gsub("Bottom, inside", "Bottom, below"):gsub("Collapsible=;", "Collapsible=Off;") or FRESH_COLUMN), skin .. ": it lists the ten steps with what each is set to now: " .. column(QS))
 	local mr, mg, mb = n.Skins:Color("muted")
 	check(same(col.head.textColor, mr, mg, mb) and same(col.rows[1].value.textColor, mr, mg, mb), skin .. ": its heading and the choices are quiet")
 	-- the progress bar
 	local bar = QS.bar
-	check(bar:IsShown() and bar.done == 0 and bar.of == 11 and not bar.fill:IsShown() and bar:GetHeight() == 3 and bar.points[1][2] == P.nav and bar:GetWidth() == 820 - 24, skin .. ": a progress bar across the window under the header, empty on the first page")
+	check(bar:IsShown() and bar.done == 0 and bar.of == 12 and not bar.fill:IsShown() and bar:GetHeight() == 3 and bar.points[1][2] == P.nav and bar:GetWidth() == 820 - 24, skin .. ": a progress bar across the window under the header, empty on the first page")   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)
 	-- (by design since 2.0.0-beta10, Shweep: "7 quick steps feels like an after thought at the top") nothing beside the title
 	check(f.sub.text == "", skin .. ": nothing beside the title: " .. tostring(f.sub.text))
 	-- the first page (by design since 2.0.0-beta10: centered lines of the window's own, not rows of the page)
@@ -437,16 +456,17 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	local QS = open(n, M, P)
 	local f = P.frame
-	check(#QS.STEPS == 11 and #STEPS == 11, skin .. ": ten steps")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)   -- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": it was nine)
+	check(#QS.STEPS == 12 and #STEPS == 12, skin .. ": ten steps")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)   -- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": it was nine)   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)
 	click(M, QS.center.go)   -- Start
 	for i, want in ipairs(STEPS) do
 		local S = skin .. ", step " .. i .. ": "
 		-- (by design since 2.0.0-beta10) the count is in the footer, at its left
-		check(QS.step == i and QS.count:IsShown() and QS.count.text == ("Step %d of 11"):format(i) and f.sub.text == "" and QS.count.points[1][1] == "LEFT", S .. "the footer says so: " .. tostring(QS.count.text))
+		check(QS.step == i and QS.count:IsShown() and QS.count.text == ("Step %d of 12"):format(i) and f.sub.text == "" and QS.count.points[1][1] == "LEFT", S .. "the footer says so: " .. tostring(QS.count.text))   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)
 		local t = texts(P)
 		-- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth): a step's line can be made for the character (lineFor), as the Helpers step's is
 		local itsLine = QS.STEPS[i].lineFor and QS.STEPS[i].lineFor(QS.STEPS[i]) or QS.STEPS[i].line
-		check(title(P) == want.ask and (want.line == nil or t[1].text.text == want.line) and itsLine == want.line, S .. "its question and its line: " .. title(P))
+		-- (by design since 2.1.0-beta1: a line of two sentences may break between them, as a help line does; the words are compared)
+		check(title(P) == want.ask and (want.line == nil or (t[1].text.text:gsub("\n", " ")) == want.line) and itsLine == want.line, S .. "its question and its line: " .. title(P))
 		check(rows(P) == want.rows, S .. "its rows, in this order: " .. rows(P))
 		check(t[#t].text.text == want.where and #t == (want.line and 2 or 1), S .. "and where to find them later, by the pages' own names: " .. t[#t].text.text)
 		check(QS.STEPS[i].name == want.name and QS.col.rows[i].name.text == want.name and QS.col.rows[i].here == true and QS.col.rows[i].bar:IsShown(), S .. "it is the one marked in the column: " .. want.name)
@@ -461,7 +481,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		-- nothing scrolls: the least room the page has is the Classic skin's, 408 in a window 520 tall (544 of 656 until 2.0.0-beta10)
 		check(f.child:GetHeight() <= 520 - 66 - 46, S .. "the step fits the window without scrolling (" .. f.child:GetHeight() .. ")")
 		-- (by design since 2.0.0-beta31: ten steps, a tenth of the bar each; it was a ninth)
-		check(QS.bar.done == i and QS.bar.fill:IsShown() and math.abs(QS.bar.fill.w - (820 - 24) * i / 11) < 1e-6, S .. "the bar is " .. i .. " tenths full")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
+		check(QS.bar.done == i and QS.bar.fill:IsShown() and math.abs(QS.bar.fill.w - (820 - 24) * i / 12) < 1e-6, S .. "the bar is " .. i .. " tenths full")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)
 		check(buttons(QS) == "Back | Skip Step | Next" and not QS.center:IsShown(), S .. "its buttons: " .. buttons(QS))
 		local B = QS.buttons
 		-- (by design since 2.0.0-beta11, Shweep: "skip step and back as well": Back and Skip Step are links, either side of a divider, before Next)
@@ -471,7 +491,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		click(M, QS.buttons.next)
 	end
 	-- (by design since 2.0.0-beta31: ten steps; the last page is the eleventh)
-	check(QS.step == 12 and (n.errors or 0) == 0, skin .. ": after the tenth, the last page; no errors")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
+	check(QS.step == 13 and (n.errors or 0) == 0, skin .. ": after the tenth, the last page; no errors")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)
 	-- every picture card of these steps has its drawing
 	QS:Go(1); M.runTimers()
 	local cards = 0
@@ -508,7 +528,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, QS.buttons.next)
 	click(M, rowOf(P, "view").cards[2])
 	check(n.db.view == "icons" and QS.col.rows[2].value.text == "Icons", skin .. ": step 2: Icons picked, saved, and said in the column")
-	QS:Go(11); M.runTimers()   -- (A Few More, the tenth since 2.0.0-beta31) (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
+	QS:Go(12); M.runTimers()   -- (A Few More, the tenth since 2.0.0-beta31) (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth) (by design since 2.1.0-beta1: the twelfth, after Combat)
 	local sell = rowOf(P, "autoSellJunk")
 	sell.box:SetChecked(true); click(M, sell.box)
 	check(n.db.autoSellJunk == true, skin .. ": step 10: a switch turned on is saved at once")
@@ -565,18 +585,18 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, QS.col.rows[5])
 	check(QS.step == 5 and title(P) == "Frames on your icons?" and QS.col.rows[5].here, skin .. ": a click on a step in the column goes there")
 	QS:Go(99); M.runTimers()
-	check(QS.step == 12, skin .. ": (a step past the end is the last page)")   -- (by design since 2.0.0-beta31: the eleventh) (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
+	check(QS.step == 13, skin .. ": (a step past the end is the last page)")   -- (by design since 2.0.0-beta31: the eleventh) (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)
 	-- the last page (by design since 2.0.0-beta10: centered like the first, Done the button that stands out, Open
 	-- Settings a link under it, Back alone in the footer)
 	local t = lines(QS)
 	check(QS.center:IsShown() and QS.center.ask.text == "You're all set" and #t == 1 and t[1].text == DONE and rows(P) == "" and #texts(P) == 0 and #shown(P, "ptitle") == 0, skin .. ": the last page: " .. tostring(QS.center.ask.text))
 	check(buttons(QS) == "Done | Open Settings | Back" and B.back.points[1][1] == "RIGHT" and B.back.points[1][2] == f.foot and not QS.center.sep:IsShown() and link(QS, "settings").points[1][1] == "TOP", skin .. ": what there is to press: " .. buttons(QS))
-	check(QS.bar.done == 11 and math.abs(QS.bar.fill.w - (820 - 24)) < 1e-6 and f.sub.text == "" and QS.count.text == "", skin .. ": the bar is full")
+	check(QS.bar.done == 12 and math.abs(QS.bar.fill.w - (820 - 24)) < 1e-6 and f.sub.text == "" and QS.count.text == "", skin .. ": the bar is full")   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)
 	local noneHere = true
 	for _, b in ipairs(QS.col.rows) do if b.here then noneHere = false end end
 	check(noneHere, skin .. ": no step is in hand")
 	click(M, B.back)
-	check(QS.step == 11, skin .. ": Back from the last page is step 10")   -- (by design since 2.0.0-beta31: ten steps) (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
+	check(QS.step == 12, skin .. ": Back from the last page is step 10")   -- (by design since 2.0.0-beta31: ten steps) (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)
 	click(M, B.next); click(M, QS.center.go)
 	check(not f:IsShown() and P.wizard == nil, skin .. ": Done closes it")
 	-- opened again, it starts clean: the first page, and no step marked from the last time
@@ -624,7 +644,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local t = lines(QS)
 	local xr, xg, xb = n.Skins:Color("text")
 	-- (by design since 2.0.0-beta31: ten steps; the last page is the eleventh)
-	check(P.wizard == QS and QS.step == 12 and QS.center.ask.text == "You're all set" and #t == 2 and t[1].text == "Your imported profile, From A Friend, is in use." and same(t[1].textColor, xr, xg, xb) and t[2].text == DONE,
+	check(P.wizard == QS and QS.step == 13 and QS.center.ask.text == "You're all set" and #t == 2 and t[1].text == "Your imported profile, From A Friend, is in use." and same(t[1].textColor, xr, xg, xb) and t[2].text == DONE,   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)
 		skin .. ": Quick Setup ends on its last page, naming the profile")
 	check(n.ShareWindowImported == nil and not share:IsShown(), skin .. ": (asked for once: the hand-over is gone)")
 	click(M, QS.center.go)   -- Done
@@ -870,7 +890,7 @@ end
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)
+	local top = log:match("## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 1.12.3 was published, 30 Nov: its section follows 2.0.0's; this read up to 1.12.2's heading, and before that 1.12.1's)   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta10: nine steps, and the plainer words its pages got)
 	-- (by design since 2.0.0-beta31: ten, with Collapsible Tabs' step)

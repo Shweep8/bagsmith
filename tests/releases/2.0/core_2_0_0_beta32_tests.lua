@@ -255,7 +255,9 @@ end
 do
 	local n, M = boot("modern", {})
 	local P = n.SettingsPanel
-	check(P.NEW.heads["sheets/" .. FOLD] == "sheets" and P.NEW.keys.tabBottom == "sheets", "the folded card is listed as new on Tabs, as Tab Placement inside it is")
+	-- (by design since 2.1.0-beta1: each release's NEW list replaces the last; 2.0's listed the folded card, 2.1's does not. That it
+	-- wears NEW exactly while listed and new is still checked just below)
+	check(P.NEW.release == "2.1" and P.NEW.heads["sheets/" .. FOLD] == nil and P.NEW.keys.tabBottom == nil, "the folded card was listed as new on Tabs in 2.0; 2.1's list does not carry it")
 	P.moreOpen = {}
 	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local f = fold(P)
@@ -269,7 +271,7 @@ do
 		"the 2.0.0 changelog says where Tab Placement and Collapsible Tabs are now")
 	-- What's New: the tabs' bullets condensed (Shweep, during this build: "can we somewhat condense the what's new verbage
 	-- on tabs especially about sides and inside and outside")
-	local e = n.WhatsNew.ENTRIES[1]
+	local e = n.WhatsNew.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	local function plainOf(x) return (tostring(x):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 	local items = {}
 	for i, it in ipairs(e.items) do items[i] = plainOf(it) end
@@ -289,6 +291,7 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	-- (by design since 2.0.0-beta33: the version moves on; the build day is the newest beta's set's to check)
 	local beta = tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "")
-	check(((beta and beta >= 32) or toc:find("\n## Version: 2%.0%.0\n")) and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta32 or later, with its build day")
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
+	check(((beta and beta >= 32) or toc:find("\n## Version: 2%.0%.0\n") or (toc:find("\n## Version: 2%.0%.[1-9]") or toc:find("\n## Version: 2%.[1-9]") or toc:find("\n## Version: [3-9]%."))) and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta32 or later, with its build day")
 	check((n.errors or 0) == 0, "no errors")
 end

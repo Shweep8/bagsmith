@@ -336,7 +336,7 @@ end
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
-	local sec = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""
+	local sec = log:match("## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	local flat = sec:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta18: a fourth line, that Sections: All is called Combined; and the pinned line names the
 	-- switch's new choice and where Full-Width Pinned is now, Shweep: "sounds good")
@@ -377,7 +377,9 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\r\n]+)")
 	local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
 	local final = ver and (ver:match("^2%.%d+%.%d+$") or ver:match("^[3-9]%.")) and true or false
+	final = final or (ver and ("\n## Version: " .. ver):find("\n## Version: 2%.0%.[1-9]") or ("\n## Version: " .. ver):find("\n## Version: 2%.[1-9]") or ("\n## Version: " .. ver):find("\n## Version: [3-9]%.")) and true or false
 	check((beta and beta >= 17) or final, "the TOC is at 2.0.0-beta17 or later (the exact version is pinned in tests/run.lua)")
 	-- the files the list names are in the TOC under their own names (a renamed file would never be marked read)
 	for _, rel in ipairs(ADDED) do

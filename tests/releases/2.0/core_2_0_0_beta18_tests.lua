@@ -117,7 +117,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(ok and y ~= nil and P.page == "sheets", skin .. ": a link that names Sheet Tabs lands on the Tabs page")
 	-- the NEW tags follow the rows
 	-- (by design since 2.0.0-beta32, his Option A: the folded Placement and Collapsing, holding Tab Placement, is listed too)
-	check(P.NEW.keys.tabStyle == "sheets" and P.NEW.keys.tabPosition == "sheets" and P.NEW.keys.tabBottom == "sheets" and P.NEW.heads["sheets/Placement, Collapsing & Hiding"] == "sheets", skin .. ": the rows' NEW tags are the Tabs page's")   -- (by design since 2.0.0-beta39, Shweep: "update Placement and Collapsing to Placement, Collapsing & Hiding")
+	-- (by design since 2.1.0-beta1: each release's NEW list replaces the last; 2.0's named these rows on the Tabs page, 2.1's does not)
+	check(P.NEW.release == "2.1" and P.NEW.keys.tabStyle == nil and P.NEW.keys.tabPosition == nil and P.NEW.keys.tabBottom == nil and P.NEW.heads["sheets/Placement, Collapsing & Hiding"] == nil, skin .. ": the rows' NEW tags were 2.0's; 2.1's list does not carry them")   -- (by design since 2.0.0-beta39, Shweep: "update Placement and Collapsing to Placement, Collapsing & Hiding")
 	-- search finds them under Tabs
 	P:SetQuery("tab type"); M.runTimers()
 	check(rowOf(P, "tabStyle") ~= nil, skin .. ": searching \"tab type\" finds Tab Type")
@@ -496,7 +497,7 @@ end
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
-	local sec = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""
+	local sec = log:match("## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	local flat = sec:gsub("\n  ", " ")
 	local WANT = "\n*Heads up:*\n"
 		.. "- *Restart the game fully after updating, not just /reload. 2.0 adds files.*\n"
@@ -537,6 +538,8 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\r\n]+)")
 	local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
 	local final = ver and (ver:match("^2%.%d+%.%d+$") or ver:match("^[3-9]%.")) and true or false
+	final = final or (ver and ("\n## Version: " .. ver):find("\n## Version: 2%.0%.[1-9]") or ("\n## Version: " .. ver):find("\n## Version: 2%.[1-9]") or ("\n## Version: " .. ver):find("\n## Version: [3-9]%.")) and true or false
 	check((beta and beta >= 18) or final, "the TOC is at 2.0.0-beta18 or later (the exact version is pinned in tests/run.lua)")
 end

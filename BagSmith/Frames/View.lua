@@ -1399,7 +1399,7 @@ function View:PlaceSearch()
 		-- (2.0.0-beta18) else at Travel Mode's List / Icons button
 		if T and T:IsShown() then self.search:SetPoint("RIGHT", T, "LEFT", -6, 0)
 		elseif self.btnViewTravel and self.btnViewTravel:IsShown() then self.search:SetPoint("RIGHT", self.btnViewTravel, "LEFT", -6, 0)
-		else self.search:SetPoint("RIGHT", self.btnClean, "LEFT", -8, 0) end
+		else self.search:SetPoint("RIGHT", self:CleanEdge(), "LEFT", -8, 0) end   -- (2.1.0-beta1: or what the hidden broom sat against)
 		self.search:SetHeight(22)
 	else
 		self.search:Show()
@@ -1411,7 +1411,8 @@ function View:PlaceSearch()
 		-- (1.12.4; 2.0.0-beta29) the bank's broom between the search box and Filter takes its room from the search box:
 		-- its width and the gap each side of it, less the gap the search box and Filter had, so Filter still ends where
 		-- the toolbar does (1.12.4 took its width and both gaps, leaving Filter 6 px short)
-		local broom = self.btnCleanBank and (self.btnCleanBank:GetWidth() + 2 * View.CLEAN_BANK_GAP - 6) or 0
+		-- (2.1.0-beta1) Hide the Clean Up Button: no broom, and Filter back beside the search box (View:SyncCleanButtons)
+		local broom = (self.btnCleanBank and not View.CleanHidden()) and (self.btnCleanBank:GetWidth() + 2 * View.CLEAN_BANK_GAP - 6) or 0
 		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 - broom + shift, -2)
 		self.search:SetHeight(TOOL_H)
 	end
@@ -1790,7 +1791,7 @@ function View:LayoutTitleRow()
 	local travel = self:TravelOn()
 	local T = self.btnLanesTravel
 	local V = self.btnViewTravel   -- (2.0.0-beta18) Travel Mode's List / Icons button, between the arrows and the broom
-	local edge = (travel and T and T:IsShown()) and T or (travel and V and V:IsShown()) and V or self.btnClean
+	local edge = (travel and T and T:IsShown()) and T or (travel and V and V:IsShown()) and V or self:CleanEdge()   -- (2.1.0-beta1)
 	local right = edge and fromRight(edge, self.title)
 	self.titleFit = nil
 	if avail <= 50 or not right then
@@ -1970,10 +1971,217 @@ function View:RefreshToolbar()
 	if self.deBeside ~= beside then self.btnDisenchant:ClearAllPoints(); self.btnDisenchant:SetPoint("RIGHT", beside, "LEFT", 0, 0); self.deBeside = beside end
 	local cleanAnchor = de and self.btnDisenchant or (gs and self.btnGearSets or self.btnBank)
 	if self.cleanBeside ~= cleanAnchor then self.btnClean:ClearAllPoints(); self.btnClean:SetPoint("RIGHT", cleanAnchor, "LEFT", 0, 0); self.cleanBeside = cleanAnchor end
+	self:SyncCleanButtons()   -- (2.1.0-beta1) a hidden broom's neighbours follow what it sat against
 end
+
+-- (2.1.0-beta1, a player's suggestion on Discord, "Sort via this Icon per Left Click": clean up from the bag icon, and
+-- "The other Sorting button could be hidden if this is active"; Shweep: right-click "to stop accidental clicks", "a soft
+-- highlight on the ring on mouse over or the icon in modern", "the top left icon doing cleanup should become built in no
+-- setting and hiding the cleanup icon should be a setting - default false"; "I think if you turn off the cleanup icon you
+-- just lose the benefit of it's own right click")
+-- Hide the Clean Up Button (Settings > Style): the bags window's broom and the bank window's go. What stood beside the
+-- bags window's broom takes its place against what the broom sat against (its edge, View:CleanEdge); the bank's search
+-- box takes the broom's room and Filter sits beside it again, 6 apart, ending where the toolbar does.
+function View.CleanHidden() return (ns.db and ns.db.hideCleanBtn) and true or false end
+function View:CleanEdge()
+	if View.CleanHidden() and self.cleanBeside then return self.cleanBeside end
+	return self.btnClean
+end
+function View:SyncCleanButtons()
+	local hide = View.CleanHidden()
+	if self.btnClean then
+		self.btnClean:SetShown(not hide)
+		local V, edge = self.btnViewTravel, self:CleanEdge()
+		if V and edge and V.cleanEdge ~= edge then V:ClearAllPoints(); V:SetPoint("RIGHT", edge, "LEFT", -2, 0); V.cleanEdge = edge end
+	end
+	if self.btnCleanBank then
+		self.btnCleanBank:SetShown(not hide)
+		if self.btnFilter and self.filterBeside ~= hide then
+			self.btnFilter:ClearAllPoints()
+			if hide then self.btnFilter:SetPoint("LEFT", self.search, "RIGHT", 6, 0)
+			else self.btnFilter:SetPoint("LEFT", self.btnCleanBank, "RIGHT", View.CLEAN_BANK_GAP, 0) end
+			self.filterBeside = hide
+		end
+	end
+	if self.cleanHiddenWas ~= hide then
+		self.cleanHiddenWas = hide
+		if self.PlaceSearch and self.search then self:PlaceSearch() end
+		if self.isMain then self:LayoutTitleRow() end
+	end
+end
+
+-- The bags and bank windows' top-left icon (Classic's portrait, Modern's mark): a right-click cleans up, as the broom's
+-- left click does (View:CleanUp: at the bank, the bags and then the bank). A left click does nothing; a drag on it moves
+-- the window, as the band under it does (Lock Windows included). Lit softly while pointed at: a round wash over the
+-- portrait, its ring's shape, in Classic; the Modern icon buttons' own wash over the mark. Not over another character's
+-- bags or Global Inventory, which can't be cleaned up (the icon is as it was there).
+View.CLEAN_ICON_TIP = "Right-click to clean up."
+-- (2.1.0-beta2, Shweep on beta1: "the ring around the top left bagsmith icon in classic has no soft glow on hover"; "the
+-- modern bag icon in top left would be nice to see that soft glow with the accent color on hover for clean up") A soft
+-- ring of light (Media/ui-glow-ring.tga, tools/generate_glow_ring.py).
+-- (2.1.0-beta3, Shweep on beta2, with two screenshots: "in classic the ring itself around the bagsmith icon should have a
+-- soft glow - the texture itself"; "in modern the icon itself should glow") Not light round the art: the art itself.
+--   Classic ("ring"): the ring is drawn by the frame's top-left corner piece (NineSlice.TopLeftCorner). A copy of that
+--     piece, its own art and coordinates, lies over it with ADD in warm gold while the icon is pointed at, masked by the
+--     ring file (its soft ring of alpha, as a mask) centred on the portrait, so only the ring lights and not the corner's
+--     straight edges, and the light's edge is soft. It is a texture of the corner piece's own frame, above the piece.
+--   Modern ("icon"): copies of the icon itself over it with ADD in the accent, one its size and one a little larger and
+--     fainter, so the light spreads just past its edges; the accent is read each time it is pointed at. No new file.
+-- Classic without the corner piece (another client's frame) keeps beta2's halo ("halo"); a game running since before the
+-- update can't see the new file until it restarts (a /reload is not enough), and there Classic keeps beta1's wash ("wash").
+View.CLEAN_ICON_GLOW = { art = "Interface\\AddOns\\BagSmith\\Media\\ui-glow-ring.tga",
+	ring = { mask = 104, color = { 1, 0.82, 0.38 }, alpha = 0.75 },   -- (the mask 104 across: its brightest circle, 64 across, on the ring)
+	icon = { alpha = 0.65, spread = 6, spreadAlpha = 0.3 },
+	halo = { size = 100, color = { 1, 0.82, 0.38 }, alpha = 0.8 } }
+View.CLEAN_ICON_WASH = { classic = 0.16 }
+View.MARK_ART = "Interface\\AddOns\\BagSmith\\Media\\mark.tga"
+function View:CleanIconTitle() return (self.isBank or ns.atBank) and "Clean Up Bags and Bank" or "Clean Up Bags" end
+-- The ring's own art, lit (Classic): made once, over the corner piece
+function View:RingGlow(piece)
+	if self.ringGlow then return self.ringGlow end
+	local host = (piece.GetParent and piece:GetParent()) or self.classicChrome
+	local t = host:CreateTexture(nil, "OVERLAY", nil, 7)
+	local atlas = piece.GetAtlas and piece:GetAtlas()
+	if atlas then t:SetAtlas(atlas) elseif piece.GetTexture then t:SetTexture(piece:GetTexture()) end
+	if piece.GetTexCoord then t:SetTexCoord(piece:GetTexCoord()) end
+	t:SetAllPoints(piece)
+	t:SetBlendMode("ADD")
+	local G = View.CLEAN_ICON_GLOW.ring
+	t:SetVertexColor(G.color[1], G.color[2], G.color[3], G.alpha)
+	if host.CreateMaskTexture and t.AddMaskTexture then
+		local m = host:CreateMaskTexture()
+		m:SetSize(G.mask, G.mask)
+		m:SetPoint("CENTER", self.classicPortrait or self.cleanIcon, "CENTER", 0, 0)
+		local ok, r = pcall(m.SetTexture, m, View.CLEAN_ICON_GLOW.art, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+		if ok and r ~= false then t:AddMaskTexture(m); self.ringMask = m end
+	end
+	t:Hide()
+	self.ringGlow = t
+	return t
+end
+-- The icon itself, lit (Modern): made once, over the mark
+function View:IconGlow()
+	if self.iconGlow then return self.iconGlow end
+	local m = self.mark
+	local host = m:GetParent() or self.title
+	local G = View.CLEAN_ICON_GLOW.icon
+	local own = host:CreateTexture(nil, "ARTWORK", nil, 7)
+	own:SetAllPoints(m)
+	local spread = host:CreateTexture(nil, "ARTWORK", nil, 6)
+	spread:SetPoint("TOPLEFT", m, "TOPLEFT", -G.spread / 2, G.spread / 2)
+	spread:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", G.spread / 2, -G.spread / 2)
+	for _, t in ipairs({ own, spread }) do t:SetBlendMode("ADD"); t:Hide() end
+	self.iconGlow = { own, spread }
+	return self.iconGlow
+end
+-- Lit while the icon is pointed at
+function View:CleanGlow(on)
+	local b = self.cleanIcon
+	local mode = b and b.mode
+	if self.ringGlow then self.ringGlow:SetShown((on and mode == "ring") and true or false) end
+	if self.iconGlow then
+		local show = (on and mode == "icon") and true or false
+		if show then
+			local r, g, bl = Skins:Accent()
+			local G = View.CLEAN_ICON_GLOW.icon
+			local art = (self.mark.GetTexture and self.mark:GetTexture()) or View.MARK_ART
+			for k, t in ipairs(self.iconGlow) do
+				t:SetTexture(art)
+				if self.mark.GetTexCoord then t:SetTexCoord(self.mark:GetTexCoord()) end
+				t:SetVertexColor(r, g, bl, k == 1 and G.alpha or G.spreadAlpha)
+			end
+		end
+		for _, t in ipairs(self.iconGlow) do t:SetShown(show) end
+	end
+end
+function View:UpdateCleanIcon()
+	if not self.big then return end
+	local can = self.isBank or not (ns.ui.owner or ns.ui.global)
+	if can and not self.cleanIcon then
+		local b = CreateFrame("Button", nil, self.frame)
+		b:RegisterForClicks("RightButtonUp")
+		b:RegisterForDrag("LeftButton")
+		b:SetScript("OnClick", function(_, mouse) if mouse == "RightButton" then self:CleanUp() end end)
+		local function band(which)
+			local d = self.dragArea
+			local fn = d and d:GetScript(which)
+			if fn then fn(d) end
+		end
+		b:SetScript("OnDragStart", function() band("OnDragStart") end)
+		b:SetScript("OnDragStop", function() band("OnDragStop") end)
+		-- Classic's halo or wash (where the ring's own art can't be lit); unused, and clear, otherwise
+		local wash = b:CreateTexture(nil, "HIGHLIGHT")
+		wash:SetBlendMode("ADD")
+		b.wash = wash
+		-- whether the game sees the new file (its SetTexture says false for one an update added while it ran)
+		b.fileOK = wash:SetTexture(View.CLEAN_ICON_GLOW.art) ~= false
+		if b.CreateMaskTexture and wash.AddMaskTexture then
+			local mask = b:CreateMaskTexture()
+			mask:SetAllPoints(b)
+			local ok = pcall(mask.SetTexture, mask, "Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+			if ok then b.washMask = mask end
+		end
+		b:SetScript("OnEnter", function(btn)
+			self:CleanGlow(true)
+			if not ns.HelpTipsOK() then return end
+			GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
+			ns.TipText(GameTooltip, self:CleanIconTitle())
+			local away = self.isBank and not ns.atBank
+			ns.TipLine(GameTooltip, away and View.CLEAN_BANK_AWAY or View.CLEAN_ICON_TIP, nil, nil, nil, true)
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function() self:CleanGlow(false); GameTooltip:Hide() end)
+		self.cleanIcon = b
+	end
+	local b = self.cleanIcon
+	if not b then return end
+	b:SetShown(can)
+	if not can then self:CleanGlow(false); return end
+	local classic = self.classicApplied and self.classicChrome and true or false   -- (the bags and bank windows' Classic: Classic:Apply)
+	local nine = classic and self.classicChrome.NineSlice
+	local piece = nine and nine.TopLeftCorner
+	local mode = classic and (b.fileOK and (piece and "ring" or "halo") or "wash") or "icon"
+	if b.overPortrait ~= classic or b.mode ~= mode then
+		self:CleanGlow(false)
+		b:ClearAllPoints()
+		if classic and self.classicPortrait then   -- the portrait where the frame put it
+			b:SetPoint("TOPLEFT", self.classicPortrait, "TOPLEFT", 0, 0); b:SetPoint("BOTTOMRIGHT", self.classicPortrait, "BOTTOMRIGHT", 0, 0)
+		elseif classic then b:SetPoint("TOPLEFT", self.frame, "TOPLEFT", -5, 7); b:SetSize(58, 58)   -- (its place in Classic.lua)
+		else
+			b:SetPoint("TOPLEFT", self.mark, "TOPLEFT", -3, 3); b:SetPoint("BOTTOMRIGHT", self.mark, "BOTTOMRIGHT", 3, -3)
+		end
+		if mode == "ring" then
+			self:RingGlow(piece)
+			if not self.ringMask then mode = "halo" end   -- (no mask: the whole corner would light, so the halo instead)
+		end
+		local w = b.wash
+		w:ClearAllPoints()
+		if b.washMasked and w.RemoveMaskTexture then w:RemoveMaskTexture(b.washMask); b.washMasked = nil end
+		if mode == "halo" then
+			local G = View.CLEAN_ICON_GLOW.halo
+			w:SetTexture(View.CLEAN_ICON_GLOW.art)
+			w:SetSize(G.size, G.size); w:SetPoint("CENTER", b, "CENTER", 0, 0)
+			w:SetVertexColor(G.color[1], G.color[2], G.color[3], G.alpha)
+		elseif mode == "wash" then
+			w:SetTexture("Interface\\Buttons\\WHITE8X8")
+			w:SetAllPoints(b)
+			if b.washMask then w:AddMaskTexture(b.washMask); b.washMasked = true end
+			w:SetVertexColor(1, 0.92, 0.75, View.CLEAN_ICON_WASH.classic)
+		else
+			w:SetAllPoints(b)
+			w:SetVertexColor(1, 1, 1, 0)   -- (the art itself lights, ring or icon)
+		end
+		if mode == "icon" then self:IconGlow() end
+		b.mode, b.overPortrait = mode, classic
+	end
+	b:SetFrameLevel((self.frame:GetFrameLevel() or 1) + 20)
+end
+
 function View:SyncTools()
 	if not self.tools then return end
 	self.syncGrp(); self.syncView()
+	self:UpdateCleanIcon()   -- (2.1.0-beta1) the bag icon's right-click Clean Up
+	self:SyncCleanButtons()
 	local sb, sr = ns.SessionWindows()
 	if self.btnBags then self.btnBags:SetActive(self.isBank and (ns.ui.bankBagWindows or false) or sb) end
 	-- Browsing another character: bag windows show your own bags, so the

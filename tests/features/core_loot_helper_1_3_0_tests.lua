@@ -60,7 +60,7 @@
 	check(f and f:IsShown() and f.sub.text == "1 item won't fit. Make room to finish looting.", "the header says how many won't fit (beta2: without promising a slot count) (" .. tostring(f and f.sub.text) .. ")")
 	-- (1.7.0-beta10, by design: Shweep's layout) what's waiting, then one list of the ways to make room for it: the lossless
 	-- ways first, then what to let go
-	check(heads(f) == "Waiting to loot|To make room for Shiny Ring", "two sections in order: what's waiting, then the ways to make room for it (" .. heads(f) .. ")")
+	check(heads(f) == "Waiting to loot|Make room for Shiny Ring", "two sections in order: what's waiting, then the ways to make room for it (" .. heads(f) .. ")")   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
 	local w1 = f.waitRows[1]
 	check(w1:IsShown() and w1.name.text == "Shiny Ring" and w1.value.text:find("Vendor", 1, true) and not w1.dot:IsShown() and w1.btns[1].label.text == "Skip" and w1.btns[2].label.text == "Exclude", "a waiting row: the name, the value in words, no selection dot, and its own Skip and Exclude")
 	check(w1.btns[1].tip == "Leave it in the loot window this time" and w1.btns[2].tip == "Add it to your Loot Exclusion List", "Skip and Exclude say what they do to that item")
@@ -93,7 +93,9 @@
 	check(not f.note:IsShown(), "making room for the ring: no note (" .. tostring(f.note.text) .. ")")
 	local eggRow; for _, r in ipairs(f.waitRows) do if r:IsShown() and r.name.text == "Small Egg" then eggRow = r end end
 	eggRow:GetScript("OnClick")(eggRow)
-	check(f.note:IsShown() and f.note.text == "Small Egg is worth less than anything you'd let go.", "making room for the egg: an incoming item worth less than every offer gets a quiet note (" .. tostring(f.note.text) .. ")")
+	-- (by design since 2.1.0-beta1, a player on r/WowUI: the note said the loot was worth less than anything you'd let go
+	-- while junk cheaper than it was listed under it; now true of what is listed: only the Broken Fang, junk, is)
+	check(f.note:IsShown() and f.note.text == "Only junk is listed. Everything else is worth more than Small Egg.", "making room for the egg: an incoming item worth less than every regular item gets a quiet note (" .. tostring(f.note.text) .. ")")
 	check(f.excl:IsShown() and f.excl.text == "1 excluded item stays in the loot window" and f.exclInfo:IsShown() and (f.exclInfo.lines[1] or ""):find("On your Loot Exclusion List (1):", 1, true) and f.exclInfo.lines[1]:find("Gnoll Paw", 1, true), "loot on the Loot Exclusion List is named in a quiet line with an info tooltip")
 	f:Hide(); MR:Never()[9720] = nil
 

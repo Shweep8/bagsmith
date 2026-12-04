@@ -1721,6 +1721,18 @@ function MR:Paint()
 	self:PaintSections(f, waiting, shardsOnly, y, hi)
 end
 
+-- (2.0.1-beta1) The note under the waiting loot when no regular item is cheaper than it. A player on r/WowUI: "How is a
+-- 5c ruined pelt worth less than anything I'd let go, yet every item but 1 listed below is worth less than the pelt?"
+-- It said "<loot> is worth less than anything you'd let go." while the list held junk, which is listed whatever it's
+-- worth, so cheaper junk made it untrue; another called its words "claude speak". Now true of what is on screen: junk
+-- listed or nothing listed, and "or protected" when the line under the list counts protected items (those can be
+-- cheaper than the loot). Shweep: "Really need to make things always sound normal".
+function MR.WorthNote(name, junkListed, protected)
+	local tail = protected and ", or protected." or "."
+	if junkListed then return ("Only junk is listed. Everything else is worth more than %s%s"):format(name, tail) end
+	return ("Everything in your bags is worth more than %s%s"):format(name, tail)
+end
+
 function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 	local s = ns.Skins:Current()
 	local quest = self.mode == "quest"
@@ -1745,11 +1757,11 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 		f.note:Show()
 		y = y + (f.note:GetStringHeight() or 12) + 4
 	elseif target and target.id and not quest and (pricier or 0) > 0 then
-		local priced = false
-		for _, d in ipairs(destroy) do if not d.junk then priced = true end end
+		local priced, junk = false, false
+		for _, d in ipairs(destroy) do if d.junk then junk = true else priced = true end end
 		if not priced then
 			f.note:ClearAllPoints(); f.note:SetPoint("TOPLEFT", 12, -(y + 2))
-			f.note:SetText(("%s is worth less than anything you'd let go."):format(target.name)); f.note:Show()
+			f.note:SetText(MR.WorthNote(target.name, junk, (held and held.total or 0) > 0)); f.note:Show()
 			y = y + (f.note:GetStringHeight() or 12) + 4
 		end
 	end
@@ -1781,7 +1793,8 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 			if q.kind == "complete" then forWhat = (q.title and q.title ~= "") and (q.title .. "'s rewards") or "the quest's rewards"
 			else forWhat = #self:QuestItems() > 1 and "them" or "it" end
 		end
-		hi = hi + 1; y = head(f, hi, ("To make room for %s"):format(forWhat), y)
+		-- (2.0.1-beta1) "Make room for", not "To make room for" (the player's other quote)
+		hi = hi + 1; y = head(f, hi, ("Make room for %s"):format(forWhat), y)
 		local h = f.heads[hi]
 		h:SetWidth(W - 24 - 22); h:SetWordWrap(false)
 		f.footInfo.title = "How it decides"

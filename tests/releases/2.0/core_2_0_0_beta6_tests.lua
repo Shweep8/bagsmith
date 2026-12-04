@@ -628,6 +628,7 @@ do
 	local text = toc:read("*a"); toc:close()
 	-- (by design since 2.0.0-beta7: the version moves on; what this set checks is in beta6 and every build after it)
 	local beta = tonumber(text:match("## Version: 2%.0%.0%-beta(%d+)\n"))
-	check((beta ~= nil and beta >= 6) or (beta == nil and text:find("## Version: %d+%.%d+%.%d+\n") ~= nil), "the TOC says 2.0.0-beta6 or a later build")
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
+	check((beta ~= nil and beta >= 6) or (beta == nil and text:find("## Version: %d+%.%d+%.%d+\n") ~= nil) or (text:find("\n## Version: 2%.0%.[1-9]") or text:find("\n## Version: 2%.[1-9]") or text:find("\n## Version: [3-9]%.")) ~= nil, "the TOC says 2.0.0-beta6 or a later build")
 	check((n.errors or 0) == 0, "no errors")
 end
