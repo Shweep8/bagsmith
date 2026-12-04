@@ -20,7 +20,10 @@ Why.LABEL = {
 	bagUnwatched = "In a bag whose Sell Junk changes BagSmith can't see",
 	junk = "Marked as junk",   -- (1.10.0-beta3) the Disenchant Helper leaves these for the vendor
 	quest = "Quest items",
-	pawn = "Pawn upgrades",
+	pawn = function()   -- (2.2.0-beta1) the one upgrade addon that is on, by name; "Gear upgrades" with several
+		local name = ns.Pawn and ns.Pawn.HoldName and ns.Pawn:HoldName()
+		return name and (name .. " upgrades") or "Gear upgrades"
+	end,
 	itemtree = "ItemTree says to keep",   -- (1.10.0-beta7) the optional ItemTree addon's Keep mark
 	novalue = "No vendor price",
 	refundable = "Refundable",
@@ -45,7 +48,11 @@ Why.NOUN = {
 	bagUnwatched = { "item in a bag whose Sell Junk changes BagSmith can't see", "items in bags whose Sell Junk changes BagSmith can't see" },
 	junk = { "item you marked as junk", "items you marked as junk" },
 	quest = { "quest item", "quest items" },
-	pawn = { "Pawn upgrade", "Pawn upgrades" },
+	pawn = function()   -- (2.2.0-beta1) as LABEL's
+		local name = ns.Pawn and ns.Pawn.HoldName and ns.Pawn:HoldName()
+		if name then return { name .. " upgrade", name .. " upgrades" } end
+		return { "gear upgrade", "gear upgrades" }
+	end,
 	itemtree = { "item ItemTree says to keep", "items ItemTree says to keep" },
 	novalue = { "item with no vendor price", "items with no vendor price" },
 	refundable = { "refundable item", "refundable items" },
@@ -62,6 +69,9 @@ Why.NOUN = {
 Why.ORDER = { "favorite", "protected", "gearset", "bagKeeps", "bagWaiting", "bagUnread", "bagUnwatched", "junk", "quest", "questneed", "pawn", "itemtree", "itemtreewait", "deExcluded", "lootExcluded", "refundable", "tradeable", "epic", "skill", "novalue", "unknown" }
 Why.SHOWN_NAMES = 3
 
+-- (2.2.0-beta1) a label or noun can be a function, for words that follow a setting (the upgrade addons' names)
+local function word(v) if type(v) == "function" then local ok, w = pcall(v); return ok and w or nil end return v end
+Why.Word = word
 function Why:New() return { total = 0, by = {} } end
 function Why:Add(h, code, name)
 	if not (h and code) then return end
@@ -79,7 +89,7 @@ function Why:Lines(h)
 			local shown = {}
 			for i = 1, math.min(#names, self.SHOWN_NAMES) do shown[i] = names[i] end
 			local more = #names - #shown
-			out[#out + 1] = ("|cffe6b450%s (%d):|r %s%s"):format(self.LABEL[code] or code, #names, table.concat(shown, ", "), more > 0 and (", and %d more"):format(more) or "")
+			out[#out + 1] = ("|cffe6b450%s (%d):|r %s%s"):format(word(self.LABEL[code]) or code, #names, table.concat(shown, ", "), more > 0 and (", and %d more"):format(more) or "")
 		end
 	end
 	return out
@@ -96,7 +106,7 @@ function Why:Phrase(h)
 	for _, code in ipairs(self.ORDER) do
 		local names = h.by[code]
 		if names and #names > 0 then
-			local noun = self.NOUN[code] or { code, code }
+			local noun = word(self.NOUN[code]) or { code, code }
 			parts[#parts + 1] = ("%d %s"):format(#names, #names == 1 and noun[1] or noun[2])
 		end
 	end

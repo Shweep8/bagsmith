@@ -1,3 +1,27 @@
+## 2.2.0
+
+*Heads up:*
+- *Pawn's card in Settings > Addon Sources is now Gear Upgrades, the Pawn column in List view is now Upgrade, and
+  the Pawn Upgrade Arrow mark is now Upgrade Arrow. If you use Pawn, nothing else changes.*
+- *If you have Sharpie's Gear Judge or Forever Leveling BiS, BagSmith now shows its upgrade arrows (Pawn's comes first
+  when you have Pawn too), and the helpers hold back what it calls an upgrade, the same as Pawn's.*
+
+New:
+- Upgrade arrows from more addons: besides Pawn, BagSmith's upgrade arrow can now come from Sharpie's Gear Judge or
+  Forever Leveling BiS. Pick yours in Settings > Addon Sources > Gear Upgrades, the same way you pick where auction
+  prices come from. Automatic uses the first one you have with its bag arrows on, Pawn first. The arrow shows in
+  the icon corner you chose for it in Icon Corners, and follows that addon's own switch for bag arrows.
+- The Upgrade column in List view shows how much of an upgrade each item is, in your upgrade addon's own numbers.
+- The Loot Helper and Disenchant Helper hold back what any of your upgrade addons calls an upgrade, while their Hold
+  Back switches are on, and say which addon it was.
+- Hide the Free Slot Counts and Hide the Bag Bar Button, in Settings > Style, for a tidier bottom row. Hiding the
+  bag bar's button closes the bag bar too.
+- For addon authors: BagSmith.API 1.4 lets any addon give BagSmith its own upgrade answers. See the plugin docs.
+
+Fixed:
+- Searching for a slot, like waist, head, legs or off-hand, now finds the gear that goes there. It used to work only
+  for rings, necks, trinkets and held items. "Off hand" and "offhand" work too.
+
 ## 2.1.0
 
 *Heads up:*

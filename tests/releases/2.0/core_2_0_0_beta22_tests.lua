@@ -30,7 +30,7 @@ do
 	local n = boot("2.0.0")
 	local major, minor = n.API:GetVersion()
 	-- (by design since 2.0.0-beta31: 1.3)
-	check(major == 1 and minor == 3, "the API reports 1.3 (" .. tostring(major) .. "." .. tostring(minor) .. ")")
+	check(major == 1 and minor == 4, "the API reports 1.4 (" .. tostring(major) .. "." .. tostring(minor) .. ")")   -- (by design since 2.2.0-beta1: the API is 1.4, which adds upgrade sources; nothing before it changed)
 end
 
 ------------------------------------------------------------------------
@@ -54,7 +54,7 @@ for _, ver in ipairs({ "2.0.0", "2.0.0-beta22", "2.0.1" }) do
 	-- the NEW tags: 2.0's, while the release is 2.0 (a patch, 2.0.1, still shows them, as 1.x patches did)
 	local P = n.SettingsPanel
 	-- (by design since 2.1.0-beta1: the shipped list is 2.1's, so under 2.0 it tags nothing, 2.0's rows nor 2.1's)
-	check(P.NEW.release == "2.1" and P:InRelease("keys", "tabStyle") == false and P:InRelease("keys", "hideCleanBtn") == false, ver .. ": Settings' NEW list is 2.1's, which tags nothing under 2.0")
+	check(P.NEW.release == "2.2" and P:InRelease("keys", "tabStyle") == false and P:InRelease("keys", "hideSlotCounts") == false, ver .. ": Settings' NEW list is 2.2's, which tags nothing under 2.0")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)
 	-- Settings' footer names the running version as it is
 	P:Show(); M.runTimers()
 	check(P.frame.version and P.frame.version.text == "BagSmith " .. ver, ver .. ": Settings' footer says BagSmith " .. ver .. " (" .. tostring(P.frame.version and P.frame.version.text) .. ")")
@@ -64,8 +64,8 @@ end
 -- and at 2.1.0 the 2.0 NEW tags are gone (a later release's own list replaces them)
 do
 	local n = boot("2.0.0")
-	n.version = "2.1.0"
-	check(n.SettingsPanel:InRelease("keys", "tabStyle") == false and n.SettingsPanel:InRelease("keys", "hideCleanBtn") == true, "at 2.1.0, 2.0's NEW tags no longer show, and 2.1's do")   -- (by design since 2.1.0-beta1: 2.1's own, now that it has one)
+	n.version = "2.2.0"
+	check(n.SettingsPanel:InRelease("keys", "tabStyle") == false and n.SettingsPanel:InRelease("keys", "hideCleanBtn") == false and n.SettingsPanel:InRelease("keys", "hideSlotCounts") == true, "at 2.2.0, 2.0's and 2.1's NEW tags no longer show, and 2.2's do")   -- (by design since 2.2.0-beta1: the release with the list is 2.2 now, and 2.1's Hide the Clean Up Button is no longer on it)   -- (by design since 2.1.0-beta1: 2.1's own, now that it has one)
 end
 
 local toc = slurp("BagSmith/BagSmith.toc")

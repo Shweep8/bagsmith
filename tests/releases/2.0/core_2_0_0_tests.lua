@@ -47,7 +47,7 @@ do
 	check(flat:find("Inside the window in the Classic skin, each tab is a framed button in Classic's own style", 1, true) ~= nil
 		and flat:find("\n- Hide Tabs in Travel Mode: ", 1, true) ~= nil and flat:find("\n- Tabs outside or inside the window: ", 1, true) ~= nil,
 		"the last betas' entries are in it")
-	check(slurp("BagSmith/Core/API.lua"):find("VERSION = { major = 1, minor = 3 }", 1, true) ~= nil, "BagSmith.API is 1.3, as the section tells addon authors")
+	check(slurp("BagSmith/Core/API.lua"):find("VERSION = { major = 1, minor = 4 }", 1, true) ~= nil, "BagSmith.API is 1.4, which still has what the section tells addon authors")   -- (by design since 2.2.0-beta1: the API is 1.4, which adds upgrade sources; nothing before it changed)
 end
 
 ------------------------------------------------------------------------
@@ -57,7 +57,7 @@ do
 	-- someone updating from 1.12.4
 	local n = boot("1.12.4", "2.0.0")
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
+	local e = WN.ENTRIES[3]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
 	check(e.v == "2.0.0" and e.heading == "BagSmith 2.0" and #e.items == 10, "the 2.0 card leads What's New, ten bullets")
 	check(plain(e.items[1]):find("^A New Look for Settings: ") and plain(e.items[2]):find("^Quick Setup: "), "its first bullets, as he wrote them")
 	check(WN:Pending() and WN:UnseenReleases()[1].v == "2.0.0", "running 2.0.0 after 1.12.4: the card is waiting")

@@ -27,8 +27,8 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.1%.0\n(.-)\n## 2%.0%.0\n")
-	check(top ~= nil, "the changelog opens with 2.1.0, above 2.0.0")
+	local top = ("\n" .. log):match("\n## 2%.1%.0\n(.-)\n## 2%.0%.0\n")
+	check(top ~= nil, "the changelog has 2.1.0, above 2.0.0")   -- (by design since 2.2.0-beta1: the changelog opens with 2.2.0 now; 2.1.0's section comes after it)
 	top = "\n" .. (top or "")
 	local h, n, c, f = top:find("\n%*Heads up:%*\n"), top:find("\nNew:\n"), top:find("\nChanged:\n"), top:find("\nFixed:\n")
 	check(h and n and c and f and h < n and n < c and c < f, "Heads up, then New, Changed and Fixed")
@@ -59,7 +59,7 @@ do
 	-- someone updating from 2.0.0
 	local n = boot("2.0.0", "2.1.0")
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
+	local e = WN.ENTRIES[2]   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
 	check(e.v == "2.1.0" and e.heading == "BagSmith 2.1" and #e.items == 3, "the 2.1 card leads What's New, three bullets")
 	check(plain(e.items[1]) == "Clean Up From the Bag Icon: right-click the bag icon at the top left of your bags or bank to clean up. Rather not see the header's dedicated Clean Up button? Hide it in Settings > Style.",
 		"its first bullet, in his words: " .. plain(e.items[1]))

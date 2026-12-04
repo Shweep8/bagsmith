@@ -126,14 +126,14 @@ do
 	local h = V.headerLabels.pawn
 	h:GetScript("OnClick")(h); M.runTimers()
 	n.Pawn:Pass(); M.runTimers()
-	check(names(V) == byPawn and label(V) == "Sort: Pawn" and n:ActiveColSort(V.st) ~= nil, "(sorted by Pawn: " .. names(V) .. ")")
+	check(names(V) == byPawn and label(V) == "Sort: Upgrade" and n:ActiveColSort(V.st) ~= nil, "(sorted by Pawn: " .. names(V) .. ")")   -- (by design since 2.2.0-beta1: the column is Upgrade now, from whichever upgrade addon is in use; its key stays pawn)
 	_G.PawnCommon.ShowBagUpgradeAdvisor = false
 	n.Pawn:OnPawnRefresh("advisor off"); M.runTimers(); M.runTimers(); M.runTimers()
 	check(not col(V, "pawn") and n:ActiveColSort(V.st) == nil and V.st.colSort.key == "pawn", "Pawn's advisor off: the column is away and so is its sort; the choice is kept")
 	check(label(V) == "Sort: Quality" and names(V) == normal, "the list is in its configured order and the button says so: " .. label(V) .. " / " .. names(V))
 	_G.PawnCommon.ShowBagUpgradeAdvisor = true
 	n.Pawn:OnPawnRefresh("advisor on"); M.runTimers(); M.runTimers(); M.runTimers()
-	check(col(V, "pawn") ~= nil and n:ActiveColSort(V.st) == V.st.colSort and label(V) == "Sort: Pawn", "the advisor on again: the column is back, and the window is sorted by it again")
+	check(col(V, "pawn") ~= nil and n:ActiveColSort(V.st) == V.st.colSort and label(V) == "Sort: Upgrade", "the advisor on again: the column is back, and the window is sorted by it again")   -- (by design since 2.2.0-beta1: the column is Upgrade now, from whichever upgrade addon is in use; its key stays pawn)
 	check(names(V) == byPawn, "in Pawn's order: " .. names(V))
 	-- with Sort: Off (bag order), the column away means bag order, as the setting says
 	n:Set("sort", "off")

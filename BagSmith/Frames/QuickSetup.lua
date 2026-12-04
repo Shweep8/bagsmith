@@ -247,7 +247,9 @@ function QS.WorkingWith()
 	local using = ns.AH and ns.AH.SourceName and ns.AH:SourceName()
 	if using then names[#names + 1] = using end
 	if ns.ItemTree and ns.ItemTree.Installed and ns.ItemTree:Installed() then names[#names + 1] = "ItemTree" end
-	if ns.Pawn and ns.Pawn.Present and ns.Pawn:Present() then names[#names + 1] = "Pawn" end
+	-- (2.2.0-beta1) the upgrade addon in use, Pawn or another
+	local upgrades = ns.Pawn and ns.Pawn.SourceName and ns.Pawn:SourceName()
+	if upgrades then names[#names + 1] = upgrades end
 	if #names == 0 then return nil end
 	return QS.DONE.working:format(andList(names))
 end

@@ -76,6 +76,8 @@ local DEFAULTS = {
 	reagent = "lane",          -- inline (Mixed In) | lane (Own Section)
 	keys = true, emptySlots = true,
 	hideCleanBtn = false,      -- (2.1.0-beta1) Hide the Clean Up Button (Style page): the bag icon's right-click cleans up
+	hideSlotCounts = false,    -- (2.2.0-beta1) Hide the Free Slot Counts (Style page): the footer's count buttons, bags and bank
+	hideBagBarBtn = false,     -- (2.2.0-beta1) Hide the Bag Bar Button (Style page), and the bag bar with it
 	splitView = false,         -- icon view with sections: sections side by side in two columns (Sections page)
 	footerTextScale = 1,       -- (1.9.0-beta8) Footer Text Size: the footer's text, 80% to 150% (Style page)
 	globalResize = true,       -- (1.9.0-beta13) Resize for Global Inventory: its own size while it shows (Windows page)
@@ -112,6 +114,8 @@ local DEFAULTS = {
 	priceSource = "auto",      -- (1.6.0) auction prices from "auto" (the installed one; Auctionator when both), "auctionator" or "blackthornes"
 	                           -- (2.0.0-beta31) or "tsm", or "x:<id>", a source another addon registered (BagSmith.API 1.3)
 	tsmPrice = "DBMarket",     -- (2.0.0-beta31) which TradeSkillMaster price: DBMarket, DBMinBuyout or DBRegionMarketAvg
+	upgradeSource = "auto",    -- (2.2.0-beta1) upgrade arrows from "auto" (the first installed with its arrows on, Pawn first),
+	                           -- "pawn", "sharpies", "flb", or "x:<id>", a source another addon registered (BagSmith.API 1.4)
 	shardKeep = 0,             -- Clear Soul Shards never offers your last N shards
 	makeRoomAsk = false,       -- (1.5.1-beta2) the Loot Helper asks before destroying anything but junk (off: at once)
 	makeRoomAskRare = true,    -- (1.5.1-beta2) ...and while that's off, still asks for rare quality or better, as the game does
@@ -518,6 +522,10 @@ local validators = {
 	end,
 	reagent = oneOf("inline", "lane"), makeRoomValue = oneOf("ah", "vendor"), priceSource = function(v)   -- (2.0.0-beta31) and "tsm", and a registered source's "x:<id>"
 		if v == "auto" or v == "auctionator" or v == "blackthornes" or v == "tsm" then return v end
+		if type(v) == "string" and #v <= 42 and v:match("^x:[%w_%-%.]+$") then return v end
+		return nil
+	end, upgradeSource = function(v)   -- (2.2.0-beta1)
+		if v == "auto" or v == "pawn" or v == "sharpies" or v == "flb" then return v end
 		if type(v) == "string" and #v <= 42 and v:match("^x:[%w_%-%.]+$") then return v end
 		return nil
 	end, tsmPrice = oneOf("DBMarket", "DBMinBuyout", "DBRegionMarketAvg"), deMargin = num(0, 2), deAhMargin = num(0, 2), deLeveling = oneOf("auto", "always", "never"), autoConfirmKey = oneOf("always", "shift", "ctrl", "custom"), grp = oneOf("none", "type", "bag"),

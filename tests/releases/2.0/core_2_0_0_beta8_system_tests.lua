@@ -276,10 +276,12 @@ local TREE_TEXT = "Knows what your items are for on this character."
 local RULES_HELP = "Adds rules such as Used by My Professions and Needed for a Quest."
 local TREE_LOOT_HELP = "Won't offer an item ItemTree says to keep, or one it hasn't answered about yet. Your junk is still offered, and Clear Soul Shards doesn't ask ItemTree."
 local TREE_DE_HELP = "Won't offer a piece ItemTree says to keep, or one it hasn't answered about yet. Gear it keeps for its dust is still offered."
-local PAWN_TEXT = "Knows which gear is an upgrade for you. Its green arrows show on your icons."
-local PAWN_COLUMN_TEXT = "In List view it can have a column of its own, showing how much of an upgrade each item is: tick Pawn in Settings > Bag Columns or Bank Columns."
+local PAWN_TEXT = "Used for the upgrade arrow on your icons, the Upgrade column in List view and both Helpers."   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
+local UPG_SOURCE_HELP = "Automatic uses the first one you have with its bag arrows on, in the order listed."
+local UPG_WORKS_NONE = "Works with: Pawn (not installed), Sharpie's Gear Judge (not installed), Forever Leveling BiS (not installed)"
+local UPG_WORKS_PAWN = "Works with: Pawn (installed), Sharpie's Gear Judge (not installed), Forever Leveling BiS (not installed)"
 local PAWN_OFF_TEXT = "Pawn's bag upgrade advisor is off, so it marks no upgrades for now.\nYou can turn it on in Pawn's options."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
-local PAWN_HELP = "Won't offer a piece Pawn says is an upgrade."
+local PAWN_HELP = "Won't offer a piece any of your upgrade addons says is an upgrade."   -- (by design since 2.2.0-beta1: any upgrade addon that is on)
 local PROFILE_TEXT = "A profile is a saved set of settings.\nEvery character uses Default unless you pick another."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local ASSIGN_TEXT = "Assign gives this character that profile's settings.\nCopy brings another profile's settings into the one this character uses.\nDeleting a profile moves anyone using it back to Default."   -- (by design since 2.0.0-beta11: sentence breaks: each of the three sentences on a line of its own)
 local SHARED_TEXT = "Characters on this profile share everything checked below.\nUncheck something to let each character keep its own."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
@@ -309,11 +311,11 @@ local G_M1, G_M2, G_M3 = "Tooltips = All three on", "Blizzard's Interface = Bank
 local KEY_ROWS = { "key BAGSMITH_MARKJUNK: Mark as Junk = Not Set", "key BAGSMITH_FAVORITE: Favorite Item = Not Set", "key BAGSMITH_CURRENCYITEM: Track as Currency = Not Set",
 	"key BAGSMITH_MOVESECTION: Move to Section = Not Set", "key BAGSMITH_TRAVEL: Toggle Travel Mode = Not Set", "key BAGSMITH_CURRENCY: Toggle Currency Drawer = Not Set",
 	"key CLICK BagSmithDisenchantButton:LeftButton: Disenchant Next Item = Not Set", "key BAGSMITH_CONFIRMKEY: Confirm Prompts (hold) = Not Set" }
-local A_M1, A_M2, A_M3 = "Auction Prices = No price addon installed", "ItemTree = Not installed", "Pawn = Not installed"
+local A_M1, A_M2, A_M3 = "Auction Prices = No price addon installed", "Gear Upgrades = No upgrade addon installed", "ItemTree = Not installed"   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 -- (by design since 2.0.0-beta31: the Works with line names TradeSkillMaster too)
 local A_PRICES = { "T: " .. PRICES_TEXT, "T: Works with: Auctionator (not installed), Blackthornes Tradeskills (not installed), TradeSkillMaster (not installed)" }
 local A_TREE = { "T: " .. TREE_TEXT }
-local A_PAWN = { "T: " .. PAWN_TEXT, "T: " .. PAWN_COLUMN_TEXT }
+local A_PAWN = { "T: " .. PAWN_TEXT, "T: " .. UPG_WORKS_NONE }   -- (the Gear Upgrades card, nothing installed)
 local P_TOP = { "<Profile>", "T: " .. PROFILE_TEXT, "T: This character uses: Default", "[____] [Create Profile]", "T: " .. ASSIGN_TEXT, "{Default  (this character) }", "(More)" }
 local P_M1, P_M2 = "Shared Between Characters = 3 of 7 shared", "Profile Codes = Share yours, or import one"
 local P_SHARED = { "T: " .. SHARED_TEXT, "[ ] shareFavorites: Favorites // The items you've starred.",
@@ -342,7 +344,7 @@ local function folded(open, ...)
 	return t
 end
 local function generalPage(open) return L(G_TOP, folded(open, { G_M1, G_TIPS }, { G_M2, G_BLIZZ }, { G_M3, G_NOTICES })) end
-local function addonsPage(open) return L("<Addon Sources>", "T: " .. ADDONS_TEXT, folded(open, { A_M1, A_PRICES }, { A_M2, A_TREE }, { A_M3, A_PAWN })) end
+local function addonsPage(open) return L("<Addon Sources>", "T: " .. ADDONS_TEXT, folded(open, { A_M1, A_PRICES }, { A_M2, A_PAWN }, { A_M3, A_TREE })) end
 local function profilePage(open) return L(P_TOP, folded(open, { P_M1, P_SHARED }, { P_M2, P_CODES })) end
 local function advancedPage(open) return L(V_TOP, folded(open, { V_M1, V_CMDS }, { V_M2, V_RESET })) end
 local KEYS_PAGE = L("<Keybindings>", "T: " .. KEYS_TEXT, KEY_ROWS, "(i) Item Menu", "T: " .. MENU_TEXT)
@@ -449,10 +451,10 @@ for _, skin in ipairs(LOOKS) do
 	-- Addon Sources: no plain card, no caption: the three folded cards straight under the line
 	go(P, M, "addons")
 	line = shown(P, "text")[1]
-	local m1, m2, m3 = more(P, "Auction Prices"), more(P, "ItemTree"), more(P, "Pawn")
+	local m1, m2, m3 = more(P, "Auction Prices"), more(P, "Gear Upgrades"), more(P, "ItemTree")   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	check(m1 and m2 and m3 and top(m1) == bottom(line) and top(m2) == top(m1) + 36 and top(m3) == top(m2) + 36 and #shown(P, "text") == 1 and #shown(P, "sep") == 0,
 		skin .. ": Addon Sources: the three folded cards stand straight under the line, with no card, caption or text between")
-	check(P.frame.child:GetHeight() == bottom(m3) + 6 + 10, skin .. ": Addon Sources: the page ends under Pawn's card")
+	check(P.frame.child:GetHeight() == bottom(m3) + 6 + 10, skin .. ": Addon Sources: the page ends under ItemTree's card")
 
 	-- Profile: the line, the card with which profile, the Create Profile row, the text and the list; More; two cards
 	go(P, M, "profile")
@@ -577,11 +579,11 @@ do
 		return mores(P), n, M, P
 	end
 	local got, n = lines({})
-	check(got == "Auction Prices = No price addon installed | ItemTree = Not installed | Pawn = Not installed", "nothing installed: " .. got)
+	check(got == "Auction Prices = No price addon installed | Gear Upgrades = No upgrade addon installed | ItemTree = Not installed", "nothing installed: " .. got)
 	got = lines({ ah = true })
-	check(got == "Auction Prices = Using Auctionator | ItemTree = Not installed | Pawn = Not installed", "Auctionator installed: Using Auctionator: " .. got)
+	check(got == "Auction Prices = Using Auctionator | Gear Upgrades = No upgrade addon installed | ItemTree = Not installed", "Auctionator installed: Using Auctionator: " .. got)
 	got = lines({ bts = true })
-	check(got == "Auction Prices = Using Blackthornes Tradeskills | ItemTree = Not installed | Pawn = Not installed", "only Blackthornes Tradeskills installed: " .. got)
+	check(got == "Auction Prices = Using Blackthornes Tradeskills | Gear Upgrades = No upgrade addon installed | ItemTree = Not installed", "only Blackthornes Tradeskills installed: " .. got)
 	got = lines({ ah = true, bts = true })
 	check(got:find("^Auction Prices = Using Auctionator |") ~= nil, "both installed, Automatic: the first in the list, Auctionator: " .. got)
 	got = lines({ ah = true, bts = true }, { priceSource = "blackthornes" })
@@ -589,19 +591,19 @@ do
 	got = lines({ ah = true }, { priceSource = "blackthornes" })
 	check(got:find("^Auction Prices = Using Auctionator |") ~= nil, "a chosen source that is not installed: the one BagSmith uses instead: " .. got)
 	got = lines({ it = true })
-	check(got == "Auction Prices = No price addon installed | ItemTree = Installed | Pawn = Not installed", "ItemTree installed: " .. got)
+	check(got == "Auction Prices = No price addon installed | Gear Upgrades = No upgrade addon installed | ItemTree = Installed", "ItemTree installed: " .. got)
 	got = lines({ it = true }, { useItemTree = false })
-	check(got:find("| ItemTree = Installed |", 1, true) ~= nil, "(installed is what it says, whether or not its rules are on)")
+	check(got:find("| ItemTree = Installed", 1, true) ~= nil, "(installed is what it says, whether or not its rules are on)")   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	got = lines({ pawn = true })
-	check(got == "Auction Prices = No price addon installed | ItemTree = Not installed | Pawn = Installed", "Pawn installed: " .. got)
+	check(got == "Auction Prices = No price addon installed | Gear Upgrades = Using Pawn | ItemTree = Not installed", "Pawn installed: " .. got)
 	local P, M
 	got, n, M, P = lines({ pawn = "off" })
-	check(got == "Auction Prices = No price addon installed | ItemTree = Not installed | Pawn = Installed, bag upgrade advisor off", "Pawn installed with its bag upgrade advisor off: " .. got)
+	check(got == "Auction Prices = No price addon installed | Gear Upgrades = Using Pawn, arrows off | ItemTree = Not installed", "Pawn installed with its bag upgrade advisor off: " .. got)
 	_G.PawnCommon.ShowBagUpgradeAdvisor = true
 	P:Refresh(); M.runTimers()
-	check(more(P, "Pawn").summary == "Installed" and more(P, "Pawn").sum.text == "Installed", "the advisor switched on in Pawn: the line follows when the page is drawn again")
+	check(more(P, "Gear Upgrades").summary == "Using Pawn" and more(P, "Gear Upgrades").sum.text == "Using Pawn", "the advisor switched on in Pawn: the line follows when the page is drawn again")   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	got, n, M, P = lines({ ah = true, bts = true, it = true, pawn = true })
-	check(got == "Auction Prices = Using Auctionator | ItemTree = Installed | Pawn = Installed" and openOnes(P) == "" and keyList(P) == "", "everything installed, the page still folded: " .. got)
+	check(got == "Auction Prices = Using Auctionator | Gear Upgrades = Using Pawn | ItemTree = Installed" and openOnes(P) == "" and keyList(P) == "", "everything installed, the page still folded: " .. got)
 	-- every line is quiet on the page, installed or not
 	local mr, mg, mb = n.Skins:Color("muted")
 	local quiet = true
@@ -659,7 +661,7 @@ end
 -- each page with folded cards: the cards in order, and the page as words with a given card open
 local FOLDS = {
 	{ page = "general", name = "General", cards = { "Tooltips", "Blizzard's Interface", "Notices" }, rows = { 3, 2, 2 }, all = generalPage },
-	{ page = "addons", name = "Addon Sources", cards = { "Auction Prices", "ItemTree", "Pawn" }, rows = { 2, 1, 2 }, all = addonsPage },
+	{ page = "addons", name = "Addon Sources", cards = { "Auction Prices", "Gear Upgrades", "ItemTree" }, rows = { 2, 2, 1 }, all = addonsPage },   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	{ page = "profile", name = "Profile", cards = { "Shared Between Characters", "Profile Codes" }, rows = { 8, 3 }, all = profilePage },
 	{ page = "advanced", name = "Advanced", cards = { "Troubleshooting Commands", "Reset" }, rows = { 3, 2 }, all = advancedPage },
 }
@@ -750,14 +752,14 @@ do
 	local top3 = { "<Addon Sources>", "T: " .. ADDONS_TEXT }
 	local PRICES = { "T: " .. PRICES_TEXT, "[v] priceSource: Auction Price Source = Automatic // " .. SOURCE_HELP, "T: Works with: Auctionator (installed), Blackthornes Tradeskills (not installed), TradeSkillMaster (not installed)" }   -- (by design since 2.0.0-beta31: TradeSkillMaster too)
 	local TREE = { "T: " .. TREE_TEXT, "[x] useItemTree: Section and Filter Rules // " .. RULES_HELP, "[x] makeRoomHoldItemTree: Hold Back in the Loot Helper // " .. TREE_LOOT_HELP, "[x] deHoldItemTree: Hold Back in the Disenchant Helper // " .. TREE_DE_HELP }
-	local PAWN = { "T: " .. PAWN_TEXT, "T: " .. PAWN_COLUMN_TEXT, "[x] makeRoomHoldPawn: Hold Back in the Loot Helper // " .. PAWN_HELP, "[ ] deHoldPawn: Hold Back in the Disenchant Helper // " .. PAWN_HELP }
-	local function page(open) return L(top3, folded(open, { "Auction Prices = Using Auctionator", PRICES }, { "ItemTree = Installed", TREE }, { "Pawn = Installed", PAWN })) end
+	local PAWN = { "T: " .. PAWN_TEXT, "[v] upgradeSource: Upgrade Source = Automatic // " .. UPG_SOURCE_HELP, "[x] makeRoomHoldPawn: Hold Back in the Loot Helper // " .. PAWN_HELP, "[ ] deHoldPawn: Hold Back in the Disenchant Helper // " .. PAWN_HELP, "T: " .. UPG_WORKS_PAWN }
+	local function page(open) return L(top3, folded(open, { "Auction Prices = Using Auctionator", PRICES }, { "Gear Upgrades = Using Pawn", PAWN }, { "ItemTree = Installed", TREE })) end   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	check(outline(P) == page(), "everything installed, folded: three lines and none of their rows" .. parts(outline(P), page()))
-	for _, title in ipairs({ "Auction Prices", "ItemTree", "Pawn" }) do
+	for _, title in ipairs({ "Auction Prices", "ItemTree", "Gear Upgrades" }) do   -- (Gear Upgrades, which was Pawn's card, last, as Pawn's was)
 		click(M, more(P, title))
 		check(openOnes(P) == title and outline(P) == page(title), "everything installed: " .. title .. " opens to its sentence and a row per job, word for word" .. parts(outline(P), page(title)))
 	end
-	check(keyList(P) == "deHoldPawn,makeRoomHoldPawn", "(with Pawn open, only Pawn's two switches are on the page)")
+	check(keyList(P) == "deHoldPawn,makeRoomHoldPawn,upgradeSource", "(with Gear Upgrades open, only its choice and two switches are on the page)")   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	-- the rows are plain rows: none indented, none greyed
 	click(M, more(P, "ItemTree"))
 	local plainRows = true
@@ -772,8 +774,8 @@ do
 	-- (by design since 2.0.0-beta11: sentence breaks: the help's second sentence starts a new line)
 	check(dd and dd.btn.label.text == "Blackthornes Tradeskills (not installed)" and dd.help.text == SOURCE_HELP .. "\nBlackthornes Tradeskills isn't installed, so BagSmith uses Auctionator." and more(P, "Auction Prices").summary == "Using Auctionator",
 		"a chosen source that's gone: the row says so, and the card's line says what BagSmith uses instead")
-	click(M, more(P, "Pawn"))
-	want = L(top3, "+ Auction Prices = Using Auctionator", "+ " .. A_M2, "- Pawn = Installed, bag upgrade advisor off", "T: " .. PAWN_TEXT, "T: " .. PAWN_COLUMN_TEXT, "T: " .. PAWN_OFF_TEXT, PAWN[3], PAWN[4])
+	click(M, more(P, "Gear Upgrades"))
+	want = L(top3, "+ Auction Prices = Using Auctionator", "- Gear Upgrades = Using Pawn, arrows off", "T: " .. PAWN_TEXT, PAWN[2], "T: " .. PAWN_OFF_TEXT, PAWN[3], PAWN[4], PAWN[5], "+ " .. A_M3)   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	check(outline(P) == want, "Pawn's advisor off: a text says where to turn it on, between its sentences and its rows" .. parts(outline(P), want))
 	-- no price addon: no list to choose from
 	n, M, P = boot("modern")
@@ -798,7 +800,8 @@ local WAS = {
 	{ "addons", rows = {
 		{ "dropdown", "priceSource", "Auction Price Source", SOURCE_HELP }, { "check", "useItemTree", "Section and Filter Rules", RULES_HELP },
 		{ "check", "makeRoomHoldItemTree", "Hold Back in the Loot Helper", TREE_LOOT_HELP }, { "check", "deHoldItemTree", "Hold Back in the Disenchant Helper", TREE_DE_HELP },
-		{ "check", "makeRoomHoldPawn", "Hold Back in the Loot Helper", PAWN_HELP }, { "check", "deHoldPawn", "Hold Back in the Disenchant Helper", PAWN_HELP } }, btns = "" },
+		{ "check", "makeRoomHoldPawn", "Hold Back in the Loot Helper", PAWN_HELP }, { "check", "deHoldPawn", "Hold Back in the Disenchant Helper", PAWN_HELP },
+		{ "dropdown", "upgradeSource", "Upgrade Source", UPG_SOURCE_HELP } }, btns = "" },   -- (by design since 2.2.0-beta1: Gear Upgrades' Upgrade Source joins the page)
 	{ "profile", rows = {
 		{ "check", "shareFavorites", "Favorites", "The items you've starred." }, { "check", "shareSections", "Custom Sections", "Your own sections, and the items you've moved from one section to another." },
 		{ "check", "sharePinnedSections", "Pinned Sections", "Which sections are pinned to the top." }, { "check", "shareSectionOrder", "Section Order and Hidden Sections", "The order of your sections, and the ones you've hidden." },
@@ -846,7 +849,7 @@ for _, skin in ipairs(LOOKS) do
 		if btns(P) ~= was.btns then wrong[#wrong + 1] = page .. "'s buttons are " .. btns(P) end
 		if #shown(P, "head") ~= 0 then wrong[#wrong + 1] = page .. " has a heading" end
 	end
-	check(pages == 6 and settings == 24 and #wrong == 0, skin .. ": with every card open, each of the six pages holds every setting and button it had, under its key, with its name and help, once, and nothing else (" .. table.concat(wrong, "; ") .. ")")
+	check(pages == 6 and settings == 25 and #wrong == 0, skin .. ": with every card open, each of the six pages holds every setting and button it had, under its key, with its name and help, once, and nothing else (" .. table.concat(wrong, "; ") .. ")")   -- (by design since 2.2.0-beta1: 25 settings, Upgrade Source added)
 	check(ser(n.db) == db0 and ser(BagSmithDB.profiles) == all0 and ser(BagSmithCharDB) == char0, skin .. ": and with every card open, still nothing saved")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 	tidy()
@@ -1303,7 +1306,7 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 	local mr, mg, mb = n.Skins:Color("muted")
 	local tr, tg, tb = n.Skins:Color("text")
 	k = find("addon sources")
-	local nothing = L("== Auction Prices :: No price addon installed", A_PRICES, "== ItemTree :: Not installed", A_TREE, "== Pawn :: Not installed", A_PAWN)
+	local nothing = L("== Auction Prices :: No price addon installed", A_PRICES, "== Gear Upgrades :: No upgrade addon installed", A_PAWN, "== ItemTree :: Not installed", A_TREE)   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	check(resultsOf(P, "Addon Sources") == nothing and titles(P) == "Results:|Addon Sources", "Addon Sources, the page's name: its three cards as headings, each with its state at the right, and their sentences" .. parts(resultsOf(P, "Addon Sources"), nothing))
 	local quiet, placed = true, true
 	for _, h in ipairs(shown(P, "head")) do
@@ -1311,8 +1314,8 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 		if not (h.state.points[1][1] == "BOTTOMRIGHT" and h.state.points[1][2] == -2 and not (h.info and h.info:IsShown())) then placed = false end
 	end
 	check(#shown(P, "head") == 3 and quiet and placed, "each state at the right end of its heading's line, quiet while the addon is not installed, and no (i) beside the name")
-	k = find("pawn")
-	check(resultsOf(P, "Addon Sources") == L("== Pawn :: Not installed", A_PAWN), "Pawn by its name: its card whole")
+	k = find("gear upgrades")
+	check(resultsOf(P, "Addon Sources") == L("== Gear Upgrades :: No upgrade addon installed", A_PAWN), "Gear Upgrades by its name: its card whole")   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	k = find("auction prices")
 	check(resultsOf(P, "Addon Sources") == L("== Auction Prices :: No price addon installed", A_PRICES), "Auction Prices likewise")
 
@@ -1416,20 +1419,20 @@ do
 	k = find("used by my professions")
 	check(k.useItemTree == "check" and under(P, row(P, "check", "useItemTree")) == "ItemTree", "and by its help")
 	k = find("hold back in the loot helper")
-	check(keyList(P) == "makeRoomHoldItemTree,makeRoomHoldPawn" and under(P, row(P, "check", "makeRoomHoldItemTree")) == "ItemTree" and under(P, row(P, "check", "makeRoomHoldPawn")) == "Pawn" and heads(P) == "ItemTree|Pawn",
-		"Hold Back in the Loot Helper finds both rows of that name, ItemTree's under ItemTree and Pawn's under Pawn: " .. heads(P))
+	check(keyList(P) == "makeRoomHoldItemTree,makeRoomHoldPawn" and under(P, row(P, "check", "makeRoomHoldItemTree")) == "ItemTree" and under(P, row(P, "check", "makeRoomHoldPawn")) == "Gear Upgrades" and heads(P) == "Gear Upgrades|ItemTree",
+		"Hold Back in the Loot Helper finds both rows of that name, ItemTree's under ItemTree and Pawn's under Gear Upgrades: " .. heads(P))   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	k = find("hold back in the disenchant helper")
-	check(keyList(P) == "deHoldItemTree,deHoldPawn" and under(P, row(P, "check", "deHoldItemTree")) == "ItemTree" and under(P, row(P, "check", "deHoldPawn")) == "Pawn", "Hold Back in the Disenchant Helper likewise")
+	check(keyList(P) == "deHoldItemTree,deHoldPawn" and under(P, row(P, "check", "deHoldItemTree")) == "ItemTree" and under(P, row(P, "check", "deHoldPawn")) == "Gear Upgrades", "Hold Back in the Disenchant Helper likewise")   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	k = find("gear it keeps for its dust")
 	check(keyList(P) == "deHoldItemTree", "a Hold Back row is found by its help")
-	k = find("pawn says is an upgrade")
+	k = find("upgrade addons says is an upgrade")
 	h = headOver(P, row(P, "check", "deHoldPawn"))
-	check(keyList(P) == "deHoldPawn,makeRoomHoldPawn" and h.text.text == "Pawn" and h.state.text == "Installed, bag upgrade advisor off" and same(h.state.textColor, mr, mg, mb), "Pawn's two rows by their help, under Pawn, whose heading says its advisor is off, quietly")
+	check(keyList(P) == "deHoldPawn,makeRoomHoldPawn" and h.text.text == "Gear Upgrades" and h.state.text == "Using Pawn, arrows off" and same(h.state.textColor, mr, mg, mb), "the two Hold Back rows by their help, under Gear Upgrades, whose heading says Pawn's arrows are off, quietly")   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	k = find("addon sources")
 	-- (by design since 2.0.0-beta31: the Works with line names TradeSkillMaster too)
 	local whole = L("== Auction Prices :: Using Auctionator", "T: " .. PRICES_TEXT, "[v] priceSource: Auction Price Source = Automatic // " .. SOURCE_HELP, "T: Works with: Auctionator (installed), Blackthornes Tradeskills (not installed), TradeSkillMaster (not installed)",
-		"== ItemTree :: Installed", "T: " .. TREE_TEXT, "[x] useItemTree: Section and Filter Rules // " .. RULES_HELP, "[x] makeRoomHoldItemTree: Hold Back in the Loot Helper // " .. TREE_LOOT_HELP, "[x] deHoldItemTree: Hold Back in the Disenchant Helper // " .. TREE_DE_HELP,
-		"== Pawn :: Installed, bag upgrade advisor off", "T: " .. PAWN_TEXT, "T: " .. PAWN_COLUMN_TEXT, "T: " .. PAWN_OFF_TEXT, "[x] makeRoomHoldPawn: Hold Back in the Loot Helper // " .. PAWN_HELP, "[ ] deHoldPawn: Hold Back in the Disenchant Helper // " .. PAWN_HELP)
+		"== Gear Upgrades :: Using Pawn, arrows off", "T: " .. PAWN_TEXT, "[v] upgradeSource: Upgrade Source = Automatic // " .. UPG_SOURCE_HELP, "T: " .. PAWN_OFF_TEXT, "[x] makeRoomHoldPawn: Hold Back in the Loot Helper // " .. PAWN_HELP, "[ ] deHoldPawn: Hold Back in the Disenchant Helper // " .. PAWN_HELP, "T: " .. UPG_WORKS_PAWN,
+		"== ItemTree :: Installed", "T: " .. TREE_TEXT, "[x] useItemTree: Section and Filter Rules // " .. RULES_HELP, "[x] makeRoomHoldItemTree: Hold Back in the Loot Helper // " .. TREE_LOOT_HELP, "[x] deHoldItemTree: Hold Back in the Disenchant Helper // " .. TREE_DE_HELP)   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	check(resultsOf(P, "Addon Sources") == whole, "Addon Sources, the page's name, finds all of it: three headings with their states, every text and row" .. parts(resultsOf(P, "Addon Sources"), whole))
 	-- a row in the results is the real thing
 	k = find("section and filter rules")
@@ -1444,7 +1447,7 @@ do
 	check(resultsOf(P, "Plugins") == L("== Featured plugins", FEATURED[2]), "Featured plugins finds the featured card")
 	P:SetQuery(""); M.runTimers()
 	go(P, M, "addons")
-	check(openOnes(P) == "" and keyList(P) == "" and mores(P) == "Auction Prices = Using Auctionator | ItemTree = Installed | Pawn = Installed, bag upgrade advisor off", "the search over, Addon Sources is folded as before: " .. mores(P))
+	check(openOnes(P) == "" and keyList(P) == "" and mores(P) == "Auction Prices = Using Auctionator | Gear Upgrades = Using Pawn, arrows off | ItemTree = Installed", "the search over, Addon Sources is folded as before: " .. mores(P))
 	check((n.errors or 0) == 0, "no errors")
 	_G.C_AddOns = nil
 	tidy()
@@ -1467,7 +1470,7 @@ do
 			"a link to " .. link[1] .. " > " .. link[2] .. " lands on the plain card, and opens nothing (" .. tostring(y) .. ")")
 	end
 	-- a heading that is now a folded card: the link opens it, and only it
-	local FOLDED = { { "general", "Tooltips" }, { "general", "Blizzard's Interface" }, { "general", "Notices" }, { "general", "notices" }, { "addons", "Auction Prices" }, { "addons", "ItemTree" }, { "addons", "Pawn" },
+	local FOLDED = { { "general", "Tooltips" }, { "general", "Blizzard's Interface" }, { "general", "Notices" }, { "general", "notices" }, { "addons", "Auction Prices" }, { "addons", "ItemTree" }, { "addons", "Gear Upgrades" },
 		{ "addons", "itemtree" }, { "profile", "Shared Between Characters" }, { "profile", "Profile Codes" }, { "advanced", "Troubleshooting Commands" }, { "advanced", "Reset" }, { "advanced", "reset" } }
 	for _, link in ipairs(FOLDED) do
 		go(P, M, "look")

@@ -322,7 +322,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:ShowPage("loothelper"); M.runTimers()
 	txt = {}
 	for _, w in ipairs(P.pools.text or {}) do if w:IsShown() then txt[#txt + 1] = w.text.text end end
-	check(table.concat(txt, "\n"):find("Settings > Addon Sources sets what Pawn and ItemTree hold back.", 1, true), S0 .. "Settings > Loot Helper points at Addon Sources")
+	check(table.concat(txt, "\n"):find("Settings > Addon Sources sets what your upgrade addons and ItemTree hold back.", 1, true), S0 .. "Settings > Loot Helper points at Addon Sources")   -- (by design since 2.2.0-beta1: Pawn's hold-backs are any upgrade addon's now, set on Gear Upgrades)
 	P:Hide()
 	check((n.errors or 0) == 0, S0 .. "no errors")
 end

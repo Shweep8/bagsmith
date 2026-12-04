@@ -50,7 +50,8 @@ builtin("junk", "Junk Coin", function(b) return b.junkCoin end,
 -- leaves a small gap around the digits (it was 2 px in and 1 px down, which read as pushed toward the middle)
 builtin("item_level", "Item Level", function(b) return b.ilvlText end,
 	function(b, rec) return ns.Buttons:ItemLevelShows(b, rec) end, { 0, 0 })
-builtin("pawn", "Pawn Upgrade Arrow", function(b) return b.pawnArrow end,
+-- (2.2.0-beta1) the upgrade addon in use's arrow, Pawn's or another's (Core/Pawn.lua); the id stays "pawn"
+builtin("pawn", "Upgrade Arrow", function(b) return b.pawnArrow end,
 	function(b) return b.pawnUp and true or false end, { 0, 0 })
 builtin("equipment_set", "Gear Set Shield", function(b) return b.linkMark end,
 	function(b) return b.linkOn and true or false end, { 0, 0 }, function(b) return b.linkCount end)
@@ -93,7 +94,8 @@ C.COLUMN_NOTE = { item_level = "In List view the item level shows in its column,
 function C:BuiltinNote(id)
 	local db = ns.db or {}
 	if id == "item_level" and not db.iconItemLevel then return "Off: turn on Item Level (ilvl) under Marks above" end
-	if id == "pawn" and not (ns.Pawn and ns.Pawn.Present and ns.Pawn:Present()) then return "Shows when Pawn is installed" end
+	-- (2.2.0-beta1) any upgrade addon (Settings > Addon Sources > Gear Upgrades)
+	if id == "pawn" and not (ns.Pawn and ns.Pawn.Present and ns.Pawn:Present()) then return "Shows when an upgrade addon is installed (see Addon Sources)" end
 	if id == "equipment_set" and db.gearSetSections == false then return "Off: turn on Show Gear Sets as Sections" end
 	return nil
 end

@@ -899,10 +899,11 @@ function DE:LiveCheck(entry)
 		if ns.KeepLink then ns:KeepLink(entry.bag, entry.slot, entry.itemID, info.hyperlink) end
 	end
 	-- (1.10.0-beta8) Pawn, asked fresh, while Hold Back Pawn Upgrades is on: an upgrade, or no answer yet, is a no
-	if ns.db.deHoldPawn and ns.Pawn and ns.Pawn:Active() and not over.pawn then
-		local up = ns.Pawn:IsUpgradeLink(info.hyperlink or entry.link, true)
-		if up == true then return false, "Pawn says that item is an upgrade" end
-		if up == nil then return false, "Pawn hasn't decided yet whether that item is an upgrade" end
+	-- (2.2.0-beta1) any upgrade addon that is on, each asked fresh, named in the reason
+	if ns.db.deHoldPawn and ns.Pawn and not over.pawn then
+		local up, by = ns.Pawn:HeldUpgradeLink(info.hyperlink or entry.link, true)
+		if up == true then return false, ("%s says that item is an upgrade"):format(ns.Pawn:NameOf(by)) end
+		if up == nil then return false, ("%s hasn't decided yet whether that item is an upgrade"):format(ns.Pawn:NameOf(by)) end
 	end
 	-- (1.10.0-beta7) and the ItemTree addon's word, asked fresh (beta8: not for a piece it keeps for its dust)
 	-- (1.10.0-beta13, the beta12 audit's F1) and no answer from it now refuses too, whatever it said before
@@ -939,8 +940,9 @@ function DE:Eligible(rec, skill)
 	end
 	-- (1.10.0-beta8) Hold Back Pawn Upgrades (off unless you turn it on): Pawn says this piece is an upgrade. What Pawn
 	-- answered is kept beside the list, so the list can follow when Pawn changes its answer (DE:PawnPass).
+	-- (2.2.0-beta1) any upgrade addon that is on (P:HeldUpgrade)
 	if ns.db and ns.db.deHoldPawn and ns.Pawn then
-		local up = ns.Pawn:IsUpgrade(rec)
+		local up = ns.Pawn:HeldUpgrade(rec)
 		if self.pawnSeen and rec.link then self.pawnSeen[rec.link] = (up == nil) and "?" or up end
 		if up == true and not over.pawn then return false, "pawn" end
 	end
@@ -963,7 +965,7 @@ DE.HELD = { never = "deExcluded", favorite = "favorite", ["gear set"] = "gearset
 function DE:PawnPass()
 	if not (ns.db and ns.db.deEnabled and ns.db.deHoldPawn and ns.Pawn and self.pawnSeen and self.frame and self.frame:IsShown()) then return end
 	for link, seen in pairs(self.pawnSeen) do
-		local now = ns.Pawn:IsUpgradeLink(link)
+		local now = ns.Pawn:HeldUpgradeLink(link)
 		if ((now == nil) and "?" or now) ~= seen then self:Refresh(); return end
 	end
 end
@@ -989,6 +991,7 @@ end
 ------------------------------------------------------------------------
 DE.HELD_INFO = {
 	itemtree = { short = "ItemTree: keep", text = "ItemTree says to keep", offer = "free" },
+	-- (2.2.0-beta1) named for the one upgrade addon that is on, or "Upgrade" with several (see the end of this table)
 	pawn = { short = "Pawn upgrade", text = "Pawn says it's an upgrade", offer = "free" },
 	junk = { short = "Marked junk", text = "marked as junk, for the vendor", offer = "free" },
 	epic = { short = "Epic", text = "an epic (Include Epics is off)", offer = "ask", ask = "is an epic" },
@@ -1000,6 +1003,15 @@ DE.HELD_INFO = {
 	skill = { short = "Needs skill", text = "needs more Enchanting skill", cant = "Your Enchanting skill is too low to disenchant it." },
 	itemtreewait = { short = "ItemTree: wait", text = "waiting for ItemTree", cant = "ItemTree hasn't answered about it yet. This clears by itself in a moment." },
 }
+do
+	local words = DE.HELD_INFO.pawn
+	DE.HELD_INFO.pawn = setmetatable({ offer = "free" }, { __index = function(_, k)
+		if k ~= "short" and k ~= "text" then return words[k] end
+		local name = ns.Pawn and ns.Pawn.HoldName and ns.Pawn:HoldName()
+		if k == "short" then return name and (name .. " upgrade") or "Upgrade" end
+		return name and (name .. " says it's an upgrade") or "an upgrade addon says it's an upgrade"
+	end })
+end
 DE.ARM_HOLD = 0.5   -- (1.11.0-beta8) seconds the Disenchant button stays dead after Disenchant Anyway put a piece in the list
 DE.HELD_TIP, DE.HELD_TIP_SUB = "Held-back items", "Each with why it's held back and its vendor, auction and materials values. Click to show or hide them."
 DE.HELD_ORDER = { "itemtree", "pawn", "junk", "epic", "favorite", "gear set", "never", "refundable", "tradeable", "skill", "itemtreewait" }

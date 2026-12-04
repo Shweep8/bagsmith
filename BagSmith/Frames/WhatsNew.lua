@@ -24,6 +24,13 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
+	-- (2.2.0-beta1) the 2.2 card, drafted in the voice of 2.1's for Shweep to keep, change or strike. A new minor
+	-- release: it opens by itself once for someone updating, as 2.1's did.
+	{ v = "2.2.0", heading = "BagSmith 2.2", items = {
+		"|cfffac775Upgrade Arrows From More Addons:|r besides Pawn, the upgrade arrow can now come from Sharpie's Gear Judge or Forever Leveling BiS. Pick yours in Settings > Addon Sources > Gear Upgrades.",
+		"|cfffac775Search by Slot:|r type a slot like waist, head, legs or off-hand to find the gear that goes there.",
+		"|cfffac775A Tidier Bottom Row:|r hide the free slot counts or the bag bar button in Settings > Style.",
+	} },
 	-- (2.1.0-beta1) the 2.1 card, drafted in the voice of 2.0's; (2.1.0, at production) the first bullet's second sentence
 	-- in Shweep's words, "Rather not see the headers dedicated Clean Up button? Hide it in Settings > Style.", the other two
 	-- kept as drafted. A new minor release: it opens by itself once for someone updating, as 2.0's did.

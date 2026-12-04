@@ -457,7 +457,8 @@ function View:FooterNeed()
 	m:SetText(GetMoneyString and GetMoneyString(99999999, true) or "9999g 99s 99c")
 	if self.btnBags and self.btnBags.Fit then self.btnBags:Fit() end
 	if self.btnReagent and self.btnReagent.Fit then self.btnReagent:Fit() end
-	local right = 18 + (self.btnBags and self.btnBags:GetWidth() or 0)
+	-- (2.2.0-beta1) a hidden count (Hide the Free Slot Counts) takes no room
+	local right = 18 + ((self.btnBags and not View.CountsHidden()) and self.btnBags:GetWidth() or 0)
 		+ ((self.btnReagent and self.btnReagent:IsShown()) and (self.btnReagent:GetWidth() + 6) or 0)
 		+ ((self.btnBagBar and self.btnBagBar:IsShown()) and (self.btnBagBar:GetWidth() + 6) or 0)
 	local mw = (m.GetUnboundedStringWidth and m:GetUnboundedStringWidth()) or m:GetStringWidth() or 0   -- (textWidth is below)
@@ -1482,7 +1483,7 @@ function View:ApplyTravel()
 			self.titleDivider:SetPoint("RIGHT", self.btnGlobal, "LEFT", -4, 0)
 		end
 		if ns.Classic and ns.Classic.SyncDropdown then ns.Classic.SyncDropdown(self) end
-		if self.btnBagBar then self.btnBagBar:SetShown(self.st.sheet ~= "Bank" and not ns.ui.owner) end   -- stays in Travel Mode
+		if self.btnBagBar then self.btnBagBar:SetShown(self.st.sheet ~= "Bank" and not ns.ui.owner and not View.BagBarBtnHidden()) end   -- stays in Travel Mode
 		if self.btnLanesTravel then self.btnLanesTravel:SetShown(on and #(self.laneIds or {}) > 0) end   -- (1.5.5)
 		if self.btnViewTravel then self.btnViewTravel:SetShown(on) end   -- (2.0.0-beta18)
 		self:PlaceSearch()
@@ -1983,6 +1984,13 @@ end
 -- bags window's broom takes its place against what the broom sat against (its edge, View:CleanEdge); the bank's search
 -- box takes the broom's room and Filter sits beside it again, 6 apart, ending where the toolbar does.
 function View.CleanHidden() return (ns.db and ns.db.hideCleanBtn) and true or false end
+-- (2.2.0-beta1, a player on Reddit: "By chance is there a way to hide these buttons?", the three at the bottom right;
+-- Shweep: "can we also add a setting to show or hide these ... so just bags overall and bag bar button as another
+-- setting?") Two switches on Style, beside Hide the Clean Up Button, both off: the free slot counts (the bags' count
+-- and the reagent bag slot's, and the bank's count) and the bag bar's button. Hidden, the button takes its bag bar
+-- with it (nothing else opens it).
+function View.CountsHidden() return (ns.db and ns.db.hideSlotCounts) and true or false end
+function View.BagBarBtnHidden() return (ns.db and ns.db.hideBagBarBtn) and true or false end
 function View:CleanEdge()
 	if View.CleanHidden() and self.cleanBeside then return self.cleanBeside end
 	return self.btnClean
@@ -2494,23 +2502,30 @@ function View:UpdateFooter(bagInfo)
 		return
 	end
 	self.freeText:SetText(txt)
+	-- (2.2.0-beta1) Hide the Free Slot Counts: both count buttons go (the text in them is still kept up to date)
+	local countsHidden = View.CountsHidden()
 	if self.reagentText then
-		local showR = rtotal > 0 and self.st.sheet ~= "Bank" and not owner
+		local showR = rtotal > 0 and self.st.sheet ~= "Bank" and not owner and not countsHidden
 		local r = ("%d / %d"):format(rfree, rtotal)
 		if rfree <= 0 then r = "|cfff09595" .. r .. "|r" elseif rfree <= 1 then r = "|cfffac775" .. r .. "|r" end
 		self.reagentText:SetText(r)
 		self.btnReagent:SetShown(showR)
 		self.btnReagent:Fit()
 	end
-	if self.btnBags then self.btnBags:Fit() end
+	if self.btnBags then self.btnBags:Fit(); self.btnBags:SetShown(not countsHidden) end
 	-- The bag strip's button sits just left of the counts (not in Travel Mode,
 	-- on the Bank sheet, or while browsing another character).
+	-- (2.2.0-beta1) with the counts hidden, where they were; and not at all with Hide the Bag Bar Button
 	if self.btnBagBar then
 		local b = self.btnBagBar
 		b:ClearAllPoints()
-		local left = (self.btnReagent and self.btnReagent:IsShown()) and self.btnReagent or self.btnBags
-		b:SetPoint("RIGHT", left, "LEFT", -6, 0)
-		b:SetShown(self.st.sheet ~= "Bank" and not owner)
+		if countsHidden then
+			b:SetPoint("RIGHT", self.footer, "RIGHT", self.big and -18 or -2, 0)
+		else
+			local left = (self.btnReagent and self.btnReagent:IsShown()) and self.btnReagent or self.btnBags
+			b:SetPoint("RIGHT", left, "LEFT", -6, 0)
+		end
+		b:SetShown(self.st.sheet ~= "Bank" and not owner and not View.BagBarBtnHidden())
 		b:SetActive(ns.db.bagBar and true or false)
 		self:ColorBagBarButton()
 	end
@@ -2519,7 +2534,7 @@ function View:UpdateFooter(bagInfo)
 	local favs = ns.Currency:Favorites(owner)
 	-- Favorites may run up to 12 px short of the count buttons on the right
 	-- (the resize grip's room, the bags button, the reagent button).
-	local right = (self.big and 18 or 2) + (self.btnBags and self.btnBags:GetWidth() or self.freeText:GetStringWidth())
+	local right = (self.big and 18 or 2) + (self.btnBags and (self.btnBags:IsShown() and self.btnBags:GetWidth() or 0) or self.freeText:GetStringWidth())
 		+ ((self.btnReagent and self.btnReagent:IsShown()) and (self.btnReagent:GetWidth() + 6) or 0)
 		+ ((self.btnBagBar and self.btnBagBar:IsShown()) and (self.btnBagBar:GetWidth() + 6) or 0)
 	local avail = self.footer:GetWidth() - right - 12
@@ -4019,6 +4034,14 @@ function ns:ApplyWindowLock()
 end
 ns:OnSignal("SETTINGS_CHANGED", function(key) if key == nil or key == "lockWindows" then ns:ApplyWindowLock() end end)
 ns:OnSignal("SETTINGS_CHANGED", function(key) if key == "bagSlotCount" then ns:RefreshViews(true) end end)   -- (1.9.0-beta1) the footer's count
+-- (2.2.0-beta1) Hide the Free Slot Counts and Hide the Bag Bar Button: the footer, the windows' narrowest width, and the
+-- bag bar, which goes with its button
+ns:OnSignal("SETTINGS_CHANGED", function(key)
+	if key ~= "hideSlotCounts" and key ~= "hideBagBarBtn" then return end
+	for _, v in pairs(ns.views or {}) do if v.big and v.ApplyMinWidth then v:ApplyMinWidth() end end
+	ns:RefreshViews(true)
+	if key == "hideBagBarBtn" and ns.BagBar and ns.BagBar.Refresh then ns.BagBar:Refresh() end
+end)
 -- (1.9.0-beta19) a font change: each window's header laid out again, its group labels measured in the new face
 ns:OnSignal("FONTS_CHANGED", function()
 	for _, v in pairs(ns.views or {}) do if v.toolItems and v.tools then v:LayoutTools() end end

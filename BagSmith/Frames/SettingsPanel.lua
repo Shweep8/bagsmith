@@ -131,10 +131,12 @@ end
 Panel.NEW = {
 	-- (2.1.0-beta1) 2.1's: Hide the Clean Up Button, on Style. (2.0's list, for the record: the Tabs page's three tab rows and
 	-- its folded Placement, Collapsing & Hiding card, and Quick Setup's button.)
-	release = "2.1",
+	-- (2.2.0-beta1) 2.2's: the Gear Upgrades card on Addon Sources and its Upgrade Source; Hide the Free Slot Counts and
+	-- Hide the Bag Bar Button on Style. (2.1's: Hide the Clean Up Button.)
+	release = "2.2",
 	pages = {},
-	heads = {},
-	keys = { hideCleanBtn = "look" },
+	heads = { ["addons/Gear Upgrades"] = "addons" },
+	keys = { upgradeSource = "addons", hideSlotCounts = "look", hideBagBarBtn = "look" },
 	buttons = {},
 	added = {},
 }
@@ -3455,10 +3457,10 @@ end
 
 -- Addon Sources (1.10.0-beta9; Shweep: "this needs more consistency and a scalable plan"). What BagSmith does with
 -- other addons, in cards that are all built the same way:
---   * an ADDON card for an addon that knows something only it knows (ItemTree, Pawn): the heading is its name, with its
+--   * an ADDON card for an addon that knows something only it knows (ItemTree): the heading is its name, with its
 --     state at the right end of the heading's line; one sentence on what it knows; then one row per thing BagSmith
 --     does with it. A row is named by the job, in the same words on every card, and switches one thing only.
---   * a JOB card where several addons can supply the same thing (Auction Prices): the heading is the job, the state
+--   * a JOB card where several addons can supply the same thing (Auction Prices; Gear Upgrades, 2.2.0-beta1): the heading is the job, the state
 --     says which addon is in use, the choice is a list (it stays one row however many there are), and a "Works with"
 --     line names them all from AH.SOURCES. A new price addon needs no change here.
 -- An addon you don't have shows its heading, state and sentence only. Cards are in A to Z order by heading.
@@ -3500,6 +3502,39 @@ pages.addons = function(self, db)
 			self:Text("Works with: " .. table.concat(names, ", "))
 		end, nil, { noIcon = true, state = state, stateOn = using and true or false })
 	end
+	-- Gear Upgrades: a job card (2.2.0-beta1, Shweep: "let's expand this to be same as AH prices where we ask which is
+	-- your main one - so need to reuse the same interface there with dropdown etc. follow the same logical pattern").
+	-- It was Pawn's addon card; Pawn is now one of the upgrade addons listed here, from ns.Pawn.SOURCES (Core/Pawn.lua),
+	-- and the hold-back switches keep their keys and what each player set.
+	do
+		local P = ns.Pawn
+		local using = P:SourceName()
+		local active = P:Active()
+		local names, choices = {}, { { key = "auto", label = "Automatic" } }
+		for _, k in ipairs(P.ORDER) do
+			local has = P:Installed(k)
+			local src = P.SOURCES[k]
+			-- one another addon added is listed while it answers; "Works with" names BagSmith's own
+			if not src.addon then names[#names + 1] = ("%s (%s)"):format(src.name, has and "installed" or "not installed") end
+			if not src.addon or has then
+				choices[#choices + 1] = { key = k, label = has and src.name or (src.name .. " (not installed)"), disabled = not has or nil }
+			end
+		end
+		local state = (not using and "No upgrade addon installed") or (active and ("Using %s"):format(using)) or ("Using %s, arrows off"):format(using)
+		self:More("Gear Upgrades", state, function()
+			self:Text("Used for the upgrade arrow on your icons, the Upgrade column in List view and both Helpers.")
+			if using then
+				local help = "Automatic uses the first one you have with its bag arrows on, in the order listed."
+				local picked = db.upgradeSource ~= "auto" and P.SOURCES[db.upgradeSource]
+				if picked and not P:Installed(db.upgradeSource) then help = help .. (" %s isn't installed, so BagSmith uses %s."):format(picked.name, using) end
+				self:Dropdown("upgradeSource", "Upgrade Source", choices, help)
+				if not active then self:Text(P.SOURCES[P:Source()].offText) end
+				self:Check("makeRoomHoldPawn", "Hold Back in the Loot Helper", "Won't offer a piece any of your upgrade addons says is an upgrade.")
+				self:Check("deHoldPawn", "Hold Back in the Disenchant Helper", "Won't offer a piece any of your upgrade addons says is an upgrade.")
+			end
+			self:Text("Works with: " .. table.concat(names, ", "))
+		end, { "Pawn" }, { noIcon = true, state = state, stateOn = active and true or false })   -- (a link to "Pawn" opens it)
+	end
 	-- ItemTree: an addon card
 	do
 		local IT = ns.ItemTree
@@ -3517,23 +3552,7 @@ pages.addons = function(self, db)
 			end
 		end, nil, { noIcon = true, state = state, stateOn = installed and true or false })
 	end
-	-- Pawn: an addon card
-	do
-		local P = ns.Pawn
-		local present = P and P:Present()
-		local active = present and P:Active()
-		local state = not present and "Not installed" or (active and "Installed" or "Installed, bag upgrade advisor off")
-		self:More("Pawn", state, function()
-			self:Text("Knows which gear is an upgrade for you. Its green arrows show on your icons.")
-			-- (1.12.0-beta1) where its column is
-			self:Text("In List view it can have a column of its own, showing how much of an upgrade each item is: tick Pawn in Settings > Bag Columns or Bank Columns.")
-			if present then
-				if not active then self:Text("Pawn's bag upgrade advisor is off, so it marks no upgrades for now. You can turn it on in Pawn's options.") end
-				self:Check("makeRoomHoldPawn", "Hold Back in the Loot Helper", "Won't offer a piece Pawn says is an upgrade.")
-				self:Check("deHoldPawn", "Hold Back in the Disenchant Helper", "Won't offer a piece Pawn says is an upgrade.")
-			end
-		end, nil, { noIcon = true, state = state, stateOn = active and true or false })
-	end
+
 end
 
 -- General: how BagSmith opens, which of Blizzard's windows it stands in for, and its notices.
@@ -3604,6 +3623,10 @@ pages.look = function(self, db)
 	-- leads with the right-click, his "you can always right click the..." "I was saying to prepend with that")
 	self:Check("hideCleanBtn", "Hide the Clean Up Button", "You can always right-click the bag icon at the top left to clean up. Hiding the button gives the search box more room.",
 		{ more = "The button's right-click menu goes with it. Each bag's choices stay on its own window and its By Bag heading." })
+	-- (2.2.0-beta1, a player on Reddit asking to hide the three buttons at the bottom right; Shweep: "just bags overall and
+	-- bag bar button as another setting") beside Hide the Clean Up Button, in its words
+	self:Check("hideSlotCounts", "Hide the Free Slot Counts", "Hides the free slot counts at the bottom right of your bags and bank, including the reagent bag slot's. You can still open a bag's own window from the bag bar.")
+	self:Check("hideBagBarBtn", "Hide the Bag Bar Button", "Hides the button at the bottom right that shows your bags, and closes the bag bar with it.")
 	self:Caption("More")
 	-- (2.0.0-beta18, Shweep: "moving the new settings for Tabs ... to the primary setting page for Tabs and put it at top of
 	-- that page as the primary settings") The Tabs card is gone from here: Tab Type, Tab Position and Bottom Tab
@@ -3864,7 +3887,8 @@ pages.loothelper = function(self, db)
 		self:Text("It makes room for the most valuable item waiting, or the one you click. Free ways come first, then what you'd miss least. Mostly it goes by price, cheapest first. Things you craft with stay further down, and if you have two stacks of something, the smaller one goes first. It learns what you craft with when you open your profession window.")
 		self:Text("Junk always shows up, even when it's worth more than what you're looting. Anything you still need for a quest is never on the list, unless its heading is collapsed in your quest log.")
 		-- (1.10.0-beta9) Pawn upgrades left this sentence: holding them back is a switch now, with ItemTree's, in Addon Sources
-		self:Text("Favorites, gear-set items, quest items and items you protect are never suggested for destroying. Settings > Addon Sources sets what Pawn and ItemTree hold back.")
+		-- (2.2.0-beta1) "your upgrade addons": Pawn, Sharpie's Gear Judge, Forever Leveling BiS (Gear Upgrades)
+		self:Text("Favorites, gear-set items, quest items and items you protect are never suggested for destroying. Settings > Addon Sources sets what your upgrade addons and ItemTree hold back.")
 	end)
 end
 

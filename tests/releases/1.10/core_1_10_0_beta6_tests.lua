@@ -322,7 +322,7 @@ end
 	for _, w in ipairs(P.pools.more or {}) do if w:IsShown() then heads[#heads + 1] = tostring(w.text and w.text.text or w.text) end end
 	-- (by design since 1.10.0-beta8: the Auction Prices card joined Other Addons; since beta9: a page of its own)
 	table.sort(heads)
-	check(table.concat(heads, " | ") == "Auction Prices | ItemTree | Pawn", "it has its own card on the Other Addons page (" .. table.concat(heads, " | ") .. ")")
+	check(table.concat(heads, " | ") == "Auction Prices | Gear Upgrades | ItemTree", "it has its own card on the Other Addons page (" .. table.concat(heads, " | ") .. ")")   -- (by design since 2.2.0-beta1: Pawn's card is Gear Upgrades now)
 	P:Hide()
 	-- ItemTree raising an error is no answer, not an error of BagSmith's
 	it.raise = { [3173] = true }
@@ -425,7 +425,7 @@ end
 	local f = io.open("BagSmith/BagSmith.toc"); local toc = f:read("*a"); f:close()
 	check(toc:find("Core\\Rules.lua\nCore\\ItemTree.lua\nCore\\Sections.lua\n", 1, true), "the TOC loads the ItemTree bridge with the rules")
 	-- (by design since 2.0.0-beta31: TradeSkillMaster joins the optional addons, before ItemTree)
-	check(toc:find("## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, TradeSkillMaster, ItemTree\n", 1, true), "and names ItemTree as optional, so it loads first when it's there")
+	check(toc:find("## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, TradeSkillMaster, ItemTree, SharpiesGearJudge, ForeverLevelingBiS\n", 1, true), "and names ItemTree as optional, so it loads first when it's there")   -- (by design since 2.2.0-beta1: Sharpie's Gear Judge and Forever Leveling BiS join the optional addons, after ItemTree)
 	f = io.open("BagSmith/CHANGELOG.md"); local log = f:read("*a"); f:close()
 	local section = ("\n" .. log):match("\n(## 1%.10%.0\n.-)\n## 1%.9%.8\n") or ""
 	check(section:find("With the ItemTree addon installed", 1, true) and section:find("Used by My Professions", 1, true) and section:find("ItemTree is optional, and BagSmith works the same without it.", 1, true), "the changelog's 1.10.0 section: ItemTree's rules, and that it's optional")

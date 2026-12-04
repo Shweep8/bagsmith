@@ -115,14 +115,14 @@ do
 	V:SetGlobal(false); settle(M)
 	-- Pawn's: the auditor's case
 	click(M, V, "pawn")
-	check(label(V) == "Sort: Pawn" and lit(V) and names(V):find("^Better Belt | Slight Gloves") ~= nil, "the bags sorted by Pawn's heading: " .. names(V))
+	check(label(V) == "Sort: Upgrade" and lit(V) and names(V):find("^Better Belt | Slight Gloves") ~= nil, "the bags sorted by Pawn's heading: " .. names(V))   -- (by design since 2.2.0-beta1: the column is Upgrade now, from whichever upgrade addon is in use; its key stays pawn)
 	V:SetGlobal(true); settle(M)
 	check(not col(V, "pawn") and not V:OffersColumn("pawn") and n:ActiveColSort(V.st, V) == nil, "Global Inventory has no Pawn column, so the bags' sort by it is not in use there")
 	check(label(V) == "Sort: Quality" and not lit(V), "its Sort button names its own sort and is not lit: " .. label(V))
 	check(names(V) == globalQuality, "and its list is in that order, not by name: " .. names(V))
 	check(V.st.colSort and V.st.colSort.key == "pawn" and V.st.colSort.dir == "desc", "the bags' choice is kept")
 	V:SetGlobal(false); settle(M)
-	check(label(V) == "Sort: Pawn" and lit(V) and V.headerLabels.pawn:IsShown() and names(V):find("^Better Belt | Slight Gloves") ~= nil, "back in the bags: sorted by Pawn as they were left")
+	check(label(V) == "Sort: Upgrade" and lit(V) and V.headerLabels.pawn:IsShown() and names(V):find("^Better Belt | Slight Gloves") ~= nil, "back in the bags: sorted by Pawn as they were left")   -- (by design since 2.2.0-beta1: the column is Upgrade now, from whichever upgrade addon is in use; its key stays pawn)
 	-- BagSmith's own columns that Global Inventory never shows
 	for _, c in ipairs({ { "fv", "Favorite" }, { "age", "Age" }, { "jk", "Junk" }, { "cc", "Currency" } }) do
 		V.st.colSort = nil
@@ -187,7 +187,7 @@ do
 	check(G.sort == "name" and label(V) == "Sort: Name" and n.db.sort == "quality", "the Sort button in Global Inventory changes Global Inventory's own sort: " .. label(V))
 	check(V.st.colSort and V.st.colSort.key == "pawn", "and does not let go of the bags' sort by Pawn")
 	V:SetGlobal(false); settle(M)
-	check(label(V) == "Sort: Pawn" and lit(V) and names(V):find("^Better Belt | Slight Gloves") ~= nil, "back in the bags: by Pawn still")
+	check(label(V) == "Sort: Upgrade" and lit(V) and names(V):find("^Better Belt | Slight Gloves") ~= nil, "back in the bags: by Pawn still")   -- (by design since 2.2.0-beta1: the column is Upgrade now, from whichever upgrade addon is in use; its key stays pawn)
 	-- the same from the bags, for Global Inventory's
 	V.st.colSort = nil
 	G.sort = "quality"
@@ -340,8 +340,8 @@ do
 	end
 	local n, M = wn("1.12.0", "1.12.1-beta1")
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[3]   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New; under the version this set runs as, newer cards are left out, so it is still the first one shown)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
-	check(e.v == "1.12.1" and e.heading == "BagSmith 1.12.1" and #e.items == 2 and not e.opens and WN.ENTRIES[4].v == "1.12.0", "What's New: 1.12.1's entry is first, two bullets, an ordinary update above the 1.12 card")   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
+	local e = WN.ENTRIES[4]   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New; under the version this set runs as, newer cards are left out, so it is still the first one shown)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	check(e.v == "1.12.1" and e.heading == "BagSmith 1.12.1" and #e.items == 2 and not e.opens and WN.ENTRIES[5].v == "1.12.0", "What's New: 1.12.1's entry is first, two bullets, an ordinary update above the 1.12 card")   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
 	check(plain(e.items[1]) == "Sorting Stays Where You Chose It: Global Inventory no longer borrows a sort from your bags for a column it doesn't have, such as Pawn or Favorite, and your bags no longer borrow one from it. Each uses its own sort, and yours is still there when you switch back.", "its first bullet")
 	check(plain(e.items[2]) == "Unticked Columns: untick a column you had sorted by and the list goes back to your usual sort. Tick it again and its sort returns.", "its second bullet")
 	local lead, dash = true, false
@@ -356,7 +356,7 @@ do
 	local n2 = wn("1.11.0", "1.12.1-beta1")
 	local unseen = n2.WhatsNew:UnseenReleases()
 	check(#unseen == 1 and unseen[1].v == "1.12.0" and n2.WhatsNew:Pending(), "coming from 1.11.0: the 1.12 card is still what opens")
-	check(n.SettingsPanel.NEW.release == "2.1" and not (n.SettingsPanel.NEW.added and n.SettingsPanel.NEW.added["1.12.1"]), "Settings: the patch adds no setting, so nothing is tagged NEW for it")   -- (by design since 2.0.0-beta11: Settings' NEW list is 2.0's, it was 1.11's; it has nothing added for 1.12.1 either)   -- (by design since 2.1.0-beta1: the list is 2.1's now)
+	check(n.SettingsPanel.NEW.release == "2.2" and not (n.SettingsPanel.NEW.added and n.SettingsPanel.NEW.added["1.12.1"]), "Settings: the patch adds no setting, so nothing is tagged NEW for it")   -- (by design since 2.0.0-beta11: Settings' NEW list is 2.0's, it was 1.11's; it has nothing added for 1.12.1 either)   -- (by design since 2.1.0-beta1: the list is 2.1's now)   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)
 	local toc = slurp("BagSmith/BagSmith.toc")
 	-- (by design since 1.12.2 too: the hotfix moved the version on from 1.12.1 on its own line of releases, and widened
 	-- this check the same way there; it read toc:find("\n## Version: 1%.12%.1"))
