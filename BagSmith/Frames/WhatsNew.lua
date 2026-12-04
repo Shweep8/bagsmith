@@ -24,10 +24,11 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
-	-- (2.1.0-beta1) the 2.1 card, drafted in the voice of 2.0's for Shweep to keep, change or strike. A new minor release:
-	-- it opens by itself once for someone updating, as 2.0's did.
+	-- (2.1.0-beta1) the 2.1 card, drafted in the voice of 2.0's; (2.1.0, at production) the first bullet's second sentence
+	-- in Shweep's words, "Rather not see the headers dedicated Clean Up button? Hide it in Settings > Style.", the other two
+	-- kept as drafted. A new minor release: it opens by itself once for someone updating, as 2.0's did.
 	{ v = "2.1.0", heading = "BagSmith 2.1", items = {
-		"|cfffac775Clean Up From the Bag Icon:|r right-click the bag icon at the top left of your bags or bank to clean up. Rather not see the Clean Up button? Hide it in Settings > Style.",
+		"|cfffac775Clean Up From the Bag Icon:|r right-click the bag icon at the top left of your bags or bank to clean up. Rather not see the header's dedicated Clean Up button? Hide it in Settings > Style.",
 		"|cfffac775Quick Setup Asks About Combat:|r choose whether your windows fade while you fight, and whether clicks on them go to the game.",
 		"|cfffac775Your Bank Follows Quick Setup:|r the view and sections you pick in Quick Setup now set your bank too.",
 	} },
