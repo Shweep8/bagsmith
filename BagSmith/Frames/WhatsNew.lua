@@ -24,6 +24,13 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
+	-- (2.1.0-beta1) the 2.1 card, drafted in the voice of 2.0's for Shweep to keep, change or strike. A new minor release:
+	-- it opens by itself once for someone updating, as 2.0's did.
+	{ v = "2.1.0", heading = "BagSmith 2.1", items = {
+		"|cfffac775Clean Up From the Bag Icon:|r right-click the bag icon at the top left of your bags or bank to clean up. Rather not see the Clean Up button? Hide it in Settings > Style.",
+		"|cfffac775Quick Setup Asks About Combat:|r choose whether your windows fade while you fight, and whether clicks on them go to the game.",
+		"|cfffac775Your Bank Follows Quick Setup:|r the view and sections you pick in Quick Setup now set your bank too.",
+	} },
 	-- (2.0.0-beta11) the 2.0 card, in Shweep's own words (30 Nov: "want these more like this... also tabs inside and
 	-- outside bottom is missing"; the sixth is the one he found missing, written in the same voice). Eight bullets.
 	-- (2.0.0-beta12, Shweep, of the bag sorting choices: "make sure What's New is updated to include this") a ninth,

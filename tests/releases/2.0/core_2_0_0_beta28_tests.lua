@@ -481,7 +481,7 @@ end
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""
+	local top = log:match("## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	local flat = top:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta32, his Option A: Tab Placement and Collapsible Tabs are in the Tabs page's folded
 	-- Placement and Collapsing, and the entries say so: "Tab Placement (Settings > Tabs > Placement and Collapsing)")
@@ -493,7 +493,7 @@ do
 	check(flat:find("\n- Greyed-out choices in Settings say why when you point at them, and what to change to use them.\n", 1, true) and flat:find("\n- Tabs Remember Their View is now called Tabs Remember Their Setup, since each tab keeps its view, sort and sections.\n", 1, true), "Changed: greyed choices say why; the rename")
 	check(not top:find("\226\128\148", 1, true), "no em dashes in 2.0.0's section")
 	local n = boot("modern")
-	local e = n.WhatsNew.ENTRIES[1]
+	local e = n.WhatsNew.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	local all = (e and e.v == "2.0.0") and table.concat(e.items, "\n") or ""
 	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs especially about
 	-- sides and inside and outside": where the tabs stand is one bullet, and Collapsible Tabs is said in fewer words)
@@ -501,6 +501,8 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\r\n]+)")
 	local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
 	local final = ver and (ver:match("^2%.%d+%.%d+$") or ver:match("^[3-9]%.")) and true or false
+	final = final or (ver and ("\n## Version: " .. ver):find("\n## Version: 2%.0%.[1-9]") or ("\n## Version: " .. ver):find("\n## Version: 2%.[1-9]") or ("\n## Version: " .. ver):find("\n## Version: [3-9]%.")) and true or false
 	check((beta and beta >= 28) or final, "the TOC is at 2.0.0-beta28 or later (the exact version is pinned in tests/run.lua)")
 end

@@ -53,7 +53,8 @@ for _, ver in ipairs({ "2.0.0", "2.0.0-beta22", "2.0.1" }) do
 	check(#n.WhatsNew:UnseenReleases() == 0 and not n.WhatsNew:Pending(), ver .. ": a beta tester who saw the 2.0 card on a beta does not get it again")
 	-- the NEW tags: 2.0's, while the release is 2.0 (a patch, 2.0.1, still shows them, as 1.x patches did)
 	local P = n.SettingsPanel
-	check(P.NEW.release == "2.0" and P:InRelease("keys", "tabStyle") == true, ver .. ": Settings' NEW tags are 2.0's")
+	-- (by design since 2.1.0-beta1: the shipped list is 2.1's, so under 2.0 it tags nothing, 2.0's rows nor 2.1's)
+	check(P.NEW.release == "2.1" and P:InRelease("keys", "tabStyle") == false and P:InRelease("keys", "hideCleanBtn") == false, ver .. ": Settings' NEW list is 2.1's, which tags nothing under 2.0")
 	-- Settings' footer names the running version as it is
 	P:Show(); M.runTimers()
 	check(P.frame.version and P.frame.version.text == "BagSmith " .. ver, ver .. ": Settings' footer says BagSmith " .. ver .. " (" .. tostring(P.frame.version and P.frame.version.text) .. ")")
@@ -64,11 +65,13 @@ end
 do
 	local n = boot("2.0.0")
 	n.version = "2.1.0"
-	check(n.SettingsPanel:InRelease("keys", "tabStyle") == false, "at 2.1.0, 2.0's NEW tags no longer show")
+	check(n.SettingsPanel:InRelease("keys", "tabStyle") == false and n.SettingsPanel:InRelease("keys", "hideCleanBtn") == true, "at 2.1.0, 2.0's NEW tags no longer show, and 2.1's do")   -- (by design since 2.1.0-beta1: 2.1's own, now that it has one)
 end
 
 local toc = slurp("BagSmith/BagSmith.toc")
 local ver = toc:match("## Version: ([^\r\n]+)")
 local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))
+-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
 local final = ver and (ver:match("^2%.%d+%.%d+$") or ver:match("^[3-9]%.")) and true or false
+final = final or (ver and ("\n## Version: " .. ver):find("\n## Version: 2%.0%.[1-9]") or ("\n## Version: " .. ver):find("\n## Version: 2%.[1-9]") or ("\n## Version: " .. ver):find("\n## Version: [3-9]%.")) and true or false
 check((beta and beta >= 22) or final, "the TOC is at 2.0.0-beta22 or later (the exact version is pinned in tests/run.lua)")

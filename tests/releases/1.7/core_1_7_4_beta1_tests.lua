@@ -58,7 +58,7 @@
 		check(not hl and not clickable, S .. "no highlight and nothing to click: a quest gives everything at once")
 		check(f.sub.text == "Your bags are full. Westfall Stew gives you all 3 rewards at once, so you need 2 more free slots. Make room, then click Complete Quest.",
 			S .. "the line says why and how many: " .. f.sub.text)
-		check(heading("To make room for Westfall Stew's rewards"), S .. "the suggestions are for the quest's rewards")
+		check(heading("Make room for Westfall Stew's rewards"), S .. "the suggestions are for the quest's rewards")   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
 		check(f.foot:IsShown() and f.foot.text == "Then you need 1 more free slot.", S .. "the footer counts down: " .. tostring(f.foot.text))
 		-- clicking a row changes nothing
 		local first
@@ -87,7 +87,7 @@
 		check(f:IsShown() and #an == 1 and an[1] == "An item from this quest" and heading("Given when you accept"), S .. "accepting: one row, under Given when you accept")
 		check(f.sub.text == "Your bags are full. Accepting Report to Goldshire gives you at least 1 item, so you need at least 1 free slot. The game doesn't say how many items. Make room, then click Accept.",
 			S .. "accepting: at least 1 (" .. f.sub.text .. ")")
-		check(heading("To make room for it") and f.foot.text == "Then there's room for it.", S .. "for it: " .. tostring(f.foot.text))
+		check(heading("Make room for it") and f.foot.text == "Then there's room for it.", S .. "for it: " .. tostring(f.foot.text))   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
 		-- make room for one, then the game refuses again: it gives more than 1
 		M.bags[0][2] = nil; n:Scan(); M.runTimers()
 		check(f.sub.text:find("^There's room now: click Accept%. If the game still says your bags are full, the quest gives more than 1 item"), S .. "room for one, with the caveat: " .. f.sub.text)
@@ -95,7 +95,7 @@
 		an = rows()
 		check(an[1] == "At least 2 items from this quest" and f.sub.text:find("gives you at least 2 items, so you need at least 2 free slots"),
 			S .. "refused with 1 free slot: at least 2 (" .. f.sub.text .. ")")
-		check(heading("To make room for them") and f.foot.text == "Then there's room for them.", S .. "for them")
+		check(heading("Make room for them") and f.foot.text == "Then there's room for them.", S .. "for them")   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
 		-- the same quest opened again keeps it
 		M.fire("QUEST_FINISHED"); M.fire("QUEST_DETAIL")
 		check(n.MakeRoom.quest.minNeed == 2, S .. "opening the same quest again keeps at least 2")

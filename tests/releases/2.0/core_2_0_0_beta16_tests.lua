@@ -352,7 +352,8 @@ do
 	QS:Go(6); M.runTimers()
 	click(M, card(rowOf(P, "tabStyle"), "Icons"))
 	check(n.db.tabsHidden == false and col.rows[6].value.text == "Icons" and col.rows[7].value.text == "Left, outside", "Icons picked again: Icons, Left, outside")
-	check(QS.STEPS[2].line == "You can switch anytime from the top of your bags.", "the View step's line says anytime")
+	-- (by design since 2.1.0-beta1, Shweep's pick A on a player's report: the line says the bank opens that way too; still "anytime")
+	check(QS.STEPS[2].line == "Your bags and bank both open this way. You can switch either one anytime at the top of its window.", "the View step's line says anytime")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -507,7 +508,7 @@ do
 	P:SetQuery(""); M.runTimers()
 	-- What's New: the 2.0 card's two lines, and the 1.11 card's
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
+	local e = WN.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	local function plain(s) return (tostring(s):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 	-- (by design since 2.0.0-beta28: ten, with Collapsible Tabs)
 	-- (by design since 2.0.0-beta31: eleven, with TradeSkillMaster Prices the eleventh)
@@ -556,7 +557,7 @@ end
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
-	local sec = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""
+	local sec = log:match("## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	local flat = sec:gsub("\n  ", " ")
 	-- (by design since 2.0.0-beta26: No Tabs is the fourth choice now, so the entry says "also has")
 	check(flat:find("\n- No tabs: Tab Type also has No Tabs, for bags, a bank and a Global Inventory with no tab bar at all. The Gear Sets and Bank buttons at the top of your bags still open those views, and your tabs are as you left them when you turn them back on.\n", 1, true) ~= nil, "New: no tabs")
@@ -592,6 +593,8 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\r\n]+)")
 	local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
 	local final = ver and (ver:match("^2%.%d+%.%d+$") or ver:match("^[3-9]%.")) and true or false
+	final = final or (ver and ("\n## Version: " .. ver):find("\n## Version: 2%.0%.[1-9]") or ("\n## Version: " .. ver):find("\n## Version: 2%.[1-9]") or ("\n## Version: " .. ver):find("\n## Version: [3-9]%.")) and true or false
 	check((beta and beta >= 16) or final, "the TOC is at 2.0.0-beta16 or later (the exact version is pinned in tests/run.lua)")
 end

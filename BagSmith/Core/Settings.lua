@@ -75,6 +75,7 @@ local DEFAULTS = {
 	side = "left",             -- left | right
 	reagent = "lane",          -- inline (Mixed In) | lane (Own Section)
 	keys = true, emptySlots = true,
+	hideCleanBtn = false,      -- (2.1.0-beta1) Hide the Clean Up Button (Style page): the bag icon's right-click cleans up
 	splitView = false,         -- icon view with sections: sections side by side in two columns (Sections page)
 	footerTextScale = 1,       -- (1.9.0-beta8) Footer Text Size: the footer's text, 80% to 150% (Style page)
 	globalResize = true,       -- (1.9.0-beta13) Resize for Global Inventory: its own size while it shows (Windows page)

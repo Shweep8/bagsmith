@@ -90,7 +90,7 @@
 		local heads = {}
 		for _, h in ipairs(f.heads) do if h:IsShown() then heads[#heads + 1] = h.text end end
 		-- (1.7.0-beta10, by design: Shweep's layout) one list, headed by the loot it's making room for
-		check(table.concat(heads, "|"):find("To make room for Rough Gem", 1, true), S .. "the heading names the loot it's making room for (" .. table.concat(heads, "|") .. ")")
+		check(table.concat(heads, "|"):find("Make room for Rough Gem", 1, true), S .. "the heading names the loot it's making room for (" .. table.concat(heads, "|") .. ")")   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
 		-- the action stays below the list
 		local function topOf(fr) local p = fr.points[1]; return -(p[5] or p[3] or 0) end
 		check(topOf(f.act) >= topOf(f.letGo) + 6 * ROW, S .. "the Destroy button sits below the list, always in view")

@@ -227,7 +227,7 @@ end
 do
 	local n, M = boot("modern", nil, { version = "2.0.0-beta14", seen = "1.12.2" })
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
+	local e = WN.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	-- (by design since 2.0.0-beta28: ten bullets, Collapsible Tabs the seventh, the bag sorting choices now the eighth)
 	-- (by design since 2.0.0-beta31: eleven, with TradeSkillMaster Prices the eleventh)
 	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs especially about sides
@@ -268,7 +268,9 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\r\n]+)")
 	local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
 	local final = ver and (ver:match("^2%.%d+%.%d+$") or ver:match("^[3-9]%.")) and true or false
+	final = final or (ver and ("\n## Version: " .. ver):find("\n## Version: 2%.0%.[1-9]") or ("\n## Version: " .. ver):find("\n## Version: 2%.[1-9]") or ("\n## Version: " .. ver):find("\n## Version: [3-9]%.")) and true or false
 	check((beta and beta >= 14) or final, "the TOC is at 2.0.0-beta14 or later (the exact version is pinned in tests/run.lua)")
 	check((n.errors or 0) == 0, "no errors")
 end

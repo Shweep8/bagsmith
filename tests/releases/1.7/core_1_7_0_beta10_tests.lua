@@ -74,7 +74,7 @@
 		check(gem and ring and f.waitRows[1] == gem and f.waitRows[2] == ring, S .. "the waiting rows keep the loot window's order")
 		check(ring.isTarget and ring.bar:IsShown() and ring.hl:IsShown() and not gem.isTarget and not gem.bar:IsShown() and not ring.dot:IsShown(),
 			S .. "the most valuable (the ring) is highlighted, with a bar in the accent color; no selection dots on waiting rows")
-		check(heads(f) == "Waiting to loot|To make room for Shiny Ring", S .. "two headings: what's waiting, then the ways to make room for it (" .. heads(f) .. ")")
+		check(heads(f) == "Waiting to loot|Make room for Shiny Ring", S .. "two headings: what's waiting, then the ways to make room for it (" .. heads(f) .. ")")   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
 		-- one list: the free way first, then items to let go, with costs on the right
 		local c1 = f.combineRows[1]
 		check(c1:IsShown() and c1.cost.text == "Free" and c1:GetParent() == f.letGo.child, S .. "combining stacks is in the same list, its cost Free")
@@ -104,7 +104,7 @@
 		gem:GetScript("OnClick")(gem)
 		gem, ring = waitRow(f, "Rough Gem"), waitRow(f, "Shiny Ring")
 		check(gem.isTarget and gem.bar:IsShown() and not ring.isTarget, S .. "clicking the gem highlights it")
-		check(heads(f) == "Waiting to loot|To make room for Rough Gem" and f.foot.text == "Then Rough Gem goes in your bags.", S .. "the heading and the line follow it")
+		check(heads(f) == "Waiting to loot|Make room for Rough Gem" and f.foot.text == "Then Rough Gem goes in your bags.", S .. "the heading and the line follow it")   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
 		check(offered(f) == "Linen Cloth,Broken Fang,Linen Cloth,Gnoll Paw,Linen Belt", S .. "only what's worth less than the 30c gem is offered now (no Fine Ring) (" .. offered(f) .. ")")
 		-- an offer made for the ring is refused once the gem is what it makes room for
 		local ringOffer = MR:Offer(recOf(n, 9731), false, "priced", 80)

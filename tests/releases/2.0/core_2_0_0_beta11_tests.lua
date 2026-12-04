@@ -296,7 +296,7 @@ end
 do
 	local n, M = boot("modern", nil, { version = "2.0.0-beta11", seen = "1.12.2" })
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
+	local e = WN.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	-- (by design since 2.0.0-beta12: nine, with the bag sorting choices seventh)
 	-- (by design since 2.0.0-beta28: ten, with Collapsible Tabs after the tabs' others; it was nine)
 	-- (by design since 2.0.0-beta31: eleven, with TradeSkillMaster Prices last; it was ten)
@@ -347,7 +347,7 @@ do
 	check(okLink and n.SettingsPanel.page == "sheets" and rowOf(n.SettingsPanel, "tabStyle") ~= nil, "which opens the Tabs page, where Tab Type is")
 	n.SettingsPanel:Hide(); M.runTimers()
 	-- 1.12.1's and 1.12's are under it, as they were
-	check(WN.ENTRIES[2].v == "1.12.1" and #WN.ENTRIES[2].items == 2 and WN.ENTRIES[3].v == "1.12.0" and #WN.ENTRIES[3].items == 4, "1.12.1's and 1.12's cards are under it, as they were")
+	check(WN.ENTRIES[3].v == "1.12.1" and #WN.ENTRIES[3].items == 2 and WN.ENTRIES[4].v == "1.12.0" and #WN.ENTRIES[4].items == 4, "1.12.1's and 1.12's cards are under it, as they were")   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	-- someone updating from 1.12.2 has it waiting, and it leads the card when it opens
 	check(WN:Pending() and WN:UnseenReleases()[1].v == "2.0.0" and WN:Latest()[1].v == "2.0.0", "someone updating from 1.12.2 has the 2.0 card waiting")
 	WN:ShowLatest(); M.runTimers()
@@ -368,8 +368,13 @@ end
 ------------------------------------------------------------------------
 -- 6. The NEW tags of 2.0
 ------------------------------------------------------------------------
+-- (by design since 2.1.0-beta1: the shipped NEW list is 2.1's now; 2.0's, as it last shipped, for this section's checks of how
+-- 2.0's tags were drawn, as 1.11's sets do for 1.11's)
+local function NEW20() return { release = "2.0", pages = {}, heads = { ["sheets/Placement, Collapsing & Hiding"] = "sheets" },
+	keys = { tabStyle = "sheets", tabPosition = "sheets", tabBottom = "sheets" }, buttons = { ["Quick Setup"] = "quicksetup" }, added = {} } end
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P, QS = boot(skin, nil, { version = "2.0.0-beta11" })
+	P.NEW = NEW20()   -- (by design since 2.1.0-beta1, above)
 	local N = P.NEW
 	local function count(t) local c = 0; for _ in pairs(t) do c = c + 1 end; return c end
 	-- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs and put it at top of that page as
@@ -440,6 +445,7 @@ end
 do
 	-- Quick Setup opened before Style has been looked at: only Quick Setup's own tag goes
 	local n, M, P, QS = boot("modern", nil, { version = "2.0.0-beta11" })
+	P.NEW = NEW20()   -- (by design since 2.1.0-beta1, above)
 	P:Show(); M.runTimers()
 	check(P.page ~= "sheets" and tagOn(P.frame.quick) and P:NewPage("sheets"), "(setup) Settings open on another page: Quick Setup and the Tabs page both wear NEW (by design since 2.0.0-beta18: Tabs, was Style)")
 	click(M, P.frame.quick)
@@ -461,17 +467,22 @@ end
 do
 	-- who sees none: a first install; another release; the button while its file is missing
 	local n, M, P = boot("modern", nil, { version = "2.0.0-beta11", saved = "none" })
+	-- (by design since 2.1.0-beta1, above; a first install marks the list it loaded with, 2.1's now, so its marking is
+	-- replayed under 2.0's, as it happened then)
+	P.NEW = NEW20(); P:MarkAllNewSeen()
 	P:Show(); M.runTimers()
 	local any = tagOn(P.frame.quick)
 	for _, b in ipairs(P.navButtons) do if tagOn(b) then any = true end end
 	-- (by design since 2.0.0-beta18: the page marked seen is Tabs, which holds the release's new rows now; it was Style)
 	check(not any and BagSmithDB.newSeen and BagSmithDB.newSeen["2.0"] and BagSmithDB.newSeen["2.0"].quicksetup ~= nil and BagSmithDB.newSeen["2.0"].sheets ~= nil, "a first install: nothing is new to them, Quick Setup's tag included")
 	local n2, M2, P2 = boot("modern", nil, { version = "2.1.0" })
+	P2.NEW = NEW20()   -- (by design since 2.1.0-beta1, above: 2.0's list under 2.1, as this check meant)
 	P2:Show(); M2.runTimers()
 	any = tagOn(P2.frame.quick)
 	for _, b in ipairs(P2.navButtons) do if tagOn(b) then any = true end end
 	check(not any and not P2:IsNew("buttons", "Quick Setup"), "another release (2.1): 2.0's list shows nothing")
 	local n3, M3, P3 = boot("modern", nil, { version = "2.0.0" })
+	P3.NEW = NEW20()   -- (by design since 2.1.0-beta1, above)
 	P3:Show(); M3.runTimers()
 	check(tagOn(P3.frame.quick) and P3:NewPage("sheets"), "the release itself (2.0.0): they show, as in its betas (by design since 2.0.0-beta18: on the Tabs page)")
 	P3.frame.quick.ready = false

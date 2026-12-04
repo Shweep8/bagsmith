@@ -1399,7 +1399,7 @@ function View:PlaceSearch()
 		-- (2.0.0-beta18) else at Travel Mode's List / Icons button
 		if T and T:IsShown() then self.search:SetPoint("RIGHT", T, "LEFT", -6, 0)
 		elseif self.btnViewTravel and self.btnViewTravel:IsShown() then self.search:SetPoint("RIGHT", self.btnViewTravel, "LEFT", -6, 0)
-		else self.search:SetPoint("RIGHT", self.btnClean, "LEFT", -8, 0) end
+		else self.search:SetPoint("RIGHT", self:CleanEdge(), "LEFT", -8, 0) end   -- (2.1.0-beta1: or what the hidden broom sat against)
 		self.search:SetHeight(22)
 	else
 		self.search:Show()
@@ -1411,7 +1411,8 @@ function View:PlaceSearch()
 		-- (1.12.4; 2.0.0-beta29) the bank's broom between the search box and Filter takes its room from the search box:
 		-- its width and the gap each side of it, less the gap the search box and Filter had, so Filter still ends where
 		-- the toolbar does (1.12.4 took its width and both gaps, leaving Filter 6 px short)
-		local broom = self.btnCleanBank and (self.btnCleanBank:GetWidth() + 2 * View.CLEAN_BANK_GAP - 6) or 0
+		-- (2.1.0-beta1) Hide the Clean Up Button: no broom, and Filter back beside the search box (View:SyncCleanButtons)
+		local broom = (self.btnCleanBank and not View.CleanHidden()) and (self.btnCleanBank:GetWidth() + 2 * View.CLEAN_BANK_GAP - 6) or 0
 		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 - broom + shift, -2)
 		self.search:SetHeight(TOOL_H)
 	end
@@ -1790,7 +1791,7 @@ function View:LayoutTitleRow()
 	local travel = self:TravelOn()
 	local T = self.btnLanesTravel
 	local V = self.btnViewTravel   -- (2.0.0-beta18) Travel Mode's List / Icons button, between the arrows and the broom
-	local edge = (travel and T and T:IsShown()) and T or (travel and V and V:IsShown()) and V or self.btnClean
+	local edge = (travel and T and T:IsShown()) and T or (travel and V and V:IsShown()) and V or self:CleanEdge()   -- (2.1.0-beta1)
 	local right = edge and fromRight(edge, self.title)
 	self.titleFit = nil
 	if avail <= 50 or not right then
@@ -1970,10 +1971,116 @@ function View:RefreshToolbar()
 	if self.deBeside ~= beside then self.btnDisenchant:ClearAllPoints(); self.btnDisenchant:SetPoint("RIGHT", beside, "LEFT", 0, 0); self.deBeside = beside end
 	local cleanAnchor = de and self.btnDisenchant or (gs and self.btnGearSets or self.btnBank)
 	if self.cleanBeside ~= cleanAnchor then self.btnClean:ClearAllPoints(); self.btnClean:SetPoint("RIGHT", cleanAnchor, "LEFT", 0, 0); self.cleanBeside = cleanAnchor end
+	self:SyncCleanButtons()   -- (2.1.0-beta1) a hidden broom's neighbours follow what it sat against
+end
+
+-- (2.1.0-beta1, a player's suggestion on Discord, "Sort via this Icon per Left Click": clean up from the bag icon, and
+-- "The other Sorting button could be hidden if this is active"; Shweep: right-click "to stop accidental clicks", "a soft
+-- highlight on the ring on mouse over or the icon in modern", "the top left icon doing cleanup should become built in no
+-- setting and hiding the cleanup icon should be a setting - default false"; "I think if you turn off the cleanup icon you
+-- just lose the benefit of it's own right click")
+-- Hide the Clean Up Button (Settings > Style): the bags window's broom and the bank window's go. What stood beside the
+-- bags window's broom takes its place against what the broom sat against (its edge, View:CleanEdge); the bank's search
+-- box takes the broom's room and Filter sits beside it again, 6 apart, ending where the toolbar does.
+function View.CleanHidden() return (ns.db and ns.db.hideCleanBtn) and true or false end
+function View:CleanEdge()
+	if View.CleanHidden() and self.cleanBeside then return self.cleanBeside end
+	return self.btnClean
+end
+function View:SyncCleanButtons()
+	local hide = View.CleanHidden()
+	if self.btnClean then
+		self.btnClean:SetShown(not hide)
+		local V, edge = self.btnViewTravel, self:CleanEdge()
+		if V and edge and V.cleanEdge ~= edge then V:ClearAllPoints(); V:SetPoint("RIGHT", edge, "LEFT", -2, 0); V.cleanEdge = edge end
+	end
+	if self.btnCleanBank then
+		self.btnCleanBank:SetShown(not hide)
+		if self.btnFilter and self.filterBeside ~= hide then
+			self.btnFilter:ClearAllPoints()
+			if hide then self.btnFilter:SetPoint("LEFT", self.search, "RIGHT", 6, 0)
+			else self.btnFilter:SetPoint("LEFT", self.btnCleanBank, "RIGHT", View.CLEAN_BANK_GAP, 0) end
+			self.filterBeside = hide
+		end
+	end
+	if self.cleanHiddenWas ~= hide then
+		self.cleanHiddenWas = hide
+		if self.PlaceSearch and self.search then self:PlaceSearch() end
+		if self.isMain then self:LayoutTitleRow() end
+	end
+end
+
+-- The bags and bank windows' top-left icon (Classic's portrait, Modern's mark): a right-click cleans up, as the broom's
+-- left click does (View:CleanUp: at the bank, the bags and then the bank). A left click does nothing; a drag on it moves
+-- the window, as the band under it does (Lock Windows included). Lit softly while pointed at: a round wash over the
+-- portrait, its ring's shape, in Classic; the Modern icon buttons' own wash over the mark. Not over another character's
+-- bags or Global Inventory, which can't be cleaned up (the icon is as it was there).
+View.CLEAN_ICON_TIP = "Right-click to clean up."
+View.CLEAN_ICON_WASH = { classic = 0.16, modern = 0.08 }
+function View:CleanIconTitle() return (self.isBank or ns.atBank) and "Clean Up Bags and Bank" or "Clean Up Bags" end
+function View:UpdateCleanIcon()
+	if not self.big then return end
+	local can = self.isBank or not (ns.ui.owner or ns.ui.global)
+	if can and not self.cleanIcon then
+		local b = CreateFrame("Button", nil, self.frame)
+		b:RegisterForClicks("RightButtonUp")
+		b:RegisterForDrag("LeftButton")
+		b:SetScript("OnClick", function(_, mouse) if mouse == "RightButton" then self:CleanUp() end end)
+		local function band(which)
+			local d = self.dragArea
+			local fn = d and d:GetScript(which)
+			if fn then fn(d) end
+		end
+		b:SetScript("OnDragStart", function() band("OnDragStart") end)
+		b:SetScript("OnDragStop", function() band("OnDragStop") end)
+		local wash = b:CreateTexture(nil, "HIGHLIGHT")
+		wash:SetAllPoints(b)
+		wash:SetTexture("Interface\\Buttons\\WHITE8X8")
+		wash:SetBlendMode("ADD")
+		b.wash = wash
+		if b.CreateMaskTexture and wash.AddMaskTexture then
+			local mask = b:CreateMaskTexture()
+			mask:SetAllPoints(b)
+			local ok = pcall(mask.SetTexture, mask, "Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+			if ok then b.washMask = mask end
+		end
+		b:SetScript("OnEnter", function(btn)
+			if not ns.HelpTipsOK() then return end
+			GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
+			ns.TipText(GameTooltip, self:CleanIconTitle())
+			local away = self.isBank and not ns.atBank
+			ns.TipLine(GameTooltip, away and View.CLEAN_BANK_AWAY or View.CLEAN_ICON_TIP, nil, nil, nil, true)
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		self.cleanIcon = b
+	end
+	local b = self.cleanIcon
+	if not b then return end
+	b:SetShown(can)
+	if not can then return end
+	local classic = self.classicApplied and self.classicChrome and true or false   -- (the bags and bank windows' Classic: Classic:Apply)
+	if b.overPortrait ~= classic then
+		b:ClearAllPoints()
+		if classic then
+			b:SetPoint("TOPLEFT", self.frame, "TOPLEFT", -5, 7); b:SetSize(58, 58)   -- the portrait's place (Classic.lua)
+		else
+			b:SetPoint("TOPLEFT", self.mark, "TOPLEFT", -3, 3); b:SetPoint("BOTTOMRIGHT", self.mark, "BOTTOMRIGHT", 3, -3)
+		end
+		local w = b.wash
+		if b.washMask then
+			if classic then w:AddMaskTexture(b.washMask) elseif b.overPortrait and w.RemoveMaskTexture then w:RemoveMaskTexture(b.washMask) end
+		end
+		w:SetVertexColor(1, 0.92, 0.75, classic and View.CLEAN_ICON_WASH.classic or View.CLEAN_ICON_WASH.modern)
+		b.overPortrait = classic
+	end
+	b:SetFrameLevel((self.frame:GetFrameLevel() or 1) + 20)
 end
 function View:SyncTools()
 	if not self.tools then return end
 	self.syncGrp(); self.syncView()
+	self:UpdateCleanIcon()   -- (2.1.0-beta1) the bag icon's right-click Clean Up
+	self:SyncCleanButtons()
 	local sb, sr = ns.SessionWindows()
 	if self.btnBags then self.btnBags:SetActive(self.isBank and (ns.ui.bankBagWindows or false) or sb) end
 	-- Browsing another character: bag windows show your own bags, so the

@@ -60,7 +60,7 @@ local function button(P, label) for _, b in ipairs(shown(P, "btn")) do if b.labe
 local function offerShown() local f = _G.BagSmithDisenchantOffer; return f ~= nil and f:IsShown() and true or false end
 local function wnShown() local f = _G.BagSmithWhatsNew; return f ~= nil and f:IsShown() and true or false end
 local function reopen(n, M) n.Window:Hide(); M.runTimers(); n.Window:Show(); tick(M) end
-local HELPERS = 10
+local HELPERS = 11   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)
 -- what each helper does: the step's line, a sentence each
 local LOOT_LINE = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest."
 local SHARD_LINE = "It can clear Soul Shards too, and always leaves you the number you keep."
@@ -76,7 +76,7 @@ do
 	local n, M, P, QS = boot()
 	local names = {}
 	for i, s in ipairs(QS.STEPS) do names[i] = s.name end
-	check(#QS.STEPS == 11 and table.concat(names, ", ") == "Skin, View, Windows, Sections, Item Icons, Tabs, Position, Collapsible, Finishing Touches, Helpers, A Few More",
+	check(#QS.STEPS == 12 and table.concat(names, ", ") == "Skin, View, Windows, Sections, Item Icons, Tabs, Position, Collapsible, Finishing Touches, Combat, Helpers, A Few More",   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)
 		"eleven steps, Helpers before A Few More: " .. table.concat(names, ", "))
 	local s = QS.STEPS[HELPERS]
 	check(s.ask == "Want a helping hand?" and not s.sub and s.line == nil and type(s.lineFor) == "function" and table.concat(s.rows, ",") == "makeRoom,shardKeep,deEnabled"
@@ -108,7 +108,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		for _, t in ipairs(texts(P)) do said[#said + 1] = (t:gsub("\n", " ")) end
 		check(has(said, table.concat(line, " ")), tag .. ": the line says what each helper shown does: " .. table.concat(said, " / "))
 		check(not table.concat(line, " "):lower():find("step", 1, true) and not table.concat(line, " "):find("%d"), tag .. ": and no count of steps (beta10's rule)")
-		check(QS.count.text == "Step 10 of 11", tag .. ": " .. tostring(QS.count.text))
+		check(QS.count.text == "Step 11 of 12", tag .. ": " .. tostring(QS.count.text))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)
 		-- it fits the room a step has (beta10's measure), with all three rows and the line at its longest
 		local room = 520 - (skin == "classic" and 66 or 50) - 46
 		local h = P.frame.child:GetHeight()
@@ -360,6 +360,7 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	-- (by design since 2.0.0-beta36: the version moves on; this build's set pins it and its date)
 	-- (by design since 2.0.0: the release itself, 2.0.0 with no beta mark, is later than any beta)
-	local v = toc:find("\n## Version: 2%.0%.0\n") and math.huge or tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
+	local v = (toc:find("\n## Version: 2%.0%.0\n") or (toc:find("\n## Version: 2%.0%.[1-9]") or toc:find("\n## Version: 2%.[1-9]") or toc:find("\n## Version: [3-9]%."))) and math.huge or tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
 	check(v >= 35 and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta35 or later, with a date")
 end

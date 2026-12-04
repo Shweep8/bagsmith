@@ -246,7 +246,8 @@ for _, skin in ipairs(SKINS) do
 	check(keyList(P) == "grp,remember,sectionValues" and #shown(P, "pick") == 1 and #shown(P, "check") == 2 and #shown(P, "seg") == 0, skin .. ": and no other setting is on the page while its cards are folded: " .. keyList(P))
 	local g, rem, val = row(P, "pick", "grp"), row(P, "check", "remember"), row(P, "check", "sectionValues")
 	-- (by design since 2.0.0-beta18: the first picture is Combined; it was None)
-	check(g.text.text == "Open with Sections" and cardNames(g) == "Combined|By Section*|By Bag" and not g.help:IsShown() and left(g) == 10, skin .. ": Open with Sections is three picture cards, the one in use marked: " .. cardNames(g))
+	-- (by design since 2.1.0-beta1, Shweep's pick A on a player's report: in Settings it says it is for your bags, the bank keeping its own)
+	check(g.text.text == "Open with Sections" and cardNames(g) == "Combined|By Section*|By Bag" and g.help:IsShown() and (g.help.text:gsub("\n", " ")) == P.ROWS.grp.settingsHelp and left(g) == 10, skin .. ": Open with Sections is three picture cards, the one in use marked: " .. cardNames(g))
 	check(rem.text.text == "Remember Which Sections Are Collapsed" and not rem.help:IsShown() and not (rem.info and rem.info:IsShown()) and rem.box:GetChecked() == true and left(rem) == 10,
 		skin .. ": Remember Which Sections Are Collapsed, on as it starts, with no help as before")
 	check(val.text.text == "Show Section Values" and val.info and val.info:IsShown() and val.info.title == "Show Section Values" and #val.info.lines == 1 and val.info.lines[1] == VALUES_HELP
@@ -1457,7 +1458,12 @@ for _, skin in ipairs(SKINS) do
 				if #found ~= 1 then wrong[#wrong + 1] = was[1] .. " is on the page " .. #found .. " times" end
 				if pool ~= (NOW_PICTURES[was[1]] and "pick" or was[2]) then wrong[#wrong + 1] = was[1] .. " is a " .. pool .. " row" end
 				if w.text.text ~= was[3] then wrong[#wrong + 1] = was[1] .. " is named " .. tostring(w.text.text) end
-				if helpOf(w) ~= was[4] then wrong[#wrong + 1] = was[1] .. "'s help is " .. tostring(helpOf(w)) end
+				-- (by design since 2.1.0-beta1: Open with Sections has a line in Settings, that it is for your bags; it had none)
+				local wantHelp = was[4]
+				if was[1] == "grp" and wantHelp == nil then wantHelp = P.ROWS.grp.settingsHelp end
+				local gotHelp = helpOf(w)
+				if gotHelp and wantHelp and gotHelp ~= wantHelp then gotHelp = (gotHelp:gsub("\n", " ")) end
+				if gotHelp ~= wantHelp then wrong[#wrong + 1] = was[1] .. "'s help is " .. tostring(helpOf(w)) end
 			end
 		end
 		check(#missing == 0, skin .. ": " .. page[1] .. ": with every card open, each setting the page had is there under its key (missing: " .. table.concat(missing, ",") .. ")")

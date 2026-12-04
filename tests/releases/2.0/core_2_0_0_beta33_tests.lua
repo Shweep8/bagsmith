@@ -317,5 +317,6 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	-- (by design since 2.0.0-beta34: the version moves on; the build day is the newest beta's set's to check)
 	local beta = tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "")
-	check(((beta and beta >= 33) or toc:find("\n## Version: 2%.0%.0\n")) and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta33 or later, with its build day")
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
+	check(((beta and beta >= 33) or toc:find("\n## Version: 2%.0%.0\n") or (toc:find("\n## Version: 2%.0%.[1-9]") or toc:find("\n## Version: 2%.[1-9]") or toc:find("\n## Version: [3-9]%."))) and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta33 or later, with its build day")
 end

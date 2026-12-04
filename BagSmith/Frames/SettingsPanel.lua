@@ -129,15 +129,13 @@ end
 -- tag is kept under a name of its own ("quicksetup") and goes once Quick Setup has been opened (Shweep, asked how it
 -- would fit: "yes centered is fine": the tag inside the button at its right end, the words staying centered).
 Panel.NEW = {
-	release = "2.0",
+	-- (2.1.0-beta1) 2.1's: Hide the Clean Up Button, on Style. (2.0's list, for the record: the Tabs page's three tab rows and
+	-- its folded Placement, Collapsing & Hiding card, and Quick Setup's button.)
+	release = "2.1",
 	pages = {},
-	-- (2.0.0-beta18) the three tab rows moved to the Tabs page's plain card (Shweep: "moving the new settings for Tabs ...
-	-- to the primary setting page for Tabs and put it at top of that page"); they were on Style's folded Tabs card
-	-- (2.0.0-beta32) Tab Placement moved into the Tabs page's folded Placement and Collapsing: the card says NEW while
-	-- it is folded, as a folded More card does for the new settings it holds
-	heads = { ["sheets/Placement, Collapsing & Hiding"] = "sheets" },   -- (2.0.0-beta39: its new name)
-	keys = { tabStyle = "sheets", tabPosition = "sheets", tabBottom = "sheets" },
-	buttons = { ["Quick Setup"] = "quicksetup" },
+	heads = {},
+	keys = { hideCleanBtn = "look" },
+	buttons = {},
 	added = {},
 }
 Panel.NEW_QUICK = "quicksetup"   -- what Quick Setup's tag is remembered under (not a page of Settings)
@@ -1026,7 +1024,8 @@ function Panel:Check(key, label, help, opts)
 	c.key = key; c.onSet = nil; c.why = nil
 	c.box:Enable()   -- a pooled row: whatever its last use set (a plugin getter failure disables the box), a core setting is usable
 	local cy = layoutRow(c, label, not (opts and opts.info) and help or nil, 24, 24)
-	Panel.RowInfo(c, label, opts and opts.info and help or nil)   -- (2.0.0-beta1) opts.info: the help behind an (i)
+	-- (2.0.0-beta1) opts.info: the help behind an (i); (2.1.0-beta1) opts.more: a note of its own there, the help in view
+	Panel.RowInfo(c, label, (opts and opts.info and help) or (opts and opts.more) or nil)
 	Panel.RowView(c, opts and opts.view)   -- (2.0.0-beta8) opts.view: "Icons view" or "List view", a tag after the name
 	c.box:ClearAllPoints(); c.box:SetPoint("TOPRIGHT", 0, cy)
 	c.box:SetChecked(ns.db[key] and true or false)
@@ -3195,6 +3194,14 @@ function Panel.TabsInsideNow(db)
 end
 Panel.ROWS = {
 	-- General
+	-- (2.0.1-beta1, Shweep: "we should update Quick Setup w/ Combat Fading and Clicks in Combat so players are not surprised
+	-- if they don't want either of those") Settings' own two rows, word for word, written once here: Quick Setup's Combat step
+	-- shows them too. The click lock works only while faded (Window.lua: lock = fade and db.combatLock), so it is greyed,
+	-- its box as saved, while Fade in Combat is off (opts as a function of the settings).
+	combatFade = { page = "window", kind = "Check", key = "combatFade", label = "Fade in Combat", help = "Dims every BagSmith window during combat, including the helpers." },
+	combatLock = { page = "window", kind = "Check", key = "combatLock", label = "Prevent Accidental Clicks in Combat",
+		help = "While your BagSmith windows are faded in combat (Fade in Combat, above), clicks on them go to the game instead, so you can't use an item by accident.",
+		opts = function(db) if not db.combatFade then return { disabled = true, checked = db.combatLock, why = "Works only while Fade in Combat is on." } end end },
 	minimap = { page = "general", kind = "Check", key = "minimap", label = "Show Minimap Button",
 		help = "With it off, you can still open BagSmith with /bs or from the game's addon list.", opts = { info = true } },
 	-- Style
@@ -3305,7 +3312,11 @@ Panel.ROWS = {
 	borderWeight = { page = "icons", kind = "Pick", key = "borderWeight", label = "Icon Frame Weight", options = { { "normal", "Normal" }, { "bold", "Bold" } },
 		help = "Bold makes frames brighter in the Classic skin and thicker in the Modern skin." },
 	-- Windows
-	view = { page = "window", kind = "Pick", key = "view", label = "Start In", options = { { "list", "List" }, { "icons", "Icons" } } },
+	-- (2.0.1-beta1, a player's report on 2.0.0, "the bank seems to ignore display settings"; Shweep's pick A) settingsHelp:
+	-- said in Settings only, where this row sets the bags alone. Quick Setup draws the same row and sets the bank too
+	-- (ns:Set, QS_BANK), so there it says nothing of the bank: its step's line does.
+	view = { page = "window", kind = "Pick", key = "view", label = "Start In", options = { { "list", "List" }, { "icons", "Icons" } },
+		settingsHelp = "Just for your bags. Your bank remembers its own view. Change it with the view button at the top right of the bank window." },
 	sizeMode = { page = "window", kind = "Pick", key = "sizeMode", label = "Window Size", options = { { "auto", "Fit to Items" }, { "fixed", "Scalable" } },
 		help = function(db) return db.sizeMode == "auto" and "Shrinks to fit your items, up to the max size under Width & Height. Dragging the corner sets the max size." or "Stays the size you set. Drag the corner to resize it." end },
 	-- (2.0.0-beta11) "Currency Drawer Opens to the" ("Opens to the" until then): in Quick Setup no card above it says
@@ -3316,7 +3327,8 @@ Panel.ROWS = {
 	-- (2.0.0-beta18, Shweep: "wonder if All was ever the best name?"; of the names offered, "Combined") the choice that
 	-- shows everything in one list is Combined, here, on the window's switch and in Global Inventory. It said None
 	-- here and All there, beside the All tab. The saved value is still "none".
-	grp = { page = "sections", kind = "Pick", key = "grp", label = "Open with Sections", options = { { "none", "Combined" }, { "type", "By Section" }, { "bag", "By Bag" }, keywords = "all none" } },
+	grp = { page = "sections", kind = "Pick", key = "grp", label = "Open with Sections", options = { { "none", "Combined" }, { "type", "By Section" }, { "bag", "By Bag" }, keywords = "all none" },
+		settingsHelp = "Just for your bags. Your bank remembers its own sections. Change them with the Sections switch at the top of the bank window." },   -- (2.0.1-beta1, as Start In's)
 	-- (2.0.0-beta10, Shweep: "we should refer to it as Reagent Bag Slot, since you can put other things like Soul Bag
 	-- in it")
 	reagent = { page = "sections", kind = "Pick", key = "reagent", label = "Reagent Bag Slot (Sections: Combined)", options = { { "inline", "Mixed In" }, { "lane", "Own Section" } },
@@ -3373,11 +3385,14 @@ end
 function Panel:Row(id)
 	local r = Panel.ROWS[id]
 	local options, help = rowParts(r, ns.db)
+	if r.settingsHelp and not self.wizard then help = r.settingsHelp end   -- (2.0.1-beta1) Settings' own line (Start In, Open with Sections)
 	-- (2.0.0-beta31) a row with an icon of its own: the icon before its name (Hide Tabs in Travel Mode's signpost)
 	local label = r.icon and (Panel.IconText(r.icon, 16) .. " " .. r.label) or r.label
 	if r.kind == "Pick" then return self:Pick(r.key, label, options, help, r.extra) end
 	if r.kind == "Seg" then return self:Seg(r.key, r.label, options, help) end
-	if r.kind == "Check" then return self:Check(r.key, r.label, help, r.opts) end
+	local opts = r.opts
+	if type(opts) == "function" then opts = opts(ns.db) end   -- (2.0.1-beta1) as the settings stand (Prevent Accidental Clicks)
+	if r.kind == "Check" then return self:Check(r.key, r.label, help, opts) end
 	if r.kind == "Toggles" then return self:Toggles(r.label, options, help) end
 	if r.kind == "Step" then return self:Step(r.key, r.label, r.step, r.fmt, help, r.info, r.opts) end   -- (2.0.0-beta35)
 end
@@ -3584,6 +3599,11 @@ pages.look = function(self, db)
 	-- your bags. It was on Icons View Extras with Full-Width Recent and Full-Width Pinned, which went to the sections
 	-- they act on (Dynamic Sections and Sections), so that card is gone.
 	self:Check("emptySlots", "Show Empty Slots", "Shows your free bag spaces as empty squares in Icons view, when Sections is set to Combined or By Bag.", { view = "Icons view" })
+	-- (2.1.0-beta1, a player's suggestion on Discord; Shweep: "the top left icon doing cleanup should become built in no
+	-- setting and hiding the cleanup icon should be a setting - default false", here on Style, "style works"; its help
+	-- leads with the right-click, his "you can always right click the..." "I was saying to prepend with that")
+	self:Check("hideCleanBtn", "Hide the Clean Up Button", "You can always right-click the bag icon at the top left to clean up. Hiding the button gives the search box more room.",
+		{ more = "The button's right-click menu goes with it. Each bag's choices stay on its own window and its By Bag heading." })
 	self:Caption("More")
 	-- (2.0.0-beta18, Shweep: "moving the new settings for Tabs ... to the primary setting page for Tabs and put it at top of
 	-- that page as the primary settings") The Tabs card is gone from here: Tab Type, Tab Position and Bottom Tab
@@ -3987,11 +4007,11 @@ pages.window = function(self, db)
 		self:Check("fadeMoving", "Fade While Moving", "Dims your bags, bank and individual bag windows while your character is moving.")
 		self:Indented(function() self:Step("movingAlpha", "Opacity While Moving", 0.05, "%d%%") end)
 		self:Sub("In Combat")
-		self:Check("combatFade", "Fade in Combat", "Dims every BagSmith window during combat, including the helpers.")
+		self:Row("combatFade")   -- (2.0.1-beta1) these two are written once, in Panel.ROWS: Quick Setup shows them too
 		self:Indented(function() self:Step("combatAlpha", "Opacity in Combat", 0.05, "%d%%") end)
 		-- (1.8.0-beta5, Shweep) a plainer name (was "Ignore Clicks While Faded"); it still works with the combat fade
 		-- (Window.lua: ApplyCombatFade), as before. (2.0.0-beta1) here, beside the fade it goes with; it had a card of its own
-		self:Check("combatLock", "Prevent Accidental Clicks in Combat", "While your BagSmith windows are faded in combat (Fade in Combat, above), clicks on them go to the game instead, so you can't use an item by accident.")
+		self:Row("combatLock")
 	end, { "Opacity and Fading", "Opacity", "Combat" }, { noIcon = true, keywords = "opacity and fading" })
 	-- (1.8.0-beta5, Shweep) was "Bag Windows": each bag in its own small window
 	self:More("Individual Bag Windows", OPEN_WINDOWS[db.bagWindows and "all" or (db.reagentWindow and "reagent" or "main")], function()
@@ -5083,6 +5103,12 @@ end
 
 -- The profile segment writes a fake key; intercept it.
 local origSet = ns.Set
+-- (2.0.1-beta1, a player's report on 2.0.0: "the bank seems to ignore display settings (comes up as a list when item
+-- icons and categories are selected)"; Shweep's pick, A) Quick Setup's View and Sections answers are how you want to see
+-- your items, so there they set the bank window's own as well. Picked in Settings, the same rows set the bags only, and
+-- say so (their settingsHelp). The bank window's own buttons still change the bank alone.
+local QS_BANK = { view = "bankView", grp = "bankGrp" }
+Panel.QS_BANK = QS_BANK
 function ns:Set(key, value, silent)
 	if key == "__profile" then local ok, err = ns.Profiles:Use(value); if not ok then ns:Print(err) end return ok end
 	-- When the Main Window Opens: two stored switches behind one choice.
@@ -5120,6 +5146,8 @@ function ns:Set(key, value, silent)
 		if value == "none" then return origSet(self, "tabsHidden", true, silent) end
 		if ns.db.tabsHidden then origSet(self, "tabsHidden", false, true) end
 	end
+	-- (quietly: the bags' own, set last, has everything drawn once; a value the bank's check refuses changes nothing there)
+	if Panel.wizard and QS_BANK[key] then origSet(self, QS_BANK[key], value, true) end
 	return origSet(self, key, value, silent)
 end
 

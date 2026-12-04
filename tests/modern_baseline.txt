@@ -76,6 +76,9 @@
 # 2.0.0-beta29 (from 1.12.4, a player's report and Shweep: "the hotfix would keep them synced always"): the bank
 # window has its own Clean Up beside the search box (bank.2.2.r1, its icon's color). Every scenario checked to differ
 # from beta28's baseline in that line only; then re-recorded.
+#   2.1.0-beta1  main.10.r1, bank.11.r1: the bags and bank windows' top-left icon is a button now (a
+#           right-click cleans up: a player's suggestion and Shweep's answers, 4 Dec), its soft
+#           highlight a HIGHLIGHT texture over the icon; nothing else moved
 title | w=nil h=26 shown=true | TOPLEFT,window,TOPLEFT,12,-12 ; TOPRIGHT,window,TOPRIGHT,-12,-12
 scroll | w=nil h=nil shown=true | TOPLEFT,header,BOTTOMLEFT,0,-2 ; BOTTOMRIGHT,tabs,TOPRIGHT,0,4
 tabs | w=nil h=38 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,40 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,40
@@ -206,6 +209,7 @@ look main.8.3.r2 color=0.56,0.55,0.51,1.00
 look main.8.4 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look main.8.4.r1 text=0.56,0.55,0.51,1.00
 look main.8.4.r2 color=0.62,0.60,0.55,1.00
+look main.10.r1 color=1.00,0.92,0.75,0.08
 look drawer bg=0.10,0.10,0.08,0.98 border=0.36,0.33,0.28,1.00
 look drawer.r2 text=0.56,0.55,0.51,1.00
 look drawer.1.r1 color=0.62,0.60,0.55,1.00
@@ -416,3 +420,4 @@ look bank.9.r3 text=0.98,0.78,0.46,1.00
 look bank.9.2 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look bank.9.2.r1 text=0.56,0.55,0.51,1.00
 look bank.9.2.r2 color=0.56,0.55,0.51,1.00
+look bank.11.r1 color=1.00,0.92,0.75,0.08

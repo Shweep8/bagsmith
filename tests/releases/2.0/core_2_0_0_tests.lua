@@ -27,7 +27,7 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n")
+	local top = log:match("## 2%.0%.0\n(.-)\n## 1%.12%.4\n")   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	check(top ~= nil, "the changelog opens with 2.0.0, above 1.12.4")
 	top = "\n" .. (top or "")
 	local h, n, c, f = top:find("\n%*Heads up:%*\n"), top:find("\nNew:\n"), top:find("\nChanged:\n"), top:find("\nFixed:\n")
@@ -57,7 +57,7 @@ do
 	-- someone updating from 1.12.4
 	local n = boot("1.12.4", "2.0.0")
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
+	local e = WN.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	check(e.v == "2.0.0" and e.heading == "BagSmith 2.0" and #e.items == 10, "the 2.0 card leads What's New, ten bullets")
 	check(plain(e.items[1]):find("^A New Look for Settings: ") and plain(e.items[2]):find("^Quick Setup: "), "its first bullets, as he wrote them")
 	check(WN:Pending() and WN:UnseenReleases()[1].v == "2.0.0", "running 2.0.0 after 1.12.4: the card is waiting")

@@ -429,11 +429,13 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\r\n]+)")
 	local beta = tonumber(ver and ver:match("^2%.0%.0%-beta(%d+)$"))
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
 	local final = ver and (ver:match("^2%.%d+%.%d+$") or ver:match("^[3-9]%.")) and true or false
+	final = final or (ver and ("\n## Version: " .. ver):find("\n## Version: 2%.0%.[1-9]") or ("\n## Version: " .. ver):find("\n## Version: 2%.[1-9]") or ("\n## Version: " .. ver):find("\n## Version: [3-9]%.")) and true or false
 	check((beta and beta >= 26) or final, "the TOC is at 2.0.0-beta26 or later (the exact version is pinned in tests/run.lua)")
 	local log = slurp("BagSmith/CHANGELOG.md")
 	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: its section follows 2.0.0's; this read to 1.12.3's)
-	local top = log:match("^## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""
+	local top = log:match("## 2%.0%.0\n(.-)\n## 1%.12%.4\n") or ""   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	local flat = top:gsub("\n  ", " ")
 	check(flat:find("\n- *Tabs with names now look like icon tabs. In the Classic skin, that's the tabs of the Professions window.*\n", 1, true), "Heads up: the tabs with names look new")
 	check(flat:find("set Tab Type to Icons and each tab shows an icon in place of its name, with its name in a tooltip on mouseover. Icons and Names shows both.", 1, true), "New: Icons and Names")
@@ -443,7 +445,7 @@ do
 	check(flat:find("to the window's left or right edge, with names, icons or both.", 1, true) and flat:find("Tab Placement (Settings > Tabs > Placement, Collapsing & Hiding) puts your tabs outside the window or inside it", 1, true), "New: names on a side; Tab Placement")   -- (by design since 2.0.0-beta39: the fold's new name)
 	check(not top:find("\226\128\148", 1, true), "no em dashes in 2.0.0's section")
 	local n = boot("modern")
-	local e = n.WhatsNew.ENTRIES[1]
+	local e = n.WhatsNew.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	local all = (e and e.v == "2.0.0") and table.concat(e.items, "\n") or ""
 	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs especially about
 	-- sides and inside and outside": where the tabs stand is one bullet, in fewer words)

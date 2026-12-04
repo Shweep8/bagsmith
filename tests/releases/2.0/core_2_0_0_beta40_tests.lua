@@ -201,10 +201,10 @@ end
 ------------------------------------------------------------------------
 do
 	local cl = slurp("BagSmith/CHANGELOG.md")
-	local top = (cl:match("^## 2%.0%.0\n(.-)\n## 1%.") or ""):gsub("\n  ", " ")
+	local top = (cl:match("## 2%.0%.0\n(.-)\n## 1%.") or ""):gsub("\n  ", " ")   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	check(top:find("\n- Hide Tabs in Travel Mode: hides your tabs while Travel Mode (the signpost by the close button) is on, giving your items more room. With Collapsible Tabs on, they collapse to the handle instead: click it to bring them back anytime, and they collapse again when you close your bags. While it's on, Settings > Tabs reminds you, and so does the signpost's tooltip in Travel Mode: right-click the signpost to go to the setting.\n", 1, true) ~= nil,
 		"the CHANGELOG: with the handle they collapse, and again when the bags close")
-	for line in (cl:match("^## 2%.0%.0\n(.-)\n## 1%.") or ""):gmatch("[^\n]+") do
+	for line in (cl:match("## 2%.0%.0\n(.-)\n## 1%.") or ""):gmatch("[^\n]+") do   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 		if #line > 116 then check(false, "a 2.0.0 line over 116: " .. line) end
 	end
 	for _, f in ipairs({ "BagSmith/CHANGELOG.md", "BagSmith/Frames/SettingsPanel.lua", "BagSmith/Frames/View.lua", "BagSmith/Frames/QuickSetup.lua" }) do
@@ -213,6 +213,7 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	-- (by design since 2.0.0-beta41: the version moves on; this build's set pins it and its date)
 	-- (by design since 2.0.0: the release itself, 2.0.0 with no beta mark, is later than any beta)
-	local v = toc:find("\n## Version: 2%.0%.0\n") and math.huge or tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
+	local v = (toc:find("\n## Version: 2%.0%.0\n") or (toc:find("\n## Version: 2%.0%.[1-9]") or toc:find("\n## Version: 2%.[1-9]") or toc:find("\n## Version: [3-9]%."))) and math.huge or tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
 	check(v >= 40 and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta40 or later, with a date")
 end

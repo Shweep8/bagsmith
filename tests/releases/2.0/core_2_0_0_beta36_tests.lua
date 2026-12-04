@@ -49,7 +49,7 @@ local function offerShown() local f = _G.BagSmithDisenchantOffer; return f ~= ni
 local function wnShown() local f = _G.BagSmithWhatsNew; return f ~= nil and f:IsShown() and true or false end
 local function reopen(n, M) n.Window:Hide(); M.runTimers(); n.Window:Show(); tick(M) end
 local function learn(n) _G.IsSpellKnown = function(id) return id == n.Disenchant.SPELL_ID end end
-local HELPERS = 10
+local HELPERS = 11   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)
 local LOOT_LINE = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest."
 local DE_LINE = "The Disenchant Helper lists the gear in your bags worth disenchanting and takes you through it one click at a time."
 local OFF_LINE = "If you leave it off, BagSmith won't ask again on this character, but you can turn it on in Settings anytime."
@@ -164,12 +164,12 @@ do
 	local n, M, P, QS = boot()
 	local keys = {}
 	for i, st in ipairs(QS.STEPS) do keys[i] = st.key end
-	check(table.concat(keys, ",") == "skin,view,windows,sections,icons,tabs,position,collapsible,touches,helpers,more", "every step has a key: " .. table.concat(keys, ","))
+	check(table.concat(keys, ",") == "skin,view,windows,sections,icons,tabs,position,collapsible,touches,combat,helpers,more", "every step has a key: " .. table.concat(keys, ","))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)
 	check(QS.KeyOf(0) == "welcome" and QS.KeyOf(#QS.STEPS + 1) == "done" and QS.IndexOf("welcome") == 0 and QS.IndexOf("done") == #QS.STEPS + 1 and QS.IndexOf("helpers") == HELPERS and QS.IndexOf("nope") == nil,
 		"the first and the last page have keys too; an unknown key is no step")
 end
 -- both sides of Helpers, Helpers itself, the first and the last page
-for _, at in ipairs({ 0, HELPERS - 1, HELPERS, HELPERS + 1, 12 }) do
+for _, at in ipairs({ 0, HELPERS - 1, HELPERS, HELPERS + 1, 13 }) do   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": the last page is the thirteenth, and the step before Helpers is Combat)
 	local n, M, P, QS = boot({ enchanter = true })
 	P:QuickSetup(); tick(M); QS:Go(at); tick(M)
 	QS.picked = { [1] = true, [HELPERS - 1] = true }
@@ -178,8 +178,8 @@ for _, at in ipairs({ 0, HELPERS - 1, HELPERS, HELPERS + 1, 12 }) do
 	local fields = {}
 	for k in pairs(kept) do fields[#fields + 1] = k end
 	table.sort(fields)
-	local want = at == 0 and "welcome" or (at == 12 and "done" or QS.STEPS[at].key)
-	check(table.concat(fields, ",") == "at,done" and kept.at == want and table.concat(kept.done, ",") == "skin,touches", "kept on " .. want .. ": the step's key and the keys gone through (" .. tostring(kept.at) .. ")")
+	local want = at == 0 and "welcome" or (at == 13 and "done" or QS.STEPS[at].key)   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": the last page is the thirteenth, and the step before Helpers is Combat)
+	check(table.concat(fields, ",") == "at,done" and kept.at == want and table.concat(kept.done, ",") == "skin,combat", "kept on " .. want .. ": the step's key and the keys gone through (" .. tostring(kept.at) .. ")")
 	local n2, M2, P2, QS2 = boot({ reload = true, enchanter = true, cdb = BagSmithCharDB })
 	check(QS2:IsOpen() and QS2.step == at and QS2.picked[1] and QS2.picked[HELPERS - 1] and not QS2.picked[HELPERS], "after the reload: on " .. want .. ", the same steps marked")
 	check(BagSmithCharDB.quickResume == false and (n2.errors or 0) == 0, "used once; no errors")
@@ -280,6 +280,7 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	-- (by design since 2.0.0-beta37: the version moves on; this build's set pins it and its date)
 	-- (by design since 2.0.0: the release itself, 2.0.0 with no beta mark, is later than any beta)
-	local v = toc:find("\n## Version: 2%.0%.0\n") and math.huge or tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
+	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
+	local v = (toc:find("\n## Version: 2%.0%.0\n") or (toc:find("\n## Version: 2%.0%.[1-9]") or toc:find("\n## Version: 2%.[1-9]") or toc:find("\n## Version: [3-9]%."))) and math.huge or tonumber(toc:match("\n## Version: 2%.0%.0%-beta(%d+)\n") or "0")
 	check(v >= 36 and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "the TOC is 2.0.0-beta36 or later, with a date")
 end
