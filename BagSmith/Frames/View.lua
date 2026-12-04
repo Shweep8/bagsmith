@@ -1617,6 +1617,8 @@ function View:ApplySize()
 		local mw, mh = self:SizeLimits()
 		if db.sizeMode == "fixed" then f:SetSize(mw, mh) else
 			local height = math.min(mh, self.autoHeight or mh)
+			-- (2.2.0-beta2) never shorter than the side tabs' least (View:UpdateTabs: one tab, "more" and a pencil)
+			if self.tabMinHeight and height < self.tabMinHeight then height = math.min(mh, self.tabMinHeight) end
 			-- Convert old saved top/center anchors before changing height. On
 			-- first use of a profile, use its full height like a fresh login:
 			-- neither the frame nor autoHeight belongs to that profile yet.
@@ -2305,6 +2307,7 @@ function View:TabPlan(widths, avail, current, endRoom, pencilRoom, step, moreLen
 end
 function View:UpdateTabs()
 	local db = ns.db
+	self.tabMinHeight = nil   -- (2.2.0-beta2) set below while the tabs stand on a side (View:ApplySize keeps to it)
 	-- (2.0.0-beta16) No Tabs: the bar is not drawn at all; shown again, it is laid out afresh below
 	if View.TabsHidden() then return self:TabsGone() end
 	if self.tabsGone then self.tabsGone = nil; self.tabs:Show() end
@@ -3298,8 +3301,25 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below, inside)
 	-- (a slim tab follows the last tab at a tab's gap, which the tabs' own total already ends with: its room is its length)
 	if slim and pencil > 0 then pencil = TL + gap end
 	local toolsLen = side and ((TL + gap) + pencil) or (slim and (TL + pencil)) or ((TOOL + 4) + pencil)
+	-- (2.2.0-beta2, a player: "if you use a mode where the bag window is quite compact and short, then the category tabs
+	-- to the left ... continues below and clips outside the bag window"; Shweep: "Choice A") The least height the main
+	-- window may have in Fit to Items while the tabs stand on a side: one tab, the "more" tab and a pencil's room, with the
+	-- strip's margins (outside) or the sidebar's own chrome (inside, once measured). Fit to Items has no other floor, so
+	-- an empty tab, a search with no results or Travel Mode could make the window shorter than a single tab.
+	if side and self.isMain then
+		local need = len + gap + 2 * (TL + gap)
+		self.tabNeed = need   -- (the strip's least length, for the tests and /bs debug)
+		if inside then
+			self.tabMinHeight = self.sidebarChrome and math.ceil(need + self.sidebarChrome) or nil
+		else
+			self.tabMinHeight = math.ceil(need + View.TAB_SIDE_TOP[classic and "classic" or "modern"] + View.TAB_SIDE_BOTTOM + 2 * pad)
+		end
+	end
 	local shown, folded
-	if avail and avail > 50 then
+	-- (2.2.0-beta2) on a side a short strip folds like any other: the 50 px guard, for a bar along the bottom not yet laid
+	-- out, showed every tab there however little room the window had. A reading of no room at all is still "not laid out
+	-- yet" (all shown), and the strip is laid out again once the window has its size (View:Refresh).
+	if avail and (avail > 50 or (side and avail > 0)) then
 		shown, folded = self:TabPlan(widths, avail, self.st.sheet, toolsLen, pencil, gap, TL)
 	else
 		shown, folded = {}, {}

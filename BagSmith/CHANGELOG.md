@@ -21,6 +21,8 @@ New:
 Fixed:
 - Searching for a slot, like waist, head, legs or off-hand, now finds the gear that goes there. It used to work only
   for rings, necks, trinkets and held items. "Off hand" and "offhand" work too.
+- With your tabs on the side of a short window, they no longer run past its bottom. The ones that don't fit go into
+  the "more" tab, and with Window Size on Fit to Items the window stays tall enough for at least one tab.
 
 ## 2.1.0
 

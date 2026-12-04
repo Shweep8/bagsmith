@@ -914,6 +914,7 @@ function View:Refresh(force, reason)
 	self.child:SetSize(width, math.max(height, 1))
 	self:UpdateChrome(shown, total, bagInfo, cached)
 	self:UpdateFooter(bagInfo)
+	local tabsFor = self.frame:GetHeight() or 0   -- (2.2.0-beta2) the height the tabs are laid out for, just below
 	if self.big then self:UpdateTabs(); self:SyncTools() end
 	-- Auto size: content height plus chrome, capped by maxH.
 	-- (2.0.0-beta30) a list the game hasn't placed yet (just moved by the tabs above) reads no height: the chrome it
@@ -933,6 +934,10 @@ function View:Refresh(force, reason)
 	end
 	self.autoHeight = height + chrome + 4
 	self:ApplySize()
+	-- (2.2.0-beta2, Shweep: "Choice A") Fit to Items sized the window after the tabs were laid out: on a side they were
+	-- planned for the old height and ran past the window's foot when it shrank (a tab with few items, a search with no
+	-- results, Travel Mode). A height that changed lays them out again, so the ones that don't fit fold into "more".
+	if self.big and math.abs((self.frame:GetHeight() or 0) - tabsFor) > 0.5 then self:UpdateTabs() end
 	-- Only now is the final scroll height known; show the bar only if the
 	-- content still overflows it.
 	if self.scroll.ScrollBar then

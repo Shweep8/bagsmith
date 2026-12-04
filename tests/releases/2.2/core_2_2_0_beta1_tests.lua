@@ -565,7 +565,8 @@ end
 ------------------------------------------------------------------------
 do
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("## Version: 2.2.0-beta1\n", 1, true) ~= nil, "the TOC says 2.2.0-beta1")
+	local ver = toc:match("## Version: ([^\n]+)") or ""
+	check(ver == "2.2.0" or ver:match("^2%.2%.0%-beta%d+$") ~= nil, "the TOC says 2.2.0-beta1 or later in 2.2.0: " .. ver)   -- (by design since 2.2.0-beta2: the version moves on)
 	check(toc:find("## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, TradeSkillMaster, ItemTree, SharpiesGearJudge, ForeverLevelingBiS\n", 1, true) ~= nil, "Sharpie's Gear Judge and Forever Leveling BiS load first when they're there")
 	local log = slurp("BagSmith/CHANGELOG.md")
 	check(log:sub(1, 10) == "## 2.2.0\n\n", "the changelog opens with 2.2.0")
