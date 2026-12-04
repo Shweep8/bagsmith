@@ -2016,7 +2016,22 @@ end
 -- portrait, its ring's shape, in Classic; the Modern icon buttons' own wash over the mark. Not over another character's
 -- bags or Global Inventory, which can't be cleaned up (the icon is as it was there).
 View.CLEAN_ICON_TIP = "Right-click to clean up."
+-- (2.1.0-beta2, Shweep on beta1: "the ring around the top left bagsmith icon in classic has no soft glow on hover"; "the
+-- modern bag icon in top left would be nice to see that soft glow with the accent color on hover for clean up") The
+-- light is a soft ring with a clear centre (Media/ui-glow-ring.tga, tools/generate_glow_ring.py), drawn with ADD: in
+-- Classic on the portrait's ring and a little past it, warm gold; in Modern round the icon, in the accent, read each
+-- time it is pointed at, so a changed accent follows. beta1's wash lit the icon inside the ring, and barely.
+View.CLEAN_ICON_GLOW = { art = "Interface\\AddOns\\BagSmith\\Media\\ui-glow-ring.tga",
+	classic = { size = 100, color = { 1, 0.82, 0.38 }, alpha = 0.8 }, modern = { size = 36, alpha = 0.85 } }
+-- A game running since before the update can't see the new file until it restarts (a /reload is not enough): there
+-- the icon keeps beta1's wash, round over the portrait and square over the mark, at these strengths.
 View.CLEAN_ICON_WASH = { classic = 0.16, modern = 0.08 }
+-- Modern's glow in the accent as it is now
+function View.TintCleanIcon(b)
+	if not (b and b.wash and b.ring and b.overPortrait == false) then return end
+	local r, g, bl = Skins:Accent()
+	b.wash:SetVertexColor(r, g, bl, View.CLEAN_ICON_GLOW.modern.alpha)
+end
 function View:CleanIconTitle() return (self.isBank or ns.atBank) and "Clean Up Bags and Bank" or "Clean Up Bags" end
 function View:UpdateCleanIcon()
 	if not self.big then return end
@@ -2034,17 +2049,19 @@ function View:UpdateCleanIcon()
 		b:SetScript("OnDragStart", function() band("OnDragStart") end)
 		b:SetScript("OnDragStop", function() band("OnDragStop") end)
 		local wash = b:CreateTexture(nil, "HIGHLIGHT")
-		wash:SetAllPoints(b)
-		wash:SetTexture("Interface\\Buttons\\WHITE8X8")
 		wash:SetBlendMode("ADD")
 		b.wash = wash
-		if b.CreateMaskTexture and wash.AddMaskTexture then
+		-- the ring, or (the file not seen yet: the game's SetTexture says false) beta1's wash
+		b.ring = wash:SetTexture(View.CLEAN_ICON_GLOW.art) ~= false
+		if not b.ring then wash:SetTexture("Interface\\Buttons\\WHITE8X8") end
+		if not b.ring and b.CreateMaskTexture and wash.AddMaskTexture then
 			local mask = b:CreateMaskTexture()
 			mask:SetAllPoints(b)
 			local ok = pcall(mask.SetTexture, mask, "Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 			if ok then b.washMask = mask end
 		end
 		b:SetScript("OnEnter", function(btn)
+			View.TintCleanIcon(btn)
 			if not ns.HelpTipsOK() then return end
 			GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
 			ns.TipText(GameTooltip, self:CleanIconTitle())
@@ -2068,11 +2085,21 @@ function View:UpdateCleanIcon()
 			b:SetPoint("TOPLEFT", self.mark, "TOPLEFT", -3, 3); b:SetPoint("BOTTOMRIGHT", self.mark, "BOTTOMRIGHT", 3, -3)
 		end
 		local w = b.wash
-		if b.washMask then
-			if classic then w:AddMaskTexture(b.washMask) elseif b.overPortrait and w.RemoveMaskTexture then w:RemoveMaskTexture(b.washMask) end
+		w:ClearAllPoints()
+		if b.ring then
+			-- centred on the portrait (so on its ring) or on the mark
+			local g = classic and View.CLEAN_ICON_GLOW.classic or View.CLEAN_ICON_GLOW.modern
+			w:SetSize(g.size, g.size); w:SetPoint("CENTER", b, "CENTER", 0, 0)
+			if classic then w:SetVertexColor(g.color[1], g.color[2], g.color[3], g.alpha) end
+		else
+			w:SetAllPoints(b)
+			if b.washMask then
+				if classic then w:AddMaskTexture(b.washMask) elseif b.overPortrait and w.RemoveMaskTexture then w:RemoveMaskTexture(b.washMask) end
+			end
+			w:SetVertexColor(1, 0.92, 0.75, classic and View.CLEAN_ICON_WASH.classic or View.CLEAN_ICON_WASH.modern)
 		end
-		w:SetVertexColor(1, 0.92, 0.75, classic and View.CLEAN_ICON_WASH.classic or View.CLEAN_ICON_WASH.modern)
 		b.overPortrait = classic
+		View.TintCleanIcon(b)
 	end
 	b:SetFrameLevel((self.frame:GetFrameLevel() or 1) + 20)
 end

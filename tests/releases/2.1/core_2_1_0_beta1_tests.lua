@@ -251,11 +251,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	if skin == "classic" then
 		local p = b.points[1]
 		check(p[1] == "TOPLEFT" and p[2] == V.frame and p[4] == -5 and p[5] == 7 and b:GetWidth() == 58 and b:GetHeight() == 58, "classic: over the portrait, its size")
-		check(b.wash.mask ~= nil and b.wash.mask == b.washMask, "classic: its highlight is round, the portrait's shape")
-		check(b.wash.color[4] == n.View.CLEAN_ICON_WASH.classic and b.wash.color[4] <= 0.2, "classic: soft: " .. tostring(b.wash.color[4]))
+		check(b.ring and b.wash.texture == n.View.CLEAN_ICON_GLOW.art, "classic: its highlight is round, a ring on the portrait's")   -- (by design since 2.1.0-beta2, Shweep: "the ring around the top left bagsmith icon in classic has no soft glow on hover": a soft ring of light, gold in Classic, the accent in Modern; beta2's set checks it in full)
+		check(b.wash.color[4] == n.View.CLEAN_ICON_GLOW.classic.alpha and b.wash.color[4] < 1, "classic: soft: " .. tostring(b.wash.color[4]))   -- (by design since 2.1.0-beta2, Shweep: "the ring around the top left bagsmith icon in classic has no soft glow on hover": a soft ring of light, gold in Classic, the accent in Modern; beta2's set checks it in full)
 	else
 		check(pointTo(b, V.mark) ~= nil and b.points[1][4] == -3 and b.points[1][5] == 3, "modern: over the title's icon, a little round it")
-		check(b.wash.color[4] == n.View.CLEAN_ICON_WASH.modern and b.wash.color[4] <= 0.1, "modern: soft: " .. tostring(b.wash.color[4]))
+		check(b.wash.color[4] == n.View.CLEAN_ICON_GLOW.modern.alpha and b.wash.color[4] < 1, "modern: soft: " .. tostring(b.wash.color[4]))   -- (by design since 2.1.0-beta2, Shweep: "the ring around the top left bagsmith icon in classic has no soft glow on hover": a soft ring of light, gold in Classic, the accent in Modern; beta2's set checks it in full)
 	end
 	check(b.wash.layer == "HIGHLIGHT", skin .. ": lit only while pointed at")
 	-- clicks
@@ -312,7 +312,7 @@ do
 	local V = n.Window.main
 	n:Set("skin", "classic"); settle(M)
 	local b = V.cleanIcon
-	check(b.points[1][2] == V.frame and b:GetWidth() == 58 and b.wash.mask == b.washMask, "to Classic: over the portrait, round")
+	check(b.points[1][2] == V.frame and b:GetWidth() == 58 and b.wash.color[4] == n.View.CLEAN_ICON_GLOW.classic.alpha, "to Classic: over the portrait, its ring lit gold")   -- (by design since 2.1.0-beta2, Shweep: "the ring around the top left bagsmith icon in classic has no soft glow on hover": a soft ring of light, gold in Classic, the accent in Modern; beta2's set checks it in full)
 	n:Set("skin", "modern"); settle(M)
 	check(pointTo(b, V.mark) ~= nil and b.overPortrait == false, "back to Modern: over the title's icon")
 	check((n.errors or 0) == 0, "no errors")
