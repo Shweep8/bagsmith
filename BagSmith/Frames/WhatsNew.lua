@@ -24,13 +24,16 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
-	-- (2.3.0-beta1) the 2.3 card, drafted in the voice of 2.2's for Shweep to keep, change or strike (beta2 adds Auto
-	-- Width and Auto Height). A new minor release: it opens by itself once for someone updating, as 2.2's did.
+	-- (2.3.0-beta1) the 2.3 card, drafted; (2.3.0-beta2) in Shweep's words after his tweaks ("learn from my tweaks"):
+	-- titles short and naming the benefit, bodies saying the action straight, nothing that was there worded as new. The
+	-- first bullet, Auto Width and Auto Height (beta2), drafted in that voice for him to keep or change.
 	{ v = "2.3.0", heading = "BagSmith 2.3", items = {
-		"|cfffac775AH on Section Headers:|r with a price addon like Auctionator, every section shows what its items are worth at the auction house, not only at a vendor.",
-		"|cfffac775Dim Junk Your Way:|r pick Sepia, Grayscale or Black and White in Settings > Item Icons > Icon Size & Dimming.",
-		"|cfffac775Clear in One Click:|r the x after the \"shown\" note clears your search and every filter.",
-		"|cfffac775Hide Empty Pinned Sections:|r turn off Show Empty Pinned Sections in Settings > Sections > Pinned Sections.",
+		"|cfffac775Improved Fit to Items:|r turn on Auto Height and your bags grow as tall as your items need. Turn on Auto Width and they're as wide as the icons across you pick. Both are in Settings > Windows > Width & Height, and in Quick Setup.",
+		"|cfffac775Improved Section Values:|r with a price addon like Auctionator, section headers now show what your items are worth at the auction house, by default.",
+		"|cfffac775More Ways to Dim Junk:|r Dim Junk now has three looks: Sepia, as before, plus new Grayscale and Black and White. Pick one in Settings > Item Icons > Icon Size & Dimming.",
+		"|cfffac775Clear Your Search and Filters More Easily:|r when a search or filter is hiding items, an X shows right after the search box. Click the X to clear the filter.",
+		"|cfffac775Improved Section Visibility:|r hide any of your sections while it's empty, right from its editor. Pinned sections can now hide while empty too, under Settings > Sections > Pinned Sections.",
+		"|cfffac775Contextual Improvements:|r settings, the helpers, chat messages and Quick Setup now read more plainly.",
 	} },
 	-- (2.2.0-beta1) the 2.2 card, drafted in the voice of 2.1's for Shweep to keep, change or strike. A new minor
 	-- release: it opens by itself once for someone updating, as 2.1's did.
