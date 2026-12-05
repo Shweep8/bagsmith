@@ -284,7 +284,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(n.SettingsPanel.ROWS.tabStyle.help(n.db) == HELP and not HELP:find("point at", 1, true), skin .. ": (written once, for Settings and Quick Setup alike; it no longer says point at)")
 	-- Quick Setup's Tabs step shows the same row, so the same line
 	P.frame.quick:GetScript("OnClick")(P.frame.quick); M.runTimers()
-	n.QuickSetup:Go(6); M.runTimers()
+	n.QuickSetup:Go(7); M.runTimers()   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Tabs is the seventh, after Auto Size)
 	local q = rowOf(P, "tabStyle")
 	check(q ~= nil and (q.help.text or ""):gsub("\n", " ") == HELP, skin .. ": Quick Setup's Tabs step says the same: " .. tostring(q and q.help.text))
 	check((n.errors or 0) == 0, skin .. ": no errors")
@@ -306,18 +306,18 @@ do
 	-- Quick Setup, which greets someone new, shows what they have: Icons and Left already chosen
 	if not (P.frame and P.frame:IsShown()) then P:Show(); M.runTimers() end
 	if not P.wizard then P.frame.quick:GetScript("OnClick")(P.frame.quick); M.runTimers() end
-	QS:Go(6); M.runTimers()
+	QS:Go(7); M.runTimers()   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Tabs is the seventh, after Auto Size)
 	local r = rowOf(P, "tabStyle")
 	local chosen
 	for _, c in ipairs(r and r.cards or {}) do if c:IsShown() and c.active then chosen = c.label.text end end
 	check(chosen == "Icons", "Quick Setup's Tabs step shows Icons chosen: " .. tostring(chosen))
-	QS:Go(7); M.runTimers()
+	QS:Go(8); M.runTimers()   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Position is the eighth)
 	r = rowOf(P, "tabPosition"); chosen = nil
 	for _, c in ipairs(r and r.cards or {}) do if c:IsShown() and c.active then chosen = c.label.text end end
 	check(chosen == "Left", "and its Tab Position step shows Left: " .. tostring(chosen))
 	-- they can still choose names, and it is kept
 	-- (by design since 2.0.0-beta26, Shweep: "maybe we do allow for side tabs with names": names stand on a side too, so they stay on the left; until beta26 they went along the bottom)
-	QS:Go(6); M.runTimers()
+	QS:Go(7); M.runTimers()   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Tabs is the seventh)
 	r = rowOf(P, "tabStyle")
 	r.cards[1]:GetScript("OnClick")(r.cards[1]); M.runTimers(); M.runTimers()
 	check(n.db.tabStyle == "text" and n.db.tabPosition == "left" and V.tabsSide == "left" and V:TabsPast("left") > 0, "Names chosen there: they stay on the left (" .. tostring(n.db.tabPosition) .. ", " .. tostring(V.tabsSide) .. ")")
