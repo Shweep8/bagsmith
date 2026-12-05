@@ -61,7 +61,7 @@ do
 	-- someone updating from 1.11.0
 	local n = boot("1.11.0", "1.12.0")
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[5]   -- (by design since 1.12.1-beta1: one more place down, after the 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e = (function() for i, x in ipairs(WN.ENTRIES) do if x.v == "1.12.0" then return x, i end end return { items = {} }, 0 end)()   -- (by design since 1.12.1-beta1: one more place down, after the 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the entry found by its version, not its place)
 	check(e.v == "1.12.0" and e.heading == "BagSmith 1.12" and #e.items == 4, "the 1.12 card leads What's New, four bullets (Shweep, 28 Nov, asked if it reads right: \"yes\")")
 	check(plain(e.items[1]):find("^A Pawn Column: ") and plain(e.items[2]):find("^Swap Bags With a Right%-Click: ") and plain(e.items[3]):find("^Columns From Other Addons: ") and plain(e.items[4]):find("^Bag Icons on By Bag Sections: "),
 		"its four bullets, in the order he read them")

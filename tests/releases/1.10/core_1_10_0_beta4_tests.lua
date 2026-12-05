@@ -342,7 +342,7 @@ end
 	local r4, note4 = P:SectionRules({ text = "x", new = true })
 	check(r4 == nil and note4 == "Left out, since a section's rules are about the item itself: the search and New.", "nothing a section can use: no rules, and it says why")
 	-- saved as a sheet too
-	click(f.saveBtn); M.runTimers()
+	f.sheetBox:SetText("Cloth"); click(f.saveBtn); M.runTimers()   -- (by design since 2.3.0-beta1: Save as Section... empties the name box, so the name is typed again)
 	local sheet = n.db.sheets[2]
 	check(sheet and sheet.n == "Cloth" and sheet.f.q[1] and sheet.f.new == true and sheet.f.text == "cloth" and sheet.f.w.Backpack and sheet.f.rules and #sheet.f.rules.rows == 1 and sheet.f.rules.rows[1].k == "type",
 		"Save as Sheet: the chips and the search as before, Bag in the older form, the Type rule as a rule")

@@ -525,13 +525,13 @@ for _, skin in ipairs(SKINS) do
 	-- (by design since 2.0.0-beta18, Shweep: "Should full width pinned go into Sections > Pinned Sections?" Yes: Full-Width
 	-- Pinned is the card's last row, under the highlight and its opacity, and the card's line says it while it applies)
 	local pinLine = function(hl) return (hl and "Highlighted" or "Not highlighted") .. (P.IconLayout() == "full" and "" or (n.db.splitViewPinnedWide and ", full width" or ", sharing rows")) end
-	check(openOnes(P) == TITLES[2] and rowsOn(P, hung(P, m)) == "pick:pinnedHighlight > check:splitViewPinnedWide" and keyList(P) == "grp,pinnedHighlight,remember,sectionValues,splitViewPinnedWide" and row(P, "check", "pinnedHighlight") == nil and #shown(P, "list") == 0
+	check(openOnes(P) == TITLES[2] and rowsOn(P, hung(P, m)) == "pick:pinnedHighlight > check:showEmptyPinned > check:splitViewPinnedWide" and keyList(P) == "grp,pinnedHighlight,remember,sectionValues,showEmptyPinned,splitViewPinnedWide" and row(P, "check", "pinnedHighlight") == nil and #shown(P, "list") == 0   -- (by design since 2.3.0-beta1: Show Empty Pinned Sections joins the Pinned Sections card, before Full-Width Pinned)
 		and hl.text.text == "Highlight Pinned Sections" and hl.help:IsShown() and hl.help.text == HIGHLIGHT_HELP and left(hl) == 10 and top(hl) == top(m) + 36 and cardNames(hl) == "Highlighted|Off*" and options(hl) == "true=Highlighted,false=Off" and #shown(P, "step") == 0,
 		skin .. ": Highlight Pinned Sections, with its help, and no opacity while it is off")
 	click(M, card(P, "pinnedHighlight", true))
 	m = more(P, TITLES[2])
 	local st = row(P, "step", "pinnedHighlightAlpha")
-	check(n.db.pinnedHighlight == true and m.open and m.summary == pinLine(true) and cardNames(row(P, "pick", "pinnedHighlight")) == "Highlighted*|Off" and rowsOn(P, hung(P, m)) == "pick:pinnedHighlight > step:pinnedHighlightAlpha > check:splitViewPinnedWide"
+	check(n.db.pinnedHighlight == true and m.open and m.summary == pinLine(true) and cardNames(row(P, "pick", "pinnedHighlight")) == "Highlighted*|Off" and rowsOn(P, hung(P, m)) == "pick:pinnedHighlight > step:pinnedHighlightAlpha > check:showEmptyPinned > check:splitViewPinnedWide"   -- (by design since 2.3.0-beta1: Show Empty Pinned Sections joins the Pinned Sections card, before Full-Width Pinned)
 		and st and st.text.text == "Highlight Opacity" and left(st) == 28 and st.value.text == "15", skin .. ": Highlighted pressed, Highlight Opacity comes under it, indented: " .. rowsOn(P, hung(P, m)))
 	click(M, st.plus)
 	check(math.abs(n.db.pinnedHighlightAlpha - 0.20) < 1e-9 and row(P, "step", "pinnedHighlightAlpha").value.text == "20" and more(P, TITLES[2]).open, skin .. ": a step up sets it, the card still open")
@@ -698,7 +698,7 @@ do
 	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
 	-- (by design since 2.0.0-beta28: two more, Collapsible Tabs' Off and On: 44)
 	-- (by design since 2.0.0-beta31: two more, Hide Tabs in Travel Mode's Off and On: 46)
-	check(all == 46 and pics.pinnedHighlight and pics.pinnedHighlight[true] and pics.pinnedHighlight[false], "seven more drawings, and eight more since: 46 in all (" .. all .. ")")
+	check(all == 49 and pics.pinnedHighlight and pics.pinnedHighlight[true] and pics.pinnedHighlight[false], "seven more drawings, and eleven more since: 49 in all (" .. all .. ")")   -- (by design since 2.3.0-beta1: forty-nine with Dim Junk Look's three, Sepia, Grayscale and Black and White; it was forty-six)
 	local inside, whole, drawn, toned, framed, apart, room = true, true, 0, true, true, true, true
 	for key, values in pairs(MINE) do
 		for _, v in ipairs(values) do
@@ -1242,7 +1242,7 @@ end
 -- 10. Custom Sections
 ------------------------------------------------------------------------
 local CUSTOM_OPENING = "Make your own sections. Drag an item onto a section's title, or Alt+Left-click it, to move it there. Every copy of the item moves with it."
-local EMPTY_HELP = "Shows your sections even when they're empty, so you can drag items onto them."
+local EMPTY_HELP = "Shows your sections even when they're empty, so you can drag items onto them. Pinned sections have their own switch, in Settings > Sections > Pinned Sections."   -- (by design since 2.3.0-beta1: Show Empty Custom Sections' help names the pinned sections' own switch)
 local NONE_YET = "No sections yet. New Section... makes one."
 -- (by design since 2.0.0-beta11: a line past its width breaks between its sentences: a line break where the space
 -- between this text's two sentences was)
@@ -1274,7 +1274,7 @@ for _, skin in ipairs(SKINS) do
 	check(#shown(P, "card") == 1 and top(c) > top(lines[1]) and rowsOn(P, c) == CUSTOM_CARD .. "text > moved" and keyList(P) == "showEmptySections" and #shown(P, "btn") == 2 and #lines == 3 and lines[3].text.text == FINDS_LAST,
 		skin .. ": one plain card: New Section..., Sections on a Tab..., Show Empty Custom Sections, that there are none yet, and the moved items: " .. rowsOn(P, c))   -- (by design since 2.0.0-beta10: sheets are called tabs: the message names the button as CUSTOM_CARD now has it)
 	local se = row(P, "check", "showEmptySections")
-	check(se.text.text == "Show Empty Custom Sections" and se.help:IsShown() and se.help.text == EMPTY_HELP and se.box:GetChecked() == true and left(se) == 10, skin .. ": Show Empty Custom Sections, with its help, on as it starts")
+	check(se.text.text == "Show Empty Custom Sections" and se.help:IsShown() and se.help.text == (EMPTY_HELP:gsub("them%. Pinned", "them.\nPinned")) and se.box:GetChecked() == true and left(se) == 10, skin .. ": Show Empty Custom Sections, with its help, on as it starts")   -- (by design since 2.3.0-beta1: the help's second sentence, naming the pinned sections' switch, takes the row past its width, so it breaks between the sentences)
 	-- (by design since 2.0.0-beta10: sheets are called tabs: the second button is found by its name, "Sections on a Tab...")
 	check(hasText(P, NONE_YET) and left(hasText(P, NONE_YET)) == 10 and shown(P, "moved")[1].text.text == NOT_MOVED and left(button(P, "New Section...")) == 10 and left(button(P, "Sections on a Tab...")) == 10,
 		skin .. ": the two buttons one under the other at the card's left, and the two lines it had")
@@ -1418,6 +1418,7 @@ local WAS = {
 		{ "splitGear", "check", "Split Gear by Binding", GEAR_HELP },
 		{ "pinnedHighlight", "check", "Highlight Pinned Sections", HIGHLIGHT_HELP },
 		{ "pinnedHighlightAlpha", "step", "Highlight Opacity" },
+		{ "showEmptyPinned", "check", "Show Empty Pinned Sections", "Keeps your pinned sections in place even when they're empty, so you can drag items onto them. Your other sections follow Show Empty Custom Sections, in Settings > Custom Sections." },   -- (by design since 2.3.0-beta1: Show Empty Pinned Sections joins the Pinned Sections card, before Full-Width Pinned)
 		{ "splitViewPinnedWide", "check", "Full-Width Pinned", "Gives each pinned section its own full-width row instead of sharing space with other sections. Works with Split View and Compact View, under Icons View Layout in Settings > Style." },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #4)
 	} },
 	{ "dynamic", {
@@ -1707,10 +1708,10 @@ for _, skin in ipairs(SKINS) do
 	k = find("sections on a sheet")
 	check(button(P, "Sections on a Tab...") and not button(P, "New Section...") and under(P, button(P, "Sections on a Tab...")) == "Custom Sections" and #shown(P, "btn") == 1, skin .. ": Sections on a Tab..., by the name it had")
 	k = find("show empty custom")
-	check(settings() == "showEmptySections" and under(P, row(P, "check", "showEmptySections")) == "Custom Sections", skin .. ": Show Empty Custom Sections, by its name: " .. heads(P))
-	check(#shown(P, "btn") == 0 and heads(P) == "Custom Sections" and titles(P) == "Results:|Custom Sections", skin .. ": alone: the examples' buttons are not drawn with whatever else the page has in the results")
+	check(settings() == "showEmptyPinned,showEmptySections" and under(P, row(P, "check", "showEmptySections")) == "Custom Sections" and under(P, row(P, "check", "showEmptyPinned")) == "Pinned Sections", skin .. ": Show Empty Custom Sections, by its name, and Show Empty Pinned Sections, whose help names it: " .. heads(P))   -- (by design since 2.3.0-beta1: Show Empty Pinned Sections' help names Show Empty Custom Sections, so the search finds it too, on its Pinned Sections card)
+	check(#shown(P, "btn") == 0 and heads(P) == "Custom Sections|Pinned Sections" and titles(P) == "Results:|Custom Sections|Sections", skin .. ": alone: the examples' buttons are not drawn with whatever else the page has in the results")   -- (by design since 2.3.0-beta1: Show Empty Pinned Sections' help names Show Empty Custom Sections, so the search finds it too, on its Pinned Sections card)
 	k = find("drag items onto them")
-	check(settings() == "showEmptySections", skin .. ": and by its help")
+	check(settings() == "showEmptyPinned,showEmptySections", skin .. ": and by its help, which Show Empty Pinned Sections shares")   -- (by design since 2.3.0-beta1: Show Empty Pinned Sections' help says the same, drag items onto them)
 	k = find("moved items")
 	check(#shown(P, "moved") == 1 and under(P, shown(P, "moved")[1]) == "Custom Sections" and not k.showEmptySections, skin .. ": the moved items' row, as before")
 	k = find("sections that fill themselves")
@@ -1855,8 +1856,8 @@ for _, skin in ipairs(SKINS) do
 			for key, heading, text in WN.Linkify(it):gmatch("|Hbagsmith:settings:(%w+):([^|]*)|h([^|]*)|h") do
 				if FAMILY[key] then
 					links[key] = links[key] + 1
-					P:ShowPage("general"); M.runTimers()
-					if WN.OnLink("bagsmith:settings:" .. key .. ":" .. heading) and P.page == key and heading == "" and text == FAMILY[key] and openOnes(P) == "" and #shown(P, "pagetitle") == 1 then opened = opened + 1
+					P.moreOpen = {}; P:ShowPage("general"); M.runTimers()   -- (by design since 2.3.0-beta1: the 2.3 card's note names a card, which a link opens; each link starts with every card folded)
+					if WN.OnLink("bagsmith:settings:" .. key .. ":" .. heading) and P.page == key and ((heading == "" and text == FAMILY[key] and openOnes(P) == "") or (heading ~= "" and text == FAMILY[key] .. " > " .. heading and openOnes(P) == heading)) and #shown(P, "pagetitle") == 1 then opened = opened + 1   -- (by design since 2.3.0-beta1: the 2.3 card's note names a card, Settings > Sections > Pinned Sections: its page opens with that card unfolded)
 					else bad[#bad + 1] = text end
 				end
 			end
@@ -1864,7 +1865,7 @@ for _, skin in ipairs(SKINS) do
 	end
 	check(links.sections >= 5 and links.custom >= 3 and links.dynamic >= 2 and links.sections == mentions.sections and links.custom == mentions.custom and links.dynamic == mentions.dynamic,
 		skin .. ": every older note that says Settings > Sections, Settings > Custom Sections or Settings > Dynamic Sections is still a link: " .. links.sections .. ", " .. links.custom .. ", " .. links.dynamic)
-	check(opened == links.sections + links.custom + links.dynamic and #bad == 0, skin .. ": and each opens its page, with nothing unfolded (" .. table.concat(bad, "; ") .. ")")
+	check(opened == links.sections + links.custom + links.dynamic and #bad == 0, skin .. ": and each opens its page, with nothing unfolded but a card it names (" .. table.concat(bad, "; ") .. ")")   -- (by design since 2.3.0-beta1: the 2.3 card's note names a card)
 	-- and a note that names a card
 	local t = WN.Linkify("Turn it on in Settings > Sections > Consumables. Thanks")
 	check(t:find("|Hbagsmith:settings:sections:Consumables|hSettings > Sections > Consumables|h|r. Thanks", 1, true) ~= nil, skin .. ": a note's Settings > Sections > Consumables is a link to that card")

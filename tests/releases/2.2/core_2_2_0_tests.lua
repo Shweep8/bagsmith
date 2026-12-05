@@ -26,8 +26,8 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	check(log:sub(1, 10) == "## 2.2.0\n\n" or (log:match("^## 2%.2%.[1-9]%d*\n") ~= nil and log:find("\n## 2.2.0\n\n", 1, true) ~= nil),
-		"the changelog opens with 2.2.0, or with a 2.2 patch above it")   -- (by design since 2.2.1-beta1: the 2.2.1 hotfix goes above it)
+	check(log:sub(1, 10) == "## 2.2.0\n\n" or ((log:match("^## 2%.2%.[1-9]%d*\n") ~= nil or (function() local a, b, c = log:match("^## (%d+)%.(%d+)%.(%d+)\n"); return a ~= nil and tonumber(a) * 1000000 + tonumber(b) * 1000 + tonumber(c) > 2002000 end)()) and log:find("\n## 2.2.0\n\n", 1, true) ~= nil),   -- (by design since 2.3.0-beta1: the 2.3.0 section goes above 2.2.1's and 2.2.0's)
+		"the changelog opens with 2.2.0, or with a 2.2 patch or a later release above it")   -- (by design since 2.2.1-beta1: the 2.2.1 hotfix goes above it)   -- (by design since 2.3.0-beta1: the 2.3.0 section goes above 2.2.1's and 2.2.0's)
 	local top = ("\n" .. log):match("\n## 2%.2%.0\n(.-)\n## 2%.1%.0\n")
 	check(top ~= nil, "the changelog has 2.2.0, above 2.1.0")
 	top = "\n" .. (top or "")
@@ -64,7 +64,7 @@ do
 	-- someone updating from 2.1.0
 	local n = boot("2.1.0", "2.2.0")
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
+	local e = WN:Latest()[1] or { items = {} }   -- (by design since 2.3.0-beta1: the 2.3 card on top of the list; the 2.2 card leads what 2.2.0 shows)
 	check(e.v == "2.2.0" and e.heading == "BagSmith 2.2" and #e.items == 4, "the 2.2 card leads What's New, four bullets")
 	check(plain(e.items[1]):find("^Upgrade Arrows From More Addons: ") and plain(e.items[2]):find("^Search by Slot: ")
 		and plain(e.items[3]):find("^A Tidier Bottom Row: ") and plain(e.items[4]):find("^Brighten on Mouseover: "), "its four bullets, in order")
@@ -73,7 +73,7 @@ do
 	-- someone who saw it during the betas (a beta counts as its release for this) is not shown it again
 	local n2 = boot("2.2.0", "2.2.0")
 	check(not n2.WhatsNew:Pending(), "a beta tester who has seen the card does not get it again from the release")
-	check(n.SettingsPanel.NEW.release == "2.2", "Settings' NEW tags are 2.2's")
+	check(n.SettingsPanel.NEW.release == "2.3", "Settings' NEW tags are 2.3's now")   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now)
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")
 end
 

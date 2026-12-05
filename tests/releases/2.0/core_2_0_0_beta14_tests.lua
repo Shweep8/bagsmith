@@ -227,7 +227,7 @@ end
 do
 	local n, M = boot("modern", nil, { version = "2.0.0-beta14", seen = "1.12.2" })
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[3]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e = (function() for _, x in ipairs(WN.ENTRIES) do if x.v == "2.0.0" then return x end end return { items = {} } end)()   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.0 card found by its version, not its place)
 	-- (by design since 2.0.0-beta28: ten bullets, Collapsible Tabs the seventh, the bag sorting choices now the eighth)
 	-- (by design since 2.0.0-beta31: eleven, with TradeSkillMaster Prices the eleventh)
 	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs especially about sides

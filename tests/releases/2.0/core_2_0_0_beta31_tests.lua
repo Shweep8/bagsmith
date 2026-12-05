@@ -522,7 +522,7 @@ do
 	for line in (log:match("## 2%.0%.0\n(.-)\n## 1%.") .. "\n"):gmatch("(.-)\n") do if #line > 116 then long = true end end   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	check(not long and not top:find("\226\128\148", 1, true), "no long line, no em dash")
 	local n = boot("modern")
-	local e = n.WhatsNew.ENTRIES[3]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e = (function() for _, x in ipairs(n.WhatsNew.ENTRIES) do if x.v == "2.0.0" then return x end end return { items = {} } end)()   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.0 card found by its version, not its place)
 	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs": ten bullets)
 	check(e and e.v == "2.0.0" and #e.items == 10 and e.items[10]:find("TradeSkillMaster Prices:|r BagSmith can take auction prices from TradeSkillMaster too. Pick it in Settings > Addon Sources.", 1, true), "What's New: ten, TradeSkillMaster Prices the last")
 	local toc = slurp("BagSmith/BagSmith.toc")

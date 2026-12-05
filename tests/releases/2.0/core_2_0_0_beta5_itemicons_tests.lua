@@ -273,8 +273,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- Size and Dimming
 	click(M, more(P, TITLES[2]))
 	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
-	check(openOnes() == TITLES[2] and keyList(P) == "border,borderWeight,dimJunk,iconSize,questFrame,unusableOverlay,unusableOverlayOpacity",
-		skin .. ": Size and Dimming opens to its four rows, and Special Bag Slot Indicators folds: " .. keyList(P) .. " / " .. openOnes())
+	check(openOnes() == TITLES[2] and keyList(P) == "border,borderWeight,dimJunk,dimJunkLook,iconSize,questFrame,unusableOverlay,unusableOverlayOpacity",   -- (by design since 2.3.0-beta1: Dim Junk Look joins the card, under Dim Junk)
+		skin .. ": Size and Dimming opens to its five rows, and Special Bag Slot Indicators folds: " .. keyList(P) .. " / " .. openOnes())   -- (by design since 2.3.0-beta1: Dim Junk Look joins the card, under Dim Junk)
 	k = keysShown(P)
 	check(k.iconSize == "step" and k.dimJunk == "check" and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step", skin .. ": each the kind of row it was")
 	local sz, dim, ov, op = row(P, "step", "iconSize"), row(P, "check", "dimJunk"), row(P, "check", "unusableOverlay"), row(P, "step", "unusableOverlayOpacity")
@@ -445,6 +445,7 @@ local WAS = {
 	{ "borderWeight", "Icon Frame Weight", WEIGHT_HELP },
 	{ "iconSize", "Icon Size" },   -- (by design since 2.0.0-beta8: the view is a tag after its name, "Icons view"; it was in the name, "Icon Size (Icons View)")
 	{ "dimJunk", "Dim Junk", "Greys out junk so the rest of your items stand out." },
+	{ "dimJunkLook", "Dim Junk Look", "Works only while Dim Junk is on." },   -- (by design since 2.3.0-beta1: Dim Junk Look joins the page, under Dim Junk; its help says so while Dim Junk is off)
 	{ "unusableOverlay", "Unusable Item Overlay", "Puts a see-through red overlay on gear, recipes and consumables whose requirements this character doesn't meet." },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #1)
 	{ "unusableOverlayOpacity", "Unusable Item Opacity", "How strong the red tint is on unusable items." },
 	{ "newdot", "Green Dot on New Items", "Marks new items with a green dot until you point at them." },
@@ -477,7 +478,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			if help ~= was[3] then wrong[#wrong + 1] = was[1] .. "'s help is " .. tostring(help) end
 		end
 	end
-	check(#missing == 0, skin .. ": with every card open, each of the seventeen rows the page had is there under its key (missing: " .. table.concat(missing, ",") .. ")")
+	check(#missing == 0, skin .. ": with every card open, each of the eighteen rows the page has had is there under its key (missing: " .. table.concat(missing, ",") .. ")")   -- (by design since 2.3.0-beta1: Dim Junk Look joins the page; it had seventeen)
 	check(#wrong == 0, skin .. ": each with the name and the help it had (" .. table.concat(wrong, "; ") .. ")")
 	table.sort(keys)
 	check(keyList(P) == table.concat(keys, ","), skin .. ": and no other: " .. keyList(P))

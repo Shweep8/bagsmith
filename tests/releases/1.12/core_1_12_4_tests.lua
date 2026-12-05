@@ -54,14 +54,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local B = n.Window.bank
 	local b = B and B.btnCleanBank
 	check(b ~= nil and b:IsShown() and b.tex.texture:find("ui%-broom") and b.tip == "Clean Up Bags and Bank", skin .. ": the bank window has a broom, \"Clean Up Bags and Bank\"")
-	check(b.points[1][2] == B.search and b.points[1][4] == 4 and (B.btnFilter.points[1] or {})[2] == b and (B.btnFilter.points[1] or {})[4] == 4, skin .. ": in the search row, between the search box and Filter, 4 px from each (the bank's title row folds away in Classic)")
+	check(b.points[1][2] == B.noteSlot and b.points[1][4] == 4 and (B.btnFilter.points[1] or {})[2] == b and (B.btnFilter.points[1] or {})[4] == 4, skin .. ": in the search row, between the search box (after the room it keeps for its note) and Filter, 4 px from each (the bank's title row folds away in Classic)")   -- (by design since 2.3.0-beta1: the search row: the broom hangs after the room the box keeps for its note (noteSlot), not the box itself)
 	local inTools = false
 	for _, it in ipairs(B.toolItems) do if it.frame == b then inTools = true end end
 	check(not inTools, skin .. ": not on the toolbar, which is as it was")
 	local sp = B.search.points[2]
 	-- (the box gives up the broom and its two 4 px gaps, less the 6 px it kept before Filter)
-	check(sp and sp[1] == "TOPRIGHT" and sp[4] == (B.toolsEnd or 400) - B.btnFilter:GetWidth() - 6 - (b:GetWidth() + 2) + (B.belowShift or 0), skin .. ": the search box ends short by the broom and its gaps: " .. tostring(sp and sp[4]))
-	local filterEnd = sp and (sp[4] + 4 + b:GetWidth() + 4 + B.btnFilter:GetWidth())
+	check(sp and sp[1] == "TOPRIGHT" and sp[4] == (B.toolsEnd or 400) - B.btnFilter:GetWidth() - 6 - (b:GetWidth() + 2) + (B.belowShift or 0) - (B.noteRoom or 0), skin .. ": the search box ends short by the broom and its gaps: " .. tostring(sp and sp[4]))   -- (by design since 2.3.0-beta1: the search row: the box ends earlier by the room it keeps for its note)
+	local filterEnd = sp and (sp[4] + (B.noteRoom or 0) + 4 + b:GetWidth() + 4 + B.btnFilter:GetWidth())   -- (by design since 2.3.0-beta1: the search row: the note's room after the box, then the broom and Filter)
 	check(filterEnd == (B.toolsEnd or 400) + (B.belowShift or 0), skin .. ": so Filter ends with the toolbar, as in the bags window: " .. tostring(filterEnd) .. " (" .. tostring((B.toolsEnd or 400) + (B.belowShift or 0)) .. ")")
 	if skin == "classic" then check(b.squareOn, "classic: on the same square button as the other icons") end
 	check(b:IsEnabled() and b:GetAlpha() == 1 and b.offReason == nil, skin .. ": at the bank it can be clicked")

@@ -344,10 +344,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(pointTo(vt, beside) ~= nil and pointTo(vt, beside)[4] == -2, skin .. ": Travel Mode's List / Icons button moves up to it")
 	-- the bank window: the search box takes the room, Filter beside it again, ending with the toolbar
 	local fp = B.btnFilter.points[1]
-	check(fp[2] == B.search and fp[1] == "LEFT" and fp[4] == 6, skin .. ": the bank's Filter sits beside the search box, 6 apart")
+	check(fp[2] == B.noteSlot and fp[1] == "LEFT" and fp[4] == 6, skin .. ": the bank's Filter sits beside the search box, after the room it keeps for its note, 6 apart")   -- (by design since 2.3.0-beta1: the search row: Filter hangs after the room the box keeps for its note (noteSlot), not the box itself)
 	local sp = B.search.points[2]
-	check(sp and sp[4] == (B.toolsEnd or 400) - B.btnFilter:GetWidth() - 6 + (B.belowShift or 0), skin .. ": the search box takes the broom's room: " .. tostring(sp and sp[4]) .. " (was " .. tostring(sp0) .. ")")
-	check(sp[4] + 6 + B.btnFilter:GetWidth() == (B.toolsEnd or 400) + (B.belowShift or 0), skin .. ": so Filter still ends with the toolbar")
+	check(sp and sp[4] == (B.toolsEnd or 400) - B.btnFilter:GetWidth() - 6 + (B.belowShift or 0) - (B.noteRoom or 0), skin .. ": the search box takes the broom's room: " .. tostring(sp and sp[4]) .. " (was " .. tostring(sp0) .. ")")   -- (by design since 2.3.0-beta1: the search row: the box ends earlier by the room it keeps for its note)
+	check(sp[4] + (B.noteRoom or 0) + 6 + B.btnFilter:GetWidth() == (B.toolsEnd or 400) + (B.belowShift or 0), skin .. ": so Filter still ends with the toolbar")   -- (by design since 2.3.0-beta1: the search row: the note's room after the box, then Filter)
 	-- the icon still cleans up
 	click(M, V.cleanIcon, "RightButton")
 	check(table.concat(sorts, ",") == "bags,bank", skin .. ": the icon's right-click still cleans up (at the bank: bags, then bank): " .. table.concat(sorts, ","))
@@ -393,14 +393,14 @@ do
 	-- What's New: a 2.1 card, shown once to someone coming from 2.0
 	local n = select(1, boot("modern", nil, "2.0.0"))
 	n.version = ver   -- (the mock's own version is a stand-in; What's New and NEW go by the running one)
-	local e = n.WhatsNew.ENTRIES[2]   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e = (function() for _, x in ipairs(n.WhatsNew.ENTRIES) do if x.v == "2.1.0" then return x end end return { items = {} } end)()   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.1 card found by its version, not its place)
 	check(e.v == "2.1.0" and e.heading == "BagSmith 2.1" and #e.items == 3, "What's New: the 2.1 card, three bullets")
 	check(n.WhatsNew:Pending(), "it is waiting for someone who saw 2.0's")
-	local n2 = select(1, boot("modern", nil, "2.2.0"))
+	local n2 = select(1, boot("modern", nil, "2.3.0"))   -- (by design since 2.3.0-beta1: under 2.3 someone who saw only 2.2's card has 2.3's waiting; seen 2.3 here)
 	n2.version = ver
 	check(not n2.WhatsNew:Pending(), "and not for someone who has seen it")   -- (by design since 2.2.0-beta1: under 2.2 someone who saw only 2.1's card has 2.2's waiting; seen 2.2 here)
 	-- Settings' NEW tags: 2.1's
 	local P = n.SettingsPanel
-	check(P.NEW.release == "2.2" and P.NEW.keys.hideCleanBtn == nil and next(P.NEW.buttons) == nil, "Settings' NEW list is 2.2's now, which no longer names Hide the Clean Up Button")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last)
+	check(P.NEW.release == "2.3" and P.NEW.keys.hideCleanBtn == nil and next(P.NEW.buttons) == nil, "Settings' NEW list is 2.3's now, which no longer names Hide the Clean Up Button")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now)
 	check(P:InRelease("keys", "hideCleanBtn") == false and P:InRelease("keys", "tabStyle") == false, "2.0's and 2.1's tags are no longer new")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last)
 end

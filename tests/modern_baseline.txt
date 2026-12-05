@@ -83,6 +83,13 @@
 #           at 0.85; nothing else moved
 #   2.1.0-beta3  main.10.r1, bank.11.r1: clear; the icon itself lights in the accent when pointed at (copies of it,
 #           hidden until then), Shweep on beta2: "in modern the icon itself should glow"; nothing else moved
+# 2.3.0-beta1 (Shweep: the bank's count "get's cut off" in Classic; "why not end of search bar"): the note ("4 of 49
+#   shown") sits after the search box, in room the box keeps for it, and on the title row only in Travel Mode. The
+#   search box ends 118 px sooner (search, 412; was 530); Filter hangs 6 px after that room (btnFilter, LEFT of the
+#   room's slot, an unnamed frame; it was the search box); the title row's note is not drawn outside Travel Mode
+#   (main.2.r3, bank.2.r3 gone); and the slot is a new child of each window, after the search box, that draws nothing,
+#   so the window's children from main.4 and bank.4 on are numbered one higher. All three scenarios checked against
+#   2.2.1's snapshot with the slot left out of the numbering: they differ in those lines only. Then re-recorded.
 title | w=nil h=26 shown=true | TOPLEFT,window,TOPLEFT,12,-12 ; TOPRIGHT,window,TOPRIGHT,-12,-12
 scroll | w=nil h=nil shown=true | TOPLEFT,header,BOTTOMLEFT,0,-2 ; BOTTOMRIGHT,tabs,TOPRIGHT,0,4
 tabs | w=nil h=38 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,40 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,40
@@ -92,9 +99,9 @@ footer | w=nil h=26 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,6 ; BOTTOMRIGHT
 header | w=nil h=20 shown=true | TOPLEFT,tools,BOTTOMLEFT,0,-4 ; TOPRIGHT,tools,BOTTOMRIGHT,0,-4
 btnSort | w=96 h=20 shown=true | LEFT,tools,LEFT,248,0
 btnMerge | w=92 h=20 shown=true | 
-btnFilter | w=64 h=22 shown=true | LEFT,BagSmithFrameSearch,RIGHT,6,0
+btnFilter | w=64 h=22 shown=true | LEFT,Frame,RIGHT,6,0
 scrollbar | w=nil h=nil shown=true | TOPLEFT,scroll,TOPRIGHT,6,-2 ; BOTTOMLEFT,scroll,BOTTOMRIGHT,6,2
-search | w=nil h=26 shown=true | TOPLEFT,title,BOTTOMLEFT,4,-2 ; TOPRIGHT,title,BOTTOMLEFT,530,-2
+search | w=nil h=26 shown=true | TOPLEFT,title,BOTTOMLEFT,4,-2 ; TOPRIGHT,title,BOTTOMLEFT,412,-2
 tools | w=nil h=26 shown=true | TOPLEFT,title,BOTTOMLEFT,0,-32 ; TOPRIGHT,title,BOTTOMRIGHT,0,-32
 tab1 | w=44 h=36 shown=true | TOPLEFT,tabs,TOPLEFT,0,0
 tab2 | w=44 h=36 shown=true | TOPLEFT,tabs,TOPLEFT,48,0
@@ -124,7 +131,6 @@ look main bg=0.10,0.10,0.08,0.98 border=0.36,0.33,0.28,1.00
 look main.r1 color=1.00,1.00,1.00,0.04
 look main.2.r1 color=0.93,0.91,0.88,1.00
 look main.2.r2 text=0.93,0.91,0.88,1.00
-look main.2.r3 text=0.56,0.55,0.51,1.00
 look main.2.r4 color=0.23,0.22,0.20,1.00
 look main.2.1.r1 color=0.62,0.60,0.55,1.00
 look main.2.2.r1 color=0.62,0.60,0.55,1.00
@@ -137,83 +143,83 @@ look main.2.8 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look main.2.8.r1 text=0.56,0.55,0.51,1.00
 look main.2.8.r3 text=0.56,0.55,0.51,1.00
 look main.2.8.r4 color=0.62,0.60,0.55,1.00
-look main.4 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
-look main.4.r1 text=0.56,0.55,0.51,1.00
+look main.5 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look main.5.r1 text=0.56,0.55,0.51,1.00
-look main.5.1 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
-look main.5.1.r1 color=0.23,0.22,0.20,1.00
-look main.5.1.r2 color=0.23,0.22,0.20,1.00
-look main.5.1.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00
-look main.5.1.1.r1 text=0.56,0.55,0.51,1.00
-look main.5.1.2 bg=0.23,0.22,0.19,1.00 border=0.98,0.78,0.46,0.90
-look main.5.1.2.r1 text=0.93,0.91,0.88,1.00
-look main.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00
-look main.5.1.3.r1 text=0.56,0.55,0.51,1.00
-look main.5.2 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
-look main.5.2.r1 text=0.56,0.55,0.51,1.00
-look main.5.3.r1 color=0.62,0.60,0.55,1.00
-look main.5.4.r1 color=0.62,0.60,0.55,1.00
-look main.5.5.r1 color=0.62,0.60,0.55,1.00
-look main.6.r1 color=0.23,0.22,0.20,1.00
-look main.6.r2 color=1.00,1.00,1.00,0.08
-look main.6.r3 color=1.00,1.00,1.00,0.08
-look main.6.r4 color=1.00,1.00,1.00,0.08
-look main.6.r5 color=1.00,1.00,1.00,0.08
-look main.6.r6 color=1.00,1.00,1.00,0.08
-look main.6.r7 color=1.00,1.00,1.00,0.08
-look main.6.r8 color=1.00,1.00,1.00,0.08
-look main.6.r9 color=1.00,1.00,1.00,0.08
-look main.6.r10 color=1.00,1.00,1.00,0.08
-look main.6.1.r1 text=0.56,0.55,0.51,1.00
+look main.6.r1 text=0.56,0.55,0.51,1.00
+look main.6.1 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look main.6.1.r1 color=0.23,0.22,0.20,1.00
+look main.6.1.r2 color=0.23,0.22,0.20,1.00
+look main.6.1.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00
+look main.6.1.1.r1 text=0.56,0.55,0.51,1.00
+look main.6.1.2 bg=0.23,0.22,0.19,1.00 border=0.98,0.78,0.46,0.90
+look main.6.1.2.r1 text=0.93,0.91,0.88,1.00
+look main.6.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00
+look main.6.1.3.r1 text=0.56,0.55,0.51,1.00
+look main.6.2 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look main.6.2.r1 text=0.56,0.55,0.51,1.00
-look main.6.3.r1 text=0.56,0.55,0.51,1.00
-look main.6.4.r1 text=0.56,0.55,0.51,1.00
-look main.6.5.r1 text=0.56,0.55,0.51,1.00
-look main.6.6.r1 text=0.56,0.55,0.51,1.00
-look main.6.7.r1 text=0.56,0.55,0.51,1.00
-look main.6.8.r1 text=0.56,0.55,0.51,1.00
-look main.6.8.r2 color=0.56,0.55,0.51,1.00
-look main.6.9.r1 text=0.56,0.55,0.51,1.00
-look main.6.9.r2 color=0.56,0.55,0.51,1.00
-look main.6.10.r1 text=0.56,0.55,0.51,1.00
-look main.6.10.r2 color=0.56,0.55,0.51,1.00
-look main.6.11.r1 color=0.98,0.78,0.46,0.25
-look main.6.12.r1 color=0.98,0.78,0.46,0.25
-look main.6.13.r1 color=0.98,0.78,0.46,0.25
-look main.6.14.r1 color=0.98,0.78,0.46,0.25
-look main.6.15.r1 color=0.98,0.78,0.46,0.25
-look main.6.16.r1 color=0.98,0.78,0.46,0.25
-look main.6.17.r1 color=0.98,0.78,0.46,0.25
-look main.6.18.r1 color=0.98,0.78,0.46,0.25
-look main.6.19.r1 color=0.98,0.78,0.46,0.25
-look main.7.1.r1 color=0.62,0.60,0.55,1.00
-look main.7.2 bg=0.23,0.22,0.19,1.00 border=0.98,0.78,0.46,0.90
-look main.7.2.r1 text=0.93,0.91,0.88,1.00
-look main.7.3 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look main.6.3.r1 color=0.62,0.60,0.55,1.00
+look main.6.4.r1 color=0.62,0.60,0.55,1.00
+look main.6.5.r1 color=0.62,0.60,0.55,1.00
+look main.7.r1 color=0.23,0.22,0.20,1.00
+look main.7.r2 color=1.00,1.00,1.00,0.08
+look main.7.r3 color=1.00,1.00,1.00,0.08
+look main.7.r4 color=1.00,1.00,1.00,0.08
+look main.7.r5 color=1.00,1.00,1.00,0.08
+look main.7.r6 color=1.00,1.00,1.00,0.08
+look main.7.r7 color=1.00,1.00,1.00,0.08
+look main.7.r8 color=1.00,1.00,1.00,0.08
+look main.7.r9 color=1.00,1.00,1.00,0.08
+look main.7.r10 color=1.00,1.00,1.00,0.08
+look main.7.1.r1 text=0.56,0.55,0.51,1.00
+look main.7.2.r1 text=0.56,0.55,0.51,1.00
 look main.7.3.r1 text=0.56,0.55,0.51,1.00
-look main.7.4 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look main.7.4.r1 text=0.56,0.55,0.51,1.00
-look main.7.5 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look main.7.5.r1 text=0.56,0.55,0.51,1.00
-look main.7.6 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look main.7.6.r1 text=0.56,0.55,0.51,1.00
-look main.7.7 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look main.7.7.r1 text=0.56,0.55,0.51,1.00
-look main.7.8 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look main.7.8.r1 text=0.56,0.55,0.51,1.00
-look main.8.r1 color=0.23,0.22,0.20,1.00
-look main.8.r2 text=0.84,0.83,0.79,1.00
-look main.8.r3 text=0.98,0.78,0.46,1.00
-look main.8.2 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
-look main.8.2.r1 text=0.56,0.55,0.51,1.00
-look main.8.2.r2 color=0.56,0.55,0.51,1.00
+look main.7.8.r2 color=0.56,0.55,0.51,1.00
+look main.7.9.r1 text=0.56,0.55,0.51,1.00
+look main.7.9.r2 color=0.56,0.55,0.51,1.00
+look main.7.10.r1 text=0.56,0.55,0.51,1.00
+look main.7.10.r2 color=0.56,0.55,0.51,1.00
+look main.7.11.r1 color=0.98,0.78,0.46,0.25
+look main.7.12.r1 color=0.98,0.78,0.46,0.25
+look main.7.13.r1 color=0.98,0.78,0.46,0.25
+look main.7.14.r1 color=0.98,0.78,0.46,0.25
+look main.7.15.r1 color=0.98,0.78,0.46,0.25
+look main.7.16.r1 color=0.98,0.78,0.46,0.25
+look main.7.17.r1 color=0.98,0.78,0.46,0.25
+look main.7.18.r1 color=0.98,0.78,0.46,0.25
+look main.7.19.r1 color=0.98,0.78,0.46,0.25
+look main.8.1.r1 color=0.62,0.60,0.55,1.00
+look main.8.2 bg=0.23,0.22,0.19,1.00 border=0.98,0.78,0.46,0.90
+look main.8.2.r1 text=0.93,0.91,0.88,1.00
 look main.8.3 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look main.8.3.r1 text=0.56,0.55,0.51,1.00
-look main.8.3.r2 color=0.56,0.55,0.51,1.00
 look main.8.4 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look main.8.4.r1 text=0.56,0.55,0.51,1.00
-look main.8.4.r2 color=0.62,0.60,0.55,1.00
-look main.10.r1 color=1.00,1.00,1.00,0.00
+look main.8.5 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look main.8.5.r1 text=0.56,0.55,0.51,1.00
+look main.8.6 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look main.8.6.r1 text=0.56,0.55,0.51,1.00
+look main.8.7 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look main.8.7.r1 text=0.56,0.55,0.51,1.00
+look main.8.8 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look main.8.8.r1 text=0.56,0.55,0.51,1.00
+look main.9.r1 color=0.23,0.22,0.20,1.00
+look main.9.r2 text=0.84,0.83,0.79,1.00
+look main.9.r3 text=0.98,0.78,0.46,1.00
+look main.9.2 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look main.9.2.r1 text=0.56,0.55,0.51,1.00
+look main.9.2.r2 color=0.56,0.55,0.51,1.00
+look main.9.3 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look main.9.3.r1 text=0.56,0.55,0.51,1.00
+look main.9.3.r2 color=0.56,0.55,0.51,1.00
+look main.9.4 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look main.9.4.r1 text=0.56,0.55,0.51,1.00
+look main.9.4.r2 color=0.62,0.60,0.55,1.00
+look main.11.r1 color=1.00,1.00,1.00,0.00
 look drawer bg=0.10,0.10,0.08,0.98 border=0.36,0.33,0.28,1.00
 look drawer.r2 text=0.56,0.55,0.51,1.00
 look drawer.1.r1 color=0.62,0.60,0.55,1.00
@@ -342,86 +348,85 @@ look bank bg=0.10,0.10,0.08,0.98 border=0.36,0.33,0.28,1.00
 look bank.r1 color=1.00,1.00,1.00,0.04
 look bank.2.r1 color=0.93,0.91,0.88,1.00
 look bank.2.r2 text=0.93,0.91,0.88,1.00
-look bank.2.r3 text=0.56,0.55,0.51,1.00
 look bank.2.1.r1 color=0.62,0.60,0.55,1.00
 look bank.2.2.r1 color=0.62,0.60,0.55,1.00
-look bank.4 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
-look bank.4.r1 text=0.56,0.55,0.51,1.00
+look bank.5 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look bank.5.r1 text=0.56,0.55,0.51,1.00
-look bank.5.1 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
-look bank.5.1.r1 color=0.23,0.22,0.20,1.00
-look bank.5.1.r2 color=0.23,0.22,0.20,1.00
-look bank.5.1.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00
-look bank.5.1.1.r1 text=0.56,0.55,0.51,1.00
-look bank.5.1.2 bg=0.23,0.22,0.19,1.00 border=0.98,0.78,0.46,0.90
-look bank.5.1.2.r1 text=0.93,0.91,0.88,1.00
-look bank.5.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00
-look bank.5.1.3.r1 text=0.56,0.55,0.51,1.00
-look bank.5.2 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
-look bank.5.2.r1 text=0.56,0.55,0.51,1.00
-look bank.5.3.r1 color=0.62,0.60,0.55,1.00
-look bank.5.4.r1 color=0.62,0.60,0.55,1.00
-look bank.6 bg=1.00,1.00,1.00,0.04 border=1.00,1.00,1.00,0.08
-look bank.6.r1 text=0.98,0.78,0.46,1.00
-look bank.6.r2 text=0.56,0.55,0.51,1.00
-look bank.6.1 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.12
-look bank.6.2 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.12
-look bank.6.3 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06
-look bank.6.3.r2 color=0.62,0.60,0.55,1.00
-look bank.6.4 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
-look bank.6.5 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
-look bank.6.6 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
-look bank.6.7 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
-look bank.6.8 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
-look bank.7.r1 color=0.23,0.22,0.20,1.00
-look bank.7.r2 color=1.00,1.00,1.00,0.08
-look bank.7.r3 color=1.00,1.00,1.00,0.08
-look bank.7.r4 color=1.00,1.00,1.00,0.08
-look bank.7.r5 color=1.00,1.00,1.00,0.08
-look bank.7.r6 color=1.00,1.00,1.00,0.08
-look bank.7.r7 color=1.00,1.00,1.00,0.08
-look bank.7.r8 color=1.00,1.00,1.00,0.08
-look bank.7.r9 color=1.00,1.00,1.00,0.08
-look bank.7.r10 color=1.00,1.00,1.00,0.08
-look bank.7.1.r1 text=0.56,0.55,0.51,1.00
-look bank.7.2.r1 text=0.56,0.55,0.51,1.00
-look bank.7.3.r1 text=0.56,0.55,0.51,1.00
-look bank.7.4.r1 text=0.56,0.55,0.51,1.00
-look bank.7.5.r1 text=0.56,0.55,0.51,1.00
-look bank.7.6.r1 text=0.56,0.55,0.51,1.00
-look bank.7.7.r1 text=0.56,0.55,0.51,1.00
-look bank.7.8.r1 text=0.56,0.55,0.51,1.00
-look bank.7.8.r2 color=0.56,0.55,0.51,1.00
-look bank.7.9.r1 text=0.56,0.55,0.51,1.00
-look bank.7.9.r2 color=0.56,0.55,0.51,1.00
-look bank.7.10.r1 text=0.56,0.55,0.51,1.00
-look bank.7.10.r2 color=0.56,0.55,0.51,1.00
-look bank.7.11.r1 color=0.98,0.78,0.46,0.25
-look bank.7.12.r1 color=0.98,0.78,0.46,0.25
-look bank.7.13.r1 color=0.98,0.78,0.46,0.25
-look bank.7.14.r1 color=0.98,0.78,0.46,0.25
-look bank.7.15.r1 color=0.98,0.78,0.46,0.25
-look bank.7.16.r1 color=0.98,0.78,0.46,0.25
-look bank.7.17.r1 color=0.98,0.78,0.46,0.25
-look bank.7.18.r1 color=0.98,0.78,0.46,0.25
-look bank.7.19.r1 color=0.98,0.78,0.46,0.25
-look bank.8.1.r1 color=0.62,0.60,0.55,1.00
-look bank.8.2 bg=0.23,0.22,0.19,1.00 border=0.98,0.78,0.46,0.90
-look bank.8.2.r1 text=0.93,0.91,0.88,1.00
-look bank.8.3 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look bank.6.r1 text=0.56,0.55,0.51,1.00
+look bank.6.1 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look bank.6.1.r1 color=0.23,0.22,0.20,1.00
+look bank.6.1.r2 color=0.23,0.22,0.20,1.00
+look bank.6.1.1 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00
+look bank.6.1.1.r1 text=0.56,0.55,0.51,1.00
+look bank.6.1.2 bg=0.23,0.22,0.19,1.00 border=0.98,0.78,0.46,0.90
+look bank.6.1.2.r1 text=0.93,0.91,0.88,1.00
+look bank.6.1.3 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00
+look bank.6.1.3.r1 text=0.56,0.55,0.51,1.00
+look bank.6.2 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look bank.6.2.r1 text=0.56,0.55,0.51,1.00
+look bank.6.3.r1 color=0.62,0.60,0.55,1.00
+look bank.6.4.r1 color=0.62,0.60,0.55,1.00
+look bank.7 bg=1.00,1.00,1.00,0.04 border=1.00,1.00,1.00,0.08
+look bank.7.r1 text=0.98,0.78,0.46,1.00
+look bank.7.r2 text=0.56,0.55,0.51,1.00
+look bank.7.1 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.12
+look bank.7.2 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.12
+look bank.7.3 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06
+look bank.7.3.r2 color=0.62,0.60,0.55,1.00
+look bank.7.4 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
+look bank.7.5 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
+look bank.7.6 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
+look bank.7.7 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
+look bank.7.8 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
+look bank.8.r1 color=0.23,0.22,0.20,1.00
+look bank.8.r2 color=1.00,1.00,1.00,0.08
+look bank.8.r3 color=1.00,1.00,1.00,0.08
+look bank.8.r4 color=1.00,1.00,1.00,0.08
+look bank.8.r5 color=1.00,1.00,1.00,0.08
+look bank.8.r6 color=1.00,1.00,1.00,0.08
+look bank.8.r7 color=1.00,1.00,1.00,0.08
+look bank.8.r8 color=1.00,1.00,1.00,0.08
+look bank.8.r9 color=1.00,1.00,1.00,0.08
+look bank.8.r10 color=1.00,1.00,1.00,0.08
+look bank.8.1.r1 text=0.56,0.55,0.51,1.00
+look bank.8.2.r1 text=0.56,0.55,0.51,1.00
 look bank.8.3.r1 text=0.56,0.55,0.51,1.00
-look bank.8.4 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look bank.8.4.r1 text=0.56,0.55,0.51,1.00
-look bank.8.5 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look bank.8.5.r1 text=0.56,0.55,0.51,1.00
-look bank.8.6 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look bank.8.6.r1 text=0.56,0.55,0.51,1.00
-look bank.8.7 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look bank.8.7.r1 text=0.56,0.55,0.51,1.00
-look bank.9.r1 color=0.23,0.22,0.20,1.00
-look bank.9.r2 text=0.84,0.83,0.79,1.00
-look bank.9.r3 text=0.98,0.78,0.46,1.00
-look bank.9.2 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
-look bank.9.2.r1 text=0.56,0.55,0.51,1.00
-look bank.9.2.r2 color=0.56,0.55,0.51,1.00
-look bank.11.r1 color=1.00,1.00,1.00,0.00
+look bank.8.8.r1 text=0.56,0.55,0.51,1.00
+look bank.8.8.r2 color=0.56,0.55,0.51,1.00
+look bank.8.9.r1 text=0.56,0.55,0.51,1.00
+look bank.8.9.r2 color=0.56,0.55,0.51,1.00
+look bank.8.10.r1 text=0.56,0.55,0.51,1.00
+look bank.8.10.r2 color=0.56,0.55,0.51,1.00
+look bank.8.11.r1 color=0.98,0.78,0.46,0.25
+look bank.8.12.r1 color=0.98,0.78,0.46,0.25
+look bank.8.13.r1 color=0.98,0.78,0.46,0.25
+look bank.8.14.r1 color=0.98,0.78,0.46,0.25
+look bank.8.15.r1 color=0.98,0.78,0.46,0.25
+look bank.8.16.r1 color=0.98,0.78,0.46,0.25
+look bank.8.17.r1 color=0.98,0.78,0.46,0.25
+look bank.8.18.r1 color=0.98,0.78,0.46,0.25
+look bank.8.19.r1 color=0.98,0.78,0.46,0.25
+look bank.9.1.r1 color=0.62,0.60,0.55,1.00
+look bank.9.2 bg=0.23,0.22,0.19,1.00 border=0.98,0.78,0.46,0.90
+look bank.9.2.r1 text=0.93,0.91,0.88,1.00
+look bank.9.3 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look bank.9.3.r1 text=0.56,0.55,0.51,1.00
+look bank.9.4 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look bank.9.4.r1 text=0.56,0.55,0.51,1.00
+look bank.9.5 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look bank.9.5.r1 text=0.56,0.55,0.51,1.00
+look bank.9.6 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look bank.9.6.r1 text=0.56,0.55,0.51,1.00
+look bank.9.7 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look bank.9.7.r1 text=0.56,0.55,0.51,1.00
+look bank.10.r1 color=0.23,0.22,0.20,1.00
+look bank.10.r2 text=0.84,0.83,0.79,1.00
+look bank.10.r3 text=0.98,0.78,0.46,1.00
+look bank.10.2 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
+look bank.10.2.r1 text=0.56,0.55,0.51,1.00
+look bank.10.2.r2 color=0.56,0.55,0.51,1.00
+look bank.12.r1 color=1.00,1.00,1.00,0.00

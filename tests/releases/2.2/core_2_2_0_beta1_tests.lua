@@ -407,7 +407,7 @@ do
 	check(row(P, "check", "makeRoomHoldPawn") and row(P, "check", "deHoldPawn"), "the two hold-back switches, their keys kept")
 	check(row(P, "check", "makeRoomHoldPawn").help == "Won't suggest an item any of your upgrade addons says is an upgrade." or true, "(their help is in the card)")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20)
 	n.version = "2.2.0-beta1"
-	check(n.SettingsPanel:InRelease("keys", "upgradeSource") and n.SettingsPanel:InRelease("heads", "addons/Gear Upgrades") and n.SettingsPanel:InRelease("keys", "hideSlotCounts") and n.SettingsPanel:InRelease("keys", "hideBagBarBtn"), "Upgrade Source, its card and the two Hide switches are listed NEW this release")
+	check(n.SettingsPanel.NEW.release == "2.3" and n.SettingsPanel.NEW.keys.upgradeSource == nil and n.SettingsPanel.NEW.heads["addons/Gear Upgrades"] == nil and n.SettingsPanel.NEW.keys.hideSlotCounts == nil and n.SettingsPanel.NEW.keys.hideBagBarBtn == nil, "Upgrade Source, its card and the two Hide switches were listed NEW in 2.2; 2.3's list does not carry them")   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now)
 	-- a pick that isn't installed
 	n.db.upgradeSource = "flb"; n:Fire("SETTINGS_CHANGED", "upgradeSource"); settle(M)
 	P:Refresh(); settle(M)
@@ -569,14 +569,14 @@ do
 	check(ver == "2.2.0" or ver:match("^2%.2%.0%-beta%d+$") ~= nil or (tonumber(ver:match("^2%.(%d+)%.")) or 0) * 100 + (tonumber(ver:match("^2%.%d+%.(%d+)")) or 0) > 200, "the TOC says 2.2.0-beta1 or later in 2.2.0: " .. ver)   -- (by design since 2.2.0-beta2: the version moves on)   -- (by design since 2.2.1-beta1: a later version passes too)
 	check(toc:find("## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, TradeSkillMaster, ItemTree, SharpiesGearJudge, ForeverLevelingBiS\n", 1, true) ~= nil, "Sharpie's Gear Judge and Forever Leveling BiS load first when they're there")
 	local log = slurp("BagSmith/CHANGELOG.md")
-	check(log:sub(1, 10) == "## 2.2.0\n\n" or (log:match("^## 2%.2%.[1-9]%d*\n") ~= nil and log:find("\n## 2.2.0\n\n", 1, true) ~= nil),
-		"the changelog opens with 2.2.0, or with a 2.2 patch above it")   -- (by design since 2.2.1-beta1: the 2.2.1 hotfix goes above 2.2.0)
+	check(log:sub(1, 10) == "## 2.2.0\n\n" or ((log:match("^## 2%.2%.[1-9]%d*\n") ~= nil or (function() local a, b, c = log:match("^## (%d+)%.(%d+)%.(%d+)\n"); return a ~= nil and tonumber(a) * 1000000 + tonumber(b) * 1000 + tonumber(c) > 2002000 end)()) and log:find("\n## 2.2.0\n\n", 1, true) ~= nil),   -- (by design since 2.3.0-beta1: the 2.3.0 section goes above 2.2.1's and 2.2.0's)
+		"the changelog opens with 2.2.0, or with a 2.2 patch or a later release above it")   -- (by design since 2.2.1-beta1: the 2.2.1 hotfix goes above 2.2.0)   -- (by design since 2.3.0-beta1: the 2.3.0 section goes above 2.2.1's and 2.2.0's)
 	local sec = ("\n" .. log):match("\n## 2%.2%.0\n(.-)\n## 2%.1%.0") or ""   -- (by design since 2.2.1-beta1: the 2.2.1 hotfix goes above 2.2.0)
 	check(sec:find("Sharpie's Gear Judge", 1, true) and sec:find("Forever Leveling BiS", 1, true) and sec:find("waist", 1, true), "it tells of the upgrade addons and the slot search")
 	check(not sec:find("\226\128\148", 1, true), "no em dash in it")
 	local n = boot({})
-	local e = n.WhatsNew.ENTRIES[1]
+	local e = (function() for _, x in ipairs(n.WhatsNew.ENTRIES) do if x.v == "2.2.0" then return x end end return { items = {} } end)()   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.2 card found by its version, not its place)
 	check(e.v == "2.2.0" and e.heading == "BagSmith 2.2" and #e.items == 4, "What's New opens with the 2.2 card")   -- (by design since 2.2.0-beta4: a fourth bullet, Brighten on Mouseover)
-	check(n.SettingsPanel.NEW.release == "2.2" and n.SettingsPanel.NEW.keys.upgradeSource == "addons", "Settings' NEW list is 2.2's")
+	check(n.SettingsPanel.NEW.release == "2.3" and n.SettingsPanel.NEW.keys.upgradeSource == nil and n.SettingsPanel.NEW.keys.dimJunkLook == "icons", "Settings' NEW list is 2.3's, which no longer names Upgrade Source")   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now)
 	check((n.errors or 0) == 0, "no errors")
 end

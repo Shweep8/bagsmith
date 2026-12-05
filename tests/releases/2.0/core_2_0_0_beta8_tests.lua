@@ -407,7 +407,7 @@ do
 	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
 	-- (by design since 2.0.0-beta28: forty-four with Collapsible Tabs' two; it was forty-two)
 	-- (by design since 2.0.0-beta31: forty-six with Hide Tabs in Travel Mode's two; it was forty-four)
-	check(inside and count == 46, "both inside the 120 by 56 field, square and flat; forty-six drawings in all")
+	check(inside and count == 49, "both inside the 120 by 56 field, square and flat; forty-nine drawings in all")   -- (by design since 2.3.0-beta1: forty-nine with Dim Junk Look's three, Sepia, Grayscale and Black and White; it was forty-six)
 	check((n.errors or 0) == 0, "no errors")
 end
 

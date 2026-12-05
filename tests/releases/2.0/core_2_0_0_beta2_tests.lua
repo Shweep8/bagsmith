@@ -626,7 +626,7 @@ do
 	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
 	-- (by design since 2.0.0-beta28: forty-four with Collapsible Tabs' two, Off and On; it was forty-two)
 	-- (by design since 2.0.0-beta31: forty-six with Hide Tabs in Travel Mode's two, Off and On; it was forty-four)
-	check(count == 46 and inside and pics.tabStyle and pics.tabStyle.text and pics.tabStyle.icons and pics.tabStyle.both, "forty-six drawings (the two for tabs were new in this beta), every piece inside the 120 by 56 field")
+	check(count == 49 and inside and pics.tabStyle and pics.tabStyle.text and pics.tabStyle.icons and pics.tabStyle.both, "forty-nine drawings (the two for tabs were new in this beta), every piece inside the 120 by 56 field")   -- (by design since 2.3.0-beta1: forty-nine with Dim Junk Look's three, Sepia, Grayscale and Black and White; it was forty-six)
 	local spec = pics.skin.classic()
 	local rounds, square, circle = 0, true, false
 	for _, r in ipairs(spec) do if r[6] then rounds = rounds + 1; if r[3] ~= r[4] then square = false end; if r[5] == "circle" then circle = true end end end
