@@ -3506,7 +3506,12 @@ Panel.ROWS = {
 	view = { page = "window", kind = "Pick", key = "view", label = "Start In", options = { { "list", "List" }, { "icons", "Icons" } },
 		settingsHelp = "Just for your bags. Your bank remembers its own view. Change it with the view button at the top right of the bank window." },
 	sizeMode = { page = "window", kind = "Pick", key = "sizeMode", label = "Window Size", options = { { "auto", "Fit to Items" }, { "fixed", "Scalable" } },
-		help = function(db) return db.sizeMode == "auto" and "Shrinks to fit your items, up to the max size under Width & Height. Dragging the corner sets the max size." or "Stays the size you set. Drag the corner to resize it." end },
+		-- (2.3.0-beta2) with Auto Width or Auto Height on there is no one max size: the line says where the size is set
+		help = function(db)
+			if db.sizeMode ~= "auto" then return "Stays the size you set. Drag the corner to resize it." end
+			if db.autoWidth or db.autoHeight then return "Fits your items, as set under Width & Height." end
+			return "Shrinks to fit your items, up to the max size under Width & Height. Dragging the corner sets the max size."
+		end },
 	-- (2.3.0-beta2, the maintainer's design for Quick Setup's Auto Size step, settled 5 Dec) Auto Height and Auto Width as
 	-- Off and On picture cards, the way Collapsible Tabs is (Settings shows the same two switches as check boxes under
 	-- Width & Height); the help line follows the card; greyed with Window Size on Scalable, saying why. Their numbers

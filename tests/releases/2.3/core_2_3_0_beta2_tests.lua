@@ -51,6 +51,11 @@ do
 		check(not s:find("(", 1, true), "bullet " .. i .. ": no parentheses")
 	end
 	check(n.WhatsNew:Pending() and (n.WhatsNew:UnseenReleases()[1] or {}).v == "2.3.0", "someone coming from 2.2: the 2.3 card is waiting")
+	-- Window Size's line, true in every state (with Auto Width or Auto Height on there is no one max size)
+	local help = n.SettingsPanel.ROWS.sizeMode.help
+	check(help({ sizeMode = "auto" }) == "Shrinks to fit your items, up to the max size under Width & Height. Dragging the corner sets the max size.", "Window Size on Fit to Items, both switches off: as before")
+	check(help({ sizeMode = "auto", autoHeight = true }) == "Fits your items, as set under Width & Height." and help({ sizeMode = "auto", autoWidth = true }) == "Fits your items, as set under Width & Height.", "with Auto Height or Auto Width on: where the size is set, no max size")
+	check(help({ sizeMode = "fixed", autoWidth = true }) == "Stays the size you set. Drag the corner to resize it.", "on Scalable: as before")
 	check((n.errors or 0) == 0, "no errors")
 end
 
