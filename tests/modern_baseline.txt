@@ -90,6 +90,7 @@
 #   (main.2.r3, bank.2.r3 gone); and the slot is a new child of each window, after the search box, that draws nothing,
 #   so the window's children from main.4 and bank.4 on are numbered one higher. All three scenarios checked against
 #   2.2.1's snapshot with the slot left out of the numbering: they differ in those lines only. Then re-recorded.
+#   2.3.0-beta2  search, main and bank: full width at rest (the note's room, 118, is held only while a search or filter narrows the list, or a note stands); the room's slot 0.1 wide, 0.1 inside the box's end
 title | w=nil h=26 shown=true | TOPLEFT,window,TOPLEFT,12,-12 ; TOPRIGHT,window,TOPRIGHT,-12,-12
 scroll | w=nil h=nil shown=true | TOPLEFT,header,BOTTOMLEFT,0,-2 ; BOTTOMRIGHT,tabs,TOPRIGHT,0,4
 tabs | w=nil h=38 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,40 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,40
@@ -101,7 +102,7 @@ btnSort | w=96 h=20 shown=true | LEFT,tools,LEFT,248,0
 btnMerge | w=92 h=20 shown=true | 
 btnFilter | w=64 h=22 shown=true | LEFT,Frame,RIGHT,6,0
 scrollbar | w=nil h=nil shown=true | TOPLEFT,scroll,TOPRIGHT,6,-2 ; BOTTOMLEFT,scroll,BOTTOMRIGHT,6,2
-search | w=nil h=26 shown=true | TOPLEFT,title,BOTTOMLEFT,4,-2 ; TOPRIGHT,title,BOTTOMLEFT,412,-2
+search | w=nil h=26 shown=true | TOPLEFT,title,BOTTOMLEFT,4,-2 ; TOPRIGHT,title,BOTTOMLEFT,530,-2
 tools | w=nil h=26 shown=true | TOPLEFT,title,BOTTOMLEFT,0,-32 ; TOPRIGHT,title,BOTTOMRIGHT,0,-32
 tab1 | w=44 h=36 shown=true | TOPLEFT,tabs,TOPLEFT,0,0
 tab2 | w=44 h=36 shown=true | TOPLEFT,tabs,TOPLEFT,48,0

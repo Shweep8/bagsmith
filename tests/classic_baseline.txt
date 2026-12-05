@@ -1,3 +1,4 @@
+# 2.3.0-beta2: main.3 and bank.3, the search boxes, full width at rest (the note's room, 118, held only while narrowing or for a standing note); main.4 and bank.4, the room's slot, 0.1 wide and 0.1 inside the box's end
 # 1.5.2: the bank's search box starts clear of the portrait (bank.3 x 4, was -44); the toolbars (main.5, bank.5) hang from the title at the inner margin (were the search box's BOTTOMLEFT -4,-4), the same place on screen
 # Classic baseline, recorded from beta7 and re-recorded for beta8 (positions,
 # sizes, layers and colors of every visible piece, per scenario).
@@ -151,8 +152,8 @@ look main.2.7.r1 text=1.00,1.00,1.00,1.00
 look main.2.7.r2 w=14 h=14 at=LEFT,parent,LEFT,6,0 layer=ARTWORK/nil
 look main.2.7.r3 text=0.56,0.55,0.51,1.00
 look main.2.8 w=nil h=nil at= level=3
-look main.3 w=nil h=26 at=TOPLEFT,main.2,BOTTOMLEFT,-44,-2;TOPRIGHT,main.2,BOTTOMLEFT,364,-2 level=4
-look main.4 w=118 h=26 at=LEFT,main.3,RIGHT,0,0
+look main.3 w=nil h=26 at=TOPLEFT,main.2,BOTTOMLEFT,-44,-2;TOPRIGHT,main.2,BOTTOMLEFT,482,-2 level=4
+look main.4 w=0.1 h=26 at=LEFT,main.3,RIGHT,-0.1,0
 look main.5 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,main.4,RIGHT,6,0
 look main.5.1 w=nil h=nil at=
 look main.6 w=nil h=26 at=TOPLEFT,main.2,BOTTOMLEFT,-48,-32;TOPRIGHT,main.2,BOTTOMRIGHT,0,-32
@@ -473,8 +474,8 @@ look bank.2.r2 text=0.98,0.78,0.46,1.00
 look bank.2.1 w=26 h=26 at=LEFT,bank.4,RIGHT,4,0
 look bank.2.1.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
 look bank.2.1.r3 w=nil h=nil at= layer=BACKGROUND/nil
-look bank.3 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,4,-2;TOPRIGHT,bank.2,BOTTOMLEFT,336,-2 level=4
-look bank.4 w=118 h=26 at=LEFT,bank.3,RIGHT,0,0
+look bank.3 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,4,-2;TOPRIGHT,bank.2,BOTTOMLEFT,454,-2 level=4
+look bank.4 w=0.1 h=26 at=LEFT,bank.3,RIGHT,-0.1,0
 look bank.5 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,bank.2.1,RIGHT,4,0
 look bank.5.1 w=nil h=nil at=
 look bank.6 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,-48,-32;TOPRIGHT,bank.2,BOTTOMRIGHT,0,-32
@@ -653,8 +654,8 @@ look main.2.7.r1 text=1.00,1.00,1.00,1.00
 look main.2.7.r2 w=14 h=14 at=LEFT,parent,LEFT,6,0 layer=ARTWORK/nil
 look main.2.7.r3 text=0.56,0.55,0.51,1.00
 look main.2.8 w=nil h=nil at= level=3
-look main.3 w=nil h=26 at=TOPLEFT,main.2,BOTTOMLEFT,-44,-2;TOPRIGHT,main.2,BOTTOMLEFT,364,-2 level=4
-look main.4 w=118 h=26 at=LEFT,main.3,RIGHT,0,0
+look main.3 w=nil h=26 at=TOPLEFT,main.2,BOTTOMLEFT,-44,-2;TOPRIGHT,main.2,BOTTOMLEFT,482,-2 level=4
+look main.4 w=0.1 h=26 at=LEFT,main.3,RIGHT,-0.1,0
 look main.5 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,main.4,RIGHT,6,0
 look main.5.1 w=nil h=nil at=
 look main.6 w=nil h=26 at=TOPLEFT,main.2,BOTTOMLEFT,-48,-32;TOPRIGHT,main.2,BOTTOMRIGHT,0,-32
@@ -975,8 +976,8 @@ look bank.2.r2 text=0.98,0.78,0.46,1.00
 look bank.2.1 w=26 h=26 at=LEFT,bank.4,RIGHT,4,0
 look bank.2.1.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
 look bank.2.1.r3 w=nil h=nil at= layer=BACKGROUND/nil
-look bank.3 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,4,-2;TOPRIGHT,bank.2,BOTTOMLEFT,336,-2 level=4
-look bank.4 w=118 h=26 at=LEFT,bank.3,RIGHT,0,0
+look bank.3 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,4,-2;TOPRIGHT,bank.2,BOTTOMLEFT,454,-2 level=4
+look bank.4 w=0.1 h=26 at=LEFT,bank.3,RIGHT,-0.1,0
 look bank.5 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,bank.2.1,RIGHT,4,0
 look bank.5.1 w=nil h=nil at=
 look bank.6 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,-48,-32;TOPRIGHT,bank.2,BOTTOMRIGHT,0,-32

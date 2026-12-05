@@ -1433,7 +1433,7 @@ function View:PlaceSearch()
 		-- the toolbar does (1.12.4 took its width and both gaps, leaving Filter 6 px short)
 		-- (2.1.0-beta1) Hide the Clean Up Button: no broom, and Filter back beside the search box (View:SyncCleanButtons)
 		local broom = (self.btnCleanBank and not View.CleanHidden()) and (self.btnCleanBank:GetWidth() + 2 * View.CLEAN_BANK_GAP - 6) or 0
-		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 - broom + shift - math.max(self:NoteRoom(), 0.1), -2)   -- (the held room's slot is never narrower than 0.1: View:NoteRoom)
+		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 - broom + shift - self:NoteRoom(), -2)
 		self.search:SetHeight(TOOL_H)
 	end
 	self:PlaceNote()   -- (2.3.0-beta1)
@@ -1456,7 +1456,9 @@ function View:NoteRoom()
 	local standing = (self.noteState or "") ~= ""
 	if not self.countMeasure or self:TravelOn() or not (standing or self:Narrowing()) then
 		self.noteRoom = 0
-		if self.noteSlot then self.noteSlot:SetWidth(0.1) end
+		-- (a frame is never narrower than 0.1: the slot starts that much inside the box, so what follows the box sits
+		-- exactly where it did before the room was held)
+		if self.noteSlot then self.noteSlot:SetWidth(0.1); self:PlaceNoteSlot(-0.1) end
 		return 0
 	end
 	local digits = string.rep("9", math.max(2, #tostring(self.noteTotal or 0)))
@@ -1466,8 +1468,13 @@ function View:NoteRoom()
 	local w = (m.GetUnboundedStringWidth and m:GetUnboundedStringWidth()) or m:GetStringWidth() or 0
 	local room = math.ceil(8 + w + 6 + 18 + 2)
 	self.noteRoom = room
-	if self.noteSlot then self.noteSlot:SetWidth(math.max(room, 0.1)) end
+	if self.noteSlot then self.noteSlot:SetWidth(math.max(room, 0.1)); self:PlaceNoteSlot(0) end
 	return room
+end
+function View:PlaceNoteSlot(x)
+	if self.noteSlotX == x then return end
+	self.noteSlotX = x
+	self.noteSlot:ClearAllPoints(); self.noteSlot:SetPoint("LEFT", self.search, "RIGHT", x, 0)
 end
 function View:Narrowing()
 	return (ns.FilterCount(self.st.filters) > 0 or (self.search and (self.search:GetText() or "") ~= "")) and true or false
