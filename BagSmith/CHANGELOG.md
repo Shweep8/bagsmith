@@ -1,3 +1,27 @@
+## 2.3.0
+
+*Heads up:*
+- *With a price addon like Auctionator, each section's header now shows what its items are worth at the auction
+  house (AH) beside their vendor value (V), whatever columns you show. Turn off Show Section Values in Settings >
+  Sections if you'd rather have plain headers.*
+- *The "4 of 49 shown" note now sits after the search box instead of beside the window's title.*
+
+New:
+- Dim Junk Look, under Dim Junk in Settings > Item Icons > Icon Size & Dimming: Sepia (how junk always looked),
+  Grayscale, or Black and White.
+- A small x after the "shown" note clears your search and every filter at once, in the bags and the bank.
+- Show Empty Pinned Sections, in Settings > Sections > Pinned Sections: turn it off to hide pinned sections while
+  they're empty. Each section's editor has its own choice too, under When it's empty.
+
+Changed:
+- Plainer words all through BagSmith: Settings, the Loot Helper and Disenchant Helper, chat messages, Quick Setup
+  and the slash commands.
+
+Fixed:
+- In the Classic look, the bank's "shown" note was cut off by the window's title bar.
+- The Filters window kept the last name you typed under Keep these filters.
+- The Disenchant Helper's "All done." card could run into the buttons at the bottom of its window.
+
 ## 2.2.1
 
 Fixed:

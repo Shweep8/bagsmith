@@ -24,6 +24,14 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
+	-- (2.3.0-beta1) the 2.3 card, drafted in the voice of 2.2's for Shweep to keep, change or strike (beta2 adds Auto
+	-- Width and Auto Height). A new minor release: it opens by itself once for someone updating, as 2.2's did.
+	{ v = "2.3.0", heading = "BagSmith 2.3", items = {
+		"|cfffac775AH on Section Headers:|r with a price addon like Auctionator, every section shows what its items are worth at the auction house, not only at a vendor.",
+		"|cfffac775Dim Junk Your Way:|r pick Sepia, Grayscale or Black and White in Settings > Item Icons > Icon Size & Dimming.",
+		"|cfffac775Clear in One Click:|r the x after the \"shown\" note clears your search and every filter.",
+		"|cfffac775Hide Empty Pinned Sections:|r turn off Show Empty Pinned Sections in Settings > Sections > Pinned Sections.",
+	} },
 	-- (2.2.0-beta1) the 2.2 card, drafted in the voice of 2.1's for Shweep to keep, change or strike. A new minor
 	-- release: it opens by itself once for someone updating, as 2.1's did.
 	{ v = "2.2.0", heading = "BagSmith 2.2", items = {
