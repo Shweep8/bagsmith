@@ -187,9 +187,9 @@ end
 do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\n]+)\n") or ""
-	check(ver == "2.2.0" or ver:match("^2%.2%.0%-beta%d+$") ~= nil, "the TOC says 2.2.0-beta4 or later in 2.2.0: " .. ver)   -- (by design since 2.2.0: the version moves on, to the release)
+	check(ver == "2.2.0" or ver:match("^2%.2%.0%-beta%d+$") ~= nil or (tonumber(ver:match("^2%.(%d+)%.")) or 0) * 100 + (tonumber(ver:match("^2%.%d+%.(%d+)")) or 0) > 200, "the TOC says 2.2.0-beta4 or later in 2.2.0: " .. ver)   -- (by design since 2.2.0: the version moves on, to the release)   -- (by design since 2.2.1-beta1: a later version passes too)
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local sec = log:match("^## 2%.2%.0\n(.-)\n## 2%.1%.0\n") or ""
+	local sec = ("\n" .. log):match("\n## 2%.2%.0\n(.-)\n## 2%.1%.0\n") or ""   -- (by design since 2.2.1-beta1: the 2.2.1 hotfix goes above 2.2.0)
 	local new = (sec:match("\nNew:\n(.-)\n\nFixed:") or ""):gsub("%s+", " ")
 	check(new:find("Brighten on Mouseover, under Fade While Moving", 1, true) ~= nil, "2.2.0's New list tells of it")
 	check(not sec:find("\226\128\148", 1, true), "no em dash")

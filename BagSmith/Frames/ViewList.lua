@@ -201,7 +201,9 @@ function View:RowWidth()
 	else est = 200 end
 	self.rowRetries = (self.rowRetries or 0) + 1
 	if self.rowRetries <= ROW_RETRIES then
-		ns:NextFrame("rowwidth:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true) end end)
+		-- (2.2.1-beta1) a redraw the window asks for itself (View:Refresh, "layout"): the scrollbar re-anchors the list,
+		-- its size can't be read until the next frame, and this retry counting as a change let the bar flip forever
+		ns:NextFrame("rowwidth:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true, "layout") end end)
 	end
 	return math.max(200, math.floor(est))
 end
@@ -218,7 +220,8 @@ function View:WatchRowWidth()
 		local made = self.trustedRowWidth
 		if self.sizing or not made or not w or w < 100 then return end
 		if math.abs(math.floor(w) - made) > 1 then
-			ns:NextFrame("rowwidth:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true) end end)
+			-- (2.2.1-beta1) a redraw the window asks for itself (View:Refresh, "layout")
+			ns:NextFrame("rowwidth:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true, "layout") end end)
 		end
 	end)
 end
@@ -824,11 +827,40 @@ local function watchHeld()
 end
 ns.WatchHeld = watchHeld
 
+-- (2.2.1-beta1, a player's stutter on 2.2.0: 534 full redraws in 22 seconds, about 24 a second, with nothing in the bags
+-- changing; found with a timing probe in their game, and gone with Window Size on Scalable) A redraw the window asks for
+-- itself (reason "layout": the scrollbar shown or hidden, the list's width following it) is not a change. Anything else
+-- is one, and starts a new generation (View:NoteRealChange). Two guards hang on that:
+--   - View:UpdateBarSpace: a bar shown in this generation stays until the next real change, so it can never be shown,
+--     hidden and shown again by its own redraws (at their window's size and scale, the list overflowed by 3 px without
+--     the bar and fitted with it, and each flip asked for the other);
+--   - here: more than View.SELF_LAYOUTS self-asked redraws since the last real change, and the window waits for one
+--     (said once under /bs debug). Whatever else could feed such a loop, it can't run on.
+View.SELF_LAYOUTS = 12   -- above ROW_RETRIES (10): the size retries on an opening fit under it
+function View:NoteRealChange()
+	self.layoutGen = (self.layoutGen or 0) + 1
+	self.selfLayouts, self.layoutHalted = 0, nil
+end
+function View:SelfLayoutAllowed()
+	if self.layoutHalted then return false end
+	self.selfLayouts = (self.selfLayouts or 0) + 1
+	if self.selfLayouts > View.SELF_LAYOUTS then
+		self.layoutHalted = true
+		ns:Debug("%s: its layout kept asking for itself (%d redraws with nothing changed); it waits for a real change", self.name, self.selfLayouts - 1)
+		return false
+	end
+	return true
+end
 function View:Refresh(force, reason)
 	if not self.frame:IsShown() or not Buttons.created then return end
 	-- No layout while the grip is held (1.7.3-beta2: the outline is being sized, not the window); letting go lays
 	-- out once, then again when sizes settle.
 	if self.sizing then self.refreshWanted = true; return end
+	if reason == "layout" then
+		if not self:SelfLayoutAllowed() then return end
+	else
+		self:NoteRealChange()
+	end
 	local shown, total, all, bagInfo, bank = self:Filtered()
 	local cached = self:IsCached()
 
@@ -926,7 +958,7 @@ function View:Refresh(force, reason)
 		chrome = self.lastChrome or (self.frame:GetHeight() - sc:GetHeight())
 		self.chromeRetries = (self.chromeRetries or 0) + 1
 		if self.chromeRetries <= ROW_RETRIES then
-			ns:NextFrame("chrome:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true) end end)
+			ns:NextFrame("chrome:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true, "layout") end end)   -- (2.2.1-beta1, as above)
 		end
 	else
 		chrome = self.frame:GetHeight() - sc:GetHeight()

@@ -1,3 +1,9 @@
+## 2.2.1
+
+Fixed:
+- With Window Size on Fit to Items, your bags could keep redrawing themselves when they were right at their tallest,
+  which slowed the game down a lot until you pointed at them. They now settle at once.
+
 ## 2.2.0
 
 *Heads up:*
