@@ -274,16 +274,47 @@ end
 -- AH:Price stays the item's market price (the Disenchant Helper's materials, which can be sold, use it).
 function AH:Sellable(rec) return not (rec and rec.isBound) end
 
+-- (2.3.0-beta1, the maintainer's pick A: AH on section headers) One redraw, one look at each item's price. Every
+-- section header shows its AH total now, whether or not the window has the AH Price column, so every price-addon user
+-- pays for the totals on every redraw; Auctionator, Blackthornes Tradeskills and TradeSkillMaster are asked once per
+-- item each time. So a redraw (one View:Refresh) keeps a memo: the first ask for an item, from the headers, the column,
+-- the Total row or a sort by AH Price, goes to the price addon, and the rest of that redraw reads the answer (no price
+-- too). The memo is the redraw's own: View:Refresh starts a fresh one (AH:BeginPass) and drops it when it ends
+-- (AH:EndPass), so a price is never served from an earlier redraw (prices change when a scan finishes). Outside a
+-- redraw nothing is remembered: the helpers and the item tooltip ask as they always have (AH:Price and AH:Quote, which
+-- don't come through here; only the windows' drawing does). A redraw that fails part way can't drop its memo, but the
+-- next redraw starts its own. Kept by source and by the item's link, or its number without one, the key the sources
+-- ask by.
+local pass   -- the redraw in progress: pass[source][link or itemID] = price per item, or false for none
+function AH:BeginPass()
+	local m = {}
+	pass = m
+	return m
+end
+-- (a redraw inside another starts its own memo; when it ends, the outer one goes on without one: never a mix)
+function AH:EndPass(m) if pass == m then pass = nil end end
+local function inUse(self, _, rec) return self:Price(rec) end
+local function from(self, k, rec) return self:PriceFrom(k, rec) end
+local function passPrice(self, k, rec, ask)
+	local key = pass and k and rec and (rec.link or rec.itemID)
+	if key == nil then return ask(self, k, rec) end
+	local seen = pass[k]
+	if not seen then seen = {}; pass[k] = seen end
+	local p = seen[key]
+	if p == nil then p = ask(self, k, rec) or false; seen[key] = p end
+	return p or nil
+end
+
 -- The stack's value (price x count), or nil. Nil for a soulbound item (1.6.0-beta11).
 function AH:StackValue(rec)
 	if not self:Sellable(rec) then return nil end
-	local p = self:Price(rec)
+	local p = passPrice(self, pass and self:Source(), rec, inUse)
 	return p and p * (rec.count or 1) or nil
 end
 -- (2.0.0-beta34) the same, from one named source
 function AH:StackValueFrom(k, rec)
 	if not self:Sellable(rec) then return nil end
-	local p = self:PriceFrom(k, rec)
+	local p = passPrice(self, k, rec, from)
 	return p and p * (rec.count or 1) or nil
 end
 
