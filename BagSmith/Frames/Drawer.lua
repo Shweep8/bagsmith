@@ -34,6 +34,7 @@ function Drawer:Create()
 
 	f.title = fs(f, "GameFontNormal"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText("Currencies")
 	local close = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", nil)
+	ns.WindowCloseIcon(close)   -- (2.0.0-beta19) the larger X every window's close button wears
 	close:SetPoint("TOPRIGHT", -8, -8)
 	close:SetScript("OnClick", function() Drawer:Hide() end)
 	-- Classic: Blizzard's window frame (no portrait), title in the strip.
@@ -364,9 +365,18 @@ function Drawer:Position()
 	local left = main:GetLeft() or 0
 	local right = main:GetRight() or 0
 	local screenW = UIParent:GetWidth() / ns.db.scale
-	if side == "left" and left - WIDTH < 0 then side = "right" end
-	if side == "right" and right + WIDTH > screenW then side = "left" end
-	if side == "left" then f:SetPoint("TOPRIGHT", main, "TOPLEFT", -4, 0) else f:SetPoint("TOPLEFT", main, "TOPRIGHT", 4, 0) end
+	-- (2.0.0-beta3) The window's tabs can stand on its left or right edge.
+	-- (2.0.0-beta4, Shweep: "currency can open on same side as tabs just past them") The drawer keeps the side it is set
+	-- to and, when the tabs stand there, opens just past them (beta3 moved it to the other side). The screen's edge
+	-- still turns it round, counting the tabs' width on the side they stand.
+	-- (2.0.0-beta10) how far the tabs reach past an edge is View:TabsPast now, shared with the other windows that open
+	-- beside the bags
+	local pastL, pastR = ns.Window.main:TabsPast("left"), ns.Window.main:TabsPast("right")
+	if side == "left" and left - WIDTH - pastL < 0 then side = "right" end
+	if side == "right" and right + WIDTH + pastR > screenW then side = "left" end
+	local beyond = side == "left" and pastL or pastR
+	self.side, self.beyond = side, beyond
+	if side == "left" then f:SetPoint("TOPRIGHT", main, "TOPLEFT", -4 - beyond, 0) else f:SetPoint("TOPLEFT", main, "TOPRIGHT", 4 + beyond, 0) end
 end
 
 -- (1.9.0-beta18) the list starts below the note, however many lines it takes

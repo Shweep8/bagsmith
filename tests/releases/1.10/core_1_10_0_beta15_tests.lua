@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 -- (by design since 1.11.0-beta4: 1.11's NEW list replaced 1.10's in the addon, as each release's does. This set puts
 -- 1.10's back, as it stood in 1.10.1, to go on checking what it checked; tests/releases/1.9 does the same with NEW19.)
 local function NEW110()
@@ -92,6 +94,7 @@ end
 		_G.RegisterStateDriver = function() end
 		_G.UnregisterStateDriver = function() end
 		local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW110()
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		n.version = "1.10.0-beta15"
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		return n, M, n.Disenchant
@@ -233,6 +236,7 @@ do
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin or "modern", makeRoom = true, makeRoomValue = "vendor", makeRoomAsk = false } } }
 		local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW110()
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		n.version = "1.10.0-beta15"
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local realInfo = C_Item.GetItemInfo
@@ -315,6 +319,7 @@ end
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", view = "list" } } }
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW110()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta15"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local Inv, R = n.Inventory, n.Rules
@@ -413,6 +418,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", view = "list" } } }
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW110()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta15"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); pump(M)
@@ -468,6 +474,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin, view = "list", grp = "type" } }, whatsNewSeen = "1.9.8" }
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW110()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta15"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); pump(M)
@@ -552,6 +559,7 @@ end
 	_G.ItemTreeAPI = nil
 	_G.BagSmithCharDB, _G.BagSmithDB = nil, nil
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW110()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	n.version = "1.10.0-beta15"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local SP = n.SettingsPanel

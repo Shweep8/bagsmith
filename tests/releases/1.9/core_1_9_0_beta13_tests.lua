@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- ======== 1.9.0-beta13 (Shweep, 17 Nov) ========
 -- "when you click Global can we pre-expand the window size for the player to better fit the content and then leaving
 -- it bring it back to what they had? They should still be able to resize Global Inv themself after swapping to it.
@@ -12,6 +16,7 @@ local function boot(prof, globalInv)
 	for k, v in pairs(prof or {}) do p[k] = v end
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = p }, globalInv = globalInv }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	return n, M, n.Window.main
@@ -57,7 +62,9 @@ local function globe(V, M) V.btnGlobal:GetScript("OnClick")(V.btnGlobal); M.runT
 	local found
 	for _, c in ipairs(P.pools.check) do if c:IsShown() and c.key == "globalResize" then found = c end end
 	-- (by design since 1.9.0-beta14: Shweep's name for it)
-	check(found and found.text.text == "Global Inventory: Custom Window Size" and found.box:GetChecked(), "Settings > Windows: Global Inventory: Custom Window Size, ticked")
+	-- (by design since 2.0.0-beta18, Shweep: "a better pattern here is Scale of Individual Bag Windows - etc.": the setting
+	-- first, then what it edits)
+	check(found and found.text.text == "Custom Window Size for Global Inventory" and found.box:GetChecked(), "Settings > Windows: Custom Window Size for Global Inventory, ticked")
 	check((n.errors or 0) == 0, "no errors")
 end)()
 

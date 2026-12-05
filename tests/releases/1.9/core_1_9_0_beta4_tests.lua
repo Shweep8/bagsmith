@@ -34,7 +34,8 @@
 
 	-- (by design since 1.9.0-beta5, Shweep: "only have the accordion view") All Rows is gone: Merge is greyed there
 	V:SyncTools()
-	check(V.btnMerge.label.text == "Merge Stacks" and not V.btnMerge:IsEnabled() and not V.btnMerge.active, "Merge Stacks greyed in Global Inventory")
+	-- (by design since 2.0.0-beta18: Merge Stacks is its icon button at every width; the worded button is never drawn)
+	check(not V.btnMerge:IsShown() and not V.btnMergeIcon:IsEnabled() and not V.btnMergeIcon.active, "Merge Stacks greyed in Global Inventory")
 	local shown = V:Filtered()
 	local linen = 0
 	for _, r in ipairs(shown) do if r.itemID == 2589 then linen = linen + 1 end end

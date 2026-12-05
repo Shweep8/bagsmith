@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- (by design since 1.10.0-beta12: the 1.10 card leads What's New, so every older entry is one place further down)
 ;(function()
 	-- 1.6.0 (a player's request, via Shweep): Blackthornes Tradeskills as an alternative to Auctionator for auction
@@ -28,6 +32,7 @@
 			}
 		end
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		return n, M
 	end
@@ -88,7 +93,8 @@
 	check(not n.AH:Available(), "an API without a version isn't used")
 
 	-- ---- the setting, its validation, its row
-	n, M = boot({ source = "tsm" })
+	-- (by design since 2.0.0-beta31: "tsm" is a source now, TradeSkillMaster; a value that is none of them still becomes Automatic)
+	n, M = boot({ source = "pricesite" })
 	check(n.db.priceSource == "auto", "a saved value that isn't a source becomes Automatic")
 	n, M = boot({ auctionator = { [2592] = 40 }, bts = { [2592] = 55 } })
 	local P = n.SettingsPanel
@@ -99,7 +105,10 @@
 	for _, w in ipairs(P.pools.dropdown or {}) do if w:IsShown() and w.key == "priceSource" then seg = w end end
 	check(seg ~= nil, "(beta2) the Other Addons page has the Auction Price Source row")
 	local using
-	for _, w in ipairs(P.pools.head or {}) do if w:IsShown() and w.text.text == "Auction Prices" then using = w.state and w.state.text end end
+	-- (by design since 2.0.0-beta8: Addon Sources' cards are folded More cards, and the state a card's heading carried at
+	-- its right end is the card's own line now, its summary, drawn at the right of that line. It was read from the
+	-- heading "Auction Prices", its state.)
+	for _, w in ipairs(P.pools.more or {}) do if w:IsShown() and w.title == "Auction Prices" then using = (w.sum.text == w.summary) and w.summary or nil end end
 	check(using == "Using Auctionator", "its card says which source is in use (" .. tostring(using) .. ")")
 
 	-- ---- the TOC loads both before BagSmith
@@ -257,7 +266,7 @@
 	-- (1.7.0-beta6, by design) the 1.7 card leads now; 1.6's is second
 	-- (1.8.0-beta2, by design) the 1.8 card leads now; every older card one place down (each check kept)
 	-- (1.9.0-beta9, by design) the 1.9 card leads now; every older card one place down (each check kept)
-	local e = WN.ENTRIES[17]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local e = WN.ENTRIES[19]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	local text = table.concat(e.items, " ")
 	-- (beta4, by design) a fifth bullet: Narrower Windows
 	-- (1.6.0-beta10, by design: Shweep) a sixth bullet, Smarter Disenchant Advice
@@ -265,7 +274,7 @@
 	check(text:find("Narrower Windows:", 1, true) and text:find("440 pixels", 1, true), "and the fifth is Narrower Windows")
 	check(text:find("Blackthornes", 1, true) and text:find("Quest Starters", 1, true) and text:find("Fade While Moving", 1, true) and text:find("Show Help Tooltips", 1, true), "Blackthornes prices, Quest Starters, opacity, help tooltips (named Show Help Tooltips since 1.9.0-beta2, by design)")
 	check(not text:find("\226\128\148"), "no em dashes")
-	check(WN.ENTRIES[16].v == "1.7.0" and WN.ENTRIES[18].v == "1.5.1", "after the 1.7 card, and 1.5.1's follows")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	check(WN.ENTRIES[18].v == "1.7.0" and WN.ENTRIES[20].v == "1.5.1", "after the 1.7 card, and 1.5.1's follows")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 
 	-- ---- Icon Corners: marks other addons draw themselves (beta3: on its own line, with weight)
 	local P2 = n.SettingsPanel

@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
+-- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
+-- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
+-- itself is tested in tests/releases/2.0/core_2_0_0_beta5_itemicons_tests.lua and core_2_0_0_beta5_automations_tests.lua.
 ;(function()
 	-- ======== 1.8.0-beta5: special bags (a player's request via Shweep) ========
 	-- A bag's kind comes from its item's class and subclass (Forever's types, from Shweep's probe). The free-slot count
@@ -21,6 +25,7 @@
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 
 	check(#n.BAG_KINDS == 12 and n.BAG_KIND.herb.class == 1 and n.BAG_KIND.herb.sub == 2 and n.BAG_KIND.quiver.class == 11
@@ -113,6 +118,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { glow_herb = "yes", glowColor_herb = "zz00zz", glowColor_soul = "#A0B0C0", glow_soul = true } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith")
 	check(n.db.glow_herb == false and n.db.glowColor_herb == n.BAG_KIND.herb.color, "a bad switch or color: the defaults")
 	check(n.db.glow_soul == true and n.db.glowColor_soul == "a0b0c0", "a good one is kept (the hex tidied)")
@@ -139,13 +145,16 @@ end)()
 	n.SettingsPanel.bagKind = "herb"
 	n:Set("glow_herb", true); n.SettingsPanel:Show(); n.SettingsPanel:ShowPage("icons"); M.runTimers()
 	local itemsRow, colorRow
-	for _, w in ipairs(n.SettingsPanel.pools.seg or {}) do if w:IsShown() and w.key == "glowFilled_herb" then itemsRow = w end end
+	-- (by design since 2.0.0-beta5: on the redone Item Icons page Empty and Filled Slots are picture cards, a small
+	-- drawing of a slot for each option, so the row is a picture row; it was a row of written buttons. Its key, name
+	-- and options are unchanged.)
+	for _, w in ipairs(n.SettingsPanel.pools.pick or {}) do if w:IsShown() and w.key == "glowFilled_herb" then itemsRow = w end end
 	for _, w in ipairs(n.SettingsPanel.pools.color or {}) do if w:IsShown() and w.key == "glowColor_herb" then colorRow = w end end
 	-- (beta9, by design) "indicator" wording (Shweep: an inner glow or a frame color)
 	check(itemsRow and itemsRow.text.text == "Filled Herb Bag Slots", "its filled-slot choice names the kind: " .. tostring(itemsRow and itemsRow.text.text))
 	check(colorRow and colorRow.text.text == "Herb Bag Indicator Color", "and so does its color: " .. tostring(colorRow and colorRow.text.text))
 	local others = 0
-	for _, w in ipairs(n.SettingsPanel.pools.seg or {}) do if w:IsShown() and w.key and w.key:find("^glowFilled_") then others = others + 1 end end
+	for _, w in ipairs(n.SettingsPanel.pools.pick or {}) do if w:IsShown() and w.key and w.key:find("^glowFilled_") then others = others + 1 end end   -- (by design since 2.0.0-beta5: a picture row, as above)
 	check(others == 1, "only the kind picked shows its options (soul is on in this profile too, and has its own turn in the list): " .. others)
 	n.SettingsPanel:Hide()
 	n.SettingsPanel:Hide()

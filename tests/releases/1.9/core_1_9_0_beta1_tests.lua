@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- (by design since 1.10.0-beta12) this set tests the NEW tags with 1.9's list, which the panel's own list (each
 -- release's) replaced: 1.9's, as it stood at 1.9.8, is put back after the addon loads
 local function NEW19()
@@ -31,6 +35,7 @@ end
 			items = { { bag = 0, slot = 1, itemID = LINEN, count = 99 } } },
 	} }
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW19()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local Inv = n.Inventory
 	check(n.db.tipInventory == true, "Show Inventory in Item Tooltips: on by default")
@@ -109,6 +114,7 @@ end)()
 		deResults = { ["2:2:a"] = { n = 63, mats = { [10940] = 112, [10939] = 25 }, seen = { [10940] = 45, [10939] = 15 } } } }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {} } }
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW19()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local DE = n.Disenchant
 	local log = DE:Log()
@@ -122,6 +128,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {}, deResultsVersion = 3, deResults = { ["2:2:a"] = { n = 7, mats = { [10940] = 10 }, seen = { [10940] = 7 } } } }
 	_G.BagSmithDB = account
 	n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW19()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	log = n.Disenchant:Log()
 	check(log["2:2:a"].n == 63 + 1 + 7 and log["2:2:a"].mats[10940] == 112 + 2 + 10, "a second character adds its own, and sees the first's (" .. log["2:2:a"].n .. ")")
@@ -131,6 +138,7 @@ end)()
 	package.loaded.mock = nil; M = require("mock")
 	_G.BagSmithCharDB, _G.BagSmithDB = char1, account
 	n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW19()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	check(n.Disenchant:Log()["2:2:a"].n == 71, "back on the first: still 71, nothing counted twice")
 	-- a broken shared log is checked on load
@@ -138,6 +146,7 @@ end)()
 	package.loaded.mock = nil; M = require("mock")
 	_G.BagSmithCharDB, _G.BagSmithDB = deep(char1), account
 	n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW19()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers()
 	check(BagSmithDB.deShared.results.bad == nil and BagSmithDB.deShared.materials.y == nil and BagSmithDB.deShared.results["2:2:a"].n == 71, "a bad entry in the shared log is dropped, the rest kept")
 	-- Forget Learned Results empties the shared log
@@ -169,6 +178,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW19()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers(); n:RefreshViews(true); M.runTimers()
 	local main = n.Window.main
@@ -198,6 +208,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {} }, whatsNewSeen = "1.8.0" }
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW19()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	n.version = "1.9.0-beta1"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
@@ -210,6 +221,9 @@ end)()
 	-- (by design since 1.9.0-beta5) and Style, for Icon Layout; (beta6) Sections, Columns and Sheets, for their Global pages
 	-- (by design since 1.9.0-beta8) the Global Inv pages' longer names, with their icons, reach the tag: their pages
 	-- above and their headings show NEW instead
-	check(table.concat(tags, ",") == "columns,general,icons,look,sections,sheets,window", "NEW beside General, Item Icons, Style, Windows, Sections, Columns and Sheets: " .. table.concat(tags, ","))
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the page "Global Inv Sheets" is "Global Inv Tabs", a
+	-- shorter name that no longer reaches the tag, so that page's own tag shows in the list too. The other two Global
+	-- Inv pages' names still reach it. The page ids, "sheets" and "globalsheets", are unchanged.)
+	check(table.concat(tags, ",") == "columns,general,globalsheets,icons,look,sections,sheets,window", "NEW beside General, Item Icons, Style, Windows, Sections, Columns, Tabs and Global Inv Tabs: " .. table.concat(tags, ","))
 	check((n.errors or 0) == 0, "no errors")
 end)()

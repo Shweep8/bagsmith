@@ -119,7 +119,7 @@ function ns:BagName(bag)
 		if name and ns:IsBankBag(bag) and (name:find("%(DNT%)") or name:find("Bank Tab Bag")) then return "Default" end
 		if name and name ~= "" then return name end
 	end
-	if ns:IsReagentBag(bag) then return "Reagent bag" end
+	if ns:IsReagentBag(bag) then return "Reagent bag slot" end
 	if ns:IsBankBag(bag) then return ("Bank bag %d"):format(bag - ns.NUM_BAGS) end
 	return ("Bag %d"):format(bag)
 end
@@ -789,3 +789,77 @@ function ns.ClassColor(class)
 	if c then return c.r, c.g, c.b end
 	return 0.8, 0.8, 0.8
 end
+
+------------------------------------------------------------------------
+-- The load check (2.0.0-beta17)
+------------------------------------------------------------------------
+-- A game that was running when an update arrived does not read the files that update added: /reload loads every
+-- file the game already knew, in its new form, and none of the new ones. Nothing errors. The parts are simply not
+-- there (2.0 without Quick Setup, icon tabs and the bag sorting menus, tried on 2.0.0-beta16 with its four new files
+-- left out) until the game has been exited and started again. Shweep, on what FlareUI 7.2's notes teach ("Restart
+-- the game fully after updating, not just /reload: this update adds a file"): "why not a popup message w/ a
+-- confirm/close button?"
+-- So every file added since 1.12.3 says it was read, with one line at its top, and a moment after login BagSmith
+-- looks for those marks. One missing: a line in chat, said again by any /bs command, and a small window with one
+-- button. A fight puts the window off until it ends. Both come back after each /reload until the game is restarted.
+-- All of it lives here, in the first of BagSmith's own files, and uses nothing from any other, since the file that
+-- was not read could be any of them: the window wears the game's plain dialog art in both skins. It takes no key
+-- and no controller button (Escape closes it, as it closes any window), and What's New waits (Frames/WhatsNew.lua).
+-- A FILE ADDED TO THE TOC GOES IN LoadCheck.FILES AND MARKS ITSELF, as the four below do.
+-- tests/releases/2.0/core_2_0_0_beta17_tests.lua holds the TOC as 1.12.3 had it and fails for a file in neither.
+local LC = { FILES = { "Core/BagSorting.lua", "Core/TabIcons.lua", "Frames/IconPicker.lua", "Frames/QuickSetup.lua" } }
+ns.LoadCheck = LC
+ns.filesRead = ns.filesRead or {}
+LC.TEXT = "BagSmith was updated while the game was running, so part of it has not loaded yet. Please exit the game fully and start it again."
+LC.BUTTON = "Okay"
+LC.DELAY = 1     -- seconds after the loading screen: the line is then the last thing in chat
+LC.WIDTH = 380
+-- the files that were not read, in the list's order (none: an empty list)
+function LC:Missing()
+	local out = {}
+	for _, file in ipairs(LC.FILES) do
+		if not ns.filesRead[file] then out[#out + 1] = file end
+	end
+	return out
+end
+function LC:Incomplete() return #self:Missing() > 0 end
+function LC:Say() ns:Print(LC.TEXT) end
+function LC:Show()
+	local f = LC.frame
+	if not f then
+		f = CreateFrame("Frame", "BagSmithLoadNotice", UIParent, "BackdropTemplate")
+		f:SetFrameStrata("DIALOG"); f:SetToplevel(true); f:SetClampedToScreen(true)
+		f:EnableMouse(true)
+		f:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
+		f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+			tile = true, tileSize = 32, edgeSize = 32, insets = { left = 11, right = 12, top = 12, bottom = 11 } })
+		f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+		f.title:SetPoint("TOP", 0, -22); f.title:SetText("BagSmith")
+		f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		f.text:SetWidth(LC.WIDTH - 56); f.text:SetJustifyH("CENTER")
+		f.text:SetPoint("TOP", f.title, "BOTTOM", 0, -10); f.text:SetText(LC.TEXT)
+		-- the game's own red button; a plain one where the client has no such template
+		local ok, b = pcall(CreateFrame, "Button", nil, f, "UIPanelButtonTemplate")
+		if not (ok and b) then b = CreateFrame("Button", nil, f); b:SetNormalFontObject("GameFontNormal") end
+		f.ok = b
+		b:SetSize(120, 24); b:SetPoint("BOTTOM", 0, 20); b:SetText(LC.BUTTON)
+		b:SetScript("OnClick", function() f:Hide() end)
+		f:SetSize(LC.WIDTH, 22 + f.title:GetStringHeight() + 10 + f.text:GetStringHeight() + 16 + 24 + 20)
+		ns:CloseOnEscape(f, function() f:Hide() end)
+		LC.frame = f   -- (kept once it is whole)
+	end
+	f:Show()
+end
+-- once a login: the line now, the window now or when the fight ends. Each is shielded by itself, so a chat that
+-- fails still leaves the window, and a window that cannot be built still leaves the line (kept for /bs errors).
+function LC:Run()
+	if LC.ran then return end
+	LC.ran = true
+	if not LC:Incomplete() then return end
+	ns:Guard("the restart line", LC.Say, LC)
+	ns:Safely("loadNotice", function() ns:Guard("the restart notice", LC.Show, LC) end)
+end
+ns:On("PLAYER_ENTERING_WORLD", function()
+	if LC.ran then return end   -- (every loading screen sends this)
+	if C_Timer and C_Timer.After then C_Timer.After(LC.DELAY, function() LC:Run() end) else LC:Run() end
+end)

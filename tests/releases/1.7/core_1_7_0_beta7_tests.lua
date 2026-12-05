@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 ;(function()
 	-- ======== 1.7.0-beta7: a split's sections show in Move, Pin and Hide Sections as soon as it's turned on (Shweep) ========
 	-- Settings redraws on a change before the sections join Section Order, so the first time a split was turned on with
@@ -13,6 +15,7 @@
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local P = n.SettingsPanel; P:Show(); P:ShowPage("sections"); M.runTimers()
 		local function rows()
@@ -26,7 +29,15 @@
 		-- Split Gear by Binding: ticked, no other redraw
 		tick("splitGear", true)
 		check(n.db.splitGear == true and rows():find(",Gear,GearSoulbound,GearBoE,Consumables,", 1, true), S .. "Split Gear by Binding: Gear: Soulbound and Gear: BoE in the table at once, right after Gear (" .. rows() .. ")")
-		check(box("splitGear_Soulbound") and box("splitGear_BoE"), S .. "with the two ticks")
+		-- (by design since 2.0.0-beta7: the two kinds are round toggles, pills, on the row named Split Out under the
+		-- switch, keyed splitGearTypes:<Kind>, both on; they were two tick boxes keyed splitGear_<Kind>, which are gone)
+		local function pill(key)
+			for _, w in ipairs(P.pools.toggles or {}) do
+				if w:IsShown() and w.label == "Split Out" then for _, b in ipairs(w.pills) do if b:IsShown() and b.key == key then return b end end end
+			end
+		end
+		check(pill("splitGearTypes:Soulbound") and pill("splitGearTypes:Soulbound").on == true and pill("splitGearTypes:BoE") and pill("splitGearTypes:BoE").on == true
+			and not box("splitGear_Soulbound") and not box("splitGear_BoE"), S .. "with the two round toggles (by design since 2.0.0-beta7: they were two ticks)")
 		-- Split Consumables by Type: the same (fixed for it too)
 		tick("splitCons", true)
 		local r = rows()
@@ -43,8 +54,9 @@
 		tick("splitGear", true)
 		check(rows():find(",GearBoE,", 1, true) and n.IndexOf(n.db.laneOrder, "GearBoE") == 1 and rows():find(",Gear,GearSoulbound,", 1, true), S .. "on again: they come back where you left them")
 		-- an unticked kind stays out of the table
-		tick("splitGear_BoE", false)
-		check(rows():find(",GearSoulbound,", 1, true) and not rows():find(",GearBoE,", 1, true), S .. "untick Gear: BoE: only Gear: Soulbound listed")
+		-- (by design since 2.0.0-beta7: a click on Gear: BoE's pill turns the kind off, as unticking its box did)
+		pill("splitGearTypes:BoE"):GetScript("OnClick")(pill("splitGearTypes:BoE"))
+		check(n.db.splitGearTypes.BoE == false and pill("splitGearTypes:BoE").on == false and rows():find(",GearSoulbound,", 1, true) and not rows():find(",GearBoE,", 1, true), S .. "turn Gear: BoE off: only Gear: Soulbound listed")
 		-- in a search too
 		P:SetQuery("order"); M.runTimers()
 		check(rows():find(",GearSoulbound,", 1, true), S .. "a search for \"order\" lists them")
@@ -62,6 +74,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {} } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel; P:Show(); P:ShowPage("sections"); M.runTimers()
 	local real, count = P.Refresh, 0

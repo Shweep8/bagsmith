@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 ;(function()
 	-- ======== 1.7.0-beta5: the answer to the 1.7.0-beta4 audit, and the card's new name ========
 	-- ---- F1: Destroy Shards never goes below Soul Shards to Keep: the shards are counted live right before each delete
@@ -17,6 +19,7 @@
 		for k, v in pairs(prof or {}) do pr[k] = v end
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = pr } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		C_Container.PickupContainerItem = function(b, s) local i = M.bags[b][s]; M.cursorItem = i and i.id; M.cursorSlot = { b, s } end
 		_G.ClearCursor = function() M.cursorItem = nil end
@@ -136,6 +139,7 @@
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin, makeRoom = true, makeRoomValue = "vendor", makeRoomAsk = false } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local realInfo = C_Item.GetItemInfo
 		C_Item.GetItemInfo = function(id) local num = tonumber(tostring(id):match("item:(%d+)")) or id; if num == 9740 then return "Rough Gem", nil, 1, nil, nil, nil, nil, 1, nil, nil, 50 end return realInfo(id) end
@@ -238,15 +242,23 @@
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin, pinnedHighlight = true } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.Sections:Create("Professions")
 		local P = n.SettingsPanel; P:Show(); P:ShowPage("sections"); M.runTimers()
 		local heads = {}
 		for _, w in ipairs(P.pools.head) do if w:IsShown() then heads[#heads + 1] = w.text.text end end
-		check(heads[#heads] == "Move, Pin and Hide Sections", S .. "the card's name: Move, Pin and Hide Sections (" .. tostring(heads[#heads]) .. ")")
+		-- (by design since 2.0.0-beta7: the card is a More card, the last on the page, with the name its heading had; so the
+		-- More cards are read, and the page has no headings. It was the last heading on the page.)
+		local cards = {}
+		for _, w in ipairs(P.pools.more or {}) do if w:IsShown() then cards[#cards + 1] = w.title end end
+		-- (by design since 2.0.0-beta10: the order of the More cards on Sections: this card is the first of them; it was the
+		-- last)
+		check(#heads == 0 and cards[1] == "Move, Pin and Hide Sections", S .. "the card's name: Move, Pin and Hide Sections (" .. tostring(cards[1]) .. ")")
 		local first
 		for _, w in ipairs(P.pools.text) do if w:IsShown() and w.text.text:find("^Your sections show in this order") then first = w end end
-		check(first and first.text.text == "Your sections show in this order, dynamic and custom ones included. Use the arrows to move one.", S .. "its first line")
+		-- (by design since 2.0.0-beta11: sentence breaks; a line past its width breaks between its sentences, so the widget holds a line break where this space was)
+		check(first and first.text.text == "Your sections show in this order, dynamic and custom ones included.\nUse the arrows to move one.", S .. "its first line")
 		local function count(pool) local c = 0; for _, w in ipairs(P.pools[pool]) do if w:IsShown() then c = c + 1 end end return c end
 		for _, q in ipairs({ { "vendor", true }, { "highlight", false }, { "opacity", false }, { "highlight opacity", false }, { "order", true }, { "arrange", true } }) do
 			P:SetQuery(q[1]); M.runTimers()

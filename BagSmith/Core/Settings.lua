@@ -75,6 +75,7 @@ local DEFAULTS = {
 	side = "left",             -- left | right
 	reagent = "lane",          -- inline (Mixed In) | lane (Own Section)
 	keys = true, emptySlots = true,
+	hideCleanBtn = false,      -- (2.1.0-beta1) Hide the Clean Up Button (Style page): the bag icon's right-click cleans up
 	splitView = false,         -- icon view with sections: sections side by side in two columns (Sections page)
 	footerTextScale = 1,       -- (1.9.0-beta8) Footer Text Size: the footer's text, 80% to 150% (Style page)
 	globalResize = true,       -- (1.9.0-beta13) Resize for Global Inventory: its own size while it shows (Windows page)
@@ -109,6 +110,8 @@ local DEFAULTS = {
 	autoSellJunk = false,      -- sell grey and junk-marked items on opening a vendor
 	makeRoomValue = "ah",      -- rank Make Room's suggestions by "ah" (AH price when known, else vendor) or "vendor"
 	priceSource = "auto",      -- (1.6.0) auction prices from "auto" (the installed one; Auctionator when both), "auctionator" or "blackthornes"
+	                           -- (2.0.0-beta31) or "tsm", or "x:<id>", a source another addon registered (BagSmith.API 1.3)
+	tsmPrice = "DBMarket",     -- (2.0.0-beta31) which TradeSkillMaster price: DBMarket, DBMinBuyout or DBRegionMarketAvg
 	shardKeep = 0,             -- Clear Soul Shards never offers your last N shards
 	makeRoomAsk = false,       -- (1.5.1-beta2) the Loot Helper asks before destroying anything but junk (off: at once)
 	makeRoomAskRare = true,    -- (1.5.1-beta2) ...and while that's off, still asks for rare quality or better, as the game does
@@ -205,7 +208,32 @@ local DEFAULTS = {
 	laneOrder = { "~recent", "~fav", "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Other", "Junk", "~all", "~ky", "~rb", "~gs" },
 	tabOrder = { "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "GearSets", "Bank" },
 	hiddenTabs = {},
-	sheets = {},               -- { { n = name, f = filters } }
+	-- (2.0.0-beta2, Shweep's icon tabs) text | icons: what a tab shows. tabIcons: the icons chosen for BagSmith's own
+	-- tabs, by tab (a file number each); a tab not in it shows its default (Core/TabIcons.lua). A sheet of the
+	-- player's own keeps its icon on its own record (i).
+	-- (2.0.0-beta15, Shweep: "and let's, for new players, have icon tabs on left be the default") Someone new starts
+	-- with icons on the left: a first install, and any profile made or reset from here on. An update still changes
+	-- nobody's bags: a profile saved without these two (1.12 and earlier had no such choice) is given what it had,
+	-- names along the bottom, when it is read (validateProfile). Until beta15 the defaults were "text" and "bottom".
+	tabStyle = "icons",
+	-- (2.0.0-beta16, Shweep, of a player's ask: "an option to have no tabs (hide tabs)") Tab Type's third choice, No
+	-- Tabs, is this switch: the bags, the bank and Global Inventory draw no tab bar. A switch of its own, so the type
+	-- and the place the tabs had stay as they were for when they are shown again.
+	tabsHidden = false,
+	tabIcons = {},
+	tabPosition = "left",      -- (2.0.0-beta3) where the tabs stand: "bottom", "left" or "right" (beta4 to beta25: a side needed icons)
+	-- (2.0.0-beta4) along the bottom, whether the tabs hang below the window or sit inside it: "auto" is the look's own
+	-- way (Classic below, Modern inside), until the player picks "below" or "inside"
+	-- (2.0.0-beta28) one Tab Placement for every edge (Shweep: "I like the one setting idea"): on a side "inside" puts the
+	-- tabs in a sidebar inside the window, anything else outside it; along the bottom as above
+	tabBottom = "auto",
+	-- (2.0.0-beta28) Collapsible Tabs: with the tabs outside the window, a handle where they meet it folds them away
+	-- (tabsFolded, whether they are folded now). Hide Tabs in Travel Mode: while Travel Mode is on the tabs fold to the
+	-- handle, or hide where there is none. Both off for everyone; turning on the first turns on the second.
+	tabsCollapsible = false,
+	tabsFolded = false,
+	tabsTravelHide = false,
+	sheets = {},               -- { { n = name, f = filters, i = icon (optional, 2.0.0-beta2) } }
 	bankSheets = {},           -- the bank window's own saved sheets
 	bankTabOrder = {},
 	bankHiddenTabs = {},
@@ -230,6 +258,8 @@ local DEFAULTS = {
 }
 local CHAR_DEFAULTS = { version = 1, realm = "", realmFor = "", own = {}, firstSeen = {}, seen = {}, seenSlots = {}, recentSince = 0, recentSticky = {}, junkMarks = {}, makeRoomNever = {}, makeRoomProtect = {}, professionMats = {},
 	deNever = {}, deResults = {}, deResultsVersion = 0, deOfferDeclined = false,
+	deOfferSetup = false,   -- (2.0.0-beta35) the Disenchant Helper left off in Quick Setup's Helpers step: its offer answered
+	quickResume = false,   -- (2.0.0-beta10) where Quick Setup was when the interface reloaded: false, or { at, done } (2.0.0-beta36; was { step, picked })
 	deMaterials = {},   -- (1.8.0) the Disenchant Helper's learned materials: item ID -> true
 	blizzPicksSeen = {} }   -- (1.7.0-beta14) currency ID -> true: the game's Show on Backpack picks already pinned once   -- the Disenchant Helper's per-character data (1.2.0): the never list, learned results and their schema version, the declined offer   -- recentSince: start of the Recent section's session (0 = not set)   -- seen: guid -> count at dismissal; seenSlots: "bag:slot" -> "itemID:count"
 
@@ -307,15 +337,24 @@ for _, k in ipairs(ns.GEAR_KINDS) do LANE_SET[ns.GEAR_ID[k]] = true end   -- (1.
 function ns.SheetNameOK(name)
 	return type(name) == "string" and name:match("%S") ~= nil and not (ns.TAB_LABEL and ns.TAB_LABEL[name])
 end
+-- (2.0.0-beta2) An icon is saved as the game's file number for it: a whole number above zero. Anything else is no icon.
+function ns.IconOK(v) return type(v) == "number" and v == v and v >= 1 and v <= 2147483647 and v == math.floor(v) end
 local function sheetsValidator(v)
 	if type(v) ~= "table" then return nil end
 	local out, seen = {}, {}
 	for _, s in ipairs(v) do
 		if type(s) == "table" and ns.SheetNameOK(s.n) and not seen[s.n] and type(s.f) == "table" then
 			seen[s.n] = true
-			out[#out + 1] = { n = s.n, f = ns.CleanFilters and ns.CleanFilters(s.f) or s.f }
+			out[#out + 1] = { n = s.n, f = ns.CleanFilters and ns.CleanFilters(s.f) or s.f, i = ns.IconOK(s.i) and s.i or nil }
 		end
 	end
+	return out
+end
+-- (2.0.0-beta2) The icons chosen for BagSmith's own tabs: only its tabs' names, each with a sound icon.
+local function tabIconsValidator(v)
+	if type(v) ~= "table" then return nil end
+	local out = {}
+	for _, id in ipairs(ns.BASE_TABS) do if ns.IconOK(v[id]) then out[id] = v[id] end end
 	return out
 end
 
@@ -442,7 +481,31 @@ local validators = {
 	end,
 	deResultsVersion = function(v) return finite(v) and v or nil end,
 	deOfferDeclined = function(v) return v == true or false end,
+	deOfferSetup = function(v) return v == true or false end,   -- (2.0.0-beta35)
+	-- (2.0.0-beta10) Quick Setup's place across a reload of the interface (Frames/QuickSetup.lua, QS:Keep): the step
+	-- and the steps gone through with Next. Anything else is "nowhere". (2.0.0-beta11) beta10 also kept whether this
+	-- was someone new; nothing reads it any more, so it is not kept, and one saved by beta10 loads without it.
+	-- (2.0.0-beta36, the audit's BS35-02) by the steps' keys: { at = the step's key, done = the keys of the steps gone
+	-- through }. A record in the numbered shape (beta10 to beta35) is read as Quick Setup open on its first page with
+	-- nothing marked: its numbers meant other steps before Helpers came in (beta35), and before Collapsible (beta31), and
+	-- which build wrote it is not known. The picks themselves are saved settings, so nothing is lost.
+	quickResume = function(v)
+		if type(v) ~= "table" then return false end
+		local function key(k) return type(k) == "string" and #k <= 20 and k:match("^[a-z]+$") ~= nil end
+		if key(v.at) then
+			local out = { at = v.at, done = {} }
+			if type(v.done) == "table" then
+				for _, k in ipairs(v.done) do if key(k) and #out.done < 50 then out.done[#out.done + 1] = k end end
+			end
+			return out
+		end
+		if type(v.step) == "number" and v.step == v.step then return { at = "welcome", done = {} } end
+		return false
+	end,
 	bankSheets = sheetsValidator,
+	tabStyle = oneOf("text", "both", "icons"), tabIcons = tabIconsValidator,   -- (2.0.0-beta2; beta26: "both", Icons and Names)
+	tabPosition = oneOf("bottom", "left", "right"),   -- (2.0.0-beta3)
+	tabBottom = oneOf("auto", "below", "inside"),   -- (2.0.0-beta4)
 	skin = oneOf("modern", "classic"), border = oneOf("all", "unc", "off"), borderWeight = oneOf("normal", "bold"),
 	accent = function(v) v = type(v) == "string" and v:lower():gsub("^#", "") or ""; return v:match("^%x%x%x%x%x%x$") and v or nil end,
 	iconItemLevelColor = function(v) v = type(v) == "string" and v:lower():gsub("^#", "") or ""; return v:match("^%x%x%x%x%x%x$") and v or nil end,
@@ -453,7 +516,11 @@ local validators = {
 		for k, p in pairs(v) do local pv = pointV(p); if pv then out[tostring(k)] = pv end end
 		return out
 	end,
-	reagent = oneOf("inline", "lane"), makeRoomValue = oneOf("ah", "vendor"), priceSource = oneOf("auto", "auctionator", "blackthornes"), deMargin = num(0, 2), deAhMargin = num(0, 2), deLeveling = oneOf("auto", "always", "never"), autoConfirmKey = oneOf("always", "shift", "ctrl", "custom"), grp = oneOf("none", "type", "bag"),
+	reagent = oneOf("inline", "lane"), makeRoomValue = oneOf("ah", "vendor"), priceSource = function(v)   -- (2.0.0-beta31) and "tsm", and a registered source's "x:<id>"
+		if v == "auto" or v == "auctionator" or v == "blackthornes" or v == "tsm" then return v end
+		if type(v) == "string" and #v <= 42 and v:match("^x:[%w_%-%.]+$") then return v end
+		return nil
+	end, tsmPrice = oneOf("DBMarket", "DBMinBuyout", "DBRegionMarketAvg"), deMargin = num(0, 2), deAhMargin = num(0, 2), deLeveling = oneOf("auto", "always", "never"), autoConfirmKey = oneOf("always", "shift", "ctrl", "custom"), grp = oneOf("none", "type", "bag"),
 	recentWindow = oneOf("session", "1h", "15m"), recentMax = num(0, 200, true),
 	closeOnLeave = oneOf("always", "auto", "never"),   -- (1.11.0-beta2)
 	sheetPrefs = function(v)
@@ -601,7 +668,7 @@ local validators = {
 		for _, s in ipairs(v) do
 			if type(s) == "table" and ns.SheetNameOK(s.n) and not seen[s.n] and type(s.f) == "table" then
 				seen[s.n] = true
-				out[#out + 1] = { n = s.n, f = ns.CleanFilters and ns.CleanFilters(s.f) or s.f }
+				out[#out + 1] = { n = s.n, f = ns.CleanFilters and ns.CleanFilters(s.f) or s.f, i = ns.IconOK(s.i) and s.i or nil }   -- (2.0.0-beta2) i: its icon
 			end
 		end
 		return out
@@ -637,7 +704,7 @@ ns.PROFILE_PARTS = {
 	{ key = "SectionOrder", label = "Section Order and Hidden Sections", help = "The order of your sections, and the ones you've hidden.", keys = { "laneOrder", "sectionHide" } },
 	{ key = "Currencies", label = "Custom Currencies", help = "The items you track as currencies.", keys = { "customCurrencies" }, shared = false },
 	{ key = "PinnedCurrencies", label = "Pinned Currencies", help = "The currencies pinned to the footer, and the ones you've unpinned.", keys = { "fav", "blizzUnpinned" }, shared = false },
-	{ key = "Sheets", label = "Custom Sheets", help = "Your saved sheets for the bags and the bank, and the order of the tabs.", keys = { "sheets", "bankSheets", "tabOrder", "hiddenTabs", "bankTabOrder", "bankHiddenTabs" } },
+	{ key = "Sheets", label = "Custom Tabs", help = "The tabs you saved for the bags and the bank, and the order of all your tabs.", keys = { "sheets", "bankSheets", "tabOrder", "hiddenTabs", "bankTabOrder", "bankHiddenTabs", "tabIcons" } },   -- (2.0.0-beta2) tabIcons: the icons of BagSmith's own tabs go with the sheets
 }
 -- (beta8, Shweep) Favorites, Pinned Sections, Custom Currencies and Pinned Currencies are each character's own unless
 -- the profile shares them; the rest are shared. A profile saved before 1.8 has no choice saved, so it takes these: on
@@ -752,6 +819,8 @@ end
 -- Tab order and hidden tabs depend on the sheet list, so they are fixed up
 -- after field validation and only for profile tables.
 local function fixTabs(out)
+	-- (2.0.0-beta4, Shweep: names are only shown along the bottom) tabs with names could not stand on a side, and a
+	-- profile saved with both had its tabs moved along the bottom here. (2.0.0-beta26) Names stand on a side too.
 	if type(out.sheets) ~= "table" then out.sheets = {} end
 	if type(out.tabOrder) ~= "table" then out.tabOrder = {} end
 	if type(out.hiddenTabs) ~= "table" then out.hiddenTabs = {} end
@@ -822,6 +891,13 @@ end
 local OLD_ASIDE = { "t", "age", "v", "ah", "w", "sl", "rq", "il", "bd", "fv", "cc", "jk" }
 local function validateProfile(saved)
 	renameClashingSheets(saved)
+	-- (2.0.0-beta15) Icon tabs on the left are the default for someone new. A profile that was saved before it could
+	-- say what its tabs show or where they stand had names along the bottom, and keeps them: an old profile, an
+	-- import of an old code. (A profile saved by any 2.0 beta says both, and is read as it is.)
+	if type(saved) == "table" then
+		if saved.tabStyle == nil then saved.tabStyle = "text" end
+		if saved.tabPosition == nil then saved.tabPosition = "bottom" end
+	end
 	-- (1.11.0-beta2) 1.10.1's Auto-Close Bags I Opened is the "when I leave" choice now: off becomes Close If
 	-- Auto-Opened, on is Always Close, the default.
 	if type(saved) == "table" and saved.autoCloseOwnBags ~= nil then
@@ -1074,6 +1150,10 @@ local function loadDB(saved)
 	-- What's New existed counts as "seen nothing yet"; no saved data at all
 	-- (a first install) stays empty and is marked seen once loaded.
 	if type(saved) == "table" then db.whatsNewSeen = type(saved.whatsNewSeen) == "string" and saved.whatsNewSeen or "0.0.0" end
+	-- (2.0.0-beta9) Quick Setup opens by itself once, for someone new (Shweep, 29 Nov: a fresh install only). false:
+	-- not offered yet, which is how a first install starts and stays until Quick Setup has opened; true: offered, or
+	-- saved data from before Quick Setup existed (someone updating keeps what they have and is never interrupted).
+	if type(saved) ~= "table" or saved.quickOffered == false then db.quickOffered = false else db.quickOffered = true end
 	-- (1.9.2-beta1) What's New: the updates opened (a version each), and the version when Settings' button was last clicked
 	if type(saved) == "table" and type(saved.whatsNewPatchSeen) == "table" then
 		local keep, n = {}, 0

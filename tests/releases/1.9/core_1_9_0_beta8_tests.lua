@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- ======== 1.9.0-beta8 (Shweep, 16 Nov) ========
 -- Settings: the Global Inv page names, and an icon before each sub-page's name and heading. Footer Text Size, the
 -- column headings following Text Size, Modern's footer contents lower ("rides high"). Global Inventory's Total row in
@@ -45,6 +49,7 @@ local function boot(skin, prof)
 			items = { { bag = 0, slot = 1, itemID = 2589, count = 3, name = "Linen Cloth", quality = 1, sellPrice = 10, link = "|Hitem:2589|h[Linen Cloth]|h" } } },
 	}, profiles = { Default = p } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	return n, M, n.Window.main
@@ -57,7 +62,8 @@ end
 	P:Show()
 	local by = {}
 	for _, b in ipairs(P.navButtons) do by[b.page] = b end
-	check(by.globalsections.text.text == "Global Inv Sections" and by.globalcols.text.text == "Global Inv Columns" and by.globalsheets.text.text == "Global Inv Sheets",
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the page "Global Inv Sheets" is "Global Inv Tabs")
+	check(by.globalsections.text.text == "Global Inv Sections" and by.globalcols.text.text == "Global Inv Columns" and by.globalsheets.text.text == "Global Inv Tabs",
 		"the Global Inv page names")
 	local want = { dynamic = "ui%-dynamic", custom = "ui%-sliders", globalsections = "ui%-globe", bagcols = "mark%.tga", bankcols = "ui%-bank",
 		globalcols = "ui%-globe", bagsheets = "mark%.tga", banksheets = "ui%-bank", globalsheets = "ui%-globe", loothelper = "ui%-pouch", dehelper = "ui%-disenchant%.tga" }
@@ -69,7 +75,23 @@ end
 		for _, h in ipairs(P.pools.head) do if h:IsShown() then head = head or h end end
 		local first
 		for _, h in ipairs(P.pools.head) do if h:IsShown() and (not first or select(5, h:GetPoint(1)) > select(5, first:GetPoint(1))) then first = h end end
-		check(first and first.icon and first.icon:IsShown() and tostring(first.icon.texture):find(pat), page .. ": and before its heading")
+		-- (by design since 2.0.0-beta8: the Loot Helper and the Disenchant Helper are redone and take the title every page
+		-- has, as the other nine did in beta7; until then the two led with a heading, P.pools.head, that carried their
+		-- icon, and had no title. The one check below is now made of all eleven pages; the two Helpers' own check,
+		-- "and before its heading", read that heading's icon.)
+		do
+			-- (by design since 2.0.0-beta7: the nine pages under Sections, Columns and Sheets take the title every page has,
+			-- a pagetitle row with the page's name and its icon before it, and have no heading at all; it was the page's
+			-- first heading, P.pools.head, that carried the icon, and these pages had no title)
+			local titles = {}
+			for _, t in ipairs(P.pools.pagetitle or {}) do if t:IsShown() then titles[#titles + 1] = t end end
+			local t = titles[1]
+			local ip, tp = t and t.icon and t.icon.points and t.icon.points[1], t and t.text.points and t.text.points[1]
+			check(#titles == 1 and first == nil and t.page == page and t.text.text == b.text.text and t.icon and t.icon:IsShown()
+				and t.icon.texture == P.PAGE_ICON[page] and tostring(t.icon.texture):find(pat) ~= nil
+				and ip and ip[1] == "LEFT" and ip[2] == 2 and tp and tp[1] == "LEFT" and tp[2] == t.icon and tp[3] == "RIGHT" and tp[4] == 7,
+				page .. ": and before its name in the page's title, the page's own icon; no heading on the page")
+		end
 	end
 	-- (by design since 1.9.0-beta10: the main pages have theirs too, Shweep's concepts)
 	check(tostring(by.general.icon and by.general.icon.texture):find("ui%-set%-general") and tostring(by.sections.icon and by.sections.icon.texture):find("ui%-set%-sections"), "the main pages have theirs")
@@ -103,7 +125,8 @@ end)()
 	check(tp[5] == 12 + 26 + 2, "the tabs where they were")
 	n, M, V = boot("classic")
 	p = { pt(V.footer) }
-	check(p[5] == 12 and V.footerKey == "26:0", "Classic: as built (" .. tostring(p[5]) .. ", " .. tostring(V.footerKey) .. ")")
+	-- (by design since 2.0.0-beta29: the key also holds the footer's lift for a handle along the bottom, none here)
+	check(p[5] == 12 and V.footerKey == "26:0:0", "Classic: as built (" .. tostring(p[5]) .. ", " .. tostring(V.footerKey) .. ")")
 	check((n.errors or 0) == 0, "no errors")
 end)()
 

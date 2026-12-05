@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- (by design since 1.10.0-beta12: the 1.10 card leads What's New, so every older entry is one place further down)
 -- ======== 1.9.0-beta9 (Shweep, 16 Nov) ========
 -- The Total row at small widths ("can the new pinned total fit somehow at smaller widths?") and its backing ("too
@@ -11,6 +15,7 @@ local function boot(skin)
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin or "modern", view = "list" } }, whatsNewSeen = "1.8.0" }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	n.version = "1.9.0-beta9"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
@@ -80,15 +85,28 @@ end)()
 	local n, M = boot()
 	local P = n.SettingsPanel
 	P:Show()
+	-- (by design since 2.0.0-beta7: these three pages' name and icon are their page title, as on every page, and they have
+	-- no heading. The title puts the icon at the left of its row and the name right after it, on the row's middle line.
+	-- The BagSmith mark on Bag Columns is one pixel lower there, as it was on the heading, and its name stays on the
+	-- middle line: what this set is about holds on the title. It was the page's first heading that carried the icon,
+	-- hung from the heading's text.)
 	for page, nudge in pairs({ bagcols = -1, bankcols = 0, dynamic = 0 }) do
 		P:ShowPage(page)
-		local first
-		for _, h in ipairs(P.pools.head) do if h:IsShown() and h.icon and h.icon:IsShown() then first = h end end
+		local first, headed = nil, 0
+		for _, t in ipairs(P.pools.pagetitle) do if t:IsShown() and t.icon and t.icon:IsShown() then first = t end end
+		for _, h in ipairs(P.pools.head) do if h:IsShown() then headed = headed + 1 end end
 		local p = first and { first.icon:GetPoint(1) }
-		check(p and p[1] == "RIGHT" and p[2] == first.text and p[3] == "LEFT" and p[5] == nudge, page .. ": the icon centered on the heading's text (" .. tostring(p and p[5]) .. ")")
+		local tp = first and { first.text:GetPoint(1) }
+		check(p and headed == 0 and first.page == page and first.icon.texture == P.PAGE_ICON[page] and p[1] == "LEFT" and p[2] == 2 and p[3] == nudge
+			and tp[1] == "LEFT" and tp[2] == first.icon and tp[3] == "RIGHT" and tp[4] == 7 and tp[5] == -nudge,
+			page .. ": the icon on the page's title, a pixel lower for the mark, its name on the row's middle line (" .. tostring(p and p[3]) .. ")")
 	end
 	local by = {}
 	for _, b in ipairs(P.navButtons) do by[b.page] = b end
+	-- (by design since 2.0.0-beta7: the mark a touch lower is so in the list on the left too, read here; no page's
+	-- heading shows the mark now)
+	check(P.ICON_NUDGE[P.PAGE_ICON.bagcols] == -1 and by.bagcols.icon.texture == P.PAGE_ICON.bagcols and by.bagcols.icon.points[1][3] == -1 and by.bagcols.text.points[1][5] == 1
+		and by.bankcols.icon.points[1][3] == 0, "the BagSmith mark sits a pixel lower in the list, its name where it was; the bank's icon is not moved")
 	check(by.bagcols.icon.points[1][2] == 18, "sub-pages: a little less indent (18)")
 	-- a sub-page with NEW: its tag may sit where a page's arrow would
 	P:ShowPage("columns")
@@ -116,7 +134,7 @@ end)()
 	-- the 1.9 What's New card
 	local n, M = boot()
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[14]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local e = WN.ENTRIES[16]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	check(e.v == "1.9.0" and e.heading == "BagSmith 1.9" and #e.items == 7, "the 1.9 card leads, with seven bullets")
 	local heads = {}
 	for _, it in ipairs(e.items) do heads[#heads + 1] = it:match("^|cfffac775(.-):|r") end
@@ -137,6 +155,10 @@ end)()
 			P:Show(); P:ShowPage(key)
 			local ok = heading == ""
 			for _, h in ipairs(P.pools.head) do if h:IsShown() and h.text.text == heading then ok = true end end
+			-- (by design since 2.0.0-beta1: Style and Windows no longer have every one of these headings (Size, Layout, Main
+			-- Window); the card that took a heading's settings over answers to its name, so the link still lands: opening
+			-- Settings there finds a place to scroll to)
+			if not ok then local opened, y = P:Open(key, heading); ok = opened and y ~= nil end
 			check(ok, "the link to " .. key .. " > " .. heading .. " lands on that heading")
 		end
 	end

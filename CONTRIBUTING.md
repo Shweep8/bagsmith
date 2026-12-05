@@ -29,6 +29,9 @@ handled, so yours gets in smoothly.
   - Anchor a window that can move to the screen, not to another frame.
   - Prefer item and spell IDs to names (the game translates names).
   - When the game's answer can't be read, treat it as "no", never as "yes".
+  - A new Lua file marks itself read on its first line and goes in `LoadCheck.FILES` (`Core/Init.lua`), as
+    `Core/TabIcons.lua` does. A game that was running when an update arrived doesn't read new files until it's
+    restarted, and that list is how BagSmith tells the player. A test fails until both are done.
 - **No code copied from other addons** unless their licence allows it; say where it came from.
 
 ## How a pull request gets in

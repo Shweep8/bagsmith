@@ -596,6 +596,22 @@ function ns:CurrentSorter(st, sortMode, view)
 			return v
 		end
 	end
+	-- (2.0.0-beta33, the beta32 audit's BS32-01) AH Price the same: each record's price is asked once for the life of
+	-- this comparator, so the order sorted is one order, whatever another addon's source does part way through (a source
+	-- that fails stops answering at once and is switched off only at the frame's end: Core/AH.lua). It was asked on
+	-- every comparison.
+	-- (2.0.0-beta34, the beta33 re-audit's BS33-01) and from the source in use when the comparator was made, for every
+	-- record. Sources now arrive and leave only at a frame's end (Core/AH.lua), so what is left that could change the
+	-- source during a sort is the setting itself changed from inside a callback; even then one sort is one source's,
+	-- the change redraws, and the next sort uses the new one
+	if cs and cs.key == "ah" and get then
+		local k, seen = ns.AH and ns.AH:Source(), {}
+		get = function(r)
+			local v = seen[r]
+			if v == nil then v = ns.AH:StackValueFrom(k, r) or -1; seen[r] = v end   -- unscanned below the cheapest
+			return v
+		end
+	end
 	if not get then return ns:Sorter(sortMode or ns.db.sort) end
 	local asc = cs.dir == "asc"
 	return function(a, b)
@@ -616,7 +632,7 @@ end
 ------------------------------------------------------------------------
 -- Returns lane id and label for a record under the given grouping.
 function ns:LaneOf(rec, grp, opts)
-	if opts.reagentLane and ns:IsReagentBag(rec.bag) then return "~rb", opts.reagentName or "Reagent Bag", true end
+	if opts.reagentLane and ns:IsReagentBag(rec.bag) then return "~rb", opts.reagentName or "Reagent Bag Slot", true end
 	-- Keys: their own section in By Type always (at their Section Order place);
 	-- in All and By Bag only with Keys in Their Own Section.
 	if rec.cat == "Keys" and (ns.db.keys or grp == "type") then return "~ky", "Keys", true end

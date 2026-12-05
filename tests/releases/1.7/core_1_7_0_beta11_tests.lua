@@ -66,8 +66,8 @@
 		openLoot(M)
 		local MR, f = n.MakeRoom, n.MakeRoom.frame
 		check(f and f:IsShown(), S .. "(setup) the Loot Helper is open")
-		local h = headNamed(f, "To make room for ")
-		check(h and h.text == "To make room for Crude Battle Axe", S .. "(setup) the heading names the loot (" .. tostring(h and h.text) .. ")")
+		local h = headNamed(f, "Make room for ")   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
+		check(h and h.text == "Make room for Crude Battle Axe", S .. "(setup) the heading names the loot (" .. tostring(h and h.text) .. ")")   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
 		local ok, bad = allLeft(f)
 		check(ok, S .. "every Loot Helper heading is left-justified" .. (bad and (" (not: " .. bad .. ")") or ""))
 		local x, sw = infoX(f, h), h:GetStringWidth()
@@ -76,7 +76,7 @@
 		-- ---- a name too long for the box: it truncates, and the (i) stays at the box's end, after the text
 		loot = { { id = 9744, name = LONG, q = 1 } }
 		openLoot(M)
-		h = headNamed(f, "To make room for ")
+		h = headNamed(f, "Make room for ")   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
 		x, sw = infoX(f, h), h:GetStringWidth()
 		check(h:GetJustifyH() == "LEFT" and sw > h.width and x and math.abs(x - (h.width + 4)) < 0.5,
 			S .. "a long name: left-justified and truncated in its box, the (i) just past the box (" .. tostring(x) .. ", box " .. tostring(h.width) .. ")")
@@ -85,7 +85,7 @@
 		openLoot(M)
 		ok, bad = allLeft(f)
 		check(ok and #shownHeads(f) == 2 and shownHeads(f)[1].text == "Waiting to loot", S .. "with items waiting, both headings are left-justified" .. (bad and (" (not: " .. bad .. ")") or ""))
-		h = headNamed(f, "To make room for ")
+		h = headNamed(f, "Make room for ")   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
 		x, sw = infoX(f, h), h:GetStringWidth()
 		check(h and math.abs((x or -99) - (sw + 4)) < 0.5, S .. "the (i) follows \"" .. tostring(h and h.text) .. "\"")
 		-- ---- Protect: gray, beside the main button

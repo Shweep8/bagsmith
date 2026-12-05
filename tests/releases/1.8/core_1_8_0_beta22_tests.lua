@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 ;(function()
 	-- ======== 1.8.0-beta22 (Shweep: "only see these in BagSmith", and his /run on Forever) ========
 	-- Fonts: each file is checked on a text of its own (a text switched from another font could still report the old
@@ -24,6 +28,7 @@
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {} } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	local make = UIParent.CreateFontString
 	UIParent.CreateFontString = function(self, ...) return forever(make(self, ...)) end
 	local LSM = LibStub("LibSharedMedia-3.0")
@@ -105,6 +110,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { fontName = "Fira Condensed", skin = "classic" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	local applied = 0
 	local realApply = n.Fonts.Apply
 	n.Fonts.Apply = function(self, ...) applied = applied + 1; return realApply(self, ...) end

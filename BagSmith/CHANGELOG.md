@@ -1,3 +1,142 @@
+## 2.1.0
+
+*Heads up:*
+- *Restart the game fully after updating, not just /reload. 2.1 adds a file.*
+- *Right-clicking the bag icon at the top left of your bags or bank now cleans them up.*
+
+New:
+- Right-click the bag icon at the top left of your bags or bank to clean up, the same as the Clean Up button.
+  When you point at it, its ring glows softly in the Classic skin, and in Modern the icon itself glows in your
+  accent color. A left click does nothing, so you can't sort by accident, and you can still drag the window by it.
+- Hide the Clean Up Button, in Settings > Style, if you'd rather clean up from the bag icon. The search box gets the
+  room.
+- Quick Setup asks what happens in combat: whether your windows fade while you fight, and whether clicks on them go
+  to the game so you don't use an item by accident.
+
+Changed:
+- Quick Setup's View and Sections choices now set your bank too. In Settings, Start In and Open with Sections are
+  for your bags only, and say so: your bank remembers its own, set from the top of the bank window.
+- Prevent Accidental Clicks in Combat is greyed out while Fade in Combat is off, since it only works while your
+  windows are faded.
+
+Fixed:
+- When only junk can make room for your loot, the Loot Helper now says so plainly: everything else is worth more
+  than what you're looting. It used to say your loot was worth less than anything you'd let go, even with cheaper
+  junk listed right under it.
+
+## 2.0.0
+
+*Heads up:*
+- *Restart the game fully after updating, not just /reload. 2.0 adds files.*
+- *Sell Junk: if you told the game to have Sell Junk ignore a bag, BagSmith's junk selling now leaves that bag
+  alone too.*
+- *Sections: All is now called Combined, so it isn't mixed up with the All tab.*
+- *With Sections set to Combined and Split View or Compact View, pinned sections now share rows. Turn on
+  Full-Width Pinned in Settings > Sections > Pinned Sections to give each a row of its own again.*
+- *Tabs with names now look like icon tabs. In the Classic skin, that's the tabs of the Professions window.*
+
+New:
+- Settings has a new look. General sits at the top of its list, the other pages are grouped under Look, Organize,
+  Helpers and System, and a bar along the bottom shows your version with What's New and About & Support.
+- Quick Setup: eleven short steps to set up your bags, each with a small drawing of what it does. It opens by itself
+  the first time you install BagSmith, and anytime from the top of Settings. Your bags open beside it, so you see
+  each change as you make it. Close it whenever you want: what you picked is kept.
+- Quick Setup has a Helpers step: turn on the Loot Helper and, if your character has Enchanting, the Disenchant
+  Helper. Warlocks also choose how many Soul Shards to keep. Leaving the Disenchant Helper off there is your answer,
+  so BagSmith won't ask about it again on that character, but you can turn it on in Settings anytime (and Settings >
+  Disenchant Helper > Helper Opt-In can bring the question back). At the end, Quick Setup tells you which of your
+  addons BagSmith is working with, like Auctionator or Pawn.
+- BagSmith shows you one window at a time when it has something to show: Quick Setup first, then What's New, then
+  the Disenchant Helper's offer. The next one waits until you open your bags again.
+- Choose what goes in each bag: the game's own sorting choices for a bag are in BagSmith. Assign a bag to
+  Equipment, Consumables, Profession Goods, Junk, Quest Items or Reagents, or have Cleanup and Sell Junk ignore it.
+  Right-click the Clean Up button, right-click a bag's section when Sections is set to By Bag, or click the bag's
+  icon on its own window.
+  BagSmith's junk selling leaves a bag alone when Sell Junk is told to ignore it, and says so. If it can't read a
+  bag's setting, it leaves that bag's junk alone too. A bag you've just told to ignore Sell Junk, here or in the
+  game's own bag menu, keeps its junk while the game finishes the change.
+- Picture cards: choices that change how things look, such as Skin, Icons View Layout, Start In and Window Size,
+  show a small drawing of each option instead of a written button.
+- Calmer pages: every page shows what most players change, and the rest sits in folded More cards that say in a
+  line what they hold. Click one to open it, and the one you had open folds away. Search still finds every
+  setting.
+- Callouts: explanations that aren't settings, like how an item finds its section, stand in a box of their own at
+  the foot of the page.
+- A small "List view" or "Icons view" tag marks the pages and settings that apply to one view only.
+- Round toggles: switches that belong together are rows of round toggles you switch on and off. On Automations,
+  the places BagSmith opens your bags at and the places Travel Mode steps aside for. On Sections, the types that
+  Split Consumables and Split Gear split out.
+- Icons on your tabs: in Settings > Tabs, set Tab Type to Icons and each tab shows an icon in place of its name,
+  with its name in a tooltip on mouseover. Icons and Names shows both. A new install starts with icon tabs on the
+  left. If you are updating, your tabs stay as they were until you choose otherwise.
+- Tabs on the left or right: Settings > Tabs > Tab Position moves the tabs of your bags, bank and Global Inventory
+  to the window's left or right edge, with names, icons or both. Outside the window in the Classic skin, they look
+  like the Professions window's tabs.
+- Tabs outside or inside the window: Tab Placement (Settings > Tabs > Placement, Collapsing & Hiding) puts your
+  tabs outside the window or inside it, along the bottom or on either side, in either skin. Inside on a side, they
+  stand in a sidebar beside your items. Inside the window in the Classic skin, each tab is a framed button in
+  Classic's own style, with a slim strip of the window's edge between your tabs and your items.
+- Collapsible Tabs: with your tabs outside the window, Collapsible Tabs (Settings > Tabs > Placement, Collapsing &
+  Hiding) adds a handle where they meet the window. Click it to collapse the tabs, and again to bring them back.
+- Hide Tabs in Travel Mode: hides your tabs while Travel Mode (the signpost by the close button) is on, giving your
+  items more room. With Collapsible Tabs on, they collapse to the handle instead: click it to bring them back
+  anytime, and they collapse again when you close your bags. While it's on, Settings > Tabs reminds you, and so
+  does the signpost's tooltip in Travel Mode: right-click the signpost to go to the setting.
+- No tabs: Tab Type also has No Tabs, for bags, a bank and a Global Inventory with no tab bar at all.
+  The Gear Sets and Bank buttons at the top of your bags still open those views, and your tabs are as you left
+  them when you turn them back on.
+- Right-click any tab to choose its icon, or click its icon in Settings > Tabs > Bag Tabs or Bank Tabs. The
+  chooser suggests icons from the items on that tab, lets you browse by kind of item, searches by the name of an
+  item or spell, and lists every icon the game offers for macros. You can also type an icon's number or paste a
+  Wowhead link.
+- Restart reminder: if you update BagSmith while the game is running and only reload, part of it can't load yet.
+  BagSmith now tells you to exit the game and start it again, and automatic junk selling waits until you do.
+- TradeSkillMaster prices: BagSmith can take auction prices from TradeSkillMaster too, as well as Auctionator and
+  Blackthornes Tradeskills. Pick it in Settings > Addon Sources, and choose which of its prices to use: Market
+  Value, Minimum Buyout or Region Market Average.
+- Other addons can give BagSmith their auction prices. Pick one in Settings > Addon Sources, like the others. (For
+  addon authors: BagSmith.API 1.3.)
+- Settings > Plugins says what plugins can do, and where to find the guide to building one.
+
+Changed:
+- Greyed-out choices in Settings say why when you point at them, and what to change to use them.
+- Tabs Remember Their View is now called Tabs Remember Their Setup, since each tab keeps its view, sort and
+  sections.
+- Loot Helper and Disenchant Helper are pages of their own in Settings, under Helpers. They were listed under
+  Automations.
+- Settings is a little taller, to fit the grouped list.
+- Icon Layout is named Icons View Layout, since it changes Icons view only.
+- Reload Interface sits beside the Skin choice it belongs to.
+- Windows that open beside your bags, like the Currency Drawer and the Disenchant Helper, open just past your tabs
+  when they stand on that side.
+- About & Support thanks Jeor for the code contributed to BagSmith.
+- BagSmith says "frame" for the edge around an item icon everywhere now. Rarity Borders is named Rarity Frames, and
+  Icon Border Weight is named Icon Frame Weight. What you chose carries over, and searching Settings for "border"
+  still finds them.
+- Highlight Pinned Sections has a folded card of its own on Sections, Pinned Sections, with a drawing of each
+  choice. Full-Width Pinned is there too, and Full-Width Recent is with Recent Items' options on Dynamic Sections.
+- The section an item goes to when nothing else claims it is called its default section everywhere. It was also
+  called its usual section.
+- Sheets are called tabs everywhere now. Settings > Sheets is Settings > Tabs, with Bag Tabs, Bank Tabs and Global
+  Inv Tabs under it, and Save as Sheet is Save as Tab. Your saved tabs carry over, and searching Settings for
+  "sheet" still finds them.
+- The reagent bag is called the Reagent Bag Slot, since other bags, like a Soul Bag, can go in it.
+- Menus show what kind of choice a row is. A choice you switch on and off, like Show at Vendor, has a box to
+  tick. A list you pick one from, like Move to Section, has round marks.
+- The Sections choice All is called Combined, so it isn't mixed up with the All tab.
+- Merge Stacks and the List and Icons switch at the top of your bags are icon buttons now, at the right end of the
+  row with the collapse arrows. Merge Stacks shows two boxes side by side when it's off and overlapping when it's
+  on. Travel Mode has the List and Icons button too, beside the collapse arrows.
+
+Fixed:
+- Classic skin: the red tint on items you can't use no longer shows past the cut corners of the icon's frame.
+- Settings search: a result that sits under another setting lines up under it, with the page's name and the card's
+  heading at the left edge. Custom Sections' example buttons no longer show up in unrelated results.
+- Full-Width Pinned works with Sections set to Combined too. With it off, pinned sections there share rows in
+  Split View and Compact View. Each took a full row whatever it was set to.
+- Sell Marked (the pouch on the vendor window): when a sale of your marked items doesn't finish, clicking it sells
+  marked items only. It used to sell grey items you hadn't marked too.
+
 ## 1.12.4
 
 Fixed:

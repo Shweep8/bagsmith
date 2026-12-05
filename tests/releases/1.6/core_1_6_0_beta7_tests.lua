@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Columns pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 ;(function()
 	-- 1.6.0-beta7: the 1.6.0-beta6 audit's findings, past what its own probes check (they're in the suite too:
 	-- core_audit_1_6_0_beta6_*_tests.lua).
@@ -43,6 +45,7 @@
 		_G.ClearCursor = function() M.cursorItem = nil; M.cursorFrom = nil end
 		_G.DeleteCursorItem = function() if M.cursorFrom then M.bags[M.cursorFrom[1]][M.cursorFrom[2]] = nil end; M.cursorItem = nil; M.deleted = (M.deleted or 0) + 1 end
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		M.fire("LOOT_OPENED"); M.runTimers(); M.runTimers()
 		return n, M
@@ -110,6 +113,7 @@
 		_G.RegisterStateDriver = function() end; _G.UnregisterStateDriver = function() end
 		_G.Auctionator = nil; _G.BlackthornesTS_API = nil
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local DE = n.Disenchant
 		DE:Show(); M.runTimers()
@@ -159,6 +163,7 @@
 		_G.Auctionator = ah and { API = { v1 = { GetAuctionPriceByItemID = function() return 1 end, GetAuctionPriceByItemLink = function() return 1 end } } } or nil
 		_G.BlackthornesTS_API = nil
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.Window:Show(); M.runTimers(); M.runTimers()
 		return n, M, n.Window.main

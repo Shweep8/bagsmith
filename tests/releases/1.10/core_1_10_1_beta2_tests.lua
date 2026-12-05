@@ -265,7 +265,8 @@ end
 do
 	local binds
 	local function bind(t) binds = t end
-	local HELP = " You can still open BagSmith from the minimap button or /bs."
+	-- (by design since 2.0.0-beta11: sentence breaks: this help runs past its width, so the row shows each sentence on a line of its own, a line break where the space between two sentences was)
+	local HELP = "\nYou can still open BagSmith from the minimap button or /bs."
 	local M, n = boot()
 	local KB, P = n.KeyBinds, n.SettingsPanel
 	_G.KEY_TAB = "Tab"
@@ -300,7 +301,7 @@ do
 	reads("R", "Turn off to keep Blizzard's bags on R and your other bag keys.", "the reagent bag's key before a bare function key")
 	-- none, and where the game can't be asked
 	bind({})
-	reads("Not Set", "No key opens your bags right now. Set one in the game's Key Bindings, under Toggle Backpack or Open All Bags.", "no bag key at all")
+	reads("Not Set", "No key opens your bags right now.\nSet one in the game's Key Bindings, under Toggle Backpack or Open All Bags.", "no bag key at all")   -- (by design since 2.0.0-beta11: sentence breaks: a line break where the space between the first two sentences was, as HELP has before the third)
 	_G.GetBindingKey = nil
 	reads("B", "Turn off to keep Blizzard's bags on B.", "where the game can't be asked")
 	check(KB:MainBagKey({ "F12", "Tab" }) == "Tab" and KB:MainBagKey({ "F9" }) == "F9", "(MainBagKey: the first that isn't a bare function key, else the first)")
@@ -314,7 +315,7 @@ end
 do
 	local M, n = boot()
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[4]   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local e = WN.ENTRIES[6]   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	check(e.v == "1.10.1" and #e.items == 3 and not e.opens, "What's New: 1.10.1's update has three bullets and doesn't open the card")
 	check(plain(e.items[1]) == "Bags at Vendors: with the game's Use Combined Bags turned off, your bags could stay shut at vendors, the mailbox, trades and the auction house, though the bag key opened them fine. They open there now.",
 		"Bags at Vendors, word for word: " .. plain(e.items[1]))

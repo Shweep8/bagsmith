@@ -51,8 +51,9 @@ end
 do
 	local n, M, V, api = boot()
 	local major, minor = api:GetVersion()
-	check(major == 1 and minor == 2 and type(api.RegisterColumn) == "function" and type(api.RefreshColumn) == "function" and type(api.IsColumnShown) == "function", "BagSmith.API is 1.2, with the three column functions")
-	check(api:Compatible(1, 2) and api:Compatible(1, 1) and api:Compatible(1, 0) and not api:Compatible(1, 3), "a plugin asking for 1.0, 1.1 or 1.2 is compatible; 1.3 is not yet")
+	-- (by design since 2.0.0-beta31: the API is 1.3, which adds auction price sources; 1.2's column functions are unchanged)
+	check(major == 1 and minor == 3 and type(api.RegisterColumn) == "function" and type(api.RefreshColumn) == "function" and type(api.IsColumnShown) == "function", "BagSmith.API is 1.3, with the three column functions")
+	check(api:Compatible(1, 2) and api:Compatible(1, 1) and api:Compatible(1, 0) and api:Compatible(1, 3) and not api:Compatible(1, 4), "a plugin asking for 1.0, 1.1, 1.2 or 1.3 is compatible; 1.4 is not")
 
 	---- refusals, each said once in chat
 	local from = #M.log + 1
@@ -251,8 +252,9 @@ do
 		"which shows an item's ID and sorts by it")
 	check((n.errors or 0) == 0, "no errors")
 	local doc = slurp("docs/API.md")
-	check(doc:find("^# BagSmith.API 1%.2 reference\n") and doc:find("\n## List view columns (1.2)\n", 1, true) and doc:find("`RegisterColumn(label, id, onUpdate, options)`", 1, true) and doc:find("`RefreshColumn(id)`", 1, true) and doc:find("`IsColumnShown(id)`", 1, true),
-		"docs/API.md is the 1.2 reference, with the three functions")
+	-- (by design since 2.0.0-beta31: the API is 1.3, which adds auction price sources; 1.2's column functions are unchanged)
+	check(doc:find("^# BagSmith.API 1%.3 reference\n") and doc:find("\n## List view columns (1.2)\n", 1, true) and doc:find("`RegisterColumn(label, id, onUpdate, options)`", 1, true) and doc:find("`RefreshColumn(id)`", 1, true) and doc:find("`IsColumnShown(id)`", 1, true),
+		"docs/API.md is the 1.3 reference, with the three functions under 1.2")
 	check(slurp("docs/API-CHANGES.md"):find("\n## 1.2 (BagSmith 1.12.0)\n", 1, true) and slurp("docs/COMPATIBILITY.md"):find("\n## API 1.2 (BagSmith 1.12.0)\n", 1, true) and slurp("docs/EXAMPLES.md"):find("## A List view column (BagSmith.API 1.2)", 1, true),
 		"the changes, the compatibility notes and the examples have 1.2")
 	for _, f in ipairs({ "docs/API.md", "docs/API-CHANGES.md", "docs/COMPATIBILITY.md", "docs/EXAMPLES.md" }) do

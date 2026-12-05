@@ -392,7 +392,8 @@ do
 	stamp = 103
 	lootLine(M, 2589, 4)   -- linen cloth, picked up from somewhere: nothing a disenchant gives
 	check(DE:Results("session").tracked.matsValue == 1200 and DE.castOpen ~= nil, "something that isn't a disenchanting material is not counted for the cast, inside its time or not")
-	check(painted(DE, "No winner yet: a disenchant is still collecting its loot.") ~= nil, "(the view is still waiting)")
+	-- (by design since 2.0.0-beta8: the note says "Can't compare yet:"; it said "No winner yet:")
+	check(painted(DE, "Can't compare yet: a disenchant is still collecting its loot.") ~= nil, "(the view is still waiting)")
 	stamp = 105.5
 	check(DE:Results("session").pending == nil, "five seconds after the cast it no longer holds the winner back")
 	lootLine(M, 10940, 5)
@@ -413,7 +414,8 @@ do
 	local st, t, DE = loaded({ v = 3, n = 1, cn = 1, vendor = 1000, ah = 0, ahN = 0, ahU = 0, mats = { [10940] = 5 } })
 	check(t and t.matsKnown and t.matsNet == 570, "(its materials are whole: 5s70c after the cut)")
 	check(st.gap == true and t.gap == true and t.ahead == nil, "a record with no best-sale total is marked, and names no winner (beta6 read the total as nothing and said disenchanting was ahead by 5s70c)")
-	check(line(DE, "No winner named: part of the saved record couldn't be read.", "all") ~= nil, "the view says why")
+	-- (by design since 2.0.0-beta8: the note says "Can't compare:"; it said "No winner named:")
+	check(line(DE, "Can't compare: part of the saved record couldn't be read.", "all") ~= nil, "the view says why")
 	-- a whole record, for comparison
 	local whole = { v = 3, n = 2, cn = 2, vendor = 900, ah = 1400, ahN = 1, ahU = 0, alt = 1900, mats = { [10940] = 20 } }
 	st, t = loaded(deep(whole))
@@ -525,7 +527,7 @@ end
 do
 	-- the What's New bullet says where the switch is now
 	local n = hBoot(function(M) put(M, 1, BOOTS) end)
-	local items = n.WhatsNew.ENTRIES[3].items   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local items = n.WhatsNew.ENTRIES[5].items   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	check(#items == 8 and items[8]:find("click the Held Back line at the end of its list", 1, true) and not items[8]:find("Show beside", 1, true), "the card's eighth bullet points at the Held Back line: " .. plain(items[8]))
 end
 

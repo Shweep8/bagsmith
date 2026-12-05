@@ -74,8 +74,10 @@
 		check(V:ToolsTotal(3) <= 420 and V:ToolsTotal(3) < V:ToolsTotal(2), skin .. ": the Sections-menu step needs about 400 px (" .. V:ToolsTotal(3) .. ")")
 		V.tools.w = V:ToolsTotal(2) - 1; V:LayoutTools(); V:SyncTools()
 		check(V.toolsLevel == 3 and V.btnGrpMenu:IsShown() and not V.segBoxes[1]:IsShown(), skin .. ": a little too narrow for the third step: Sections becomes its menu button")
-		check(V.btnSort.label.text == "Sort: Quality" and V.btnMerge:IsShown() and V.btnMerge.label.text == "Merge" and V.segBoxes[2]:IsShown()
-			and not V.btnMergeIcon:IsShown() and not V.btnViewIcon:IsShown(), skin .. ": Sort, Merge and List | Icons stay as they are")
+		-- (by design since 2.0.0-beta18, Shweep: Merge Stacks and List / Icons are their icon buttons at every width ("both
+		-- places a square button"); they were words here, Merge and the List | Icons group)
+		check(V.btnSort.label.text == "Sort: Quality" and not V.btnMerge:IsShown() and V.segBoxes[2] == nil
+			and V.btnMergeIcon:IsShown() and V.btnViewIcon:IsShown(), skin .. ": Sort, and the Merge Stacks and List / Icons buttons, stay as they are")
 		V.tools.w = V:ToolsTotal(3) - 1; V:LayoutTools(); V:SyncTools()
 		check(V.toolsLevel == 4 and V.btnMergeIcon:IsShown() and V.btnViewIcon:IsShown() and V.btnSort.label.text == "Quality", skin .. ": only narrower than that do the icons come in")
 		V.tools.w = nil; V:LayoutTools()
@@ -106,7 +108,9 @@
 		-- ---- tabs: one row, the rest in the "»" menu
 		for i = 1, 6 do n:SaveSheet("A fairly long sheet name " .. i) end
 		V:SetSheet("All"); M.runTimers()
-		local rowH = V.classicApplied and 30 or 22
+		-- (by design since 2.0.0-beta26: tabs with names are the icon tabs' size, a row of 38 in Modern and 46 in Classic,
+		-- where the tabs hang below in the Professions art; it was 22 and 30)
+		local rowH = V.classicApplied and 46 or 38
 		local function tabsAt(W)
 			V.tabs.w = W; V:UpdateTabs()
 			local shownIds, right, okInside = {}, 0, true
@@ -138,12 +142,16 @@
 			-- the menu
 			V.tabMore:GetScript("OnClick")(V.tabMore)
 			local items = n.menuFrame.items
-			check(#items == #V.tabFolded + 1 and items[1].text == (n.TAB_LABEL[V.tabFolded[1]] or V.tabFolded[1]) and items[#items].text == "New Sheet...", tag .. ": its menu lists them, with New Sheet... at the bottom")
+			-- (by design since 2.0.0-beta10: sheets are called tabs, so "New Sheet..." is "New Tab...")
+			check(#items == #V.tabFolded + 1 and items[1].text == (n.TAB_LABEL[V.tabFolded[1]] or V.tabFolded[1]) and items[#items].text == "New Tab...", tag .. ": its menu lists them, with New Tab... at the bottom")
 			n.menuFrame:Hide()
 		end
 		-- choosing a folded tab: it comes into view, at the end
 		local ids = tabsAt(416)
+		-- (by design since 2.0.0-beta26: with names as wide as icon tabs fewer fit, so the first tab folded at 416 px is one
+		-- of the game's own and has no pencil; the first sheet of your own folded is chosen, as the first folded was one)
 		local pick = V.tabFolded[1]
+		for _, id in ipairs(V.tabFolded) do if not n.TAB_LABEL[id] then pick = id; break end end
 		V:SetSheet(pick); M.runTimers()
 		ids = tabsAt(416)
 		local seen = false

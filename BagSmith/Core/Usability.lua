@@ -185,6 +185,19 @@ local function reapplySoon(force)
 	end)
 end
 U.RuleWanted = ruleWanted   -- (for the tests)
+-- (2.0.0-beta7, Shweep: "the Unusable Item Overlay, in Classic style has an issue of the red tint slightly going past
+-- the frames in the corners"; there since the overlay was made) The Classic look cuts an icon's corners: its artwork is
+-- masked to its frame's contour (Buttons:ApplyIconCrop), and the wash was a plain square laid over it, so its corners
+-- showed outside the frame. The wash is now that same contour: the mask's own image, tinted, which is white inside the
+-- contour and clear outside it. Modern icons are square, and so is their wash, as before.
+local FLAT = "Interface\\Buttons\\WHITE8X8"
+function U:Shape(b)
+	local o = b.unusableOverlay
+	if not o then return end
+	local B = ns.Buttons
+	local file = B and B.IconShape and B:IconShape(b) or FLAT
+	if o.shapeIs ~= file then o:SetTexture(file); o.shapeIs = file end
+end
 function U:Decorate(b, rec)
 	local show = ns.db and ns.db.unusableOverlay and self:IsUnusable(rec) or false
 	if show and not b.unusableOverlay then
@@ -193,7 +206,8 @@ function U:Decorate(b, rec)
 		b.unusableOverlay:SetAllPoints(b.icon)
 	end
 	if b.unusableOverlay then
-		b.unusableOverlay:SetColorTexture(1, 0, 0, ns.db.unusableOverlayOpacity or 0.35)
+		self:Shape(b)
+		b.unusableOverlay:SetVertexColor(1, 0, 0, ns.db.unusableOverlayOpacity or 0.35)
 		b.unusableOverlay:SetShown(show)
 	end
 end

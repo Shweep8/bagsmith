@@ -296,7 +296,8 @@ do
 	local t = DE:Results("all").tracked
 	check(t.gap == true and t.ahead == nil, "All Time still names no winner (beta7 mixed the new cast into the old totals and said selling was ahead by 1s14c)")
 	DE:ShowResults(true); DE:SetResultsTab("all")
-	check(painted(DE, "Selling Would Have Paid More By") == nil and painted(DE, "No winner named: part of the saved record couldn't be read.") ~= nil, "and the view says why")
+	-- (by design since 2.0.0-beta8: the note says "Can't compare:"; it said "No winner named:")
+	check(painted(DE, "Selling Would Have Paid More By") == nil and painted(DE, "Can't compare: part of the saved record couldn't be read.") ~= nil, "and the view says why")
 	-- reload, then another cast: the mark is still there
 	local saved = deep(BagSmithDB.deShared)
 	check(saved.stats.gap == true, "(the mark is saved)")
@@ -406,7 +407,7 @@ do
 	click(f2.empty.heldShow)
 	check(f2.offer:IsShown() and not f2.offer:IsEnabled() and f2.offer.offName == "Disenchant Anyway" and f2.offer.offReason == "ItemTree hasn't answered about it yet. This clears by itself in a moment.", "a piece that can't be chosen greys Disenchant Anyway, with the reason")
 	-- What's New's bullet names the button
-	local items = n2.WhatsNew.ENTRIES[3].items   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local items = n2.WhatsNew.ENTRIES[5].items   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	check(items[8]:find("Disenchant Anyway puts one in the list", 1, true) and not items[8]:find("Offer Anyway", 1, true), "the What's New bullet names Disenchant Anyway")
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")
 end

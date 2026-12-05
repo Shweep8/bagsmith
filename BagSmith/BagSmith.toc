@@ -1,14 +1,14 @@
 ## Interface: 16001
 ## Title: BagSmith
 ## Notes: Spreadsheet-style bags for WoW Forever.
-## Version: 1.12.4
-## X-Date: 2026-12-02
+## Version: 2.1.0
+## X-Date: 2026-12-04
 ## Author: BagSmith
 ## IconTexture: Interface\AddOns\BagSmith\Media\icon.tga
 ## Category: Bags & Inventory
 ## SavedVariables: BagSmithDB
 ## SavedVariablesPerCharacter: BagSmithCharDB
-## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, ItemTree
+## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, TradeSkillMaster, ItemTree
 ## AddonCompartmentFunc: BagSmith_OnAddonCompartmentClick
 ## X-Game: [Game]
 ## X-Family: [Family]
@@ -34,6 +34,7 @@ Core\AH.lua
 Core\Skins.lua
 Core\Fonts.lua
 Core\Why.lua
+Core\BagSorting.lua
 Core\Junk.lua
 Core\Marks.lua
 Core\Pawn.lua
@@ -45,6 +46,7 @@ Core\Disenchant.lua
 Core\Usability.lua
 Core\Buttons.lua
 Core\Corners.lua
+Core\TabIcons.lua
 Frames\Outline.lua
 Frames\View.lua
 Frames\CompactCategories.lua
@@ -54,11 +56,13 @@ Frames\Classic.lua
 Frames\Window.lua
 Frames\Drop.lua
 Frames\Popups.lua
+Frames\IconPicker.lua
 Frames\SectionsUI.lua
 Frames\RuleList.lua
 Frames\SectionEditor.lua
 Frames\Drawer.lua
 Frames\SettingsPanel.lua
+Frames\QuickSetup.lua
 Frames\Options.lua
 Frames\Minimap.lua
 Frames\Bank.lua

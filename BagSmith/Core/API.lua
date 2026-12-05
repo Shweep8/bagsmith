@@ -1,12 +1,12 @@
 --[[
 	BagSmith.API: the public plugin interface (API 1.0).
 
-	Everything a plugin may rely on is here or documented in docs/plugins.
+	Everything a plugin may rely on is here or documented in docs/ (the public repository's docs folder).
 	Anything else in the addon (ns, the _G.BagSmith internals, the frames)
 	is unsupported and may change without notice. Addon code cannot be
 	sandboxed; this file defines supported behavior, not isolation.
 
-	Contract summary (docs/plugins/API.md is the reference):
+	Contract summary (docs/API.md is the reference):
 	  API:GetVersion() -> major, minor
 	  API:RegisterPlugin(manifest, callbacks) -> handle | nil, code, message
 	  context (given to onEnable and held by the handle):
@@ -16,13 +16,16 @@
 	    ReadPreferences(), ReplacePreferences(value, profileToken, schemaVersion),
 	    RegisterOptions(descriptor), RegisterCommand(name, fn),
 	    ShowCopyableText(title, help, text)
+	  no plugin needed: RegisterColumn, RefreshColumn, IsColumnShown (1.2, Core/Columns.lua);
+	    RegisterPriceSource, PricesChanged, IsPriceSourceInUse (1.3, Core/AH.lua)
 	  events: VIEW_SHOWN, VIEW_HIDDEN, VIEW_UPDATED, PROFILE_CHANGED
 	  codes: API.Codes (stable strings)
 	No method performs an item action.
 ]]
 local ADDON, ns = ...
 -- 1.1 (BagSmith 1.5.0): icon corner widgets (Core/Corners.lua). 1.2 (BagSmith 1.12.0): List view columns (Core/Columns.lua)
-local API = { VERSION = { major = 1, minor = 2 } }
+-- 1.3 (BagSmith 2.0.0): auction price sources (Core/AH.lua)
+local API = { VERSION = { major = 1, minor = 3 } }
 ns.API = API
 _G.BagSmith = _G.BagSmith or {}
 _G.BagSmith.API = API

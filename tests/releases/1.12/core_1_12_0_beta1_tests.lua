@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Columns pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 -- ======== 1.12.0-beta1 (Shweep, 27 Nov: "let's begin 1.12.0 first beta") ========
 -- The first of 1.12's scope as he settled it on 26 Nov: columns in List view that show another addon's answer about
 -- an item, with Pawn's as the first, and a By Bag section's heading showing its bag's icon.
@@ -61,6 +63,7 @@ local function boot(o)
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = o.db and { version = 2, chars = {}, cache = {}, profiles = { Default = o.db } } or nil
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local main
 	if not o.closed then
@@ -536,5 +539,6 @@ do
 	local a, b, c = toc:find("\nCore\\Settings.lua\n", 1, true), toc:find("\nCore\\Columns.lua\n", 1, true), toc:find("\nCore\\Pawn.lua\n", 1, true)
 	check(a and b and c and a < b and b < c, "Core/Columns.lua loads after the settings and before Pawn's module, which registers the first column")
 	-- (by design since 1.12.0-beta3: columns from other addons are offered now, as API 1.2; in beta1 this read 1.1)
-	check(slurp("BagSmith/Core/API.lua"):find("local API = { VERSION = { major = 1, minor = 2 } }", 1, true) ~= nil, "the public API is 1.2, which offers columns from other addons")
+	-- (by design since 2.0.0-beta31: the API is 1.3, which adds auction price sources; 1.2's column functions are unchanged)
+	check(slurp("BagSmith/Core/API.lua"):find("local API = { VERSION = { major = 1, minor = 3 } }", 1, true) ~= nil, "the public API is 1.3, which still offers columns from other addons")
 end

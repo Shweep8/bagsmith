@@ -18,13 +18,19 @@
 		local n, M, V = boot(skin)
 		local full, noLabels = V:ToolsTotal(0), V:ToolsTotal(1)
 		V.tools.w = full + 20; V:LayoutTools()
-		check(V.toolsLevel == 0 and labelsShown(V) == 2 and V.btnMerge.label.text == "Merge Stacks", skin .. ": room for everything: labels and Merge Stacks")
+		-- (by design since 2.0.0-beta18, Shweep: "merge can also become an icon (not in travel mode, just in reg mode) and that
+		-- could be an icon button", and List / Icons likewise: "honestly could replace the words") The toolbar's words for
+		-- those two are gone: one group label is left (Sections), and Merge Stacks is its icon button at every width, so the
+		-- step that made Merge Stacks "Merge" has nothing left to shorten and the next step (the Sections menu) follows.
+		local function mergeIcon() return V.btnMergeIcon:IsShown() and not V.btnMerge:IsShown() end
+		check(V.toolsLevel == 0 and labelsShown(V) == 1 and mergeIcon(), skin .. ": room for everything: the Sections label, and Merge Stacks as its icon")
 		V.tools.w = full - 1; V:LayoutTools()
-		check(V.toolsLevel == 1 and labelsShown(V) == 0 and V.btnMerge.label.text == "Merge Stacks", skin .. ": a little short: the labels go first, Merge Stacks stays")
+		check(V.toolsLevel == 1 and labelsShown(V) == 0 and mergeIcon(), skin .. ": a little short: the label goes first, Merge Stacks stays")
+		check(V:ToolsTotal(2) == V:ToolsTotal(1), skin .. ": (the second step shortens nothing now)")
 		V.tools.w = noLabels - 1; V:LayoutTools()
-		check(V.toolsLevel == 2 and labelsShown(V) == 0 and V.btnMerge.label.text == "Merge" and V.toolsWidth <= noLabels, skin .. ": shorter still: Merge Stacks becomes Merge")
+		check(V.toolsLevel == 3 and labelsShown(V) == 0 and mergeIcon() and V.toolsWidth <= noLabels, skin .. ": shorter still: the Sections menu, and Merge Stacks still its icon")
 		V:SyncTools()
-		check(V.btnMerge.label.text == "Merge", skin .. ": and a toolbar refresh keeps it that way")
+		check(mergeIcon(), skin .. ": and a toolbar refresh keeps it that way")
 		V.tools.w = full + 20; V:LayoutTools(); V:SyncTools()
 		check(V.btnMerge.label.text == "Merge Stacks", skin .. ": widening brings Merge Stacks back")
 		check(V.btnMerge.tip == "Combine stacks of the same item into one, with the total count: one row in List view, one icon in Icons", skin .. ": the tooltip covers List and Icons")

@@ -39,7 +39,8 @@ local function boot(opt)
 end
 local function names(S, id) local l = S:Sheets(id); return l and table.concat(l, ",") or "every sheet" end
 local function rowFor(f, id) for _, r in ipairs(f.rows) do if r:IsShown() and r.id == id then return r end end end
-local GONE = "That sheet isn't there any more, so nothing was changed."
+-- (by design since 2.0.0-beta10: sheets are called tabs; the line that says a sheet went says "That tab")
+local GONE = "That tab isn't there any more, so nothing was changed."
 
 do
 	-- the auditor's first case: a sheet no section is set to, deleted elsewhere with the window open
@@ -50,7 +51,8 @@ do
 	check(f:IsShown() and f.sheet == "Audit Scratch" and f.pick.label.text == "Audit Scratch" and S:Sheets(id) == nil, "(Sections on a Sheet is open on it, and no section is set to it)")
 	n:DeleteSheet("Audit Scratch")
 	check(f.sheet ~= "Audit Scratch" and f.sheet == "All" and f.pick.label.text == "All", "the sheet is deleted elsewhere: the window moves off it at once (it stayed, in beta4): " .. tostring(f.sheet))
-	check(f.err.text == "The sheet \"Audit Scratch\" is gone. Now on \"All\".", "and says so: " .. tostring(f.err.text))
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the line says "The tab")
+	check(f.err.text == "The tab \"Audit Scratch\" is gone. Now on \"All\".", "and says so: " .. tostring(f.err.text))
 	S:TickSheetSection(id)
 	check(names(S, id) == "All", "a tick now is for the sheet the window shows, never the deleted one: " .. names(S, id))
 	check(f.err.text == "", "(the note clears with the next tick)")
@@ -88,9 +90,11 @@ do
 	local from = #M.log + 1
 	n:DeleteSheet("Raid Night")
 	local said
-	for i = from, #M.log do if plain(M.log[i]):find("The section \"Cloth\" was only shown on the sheet Raid Night; it now shows on every sheet.", 1, true) then said = true end end
-	check(names(S, a) == "every sheet" and said, "its sheet deleted: the section shows on every sheet again and chat says so, as before")
-	check(f.sheet == "All" and f.err.text == "The sheet \"Raid Night\" is gone. Now on \"All\"." and not rowFor(f, a).check:GetChecked(), "and the window has moved off it, saying so")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the chat line names the tab and says "every tab", and the
+	-- window's line says "The tab". names() answers "every sheet" in this file's own words, not the addon's.)
+	for i = from, #M.log do if plain(M.log[i]):find("The section \"Cloth\" was only shown on the tab Raid Night; it now shows on every tab.", 1, true) then said = true end end
+	check(names(S, a) == "every sheet" and said, "its tab deleted: the section shows on every tab again and chat says so, as before")
+	check(f.sheet == "All" and f.err.text == "The tab \"Raid Night\" is gone. Now on \"All\"." and not rowFor(f, a).check:GetChecked(), "and the window has moved off it, saying so")
 	check((n.errors or 0) == 0, "no errors")
 end
 do
@@ -110,7 +114,8 @@ do
 	S:TickSheetSection(other)
 	check(names(S, other) == "Twin", "a tick for Twin is still good: it is a sheet")
 	n:DeleteSheet("Twin", bank)
-	check(f.sheet == "All" and f.err.text == "The sheet \"Twin\" is gone. Now on \"All\".", "the bank's Twin deleted too: now it is gone, and the window moves")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the line says "The tab")
+	check(f.sheet == "All" and f.err.text == "The tab \"Twin\" is gone. Now on \"All\".", "the bank's Twin deleted too: now it is gone, and the window moves")
 	check(names(S, id) == "Twin Two" and names(S, other) == "every sheet", "the sections let go of it")
 	-- deleted in one while the other keeps it
 	check(n:SaveSheet("Pair") and n:SaveSheet("Pair", bank), "(another pair)")
@@ -382,14 +387,16 @@ do
 	check(t.ahead == nil, "no winner: its best sale isn't known (beta4 compared the materials with the vendor price alone)")
 	check(line(DE, "Disenchanting Came Out Ahead By") == nil and line(DE, "Selling Would Have Paid More By") == nil and line(DE, "Disenchanting and Selling Came Out Even") == nil, "no winner line")
 	check(line(DE, "Best of the Two") == nil, "and no Best of the Two, which would be the vendor price under another name")
-	local why = line(DE, "No winner named: 1 of these had no auction price when you disenchanted it.")
+	-- (by design since 2.0.0-beta8: the note says "Can't compare:"; it said "No winner named:")
+	local why = line(DE, "Can't compare: 1 of these had no auction price when you disenchanted it.")
 	check(why and why[3] == "note", "it says why")
 	check(line(DE, "To a Vendor")[2] == DE.Money(800) and line(DE, "Their Materials, Sold at the AH Now")[2] == DE.Money(DE.AfterCut(PRICES[mat] * 3)), "the two things that are known stay: the vendor total and the materials' value")
 	-- one with a price beside it
 	disenchant(M, DE, 7001, { { matOf(DE, 7001), 2 } })
 	t = DE:Results("session").tracked
 	check(t.cn == 2 and t.ahN == 1 and t.ahU == 1 and t.ahead == nil, "(a second, with an auction price)")
-	check(line(DE, "At the Auction House (1 of 2 had a price)")[2] == DE.Money(1425) and line(DE, "Best of the Two") == nil and line(DE, "No winner named: 1 of these had no auction price when you disenchanted it."), "the auction house line says one of two had a price; still no winner")
+	-- (by design since 2.0.0-beta8: the note says "Can't compare:"; it said "No winner named:")
+	check(line(DE, "At the Auction House (1 of 2 had a price)")[2] == DE.Money(1425) and line(DE, "Best of the Two") == nil and line(DE, "Can't compare: 1 of these had no auction price when you disenchanted it."), "the auction house line says one of two had a price; still no winner")
 	check(BagSmithDB.deShared.stats.ahU == 1, "(saved with the record)")
 	check((n.errors or 0) == 0, "no errors")
 end
@@ -398,7 +405,8 @@ do
 	local M, n, DE = deBoot({ prices = without(7001, 7002) })
 	disenchant(M, DE, 7001, { { matOf(DE, 7001), 2 } })
 	disenchant(M, DE, 7002, { { matOf(DE, 7002), 3 } })
-	check(DE:Results("session").tracked.ahU == 2 and line(DE, "No winner named: 2 of these had no auction price when you disenchanted them."), "two with no auction price: \"2 of these ... them\"")
+	-- (by design since 2.0.0-beta8: the note says "Can't compare:"; it said "No winner named:")
+	check(DE:Results("session").tracked.ahU == 2 and line(DE, "Can't compare: 2 of these had no auction price when you disenchanted them."), "two with no auction price: \"2 of these ... them\"")
 	check(line(DE, "At the Auction House") == nil, "(and no auction house line with nothing to total)")
 end
 do
@@ -410,7 +418,8 @@ do
 	disenchant(M, DE, 7003, { { mat, 1 } })
 	local t = DE:Results("session").tracked
 	check(t.cn == 1 and t.ahU == 0 and t.ahN == 0 and t.alt == 2500 and t.ahead == DE.AfterCut(PRICES[mat]) - 2500, "it is compared by its vendor price, and a winner is named: " .. tostring(t.ahead))
-	check(line(DE, t.ahead > 0 and "Disenchanting Came Out Ahead By" or "Selling Would Have Paid More By") and not line(DE, "No winner named: 1 of these had no auction price when you disenchanted it."), "the winner line shows, with no note")
+	-- (by design since 2.0.0-beta8: the note says "Can't compare:"; it said "No winner named:")
+	check(line(DE, t.ahead > 0 and "Disenchanting Came Out Ahead By" or "Selling Would Have Paid More By") and not line(DE, "Can't compare: 1 of these had no auction price when you disenchanted it."), "the winner line shows, with no note")
 end
 do
 	-- with no auction prices at all, the line about AH values is the whole story
@@ -418,8 +427,10 @@ do
 	disenchant(M, DE, 7002, { { matOf(DE, 7002), 3 } })
 	local t = DE:Results("session").tracked
 	check(t.cn == 1 and t.ahU == 1 and t.ahead == nil and not t.matsKnown, "(no auction addon: nothing priced)")
-	check(line(DE, "AH values need Auctionator or Blackthornes Tradeskills.") and line(DE, "To a Vendor")[2] == DE.Money(800), "the view says AH values need an addon, and shows the vendor total")
-	check(line(DE, "No winner named: 1 of these had no auction price when you disenchanted it.") == nil and line(DE, "Their Materials, Sold at the AH Now") == nil and line(DE, "Best of the Two") == nil,
+	-- (by design since 2.0.0-beta31: the note names TradeSkillMaster too)
+	check(line(DE, "AH values need Auctionator, Blackthornes Tradeskills or TradeSkillMaster.") and line(DE, "To a Vendor")[2] == DE.Money(800), "the view says AH values need an addon, and shows the vendor total")
+	-- (by design since 2.0.0-beta8: the note says "Can't compare:"; it said "No winner named:")
+	check(line(DE, "Can't compare: 1 of these had no auction price when you disenchanted it.") == nil and line(DE, "Their Materials, Sold at the AH Now") == nil and line(DE, "Best of the Two") == nil,
 		"and doesn't add a second note about a winner nobody could have named")
 end
 do

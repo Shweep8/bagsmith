@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- ======== 1.11.0-beta4 (Shweep, 26 Nov: "build") ========
 -- 1.11's fourth beta: his beta3 check, and the wrap-up before the audit candidate.
 --   1. The mailbox, again. beta3 in game: "at mailbox and leaving bags closing still, maybe not doable?" His /bs debug
@@ -79,6 +83,7 @@ local function boot(opt)
 		end)
 	end
 	local n = M.loadAddon("BagSmith"); n.version = "1.11.0-beta4"
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	for _ = 1, 20 do M.runTimers() end
 	if opt.lateMail then G.mail = CreateFrame("Frame", "MailFrame", UIParent); G.mail:Hide() end
@@ -202,6 +207,7 @@ local function deBoot(opt)
 		} } }
 	end
 	local n = M.loadAddon("BagSmith"); n.version = "1.11.0-beta4"
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	for _ = 1, 10 do M.runTimers() end
 	local DE = n.Disenchant
@@ -329,15 +335,30 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local M, n = boot({ profile = { skin = skin } })
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("general"); M.runTimers()
-	check(P.frame.sub:IsShown() and P.frame.sub.text == "1.11.0-beta4   Profile: Default", skin .. ": the header's muted line reads the version as the TOC has it, then the profile: " .. tostring(P.frame.sub.text))
+	-- (by design since 2.0.0-beta1, Shweep on 26 Nov: "Header is fine for 1.11, footer in 2.0") the version is in the
+	-- footer now, as the TOC has it, after the addon's name; the header's muted line keeps the profile
+	check(P.frame.sub:IsShown() and P.frame.sub.text == "Profile: Default" and P.frame.version.text == "BagSmith 1.11.0-beta4", skin .. ": the footer reads the version as the TOC has it, and the header's muted line the profile: " .. tostring(P.frame.version.text) .. " / " .. tostring(P.frame.sub.text))
 	n.version = "1.11.0"; P:Refresh()
-	check(P.frame.sub.text == "1.11.0   Profile: Default", skin .. ": a release shows its plain number")
+	check(P.frame.version.text == "BagSmith 1.11.0" and P.frame.sub.text == "Profile: Default", skin .. ": a release shows its plain number")
 	n.version = "1.11.0-beta4"
 	check(P.frame.title.text == "BagSmith Settings" and (n.errors or 0) == 0, skin .. ": the title is as it was")
 end
 do
+	-- (by design since 2.0.0-beta11: Settings' NEW list is 2.0's now, as each release's replaces the last one's. This
+	-- block puts 1.11's back, as it shipped, to go on checking how 1.11's tags behave under a 1.11 version;
+	-- tests/releases/1.9 and 1.10 do the same with NEW19 and NEW110. Each boot loads the addon afresh, so the shipped
+	-- list is back for everything after this block.)
+	local function NEW111()
+		return { release = "1.11",
+			pages = {},
+			heads = { ["Auto-Open and Auto-Close"] = "automation" },
+			keys = { closeOnLeave = "automation", bagKindPick = "icons" },
+			buttons = { ["Sections on a Tab..."] = "custom" },
+			added = {} }
+	end
 	local M, n = boot({ profile = {} })
 	local P = n.SettingsPanel
+	P.NEW = NEW111()   -- (by design since 2.0.0-beta11: the shipped NEW list is 2.0's now; 1.11's, for this block's checks of 1.11's tags)
 	check(P.NEW.release == "1.11" and next(P.NEW.pages) == nil and next(P.NEW.added) == nil, "the NEW list is 1.11's: no new page, no point release yet")
 	P:Show(); P:ShowPage("automation"); M.runTimers()
 	check(P:IsNew("heads", "Auto-Open and Auto-Close") and P:IsNew("keys", "closeOnLeave") and P:NewPage("automation"), "someone coming from 1.10: Auto-Open and Auto-Close and When I Leave are NEW, and so is Automations in the list")
@@ -345,7 +366,9 @@ do
 	for _, w in ipairs(P.pools.seg or {}) do if w:IsShown() and w.key == "closeOnLeave" then seg = w end end
 	check(seg and seg.newTag and seg.newTag:IsShown(), "When I Leave wears the tag")
 	check(not P:IsNew("keys", "autoOpenVendor") and not P:IsNew("keys", "cleanOnOpen"), "the card's own switches and the page's older settings wear none")
-	check(P:IsNew("keys", "bagKindPick") and P:NewPage("icons") and P:IsNew("buttons", "Sections on a Sheet...") and P:NewPage("custom"), "the Special Bag list and Sections on a Sheet... are NEW")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the button "Sections on a Sheet..." is "Sections on a Tab...",
+	-- and the NEW list names it so)
+	check(P:IsNew("keys", "bagKindPick") and P:NewPage("icons") and P:IsNew("buttons", "Sections on a Tab...") and P:NewPage("custom"), "the Special Bag list and Sections on a Tab... are NEW")
 	check(not P:IsNew("keys", "useItemTree") and not P:NewPage("addons") and not P:IsNew("buttons", "New Section...") and not P:IsNew("keys", "autoCloseOwnBags"), "nothing of 1.10's list is")
 	P:ShowPage("icons"); M.runTimers()
 	local drop
@@ -353,29 +376,34 @@ do
 	check(drop and drop.newTag and drop.newTag:IsShown(), "the Special Bag list wears the tag")
 	P:ShowPage("custom"); M.runTimers()
 	local btn
-	for _, b in ipairs(P.pools.btn or {}) do if b:IsShown() and b.label.text == "Sections on a Sheet..." then btn = b end end
-	check(btn and btn.newTag and btn.newTag:IsShown(), "and so does Sections on a Sheet...")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the button "Sections on a Sheet..." is "Sections on a Tab...")
+	for _, b in ipairs(P.pools.btn or {}) do if b:IsShown() and b.label.text == "Sections on a Tab..." then btn = b end end
+	check(btn and btn.newTag and btn.newTag:IsShown(), "and so does Sections on a Tab...")
 	-- opened once, they go from the next time Settings opens
 	P:Hide(); P:Show(); P:ShowPage("automation"); M.runTimers()
 	check(not P:IsNew("heads", "Auto-Open and Auto-Close") and not P:NewPage("automation"), "a page opened once shows none the next time Settings opens")
 	-- a first install sees none
 	M, n = boot({ profile = {} })
 	P = n.SettingsPanel
+	P.NEW = NEW111()   -- (by design since 2.0.0-beta11: the shipped NEW list is 2.0's now; 1.11's again after this fresh load, so a first install is asked about 1.11's tags as before)
 	P:MarkAllNewSeen(); P:Show(); P:ShowPage("automation"); M.runTimers()
-	check(not P:IsNew("heads", "Auto-Open and Auto-Close") and not P:IsNew("keys", "bagKindPick") and not P:IsNew("buttons", "Sections on a Sheet..."), "a first install sees no NEW tags")
+	-- (by design since 2.0.0-beta10: sheets are called tabs; the button is "Sections on a Tab..." in the NEW list, so
+	-- that is the name asked about here: under its old name this would hold whatever a first install saw)
+	check(not P:IsNew("heads", "Auto-Open and Auto-Close") and not P:IsNew("keys", "bagKindPick") and not P:IsNew("buttons", "Sections on a Tab..."), "a first install sees no NEW tags")
 	check((n.errors or 0) == 0, "no errors")
 end
 do
 	local M, n = boot({ profile = {} })
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[3]   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local e = WN.ENTRIES[5]   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	-- (by design since 1.11.0-beta6: an eighth bullet, last, for the held-back rows; the seven here keep their places)
 	check(e.v == "1.11.0" and e.heading == "BagSmith 1.11" and #e.items == 8 and not e.opens and not e.remind, "What's New opens with 1.11's card: seven bullets, and beta6's eighth")
 	local WANT = {
 		"See What Your Disenchants Gave You: the Disenchant Helper has a new Results button. This Session and All Time show how many items you broke down, the materials you got and what they're worth at the auction house now, and whether selling the items would have paid more.",
 		"Auto-Open Where You Want It: choose where your bags open by themselves (vendors, the mailbox, trades, the auction house, the bank and the guild bank) and what happens when you leave: Always Close, Close If Auto-Opened or Never Close. Find it in Settings > Automations.",
 		"Auto-Close Bags I Opened Has Moved: that switch from 1.10.1 is now the When I Leave choice in Settings > Automations, and what you had carries over. Always Close now covers trades and the guild bank too.",
-		"Gear Sets From Your Bags: make a new gear set any time from the Gear Sets tab, and rename or delete one from its menu, without a trip to Settings.",
+		-- (by design since 2.0.0-beta16, Shweep: "\"anytime\" not \"any time\"", and "yes fix \"anytime\" everywhere")
+		"Gear Sets From Your Bags: make a new gear set anytime from the Gear Sets tab, and rename or delete one from its menu, without a trip to Settings.",
 		"Sections on a Sheet: pick a tab and tick the sections of yours that should show there, several at once. It's in Settings > Custom Sections and in each section's menu.",
 		"More Ways to Start a Section: New Section From This Item now offers the kind of consumable, quest items, crafting materials and whether you can use it.",
 		"Shorter Special Bag Settings: Special Bag Slot Indicators in Settings > Item Icons is one short list now. Pick a kind of bag, then set it up.",
@@ -383,7 +411,7 @@ do
 	for i, want in ipairs(WANT) do check(plain(e.items[i]) == want, ("bullet %d, word for word: %s"):format(i, plain(e.items[i] or ""))) end
 	check(not table.concat(e.items, " "):find("\226\128\148"), "no dashes")
 	-- 1.10.1's entry stays as it was written (Shweep: "Leave as history")
-	local old = WN.ENTRIES[4]   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local old = WN.ENTRIES[6]   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	check(old.v == "1.10.1" and plain(old.items[2]) == "Auto-Close Bags I Opened: a new switch in Settings > General. Turn it off and bags you opened yourself stay open when you leave a vendor or the mailbox.", "1.10.1's entry is left as history, under it")
 	-- coming from 1.10.1 (the seed's whatsNewSeen is 1.10.0, with 1.10.1 an update under it), 1.11 is a release to show
 	check(WN:Pending() and #WN:UnseenReleases() >= 1 and WN:UnseenReleases()[1].v == "1.11.0", "someone updating has 1.11's card waiting")
@@ -399,5 +427,5 @@ do
 	check(top and top:find("The Helper's own count now says how many you disenchanted just now and how many this session%.") and top:find("\n%- Settings shows BagSmith's version number beside its title%."), "the changelog's 1.11.0 has the Helper's two counts and the version in Settings")
 	check(top and top:find("\nFixed:\n%- Leaving the mailbox closed bags you had opened yourself") and not top:find("\226\128\148"), "its mailbox fix stands, and no dashes")
 	check(slurp("README.md"):find("a Disenchant Helper for enchanters with Results for what your disenchants\n  gave you", 1, true), "the README's Helpers line names Results")
-	check(slurp("BagSmith/BagSmith.toc"):find("## Version: 1%.1[1-9]%.%d"), "the TOC version is 1.11.0's or later (by design since 1.12.0-beta1; the exact one is pinned in tests/run.lua)")
+	check((function(t) local a, b = t:match("## Version: (%d+)%.(%d+)%."); a, b = tonumber(a) or 0, tonumber(b) or 0; return a > 1 or (a == 1 and b >= 11) end)(slurp("BagSmith/BagSmith.toc")), "the TOC version is 1.11.0's or later (by design since 1.12.0-beta1; the exact one is pinned in tests/run.lua)")   -- (by design since 2.0.0-beta1: the pattern stopped at 1.x; 1.11.0 or later is now worked out from the numbers)
 end

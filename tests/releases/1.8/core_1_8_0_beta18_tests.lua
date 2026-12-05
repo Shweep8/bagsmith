@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 -- (by design since 1.9.0-beta1) these sets test the NEW-tag mechanism with 1.8's list, which the panel's own list (each
 -- release's) replaced
 local NEW18 = { release = "1.8", pages = { look = true, icons = true, profile = true },
@@ -12,6 +16,7 @@ local NEW18 = { release = "1.8", pages = { look = true, icons = true, profile = 
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {} } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	n.SettingsPanel.NEW = NEW18
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local WN, P = n.WhatsNew, n.SettingsPanel
@@ -72,7 +77,9 @@ local NEW18 = { release = "1.8", pages = { look = true, icons = true, profile = 
 	local ok, y = P:Open("icons", "Special Bag Slot Indicators")
 	check(ok and type(y) == "number" and y > 0, "Open finds the heading lower on the page: " .. tostring(y))
 	local headAt
-	for _, h in ipairs(P.pools.head) do if h:IsShown() and h.text.text == "Special Bag Slot Indicators" then headAt = h.points[1] and -h.points[1][5] end end
+	-- (by design since 2.0.0-beta5: on the redone Item Icons page Special Bag Slot Indicators is a folded More card, and
+	-- the card's line is its heading; it was a headed card. The link opens the card and goes to its line.)
+	for _, h in ipairs(P.pools.more) do if h:IsShown() and h.text.text == "Special Bag Slot Indicators" and h.open then headAt = h.points[1] and -h.points[1][5] end end
 	check(headAt == y, "the heading's place is the one scrolled to: " .. tostring(headAt))
 	check(P.scroll:GetVerticalScroll() >= 0, "the page scrolls there, within its room")
 	ok, y = P:Open("look", "No Such Heading")
@@ -91,6 +98,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = {} } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	n.SettingsPanel.NEW = NEW18
 	n.version = "1.8.0-beta18"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
@@ -111,15 +119,31 @@ end)()
 	check(rowTag("step", function(w) return w.key == "scale" end) == false, "Scale: no NEW")
 	check(navTag("look"), "opened, Style keeps its NEW while Settings stays open")
 	P:ShowPage("icons")
-	check(rowTag("head", function(w) return w.text.text == "Special Bag Slot Indicators" end) == true, "Special Bag Slot Indicators: NEW")
-	check(rowTag("check", function(w) return w.key == "questFrame" end) == true, "Gold Frame for Quest Items: NEW")
-	check(rowTag("head", function(w) return w.text.text == "Marks" end) == false, "Marks: no NEW")
+	-- (by design since 2.0.0-beta5: on the redone Item Icons page Special Bag Slot Indicators and Marks are folded More
+	-- cards; they were headed cards. A More card's line wears no NEW tag (Panel:More has drawn none since 2.0.0-beta1),
+	-- so on the page this heading's tag is gone. The new settings inside a card still wear theirs, as Gold Frame for
+	-- Quest Items does just below, and in search results, where a card's name is a heading again, it wears it still.)
+	check(rowTag("more", function(w) return w.text.text == "Special Bag Slot Indicators" end) == false, "Special Bag Slot Indicators, a More card now: no NEW on its line")
+	-- (by design since 2.0.0-beta6: Gold Frame for Quest Items is a row of picture cards on the plain card; it was a switch)
+	check(rowTag("pick", function(w) return w.key == "questFrame" end) == true, "Gold Frame for Quest Items: NEW")
+	check(rowTag("more", function(w) return w.text.text == "Marks" end) == false, "Marks: no NEW")
+	P:SetQuery("special bag slot")
+	check(rowTag("head", function(w) return w.text.text == "Special Bag Slot Indicators" end) == true, "Special Bag Slot Indicators: NEW where it is a heading, in search results")
+	check(rowTag("head", function(w) return w.text.text == "Marks" end) == nil, "(and Marks is not among them)")
+	P:SetQuery("")
 	check(BagSmithDB.newSeen["1.8"].look and BagSmithDB.newSeen["1.8"].icons and BagSmithDB.newSeen["1.8"].general == nil, "opened pages are remembered (only pages with something new)")
 	P:Hide(); P:Show()
 	check(not navTag("look") and not navTag("icons"), "reopened: the pages you opened lose their NEW")
 	check(navTag("profile"), "Profile, not opened yet, keeps it")
 	P:ShowPage("profile")
-	check(rowTag("head", function(w) return w.text.text == "Shared Between Characters" end) == true, "Shared Between Characters: NEW this time")
+	-- (by design since 2.0.0-beta8: on the redone Profile page Shared Between Characters is a folded More card; it was a
+	-- headed card, and its heading wore the tag. A More card's line wears no NEW tag, as on Item Icons above, so on the
+	-- page this heading's tag is gone. In search results, where the card's name is a heading again, it wears it this
+	-- time: Profile had not been opened when Settings was.)
+	check(rowTag("more", function(w) return w.text.text == "Shared Between Characters" end) == false, "Shared Between Characters, a More card now: no NEW on its line")
+	P:SetQuery("shared between")
+	check(rowTag("head", function(w) return w.text.text == "Shared Between Characters" end) == true, "Shared Between Characters: NEW this time, where it is a heading, in search results")
+	P:SetQuery("")
 	P:ShowPage("look")
 	check(rowTag("step", function(w) return w.key == "textScale" end) == false, "Text Size: no NEW any more")
 
@@ -131,6 +155,7 @@ end)()
 	M = require("mock")
 	_G.BagSmithDB = saved
 	n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	n.SettingsPanel.NEW = NEW18
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers()
 	local ns18 = BagSmithDB.newSeen and BagSmithDB.newSeen["1.8"]

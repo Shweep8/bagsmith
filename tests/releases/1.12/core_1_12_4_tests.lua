@@ -134,8 +134,12 @@ do
 	leaveBank(M)
 	-- Merge Stacks, as it was: the bank window has its own button and its own setting (bankMerge), apart from the bags'
 	atBank(M)
-	local merge = B.btnMerge
-	check(merge and merge:IsShown() and B.tools and merge.points[1][2] == B.tools, "the bank window's toolbar has its own Merge Stacks button")
+	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: there Merge Stacks is the toolbar's icon button,
+	-- btnMergeIcon, laid out with the other icons (2.0.0-beta19); 1.12's is a text button hanging from the toolbar)
+	local merge = B.btnMergeIcon or B.btnMerge
+	local onTools = false
+	for _, it in ipairs(B.toolItems or {}) do if it.frame == merge then onTools = true end end
+	check(merge and merge:IsShown() and B.tools and (onTools or merge.points[1][2] == B.tools), "the bank window's toolbar has its own Merge Stacks button")
 	local bagsWas = n.db.mergeStacks
 	merge:GetScript("OnClick")(merge); settle(M)
 	check(n.db.bankMerge == true and n.db.mergeStacks == bagsWas, "and its own setting: turned on there, the bags' stays as it was")
@@ -147,9 +151,12 @@ end
 ------------------------------------------------------------------------
 do
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 1%.12%.4\n") and toc:find("\n## X%-Date: 2026%-12%-02\n"), "the TOC is 1.12.4, dated the day it was built")
+	-- (by design since 1.12.4 was merged back into the 2.0 line, 2 Dec: there the version is 2.0's, and 2.0.0's section
+	-- leads the changelog, 1.12.4's right under it; this read the version as 1.12.4 and its section from the top)
+	check((function(t) local x, y, z = t:match("\n## Version: (%d+)%.(%d+)%.(%d+)"); x, y, z = tonumber(x) or 0, tonumber(y) or 0, tonumber(z) or 0; return x > 1 or (x == 1 and (y > 12 or (y == 12 and z >= 4))) end)(toc)
+		and toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC is 1.12.4 or later, with its build day (the exact one is pinned in tests/run.lua)")
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 1%.12%.4\n(.-)\n## 1%.12%.3\n") or ""
+	local top = ("\n" .. log):match("\n## 1%.12%.4\n(.-)\n## 1%.12%.3\n") or ""
 	local flat = top:gsub("\n  ", " ")
 	check(flat == "\nFixed:\n- The bank window has a Clean Up button now, so you can sort your bank and stack its items there. At the bank, Clean Up sorts your bags and your bank together, from either window. Away from the bank, the bags window's Clean Up sorts your bags, as before.\n", "the changelog's 1.12.4 section, word for word: " .. flat)
 	check(not top:find("\226\128\148", 1, true), "no em dashes")

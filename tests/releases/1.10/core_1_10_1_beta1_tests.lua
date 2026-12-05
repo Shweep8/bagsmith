@@ -259,7 +259,8 @@ do
 	local binds
 	local function bind(t) binds = t end
 	local function useBindings() _G.GetBindingKey = function(action) return unpack(binds[action] or {}) end end
-	local HELP = " You can still open BagSmith from the minimap button or /bs."
+	-- (by design since 2.0.0-beta11: sentence breaks: this help runs past its width, so the row shows each sentence on a line of its own, a line break where the space between two sentences was)
+	local HELP = "\nYou can still open BagSmith from the minimap button or /bs."
 	local M, n = boot()
 	local KB, P = n.KeyBinds, n.SettingsPanel
 	_G.KEY_TAB = "Tab"
@@ -316,7 +317,7 @@ do
 	-- no key on either
 	bind({}); P:Refresh()
 	check(#KB:BagKeys() == 0 and row().text.text == "Open with the Bag Keybind (Not Set)", "no key on either: (Not Set): " .. row().text.text)
-	check(row().help.text == "No key opens your bags right now. Set one in the game's Key Bindings, under Toggle Backpack or Open All Bags." .. HELP,   -- (by design since beta2: Toggle Backpack first)
+	check(row().help.text == "No key opens your bags right now.\nSet one in the game's Key Bindings, under Toggle Backpack or Open All Bags." .. HELP,   -- (by design since beta2: Toggle Backpack first)   -- (by design since 2.0.0-beta11: sentence breaks: a line break where the space between the first two sentences was, as HELP has before the third)
 		"and its help says where to set one: " .. row().help.text)
 	_G.BINDING_NAME_OPENALLBAGS, _G.BINDING_NAME_TOGGLEBACKPACK = "Alle Taschen", "Rucksack"
 	P:Refresh()
@@ -350,9 +351,9 @@ do
 	local M, n = boot()
 	local WN = n.WhatsNew
 	check(BagSmithDB.whatsNewSeen == "1.10.0", "(set up: this player has seen the 1.10 card)")
-	local e = WN.ENTRIES[4]   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	local e = WN.ENTRIES[6]   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	-- (by design since 1.10.1-beta2: three bullets, the new setting's between the two)
-	check(e.v == "1.10.1" and e.heading == "BagSmith 1.10.1" and #e.items == 3 and not e.opens and WN.ENTRIES[5].v == "1.10.0", "What's New: 1.10.1's entry is first, three bullets, and is an ordinary update")   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)
+	check(e.v == "1.10.1" and e.heading == "BagSmith 1.10.1" and #e.items == 3 and not e.opens and WN.ENTRIES[7].v == "1.10.0", "What's New: 1.10.1's entry is first, three bullets, and is an ordinary update")   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
 	check(plain(e.items[1]):find("^Bags at Vendors: ") and plain(e.items[3]):find("^Your Bag Key in Settings: "), "its bullets: Bags at Vendors first, Your Bag Key in Settings last")
 	check(not table.concat(e.items, " "):find("\226\128\148"), "no dashes in them")
 	check(#WN:UnseenReleases() == 0 and not WN:UnseenOpener() and not WN:Pending(), "coming from 1.10.0: the card does not open by itself for this update")

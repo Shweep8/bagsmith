@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
+-- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
+-- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
+-- itself is tested in tests/releases/2.0/core_2_0_0_beta5_itemicons_tests.lua and core_2_0_0_beta5_automations_tests.lua.
 -- (by design since 1.10.0-beta12) this set tests the NEW tags with 1.9's list, which the panel's own list (each
 -- release's) replaced: 1.9's, as it stood at 1.9.8, is put back after the addon loads
 local function NEW19()
@@ -35,6 +39,7 @@ local function boot(opts)
 	-- (1.9.2-beta2) the game's "Requires Level %d" (the mock has none, so beta1's red pieces never turned red)
 	_G.ITEM_MIN_LEVEL = "Requires Level %d"
 	local n = M.loadAddon("BagSmith"); n.SettingsPanel.NEW = NEW19()
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	n.version = opts.version or "1.9.2-beta1"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	return n, M

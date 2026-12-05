@@ -120,9 +120,8 @@
 	local p = bk.search.points[1]
 	check(bk.belowShift == -48 and p and p[2] == bk.title and p[4] >= 0, "Classic bank: the search box starts at or right of the title's left edge, clear of the portrait (x " .. tostring(p and p[4]) .. ")")
 	local q = bk.search.points[2]
-	-- (by design since 1.12.4: the bank's broom stands between the search box and Filter, 4 px from each, and Filter
-	-- still ends with the toolbar; the box ended 6 px before Filter. Corrected in 1.12.4's rebuild: the box's end was
-	-- checked against two 4 px gaps on top of the old 6)
+	-- (by design since 2.0.0-beta29, from 1.12.4: the bank's broom stands between the search box and Filter, 4 px from
+	-- each, and Filter still ends with the toolbar; the box ended 6 px before Filter)
 	check(q and q[4] == (bk.toolsEnd or 400) - bk.btnFilter:GetWidth() - 6 - (bk.btnCleanBank:GetWidth() + 2) + bk.belowShift, "Classic bank: its right end stays where it was, beside the broom and Filter")
 	local V = n.Window.main
 	check(V.search.points[1][4] == 4 - 48, "Classic bags window: unchanged, the search row starts at the inner margin")

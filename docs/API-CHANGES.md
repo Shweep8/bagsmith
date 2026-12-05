@@ -3,6 +3,18 @@
 The public API has its own version, separate from BagSmith's release number. A minor version only adds; nothing
 that worked before changes. See [COMPATIBILITY.md](COMPATIBILITY.md) for the policy.
 
+## 1.3 (BagSmith 2.0.0)
+
+Adds auction price sources: an addon that knows auction prices can give them to BagSmith, with no plugin
+registration. BagSmith's own TradeSkillMaster support goes through the same door.
+
+- `RegisterPriceSource(name, id, getPrice)`
+- `PricesChanged(id)`
+- `IsPriceSourceInUse(id)`
+
+A registered source is listed in Settings > Addon Sources > Auction Price Source after BagSmith's own and comes after
+them on Automatic; the player picks it. Its prices are asked for whenever they're needed. Details in [API.md](API.md).
+
 ## 1.2 (BagSmith 1.12.0)
 
 Adds List view columns: a short text per item under a heading the player can sort by, from any addon, with no plugin

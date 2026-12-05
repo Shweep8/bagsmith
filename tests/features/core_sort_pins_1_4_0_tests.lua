@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 ;(function()
 	-- 1.4.0: Sort: Off (bag order), "By Section", and pinned sections
 	local function boot(profile)
@@ -12,6 +14,7 @@
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = profile or { skin = "modern" } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		n.Window:Show(); M.runTimers(); M.runTimers()
 		return n, M
@@ -56,7 +59,8 @@
 	local labels = {}
 	for _, box in ipairs(V.segBoxes or {}) do for _, b in ipairs(box.btns or {}) do if b.label then labels[#labels + 1] = b.label.text end end end
 	local all = table.concat(labels, "|")
-	check(all:find("All|By Section|By Bag", 1, true) and not all:find("By Type", 1, true), "the grouping row reads All, By Section, By Bag (" .. all .. ")")
+	-- (by design since 2.0.0-beta18, Shweep: "wonder if All was ever the best name?"; of the names offered, "Combined")
+	check(all:find("Combined|By Section|By Bag", 1, true) and not all:find("By Type", 1, true), "the grouping row reads Combined, By Section, By Bag (" .. all .. ")")
 
 	-- ---- pinned sections
 	n, M = boot()

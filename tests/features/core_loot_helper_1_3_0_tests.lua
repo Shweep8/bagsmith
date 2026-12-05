@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
+-- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
+-- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
+-- itself is tested in tests/releases/2.0/core_2_0_0_beta5_itemicons_tests.lua and core_2_0_0_beta5_automations_tests.lua.
 ;(function()
 	-- 1.3.0: the redesigned Loot Helper (one action for the chosen row, waiting rows with their own Skip and
 	-- Exclude, held-back counts, the comparison note, the excluded-loot line, the nothing-frees card), its
@@ -21,6 +25,7 @@
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin or "modern", makeRoom = true, makeRoomValue = "vendor", makeRoomAsk = true } } }   -- (1.5.1-beta2) makeRoomAsk: these test the asking path
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local realInfo = C_Item.GetItemInfo
 		C_Item.GetItemInfo = function(id)
@@ -55,7 +60,7 @@
 	check(f and f:IsShown() and f.sub.text == "1 item won't fit. Make room to finish looting.", "the header says how many won't fit (beta2: without promising a slot count) (" .. tostring(f and f.sub.text) .. ")")
 	-- (1.7.0-beta10, by design: Shweep's layout) what's waiting, then one list of the ways to make room for it: the lossless
 	-- ways first, then what to let go
-	check(heads(f) == "Waiting to loot|To make room for Shiny Ring", "two sections in order: what's waiting, then the ways to make room for it (" .. heads(f) .. ")")
+	check(heads(f) == "Waiting to loot|Make room for Shiny Ring", "two sections in order: what's waiting, then the ways to make room for it (" .. heads(f) .. ")")   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
 	local w1 = f.waitRows[1]
 	check(w1:IsShown() and w1.name.text == "Shiny Ring" and w1.value.text:find("Vendor", 1, true) and not w1.dot:IsShown() and w1.btns[1].label.text == "Skip" and w1.btns[2].label.text == "Exclude", "a waiting row: the name, the value in words, no selection dot, and its own Skip and Exclude")
 	check(w1.btns[1].tip == "Leave it in the loot window this time" and w1.btns[2].tip == "Add it to your Loot Exclusion List", "Skip and Exclude say what they do to that item")
@@ -88,7 +93,9 @@
 	check(not f.note:IsShown(), "making room for the ring: no note (" .. tostring(f.note.text) .. ")")
 	local eggRow; for _, r in ipairs(f.waitRows) do if r:IsShown() and r.name.text == "Small Egg" then eggRow = r end end
 	eggRow:GetScript("OnClick")(eggRow)
-	check(f.note:IsShown() and f.note.text == "Small Egg is worth less than anything you'd let go.", "making room for the egg: an incoming item worth less than every offer gets a quiet note (" .. tostring(f.note.text) .. ")")
+	-- (by design since 2.1.0-beta1, a player on r/WowUI: the note said the loot was worth less than anything you'd let go
+	-- while junk cheaper than it was listed under it; now true of what is listed: only the Broken Fang, junk, is)
+	check(f.note:IsShown() and f.note.text == "Only junk is listed. Everything else is worth more than Small Egg.", "making room for the egg: an incoming item worth less than every regular item gets a quiet note (" .. tostring(f.note.text) .. ")")
 	check(f.excl:IsShown() and f.excl.text == "1 excluded item stays in the loot window" and f.exclInfo:IsShown() and (f.exclInfo.lines[1] or ""):find("On your Loot Exclusion List (1):", 1, true) and f.exclInfo.lines[1]:find("Gnoll Paw", 1, true), "loot on the Loot Exclusion List is named in a quiet line with an info tooltip")
 	f:Hide(); MR:Never()[9720] = nil
 
@@ -183,6 +190,7 @@ end)()
 	_G.GetSpellInfo = function(id) if id == DEID then return "Disenchant" end end
 	_G.RegisterStateDriver = function() end
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local DE = n.Disenchant
 	local function recOf(id) for _, r in ipairs(n.items) do if r.itemID == id then return r end end end

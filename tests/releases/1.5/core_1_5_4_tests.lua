@@ -1,3 +1,7 @@
+-- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
+-- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
+-- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
+-- tests/releases/2.0/core_2_0_0_beta1_tests.lua.
 ;(function()
 	-- 1.5.4 (Shweep): seven windows didn't close with Escape; and the Settings side menu was nearly full, with no way to
 	-- reach entries that didn't fit. Escape now runs each window's own close action (what its close button does); the
@@ -17,6 +21,7 @@
 		local combat = false
 		_G.InCombatLockdown = function() return combat end
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		return n, M, function(on) combat = on end
 	end
@@ -89,7 +94,9 @@
 		local P = n.SettingsPanel
 		P:Show(); M.runTimers()
 		local f = P.frame
-		local aboutTop = f:GetHeight() - (14 + 22 + 6 + 22)   -- (by design since 1.9.0-beta6: the window's height, 588 now)
+		-- (by design since 2.0.0-beta1: the list ends above the footer, 46 px from the bottom, where What's New and About &
+		-- Support now sit; it ended above those two buttons stacked at the bottom left, 64 px up. The window is 656 tall.)
+		local aboutTop = f:GetHeight() - (34 + 12)
 		local function lastBottom()
 			local _, rel, _, _, y = P.nav:GetPoint(1)
 			local top = (rel == f) and -y or (10 + 28 - y)
@@ -107,22 +114,24 @@
 		for _, page in ipairs({ "general", "sections", "columns", "sheets", "automation", "dehelper" }) do
 			P:ShowPage(page)
 			local bottom = lastBottom()
-			check(bottom <= aboutTop, ("%s, %s open: the menu ends above About & Support (%d <= %d)"):format(skin, page, bottom, aboutTop))
+			check(bottom <= aboutTop, ("%s, %s open: the menu ends above the footer (%d <= %d)"):format(skin, page, bottom, aboutTop))
 		end
 		-- squeezed: the spacing tightens so every entry still fits
 		P:ShowPage("sections")
 		local all = select(2, lastBottom())
 		-- (by design since 1.10.0-beta9: one more page in the list, Other Addons; 520 is the height where its seventeen
 		-- entries still all fit once tightened, as 500 was for sixteen)
-		f:SetHeight(520); P:SyncNav()
+		-- (by design since 2.0.0-beta1: the grouped list, with its four headings and Quick Setup above it, is longer: 610 is
+		-- a height where its twenty-three rows, Sections open, still all fit once tightened, as 520 was for seventeen)
+		f:SetHeight(610); P:SyncNav()
 		local bottom, shown = lastBottom()
-		check(shown == all and bottom <= 520 - (14 + 22 + 6 + 22), skin .. ": a shorter window tightens the spacing, every entry still showing above About & Support")
+		check(shown == all and bottom <= 610 - (34 + 12), skin .. ": a shorter window tightens the spacing, every entry still showing above the footer")
 		-- squeezed further: it scrolls, the open page stays in view, and the wheel reaches the rest
 		f:SetHeight(360); P:SyncNav()
 		bottom, shown = lastBottom()
 		local cur
 		for _, b in ipairs(P.navButtons) do if b.page == "sections" then cur = b end end
-		check(shown < all and bottom <= 360 - (14 + 22 + 6 + 22) and cur:IsShown(), skin .. ": when even tight spacing can't fit them, it scrolls, keeping the open page in view")
+		check(shown < all and bottom <= 360 - (34 + 12) and cur:IsShown(), skin .. ": when even tight spacing can't fit them, it scrolls, keeping the open page in view")
 		local wheel = P.nav:GetScript("OnMouseWheel")
 		check(wheel ~= nil, skin .. ": the menu scrolls with the mouse wheel")
 		if wheel then
@@ -130,7 +139,7 @@
 			local last = P.navButtons[#P.navButtons]
 			check(last:IsShown(), skin .. ": scrolled down, the last entry comes into view")
 		end
-		f:SetHeight(560); P:SyncNav()
+		f:SetHeight(656); P:SyncNav()   -- (by design since 2.0.0-beta1: the window's own height now; it was 560 here)
 		check(select(2, lastBottom()) == all, skin .. ": back at full height, all entries show again")
 	end
 end)()

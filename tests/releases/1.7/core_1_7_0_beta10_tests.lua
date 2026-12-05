@@ -1,3 +1,5 @@
+-- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
+-- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 ;(function()
 	-- ======== 1.7.0-beta10: the Loot Helper's layout (Shweep) ========
 	-- What's waiting, the one it's making room for highlighted (click another to switch); one list of the ways to make
@@ -28,6 +30,7 @@
 		for k, v in pairs(prof or {}) do pr[k] = v end
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = pr } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		local realInfo = C_Item.GetItemInfo
 		C_Item.GetItemInfo = function(id)
@@ -71,7 +74,7 @@
 		check(gem and ring and f.waitRows[1] == gem and f.waitRows[2] == ring, S .. "the waiting rows keep the loot window's order")
 		check(ring.isTarget and ring.bar:IsShown() and ring.hl:IsShown() and not gem.isTarget and not gem.bar:IsShown() and not ring.dot:IsShown(),
 			S .. "the most valuable (the ring) is highlighted, with a bar in the accent color; no selection dots on waiting rows")
-		check(heads(f) == "Waiting to loot|To make room for Shiny Ring", S .. "two headings: what's waiting, then the ways to make room for it (" .. heads(f) .. ")")
+		check(heads(f) == "Waiting to loot|Make room for Shiny Ring", S .. "two headings: what's waiting, then the ways to make room for it (" .. heads(f) .. ")")   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
 		-- one list: the free way first, then items to let go, with costs on the right
 		local c1 = f.combineRows[1]
 		check(c1:IsShown() and c1.cost.text == "Free" and c1:GetParent() == f.letGo.child, S .. "combining stacks is in the same list, its cost Free")
@@ -101,7 +104,7 @@
 		gem:GetScript("OnClick")(gem)
 		gem, ring = waitRow(f, "Rough Gem"), waitRow(f, "Shiny Ring")
 		check(gem.isTarget and gem.bar:IsShown() and not ring.isTarget, S .. "clicking the gem highlights it")
-		check(heads(f) == "Waiting to loot|To make room for Rough Gem" and f.foot.text == "Then Rough Gem goes in your bags.", S .. "the heading and the line follow it")
+		check(heads(f) == "Waiting to loot|Make room for Rough Gem" and f.foot.text == "Then Rough Gem goes in your bags.", S .. "the heading and the line follow it")   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
 		check(offered(f) == "Linen Cloth,Broken Fang,Linen Cloth,Gnoll Paw,Linen Belt", S .. "only what's worth less than the 30c gem is offered now (no Fine Ring) (" .. offered(f) .. ")")
 		-- an offer made for the ring is refused once the gem is what it makes room for
 		local ringOffer = MR:Offer(recOf(n, 9731), false, "priced", 80)
@@ -205,6 +208,7 @@ end)()
 		_G.Auctionator = { API = { v1 = { GetAuctionPriceByItemLink = function() return nil end,
 			GetAuctionPriceByItemID = function(_, id) return ({ [9401] = 10000, [9402] = 5000, [2589] = 20 })[id] end } } }
 		local n = M.loadAddon("BagSmith")
+		if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		table.insert(n.db.cols, "ah"); table.insert(n.db.iconCols or {}, "ah")
 		n.Window:Show(); n:RefreshViews(true); M.runTimers(); M.runTimers()
@@ -260,6 +264,7 @@ end)()
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", grp = "type", view = "list" } } }
 	local n = M.loadAddon("BagSmith")
+	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta7: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); n:RefreshViews(true); M.runTimers()
 	local V = n.Window.main

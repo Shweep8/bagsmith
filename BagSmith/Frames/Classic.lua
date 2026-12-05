@@ -878,8 +878,10 @@ function Classic:Apply(view, on)
 		-- The list now ends at the gold bar instead of the tabs.
 		view:PlaceScroll(true)   -- the list ends at the gold bar (and keeps the scrollbar's lane only when it scrolls)
 	end
+	-- (2.0.0-beta26) the tabs wear art of their own (View.TabArt, View.TabArtName, or BagSmith's tab inside the window),
+	-- laid out by the UpdateTabs below; they no longer get the game's tab art for words
 	each(view.tabButtons, function(b)
-		if b.SetClassic then b:SetClassic(on, Classic.TabTemplate()) end
+		if b.classicOn and b.SetClassic then b:SetClassic(false) end
 	end)
 	each(view.segButtons, function(b)
 		if on then decorateSegment(b) end
@@ -903,10 +905,16 @@ function Classic:Apply(view, on)
 
 	-- Broom: BagSmith's own icon in the same square button as the others.
 	squareButton(view.btnClean, on)
-	if view.btnCleanBank then squareButton(view.btnCleanBank, on) end   -- (1.12.4) the bank window's own
+	if view.btnCleanBank then squareButton(view.btnCleanBank, on) end   -- (1.12.4; 2.0.0-beta29) the bank window's own
 	if view.btnLanesTravel then squareButton(view.btnLanesTravel, on) end   -- (1.5.5) Travel Mode's Collapse All Sections
+	if view.btnViewTravel then squareButton(view.btnViewTravel, on) end   -- (2.0.0-beta18) Travel Mode's List / Icons
+	-- (2.0.0-beta19, Shweep: "yes") the toolbar's collapse arrows, a square button like the two icon buttons beside them
+	-- and like Travel Mode's (they were a bare icon); and Travel Mode's folded search, a square button like the row it
+	-- starts (a bare grey magnifier)
+	if view.btnLanes then squareButton(view.btnLanes, on) end
+	if view.btnSearchFold then squareButton(view.btnSearchFold, on) end
 	if view.btnDisenchant then squareButton(view.btnDisenchant, on) end
-	-- (1.6.0) the narrowest toolbar's Merge Stacks and List / Icons icons
+	-- (1.6.0) the toolbar's Merge Stacks and List / Icons icons (2.0.0-beta18: at every width; until then its narrowest step)
 	if view.btnMergeIcon then squareButton(view.btnMergeIcon, on) end
 	if view.btnViewIcon then squareButton(view.btnViewIcon, on) end
 	if view.LayoutTools then view:LayoutTools() end
@@ -933,7 +941,10 @@ function Classic:Apply(view, on)
 			view.btnTravel:SetFrameLevel(view.classicClose:GetFrameLevel())
 			if view.btnGlobal then view.btnGlobal:SetFrameLevel(view.classicClose:GetFrameLevel()) end
 			note(("Travel Mode button %d px, %d px up, in line with the close button's face"):format(TRAVEL_SIZE, TRAVEL_LIFT), true)
-			view.btnSettings:SetPoint("RIGHT", view.closeBtn, "LEFT", 0, 0)
+			-- (2.0.0-beta19, Shweep: "Yes") the row ends at the window's edge, where Modern's close button ends (it is hidden
+			-- here: the red X is in the title strip), in line with the search row and the toolbar under it. It stopped at
+			-- that hidden button's left edge, a button short.
+			view.btnSettings:SetPoint("RIGHT", view.title, "RIGHT", 2, 0)
 		else
 			view.btnTravel:SetPoint("RIGHT", view.closeBtn, "LEFT", 0, 0)
 			view.btnTravel:SetFrameLevel(view.title:GetFrameLevel() + 1)
