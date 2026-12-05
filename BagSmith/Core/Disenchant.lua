@@ -2226,6 +2226,47 @@ function DE:SetResultsTab(which)
 		self:PaintResults()
 	end
 end
+-- (2.3.0-beta1, Shweep, of a long "All done." card: "for 2.3 - we also need to fix this overlap") The card hung from an
+-- icon fixed 60 above the middle of its area, so a long one (four materials, the session line, See Results, held back
+-- and Show Held Back) ran down over the Results, footer and Close row. Now the whole card, measured piece by piece in
+-- the gaps DE:Paint sets, sits in the middle of its area; one too tall for it with the large icon goes without the icon.
+-- The pieces are measured (not read back from the screen), so it's right the first time it's drawn.
+DE.EMPTY_ICON, DE.EMPTY_ICON_GAP, DE.EMPTY_BUTTON = 64, 10, 22
+function DE:EmptyCardHeight(f, pieces, more, heldN, buttons)
+	local function sh(fs) local t = fs:GetText(); if not t or t == "" then return 0 end return fs:GetStringHeight() or 0 end
+	local h = sh(f.empty.head)
+	if pieces then
+		h = h + 8 + sh(f.empty.count)
+		if pieces.value ~= "" then h = h + 6 + sh(f.empty.haul) + 8 + sh(f.empty.value)
+		elseif pieces.haul ~= "" then h = h + 6 + sh(f.empty.haul) end
+		if more then h = h + 12 + sh(f.empty.session) + 6 + self.EMPTY_BUTTON end
+		h = h + 16 + sh(f.empty.line)
+	else
+		h = h + 6 + sh(f.empty.line)
+	end
+	if heldN > 0 then h = h + 8 + sh(f.empty.held) + 8 + self.EMPTY_BUTTON end
+	if buttons then h = h + 10 + self.EMPTY_BUTTON end
+	return h
+end
+function DE:PlaceEmptyCard(f, pieces, more, heldN, buttons)
+	local h = self:EmptyCardHeight(f, pieces, more, heldN, buttons)
+	local room = f.empty:GetHeight() or 0
+	if room <= 0 then room = (f:GetHeight() or 0) - 56 - 44 end
+	local withIcon = h + self.EMPTY_ICON + self.EMPTY_ICON_GAP
+	local icon = withIcon <= room
+	if icon then h = withIcon end
+	local top = math.max(0, math.floor((room - h) / 2))
+	f.empty.icon:SetShown(icon)
+	f.empty.icon:ClearAllPoints(); f.empty.head:ClearAllPoints()
+	if icon then
+		f.empty.icon:SetPoint("TOP", f.empty, "TOP", 0, -top)
+		f.empty.head:SetPoint("TOP", f.empty.icon, "BOTTOM", 0, -self.EMPTY_ICON_GAP)
+	else
+		f.empty.icon:SetPoint("TOP", f.empty, "TOP", 0, 0)
+		f.empty.head:SetPoint("TOP", f.empty, "TOP", 0, -top)
+	end
+	f.empty.placed = { height = h, room = room, top = top, icon = icon }   -- (for the tests)
+end
 function DE:Paint()
 	-- (1.6.0-beta6, the beta5 audit's F2) every repaint, from any caller (a row click, materials arriving by chat, a
 	-- resize), waits for combat's end: the item panel is the secure button's parent and showing or hiding it is blocked
@@ -2290,6 +2331,7 @@ function DE:Paint()
 		f.empty.never:ClearAllPoints()
 		if skipped > 0 then f.empty.never:SetPoint("LEFT", f.empty.skipped, "RIGHT", 6, 0) else f.empty.never:SetPoint("TOP", below, "BOTTOM", 0, -10) end
 		if skipped > 0 and never > 0 then f.empty.skipped:ClearAllPoints(); f.empty.skipped:SetPoint("TOP", below, "BOTTOM", -58, -10) elseif skipped > 0 then f.empty.skipped:ClearAllPoints(); f.empty.skipped:SetPoint("TOP", below, "BOTTOM", 0, -10) end
+		self:PlaceEmptyCard(f, pieces, more, heldN, skipped > 0 or never > 0)
 	end
 	local skippedNow = self:SkippedCount()
 	f.refresh:SetShown(skippedNow > 0)

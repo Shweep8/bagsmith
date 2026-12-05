@@ -714,6 +714,18 @@ function View:Build()
 		self.btnFilter.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
 		self.btnFilter:SetHeight(TOOL_H - 4)
 		self.btnFilter:SetPoint("LEFT", search, "RIGHT", 6, 0)
+		-- (2.3.0-beta1, Shweep: the bank's count "get's cut off" in Classic; "why not end of search bar, it's rather long -
+		-- could even shringk it to hold space for this"; "can't find a easy way to clear a filter in bank or bag that feel
+		-- intuitive") The note ("4 of 49 shown", "saved view", "read only") sits after the search box, in room the box
+		-- keeps for it all the time (so it never changes length while you type), with an x that clears the search and
+		-- every filter, as the Filters window's Clear All does. Travel Mode keeps it on the title row (View:PlaceNote).
+		self.countNote = fontString(f, "GameFontHighlightSmall")
+		self.countNote:SetTextColor(unpack(MUTED)); self.countNote:Hide()
+		self.countMeasure = fontString(f, "GameFontHighlightSmall"); self.countMeasure:Hide()
+		self.btnShowAll = iconButton(f, MEDIA .. "ui-close.tga", "Clear Search and Filters", function() self:ShowAll() end)
+		self.btnShowAll.tipSub = "Shows everything in this tab again."
+		self.btnShowAll:SetSize(18, 18); self.btnShowAll.tex:SetSize(11, 11)
+		self.btnShowAll:SetFrameLevel(search:GetFrameLevel()); self.btnShowAll:Hide()
 
 		-- Tools row. Spans the window (not the search row): the search row
 		-- follows the toolbar's end (see LayoutTools), so the toolbar must not
@@ -1414,9 +1426,10 @@ function View:PlaceSearch()
 		-- the toolbar does (1.12.4 took its width and both gaps, leaving Filter 6 px short)
 		-- (2.1.0-beta1) Hide the Clean Up Button: no broom, and Filter back beside the search box (View:SyncCleanButtons)
 		local broom = (self.btnCleanBank and not View.CleanHidden()) and (self.btnCleanBank:GetWidth() + 2 * View.CLEAN_BANK_GAP - 6) or 0
-		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 - broom + shift, -2)
+		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 - broom + shift - self:NoteRoom(), -2)
 		self.search:SetHeight(TOOL_H)
 	end
+	self:PlaceNote()   -- (2.3.0-beta1)
 	-- (1.5.2) The toolbar row starts at the inner margin whatever the search box does (it used to hang from the search
 	-- box's left edge, so moving the bank's search box moved every row below it).
 	if self.tools then
@@ -1424,6 +1437,44 @@ function View:PlaceSearch()
 		self.tools:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", self.belowShift or 0, -(2 + TOOL_H + 4))
 		self.tools:SetPoint("TOPRIGHT", self.title, "BOTTOMRIGHT", 0, -(2 + TOOL_H + 4))
 	end
+end
+
+-- (2.3.0-beta1) The room the search box keeps for the note and its x: the longest note this window can show as it
+-- stands (what it says about whose bags these are, then a count as long as its total), so the box only changes length
+-- when that changes (opening the bank, another character), never while a search narrows the list. None in Travel Mode.
+function View:NoteRoom()
+	if not self.countMeasure or self:TravelOn() then self.noteRoom = 0; return 0 end
+	local digits = string.rep("9", math.max(2, #tostring(self.noteTotal or 0)))
+	local state = self.noteState or ""
+	self.countMeasure:SetText((state ~= "" and (state .. ", ") or "") .. ("%s of %s shown"):format(digits, digits))
+	local m = self.countMeasure
+	local w = (m.GetUnboundedStringWidth and m:GetUnboundedStringWidth()) or m:GetStringWidth() or 0
+	local room = math.ceil(8 + w + 6 + 18 + 2)
+	self.noteRoom = room
+	return room
+end
+function View:Narrowing()
+	return (ns.FilterCount(self.st.filters) > 0 or (self.search and (self.search:GetText() or "") ~= "")) and true or false
+end
+function View:PlaceNote()
+	if not (self.countNote and self.search) then return end
+	local here = not self:TravelOn() and self.search:IsShown()
+	local text = here and (self.noteText or "") or ""
+	self.countNote:SetText(text)
+	self.countNote:ClearAllPoints(); self.countNote:SetPoint("LEFT", self.search, "RIGHT", 8, 0)
+	self.countNote:SetShown(text ~= "")
+	local x = here and self:Narrowing()
+	self.btnShowAll:ClearAllPoints()
+	if text ~= "" then self.btnShowAll:SetPoint("LEFT", self.countNote, "RIGHT", 4, 0)
+	else self.btnShowAll:SetPoint("LEFT", self.search, "RIGHT", 6, 0) end
+	self.btnShowAll:SetShown(x and true or false)
+end
+-- The x: the search emptied and every filter cleared (the Filters window's Clear All)
+function View:ShowAll()
+	self.st.filters = ns.EmptyFilters()
+	if self.search then self.search:SetText("") end
+	if ns.Popups and ns.Popups.SyncFilters then ns.Popups:SyncFilters() end
+	ns:RefreshViews(true)
 end
 
 ------------------------------------------------------------------------
@@ -1801,11 +1852,11 @@ function View:LayoutTitleRow()
 		-- Not laid out yet (a window built while closed): the full forms, as before.
 		if not classic then self.titleText:SetText(forms[1]) end
 		if self.charBtn then self.charBtn:SetWidth(PICKER_W) end
-		self.subText:SetWidth(0); self.subText:Show()
+		self.subText:SetWidth(0); self.subText:SetShown(self:TravelOn())
 		return
 	end
 	local lead = classic and 2 or (16 + 6)   -- the mark and its gap (Modern); Classic's note starts at the row's edge
-	local subW = textWidth(self.subText)
+	local subW = travel and textWidth(self.subText) or 0   -- (2.3.0-beta1) the note is on this row only in Travel Mode
 	local picker = (not travel) and self.charBtn and self.charBtn:IsShown()
 	local reset = (picker and self.charReset and self.charReset:IsShown()) and (2 + self.charReset:GetWidth()) or 0
 	-- What the row must keep after the note: the picker at its narrowest, or Travel Mode's search box.
@@ -1834,7 +1885,9 @@ function View:LayoutTitleRow()
 	end
 	if chosen == #forms then tw = titleW(forms[#forms]) end
 	local subRoom = room - lead - tw - tail
-	if subW <= subRoom then
+	if not travel then
+		self.subText:Hide(); subW = 0   -- (2.3.0-beta1) outside Travel Mode the note is after the search box
+	elseif subW <= subRoom then
 		self.subText:SetWidth(0); self.subText:Show()
 	elseif subRoom >= 24 then
 		self.subText:SetWidth(subRoom); self.subText:SetWordWrap(false); self.subText:Show()
@@ -1929,8 +1982,14 @@ function View:UpdateChrome(shown, total, bagInfo, cached)
 	local shownNote = #shown ~= total and ("%d of %d shown"):format(#shown, total) or nil
 	-- (1.10.0-beta4) the Filters window says the same under its rules
 	if ns.Popups and ns.Popups.UpdateCount then ns.Popups:UpdateCount(self, #shown, total) end
+	-- (2.3.0-beta1) after the search box (View:PlaceNote); on the title row only in Travel Mode, where search is there too
+	local state = sub
 	if shownNote then sub = (sub ~= "" and sub .. ", " or "") .. shownNote end
-	self.subText:SetText(sub)
+	self.noteText, self.noteState, self.noteTotal = sub, state, total
+	self.subText:SetText(sub)   -- (still its text; shown on the title row only in Travel Mode, View:LayoutTitleRow)
+	if not self.isMain then self.subText:Hide() end
+	local room = self.noteRoom
+	if self:NoteRoom() ~= room then self:PlaceSearch() else self:PlaceNote() end
 	if self.charBtn then
 		local data = ns.ui.owner and BagSmithDB.cache[ns.ui.owner] or BagSmithDB.cache[ns:CharKey()]
 		local name, class, level = data and data.name or ns:DisplayName("player"), data and data.class, data and data.level or UnitLevel("player")

@@ -107,6 +107,7 @@ local DEFAULTS = {
 	travelLeaveTaxi = true,    -- ... a flight path (back on after landing)
 	travelLeaveTrade = true,   -- ... a trade window
 	dimJunk = false,           -- junk items (grey and marked) shown greyed out and faded
+	dimJunkLook = "sepia",     -- (2.3.0-beta1) how dimmed junk looks: "sepia" (as ever), "gray" or "bw" (black and white)
 	cleanOnOpen = false,       -- run Blizzard's Clean Up Bags each time the bags window opens
 	makeRoom = true,           -- show the Loot Helper when loot won't fit
 	autoSellJunk = false,      -- sell grey and junk-marked items on opening a vendor
@@ -188,6 +189,7 @@ local DEFAULTS = {
 	sectionHide = {},          -- [section id] = { vendor = true, ah = true }: hidden there
 	newdotClearRecent = true,  -- Clear Recent also clears the green dots
 	showEmptySections = true,  -- custom sections show even when empty (each can opt out)
+	showEmptyPinned = true,    -- (2.3.0-beta1) pinned custom sections show even when empty (they always did; each can opt out)
 	itemMenuButton = true,     -- the item menu button (three dots) on list rows
 	sectionNextId = 1,         -- the next custom section number (ids are never reused)
 	favSection = true,         -- the Favorites section at the top
@@ -508,6 +510,7 @@ local validators = {
 		return false
 	end,
 	bankSheets = sheetsValidator,
+	dimJunkLook = oneOf("sepia", "gray", "bw"),   -- (2.3.0-beta1)
 	tabStyle = oneOf("text", "both", "icons"), tabIcons = tabIconsValidator,   -- (2.0.0-beta2; beta26: "both", Icons and Names)
 	tabPosition = oneOf("bottom", "left", "right"),   -- (2.0.0-beta3)
 	tabBottom = oneOf("auto", "below", "inside"),   -- (2.0.0-beta4)
@@ -1537,7 +1540,7 @@ end)
 -- sections (they belong to one character). Swapped in for the call only and always put back, even on an error.
 local GLOBAL_SECTIONS = { splitCons = false, splitGear = false, keys = true, reagent = "lane", customSections = {},
 	sectionMoves = {}, pinnedSections = {}, favSection = false, recentSection = false, gearSetSections = false,
-	showEmptySections = false, pinnedHighlight = false }
+	showEmptySections = false, showEmptyPinned = false, pinnedHighlight = false }
 function ns:WithDefaultSections(fn, ...)
 	local db = ns.db
 	if type(db) ~= "table" or ns.inDefaultSections then return fn(...) end

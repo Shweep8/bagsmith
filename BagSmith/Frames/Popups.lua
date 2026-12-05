@@ -680,6 +680,7 @@ function Popups:SaveAsSection(f)
 	if f.list and f.list.Commit then f.list:Commit() end   -- (1.10.0-beta11)
 	local rules, note = self:SectionRules(v.st.filters)
 	local name = f.sheetBox:GetText() or ""
+	f.sheetBox:SetText("")   -- (2.3.0-beta1) handed on to the section editor, it isn't kept here for next time
 	ns.SectionEditor:Open(nil, { name = name, rules = rules, note = note })
 end
 
@@ -763,7 +764,10 @@ function Popups:OpenFilters(view, mode, sheetName)
 		local list = view.isBank and ns.db.bankSheets or ns.db.sheets
 		for _, s in ipairs(list) do if s.n == sheetName then view.st.filters = ns.CleanFilters(s.f); if view.search then view.search:SetText(view.st.filters.text) end end end
 		f.sheetBox:SetText(sheetName)
-	elseif mode == "new" then
+	else
+		-- (2.3.0-beta1, Shweep: "when you go back into Filter it seems to keep ur last entered value under \"Keep these
+		-- filters\"") opened to make a new tab or from the Filter button, the name starts empty: it kept an edited
+		-- tab's name, a name typed and never saved, or the one given to Save as Section...
 		f.sheetBox:SetText("")
 	end
 	self:SyncFilters()

@@ -641,6 +641,13 @@ function S:ShowsEmpty(id)
 	local c = self:Custom(id)
 	return (ns.db.showEmptySections and c and c.showEmpty ~= false) and true or false
 end
+-- (2.3.0-beta1, Shweep: "we need to make sure pinned sections is understood and that under Pinned Sections we offer a
+-- way to change that behavior") A pinned section always showed while empty. Now Show Empty Pinned Sections (on, as
+-- before) is its master switch, as Show Empty Custom Sections is the others'; each section's own choice counts for both.
+function S:ShowsEmptyPinned(id)
+	local c = self:Custom(id)
+	return (ns.db.showEmptyPinned ~= false and c and c.showEmpty ~= false) and true or false
+end
 function S:SetShowEmpty(id, on)
 	local c = self:Custom(id)
 	if not c then return end

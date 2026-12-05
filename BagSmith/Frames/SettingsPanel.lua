@@ -134,10 +134,13 @@ Panel.NEW = {
 	-- (2.2.0-beta1) 2.2's: the Gear Upgrades card on Addon Sources and its Upgrade Source; Hide the Free Slot Counts and
 	-- Hide the Bag Bar Button on Style. (2.1's: Hide the Clean Up Button.) (2.2.0-beta4) and Brighten on Mouseover, inside
 	-- the folded Opacity, Fading & Combat card on Windows (the card's line wears the tag while it's folded).
-	release = "2.2",
+	-- (2.3.0-beta1) 2.3's: Dim Junk Look inside the folded Icon Size & Dimming card on Item Icons; Show Empty Pinned
+	-- Sections inside the folded Pinned Sections card on Sections. (2.2's: the Gear Upgrades card and Upgrade Source,
+	-- Hide the Free Slot Counts, Hide the Bag Bar Button, Brighten on Mouseover and its Opacity, Fading & Combat card.)
+	release = "2.3",
 	pages = {},
-	heads = { ["addons/Gear Upgrades"] = "addons", ["window/Opacity, Fading & Combat"] = "window" },
-	keys = { upgradeSource = "addons", hideSlotCounts = "look", hideBagBarBtn = "look", movingHover = "window" },
+	heads = { ["icons/Icon Size & Dimming"] = "icons", ["sections/Pinned Sections"] = "sections" },
+	keys = { dimJunkLook = "icons", showEmptyPinned = "sections" },
 	buttons = {},
 	added = {},
 }
@@ -1534,6 +1537,21 @@ local PICTURES = {
 			o[#o + 1] = { 8, 7, 16, 3, "bar" }; o[#o + 1] = { 48, 7, 16, 3, "bar" }; o[#o + 1] = { 88, 7, 16, 3, "bar" }; o[#o + 1] = { 8, 30, 16, 3, "bar" }; o[#o + 1] = { 58, 30, 16, 3, "bar" }
 			grid(o, 8, 13, 3, 1, 7, 3); grid(o, 48, 13, 3, 1, 7, 3); grid(o, 88, 13, 2, 1, 7, 3); grid(o, 8, 36, 4, 1, 7, 3); return grid(o, 58, 36, 5, 1, 7, 3) end,
 	},
+	-- (2.3.0-beta1, Shweep: "be neat if these were skeletons somehow") Dim Junk Look: two items framed in their rarity,
+	-- then a junk one in the look (its fill, its frame and its shape), side by side, so the three cards differ at a glance
+	dimJunkLook = (function()
+		local function look(name)
+			local o = {}
+			for i, q in ipairs({ "q2", "q3" }) do
+				local x = 13 + (i - 1) * 33
+				o[#o + 1] = { x, 13, 28, 28, "block" }; frameOf(o, x, 13, 28, 28, q, 2); o[#o + 1] = { x + 9, 20, 10, 14, q }
+			end
+			o[#o + 1] = { 79, 13, 28, 28, "junk_" .. name }; frameOf(o, 79, 13, 28, 28, "junk_" .. name .. "_edge", 2)
+			o[#o + 1] = { 88, 20, 10, 14, "junk_" .. name .. "_ink" }
+			return o
+		end
+		return { sepia = function() return look("sepia") end, gray = function() return look("gray") end, bw = function() return look("bw") end }
+	end)(),
 	sizeMode = {
 		auto = function() local o = { { 27, 12, 66, 32, "panel" } }; frameOf(o, 27, 12, 66, 32, "edge"); return grid(o, 33, 18, 6, 2, 7, 3) end,
 		fixed = function() local o = windowOf(); grid(o, 8, 8, 6, 2, 7, 3); o[#o + 1] = { 110, 46, 4, 4, "accent" }; o[#o + 1] = { 104, 46, 4, 4, "accent" }; o[#o + 1] = { 110, 40, 4, 4, "accent" }; return o end,
@@ -1864,6 +1882,11 @@ local function toneColor(tone)
 		r, g, b = r + (tr - r) * m, g + (tg - g) * m, b + (tb - b) * m
 		return r + (bg[1] - r) * d, g + (bg[2] - g) * d, b + (bg[3] - b) * d, 1
 	end
+	-- (2.3.0-beta1) Dim Junk Look's junk item: its fill, frame and shape in each look (Core/Junk.lua J.LOOKS)
+	local JUNK = { junk_sepia = { 0.50, 0.44, 0.35, 1 }, junk_sepia_edge = { 0.42, 0.37, 0.29, 1 }, junk_sepia_ink = { 0.30, 0.26, 0.20, 1 },
+		junk_gray = { 0.44, 0.44, 0.44, 1 }, junk_gray_edge = { 0.38, 0.38, 0.38, 1 }, junk_gray_ink = { 0.26, 0.26, 0.26, 1 },
+		junk_bw = { 0.86, 0.86, 0.86, 1 }, junk_bw_edge = { 0.66, 0.66, 0.66, 1 }, junk_bw_ink = { 0.10, 0.10, 0.10, 1 } }
+	if JUNK[tone] then local c = JUNK[tone]; return c[1], c[2], c[3], c[4] end
 	if tone == "panel" then return 1, 1, 1, 0.045 end
 	local r, g, b = Skins:Color("text")
 	return r, g, b, (tone == "bar" and 0.38) or (tone == "dim" and 0.16) or (tone == "faint" and 0.09) or 0.24   -- (block: 0.24)
@@ -3337,6 +3360,20 @@ Panel.ROWS = {
 	reagent = { page = "sections", kind = "Pick", key = "reagent", label = "Reagent Bag Slot (Sections: Combined)", options = { { "inline", "Mixed In" }, { "lane", "Own Section" } },
 		help = "When Sections is set to By Section, this slot's items are sorted by type. By Bag shows each bag as a section." },
 	-- (1.7.0-beta2, Shweep) the pins' highlight
+	-- (2.3.0-beta1) Dim Junk Look, under Dim Junk; greyed while Dim Junk is off
+	dimJunkLook = { page = "icons", kind = "Pick", key = "dimJunkLook", label = "Dim Junk Look",
+		options = function(db)
+			local off = not db.dimJunk
+			local why = off and "Works only while Dim Junk is on." or nil
+			return { { "sepia", "Sepia", off = off, why = why }, { "gray", "Grayscale", off = off, why = why }, { "bw", "Black and White", off = off, why = why },
+				keywords = "dim junk look color colour sepia grayscale greyscale gray grey black white" }
+		end,
+		help = function(db)
+			if not db.dimJunk then return "Works only while Dim Junk is on." end
+			return ({ sepia = "Junk turns grey with a warm brown tint, the way BagSmith has always dimmed it.",
+				gray = "Junk turns a plain grey, as dark as Sepia without the brown.",
+				bw = "Junk loses its color but keeps its brightness." })[db.dimJunkLook] or ""
+		end },
 	pinnedHighlight = { page = "sections", kind = "Pick", key = "pinnedHighlight", label = "Highlight Pinned Sections", options = { { true, "Highlighted" }, { false, "Off" } },
 		-- (2.0.0-beta11, Shweep: "we should explain how to pin a section when you see that in setup, since a new player
 		-- will not understand how that works") his sentence; the menu's item is Pin Section
@@ -3725,6 +3762,7 @@ pages.icons = function(self, db)
 			keywords = "cooldown cooldowns timer timers countdown (icons view)",
 		}, { view = "Icons view" })
 		self:Check("dimJunk", "Dim Junk", "Greys out junk so the rest of your items stand out.")
+		self:Indented(function() self:Row("dimJunkLook") end)   -- (2.3.0-beta1)
 		self:Check("unusableOverlay", "Unusable Item Overlay", "Marks equipment, recipes and consumables whose requirements your current character does not meet with a translucent red overlay.")
 		self:Indented(function()
 			-- (1.9.2-beta1, Shweep) "Unusable Item Opacity" (Jeor's "Unusable Overlay Opacity")
@@ -4225,12 +4263,15 @@ pages.sections = function(self, db)
 	-- Width (every section has a row of its own then). The card's line says it while it can apply.
 	local layout = Panel.IconLayout()
 	local pinLine = db.pinnedHighlight and "Highlighted" or "Not highlighted"
+	if db.showEmptyPinned == false then pinLine = pinLine .. ", hidden while empty" end   -- (2.3.0-beta1)
 	if layout ~= "full" then pinLine = pinLine .. ", " .. (db.splitViewPinnedWide and "full width" or "sharing rows") end
 	self:More("Pinned Sections", pinLine, function()
 		self:Row("pinnedHighlight")
 		if db.pinnedHighlight then
 			self:Indented(function() self:Step("pinnedHighlightAlpha", "Highlight Opacity", 0.05, "%d%%") end)
 		end
+		-- (2.3.0-beta1) whether they keep their place while empty, and where the other sections' switch is
+		self:Check("showEmptyPinned", "Show Empty Pinned Sections", "Keeps your pinned sections in place even when they're empty, so you can drag items onto them. Your other sections follow Show Empty Custom Sections, in Settings > Custom Sections.")
 		self:Check("splitViewPinnedWide", "Full-Width Pinned", "Gives each pinned section its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style.",
 			layout == "full" and { disabled = true, checked = db.splitViewPinnedWide, view = "Icons view" } or { view = "Icons view" })
 	end)
@@ -4299,7 +4340,8 @@ pages.custom = function(self, db)
 	self:Button("New Section...", function() ns.Sections:EditSection() end)
 	-- (1.11.0-beta2) several sections to a sheet at once
 	self:Button("Sections on a Tab...", function() ns.Sections:OpenSheetSections() end)
-	self:Check("showEmptySections", "Show Empty Custom Sections", "Shows your sections even when they're empty, so you can drag items onto them.")
+	-- (2.3.0-beta1) and the pinned ones' own switch, said here
+	self:Check("showEmptySections", "Show Empty Custom Sections", "Shows your sections even when they're empty, so you can drag items onto them. Pinned sections have their own switch, in Settings > Sections > Pinned Sections.")
 	local customs = ns.Sections:Customs()
 	if #customs == 0 then
 		self:Text("No sections yet. New Section... makes one.")

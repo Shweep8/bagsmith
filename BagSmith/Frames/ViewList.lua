@@ -1357,7 +1357,8 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		for _, l in ipairs(pinLanes or {}) do have[l.id] = true end
 		for _, c in ipairs(ns.Sections:Customs()) do
 			local pinnedHere = pins[c.id] == true
-			local eligible = not have[c.id] and (pinnedHere or (grp == "type" and db.showEmptySections and ns.Sections:ShowsEmpty(c.id)))
+			-- (2.3.0-beta1) a pinned one follows Show Empty Pinned Sections and its own choice (it always showed)
+			local eligible = not have[c.id] and ((pinnedHere and ns.Sections:ShowsEmptyPinned(c.id)) or (not pinnedHere and grp == "type" and db.showEmptySections and ns.Sections:ShowsEmpty(c.id)))
 				-- hidden here (vendor or auction house), unless Show Hidden
 				and not (where and not ns.ui.showHidden and not ns.Sections:Shown(c.id, where))
 				-- (1.10.0-beta5) a section set to show on some sheets only: never elsewhere; on a category tab it was set
