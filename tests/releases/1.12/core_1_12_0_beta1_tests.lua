@@ -335,7 +335,7 @@ do
 	Pn:ShowPage("addons"); M.runTimers()
 	local t = {}
 	for _, w in ipairs(Pn.pools.text or {}) do if w:IsShown() then t[#t + 1] = w.text.text end end
-	check(table.concat(t, " | "):gsub("\n", " "):find("Used for the upgrade arrow on your icons, the Upgrade column in List view and both Helpers.", 1, true) ~= nil,
+	check(table.concat(t, " | "):gsub("\n", " "):find("Used for the upgrade arrow on your icons, the Upgrade column in List view and both helpers.", 1, true) ~= nil,   -- (by design since 2.3.0-beta1: the plain-words pass, audit #21)
 		"Addon Sources' Gear Upgrades card names the column")   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, whose one sentence names the Upgrade column)
 	Pn:Hide()
 	check((n.errors or 0) == 0, "no errors")

@@ -369,10 +369,12 @@ function ns:CpuProbe(seconds)
 	local profiler = rawget(_G, "C_AddOnProfiler")
 	local metric = Enum and Enum.AddOnProfilerMetric and Enum.AddOnProfilerMetric.LastTime
 	if not (profiler and type(profiler.GetAddOnMetric) == "function" and metric) then
-		ns:Print("This game client doesn't report addon CPU time, so /bs cpu can't measure it.")
+		-- (2.3.0-beta1, the plain-words pass, batch 11 #1)
+		ns:Print("This version of the game doesn't report addon CPU time, so /bs cpu can't measure it.")
 		return
 	end
-	if ns.cpuRun then ns:Print("Already measuring; the result comes in a moment."); return end
+	-- (2.3.0-beta1, the plain-words pass, batch 11 #2)
+	if ns.cpuRun then ns:Print("Already measuring. The result comes in a moment."); return end
 	seconds = math.max(1, math.min(30, seconds or ns.CPU_SECONDS))
 	local f = ns.cpuFrame or CreateFrame("Frame")
 	ns.cpuFrame = f
@@ -407,6 +409,7 @@ SlashCmdList.BAGSMITH = function(msg)
 	-- plugin commands (registered through BagSmith.API); "gamepad" is the Gamepad companion's, kept as the
 	-- name the diagnostics used, and answered with a plain message when the companion is absent
 	if ns.API and ns.API:DispatchCommand(cmd, arg) then return end
-	if cmd == "gamepad" then ns:Print("The BagSmith Gamepad companion is not installed or not active. See Settings > Plugins."); return end
+	-- (2.3.0-beta1, the plain-words pass, batch 11 #3 and audit #19)
+	if cmd == "gamepad" then ns:Print("The BagSmith Gamepad companion isn't installed or isn't running. See Settings > Plugins."); return end
 	commands.help()
 end

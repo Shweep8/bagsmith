@@ -362,7 +362,7 @@ do
 	check(AH:Source() == "x:broken" and AH:Price({ itemID = 1 }) == nil, "five errors: it answers no more, still the source until the frame ends")
 	settle(M)
 	check(not AH:Installed("x:broken") and AH:Source() == "x:myprices", "five errors: switched off, the next source in use")
-	check(#M.log == before + 1 and M.log[#M.log]:find("Broken's prices stopped answering", 1, true), "said once in chat: " .. tostring(M.log[#M.log]))
+	check(#M.log == before + 1 and M.log[#M.log]:find("Broken kept failing to give prices, so BagSmith won't ask it again until you reload.", 1, true), "said once in chat: " .. tostring(M.log[#M.log]))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #12)
 	for _ = 1, 5 do AH:Price({ itemID = 1 }) end
 	check(#M.log == before + 1, "and only once")
 	-- PricesChanged: a redraw, and the helpers told, while it is in use
@@ -479,7 +479,7 @@ do
 	check(cols == 1 and n3.AH:Source() == "tsm", "TradeSkillMaster loading late: offered at once")
 	_G.TSM_API = nil
 	-- the texts that named two addons name three
-	check(n.AH.INSTALL_HINT == "Install Auctionator, Blackthornes Tradeskills or TradeSkillMaster to enable this column. It shows the auction house prices they have.", "the install hint names TradeSkillMaster")
+	check(n.AH.INSTALL_HINT == "Shows auction house prices from Auctionator, Blackthornes Tradeskills or TradeSkillMaster. Install one to use this column.", "the install hint names TradeSkillMaster")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #9 and audit #4)
 	local toc = slurp("BagSmith/BagSmith.toc")
 	check(toc:find("## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, TradeSkillMaster, ItemTree, SharpiesGearJudge, ForeverLevelingBiS\n", 1, true), "the TOC loads TradeSkillMaster first when it's there")   -- (by design since 2.2.0-beta1: Sharpie's Gear Judge and Forever Leveling BiS join the optional addons, after ItemTree)
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")

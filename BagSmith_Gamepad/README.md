@@ -5,7 +5,7 @@ items in both views, auto-scrolling, the focused item's tooltip, and closing the
 No item actions. Requires BagSmith with plugin API 1.0 (the Settings > Plugins page).
 
 Install beside `BagSmith`. In Settings > Plugins the companion shows as *Active*; open its *Options*
-and tick "Controller browsing (alpha)". Being installed does not turn browsing on.
+and turn on "Controller browsing (alpha)". Being installed does not turn browsing on.
 
 **Alpha:** the feature set is incomplete and nothing has been verified in the Forever client yet.
 

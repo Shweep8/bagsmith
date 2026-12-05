@@ -393,7 +393,7 @@ do
 	check(f:IsShown() and f.sheet == "TradeGoods" and f.pick.label.text == "Trade Goods", "Sections on a Sheet opens on the tab the bags are on: " .. tostring(f.pick.label.text))
 	-- (by design since 2.0.0-beta10: sheets are called tabs; "Sections on a Sheet" is "Sections on a Tab", and its line
 	-- of help says "this tab")
-	check(f.title.text == "Sections on a Tab" and f.intro.text == "Tick the sections that should show on this tab only. A section you leave unticked keeps showing where it does now.", "its title and its one line of help")
+	check(f.title.text == "Sections on a Tab" and f.intro.text == "Check the sections that should show on this tab only. A section you leave unchecked keeps showing where it does now.", "its title and its one line of help")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #8 and audit #14)
 	local function rows() local t = {}; for _, r in ipairs(f.rows) do if r:IsShown() then t[#t + 1] = r end end return t end
 	local function rowOf(name) for _, r in ipairs(rows()) do if r.name.text == name then return r end end end
 	check(#rows() == 3 and rowOf("Cloth") and rowOf("Herbs") and rowOf("Leather"), "it lists the player's three sections")

@@ -109,7 +109,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local function pick(key) for _, w in ipairs(P.pools.pick or {}) do if w:IsShown() and w.key == key then return w end end end
 	local c = box("splitViewPinnedWide")
 	local r = pick("pinnedHighlight")
-	check(c and c.text.text == "Full-Width Pinned" and c.help.text == "Gives each pinned section its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style." and c.box:IsEnabled(),
+	check(c and c.text.text == "Full-Width Pinned" and c.help.text == "Gives each pinned section its own full-width row instead of sharing space with other sections. Works with Split View and Compact View, under Icons View Layout in Settings > Style." and c.box:IsEnabled(),   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #4)
 		S .. "Settings > Sections > Pinned Sections: Full-Width Pinned, as worded")
 	check(r and c.points[1][5] < r.points[1][5], S .. "after Highlight Pinned Sections")
 	n.version = "1.9.1-beta2"

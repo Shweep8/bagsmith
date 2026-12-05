@@ -94,7 +94,7 @@ end
 	local function armed(DE) return DE.button:GetAttribute("type") ~= nil end
 	local function press(DE) DE.button:GetScript("PreClick")(DE.button) end
 	local function entryFor(rec) return { rec = rec, bag = rec.bag, slot = rec.slot, itemID = rec.itemID, link = rec.link } end
-	local WAIT = "ItemTree couldn't be asked about that item just now (try again in a moment, or untick its Hold Back in the Disenchant Helper in Settings > Addon Sources)"
+	local WAIT = "ItemTree didn't answer about that item. Try again in a moment, or turn off Hold Back in the Disenchant Helper on ItemTree's card in Settings > Addon Sources"   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #21)
 
 	-- the audit's sequence: no link, then a link with a Keep, then no link again
 	local it = { facts = {}, answer = keepsByLink }
@@ -187,7 +187,7 @@ end
 	check(changed ~= old, "(the slot now reads a different link)")
 	local e = DE.current
 	ok, why = DE:LiveCheck(e)
-	check(ok == false and why == "that item's link changed and it couldn't be confirmed as the same piece", "a different link under the armed piece, with no instance to confirm it: refused (" .. tostring(why) .. ")")
+	check(ok == false and why == "that item's link changed, and BagSmith couldn't confirm it's the same item", "a different link under the armed piece, with no instance to confirm it: refused (" .. tostring(why) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #16)
 	check(e.link == old and e.rec.link == old, "and the armed piece's link is left as it was")
 	check(n.rescanPending == true, "the bags are set to be read again")
 	pump(M)

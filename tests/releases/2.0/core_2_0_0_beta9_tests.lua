@@ -331,7 +331,7 @@ do
 		minimap = "check | Show Minimap Button |  | With it off, you can still open BagSmith with /bs or from the game's addon list. |  | true",
 		-- (by design since 2.1.0-beta1: Quick Setup's Combat step, Settings' own two rows)
 		combatFade = "check | Fade in Combat |  | Dims every BagSmith window during combat, including the helpers. |  | true",
-		combatLock = "check | Prevent Accidental Clicks in Combat |  | While your BagSmith windows are faded in combat (Fade in Combat, above), clicks on them go to the game instead, so you can't use an item by accident. |  | true",
+		combatLock = "check | Prevent Accidental Clicks in Combat |  | While your windows are faded in combat, clicks on them go to the game instead, so you can't use an item by accident. |  | true",   -- (by design since 2.3.0-beta1: the plain-words pass, batch 3 #11)
 		-- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": twenty-three, with the Loot Helper's and the Disenchant Helper's switches and Soul Shards to Keep, on their pages, for Quick Setup's Helpers step; compared as an enchanting warlock, who sees all three)
 		makeRoom = "check | Show Loot Helper When Loot Won't Fit |  |  |  | true",
 		shardKeep = "step | Soul Shards to Keep |  | |cff8788eeWarlocks|r only. | ",
@@ -644,7 +644,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local t = lines(QS)
 	local xr, xg, xb = n.Skins:Color("text")
 	-- (by design since 2.0.0-beta31: ten steps; the last page is the eleventh)
-	check(P.wizard == QS and QS.step == 13 and QS.center.ask.text == "You're all set" and #t == 2 and t[1].text == "Your imported profile, From A Friend, is in use." and same(t[1].textColor, xr, xg, xb) and t[2].text == DONE,   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)
+	check(P.wizard == QS and QS.step == 13 and QS.center.ask.text == "You're all set" and #t == 2 and t[1].text == "You're using your imported profile, From A Friend." and same(t[1].textColor, xr, xg, xb) and t[2].text == DONE,   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta1: the plain-words pass, batch 9 #2)
 		skin .. ": Quick Setup ends on its last page, naming the profile")
 	check(n.ShareWindowImported == nil and not share:IsShown(), skin .. ": (asked for once: the hand-over is gone)")
 	click(M, QS.center.go)   -- Done

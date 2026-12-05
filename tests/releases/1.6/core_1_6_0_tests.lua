@@ -280,7 +280,7 @@
 	local P2 = n.SettingsPanel
 	P2:Show(); M.runTimers(); P2:ShowPage("icons"); M.runTimers()
 	local warn
-	for _, w in ipairs(P2.pools.text or {}) do if w:IsShown() and tostring(w.text.text or ""):find("can cover the marks you set above", 1, true) then warn = w end end
+	for _, w in ipairs(P2.pools.text or {}) do if w:IsShown() and tostring(w.text.text or ""):find("and they can cover yours. You change them in each addon's own settings.", 1, true) then warn = w end end   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #4 and audit #24)
 	check(warn and warn.emphasis == "heading", "a line in the heading colour says some addons draw their own marks, which can cover yours and are changed in that addon")
 
 	-- ---- (beta3) the Opacity card: three parts, plain names

@@ -72,7 +72,7 @@ do
 	frame(M)
 	check(n.AH:Source() == "x:b" and n.AH:Price({ itemID = 1 }) == 9900, "at the frame's end: the fallback is the source")
 	check(#w.seen == 1 and w.seen[1] == "x:b<x:a" and w.redraws >= 1, "the helpers are told once, and the bags and bank redraw: " .. table.concat(w.seen, ","))
-	check(#M.log == before + 1 and M.log[#M.log]:find("Primary prices's prices stopped answering", 1, true), "and it is said once in chat: " .. tostring(M.log[#M.log]))
+	check(#M.log == before + 1 and M.log[#M.log]:find("Primary prices kept failing to give prices, so BagSmith won't ask it again until you reload.", 1, true), "and it is said once in chat: " .. tostring(M.log[#M.log]))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #12)
 	local cmp2 = n:CurrentSorter({ colSort = { key = "ah", dir = "asc" } })
 	check(cmp2(b, a) and not cmp2(a, b), "a new sort sorts by the fallback: B before A")
 	tick(M)

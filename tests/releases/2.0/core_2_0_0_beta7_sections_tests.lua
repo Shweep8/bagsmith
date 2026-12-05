@@ -173,13 +173,13 @@ local SKINS = { "modern", "classic" }
 -- help line this set reads from a widget, the constant holds a line break where the space between two sentences was,
 -- as the widget now does, with a note on it; the words are the same. This one is the first.)
 local OPENING = "Group your items into sections.\nClick a header to collapse it, and drag headers to reorder them."
-local VALUES_HELP = "Each section's header shows what its items are worth: V for vendor, and AH while the AH Price column is on. Turn it off to keep headers clean; you can still hover a section's name to see them. At smaller widths this is displayed as a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t."
+local VALUES_HELP = "Each section's header shows what its items are worth: V for vendor, and AH when you have a price addon like Auctionator. Turn it off for cleaner headers. You can still hover a section's name to see the values. At smaller widths this is displayed as a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #1)
 -- (by design since 2.0.0-beta8: the callout's line, on Sections and on Custom Sections, and what it adds while Recent
 -- Items is on; and the order above it as steps. Sections' own sentence, in the folded card Which Section an Item Goes
 -- To, was "An item goes to the first of these that fits: its gear set, Junk if you marked it, Favorites if starred,
 -- the section you moved it to, one of your sections whose rules it fits, or its usual section.")
 local FINDS = "How an Item Finds Its Section"
-local FINDS_TEXT = "An item goes to the first one that fits, so it is only ever in one section."
+local FINDS_TEXT = "An item goes to the first one that fits, so it's only ever in one section."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #7)
 -- (by design since 2.0.0-beta11: a line past its width breaks between its sentences: the callout's second sentence
 -- starts a line of its own, so this begins with a line break where it began with a space)
 local FINDS_RECENT = "\nRecent Items is the one exception: it lists what you just picked up as well."
@@ -189,7 +189,7 @@ local STEPS = "Junk > Favorites > Moved by hand > Your sections > Default sectio
 -- (by design since 2.0.0-beta18, Shweep: "when we say things like \"By Section\" at end of a sentence it's hard to know it
 -- is speaking of a function": these lines name the Sections switch; and All is Combined ("wonder if All was ever the
 -- best name?"). Keys in Their Own Section's name lost "(All and By Bag)", which its line says now.)
-local KEYS_HELP = "When Sections is set to Combined or By Bag.\nBy Section always gives keys their own section."   -- (its two sentences on two lines: the beta11 rule)
+local KEYS_HELP = "Applies when Sections is set to Combined or By Bag.\nBy Section always gives keys their own section."   -- (its two sentences on two lines: the beta11 rule)   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #2)
 -- (by design since 2.0.0-beta10: Reagent Bag Slot: its help says "this slot's items"; it said "reagent-bag items")
 local REAGENT_HELP = "When Sections is set to By Section, this slot's items are sorted by type.\nBy Bag shows each bag as a section."
 -- (the two help texts that changed a word in this beta: "Untick a type" and "a kind you untick" before)
@@ -207,7 +207,7 @@ local ORDER_TEXTS = {
 	"Your sections show in this order, dynamic and custom ones included.\nUse the arrows to move one.",
 	"Pin shows a section ahead of your other sections, just under Recent.\nYou can also pin one by right-clicking its title.\nPins don't apply when Sections is set to By Bag.",   -- (by design since 2.0.0-beta18, as noted above KEYS_HELP)
 	"All Items is the list you see when Sections is set to Combined. There, a pinned or dynamic section shows above it or below it by its place in this list.",   -- (by design since 2.0.0-beta18)
-	"Untick Vendor or AH to hide a section while you're at a vendor or the auction house. It comes back when you leave. Hiding doesn't stop Blizzard's Sell All Junk button from selling them.",
+	"Uncheck Vendor or AH to hide a section while you're at a vendor or the auction house. It comes back when you leave. Hiding doesn't stop Blizzard's Sell All Junk button from selling them.",   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #8)
 }
 -- (by design since 2.0.0-beta11: Highlight Pinned Sections' help has a second sentence, how to pin a section; and, a
 -- line past its width breaking between its sentences, the row shows it on a line of its own)
@@ -1126,15 +1126,15 @@ local FAV_HELP = "Starred items get their own section at the top. Grey favorites
 -- (by design since 2.0.0-beta11: a line past its width breaks between its sentences: a line break where each of the
 -- two spaces between this help's three sentences was)
 local FROM_HELP = "Since Login: everything you've picked up since you logged in on this character.\nA /reload doesn't reset it.\nUse Clear Recent in the section's header to start it over."
-local NO_SETS = "This game client doesn't have equipment sets."
+local NO_SETS = "This version of the game doesn't have equipment sets."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #5)
 local SETS_TEXT = "Each of your equipment sets gets its own section, with an Equip button. Items in a set can't be marked as junk and are never suggested for selling or destroying."
 -- (by design since 2.0.0-beta8: "default sections"; it said "set items stay in their usual sections")
 local SETS_HELP = "When off, set items stay in their default sections and are still kept safe."
 -- (by design since 2.0.0-beta11: a line past its width breaks between its sentences: a line break where the space
 -- between this text's two sentences was)
-local NO_SETS_YET = "No gear sets yet.\nNew Gear Set... saves what you're wearing now (shirt and tabard left out)."
+local NO_SETS_YET = "No gear sets yet.\nNew Gear Set... saves what you're wearing now, except your shirt and tabard."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #6)
 local SETS_MANAGED = "Gear Sets are managed in Blizzard's Equipment Manager."
-local DYN_FRESH = "Recent Items Options = Since login, all shown | Gear Sets = Not in this game client"
+local DYN_FRESH = "Recent Items Options = Since login, all shown | Gear Sets = Not in this version of the game"   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #5)
 for _, skin in ipairs(SKINS) do
 	local n, M, P = boot(skin)
 	P:ShowPage("dynamic"); M.runTimers()
@@ -1157,7 +1157,7 @@ for _, skin in ipairs(SKINS) do
 	-- Recent Items Options is there only while Recent Items is on
 	local at = top(more(P, "Recent Items Options"))
 	tick(M, rec, false)
-	check(n.db.recentSection == false and mores(P) == "Gear Sets = Not in this game client" and #shown(P, "more") == 1 and top(more(P, "Gear Sets")) == at and #shown(P, "caption") == 1,
+	check(n.db.recentSection == false and mores(P) == "Gear Sets = Not in this version of the game" and #shown(P, "more") == 1 and top(more(P, "Gear Sets")) == at and #shown(P, "caption") == 1,   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #5)
 		skin .. ": Recent Items unticked: its options' card goes, and Gear Sets moves up to its place: " .. mores(P))
 	tick(M, row(P, "check", "recentSection"), true)
 	check(n.db.recentSection == true and mores(P) == DYN_FRESH and openOnes(P) == "", skin .. ": ticked again: the card is back, closed")
@@ -1384,7 +1384,7 @@ end
 ------------------------------------------------------------------------
 -- 11. Global Inv Sections
 ------------------------------------------------------------------------
-local GLOBAL_OPENING = "For Global Inventory (the globe), on every character. These settings live outside your profiles: switching profile or character doesn't change them."
+local GLOBAL_OPENING = "These apply to Global Inventory, the globe button, on every character. They aren't part of any profile, so switching profile or character doesn't change them."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #6)
 local GLOBAL_TEXT = "Global Inventory always uses BagSmith's standard sections in their standard order. Consumables and Gear aren't split, and custom sections, moved items, pinned sections, Favorites, Recent and gear sets don't appear there. Your own section settings apply to your bags and bank."
 for _, skin in ipairs(SKINS) do
 	local n, M, P = boot(skin)
@@ -1418,14 +1418,14 @@ local WAS = {
 		{ "splitGear", "check", "Split Gear by Binding", GEAR_HELP },
 		{ "pinnedHighlight", "check", "Highlight Pinned Sections", HIGHLIGHT_HELP },
 		{ "pinnedHighlightAlpha", "step", "Highlight Opacity" },
-		{ "splitViewPinnedWide", "check", "Full-Width Pinned", "Gives each pinned section its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style." },
+		{ "splitViewPinnedWide", "check", "Full-Width Pinned", "Gives each pinned section its own full-width row instead of sharing space with other sections. Works with Split View and Compact View, under Icons View Layout in Settings > Style." },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #4)
 	} },
 	{ "dynamic", {
 		{ "recentSection", "check", "Recent Items", RECENT_HELP },
 		{ "recentWindow", "seg", "Recent Items From", FROM_HELP },
 		{ "recentMax", "seg", "Recent Items Shown" },
 		-- (by design since 2.0.0-beta18: Full-Width Recent is with Recent Items' options now, which was on Style)
-		{ "splitViewRecentWide", "check", "Full-Width Recent", "Gives Recent Items its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style." },
+		{ "splitViewRecentWide", "check", "Full-Width Recent", "Gives Recent Items its own full-width row instead of sharing space with other sections. Works with Split View and Compact View, under Icons View Layout in Settings > Style." },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #4)
 		{ "favSection", "check", "Favorites", FAV_HELP },
 		{ "gearSetSections", "check", "Show Gear Sets as Sections", SETS_HELP },
 	} },

@@ -491,7 +491,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	k = keysShown(P)
 	check(more(P, "Prompts").open and not more(P, "Auto Travel Mode").open and not k.travelLeaveBank and not toggles(P, "Step Aside At"), skin .. ": opening Prompts folds Auto Travel Mode: one open at a time")
 	tl = texts(P)
-	check(#tl == 2 and tl[2] == "Some actions ask yes or no first, like equipping gear that binds or replacing an enchant. BagSmith can answer Yes for you on the kinds you choose. Hold Shift to answer yourself.", skin .. ": Prompts opens with its text, as it was")
+	check(#tl == 2 and tl[2] == "Some actions ask yes or no first, like equipping gear that binds or replacing an enchant. BagSmith can answer Yes for you on the kinds you choose. With Confirm set to Always, hold Shift to answer yourself.", skin .. ": Prompts opens with its text, as it was")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 6 #1)
 	local ac = row(P, "check", "autoConfirm")
 	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the row shows this help with
 	-- a line break where the space between its two sentences was)

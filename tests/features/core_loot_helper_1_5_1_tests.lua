@@ -170,7 +170,7 @@
 	check(f:IsShown() and waitingNames(f) == "Taillasher Egg" and f.waitRows[1].value.text:find("Vendor -", 1, true), "an egg with no vendor price and no AH price waits")
 	check(destroyNames(f) == "Small Ring,Linen Belt,Roasted Haunch", "with nothing to compare, the cheapest items are offered, cheapest first (" .. destroyNames(f) .. ")")
 	check(not f.card:IsShown(), "so the nothing-frees card doesn't show")
-	check(f.note:IsShown() and f.note.text == "Taillasher Egg has no price yet, so these are simply your cheapest items.", "a line says why (" .. tostring(f.note:IsShown() and f.note.text) .. ")")
+	check(f.note:IsShown() and f.note.text == "Taillasher Egg has no price yet, so these are just your cheapest items.", "a line says why (" .. tostring(f.note:IsShown() and f.note.text) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #4)
 	check(f.held:IsShown() and f.held.text == "1 protected item isn't offered", "favorites stay protected (" .. tostring(f.held:IsShown() and f.held.text) .. ")")
 	check(f.act:IsShown() and f.act.label.text == "Destroy Small Ring", "the cheapest is chosen (" .. tostring(f.act.label.text) .. ")")
 	-- (1.5.1-beta2, by design) Ask Before Destroying is off by default: a common item goes at once

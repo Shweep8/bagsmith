@@ -44,7 +44,7 @@ MIT licensed.
 - **Icon marks:** an arrow, a badge or a ring on BagSmith's item icons. No plugin needed.
 - **List view columns:** your own text for each item, under a heading the player can sort by. No plugin needed.
 - **Auction prices:** register as a price source, and the player can pick your prices for the AH Price column, item
-  tooltips and both Helpers. No plugin needed.
+  tooltips and both helpers. No plugin needed.
 - **Full plugins:** follow the bags window and what it shows, react to changes, show item tooltips, keep preferences
   per profile, and add an options page under Settings > Plugins and your own `/bs` commands.
 

@@ -152,17 +152,17 @@ local MENU_HELP = "Adds three dots to each List view row that open the item menu
 -- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, sentences sharing a line while they
 -- fit: the bags' line is shown with a line break after its first sentence, the bank's after its second, each where a
 -- space was; the words are the same)
-local BAG_COLS_TEXT = "Your bags window's columns in List view (its Bank tab uses them too).\nTick a column to show it. Item is always shown, but you can move it."
-local BANK_COLS_TEXT = "Your bank window's columns in List view. Tick a column to show it.\nItem is always shown, but you can move it."
+local BAG_COLS_TEXT = "Your bags window's columns in List view. Its Bank tab uses them too.\nCheck a column to show it. Item is always shown, but you can move it."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #4 and #5)
+local BANK_COLS_TEXT = "Your bank window's columns in List view. Check a column to show it.\nItem is always shown, but you can move it."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #5)
 local RESIZE_TEXT = "To resize columns, drag the line between two headers: the two columns beside it trade width, and Item fills the rest of the row. Double-click a line to reset both."
-local NARROW_TEXT = "When the window is too narrow for every column, the ticked ones are set aside first, top to bottom. The rest shrink to fit."
+local NARROW_TEXT = "When the window is too narrow for every column, the checked ones are set aside first, top to bottom. The rest shrink to fit."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #6)
 local ALWAYS_TEXT = "Item and Qty are always shown."
-local GLOBAL_TEXT = "For Global Inventory (the globe), on every character. These settings live outside your profiles: switching profile or character doesn't change them."
+local GLOBAL_TEXT = "These apply to Global Inventory, the globe button, on every character. They aren't part of any profile, so switching profile or character doesn't change them."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #6)
 -- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the card shows this text with a
 -- line break where the space between its two sentences was; the words are the same)
-local GLOBAL_COLS_TEXT = "Item, Who, Where and Vendor always show, in that order.\nTick other columns to show them after; the arrows reorder them."
+local GLOBAL_COLS_TEXT = "Item, Who, Where and Vendor always show, in that order.\nCheck other columns to show them after. The arrows reorder them."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #5)
 -- (by design since 2.0.0-beta10: sheets are called tabs: it said "your own sheets belong to your profile")
-local GLOBAL_SHEETS_TEXT = "Tick a tab to show it in Global Inventory. All is always shown, but you can move it. Only these built-in tabs show there: tabs of your own belong to your profile. Bank shows what's in your characters' banks."
+local GLOBAL_SHEETS_TEXT = "Check a tab to show it in Global Inventory. All is always shown, but you can move it. Only the built-in tabs show there, since tabs you make belong to your profile. Bank shows what's in your characters' banks."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #5 and audit #12)
 local GLOBAL_ICONS_TEXT = "Global Inventory's tabs wear the same icons as your bags' tabs."
 local GLOBAL_SECTIONS_TEXT = "Global Inventory always uses BagSmith's standard sections in their standard order. Consumables and Gear aren't split, and custom sections, moved items, pinned sections, Favorites, Recent and gear sets don't appear there. Your own section settings apply to your bags and bank."
 -- (by design since 2.0.0-beta10: sheets are called tabs: the pages are Bag Tabs and Bank Tabs, Style's card is Tabs,
@@ -174,8 +174,8 @@ local SHEETS_TEXT = "How your tabs look and where they sit.\nChoose and order ea
 local VIEWS_HELP = "Each tab keeps its own view, sort and sections. The All tab uses the window's."
 local NAMES_TEXT = "Want icons instead of names? Settings > Style > Tabs."
 local ICONS_TEXT = "Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself."
-local BAG_SHEETS_TEXT = "Your bags window's tabs. Tick a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
-local BANK_SHEETS_TEXT = "Your bank window's tabs. Tick a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
+local BAG_SHEETS_TEXT = "Your bags window's tabs. Check a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."   -- (by design since 2.3.0-beta1: the plain-words pass, audit #14)
+local BANK_SHEETS_TEXT = "Your bank window's tabs. Check a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."   -- (by design since 2.3.0-beta1: the plain-words pass, audit #14)
 local ICON_SENTENCE = " Click a tab's icon to change it."
 local SORTING_TEXT = "How your items are sorted and filtered."
 local SORT_HELP = "Off keeps items in bag order, where they sit in your bags."
@@ -191,7 +191,7 @@ local function callout(P, title) for _, w in ipairs(P.pools.note or {}) do if w:
 local ITEM_TIP = "Item is always shown. You can still move it, like the other columns."
 -- (by design since 2.0.0-beta31: TradeSkillMaster is the third price addon; its prices come from its Desktop App, not
 -- scans, so the hint says "the auction house prices they have")
-local AH_HINT = "Install Auctionator, Blackthornes Tradeskills or TradeSkillMaster to enable this column. It shows the auction house prices they have."
+local AH_HINT = "Shows auction house prices from Auctionator, Blackthornes Tradeskills or TradeSkillMaster. Install one to use this column."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #9 and audit #4)
 local AH_TIP = "Prices from Auctionator's last auction house scan. Shows the stack's value, or \"-\" when an item hasn't been scanned. Auction Price Source is in Settings > Addon Sources."
 -- a fresh profile's columns, as the list shows them, and the columns its Narrow Windows list holds
 local FRESH_COLS = "c+v n+~^v pawn-~^v t+^v bd+^v v+^v w+^v age+^v fv+^v cc+^v jk+^v il-^v rq-^v sl-^v ah-~^"
@@ -1050,8 +1050,8 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 	n.db.colWidths.t = nil
 	-- a page's name finds the whole page
 	k = find("bank columns")
-	check(titles(P) == "Results:|Bank Columns" and heads(P) == "Bank Columns|Column Widths|Narrow Windows" and #shown(P, "list") == 2 and btns(P) == "Reset Bank Column Widths" and said(P) == RESIZE_TEXT .. " // " .. NARROW_TEXT .. " // " .. ALWAYS_TEXT,
-		"Bank Columns, the page's name, finds all of it under its three headings: " .. heads(P))
+	check(titles(P) == "Results:|Bank Columns|Style" and heads(P) == "Bank Columns|Column Widths|Narrow Windows|Scale, Text Size & Font" and #shown(P, "list") == 2 and btns(P) == "Reset Bank Column Widths" and said(P) == RESIZE_TEXT .. " // " .. NARROW_TEXT .. " // " .. ALWAYS_TEXT,   -- (by design since 2.3.0-beta1: the plain-words pass, batch 3 #4: Item Text Size's help now names columns and the bank, so Style's card is found too)
+		"Bank Columns, the page's name, finds all of it under its three headings (and Style's card, whose Item Text Size help names columns and the bank): " .. heads(P))
 	-- Sheets
 	k = find("sheets remember")
 	w = row(P, "check", "sheetViews")

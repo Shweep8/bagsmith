@@ -335,7 +335,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:Show(); settle(M); P:ShowPage("look"); settle(M)
 	local r = rowOf(P, "hideCleanBtn")
 	check(r and r.text.text == "Hide the Clean Up Button" and flat(r.help.text) == "You can always right-click the bag icon at the top left to clean up. Hiding the button gives the search box more room.", skin .. ": on Style, its name and help")
-	check(r.info and r.info:IsShown() and r.info.lines[1] == "The button's right-click menu goes with it. Each bag's choices stay on its own window and its By Bag heading.", skin .. ": and the note behind its (i)")
+	check(r.info and r.info:IsShown() and r.info.lines[1] == "The button's right-click menu goes too. Each bag's own options are still on that bag's window and its By Bag heading.", skin .. ": and the note behind its (i)")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 3 #2 and audit #17)
 	r.box:SetChecked(true); click(M, r.box)
 	check(n.db.hideCleanBtn == true and not V.btnClean:IsShown() and not B.btnCleanBank:IsShown(), skin .. ": ticked: both brooms go")
 	-- the bags window: what stood beside the broom stands against what it sat against

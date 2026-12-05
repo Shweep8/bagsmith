@@ -277,7 +277,8 @@ function API:RefreshPlugins()
 end
 -- Status for one discovered entry: plain words; loaded, enabled-for-next-reload and active are distinct.
 -- Why the game did not load an enabled addon, in plain words (the client's reason codes).
-local LOAD_REASONS = { MISSING_DEPENDENCY = "a dependency is missing", DISABLED = "disabled", INTERFACE_VERSION = "it is written for another game version", INSECURE = "the game refused it", CORRUPT = "its files are damaged", DEP_DISABLED = "a dependency is disabled", DEP_MISSING = "a dependency is missing", DEP_INCOMPATIBLE = "a dependency is for another game version", DEP_INTERFACE_VERSION = "a dependency is for another game version", DEMAND_LOADED = "it loads on demand", INCOMPATIBLE = "it is incompatible with this client" }
+-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 5 #5)
+local LOAD_REASONS = { MISSING_DEPENDENCY = "a dependency is missing", DISABLED = "disabled", INTERFACE_VERSION = "it is written for another game version", INSECURE = "the game refused it", CORRUPT = "its files are damaged", DEP_DISABLED = "a dependency is disabled", DEP_MISSING = "a dependency is missing", DEP_INCOMPATIBLE = "a dependency is for another game version", DEP_INTERFACE_VERSION = "a dependency is for another game version", DEMAND_LOADED = "it loads on demand", INCOMPATIBLE = "it is incompatible with this version of the game" }
 -- The addon itself cannot load here (its own reason), or the game says one of its dependencies cannot (DEP_*).
 local function wrongClient(entry) local r = entry.reason; return r == "INTERFACE_VERSION" or r == "INCOMPATIBLE" or r == "INSECURE" or r == "CORRUPT" end
 local function depBlocked(entry) local r = entry.reason; return type(r) == "string" and (r:sub(1, 4) == "DEP_" or r == "MISSING_DEPENDENCY") end
@@ -314,7 +315,8 @@ function API:PluginStatus(entry)
 	-- eligibility is judged whether or not the addon is enabled now
 	if entry.problem then s.text = "Installed, problem: " .. entry.problem; s.canEnable = false
 	elseif not depsOk then
-		if depWhy == "unverifiable" then s.text = "Installed, dependencies could not be verified on this client"
+		-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 5 #5)
+		if depWhy == "unverifiable" then s.text = "Installed, dependencies couldn't be verified in this version of the game"
 		else
 			local how = depWhy == "disabled" and "disabled dependency" or depWhy == "missing" and "missing dependency" or depWhy == "unknown" and "dependency of unknown state"
 				or ("unusable dependency (" .. (LOAD_REASONS[(depWhy or ""):match("^unloadable:(.*)$") or ""] or tostring((depWhy or ""):match("^unloadable:(.*)$"))) .. ")")
@@ -322,7 +324,8 @@ function API:PluginStatus(entry)
 		end
 		s.canEnable = false
 	elseif not compatible then s.text = "Incompatible, " .. why; s.canEnable = false
-	elseif wrongClient(entry) then s.text = "Installed, unavailable on this client (" .. (LOAD_REASONS[entry.reason] or tostring(entry.reason)) .. ")"; s.canEnable = false
+	-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 5 #5)
+	elseif wrongClient(entry) then s.text = "Installed, unavailable in this version of the game (" .. (LOAD_REASONS[entry.reason] or tostring(entry.reason)) .. ")"; s.canEnable = false
 	elseif loadabilityUnknown and not loaded then s.text = "Installed, loadability unknown for this character (the client gave no answer); enabling is not offered"; s.canEnable = false
 	elseif depBlocked(entry) then s.text = "Installed, " .. (LOAD_REASONS[entry.reason] or ("the game reports " .. tostring(entry.reason))); s.canEnable = false
 	elseif reg and reg.state == "failed" then s.text = "Failed to start" .. (reg.lastError and (": " .. reg.lastError) or "")

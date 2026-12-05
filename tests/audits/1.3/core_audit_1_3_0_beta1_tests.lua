@@ -146,6 +146,6 @@
 	local texts = {}; for _, w in ipairs(SP.pools.text) do if w:IsShown() then texts[#texts + 1] = w.text.text end end
 	local all = table.concat(texts, "|")
 	-- (1.6.0-beta4, by design) the approved Settings wording (item 31): the same facts in plainer words
-	check(not all:find("everywhere", 1, true) and all:find("The helpers never destroy or disenchant favorites, but junk selling still sells grey favorites.", 1, true), "the help no longer claims Favorites protect everywhere, and names junk selling")
+	check(not (all:gsub("Unlike favorites, they're treated normally everywhere else%.", "")):find("everywhere", 1, true) and all:find("The helpers never destroy or disenchant favorites, but junk selling still sells grey favorites.", 1, true), "the help no longer claims Favorites protect everywhere, and names junk selling")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 6 #2: Protected Items' own line says protected items are treated normally everywhere else; no other line may say everywhere)
 	SP:Hide()
 end)()

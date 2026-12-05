@@ -200,7 +200,7 @@ local NEVER, PROT, FIRST = "Loot Exclusion List", "Protected Items", "What Shows
 -- new line: a line break where there was a space between the two. The words are unchanged.)
 local NEVER_TEXTS = { "Items the Loot Helper won't make room for.\nThis list only affects the Loot Helper.", "The helpers never destroy or disenchant favorites, but junk selling still sells grey favorites." }
 local NEVER_EMPTY = "Your Loot Exclusion List is empty. Use Exclude in the Loot Helper to add items."
-local PROT_TEXT = "Items in your bags the Loot Helper won't suggest destroying, without making them favorites. This list only affects the Loot Helper."
+local PROT_TEXT = "Items in your bags the Loot Helper won't suggest destroying.\nUnlike favorites, they're treated normally everywhere else."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 6 #2; and, a line past its width breaking between its sentences, the second on a line of its own)
 local PROT_EMPTY = "Nothing is protected yet. Use Protect in the Loot Helper to add items."
 local FIRST_TEXTS = {
 	"It makes room for the most valuable item waiting, or the one you click. Free ways come first, then what you'd miss least. Mostly it goes by price, cheapest first. Things you craft with stay further down, and if you have two stacks of something, the smaller one goes first. It learns what you craft with when you open your profession window.",
@@ -212,7 +212,7 @@ local LH_FRESH = "Loot Exclusion List = Empty | Protected Items = None yet"
 local LH_KEYS = "makeRoom,makeRoomAsk,makeRoomAskRare,makeRoomValue"
 local LH_CARD = "check:makeRoom > seg:makeRoomValue > check:makeRoomAsk > check:makeRoomAskRare"
 -- the Disenchant Helper's words
-local DE_OPENING = "Lists the gear in your bags worth disenchanting, with what each is worth, and takes you through it one click at a time. It never disenchants on its own."
+local DE_OPENING = "Lists the gear in your bags you could disenchant, with what each is worth, and takes you through it one click at a time. It never disenchants on its own."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 6 #3)
 local DE_HELP = "Adds the Disenchant Helper button by the Gear Sets shield. /bs de and its keybinding open it too."
 local MARGIN_HELP = "Disenchanting is only recommended when the materials are worth this much more than selling."
 local AH_HELP = "Selling at the AH is only recommended when, after the auction house's 5% cut, it pays this much more than the vendor."

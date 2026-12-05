@@ -73,7 +73,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(J); drain(M)
 	check(#sent == 1 and sent[1] == "1:1", skin .. ": (the click sent the marked item only)")
 	check(J.retry == true and J.retryJunk == false and J:ButtonTitle() == "Sell Marked Items", skin .. ": it didn't sell: the retry is of marked items, and the pouch says so")
-	check(said(M, "Click Sell Marked (the pouch on the vendor window) to try again."), skin .. ": and chat names Sell Marked")
+	check(said(M, "Click Sell Marked Items, the pouch on the vendor window, to try again."), skin .. ": and chat names Sell Marked Items")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #15 and audit #5: the pouch by its title)
 	click(J); drain(M)
 	check(#sent == 2 and sent[2] == "1:1", skin .. ": the retry sends the marked item again, and not the grey (" .. table.concat(sent, " ") .. ")")
 	-- the tooltip says the same
@@ -113,7 +113,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	M.fire("MERCHANT_SHOW"); drain(M)
 	check(#sent == 2, skin .. ": (the automatic sale sent both)")
 	check(J.retry and J.retryJunk and J:ButtonTitle() == "Sell Junk" and shown(J), skin .. ": they didn't sell: an all-junk retry, the pouch says Sell Junk")
-	check(said(M, "Click Sell Junk (the pouch on the vendor window) to try again."), skin .. ": and chat names Sell Junk")
+	check(said(M, "Click Sell Junk, the pouch on the vendor window, to try again."), skin .. ": and chat names Sell Junk")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #15)
 	click(J); drain(M)
 	check(#sent == 4 and sent[3] == "1:1" and sent[4] == "1:2", skin .. ": the all-junk retry still sends both (" .. table.concat(sent, " ") .. ")")
 end

@@ -117,7 +117,7 @@
 	-- no Auctionator: dashes, the install note, and "your call" verdicts
 	local savedA = _G.Auctionator; _G.Auctionator = nil; DE:Refresh()
 	byId = {}; for _, e in ipairs(DE.entries) do byId[e.itemID] = e end
-	check(byId[7001].verdict == "call" and DE:ValueText(nil, "ah") == "-" and DE:ValueText(nil, "mats", byId[7001]) == "-" and DE.frame.status.text:find("AH prices need Auctionator", 1, true) and DE.NO_AUCTIONATOR:find("Install Auctionator", 1, true), "without Auctionator the columns show dashes, the note says to install it, and no recommendation is made")
+	check(byId[7001].verdict == "call" and DE:ValueText(nil, "ah") == "-" and DE:ValueText(nil, "mats", byId[7001]) == "-" and DE.frame.status.text:find("Without Auctionator, Blackthornes Tradeskills or TradeSkillMaster, the helper only knows vendor prices, so it won't recommend anything.", 1, true) and DE.NO_AUCTIONATOR:find("Install one to use it.", 1, true), "without Auctionator the columns show dashes, the note says to install it, and no recommendation is made")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #13 and #9, audit #4)
 	_G.Auctionator = savedA; DE:Refresh()
 	-- the secure button: armed for the current item, type spell, blanked in combat by the state driver, re-armed after
 	local b = DE:Button()
@@ -207,7 +207,7 @@
 	check(not DE.frame:IsShown(), "turning the helper off closes its window")
 	-- a character without Disenchant
 	known = false; n:Set("deEnabled", true); DE:Show()
-	check(DE.frame.sub.text:find("cannot disenchant", 1, true), "a character without the ability is told so")
+	check(DE.frame.sub.text:find("can't disenchant", 1, true), "a character without the ability is told so")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #12)
 	known = true
 	-- the keybinding and the settings page
 	local names = {}; for _, kb in ipairs(n.KeyBinds.LIST) do names[kb[1]] = kb[2] end

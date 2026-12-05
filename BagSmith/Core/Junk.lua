@@ -397,8 +397,10 @@ function J:Watched(bag)
 	if bag == ns.BACKPACK then return J.watchPack ~= false end
 	return J.watchBags ~= false
 end
-J.UNWATCHED = "BagSmith can't see changes to your bags' Sell Junk settings here, so it won't sell from them automatically. The pouch still sells, going by what the game says right now."
-J.HOLD_HINT = "The game hasn't confirmed that change yet. To sell from that bag anyway, untick Sell Junk under Ignore this bag in its menu."
+-- (2.3.0-beta1, the plain-words pass, batch 2 #16)
+J.UNWATCHED = "BagSmith can't see when your bags' Sell Junk settings change, so it won't sell from those bags automatically. The pouch still sells, using the game's current settings."
+-- (2.3.0-beta1, the plain-words pass, batch 5 #8 and audit #14)
+J.HOLD_HINT = "The game hasn't confirmed that change yet. To sell from that bag anyway, uncheck Sell Junk under Ignore this bag in its menu."
 function J:SaleState(bag)
 	if not self:ClientHasIgnoreSellJunk(bag) then return "sell" end
 	if self:Unanswered(bag) then return "keep" end   -- (beta24; beta25: the one rule for both menus)
@@ -541,8 +543,10 @@ function J:Sell(kind, how, retried)
 		tries = tries + 1
 		if tries == 1 and J.blocked > before then
 			J.needsClick = true
-			if how == "auto" then J.autoBlocked = true; ns:Print("The game needs a click to sell: use Sell All Junk.")
-			else ns:Print("The game wants a click to sell marked items: use the Sell Marked button on the vendor window.") end
+			-- (2.3.0-beta1, the plain-words pass, batch 2 #14)
+			if how == "auto" then J.autoBlocked = true; ns:Print("The game only sells on a click, so use Sell All Junk.")
+			-- (2.3.0-beta1, the plain-words pass, batch 2 #14 and audit #5)
+			else ns:Print("The game only sells marked items on a click, so use the %s button on the vendor window.", J:ButtonTitle()) end
 			J:UpdateSellButton()
 			return
 		end
@@ -586,8 +590,9 @@ function J:Sell(kind, how, retried)
 			local more = #still - #names
 			local junk = kind == "all"
 			J.retry, J.retryJunk = true, junk
-			ns:Print("Didn't sell: %s%s. Click %s (the pouch on the vendor window) to try again.", table.concat(names, ", "),
-				more > 0 and (", and %d more"):format(more) or "", junk and "Sell Junk" or "Sell Marked")
+			-- (2.3.0-beta1, the plain-words pass, batch 2 #15 and audit #5)
+			ns:Print("Didn't sell: %s%s. Click %s, the pouch on the vendor window, to try again.", table.concat(names, ", "),
+				more > 0 and (", and %d more"):format(more) or "", J:ButtonTitle())
 		end
 		J:UpdateSellButton()
 	end

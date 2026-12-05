@@ -100,7 +100,8 @@ local SOURCES = {
 }
 AH.ORDER = { "auctionator", "blackthornes" }
 AH.SOURCES = SOURCES
-AH.INSTALL_HINT = "Install Auctionator, Blackthornes Tradeskills or TradeSkillMaster to enable this column. It shows the auction house prices they have."
+-- (2.3.0-beta1, the plain-words pass, batch 1 #9 and audit #4)
+AH.INSTALL_HINT = "Shows auction house prices from Auctionator, Blackthornes Tradeskills or TradeSkillMaster. Install one to use this column."
 
 ------------------------------------------------------------------------
 -- (2.0.0-beta31, the 2.1.0 list, Shweep: "our API / Plugin support, does it allow for any AH addon author to build a
@@ -129,7 +130,8 @@ local function switchOff(d)
 	if d.off then return end
 	d.off = true
 	-- said once: d.off is set here only, and an id can't be registered twice
-	if ns.Print then ns:Print("%s's prices stopped answering, so BagSmith stopped asking it until you reload.", d.name) end
+	-- (2.3.0-beta1, the plain-words pass, batch 2 #12)
+	if ns.Print then ns:Print("%s kept failing to give prices, so BagSmith won't ask it again until you reload.", d.name) end
 	if AH:CheckSource() and ns.ready then ns:RefreshViews(true) end
 end
 -- a price's age as the tooltip reads it: whole days, or "old" (past the cutoff), or "unknown" (none given, or not a

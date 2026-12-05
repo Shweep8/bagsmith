@@ -195,7 +195,7 @@ do
 	end
 	-- ItemTree keeps the paw, the grey fang and the stone; not the belt
 	local function facts() return { [9701] = fact(9701, true), [9702] = fact(9702, false), [9720] = fact(9720, true), [9730] = fact(9730, true) } end
-	local REFUSAL = "ItemTree couldn't be asked about that item just now, so nothing was destroyed. Try again in a moment, or untick its Hold Back in the Loot Helper in Settings > Addon Sources."
+	local REFUSAL = "ItemTree didn't answer about that item, so nothing was destroyed. Try again in a moment, or turn off Hold Back in the Loot Helper on ItemTree's card in Settings > Addon Sources."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #3)
 
 	-- (control) no ItemTree
 	do
@@ -305,7 +305,7 @@ end
 	local function entry(DE, id) for _, e in ipairs(DE.entries or {}) do if e.itemID == id then return e end end end
 	-- ItemTree keeps the slippers for their dust; says nothing to keep about the cloak (yet), and has no data on the chest
 	local function facts() return { [15012] = fact(15012, true, "keepDisenchant"), [5387] = fact(5387, false) } end
-	local REFUSAL = "ItemTree couldn't be asked about that item just now (try again in a moment, or untick its Hold Back in the Disenchant Helper in Settings > Addon Sources)"
+	local REFUSAL = "ItemTree didn't answer about that item. Try again in a moment, or turn off Hold Back in the Disenchant Helper on ItemTree's card in Settings > Addon Sources"   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #21)
 
 	-- (control) no ItemTree
 	local n, M, DE = deBoot(nil)
@@ -741,7 +741,7 @@ end)()
 	check(not section:find("\226\128\148") and not section:find("\226\128\147"), "with no dashes")
 	-- the words a player reads at a refused click
 	local mr = io.open("BagSmith/Core/MakeRoom.lua"); local src = mr:read("*a"); mr:close()
-	check(src:find("ItemTree couldn't be asked about that item just now, so nothing was destroyed. Try again in a moment, or untick its Hold Back in the Loot Helper in Settings > Addon Sources.", 1, true), "the Loot Helper's refusal says how to go on")
+	check(src:find("ItemTree didn't answer about that item, so nothing was destroyed. Try again in a moment, or turn off Hold Back in the Loot Helper on ItemTree's card in Settings > Addon Sources.", 1, true), "the Loot Helper's refusal says how to go on")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #3)
 	-- (by design since 1.10.0-beta14: its own heading)
 	check(n.Why.LABEL.itemtreewait == "Waiting for ItemTree" and n.Why.LABEL.unknown == "Couldn't be checked right now", "and the list's heading for what waits names ItemTree")
 	f = io.open("BagSmith/BagSmith.toc"); local toc = f:read("*a"); f:close()

@@ -331,10 +331,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 1.10.0-beta10, Shweep: "None are required (not: none is needed)"; "can we call it Addon Sources";
 	-- "let's move plugins above advanced": the page's first line, its name, and its place in the list)
 	local INTRO = "\"BagSmith works with these addons when you have them. None are required.\""
-	local UPG = "\"Used for the upgrade arrow on your icons, the Upgrade column in List view and both Helpers.\""
+	local UPG = "\"Used for the upgrade arrow on your icons, the Upgrade column in List view and both helpers.\""   -- (by design since 2.3.0-beta1: the plain-words pass, audit #21)
 	local UPG_NONE = "\"Works with: Pawn (not installed), Sharpie's Gear Judge (not installed), Forever Leveling BiS (not installed)\""
 	local UPG_PAWN = "\"Works with: Pawn (installed), Sharpie's Gear Judge (not installed), Forever Leveling BiS (not installed)\""
-	local PRICES, TREE, PAWN = "\"Used for the AH Price column, item tooltips and both Helpers.\"", "\"Knows what your items are for on this character.\"", "\"Knows which gear is an upgrade for you. Its green arrows show on your icons.\" \"In List view it can have a column of its own, showing how much of an upgrade each item is: tick Pawn in Settings > Bag Columns or Bank Columns.\""   -- (by design since 1.12.0-beta1: the card says where the Pawn column is)
+	local PRICES, TREE, PAWN = "\"Used for the AH Price column, section headers, item tooltips and both helpers.\"", "\"Knows what your items are for on this character.\"", "\"Knows which gear is an upgrade for you. Its green arrows show on your icons.\" \"In List view it can have a column of its own, showing how much of an upgrade each item is: tick Pawn in Settings > Bag Columns or Bank Columns.\""   -- (by design since 1.12.0-beta1: the card says where the Pawn column is)   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #1 and audit #21)
 
 	-- nothing installed: three cards, each its heading, state and sentence
 	local n, M, P = open()
@@ -384,9 +384,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(row(P, "check", "useItemTree").help.text == "Adds rules such as Used by My Professions and Needed for a Quest."
 		-- (by design since 1.10.0-beta14, Shweep: "both are fine": the two Hold Back lines say what waits, the two
 		-- exceptions, and that Clear Soul Shards is separate)
-		and row(P, "check", "makeRoomHoldItemTree").help.text == "Won't offer an item ItemTree says to keep, or one it hasn't answered about yet. Your junk is still offered, and Clear Soul Shards doesn't ask ItemTree."
-		and row(P, "check", "deHoldItemTree").help.text == "Won't offer a piece ItemTree says to keep, or one it hasn't answered about yet. Gear it keeps for its dust is still offered.", S0 .. "ItemTree's three rows say what each does")
-	check(row(P, "check", "makeRoomHoldPawn").help.text == "Won't offer a piece any of your upgrade addons says is an upgrade." and row(P, "check", "deHoldPawn").help.text == "Won't offer a piece any of your upgrade addons says is an upgrade.", S0 .. "Pawn's two rows too")   -- (by design since 2.2.0-beta1: on Gear Upgrades, for any upgrade addon that is on)
+		and row(P, "check", "makeRoomHoldItemTree").help.text == "Won't suggest an item ItemTree says to keep, or one BagSmith hasn't heard back about yet. Your junk can still be suggested, and Clear Soul Shards doesn't ask ItemTree."   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20)
+		and row(P, "check", "deHoldItemTree").help.text == "Holds back gear ItemTree says to keep, or gear BagSmith hasn't heard back about yet. Gear it keeps for its dust can still be disenchanted.", S0 .. "ItemTree's three rows say what each does")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20)
+	check(row(P, "check", "makeRoomHoldPawn").help.text == "Won't suggest an item any of your upgrade addons says is an upgrade." and row(P, "check", "deHoldPawn").help.text == "Holds back gear any of your upgrade addons says is an upgrade.", S0 .. "Pawn's two rows too")   -- (by design since 2.2.0-beta1: on Gear Upgrades, for any upgrade addon that is on)   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20)
 	local colored = false
 	for _, r in ipairs(rows(P)) do
 		if tostring(r.words):find("|c", 1, true) or (r.w.help and tostring(r.w.help.text or ""):find("|c", 1, true)) then colored = true end

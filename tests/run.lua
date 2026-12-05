@@ -3004,7 +3004,7 @@ end)()
 	P:Show(); P:ShowPage("bagcols")
 	local ahRow
 	for _, l in ipairs(P.pools.list) do for _, r in ipairs(l.rows) do if r:IsShown() and r.id == "ah" then ahRow = r end end end
-	check(ahRow and not ahRow.box:IsEnabled() and ahRow.tip and ahRow.tip:find("Install Auctionator"), "Columns page: AH Price is greyed out with a tooltip saying to install Auctionator")
+	check(ahRow and not ahRow.box:IsEnabled() and ahRow.tip and ahRow.tip:find("from Auctionator, Blackthornes Tradeskills or TradeSkillMaster. Install one to use this column.", 1, true), "Columns page: AH Price is greyed out with a tooltip saying to install Auctionator")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #9 and audit #4)
 	P:Hide()
 	local prices = { [9001] = 25000, [9003] = 40 }
 	_G.Auctionator = { API = { v1 = {
@@ -3864,7 +3864,7 @@ end)()
 	nT:Set("recentSection", false); nT:Set("keys", false); nT:Set("reagent", "inline"); P:ShowPage("sections")
 	rec, keys, rb = orderRow("Recent Items"), orderRow("Keys"), orderRow("Reagent Bag Slot")
 	local muted = { nT.Skins:Color("muted") }
-	check(rec.text.text == "Recent Items (off)" and rec.text.textColor[1] == muted[1] and rec.tip:find("Tick Recent Items in Settings > Dynamic Sections", 1, true),
+	check(rec.text.text == "Recent Items (off)" and rec.text.textColor[1] == muted[1] and rec.tip == "Recent Items is off. Turn it on in Settings > Dynamic Sections.",   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #8)
 		"Recent off: dimmed, (off), and the tooltip says how to turn it on")
 	check(keys.text.text == "Keys" and not keys.tip, "Keys off: not dimmed (By Type always gives keys their section)")
 	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: "Reagent Bag Slot (off)", and "Your reagent bag slot's items")
@@ -4736,7 +4736,7 @@ end)()
 	-- read under each is its first line of text, by its first 30 letters as readPage() keeps it.)
 	grouped("loothelper", "Loot Exclusion List | Protected Items | What Shows Up First", {   -- (1.7.0-beta1, by design: Protected Items)
 		[("Items the Loot Helper won't make room for. This list only affects the Loot Helper."):sub(1, 30)] = "Loot Exclusion List",
-		[("Items in your bags the Loot Helper won't suggest destroying, without making them favorites."):sub(1, 30)] = "Protected Items",
+		[("Items in your bags the Loot Helper won't suggest destroying. Unlike favorites, they're treated normally everywhere else."):sub(1, 30)] = "Protected Items",   -- (by design since 2.3.0-beta1: the plain-words pass, batch 6 #2)
 		[("It makes room for the most valuable item waiting, or the one you click."):sub(1, 30)] = "What Shows Up First",
 		[("Junk always shows up, even when it's worth more than what you're looting."):sub(1, 30)] = "What Shows Up First",
 		[("Favorites, gear-set items, quest items and items you protect are never suggested for destroying."):sub(1, 30)] = "What Shows Up First",
@@ -5540,7 +5540,7 @@ end)()
 	C_Container.UseContainerItem = function() MA.fire("ADDON_ACTION_BLOCKED", "BagSmith", "UseContainerItem") end
 	before = #MA.log
 	MerchantFrame:Show(); MA.fire("MERCHANT_SHOW"); MA.runTimers(); MA.elapse(); MA.runTimers()
-	check(n.Junk.autoBlocked and table.concat(MA.log, " ", before + 1):find("needs a click to sell"), "if the game blocks it: one message, and no more tries this visit")
+	check(n.Junk.autoBlocked and table.concat(MA.log, " ", before + 1):find("The game only sells on a click, so use Sell All Junk.", 1, true), "if the game blocks it: one message, and no more tries this visit")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #14)
 	MA.fire("MERCHANT_CLOSED"); MA.reopenBags(); MerchantFrame:Hide()
 	check(not n.Junk.autoBlocked, "the next visit tries again")
 	-- Never in combat.
@@ -7607,7 +7607,7 @@ end)()
 	-- (by design since 2.0.0-beta11: sentence breaks; a line past its width breaks between its sentences, so the widget
 	-- holds a line break where the space between the callout's two sentences was)
 	check(ruleTitle == "How an Item Finds Its Section" and table.concat(ruleSteps, " > ") == "Junk > Favorites > Moved by hand > Your sections > Default section"
-		and ruleText == "An item goes to the first one that fits, so it is only ever in one section.\nRecent Items is the one exception: it lists what you just picked up as well."
+		and ruleText == "An item goes to the first one that fits, so it's only ever in one section.\nRecent Items is the one exception: it lists what you just picked up as well."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #7)
 		and not alltxt:find("usual section", 1, true) and movedText:find(("moved %d item"):format(S:MoveCount())),
 		"Settings explains how an item finds its section, and counts the moved items (" .. tostring(ruleTitle) .. ": " .. table.concat(ruleSteps, " > ") .. " / " .. tostring(ruleText) .. ")")
 	P:Hide()
@@ -7762,7 +7762,7 @@ end)()
 	local txt = {}
 	for _, w in ipairs(P.pools.text) do if w:IsShown() then txt[#txt + 1] = w.text.text end end
 	local all = table.concat(txt, " ")
-	check(all:find("Alt%+Left%-click an item opens BagSmith's item menu") and all:find("Your Dress Up modifier is also Alt"), "Keybindings explains Alt+Left-click and flags the game's Dress Up modifier on Alt")
+	check(all:find("Alt%+Left%-click an item for BagSmith's item menu") and all:find("In your game, Alt%+Left%-click also tries the item on"), "Keybindings explains Alt+Left-click and flags the game's Dress Up modifier on Alt")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 8 #1 and #2, audit #18)
 	_G.GetModifiedClick = nil
 	-- Green dots: Clear Recent can clear them too (on by default).
 	check(n.db.newdotClearRecent == true, "Clear Recent Also Clears Green Dots is on by default")
@@ -8353,7 +8353,7 @@ end)()
 	M.bags[0][5] = nil
 	n.Drop:MoveRest({ itemID = 2593, members = { { bag = 0, slot = 5 }, { bag = 0, slot = 6 }, { bag = 0, slot = 7 } }, fromBank = false, name = "Silk Cloth", first = { bag = 0, slot = 5 } })
 	for _ = 1, 20 do M.runTimers() end
-	check((M.log[#M.log] or ""):find("Moved 1 of 3 stacks of Silk Cloth; the rest stayed"), "when a stack won't move, it stops and says so: " .. tostring(M.log[#M.log]))
+	check((M.log[#M.log] or ""):find("Moved 1 of 3 stacks of Silk Cloth. The rest stayed. Your bank may be full, or the game may want a click for each stack.", 1, true), "when a stack won't move, it stops and says so: " .. tostring(M.log[#M.log]))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	C_Container.UseContainerItem = realUse
 	n.atBank = false
 	n:Set("mergeStacks", false); M.runTimers()
@@ -8451,7 +8451,7 @@ end)()
 	for i = #M.log, 1, -1 do M.log[i] = nil end
 	D:Place(bankView)
 	for _ = 1, 20 do M.runTimers() end
-	check(#calls == 0 and (M.log[#M.log] or ""):find("didn't settle, so the rest weren't moved"), "a first stack that never settles: nothing else moves, and chat says so")
+	check(#calls == 0 and (M.log[#M.log] or ""):find("didn't finish moving, so the rest stayed put", 1, true), "a first stack that never settles: nothing else moves, and chat says so")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #17)
 	M.cursorItem = nil; locked["0:3"] = nil; locked["0:4"] = nil
 	-- F4: outcomes. A rejected first click: "Moved 0 of 2".
 	n:Scan()
@@ -8460,7 +8460,7 @@ end)()
 	C_Container.UseContainerItem = use({ ["0:4"] = true })
 	D:MoveRest({ itemID = 2592, members = { { bag = 0, slot = 3 }, { bag = 0, slot = 4 } }, fromBank = false, name = "Wool Cloth", first = { bag = 0, slot = 3 } })
 	for _ = 1, 20 do M.runTimers() end
-	check((M.log[#M.log] or ""):find("Moved 0 of 2 stacks of Wool Cloth; nothing moved") and #calls == 0, "a first click that didn't move: \"Moved 0 of 2\", and nothing more is tried: " .. tostring(M.log[#M.log]))
+	check((M.log[#M.log] or ""):find("Nothing moved: your bank may be full.", 1, true) and not (M.log[#M.log] or ""):find("Moved 0", 1, true) and #calls == 0, "a first click that didn't move: \"Nothing moved\" on its own line, and nothing more is tried: " .. tostring(M.log[#M.log]))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2: said on its own, without "Moved 0 of 2 stacks" in front)
 	-- A locked stack is waited on, then moved; only confirmed moves count.
 	M.bags[0][3] = nil
 	locked["0:4"] = true
@@ -8483,7 +8483,7 @@ end)()
 	for i = #M.log, 1, -1 do M.log[i] = nil end
 	D:MoveRest({ itemID = 2592, members = { { bag = 0, slot = 3 }, { bag = 0, slot = 4 } }, fromBank = false, name = "Wool Cloth", first = { bag = 0, slot = 3 } })
 	for _ = 1, 40 do M.runTimers() end
-	check(#calls == 0 and (M.log[#M.log] or ""):find("Moved 1 of 2 stacks of Wool Cloth; the rest stayed %(a stack stayed locked%)"), "a stack that stays locked is never counted as moved: " .. tostring(M.log[#M.log]))
+	check(#calls == 0 and (M.log[#M.log] or ""):find("Moved 1 of 2 stacks of Wool Cloth. The rest stayed because a stack stayed locked.", 1, true), "a stack that stays locked is never counted as moved: " .. tostring(M.log[#M.log]))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	locked["0:4"] = nil
 	C_Container.UseContainerItem = realUse
 	C_Container.GetContainerItemInfo = realInfo
@@ -8525,7 +8525,7 @@ end)()
 	local said = table.concat(M.log, " ")
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the chat line starts "The tab"; "Herb Sheet" is the name
 	-- this test gave its saved tab)
-	check(said:find('The tab "Herb Sheet" was filtered by the section Herbs; it now shows every category') and not said:find('"Mixed"'), "chat names a tab that now shows every category (not one with other filters left)")
+	check(said:find('The tab "Herb Sheet" was filtered by the section Herbs. It now shows every section.', 1, true) and not said:find('"Mixed"'), "chat names a tab that now shows every category (not one with other filters left)")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #11 and audit #23)
 	-- F7: the menu budgets wrapped rows by their real height.
 	local ids = {}
 	for i = 1, 30 do ids[i] = S:Create(string.rep("W", 38) .. ("%02d"):format(i)) end
@@ -10170,7 +10170,7 @@ end)()
 	-- (and the help is two sentences, which Settings sets on lines of their own: read as one line)
 	keysHelp = keysHelp and keysHelp:gsub("\n", " ")
 	reagentHelp = reagentHelp and reagentHelp:gsub("\n", " ")
-	check(keysLabel == "Keys in Their Own Section" and keysHelp == "When Sections is set to Combined or By Bag. By Section always gives keys their own section.", "the Keys setting says where it applies")
+	check(keysLabel == "Keys in Their Own Section" and keysHelp == "Applies when Sections is set to Combined or By Bag. By Section always gives keys their own section.", "the Keys setting says where it applies")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #2)
 	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: the row is "Reagent Bag Slot (Sections: All)", and its help
 	-- says "this slot's items"; it said "reagent-bag items")
 	-- (by design since 2.0.0-beta18, as for Keys just above: "Reagent Bag Slot (Sections: Combined)", and the help
@@ -10477,7 +10477,7 @@ end)()
 	for _, w in ipairs(P.pools.list) do if w:IsShown() then list = w end end
 	local recentRow
 	for _, r in ipairs(list.rows) do if r:IsShown() and r.text.text == "Recent Items (off)" then recentRow = r end end
-	check(recentRow and recentRow.tip == "Recent Items is off. Tick Recent Items in Settings > Dynamic Sections to turn it on.", "Section Order's (off) tips point to the right page")
+	check(recentRow and recentRow.tip == "Recent Items is off. Turn it on in Settings > Dynamic Sections.", "Section Order's (off) tips point to the right page")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #8)
 	P:ShowPage("dynamic")
 	-- (by design since 2.0.0-beta7, as above; it was heads() == "Dynamic Sections|Gear Sets". Recent Items is off in
 	-- this profile, so its folded card, Recent Items Options, is not there: Gear Sets is the only one.)
@@ -10805,7 +10805,7 @@ end)()
 	-- with the keys as it always did. What Alt+Left-click does is a callout now, Item Menu, a heading of that name
 	-- while searching, with its line under it; that much is read too.)
 	check(not text:find("Make your own sections", 1, true) and text:find("Keybindings | Keybindings | Click Set Key", 1, true)
-		and text:find("Item Menu | Alt+Left-click an item opens BagSmith's item menu", 1, true) and text:find("Disenchant Helper", 1, true),   -- (1.6.0-beta4) a help line naming its keybinding: Disenchant Helper's now (Favorites' no longer does)
+		and text:find("Item Menu | Alt+Left-click an item for BagSmith's item menu", 1, true) and text:find("Disenchant Helper", 1, true),   -- (1.6.0-beta4) a help line naming its keybinding: Disenchant Helper's now (Favorites' no longer does)   -- (by design since 2.3.0-beta1: the plain-words pass, batch 8 #1)
 		"explanations show only with their whole card (no stray Custom Sections note): " .. text)
 	list = visible()
 	-- (by design since 1.9.0-beta22, Shweep: "rename to Automations"; was "Automations & Actions")

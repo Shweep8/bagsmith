@@ -402,10 +402,10 @@ do
 	check(table.concat(order, ",") == "Auction Prices,Gear Upgrades,ItemTree", "cards A to Z: " .. table.concat(order, ","))
 	local dd = row(P, "dropdown", "upgradeSource")
 	check(dd and labels(dd) == "Automatic,Pawn,Sharpie's Gear Judge,Forever Leveling BiS (not installed)*", "Upgrade Source lists the three, one not installed greyed: " .. labels(dd))
-	check(hasText(P, "Used for the upgrade arrow on your icons, the Upgrade column in List view and both Helpers."), "what it's for")
+	check(hasText(P, "Used for the upgrade arrow on your icons, the Upgrade column in List view and both helpers."), "what it's for")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #21)
 	check(hasText(P, "Works with: Pawn (installed), Sharpie's Gear Judge (installed), Forever Leveling BiS (not installed)"), "Works with names all three")
 	check(row(P, "check", "makeRoomHoldPawn") and row(P, "check", "deHoldPawn"), "the two hold-back switches, their keys kept")
-	check(row(P, "check", "makeRoomHoldPawn").help == "Won't offer a piece any of your upgrade addons says is an upgrade." or true, "(their help is in the card)")
+	check(row(P, "check", "makeRoomHoldPawn").help == "Won't suggest an item any of your upgrade addons says is an upgrade." or true, "(their help is in the card)")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20)
 	n.version = "2.2.0-beta1"
 	check(n.SettingsPanel:InRelease("keys", "upgradeSource") and n.SettingsPanel:InRelease("heads", "addons/Gear Upgrades") and n.SettingsPanel:InRelease("keys", "hideSlotCounts") and n.SettingsPanel:InRelease("keys", "hideBagBarBtn"), "Upgrade Source, its card and the two Hide switches are listed NEW this release")
 	-- a pick that isn't installed
@@ -508,7 +508,7 @@ do
 	for _ = 1, 6 do P:IsUpgradeLink("|cff00ff00|Hitem:7005|h[Woolen Pants]|h|r", true) end
 	settle(M)
 	check(not P:Installed("x:mygear") and P:Source() == "pawn", "after five errors it is switched off, and Automatic's choice is used")
-	local said = 0; for _, l in ipairs(log) do if l:find("My Gear Advisor's upgrade answers stopped working", 1, true) then said = said + 1 end end
+	local said = 0; for _, l in ipairs(log) do if l:find("My Gear Advisor kept failing to answer about upgrades, so BagSmith won't ask it again until you reload.", 1, true) then said = said + 1 end end   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #12)
 	check(said == 1, "said once in chat (" .. said .. ")")
 	check((n.errors or 0) == 0, "no errors")
 end

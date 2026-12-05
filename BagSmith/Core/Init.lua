@@ -810,7 +810,8 @@ end
 local LC = { FILES = { "Core/BagSorting.lua", "Core/TabIcons.lua", "Frames/IconPicker.lua", "Frames/QuickSetup.lua" } }
 ns.LoadCheck = LC
 ns.filesRead = ns.filesRead or {}
-LC.TEXT = "BagSmith was updated while the game was running, so part of it has not loaded yet. Please exit the game fully and start it again."
+-- (2.3.0-beta1, the plain-words pass, batch 2 #9)
+LC.TEXT = "BagSmith was updated while the game was running, so part of it hasn't loaded. Exit the game fully and start it again."
 LC.BUTTON = "Okay"
 LC.DELAY = 1     -- seconds after the loading screen: the line is then the last thing in chat
 LC.WIDTH = 380

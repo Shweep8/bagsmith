@@ -59,7 +59,7 @@
 	DE = n.Disenchant
 	b = DE:Button()
 	DE:Arm({ bag = 0, slot = 1, itemID = 7001 })
-	local said = false; for _, l in ipairs(M.log) do if l:find("wouldn't let BagSmith guard the Disenchant button in combat", 1, true) then said = true end end
+	local said = false; for _, l in ipairs(M.log) do if l:find("Disenchant Helper: the game wouldn't let BagSmith protect the Disenchant button in combat, so the Disenchant button stays off.", 1, true) then said = true end end   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #22 and audit #1)
 	check(DE.combatGuard == false and b:GetAttribute("type") == nil and b:GetAttribute("target-slot") == nil and said, "without the guard the button never arms, and chat says why")
 end)()
 

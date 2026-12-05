@@ -30,7 +30,7 @@ for file in ([[Libs/LibStub/LibStub.lua Libs/CallbackHandler-1.0/CallbackHandler
 	Frames/Bank.lua Frames/BagBar.lua Frames/WhatsNew.lua Core/Hooks.lua Core/Tutorials.lua Core/SwapHint.lua Core/Slash.lua]]):gmatch("%S+") do
 	BASE[file] = true
 end
-local TEXT = "BagSmith was updated while the game was running, so part of it has not loaded yet. Please exit the game fully and start it again."
+local TEXT = "BagSmith was updated while the game was running, so part of it hasn't loaded. Exit the game fully and start it again."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #9)
 local ADDED = { "Core/BagSorting.lua", "Core/TabIcons.lua", "Frames/IconPicker.lua", "Frames/QuickSetup.lua" }
 
 local function tocFiles()

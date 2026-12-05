@@ -183,7 +183,7 @@
 		local found
 		for _, w in ipairs(P.pools.check or {}) do if w:IsShown() and w.key == "lockWindows" then found = w end end
 		-- (by design since 2.0.0-beta1: its help is behind an (i) after its name, no longer a line under it; the same words)
-		check(found and found.text.text == "Lock Windows" and found.info and found.info:IsShown() and (found.info.lines[1] or ""):find("can't be moved or resized", 1, true), S .. "Settings > Window: Lock Windows, with its help")
+		check(found and found.text.text == "Lock Windows" and found.info and found.info:IsShown() and (found.info.lines[1] or "") == "Stops your bags, bank, bag windows and both helpers from being moved or resized.", S .. "Settings > Window: Lock Windows, with its help")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 3 #7)
 		P:Hide()
 	end
 

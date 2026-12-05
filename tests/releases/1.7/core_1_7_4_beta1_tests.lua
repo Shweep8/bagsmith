@@ -85,7 +85,7 @@
 		M.fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
 		local an = rows()
 		check(f:IsShown() and #an == 1 and an[1] == "An item from this quest" and heading("Given when you accept"), S .. "accepting: one row, under Given when you accept")
-		check(f.sub.text == "Your bags are full. Accepting Report to Goldshire gives you at least 1 item, so you need at least 1 free slot. The game doesn't say how many items. Make room, then click Accept.",
+		check(f.sub.text == "Your bags are full. Accepting Report to Goldshire gives you at least 1 item, so you need at least 1 free slot. The game doesn't say exactly how many. Make room, then click Accept.",   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #6)
 			S .. "accepting: at least 1 (" .. f.sub.text .. ")")
 		check(heading("Make room for it") and f.foot.text == "Then there's room for it.", S .. "for it: " .. tostring(f.foot.text))   -- (by design since 2.1.0-beta1: the heading is "Make room for", a player's "claude speak")
 		-- make room for one, then the game refuses again: it gives more than 1

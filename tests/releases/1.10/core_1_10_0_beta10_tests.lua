@@ -287,7 +287,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local at = n.IndexOf(o, "~all")
 	check(row and row.text.text == "All Items" and before and before.id == o[at - 1] and after and after.id == o[at + 1], S0 .. "the list has All Items, in its place in Section Order (after " .. tostring(before and before.id) .. ")")
 	-- (by design since 2.0.0-beta18: the switch named, and Combined)
-	check(row and row.tip == "When Sections is set to Combined, the sections above this one in the list show above All Items, and the ones below it show below. The other two choices pass over it.", S0 .. "and pointing at it says what its place does")
+	check(row and row.tip == "When Sections is set to Combined, the sections above this one in the list show above All Items, and the ones below it show below. With the other two choices, its place doesn't matter.", S0 .. "and pointing at it says what its place does")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #3)
 	local boxes = 0
 	for _, c in ipairs(row and row.cols or {}) do if c:IsShown() then boxes = boxes + 1 end end
 	check(row and boxes == 0, S0 .. "it has no Pin, Vendor or AH box: there's nothing to pin or hide")

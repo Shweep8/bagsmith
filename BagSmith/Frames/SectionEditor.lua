@@ -71,14 +71,16 @@ function E:Window()
 	-- the rule list's own parts (Frames/RuleList.lua): where its rows go, and the window its second one belongs to
 	self.rows, self.parent, self.width, self.host, self.pickerName = f.rows, f.rulesChild, RULES_W, f, "BagSmithSectionPicker"
 	f.add = ns.TextButton(f.rulesChild, "+ Add a Rule", 104, function(b) E:AddMenu(b) end); f.add:SetHeight(22)
-	f.hint = text(f.rulesChild, nil, RULES_W - 4); f.hint:SetText("Pick two or more on one line and either one counts.")
+	-- (2.3.0-beta1, the plain-words pass, batch 10 #2)
+	f.hint = text(f.rulesChild, nil, RULES_W - 4); f.hint:SetText("Pick two or more on one line and any of them counts.")
 	f.order = text(f.rulesChild, nil, RULES_W - 4)
 	-- (1.10.0-beta5) Show this section on [every sheet] [only some sheets], then the tabs to tick
 	f.scopeLabel = text(f.rulesChild); f.scopeLabel:SetText("Show this section on")
 	f.scopeAll = ns.TextButton(f.rulesChild, "every tab", 84, function() E:SetScoped(false) end); f.scopeAll:SetHeight(20)
 	f.scopeSome = ns.TextButton(f.rulesChild, "only some tabs", 116, function() E:SetScoped(true) end); f.scopeSome:SetHeight(20)
 	f.scopeAll.tip = "This section is on every tab."
-	f.scopeSome.tip = "This section is only on the tabs you tick. Everywhere else, its items stay in their default section."
+	-- (2.3.0-beta1, the plain-words pass, batch 10 #1)
+	f.scopeSome.tip = "This section is only on the tabs you check. Everywhere else, its items stay in their default section."
 	f.sheetChips = {}
 	f.scopeNote = text(f.rulesChild, nil, RULES_W - 4)
 	-- the line between the two sides
@@ -375,7 +377,8 @@ function E:Refresh()
 		end
 		y = y + 26
 		local sheets = self:Sheets()
-		f.scopeNote:SetText(sheets and "On your other tabs, these items stay in their default section." or "Tick at least one, or this section shows on every tab.")
+		-- (2.3.0-beta1, the plain-words pass, batch 10 #1)
+		f.scopeNote:SetText(sheets and "On your other tabs, these items stay in their default section." or "Check at least one, or this section shows on every tab.")
 		if sheets then f.scopeNote:SetTextColor(unpack(s.muted)) else f.scopeNote:SetTextColor(0.95, 0.6, 0.45) end
 		f.scopeNote:ClearAllPoints(); f.scopeNote:SetPoint("TOPLEFT", f.rulesChild, "TOPLEFT", 0, -y)
 		y = y + 4 + math.max(13, math.ceil(f.scopeNote:GetStringHeight() or 13))

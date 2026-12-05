@@ -831,21 +831,25 @@ DE.Refundable, DE.Tradeable = refundable, tradeable
 -- not a favorite, not in a gear set, not on the never list, still the kind the helper handles. Returns true,
 -- or false and why. Anything the client cannot answer is a no.
 function DE:LiveCheck(entry)
-	if not entry then return false, "nothing is armed" end
+	-- (2.3.0-beta1, the plain-words pass, audit #16)
+	if not entry then return false, "no item was ready to disenchant" end
 	if entry.held then return false, "that item is held back" end   -- (1.11.0-beta6) a held-back row is looked at, never armed
 	if not (ns.db and ns.db.deEnabled) then return false, "the Disenchant Helper is off" end   -- (1.5.7, C1)
 	local C = C_Container
-	if not (C and type(C.GetContainerItemInfo) == "function") then return false, "the bag could not be read" end
+	-- (2.3.0-beta1, the plain-words pass, audit #16)
+	if not (C and type(C.GetContainerItemInfo) == "function") then return false, "the bag couldn't be read" end
 	local ok, info = pcall(C.GetContainerItemInfo, entry.bag, entry.slot)
-	if not ok or type(info) ~= "table" then return false, "the slot could not be read" end
+	-- (2.3.0-beta1, the plain-words pass, audit #16)
+	if not ok or type(info) ~= "table" then return false, "the slot couldn't be read" end
 	if info.itemID ~= entry.itemID then return false, "that slot holds a different item now" end
 	-- the same item ID is not the same item: where the client gives instances, the armed one must match the one in
 	-- the slot now; a record without an instance, or a slot whose instance cannot be read, cannot be identified
 	local sameInstance = false   -- (1.10.0-beta16) set once the instance in the slot is known to be the armed one
 	if C_Item and C_Item.GetItemGUID and ItemLocation then
 		local okG, guid = pcall(function() local loc = ItemLocation:CreateFromBagAndSlot(entry.bag, entry.slot); if loc and C_Item.DoesItemExist(loc) then return C_Item.GetItemGUID(loc) end end)
-		if not okG or guid == nil then return false, "that item could not be identified" end
-		if not (entry.rec and entry.rec.guid) then return false, "that item could not be identified" end
+		-- (2.3.0-beta1, the plain-words pass, audit #16)
+		if not okG or guid == nil then return false, "that item couldn't be identified" end
+		if not (entry.rec and entry.rec.guid) then return false, "that item couldn't be identified" end
 		if guid ~= entry.rec.guid then return false, "that slot holds another copy of the item now" end
 		sameInstance = true
 	end
@@ -857,26 +861,31 @@ function DE:LiveCheck(entry)
 	-- any reason set aside and no verified instance (the game's identity call missing at this moment, though it was
 	-- there when the offer was made), the click is refused, whatever the item ID and link say. A piece nobody offered
 	-- keeps the path it always had.
-	if next(over) ~= nil and not sameInstance then return false, "that item couldn't be confirmed as the piece you offered" end
+	-- (2.3.0-beta1, the plain-words pass, audit #16)
+	if next(over) ~= nil and not sameInstance then return false, "BagSmith couldn't confirm that's the item you chose with Disenchant Anyway" end
 	if self:Never()[entry.itemID] and not over.never then return false, "that item is on your DE Exclusion List" end
 	if ns.Marks and ns.Marks:IsFavorite(entry.itemID) and not over.favorite then return false, "that item is a favorite now" end
 	if ns.GearSets and ns.GearSets:Available() and not over["gear set"] then
 		local okS, setsAt, unreadable = pcall(function() return ns.GearSets:SetsAt(entry.bag, entry.slot) end)
-		if not okS or unreadable then return false, "gear sets could not be checked" end
+		-- (2.3.0-beta1, the plain-words pass, audit #16)
+		if not okS or unreadable then return false, "BagSmith couldn't check your gear sets" end
 		if setsAt and #setsAt > 0 then return false, "that item is in a gear set now" end
 	end
-	if entry.rec and not self.IsGear(entry.rec) then return false, "that item is not weapon or armor" end
+	-- (2.3.0-beta1, the plain-words pass, audit #16)
+	if entry.rec and not self.IsGear(entry.rec) then return false, "that item isn't a weapon or armor" end
 	-- the same gates the list applies, against the live slot; a read that fails is unknown, and unknown is a no
 	if ns.db and ns.db.deSkipRefundable ~= false then
 		local live = { bag = entry.bag, slot = entry.slot }
 		if not over.refundable then
 			local isRefundable, unknownR = refundable(live)
-			if unknownR then return false, "whether that item is refundable could not be checked" end
+			-- (2.3.0-beta1, the plain-words pass, audit #16)
+			if unknownR then return false, "BagSmith couldn't check whether that item is refundable" end
 			if isRefundable then return false, "that item is refundable now" end
 		end
 		if not over.tradeable then
 			local isTradeable, unknownT = tradeable(live)
-			if unknownT then return false, "whether that item is tradeable could not be checked" end
+			-- (2.3.0-beta1, the plain-words pass, audit #16)
+			if unknownT then return false, "BagSmith couldn't check whether that item is tradeable" end
 			if isTradeable then return false, "that item is still tradeable" end
 		end
 	end
@@ -892,7 +901,8 @@ function DE:LiveCheck(entry)
 		-- an unexplained replacement: refused, and the bags are read again so the list starts from what is there.
 		if entry.link and not sameInstance then
 			if ns.RescanSoon then ns:RescanSoon() end
-			return false, "that item's link changed and it couldn't be confirmed as the same piece"
+			-- (2.3.0-beta1, the plain-words pass, audit #16)
+			return false, "that item's link changed, and BagSmith couldn't confirm it's the same item"
 		end
 		entry.link = info.hyperlink
 		if entry.rec then entry.rec.link = info.hyperlink end
@@ -910,7 +920,8 @@ function DE:LiveCheck(entry)
 	if ns.ItemTree and not over.itemtree then
 		local verdict = ns.ItemTree:Verdict({ itemID = entry.itemID, link = info.hyperlink or entry.link }, true, true)
 		if verdict == "hold" then return false, "ItemTree says to keep that item" end
-		if verdict == "unknown" then return false, "ItemTree couldn't be asked about that item just now (try again in a moment, or untick its Hold Back in the Disenchant Helper in Settings > Addon Sources)" end
+		-- (2.3.0-beta1, the plain-words pass, batch 2 #21)
+		if verdict == "unknown" then return false, "ItemTree didn't answer about that item. Try again in a moment, or turn off Hold Back in the Disenchant Helper on ItemTree's card in Settings > Addon Sources" end
 	end
 	return true
 end
@@ -1001,7 +1012,8 @@ DE.HELD_INFO = {
 	refundable = { short = "Refundable", text = "still refundable", offer = "ask", ask = "can still be refunded" },
 	tradeable = { short = "Tradeable", text = "still tradeable", offer = "ask", ask = "can still be traded to your group" },
 	skill = { short = "Needs skill", text = "needs more Enchanting skill", cant = "Your Enchanting skill is too low to disenchant it." },
-	itemtreewait = { short = "ItemTree: wait", text = "waiting for ItemTree", cant = "ItemTree hasn't answered about it yet. This clears by itself in a moment." },
+	-- (2.3.0-beta1, the plain-words pass, batch 1 #2 and audit #25)
+	itemtreewait = { short = "ItemTree: wait", text = "waiting for ItemTree", cant = "Waiting to hear from ItemTree. Try again in a moment." },
 }
 do
 	local words = DE.HELD_INFO.pawn
@@ -1013,7 +1025,8 @@ do
 	end })
 end
 DE.ARM_HOLD = 0.5   -- (1.11.0-beta8) seconds the Disenchant button stays dead after Disenchant Anyway put a piece in the list
-DE.HELD_TIP, DE.HELD_TIP_SUB = "Held-back items", "Each with why it's held back and its vendor, auction and materials values. Click to show or hide them."
+-- (2.3.0-beta1, the plain-words pass, batch 1 #1)
+DE.HELD_TIP, DE.HELD_TIP_SUB = "Held-back items", "Why each one is held back, and what it's worth at a vendor, at the auction house and as materials. Click to show or hide them."
 DE.HELD_ORDER = { "itemtree", "pawn", "junk", "epic", "favorite", "gear set", "never", "refundable", "tradeable", "skill", "itemtreewait" }
 local NO_OFFER = {}
 -- The reasons set aside for this very piece: a table of reason = true, empty for a piece nobody offered (and for
@@ -1035,7 +1048,8 @@ function DE:CanOffer(e)
 	if not info then return false end
 	if (e.quality or 0) > 4 then return false, "A legendary item is never offered." end
 	if not info.offer then return false, info.cant end
-	if not (e.rec and e.rec.guid) then return false, "This game client can't tell one copy of an item from another, so a single piece can't be offered." end
+	-- (2.3.0-beta1, the plain-words pass, batch 1 #3 and audit #11)
+	if not (e.rec and e.rec.guid) then return false, "The game can't tell copies of this item apart, so Disenchant Anyway can't pick out just this one." end
 	return info.offer
 end
 -- The held-back row for the same piece and the same reason as this one, in the list as it stands now.
@@ -1081,7 +1095,8 @@ function DE:OfferAnyway(e, sure)
 			DE:OfferAnyway(now, true)
 		end
 		self.askFn, self.asked = answer, e
-		ns.Confirm(self.frame and self.frame.offer, ("%s %s.\nDisenchant this one anyway? Nothing is disenchanted until you click Disenchant."):format(e.name or "This item", self.HELD_INFO[e.held].ask), answer)
+		-- (2.3.0-beta1, the plain-words pass, batch 1 #4)
+		ns.Confirm(self.frame and self.frame.offer, ("%s %s.\nDisenchant this one anyway? Nothing happens until you click Disenchant."):format(e.name or "This item", self.HELD_INFO[e.held].ask), answer)
 		return false
 	end
 	local key = e.rec.guid   -- (DE:CanOffer has made sure there is one)
@@ -1217,7 +1232,8 @@ function DE:Button(parent)
 			b:SetAttribute("type", nil)
 			DE.current = nil
 			DE.lastDisarm = why
-			ns:Print("Disenchant Helper: %s; the list was refreshed.", why or "that item changed")
+			-- (2.3.0-beta1, the plain-words pass, batch 2 #21 and audit #16)
+			ns:Print("Disenchant Helper: %s. The list has updated.", why or "that item changed")
 			DE.castingEntry = nil
 			local f = C_Timer and C_Timer.After or function(_, fn) fn() end
 			f(0, function() if DE.frame and DE.frame:IsShown() then DE:Refresh() end end)
@@ -1241,7 +1257,8 @@ function DE:Arm(entry)
 	if entry and not self.combatGuard then
 		if not self.warnedGuard then
 			self.warnedGuard = true
-			ns:Print("Disenchant Helper: this game client wouldn't let BagSmith guard the Disenchant button in combat, so it stays off.")
+			-- (2.3.0-beta1, the plain-words pass, batch 2 #22 and audit #1)
+			ns:Print("Disenchant Helper: the game wouldn't let BagSmith protect the Disenchant button in combat, so the Disenchant button stays off.")
 		end
 		entry = nil
 	end
@@ -1491,7 +1508,8 @@ function DE:Frame()
 	f.cur.info.title = "Your Disenchant Results"
 	f.cur.info.lines = {
 		"Items of the same quality and level range share this count. Uncommon weapons and armor count separately.",
-		("After %d, likely results come from your own disenchants."):format(DE.CALIBRATE_AT),
+		-- (2.3.0-beta1, the plain-words pass, batch 1 #5 and audit #26)
+		("After %d disenchants, the estimates come from your own results."):format(DE.CALIBRATE_AT),
 	}
 	-- (its 10 px follows Text Size too: DE.ApplyTextSize)
 	local b = self:Button(f.cur)
@@ -1517,7 +1535,8 @@ function DE:Frame()
 	f.offer:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0); f.offer:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
 	if f.offer.SetFrameLevel and b.GetFrameLevel then f.offer:SetFrameLevel((b:GetFrameLevel() or 1) + 5) end
 	f.offer.tip = "Disenchant this piece anyway"
-	f.offer.tipSub = "Sets its reason aside for this piece only, until you close the Helper. Then click Disenchant."
+	-- (2.3.0-beta1, the plain-words pass, batch 1 #6)
+	f.offer.tipSub = "Ignores why it's held back, for this piece only, until you close the helper. Then click Disenchant."
 	f.unoffer = ns.TextButton(f.cur, "Hold Back", 70, function() DE:TakeBack() end); f.unoffer:SetHeight(24); f.unoffer:SetPoint("LEFT", f.skip, "RIGHT", 6, 0); f.unoffer:Hide()
 	f.unoffer.tip = "Take back your offer"
 	f.unoffer.tipSub = "The piece goes back under Held Back."
@@ -1534,7 +1553,8 @@ function DE:Frame()
 	f.status = f:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.status:SetPoint("BOTTOMLEFT", 12, 36); f.status:SetWidth(W - 24); f.status:SetJustifyH("LEFT"); f.status:SetWordWrap(true)
 	f.close = ns.TextButton(f, "Close", 70, function() DE:Close() end); f.close:SetHeight(22); f.close:SetPoint("BOTTOMRIGHT", -12, 10)
 	-- consider skipped items again: a small undo arrow at the top right, only while something is skipped
-	f.refresh = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-undo.tga", "Consider skipped items again", function() DE:ClearSkipped() end)
+	-- (2.3.0-beta1, the plain-words pass, batch 1 #7)
+	f.refresh = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-undo.tga", "Bring back skipped items", function() DE:ClearSkipped() end)
 	f.refresh:SetSize(18, 18); f.refresh:SetPoint("RIGHT", f.closeX, "LEFT", -6, 0); f.refresh:Hide()
 	-- the empty state: the icon, a headline and one line, in the middle of the list area
 	f.empty = CreateFrame("Frame", nil, f); f.empty:SetPoint("TOPLEFT", 12, -56); f.empty:SetPoint("BOTTOMRIGHT", -12, 44); f.empty:Hide()
@@ -1548,7 +1568,8 @@ function DE:Frame()
 	f.empty.session = f.empty:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.empty.session:SetWidth(400); f.empty.session:SetJustifyH("CENTER"); f.empty.session:SetWordWrap(true); f.empty.session:Hide()
 	f.empty.results = ns.TextButton(f.empty, "See Results", 100, function() DE:ShowResults(true) end); f.empty.results:SetHeight(22); f.empty.results:Hide()
 	f.empty.line = f.empty:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.empty.line:SetPoint("TOP", f.empty.value, "BOTTOM", 0, -16); f.empty.line:SetWidth(360); f.empty.line:SetJustifyH("CENTER"); f.empty.line:SetWordWrap(true)
-	f.empty.skipped = ns.TextButton(f.empty, "Consider skipped again", 160, function() DE:ClearSkipped() end); f.empty.skipped:SetHeight(22); f.empty.skipped:SetPoint("TOP", f.empty.line, "BOTTOM", 0, -10); f.empty.skipped:Hide()
+	-- (2.3.0-beta1, the plain-words pass, audit #15)
+	f.empty.skipped = ns.TextButton(f.empty, "Bring back skipped", 160, function() DE:ClearSkipped() end); f.empty.skipped:SetHeight(22); f.empty.skipped:SetPoint("TOP", f.empty.line, "BOTTOM", 0, -10); f.empty.skipped:Hide()
 	f.empty.held = f.empty:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.empty.held:Hide()
 	f.empty.heldInfo = ns.Why.InfoButton(f.empty); f.empty.heldInfo:Hide()
 	f.empty.heldShow = ns.TextButton(f.empty, "Show Held Back", 120, function() DE:ShowHeld(true) end); f.empty.heldShow:SetHeight(22); f.empty.heldShow:Hide()   -- (1.11.0-beta6; beta7: centred, on its own line)
@@ -1557,7 +1578,8 @@ function DE:Frame()
 	-- the footer: what the mats values are, centered beside Close
 	-- centered on the window itself, like the title and the card (the line is short enough to clear Close)
 	f.footer = f:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.footer:SetPoint("BOTTOMLEFT", 12, 13); f.footer:SetPoint("BOTTOMRIGHT", -12, 13); f.footer:SetJustifyH("CENTER")
-	f.footer:SetText("Mats are DE estimates that improve as you disenchant."); f.footer:SetWordWrap(false)
+	-- (2.3.0-beta1, the plain-words pass, batch 1 #8)
+	f.footer:SetText("Mats are estimates and get better as you disenchant."); f.footer:SetWordWrap(false)
 	-- (1.11.0-beta3) Results: a button across from Close, and the view it swaps the list for (DE:PaintResults)
 	f.resultsBtn = ns.TextButton(f, "Results", 70, function() DE:ToggleResults() end); f.resultsBtn:SetHeight(22); f.resultsBtn:SetPoint("BOTTOMLEFT", 12, 10)
 	f.resultsBtn.tip = "What your disenchants gave you"
@@ -1826,7 +1848,8 @@ end
 
 -- The wording for a missing price: one message everywhere.
 -- (1.6.0) either price addon (Core/AH.lua); the name stays for anything that reads it
-DE.NO_AUCTIONATOR = "Install Auctionator, Blackthornes Tradeskills or TradeSkillMaster to enable this column. It shows the auction house prices they have."
+-- (2.3.0-beta1, the plain-words pass, batch 1 #9 and audit #4)
+DE.NO_AUCTIONATOR = "The AH column shows prices from Auctionator, Blackthornes Tradeskills or TradeSkillMaster. Install one to use it."
 function DE.NoPriceTip(what)
 	return ns.AH:NoPriceText(what or "this item")   -- (1.6.0) the source in use, with its own way to scan
 end
@@ -1959,7 +1982,8 @@ end
 -- The empty state's words: why there is nothing, and what can bring something back.
 function DE:EmptyWords()
 	local known, skill = self:Known(), self:Skill()
-	if not known then return "This character can't disenchant.", "Disenchant comes with the Enchanting profession." end
+	-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 1 #12)
+	if not known then return "This character can't disenchant.", "Disenchanting comes with the Enchanting profession." end
 	local skipped, never = self:SkippedCount(), self:NeverCount()
 	local parts = {}
 	if skipped > 0 then parts[#parts + 1] = ("%d skipped this session"):format(skipped) end
@@ -1975,8 +1999,10 @@ function DE:EmptyWords()
 	for _, rec in ipairs(ns.items or {}) do
 		if self.IsGear(rec) and (rec.quality or 0) >= self.MIN_QUALITY and skill and self.SkillFor(rec.ilvl or 0) > skill then heldBack = heldBack + 1; need = math.max(need or 0, self.SkillFor(rec.ilvl or 0)) end
 	end
-	if heldBack > 0 then return "Nothing you can disenchant yet.", ("%d %s need%s more Enchanting skill than %d."):format(heldBack, heldBack == 1 and "item" or "items", heldBack == 1 and "s" or "", skill) end
-	return "Nothing to disenchant.", "Your bags hold no weapons or armor worth considering right now."
+	-- (2.3.0-beta1, the plain-words pass, batch 1 #10)
+	if heldBack > 0 then return "Nothing you can disenchant yet.", ("%d %s need%s more Enchanting skill than your %d."):format(heldBack, heldBack == 1 and "item" or "items", heldBack == 1 and "s" or "", skill) end
+	-- (2.3.0-beta1, the plain-words pass, batch 1 #11 and audit #3)
+	return "Nothing to disenchant.", "Nothing in your bags is ready to disenchant right now."
 end
 ------------------------------------------------------------------------
 -- Results (1.11.0-beta3): what your disenchants gave you, This Session (since you logged in) and All Time (every
@@ -2293,7 +2319,8 @@ function DE:Paint()
 	end
 	local skippedNow = self:SkippedCount()
 	f.refresh:SetShown(skippedNow > 0)
-	f.refresh.tip = ("Consider skipped items again (%d skipped this session)"):format(skippedNow)
+	-- (2.3.0-beta1, the plain-words pass, batch 1 #7)
+	f.refresh.tip = ("Bring back skipped items (%d skipped this session)"):format(skippedNow)
 	-- the current item
 	if cur then
 		f.cur:Show()
@@ -2376,7 +2403,8 @@ function DE:Paint()
 	local known, skill = self:Known(), self:Skill()
 	f.sub:SetShown(not empty)
 	if not known then
-		f.sub:SetText("This character cannot disenchant (the Disenchant ability comes with Enchanting).")
+		-- (2.3.0-beta1, the plain-words pass, batch 1 #12)
+		f.sub:SetText("This character can't disenchant. Disenchanting comes with the Enchanting profession.")
 	else
 		f.sub:SetText(("%d %s to consider.%s"):format(#entries, #entries == 1 and "item" or "items", skill and ("  Enchanting skill %d."):format(skill) or ""))
 	end
@@ -2391,8 +2419,10 @@ function DE:Paint()
 	end
 	local notes = {}
 	if empty then f.status:SetText(""); f.status:Hide(); return end
-	if not ahOn then notes[#notes + 1] = "AH prices need Auctionator, Blackthornes Tradeskills or TradeSkillMaster; without one the helper compares against vendor prices only and makes no recommendation." end
-	if GetCVar and (GetCVar("autoLootDefault") == "0" or GetCVar("autoLootDefault") == nil) then notes[#notes + 1] = "Auto Loot is off: after each cast, take the materials from the loot window before the next item is ready." end
+	-- (2.3.0-beta1, the plain-words pass, batch 1 #13)
+	if not ahOn then notes[#notes + 1] = "Without Auctionator, Blackthornes Tradeskills or TradeSkillMaster, the helper only knows vendor prices, so it won't recommend anything." end
+	-- (2.3.0-beta1, the plain-words pass, batch 1 #14)
+	if GetCVar and (GetCVar("autoLootDefault") == "0" or GetCVar("autoLootDefault") == nil) then notes[#notes + 1] = "Auto Loot is off, so take the materials from the loot window after each disenchant." end
 	-- (1.11.0-beta4, Shweep: "can we somehow explain both") this sitting is "just now", since login is "this
 	-- session"; the second is only said when it is more than the first
 	do
@@ -2697,7 +2727,8 @@ function DE:OfferFrame()
 	f.icon = f:CreateTexture(nil, "ARTWORK"); f.icon:SetSize(40, 40); f.icon:SetPoint("TOPLEFT", 20, -44); f.icon:SetTexture("Interface\\AddOns\\BagSmith\\Media\\ui-disenchant-large.tga")
 	f.rule = f:CreateTexture(nil, "ARTWORK"); f.rule:SetWidth(1); f.rule:SetPoint("TOPLEFT", 74, -42); f.rule:SetPoint("BOTTOMLEFT", 74, 44); f.rule:SetColorTexture(1, 1, 1, 0.15)
 	f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); f.text:SetPoint("TOPLEFT", 86, -42); f.text:SetPoint("TOPRIGHT", -16, -42); f.text:SetJustifyH("LEFT"); f.text:SetWordWrap(true)
-	f.text:SetText("This character can disenchant. Add the Disenchant Helper button to your bag window? It lists the gear worth considering, walks you through it one click at a time, and learns from your results.")
+	-- (2.3.0-beta1, the plain-words pass, batch 1 #15 and audit #10)
+	f.text:SetText("This character can disenchant. Want the Disenchant Helper's button on your bags? It lists gear you could disenchant, takes you through it one click at a time, and its estimates get better as you disenchant.")
 	f.add = ns.TextButton(f, "Add Now", 100, function() DE:OfferAnswer("add") end); f.add:SetHeight(22); f.add:SetPoint("BOTTOMRIGHT", -16, 12)
 	f.add.primary = true   -- the one we hope for: drawn in the active (accent) state, in both skins
 	-- the quiet choices: plain muted text at the left of the same row, no button chrome

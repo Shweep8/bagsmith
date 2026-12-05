@@ -145,7 +145,7 @@ do
 	check(texts:find("Update from What I'm Wearing...", 1, true) and texts:find("Put on Action Bar", 1, true), "a set's menu keeps Update from What I'm Wearing... and Put on Action Bar")
 	local ren, del, new = menuItem(n, "Rename..."), menuItem(n, "Delete..."), menuItem(n, "New Gear Set...")
 	check(ren and del and new, "and has Rename..., Delete... and New Gear Set... now: " .. texts)
-	check(new and not new.disabled and new.tip == "Saves what you're wearing now as a gear set (shirt and tabard left out).", "New Gear Set... is usable and says what it saves")
+	check(new and not new.disabled and new.tip == "Saves what you're wearing now as a gear set, except your shirt and tabard.", "New Gear Set... is usable and says what it saves")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20, as batch 5 #6)
 	n.menuFrame:Hide()
 	ren.onClick()
 	check(p:IsShown() and p.edit:GetText() == "Set 01", "Rename... asks for the new name, starting from the old")

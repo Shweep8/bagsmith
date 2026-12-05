@@ -691,7 +691,8 @@ function S:SectionMenu(laneId, owner)
 			local most = GS:MaxSets()
 			local full = #GS:Sets() >= most
 			items[#items + 1] = { text = "New Gear Set...", disabled = full, gap = true,
-				tip = full and ("You have the most sets the game allows (%d). Delete one to make another."):format(most) or "Saves what you're wearing now as a gear set (shirt and tabard left out).",
+				-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 5 #6)
+				tip = full and ("You have the most sets the game allows (%d). Delete one to make another."):format(most) or "Saves what you're wearing now as a gear set, except your shirt and tabard.",
 				onClick = function() GS:PromptNew() end }
 		end
 		-- (one choice for every set, like their one place in Section Order)
@@ -871,7 +872,8 @@ function S:SheetWindow()
 	f.pick = ns.TextButton(f, "", 180, function(b) S:PickSheetMenu(b) end); f.pick:SetHeight(22); f.pick:SetPoint("TOPLEFT", SPAD + 44, -42)
 	f.pick.tip = "The tab to set sections for."
 	f.intro = text(nil, nil, true); f.intro:SetPoint("TOPLEFT", SPAD, -72)
-	f.intro:SetText("Tick the sections that should show on this tab only. A section you leave unticked keeps showing where it does now.")
+	-- (2.3.0-beta1, the plain-words pass, batch 5 #8 and audit #14)
+	f.intro:SetText("Check the sections that should show on this tab only. A section you leave unchecked keeps showing where it does now.")
 	f.scroll = CreateFrame("ScrollFrame", "BagSmithSheetSectionsScroll", f, "UIPanelScrollFrameTemplate")
 	f.scroll:SetPoint("TOPLEFT", SPAD, -112); f.scroll:SetSize(SW - SPAD * 2 - 22, SVIEW * SROW)
 	f.child = CreateFrame("Frame", nil, f.scroll); f.child:SetSize(SW - SPAD * 2 - 22, 1); f.scroll:SetScrollChild(f.child)
@@ -1126,7 +1128,8 @@ function S:RefreshFromItem()
 	y = y - 15
 	f.sub:ClearAllPoints(); f.sub:SetPoint("TOPLEFT", FPAD, y)
 	local ticked = next(f.on) ~= nil
-	f.sub:SetText(not ticked and "Tick at least one to see what goes in." or (#here == 0 and "Nothing in your bags or bank would go here right now." or "Looking at your bags and bank."))
+	-- (2.3.0-beta1, the plain-words pass, batch 5 #8 and audit #14)
+	f.sub:SetText(not ticked and "Check at least one to see what goes in." or (#here == 0 and "Nothing in your bags or bank would go here right now." or "Looking at your bags and bank."))
 	y = y - 18
 	-- (1.11.0-beta1) with the newer rules an item can have more to tick: the list of what would go in gives up rows
 	-- (down to three) so the window still fits the screen

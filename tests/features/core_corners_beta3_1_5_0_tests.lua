@@ -102,7 +102,7 @@
 	-- the info icon; the heading is plain
 	local otherLine
 	for _, t in ipairs(P.pools.text) do if t:IsShown() and t.othersLine then otherLine = t end end
-	check(otherLine and otherLine.text.text == "Marks from other addons that support BagSmith are listed above." and otherLine.info:IsShown() and otherLine.info.title == "Marks from other addons" and otherLine.info.lines[2]:find("can only be changed in that addon's settings", 1, true), "with another addon's marks there, the line says so and its info icon explains other addons' marks")
+	check(otherLine and otherLine.text.text == "Marks from other addons that support BagSmith are listed above." and otherLine.info:IsShown() and otherLine.info.title == "Marks from other addons" and otherLine.info.lines[2]:find("You change them in each addon's own settings.", 1, true), "with another addon's marks there, the line says so and its info icon explains other addons' marks")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #4 and audit #24)
 	-- (by design since 2.0.0-beta5: on the redone Item Icons page Icon Corners is a folded More card, and the card's line
 	-- is its heading; it was a headed card. Plain still: that line carries no info icon.)
 	local head

@@ -174,7 +174,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local r1 = f.rows[1]
 	check(#E.draft.rows == 1 and r1:IsShown() and r1.label.text == "Quality" and r1.verb.label.text == "is" and not r1.verb.active, S0 .. "Quality: a row that says Quality is")
 	check(chipTexts(r1) == "Poor, Common, Uncommon, Rare, Epic, Legendary" and not r1.choose:IsShown(), S0 .. "its six choices on the row, none picked (" .. chipTexts(r1) .. ")")
-	check(r1.note:IsShown() and r1.note.text == "Pick at least one, or this rule is ignored." and f.hint:IsShown() and f.hint.text == "Pick two or more on one line and either one counts.", S0 .. "nothing picked: the row says it's ignored; the hint about picking two appears")
+	check(r1.note:IsShown() and r1.note.text == "Pick at least one, or this rule is ignored." and f.hint:IsShown() and f.hint.text == "Pick two or more on one line and any of them counts.", S0 .. "nothing picked: the row says it's ignored; the hint about picking two appears")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 10 #2)
 	check(shownLines(f)[2].name.text == "Nothing goes here yet. Pick something on a rule.", S0 .. "and the list says to pick something")
 	click(r1.chips[3]); click(r1.chips[4])
 	check(chipTexts(r1) == "Poor, Common, Uncommon*, Rare*, Epic, Legendary" and not r1.note:IsShown() and #E.draft.rows[1].v == 2, S0 .. "Uncommon and Rare picked")
@@ -193,26 +193,26 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(f.add); pick(menu, "Type").onClick(); M.runTimers()
 	local p = E.picker
 	check(p and p:IsShown() and f.shade:IsShown() and #E.draft.rows == 1, S0 .. "Type: the list opens over the editor, which waits behind a shade; no rule added yet")
-	check(p.title.text == "Add a Rule" and p.head.text == "Type" and p.hint.text == "What kind of item it is" and p.ask.text == "Tick every kind you want:" and p.ok.label.text == "Add Rule"
+	check(p.title.text == "Add a Rule" and p.head.text == "Type" and p.hint.text == "What kind of item it is" and p.ask.text == "Check every kind you want:" and p.ok.label.text == "Add Rule"   -- (by design since 2.3.0-beta1: the plain-words pass, batch 10 #1)
 		and p.note:IsShown() and p.note.text == "This list comes from the game itself, so a new kind of item shows up here on its own.", S0 .. "Add a Rule, Type: its words")
 	local heads = {}
 	for i, e in ipairs(p.list) do heads[i] = (e.head and "+" or "") .. e.label .. (e.count and (" (" .. e.count .. ")") or "") end
 	check(table.concat(heads, " | ") == "+Consumable (2 kinds) | Container | +Weapon (2 kinds) | +Armor (6 kinds) | Reagent | +Trade Goods (4 kinds) | Quest | +Miscellaneous (2 kinds)",
 		S0 .. "each kind of item, closed, with how many kinds it has; a type with one kind is a single line (" .. table.concat(heads, " | ") .. ")")
-	check(p.say.text == "Tick at least one kind." and p.ok.alpha == 0.5, S0 .. "nothing ticked: it says so, and Add Rule is dimmed")
+	check(p.say.text == "Check at least one kind." and p.ok.alpha == 0.5, S0 .. "nothing ticked: it says so, and Add Rule is dimmed")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 10 #1 and audit #13)
 	click(p.ok)
 	check(p:IsShown() and #E.draft.rows == 1, S0 .. "Add Rule with nothing ticked adds nothing")
 	E:PickerClick(entry(p, "Trade Goods"))
 	check(#p.list == 13 and entry(p, "Any kind of Trade Goods") and entry(p, "Herb") and entry(p, "Trade Goods").open, S0 .. "a click opens Trade Goods: Any kind of Trade Goods, then its four kinds")
 	E:PickerClick(entry(p, "Cloth")); E:PickerClick(entry(p, "Leather"))
-	check(entry(p, "Cloth").on and entry(p, "Leather").on and not entry(p, "Herb").on and entry(p, "Trade Goods").count == "2 of 4 ticked", S0 .. "Cloth and Leather ticked: 2 of 4 ticked")
+	check(entry(p, "Cloth").on and entry(p, "Leather").on and not entry(p, "Herb").on and entry(p, "Trade Goods").count == "2 of 4 checked", S0 .. "Cloth and Leather ticked: 2 of 4 ticked")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #14)
 	check(p.say.text == "Type is Trade Goods: Cloth or Trade Goods: Leather" and p.ok.alpha == 1 and p.sayLabel.text == "Your rule will say", S0 .. "Your rule will say: Type is Trade Goods: Cloth or Trade Goods: Leather")
 	-- a row's own check box works like its row
 	local row
 	for _, w in ipairs(p.rows) do if w:IsShown() and w.entry and w.entry.label == "Herb" then row = w end end
 	check(row and row.check:IsShown() and not row.check:GetChecked() and not row.arrow:IsShown(), S0 .. "(Herb's row: a check box, unticked)")
 	click(row.check)
-	check(entry(p, "Herb").on and entry(p, "Trade Goods").count == "3 of 4 ticked", S0 .. "ticking the box itself ticks it")
+	check(entry(p, "Herb").on and entry(p, "Trade Goods").count == "3 of 4 checked", S0 .. "ticking the box itself ticks it")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #14)
 	click(row)
 	check(not entry(p, "Herb").on, S0 .. "and a click on the row unticks it")
 	-- Any kind of Trade Goods stands for all of them
@@ -294,7 +294,7 @@ end
 	check(rows[5].label.text == "Vendor Value" and rows[5].verb.label.text == "at most" and m1.boxes[1]:GetText() == "1" and m1.boxes[2]:GetText() == "50" and m1.boxes[3]:GetText() == "0" and m1.tags[1]:IsShown() and m1.tags[1].text == "g",
 		"Vendor Value at most 1g 50s: gold, silver and copper boxes")
 	check(rows[6].verb.label.text == "between" and rows[6].num[1].boxes[1]:GetText() == "20" and rows[6].num[2]:IsShown() and rows[6].num[2].boxes[1]:GetText() == "40" and rows[6].andText:IsShown(), "Item Level between 20 and 40: two boxes with \"and\"")
-	check(rows[7].label.text == "Another addon's rule" and not rows[7].verb:IsShown() and rows[7].note:IsShown() and rows[7].note.text == "From another addon or a newer BagSmith. It's kept as it is." and rows[7].remove:IsShown(),
+	check(rows[7].label.text == "Another addon's rule" and not rows[7].verb:IsShown() and rows[7].note:IsShown() and rows[7].note.text == "Made by another addon or a newer BagSmith, and kept as it is." and rows[7].remove:IsShown(),   -- (by design since 2.3.0-beta1: the plain-words pass, batch 10 #4 and audit #8)
 		"a rule this version doesn't know: shown, kept as it is, and it can be removed")
 	check(f.hint:IsShown() and f.order:IsShown() and f.order.text == "If an item fits two of your sections, the one higher on your list gets it. All Materials is above this one.", "the order: All Materials is above this one")
 	check(#E.shown.here == 0, "(with the unknown rule in \"all of these\", nothing fits)")
@@ -304,9 +304,9 @@ end
 	-- the slot list: Chest stands for both slots
 	click(rows[3].choose); M.runTimers()
 	local p = E.picker
-	check(p:IsShown() and p.head.text == "Slot" and p.ask.text == "Tick every slot you want:" and not p.note:IsShown() and #p.list == 4 and entry(p, "Chest").on, "Slot: its list (no word about the game's type lists), Chest ticked")
+	check(p:IsShown() and p.head.text == "Slot" and p.ask.text == "Check every slot you want:" and not p.note:IsShown() and #p.list == 4 and entry(p, "Chest").on, "Slot: its list (no word about the game's type lists), Chest ticked")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 10 #1)
 	E:PickerClick(entry(p, "Chest"))
-	check(#E.pick.v == 0 and p.say.text == "Tick at least one slot.", "unticked: both of Chest's slots come off")
+	check(#E.pick.v == 0 and p.say.text == "Check at least one slot.", "unticked: both of Chest's slots come off")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 10 #1 and audit #13)
 	E:PickerClick(entry(p, "Chest")); E:PickerClick(entry(p, "Hands"))
 	check(#E.pick.v == 3 and p.say.text == "Slot is Chest or Hands", "Chest ticked again brings both slots; with Hands: Slot is Chest or Hands")
 	click(p.ok); M.runTimers()
