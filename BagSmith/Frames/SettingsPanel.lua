@@ -137,10 +137,11 @@ Panel.NEW = {
 	-- (2.3.0-beta1) 2.3's: Dim Junk Look inside the folded Icon Size & Dimming card on Item Icons; Show Empty Pinned
 	-- Sections inside the folded Pinned Sections card on Sections. (2.2's: the Gear Upgrades card and Upgrade Source,
 	-- Hide the Free Slot Counts, Hide the Bag Bar Button, Brighten on Mouseover and its Opacity, Fading & Combat card.)
+	-- (2.3.0-beta2) Dim Junk's four cards (their key, __dimJunk) in place of Dim Junk Look, in the same card.
 	release = "2.3",
 	pages = {},
 	heads = { ["icons/Icon Size & Dimming"] = "icons", ["sections/Pinned Sections"] = "sections" },
-	keys = { dimJunkLook = "icons", showEmptyPinned = "sections" },
+	keys = { __dimJunk = "icons", showEmptyPinned = "sections" },
 	buttons = {},
 	added = {},
 }
@@ -1537,21 +1538,6 @@ local PICTURES = {
 			o[#o + 1] = { 8, 7, 16, 3, "bar" }; o[#o + 1] = { 48, 7, 16, 3, "bar" }; o[#o + 1] = { 88, 7, 16, 3, "bar" }; o[#o + 1] = { 8, 30, 16, 3, "bar" }; o[#o + 1] = { 58, 30, 16, 3, "bar" }
 			grid(o, 8, 13, 3, 1, 7, 3); grid(o, 48, 13, 3, 1, 7, 3); grid(o, 88, 13, 2, 1, 7, 3); grid(o, 8, 36, 4, 1, 7, 3); return grid(o, 58, 36, 5, 1, 7, 3) end,
 	},
-	-- (2.3.0-beta1, Shweep: "be neat if these were skeletons somehow") Dim Junk Look: two items framed in their rarity,
-	-- then a junk one in the look (its fill, its frame and its shape), side by side, so the three cards differ at a glance
-	dimJunkLook = (function()
-		local function look(name)
-			local o = {}
-			for i, q in ipairs({ "q2", "q3" }) do
-				local x = 13 + (i - 1) * 33
-				o[#o + 1] = { x, 13, 28, 28, "block" }; frameOf(o, x, 13, 28, 28, q, 2); o[#o + 1] = { x + 9, 20, 10, 14, q }
-			end
-			o[#o + 1] = { 79, 13, 28, 28, "junk_" .. name }; frameOf(o, 79, 13, 28, 28, "junk_" .. name .. "_edge", 2)
-			o[#o + 1] = { 88, 20, 10, 14, "junk_" .. name .. "_ink" }
-			return o
-		end
-		return { sepia = function() return look("sepia") end, gray = function() return look("gray") end, bw = function() return look("bw") end }
-	end)(),
 	sizeMode = {
 		auto = function() local o = { { 27, 12, 66, 32, "panel" } }; frameOf(o, 27, 12, 66, 32, "edge"); return grid(o, 33, 18, 6, 2, 7, 3) end,
 		fixed = function() local o = windowOf(); grid(o, 8, 8, 6, 2, 7, 3); o[#o + 1] = { 110, 46, 4, 4, "accent" }; o[#o + 1] = { 104, 46, 4, 4, "accent" }; o[#o + 1] = { 110, 40, 4, 4, "accent" }; return o end,
@@ -1764,6 +1750,46 @@ do
 		[true] = function() return questRow(true) end,
 		[false] = function() return questRow(false) end,
 	}
+	-- (2.3.0-beta2, Shweep on beta1's three drawings: "new junk image cards are rather confusing to understand what the
+	-- focus of the decision is"; of two ways shown him, "option B and instead of the checkbox just have 4 side by side.
+	-- also maybe this is one time we use a sample Junk item ID: 134321") Dim Junk: one junk item, larger, as the bags
+	-- show it. It is that item's own icon (Panel.DimJunkIcon), greyed, tinted and faded with the bags' own calls and the
+	-- look's own numbers (Core/Junk.lua J.LOOKS, as J:Decorate uses them), so each card is the real effect; Off shows it
+	-- in its own colors. On its top left corner, the junk coin as the bags draw it: their art (J:SetCoin), J.COIN_SCALE
+	-- of the icon's width, one in from its corner. Two pieces that are pictures of their own (drawPicture's art), named
+	-- by their tones, the coin drawn over the item.
+	Panel.DIM_JUNK_ITEM = 134321
+	-- A client that doesn't know the item: a plain piece of gear instead, Icon Corners' sample item's (Core/Corners.lua
+	-- C.SAMPLE), an icon BagSmith already shows. Not the question mark, which says "unknown", not "an item".
+	Panel.DIM_JUNK_STOCK = "Interface\\Icons\\INV_Chest_Cloth_17"
+	local QUESTION = 134400   -- the question mark: the game's icon for an item it doesn't know
+	local function iconFrom(get)
+		if not get then return nil end
+		local ok, icon = pcall(get, Panel.DIM_JUNK_ITEM)
+		if not ok or icon == QUESTION then return nil end
+		if ns.IconOK(icon) or (type(icon) == "string" and icon ~= "" and not icon:find("QuestionMark")) then return icon end
+	end
+	function Panel.DimJunkIcon()
+		return iconFrom(C_Item and C_Item.GetItemIconByID) or iconFrom(GetItemIcon) or Panel.DIM_JUNK_STOCK
+	end
+	-- the item on its texture, its edge trimmed as the bags trim an icon's
+	function Panel.DimJunkArt(t) t:SetTexture(Panel.DimJunkIcon()); t:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
+	local function junkItem(look)
+		local L = look and ns.Junk.LOOKS[look]
+		local size = 48
+		local x, y = (PIC_W - size) / 2, (PIC_H - size) / 2
+		local coin = math.floor(size * ns.Junk.COIN_SCALE + 0.5)
+		return {
+			{ x, y, size, size, "item", nil, 0, art = Panel.DimJunkArt, desat = L and true or nil, tint = L and L.tint, alpha = L and L.alpha },
+			{ x + 1, y + 1, coin, coin, "coin", nil, 1, art = function(t) ns.Junk:SetCoin(t) end },
+		}
+	end
+	PICTURES.__dimJunk = {
+		off = function() return junkItem(nil) end,
+		sepia = function() return junkItem("sepia") end,
+		gray = function() return junkItem("gray") end,
+		bw = function() return junkItem("bw") end,
+	}
 	-- A special bag's slot, empty or with an item in it, as its indicator draws it: a soft glow inside the slot
 	-- (strongest at the edge, fading toward the middle), the slot's frame in color, or plain. These settings are made
 	-- per kind of bag ("glowEmpty_herb"), so a picture row finds them by the key's stem (Panel:Pick). The pieces
@@ -1882,17 +1908,13 @@ local function toneColor(tone)
 		r, g, b = r + (tr - r) * m, g + (tg - g) * m, b + (tb - b) * m
 		return r + (bg[1] - r) * d, g + (bg[2] - g) * d, b + (bg[3] - b) * d, 1
 	end
-	-- (2.3.0-beta1) Dim Junk Look's junk item: its fill, frame and shape in each look (Core/Junk.lua J.LOOKS)
-	local JUNK = { junk_sepia = { 0.50, 0.44, 0.35, 1 }, junk_sepia_edge = { 0.42, 0.37, 0.29, 1 }, junk_sepia_ink = { 0.30, 0.26, 0.20, 1 },
-		junk_gray = { 0.44, 0.44, 0.44, 1 }, junk_gray_edge = { 0.38, 0.38, 0.38, 1 }, junk_gray_ink = { 0.26, 0.26, 0.26, 1 },
-		junk_bw = { 0.86, 0.86, 0.86, 1 }, junk_bw_edge = { 0.66, 0.66, 0.66, 1 }, junk_bw_ink = { 0.10, 0.10, 0.10, 1 } }
-	if JUNK[tone] then local c = JUNK[tone]; return c[1], c[2], c[3], c[4] end
 	if tone == "panel" then return 1, 1, 1, 0.045 end
 	local r, g, b = Skins:Color("text")
 	return r, g, b, (tone == "bar" and 0.38) or (tone == "dim" and 0.16) or (tone == "faint" and 0.09) or 0.24   -- (block: 0.24)
 end
 Panel.ToneColor = toneColor   -- (2.0.0-beta3, for the tests: the color a drawing's tone is given)
 Panel.PICK_CANVAS_H, Panel.PICK_MAX_W = 62, 132
+local ART_PLAIN = { 1, 1, 1 }   -- (2.3.0-beta2) a picture piece in its own colors
 local function drawPicture(card, spec, w, h)
 	card.px = card.px or {}
 	-- one scale for both directions, and the drawing in the middle of whatever room is left over
@@ -1903,15 +1925,30 @@ local function drawPicture(card, spec, w, h)
 		n = n + 1
 		local t = card.px[n]
 		if not t then t = card.canvas:CreateTexture(nil, "ARTWORK"); card.px[n] = t end
-		-- a round piece (the Classic look's portrait): the game's round mask as a filled disc; (2.0.0-beta30) a piece that
-		-- names a file draws it, in its tone (a client not restarted since the file came draws the plain piece instead)
-		local drawn = r.file and t:SetTexture(r.file)
-		if not r.file or drawn == false then
-			t:SetTexture(r[6] and "Interface\\CharacterFrame\\TempPortraitAlphaMask" or "Interface\\Buttons\\WHITE8X8")
+		if r.art then
+			-- (2.3.0-beta2) a piece that is a picture of its own (Dim Junk's item and its coin): r.art puts it on, as the bags
+			-- put theirs on their textures; then, as the bags do, it is greyed (r.desat), tinted (r.tint) and faded (r.alpha),
+			-- or left in its own colors
+			if t.SetTexCoord then t:SetTexCoord(0, 1, 0, 1) end
+			r.art(t)
+			t:SetDesaturated(r.desat and true or false)
+			local c = r.tint or ART_PLAIN
+			t:SetVertexColor(c[1], c[2], c[3], 1)
+			t:SetAlpha(r.alpha or 1)
+			t.file, t.art = nil, true
+		else
+			-- (2.3.0-beta2) a texture that held such a picture is plain again
+			if t.art then t:SetDesaturated(false); t:SetAlpha(1); t.art = nil end
+			-- a round piece (the Classic look's portrait): the game's round mask as a filled disc; (2.0.0-beta30) a piece that
+			-- names a file draws it, in its tone (a client not restarted since the file came draws the plain piece instead)
+			local drawn = r.file and t:SetTexture(r.file)
+			if not r.file or drawn == false then
+				t:SetTexture(r[6] and "Interface\\CharacterFrame\\TempPortraitAlphaMask" or "Interface\\Buttons\\WHITE8X8")
+			end
+			if t.SetTexCoord then t:SetTexCoord(r.flip and 1 or 0, r.flip and 0 or 1, 0, 1) end
+			t.file = (r.file and drawn ~= false) and r.file or nil
+			t:SetVertexColor(toneColor(r[5]))
 		end
-		if t.SetTexCoord then t:SetTexCoord(r.flip and 1 or 0, r.flip and 0 or 1, 0, 1) end
-		t.file = (r.file and drawn ~= false) and r.file or nil
-		t:SetVertexColor(toneColor(r[5]))
 		if t.SetDrawLayer then t:SetDrawLayer("ARTWORK", r[7] or 0) end   -- where pieces overlap, the higher one is on top
 		t:ClearAllPoints(); t:SetPoint("TOPLEFT", card.canvas, "TOPLEFT", ox + r[1] * k, -(oy + r[2] * k))
 		t:SetSize(math.max(1, r[3] * k), math.max(1, r[4] * k))
@@ -1922,8 +1959,16 @@ local function drawPicture(card, spec, w, h)
 	card.drawn = n
 end
 Panel.DrawPicture = drawPicture   -- (for the tests: a drawing on a card of any shape)
+-- (2.3.0-beta2) Dim Junk's one choice, from its two stored settings: Off while Dim Junk is off, whatever look is kept;
+-- otherwise the look it dims with (ns:Set below stores a choice back as the two)
+function Panel.DimJunkChoice(db)
+	db = db or ns.db
+	if not db.dimJunk then return "off" end
+	return (ns.Junk and ns.Junk.LOOKS[db.dimJunkLook]) and db.dimJunkLook or "sepia"
+end
 local function pickCurrent(key)
 	if key == "__openWindows" then return ns.db.bagWindows and "all" or (ns.db.reagentWindow and "reagent" or "main") end
+	if key == "__dimJunk" then return Panel.DimJunkChoice(ns.db) end   -- (2.3.0-beta2)
 	if key == "iconLayout" then return Panel.IconLayout() end
 	if key == "__globalGrp" then return ns.Inventory and ns.Inventory:Settings().grp or "type" end
 	if key == "questFrame" then return ns.db.questFrame ~= false end   -- (2.0.0-beta6) on unless turned off, as the bags read it
@@ -3341,6 +3386,20 @@ Panel.ROWS = {
 		help = "Shows a gold frame on quest items." },   -- (1.8.0-beta11)
 	borderWeight = { page = "icons", kind = "Pick", key = "borderWeight", label = "Icon Frame Weight", options = { { "normal", "Normal" }, { "bold", "Bold" } },
 		help = "Bold makes frames brighter in the Classic skin and thicker in the Modern skin." },
+	-- (2.3.0-beta1) Dim Junk Look, a row of three cards under the Dim Junk switch, greyed while it was off.
+	-- (2.3.0-beta2, Shweep: "option B and instead of the checkbox just have 4 side by side") Dim Junk is one row of four
+	-- picture cards, Off and the three looks, in place of its switch and the Dim Junk Look row under it. It is stored as
+	-- it was (dimJunk, dimJunkLook: ns:Set's __dimJunk), so no one's choice changes on update. Each card's help is the
+	-- look's own, as Dim Junk Look's was.
+	dimJunk = { page = "icons", kind = "Pick", key = "__dimJunk", label = "Dim Junk",
+		options = { { "off", "Off" }, { "sepia", "Sepia" }, { "gray", "Grayscale" }, { "bw", "Black and White" },
+			keywords = "dim junk look color colour sepia grayscale greyscale gray grey black white" },
+		help = function(db)
+			return ({ off = "Junk looks like the rest of your items.",
+				sepia = "Junk turns grey with a warm brown tint, the way BagSmith has always dimmed it.",
+				gray = "Junk turns a plain grey, as dark as Sepia without the brown.",
+				bw = "Junk loses its color but keeps its brightness." })[Panel.DimJunkChoice(db)]
+		end },
 	-- Windows
 	-- (2.0.1-beta1, a player's report on 2.0.0, "the bank seems to ignore display settings"; Shweep's pick A) settingsHelp:
 	-- said in Settings only, where this row sets the bags alone. Quick Setup draws the same row and sets the bank too
@@ -3364,20 +3423,6 @@ Panel.ROWS = {
 	reagent = { page = "sections", kind = "Pick", key = "reagent", label = "Reagent Bag Slot (Sections: Combined)", options = { { "inline", "Mixed In" }, { "lane", "Own Section" } },
 		help = "When Sections is set to By Section, this slot's items are sorted by type. By Bag shows each bag as a section." },
 	-- (1.7.0-beta2, Shweep) the pins' highlight
-	-- (2.3.0-beta1) Dim Junk Look, under Dim Junk; greyed while Dim Junk is off
-	dimJunkLook = { page = "icons", kind = "Pick", key = "dimJunkLook", label = "Dim Junk Look",
-		options = function(db)
-			local off = not db.dimJunk
-			local why = off and "Works only while Dim Junk is on." or nil
-			return { { "sepia", "Sepia", off = off, why = why }, { "gray", "Grayscale", off = off, why = why }, { "bw", "Black and White", off = off, why = why },
-				keywords = "dim junk look color colour sepia grayscale greyscale gray grey black white" }
-		end,
-		help = function(db)
-			if not db.dimJunk then return "Works only while Dim Junk is on." end
-			return ({ sepia = "Junk turns grey with a warm brown tint, the way BagSmith has always dimmed it.",
-				gray = "Junk turns a plain grey, as dark as Sepia without the brown.",
-				bw = "Junk loses its color but keeps its brightness." })[db.dimJunkLook] or ""
-		end },
 	pinnedHighlight = { page = "sections", kind = "Pick", key = "pinnedHighlight", label = "Highlight Pinned Sections", options = { { true, "Highlighted" }, { false, "Off" } },
 		-- (2.0.0-beta11, Shweep: "we should explain how to pin a section when you see that in setup, since a new player
 		-- will not understand how that works") his sentence; the menu's item is Pin Section
@@ -3781,8 +3826,7 @@ pages.icons = function(self, db)
 			},
 			keywords = "cooldown cooldowns timer timers countdown (icons view)",
 		}, { view = "Icons view" })
-		self:Check("dimJunk", "Dim Junk", "Greys out junk so the rest of your items stand out.")
-		self:Indented(function() self:Row("dimJunkLook") end)   -- (2.3.0-beta1)
+		self:Row("dimJunk")   -- (2.3.0-beta2) four cards, Off and the three looks; it was a switch and Dim Junk Look under it
 		-- (2.3.0-beta1, the plain-words pass, batch 4 #1)
 		self:Check("unusableOverlay", "Unusable Item Overlay", "Puts a see-through red overlay on gear, recipes and consumables whose requirements this character doesn't meet.")
 		self:Indented(function()
@@ -5268,6 +5312,13 @@ function ns:Set(key, value, silent)
 	if key == "__openWindows" then
 		origSet(self, "bagWindows", value == "all", true)
 		return origSet(self, "reagentWindow", value == "all" or value == "reagent", silent)
+	end
+	-- (2.3.0-beta2) Dim Junk's four cards: Off turns the switch off and keeps the look; a look turns it on with that look
+	if key == "__dimJunk" then
+		if value == "off" then return origSet(self, "dimJunk", false, silent) end
+		if not (ns.Junk and ns.Junk.LOOKS[value]) then return false end
+		origSet(self, "dimJunkLook", value, true)
+		return origSet(self, "dimJunk", true, silent)
 	end
 	-- (2.0.0-beta16) Tab Type's third choice: No Tabs sets the switch and leaves the type as it was; Names or Icons
 	-- clears the switch first (quietly: setting the type, changed or not, has everything drawn once)

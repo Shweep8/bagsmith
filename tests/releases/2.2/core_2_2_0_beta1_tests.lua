@@ -577,6 +577,6 @@ do
 	local n = boot({})
 	local e = (function() for _, x in ipairs(n.WhatsNew.ENTRIES) do if x.v == "2.2.0" then return x end end return { items = {} } end)()   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.2 card found by its version, not its place)
 	check(e.v == "2.2.0" and e.heading == "BagSmith 2.2" and #e.items == 4, "What's New opens with the 2.2 card")   -- (by design since 2.2.0-beta4: a fourth bullet, Brighten on Mouseover)
-	check(n.SettingsPanel.NEW.release == "2.3" and n.SettingsPanel.NEW.keys.upgradeSource == nil and n.SettingsPanel.NEW.keys.dimJunkLook == "icons", "Settings' NEW list is 2.3's, which no longer names Upgrade Source")   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now)
+	check(n.SettingsPanel.NEW.release == "2.3" and n.SettingsPanel.NEW.keys.upgradeSource == nil and n.SettingsPanel.NEW.keys.__dimJunk == "icons", "Settings' NEW list is 2.3's, which no longer names Upgrade Source")   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now)   -- (by design since 2.3.0-beta2: Dim Junk as four cards, their key __dimJunk in place of dimJunkLook)
 	check((n.errors or 0) == 0, "no errors")
 end

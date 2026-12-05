@@ -5,7 +5,8 @@
 -- 2. the Disenchant Helper's "All done." card sits in the middle of its area, never over the row of buttons (his: "for
 --    2.3 - we also need to fix this overlap");
 -- 3. Dim Junk Look: Sepia (as ever), Grayscale, Black and White, as picture cards under Dim Junk (a player's ask; his:
---    "be neat if these were skeletons somehow");
+--    "be neat if these were skeletons somehow"); (by design since 2.3.0-beta2: Dim Junk as four cards, Off and the three
+--    looks, each one item in its look: tests/releases/2.3/core_2_3_0_beta2_dimjunk_tests.lua)
 -- 4. empty pinned sections: Show Empty Pinned Sections, each section's own choice in its editor, and each switch's help
 --    naming the other (his: "we need to make sure pinned sections is understood ... and an explainer that that setting
 --    exits");
@@ -123,29 +124,23 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n:Set("dimJunk", false); frames(M)
 	local b = junkButton()
 	check(b and not b.dimmedJunk and b.icon:GetAlpha() == 1, skin .. ": Dim Junk off: junk in full color whatever the look")
-	-- Settings: the row, its pictures, greyed while Dim Junk is off
+	-- Settings: the row, its pictures, each the look's own   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
 	local P = n.SettingsPanel
-	local row = P.ROWS.dimJunkLook
-	local opts = row.options(n.db)
-	check(row.kind == "Pick" and row.label == "Dim Junk Look" and #opts == 3 and opts[1][2] == "Sepia" and opts[2][2] == "Grayscale" and opts[3][2] == "Black and White", skin .. ": Dim Junk Look: Sepia, Grayscale, Black and White")
-	check(opts[1].off and opts[1].why == "Works only while Dim Junk is on.", skin .. ": greyed while Dim Junk is off, saying why")
+	local row = P.ROWS.dimJunk
+	local opts = row.options
+	check(P.ROWS.dimJunkLook == nil and row.kind == "Pick" and row.label == "Dim Junk" and #opts == 4 and opts[1][2] == "Off" and opts[2][2] == "Sepia" and opts[3][2] == "Grayscale" and opts[4][2] == "Black and White", skin .. ": Dim Junk: Off, Sepia, Grayscale, Black and White")   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
+	check(not opts[2].off and P.DimJunkChoice(n.db) == "off" and row.help(n.db) == "Junk looks like the rest of your items.", skin .. ": with Dim Junk off, Off is the choice and no look is greyed")   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
 	n:Set("dimJunk", true)
-	check(not row.options(n.db)[1].off, skin .. ": and not once it's on")
-	local pics = P.PICTURES.dimJunkLook
-	local function tones(spec) local t = {}; for _, r in ipairs(spec) do t[#t + 1] = r[5] end; return table.concat(t, ",") end
-	check(pics and tones(pics.sepia()) ~= tones(pics.gray()) and tones(pics.gray()) ~= tones(pics.bw()), skin .. ": its three pictures differ")
-	-- each picture's junk item is filled, framed and drawn in its own look
+	check(P.DimJunkChoice(n.db) == "bw" and row.help(n.db) == "Junk loses its color but keeps its brightness.", skin .. ": and once it's on, the look it dims with")   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
+	local pics = P.PICTURES.__dimJunk
+	local function item(spec) for _, r in ipairs(spec) do if r[5] == "item" then return r end end end
+	check(pics and P.PICTURES.dimJunkLook == nil and item(pics.sepia()).tint ~= item(pics.gray()).tint and item(pics.gray()).tint ~= item(pics.bw()).tint, skin .. ": its three looks' pictures differ")   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
+	-- each picture's junk item is greyed, tinted and faded in its own look
 	for _, look in ipairs({ "sepia", "gray", "bw" }) do
-		local fill, edge, ink = false, false, false
-		for _, r in ipairs(pics[look]()) do
-			if r[5] == "junk_" .. look then fill = true elseif r[5] == "junk_" .. look .. "_edge" then edge = true elseif r[5] == "junk_" .. look .. "_ink" then ink = true end
-		end
-		check(fill and edge and ink, skin .. ": " .. look .. "'s picture: its junk item's fill, frame and shape in " .. look)
+		local r = item(pics[look]())
+		check(r and r.desat and r.tint == J.LOOKS[look].tint and r.alpha == J.LOOKS[look].alpha, skin .. ": " .. look .. "'s picture: its junk item greyed, tinted and faded in " .. look)   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
 	end
-	for _, look in ipairs({ "sepia", "gray", "bw" }) do
-		local _, _, _, a = P.ToneColor("junk_" .. look); check(a == 1, skin .. ": " .. look .. "'s tones are solid")
-	end
-	check(P.NEW.release == "2.3" and P.NEW.keys.dimJunkLook == "icons" and P.NEW.keys.showEmptyPinned == "sections", skin .. ": NEW on Dim Junk Look and Show Empty Pinned Sections")
+	check(P.NEW.release == "2.3" and P.NEW.keys.__dimJunk == "icons" and P.NEW.keys.dimJunkLook == nil and P.NEW.keys.showEmptyPinned == "sections", skin .. ": NEW on Dim Junk and Show Empty Pinned Sections")   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 

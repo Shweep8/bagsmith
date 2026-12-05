@@ -273,11 +273,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- Size and Dimming
 	click(M, more(P, TITLES[2]))
 	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
-	check(openOnes() == TITLES[2] and keyList(P) == "border,borderWeight,dimJunk,dimJunkLook,iconSize,questFrame,unusableOverlay,unusableOverlayOpacity",   -- (by design since 2.3.0-beta1: Dim Junk Look joins the card, under Dim Junk)
-		skin .. ": Size and Dimming opens to its five rows, and Special Bag Slot Indicators folds: " .. keyList(P) .. " / " .. openOnes())   -- (by design since 2.3.0-beta1: Dim Junk Look joins the card, under Dim Junk)
+	check(openOnes() == TITLES[2] and keyList(P) == "__dimJunk,border,borderWeight,iconSize,questFrame,unusableOverlay,unusableOverlayOpacity",   -- (by design since 2.3.0-beta1: Dim Junk Look joins the card, under Dim Junk)   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
+		skin .. ": Size and Dimming opens to its four rows, and Special Bag Slot Indicators folds: " .. keyList(P) .. " / " .. openOnes())   -- (by design since 2.3.0-beta1: Dim Junk Look joins the card, under Dim Junk)   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
 	k = keysShown(P)
-	check(k.iconSize == "step" and k.dimJunk == "check" and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step", skin .. ": each the kind of row it was")
-	local sz, dim, ov, op = row(P, "step", "iconSize"), row(P, "check", "dimJunk"), row(P, "check", "unusableOverlay"), row(P, "step", "unusableOverlayOpacity")
+	check(k.iconSize == "step" and k.__dimJunk == "pick" and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step", skin .. ": each the kind of row it was")   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
+	local sz, dim, ov, op = row(P, "step", "iconSize"), row(P, "pick", "__dimJunk"), row(P, "check", "unusableOverlay"), row(P, "step", "unusableOverlayOpacity")   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
 	check(top(sz) == top(more(P, TITLES[2])) + 36 and top(sz) < top(dim) and top(dim) < top(ov) and top(ov) < top(op) and left(sz) == 10 and left(dim) == 10 and left(ov) == 10 and left(op) == 28,
 		skin .. ": Icon Size, Dim Junk, the overlay and, indented under it, its opacity")
 	check(sz.info and sz.info:IsShown() and sz.info.title == "Smaller icons" and #sz.info.lines == 2 and sz.info.lines[1]:find("^Cooldown numbers show on an icon only when they fit%."), skin .. ": Icon Size keeps its (i)")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #2)
@@ -444,8 +444,7 @@ local WAS = {
 	{ "questFrame", "Gold Frame for Quest Items", QUEST_HELP },
 	{ "borderWeight", "Icon Frame Weight", WEIGHT_HELP },
 	{ "iconSize", "Icon Size" },   -- (by design since 2.0.0-beta8: the view is a tag after its name, "Icons view"; it was in the name, "Icon Size (Icons View)")
-	{ "dimJunk", "Dim Junk", "Greys out junk so the rest of your items stand out." },
-	{ "dimJunkLook", "Dim Junk Look", "Works only while Dim Junk is on." },   -- (by design since 2.3.0-beta1: Dim Junk Look joins the page, under Dim Junk; its help says so while Dim Junk is off)
+	{ "__dimJunk", "Dim Junk", "Junk looks like the rest of your items." },   -- (by design since 2.3.0-beta2: Dim Junk as four cards, Off and the three looks, in place of its switch and Dim Junk Look; the help is Off's)
 	{ "unusableOverlay", "Unusable Item Overlay", "Puts a see-through red overlay on gear, recipes and consumables whose requirements this character doesn't meet." },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #1)
 	{ "unusableOverlayOpacity", "Unusable Item Opacity", "How strong the red tint is on unusable items." },
 	{ "newdot", "Green Dot on New Items", "Marks new items with a green dot until you point at them." },
@@ -478,7 +477,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			if help ~= was[3] then wrong[#wrong + 1] = was[1] .. "'s help is " .. tostring(help) end
 		end
 	end
-	check(#missing == 0, skin .. ": with every card open, each of the eighteen rows the page has had is there under its key (missing: " .. table.concat(missing, ",") .. ")")   -- (by design since 2.3.0-beta1: Dim Junk Look joins the page; it had seventeen)
+	check(#missing == 0, skin .. ": with every card open, each of the seventeen rows the page has had is there under its key (missing: " .. table.concat(missing, ",") .. ")")   -- (by design since 2.3.0-beta1: Dim Junk Look joins the page; it had seventeen)   -- (by design since 2.3.0-beta2: Dim Junk as four cards) (one row where the switch and Dim Junk Look were; seventeen again)
 	check(#wrong == 0, skin .. ": each with the name and the help it had (" .. table.concat(wrong, "; ") .. ")")
 	table.sort(keys)
 	check(keyList(P) == table.concat(keys, ","), skin .. ": and no other: " .. keyList(P))
@@ -514,7 +513,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local function search(q) P:SetQuery(q); M.runTimers(); return keysShown(P) end
 	-- a row in each folded card, under its card's name as a heading
 	local k = search("dim junk")
-	check(k.dimJunk == "check" and under(P, row(P, "check", "dimJunk")) == "Icon Size & Dimming" and #shown(P, "more") == 0 and #shown(P, "caption") == 0, skin .. ": Dim Junk is found, under Size and Dimming as a heading: " .. heads(P))
+	check(k.__dimJunk == "pick" and under(P, row(P, "pick", "__dimJunk")) == "Icon Size & Dimming" and #shown(P, "more") == 0 and #shown(P, "caption") == 0, skin .. ": Dim Junk is found, under Size and Dimming as a heading: " .. heads(P))   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
 	k = search("green dot")
 	check(k.newdot == "check" and k.newdotClearRecent == "check" and under(P, row(P, "check", "newdot")) == "Marks" and #shown(P, "more") == 0, skin .. ": Green Dot on New Items under Marks: " .. heads(P))
 	k = search("gold frame")
@@ -544,7 +543,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(k.border == "pick" and k.borderWeight == "pick" and not k.iconSize and k.questFrame == "pick", skin .. ": the card's name finds its three rows (by design since 2.0.0-beta6: the gold frame is one of them)")
 	-- a card's name finds the whole card
 	k = search("size and dimming")
-	check(k.iconSize == "step" and k.dimJunk == "check" and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step" and not k.border and under(P, row(P, "step", "unusableOverlayOpacity")) == "Icon Size & Dimming", skin .. ": Size and Dimming finds its four rows")
+	check(k.iconSize == "step" and k.__dimJunk == "pick" and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step" and not k.border and under(P, row(P, "step", "unusableOverlayOpacity")) == "Icon Size & Dimming", skin .. ": Size and Dimming finds its four rows")   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
 	k = search("cooldown")
 	check(k.iconSize == "step", skin .. ": Icon Size is still found by what its (i) says")
 	-- every kind's rows are listed, though the page shows one kind at a time

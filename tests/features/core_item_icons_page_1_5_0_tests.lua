@@ -53,7 +53,7 @@
 		-- we could move this to Settings > Columns"; Full-Width Recent and Pinned to the sections they act on; Show Empty
 		-- Slots under Icons View Layout; "Size and Text" renamed, "#3 and can use an ampersand": one folded card is left)
 		check(styleHeads == "Scale, Text Size & Font", skin .. ": Style keeps the window: " .. styleHeads)
-		check(not styleKeys.border and not styleKeys.iconSize and not styleKeys.dimJunk and not styleKeys.newdot and not styleKeys.iconItemLevel and styleKeys.scale and not styleKeys.rowHeight and styleKeys.iconLayout and styleKeys.emptySlots, skin .. ": the item-picture settings left Style (and, by design since 2.0.0-beta18, the rows went to Columns); scale, rows and layout stayed")
+		check(not styleKeys.border and not styleKeys.iconSize and not styleKeys.__dimJunk and not styleKeys.dimJunk and not styleKeys.newdot and not styleKeys.iconItemLevel and styleKeys.scale and not styleKeys.rowHeight and styleKeys.iconLayout and styleKeys.emptySlots, skin .. ": the item-picture settings left Style (and, by design since 2.0.0-beta18, the rows went to Columns); scale, rows and layout stayed")   -- (by design since 2.3.0-beta2: Dim Junk as four cards, a picture row under the key __dimJunk; it was the switch dimJunk)
 		local iconHeads, iconKeys, iconText = page("icons")
 		-- (1.8.0-beta5, by design) Special Bag Slot Indicators (the glow per kind of bag; beta7: renamed) joins before Icon Corners
 		-- (by design since 2.0.0-beta5: Item Icons is redone like Style. Rarity Borders and Icon Border Weight sit on a plain
@@ -61,7 +61,7 @@
 		-- cards, Appearance > Marks > Special Bag Slot Indicators > Icon Corners)
 		-- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": Icon Size & Dimming, was Size and Dimming)
 		check(iconHeads == "Special Bag Slot Indicators > Icon Size & Dimming > Marks > Icon Corners", skin .. ": Item Icons: " .. iconHeads)
-		check(iconKeys.border and iconKeys.iconSize and iconKeys.dimJunk and iconKeys.newdot and iconKeys.iconItemLevel, skin .. ": Rarity Borders, Icon Size, Dim Junk, Green Dot and Item Level are on Item Icons")
+		check(iconKeys.border and iconKeys.iconSize and iconKeys.__dimJunk and iconKeys.newdot and iconKeys.iconItemLevel, skin .. ": Rarity Borders, Icon Size, Dim Junk, Green Dot and Item Level are on Item Icons")   -- (by design since 2.3.0-beta2: Dim Junk as four cards, a picture row under the key __dimJunk; it was the switch dimJunk)
 		check(n.db.border == "unc" and n.db.iconSize == 40 and n.db.dimJunk == false and n.db.iconItemLevel == true, skin .. ": moving them changed no value")
 		-- the words
 		local all = styleText .. " || " .. iconText
