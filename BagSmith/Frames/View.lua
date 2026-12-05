@@ -1433,7 +1433,7 @@ function View:PlaceSearch()
 		-- the toolbar does (1.12.4 took its width and both gaps, leaving Filter 6 px short)
 		-- (2.1.0-beta1) Hide the Clean Up Button: no broom, and Filter back beside the search box (View:SyncCleanButtons)
 		local broom = (self.btnCleanBank and not View.CleanHidden()) and (self.btnCleanBank:GetWidth() + 2 * View.CLEAN_BANK_GAP - 6) or 0
-		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 - broom + shift - self:NoteRoom(), -2)
+		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 - broom + shift - math.max(self:NoteRoom(), 0.1), -2)   -- (the held room's slot is never narrower than 0.1: View:NoteRoom)
 		self.search:SetHeight(TOOL_H)
 	end
 	self:PlaceNote()   -- (2.3.0-beta1)
