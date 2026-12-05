@@ -123,11 +123,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:ShowPage("bagsheets"); M.runTimers()
 	t = texts(P)
 	local lead = false
-	for _, x in ipairs(t) do if x:find("^Your bags window's tabs%. Tick a tab to show it%. All is always shown, but you can move it%. Save tabs of your own from the Filter panel") then lead = true end end
+	for _, x in ipairs(t) do if x:find("^Your bags window's tabs%. Check a tab to show it%. All is always shown, but you can move it%. Save tabs of your own from the Filter panel") then lead = true end end   -- (by design since 2.3.0-beta1: the plain-words pass, audit #14)
 	check(lead, skin .. ": Bag Tabs' first line speaks of tabs: " .. tostring(t[1]))
 	P:ShowPage("globalsheets"); M.runTimers()
 	t = texts(P)
-	check(has(t, "Tick a tab to show it in Global Inventory. All is always shown, but you can move it. Only these built-in tabs show there: tabs of your own belong to your profile. Bank shows what's in your characters' banks."),
+	check(has(t, "Check a tab to show it in Global Inventory. All is always shown, but you can move it. Only the built-in tabs show there, since tabs you make belong to your profile. Bank shows what's in your characters' banks."),   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #5 and audit #12)
 		skin .. ": Global Inv Tabs' line too")
 	-- a link that names a page's card by the name it had lands on that card, on each of the four pages
 	for _, was in ipairs({ { "sheets", "Sheets", "Tabs" }, { "bagsheets", "Bag Sheets", "Bag Tabs" }, { "banksheets", "Bank Sheets", "Bank Tabs" }, { "globalsheets", "Global Inv Sheets", "Global Inv Tabs" } }) do

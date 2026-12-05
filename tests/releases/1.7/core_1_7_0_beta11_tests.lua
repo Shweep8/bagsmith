@@ -198,7 +198,7 @@ end)()
 	run()
 	table.sort(used)
 	check(#used == 3 and attached() == 4, "all four stacks are attached: the clicked one by the game, three by BagSmith (" .. table.concat(used, ", ") .. "; " .. attached() .. " attached)")
-	check(not said():find("Moved", 1, true) and not said():find("nothing moved", 1, true), "everything attached: no message in chat (" .. said() .. ")")
+	check(not said():find("Moved", 1, true) and not said():find("Nothing moved", 1, true), "everything attached: no message in chat (" .. said() .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	check(D.active == nil, "the job is done")
 	-- ---- the mail's slots: what fits goes, and chat says how many didn't
 	M.fire("MAIL_SEND_SUCCESS"); stock(); mail = {}; used = {}
@@ -206,7 +206,7 @@ end)()
 	b = linenButton(); clearLog()
 	rightClick(b)
 	run()
-	check(#used == 1 and attached() == 2 and said():find("Moved 2 stacks of Linen Cloth; 2 more would not fit in the mail.", 1, true),
+	check(#used == 1 and attached() == 2 and said():find("Moved 2 stacks of Linen Cloth. 2 more wouldn't fit in the mail.", 1, true),   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19)
 		"with two slots left, the clicked stack and one more go, and chat says two didn't fit (" .. said() .. ")")
 	-- ---- a stack already attached is skipped, not counted as a failure
 	M.fire("MAIL_SEND_SUCCESS"); stock(); mail = {}; used = {}
@@ -222,7 +222,7 @@ end)()
 	b = linenButton(); clearLog()
 	rightClick(b)
 	run()
-	check(#used == 1 and said():find("Moved 1 of 4 stacks of Linen Cloth; the rest stayed (a stack stayed locked).", 1, true),
+	check(#used == 1 and said():find("Moved 1 of 4 stacks of Linen Cloth. The rest stayed because a stack stayed locked.", 1, true),   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 		"a follower that locks without the mail growing isn't counted, and the job stops (" .. said() .. ")")
 	-- a follower the game won't attach (nothing happens): stops, said
 	M.fire("MAIL_SEND_SUCCESS"); stock(); mail = {}; used = {}
@@ -230,7 +230,7 @@ end)()
 	b = linenButton(); clearLog()
 	rightClick(b)
 	run()
-	check(#used == 1 and said():find("Moved 1 of 4 stacks of Linen Cloth; the rest stayed (the mail may be full, or the game wants a click for each).", 1, true),
+	check(#used == 1 and said():find("Moved 1 of 4 stacks of Linen Cloth. The rest stayed. The mail may be full, or the game may want a click for each stack.", 1, true),   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 		"a follower the mail didn't take stops the job (" .. said() .. ")")
 	C_Container.UseContainerItem = function(bag, slot) used[#used + 1] = bag .. ":" .. slot; attach(bag, slot) end
 	-- ---- the clicked stack: locked but not on the mail moves nothing
@@ -240,7 +240,7 @@ end)()
 	M.bags[b.rec.bag][b.rec.slot].locked = true   -- locked, the mail unchanged
 	b.scripts.OnClick(b, "RightButton")
 	run()
-	check(#used == 0 and said():find("Moved 0 of 4 stacks of Linen Cloth; nothing moved (the stack stayed locked).", 1, true), "a locked clicked stack the mail doesn't hold moves nothing (" .. said() .. ")")
+	check(#used == 0 and said():find("Nothing moved: the stack of Linen Cloth stayed locked.", 1, true) and not said():find("Moved 0", 1, true), "a locked clicked stack the mail doesn't hold moves nothing (" .. said() .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	-- ---- no mouse-down count (or one taken in a trade): nothing can be told, nothing follows
 	M.fire("MAIL_SEND_SUCCESS"); stock(); mail = {}; used = {}
 	b = linenButton(); clearLog()
@@ -249,13 +249,13 @@ end)()
 	attach(b.rec.bag, b.rec.slot)
 	D:MoveRest({ itemID = 2589, members = members, name = "Linen Cloth", where = "mail", first = { bag = b.rec.bag, slot = b.rec.slot } })
 	run()
-	check(#used == 0 and said():find("could not be confirmed", 1, true), "without the mouse-down count nothing follows (" .. said() .. ")")
+	check(#used == 0 and said():find("Nothing moved: BagSmith couldn't confirm where the stack of Linen Cloth you clicked went.", 1, true), "without the mouse-down count nothing follows (" .. said() .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	M.fire("MAIL_SEND_SUCCESS"); stock(); mail = {}; used = {}; clearLog()
 	D.tradeBaseline = { itemID = 2589, where = "trade", count = 0, at = GetTime() }
 	attach(b.rec.bag, b.rec.slot)
 	D:MoveRest({ itemID = 2589, members = members, name = "Linen Cloth", where = "mail", first = { bag = b.rec.bag, slot = b.rec.slot } })
 	run()
-	check(#used == 0 and said():find("could not be confirmed", 1, true), "a count taken in a trade never serves the mail (" .. said() .. ")")
+	check(#used == 0 and said():find("Nothing moved: BagSmith couldn't confirm where the stack of Linen Cloth you clicked went.", 1, true), "a count taken in a trade never serves the mail (" .. said() .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	-- ---- the mail's count: by link, by the item ID the game gives, or by name
 	mail = { { name = "Linen Cloth", id = 2589 }, { name = "Wool Cloth", id = 2592 } }
 	check(D.InMail, "the mail's count is read (Drop:InMail)")

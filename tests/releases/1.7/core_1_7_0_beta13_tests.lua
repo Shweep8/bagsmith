@@ -146,7 +146,7 @@ end)()
 		r = boot(mode)
 		check(r.ok, mode .. ": the error doesn't escape (" .. tostring(r.err) .. ")")
 		check(r.D.active == nil and r.st.attached == 0, mode .. ": the job ends; nothing more is attached")
-		check(r.log:find("something went wrong while topping up the stacks; see /bs errors", 1, true) and r.log:find("Error in Mail and trade: topping up stacks", 1, true),
+		check(r.log:find("The rest stayed because something went wrong. Type /bs errors to see what.", 1, true) and r.log:find("Error in Mail and trade: topping up stacks", 1, true),   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 			mode .. ": chat says so, once, and points to /bs errors")
 		check(#(r.n.errorLog or {}) > 0 and r.n.errorLog[1]:find("Mail and trade: topping up stacks", 1, true), mode .. ": kept for /bs errors")
 		-- (an attached stack stays in its bag slot, locked: the bags still hold all 52)

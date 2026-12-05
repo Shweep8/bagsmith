@@ -164,7 +164,7 @@
 		local names = {}
 		for _, r in ipairs(pw.rows) do if r:IsShown() then names[#names + 1] = r.name.text end end
 		check(table.concat(names, ",") == "Broken Fang,Linen Belt", S .. "listed A to Z (" .. table.concat(names, ",") .. ")")
-		check(pw.rows[2].remove.tip == "Stop protecting it: the Loot Helper can suggest it again", S .. "each row's X says what it does (" .. tostring(pw.rows[2].remove.tip) .. ")")
+		check(pw.rows[2].remove.tip == "Stop protecting it, so the Loot Helper can suggest it again", S .. "each row's X says what it does (" .. tostring(pw.rows[2].remove.tip) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #1)
 		pw.search:SetText("belt"); pw.search:GetScript("OnTextChanged")(pw.search)
 		local vis = 0; for _, r in ipairs(pw.rows) do if r:IsShown() then vis = vis + 1 end end
 		check(vis == 1, S .. "the search narrows it")

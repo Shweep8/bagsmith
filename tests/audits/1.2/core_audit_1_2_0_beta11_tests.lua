@@ -63,12 +63,12 @@
 	DE:Select(entryOf(7001))
 	DE.current.rec.guid = nil   -- the scan could not read it at the time
 	b:GetScript("PreClick")(b)
-	check(b:GetAttribute("type") == nil and DE.lastDisarm == "that item could not be identified", "an armed record with no instance, where the client gives instances, is not trusted")
+	check(b:GetAttribute("type") == nil and DE.lastDisarm == "that item couldn't be identified", "an armed record with no instance, where the client gives instances, is not trusted")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #16)
 	M.runTimers(); n:Scan(); M.runTimers(); DE:Refresh(); DE:Select(entryOf(7001))
 	-- a refund read that throws is unknown, and unknown is a no
 	C_Container.GetContainerItemPurchaseInfo = function() error("boom") end
 	b:GetScript("PreClick")(b)
-	check(b:GetAttribute("type") == nil and DE.lastDisarm == "whether that item is refundable could not be checked", "a refund read that throws disarms (" .. tostring(DE.lastDisarm) .. ")")
+	check(b:GetAttribute("type") == nil and DE.lastDisarm == "BagSmith couldn't check whether that item is refundable", "a refund read that throws disarms (" .. tostring(DE.lastDisarm) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #16)
 	C_Container.GetContainerItemPurchaseInfo = nil; M.runTimers(); DE:Refresh(); DE:Select(entryOf(7001))
 	-- gear sets answering with malformed data are a failed read
 	local GS = n.GearSets
@@ -82,7 +82,7 @@
 	local _, unreadable = GS:SetsAt(0, 1)
 	check(unreadable == true, "and SetsAt says so")
 	b:GetScript("PreClick")(b)
-	check(b:GetAttribute("type") == nil and DE.lastDisarm == "gear sets could not be checked", "which disarms the click")
+	check(b:GetAttribute("type") == nil and DE.lastDisarm == "BagSmith couldn't check your gear sets", "which disarms the click")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #16)
 	_G.C_EquipmentSet = nil; GS.Available = realAvail; GS:Rebuild(); M.runTimers(); DE:Refresh()
 	-- ---- loot: chat receipts add up; chat and window are two views of one loot
 	DE:Select(entryOf(7002)); b:GetScript("PreClick")(b)
@@ -129,7 +129,7 @@
 	M.bags[0][4].locked = true
 	D:MoveRest({ itemID = 2592, members = { { bag = 0, slot = 4 }, { bag = 0, slot = 5 }, { bag = 0, slot = 6 } }, name = "Wool Cloth", where = "trade", first = { bag = 0, slot = 4 } })
 	for _ = 1, 10 do M.runTimers() end
-	check(#used == 0 and (M.log[#M.log] or ""):find("nothing moved", 1, true) and D.active == nil, "an unrelated item already in the trade is not evidence the clicked stack was placed (" .. tostring(M.log[#M.log]) .. ")")
+	check(#used == 0 and (M.log[#M.log] or ""):find("Nothing moved: BagSmith couldn't confirm where the stack of Wool Cloth you clicked went.", 1, true) and D.active == nil, "an unrelated item already in the trade is not evidence the clicked stack was placed (" .. tostring(M.log[#M.log]) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	-- the clicked stack really in the window: the rest follow, each counted only when the window gains that item
 	tradeSlots = { { id = 2589, name = "Linen Cloth", count = 5 } }
 	D:NoteTradeBaseline({ itemID = 2592, name = "Wool Cloth" })   -- mouse-down: no Wool in the trade yet
@@ -160,7 +160,7 @@
 	D:MoveRest({ itemID = 2592, members = { { bag = 0, slot = 4 }, { bag = 0, slot = 5 }, { bag = 0, slot = 6 } }, name = "Wool Cloth", where = "trade", first = { bag = 0, slot = 4 } })
 	M.bags[0][4] = nil
 	local okRun = pcall(function() for _ = 1, 10 do M.runTimers() end end)
-	check(okRun and #used == 0 and D.active == nil and (M.log[#M.log] or ""):find("could not be found", 1, true), "the clicked stack vanishing before the proof ends the job cleanly, with no error (" .. tostring(M.log[#M.log]) .. ")")
+	check(okRun and #used == 0 and D.active == nil and (M.log[#M.log] or ""):find("Nothing moved: BagSmith couldn't find the stack of Wool Cloth you clicked.", 1, true), "the clicked stack vanishing before the proof ends the job cleanly, with no error (" .. tostring(M.log[#M.log]) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	D:MoveRest({ itemID = 2592, members = { { bag = 0, slot = 5 }, { bag = 0, slot = 6 } }, name = "Wool Cloth", where = "trade", first = { bag = 0, slot = 5 } })
 	check(not (M.log[#M.log] or ""):find("Still moving", 1, true), "and a following job is not refused as still moving")
 	M.fire("TRADE_CLOSED"); TradeFrame:Hide()

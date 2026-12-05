@@ -63,7 +63,7 @@ local function boot(mode)
  else
   -- (1.7.0-beta13, A1: turned round to the fixed behavior) the error is caught, the tidy and the job end, nothing more is
   -- attached, it's said and kept for /bs errors
-  check(ok and not active and st.attached==0 and table.concat(M.log,'|'):find('something went wrong while topping up the stacks',1,true) and #(n.errorLog or {})>0,'fixed: '..mode..' is caught and ends the job, said, kept for /bs errors')
+  check(ok and not active and st.attached==0 and table.concat(M.log,'|'):find('The rest stayed because something went wrong. Type /bs errors to see what.',1,true) and table.concat(M.log,'|'):find('Error in Mail and trade: topping up stacks',1,true) and #(n.errorLog or {})>0,'fixed: '..mode..' is caught and ends the job, said, kept for /bs errors')   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2: one sentence for both errors; the error's own line says which)
   if mode=='place_throw' then check(not st.held and not M.cursorItem and M.bags[0][3].count==11 and M.bags[0][2].count==19,'fixed: place throw takes the split unit off the cursor, back where it was') end
   -- (1.7.0-beta13, A1: turned round) a later movement is not refused
   D:MoveRest({itemID=2589,name='Linen Cloth',where='mail',first={bag=0,slot=1},members={{bag=0,slot=1},{bag=0,slot=2}}})

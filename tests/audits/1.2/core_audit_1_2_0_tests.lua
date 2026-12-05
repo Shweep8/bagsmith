@@ -43,7 +43,7 @@
 	local refused = false; for _, l in ipairs(M.log) do if l:find("Still moving Wool Cloth", 1, true) then refused = true end end
 	check(refused, "the second click is refused while the first job runs")
 	for _ = 1, 14 do M.runTimers() end
-	local nothing = false; for _, l in ipairs(M.log) do if l:find("nothing moved", 1, true) then nothing = true end end
+	local nothing = false; for _, l in ipairs(M.log) do if l:find("Nothing moved", 1, true) then nothing = true end end   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	check(#used == 2 and not nothing, "the first job keeps its own evidence: both followers move and nothing claims 'nothing moved' (" .. #used .. " followed)")
 	M.fire("TRADE_CLOSED"); TradeFrame:Hide()
 	C_Container.UseContainerItem = realUse

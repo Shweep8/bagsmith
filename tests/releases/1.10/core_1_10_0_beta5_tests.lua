@@ -168,7 +168,7 @@ end)()
 	n:DeleteSheet("Materials", main); M.runTimers()
 	local said
 	-- (by design since 2.0.0-beta10: sheets are called tabs; the chat line names the tab, and says "every tab")
-	for _, line in ipairs(M.log) do if line:find("The section \"Cloth\" was only shown on the tab Materials; it now shows on every tab.", 1, true) then said = true end end
+	for _, line in ipairs(M.log) do if line:find("The section \"Cloth\" was only shown on the tab Materials. It now shows on every tab.", 1, true) then said = true end end   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #11)
 	check(S:Sheets(cloth) == nil and said and linen.cat == cloth, "the tab deleted: the section shows on every tab again, and chat says so")
 	check((n.errors or 0) == 0, "no errors")
 end)()
@@ -214,7 +214,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for _, c in ipairs(f.sheetChips) do if c:IsShown() then chips[#chips + 1] = c.label.text .. (c.active and "*" or "") end end
 	check(f.scopeSome.active and table.concat(chips, ", ") == "All, Gear, Consumables, Trade Goods, Quest, Junk, Bank, Mats", S0 .. "only some sheets: your tabs to tick, BagSmith's and yours (" .. table.concat(chips, ", ") .. ")")
 	-- (by design since 2.0.0-beta10: sheets are called tabs; the note says "every tab")
-	check(f.scopeNote:IsShown() and f.scopeNote.text == "Tick at least one, or this section shows on every tab." and f.rulesHeight > h0 and #E.shown.here == 4, S0 .. "none ticked yet: it says so, and nothing changes")
+	check(f.scopeNote:IsShown() and f.scopeNote.text == "Check at least one, or this section shows on every tab." and f.rulesHeight > h0 and #E.shown.here == 4, S0 .. "none ticked yet: it says so, and nothing changes")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 10 #1)
 	local function chipFor(label) for _, c in ipairs(f.sheetChips) do if c:IsShown() and c.label.text == label then return c end end end
 	click(chipFor("Trade Goods")); M.runTimers()
 	-- (by design since 2.0.0-beta8: "default section"; the line said "these items stay in their usual section.")

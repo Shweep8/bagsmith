@@ -71,7 +71,7 @@
 	M.bags[0][4].locked = true
 	D:MoveRest({ itemID = 2592, members = { { bag = 0, slot = 4 }, { bag = 0, slot = 5 }, { bag = 0, slot = 6 } }, name = "Wool Cloth", where = "trade", first = { bag = 0, slot = 4 } })
 	for _ = 1, 10 do M.runTimers() end
-	check(#used == 0 and (M.log[#M.log] or ""):find("nothing moved", 1, true) and D.active == nil, "a stack of the same item already in the trade is not evidence the clicked stack was placed (" .. tostring(M.log[#M.log]) .. ")")
+	check(#used == 0 and (M.log[#M.log] or ""):find("Nothing moved: the stack of Wool Cloth stayed locked.", 1, true) and D.active == nil, "a stack of the same item already in the trade is not evidence the clicked stack was placed (" .. tostring(M.log[#M.log]) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	-- the clicked stack really placed: the count grew past the baseline
 	tradeSlots = { { id = 2592, name = "Wool Cloth", count = 20 } }
 	btn = wool(); btn:GetScript("OnMouseDown")(btn, "RightButton")
@@ -90,7 +90,7 @@
 	used = {}
 	D:MoveRest({ itemID = 2592, members = { { bag = 0, slot = 4 }, { bag = 0, slot = 5 }, { bag = 0, slot = 6 } }, name = "Wool Cloth", where = "trade", first = { bag = 0, slot = 4 } })
 	for _ = 1, 10 do M.runTimers() end
-	check(#used == 0 and (M.log[#M.log] or ""):find("could not be confirmed", 1, true), "without a baseline the clicked stack's placement cannot be confirmed and nothing follows")
+	check(#used == 0 and (M.log[#M.log] or ""):find("Nothing moved: BagSmith couldn't confirm where the stack of", 1, true), "without a baseline the clicked stack's placement cannot be confirmed and nothing follows")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	-- a stale baseline (from long before) does not count either
 	btn = wool(); btn:GetScript("OnMouseDown")(btn, "RightButton"); clock = clock + 30
 	used = {}
@@ -106,7 +106,7 @@
 	C_Container.UseContainerItem = function(bag, slot) used[#used + 1] = bag .. ":" .. slot; M.bags[bag][slot] = nil end   -- the slot empties, the window does not grow
 	D:MoveRest({ itemID = 2592, members = { { bag = 0, slot = 4 }, { bag = 0, slot = 5 }, { bag = 0, slot = 6 } }, name = "Wool Cloth", where = "trade", first = { bag = 0, slot = 4 } })
 	for _ = 1, 14 do M.runTimers() end
-	check(#used == 1 and (M.log[#M.log] or ""):find("could not be found after its click", 1, true) and D.active == nil, "a follower that vanishes without the window growing stops the job with a message (" .. tostring(M.log[#M.log]) .. ")")
+	check(#used == 1 and (M.log[#M.log] or ""):find("The rest stayed because a stack couldn't be found after its click.", 1, true) and D.active == nil, "a follower that vanishes without the window growing stops the job with a message (" .. tostring(M.log[#M.log]) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	M.fire("TRADE_CLOSED"); TradeFrame:Hide()
 	C_Container.UseContainerItem = realUse
 	-- ---- Junk: a failed gear-set read means not markable and not sold

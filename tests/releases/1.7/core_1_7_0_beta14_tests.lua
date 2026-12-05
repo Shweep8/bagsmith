@@ -90,7 +90,7 @@
 	-- R1: the player's own stack of the same item, picked up while a move waits for its confirmation
 	local r = boot("user_same_id")
 	check(r.ok and r.st.moves == 1 and r.st.clears == 0 and r.M.cursorItem == 2589, "R1: a same-item stack the player picks up during the wait stays on the cursor")
-	check(r.D.active == nil and r.st.attached == 0 and r.log:find("something is on your cursor", 1, true), "R1: the job stops there, saying why")
+	check(r.D.active == nil and r.st.attached == 0 and r.log:find("The rest stayed because something was on your cursor.", 1, true), "R1: the job stops there, saying why")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	r = boot("user_same_id_throw")
 	check(r.ok and r.st.clears == 0 and r.M.cursorItem == 2589 and r.D.active == nil, "R1: and when the bag read would fail too, the player's stack is still left alone")
 	check(not r.log:find("Error in", 1, true), "R1: the guard comes first, so the failing read isn't reached")
@@ -100,14 +100,14 @@
 		"R1: the mail closing during the wait ends the tidy without reading the bags")
 	-- control: while the tidy holds the cursor, its own item is put back on an error
 	r = boot("split_holds_then_throws")
-	check(r.ok and r.D.active == nil and r.st.clears == 1 and r.M.cursorItem == nil and r.st.attached == 0 and r.log:find("something went wrong while topping up the stacks", 1, true),
+	check(r.ok and r.D.active == nil and r.st.clears == 1 and r.M.cursorItem == nil and r.st.attached == 0 and r.log:find("The rest stayed because something went wrong. Type /bs errors to see what.", 1, true) and r.log:find("Error in Mail and trade: topping up stacks", 1, true),   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2: one sentence for both errors; the error's own line says which)
 		"(control) an error while the tidy holds its own item: the item goes back, the job ends")
 	local total = 0; for s = 1, 4 do local it = r.M.bags[0][s]; if it then total = total + it.count end end
 	check(total == 52, "(control) every unit still in the bags (" .. total .. ")")
 	-- R2: errors outside the tidy's own steps
 	for _, case in ipairs({
-		{ "maxstack_throw", "something went wrong while topping up the stacks" },
-		{ "continuation_throw", "something went wrong while moving the stacks" },
+		{ "maxstack_throw", "The rest stayed because something went wrong. Type /bs errors to see what.", "Error in Mail and trade: topping up stacks" },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2: one sentence for both errors; the error's own line says which)
+		{ "continuation_throw", "The rest stayed because something went wrong. Type /bs errors to see what.", "Error in Moving stacks" },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2: one sentence for both errors; the error's own line says which)
 		{ "setup_throw", nil },
 	}) do
 		local mode, words = case[1], case[2]
@@ -115,7 +115,7 @@
 		check(r.ok, mode .. ": the error doesn't escape (" .. tostring(r.err) .. ")")
 		check(r.D.active == nil and r.st.attached == 0 and r.M.cursorItem == nil, mode .. ": no job left running, nothing more attached, nothing on the cursor")
 		check(r.log:find("Error in", 1, true) and #(r.n.errorLog or {}) > 0, mode .. ": said once, kept for /bs errors")
-		if words then check(r.log:find(words, 1, true), mode .. ": chat says the rest stayed (" .. words .. ")") end
+		if words then check(r.log:find(words, 1, true) and r.log:find(case[3], 1, true), mode .. ": chat says the rest stayed (" .. words .. "), and the error's own line says where (" .. case[3] .. ")") end   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 		check(nextMoveWorks(r), mode .. ": the next move isn't refused as still moving")
 	end
 	_G.BagSmithDB = nil
@@ -142,7 +142,7 @@ end)()
 	local ok, err = pcall(function() for _ = 1, 30 do M.runTimers() end end)
 	C_Container.GetContainerItemInfo = realInfo
 	local log = table.concat(M.log, "|")
-	check(ok and D.active == nil and used == 1 and log:find("something went wrong while moving the stacks", 1, true), "R2: a bank follow-up whose bag read fails ends the job, said (" .. tostring(err) .. ")")
+	check(ok and D.active == nil and used == 1 and log:find("The rest stayed because something went wrong. Type /bs errors to see what.", 1, true) and log:find("Error in Moving stacks", 1, true), "R2: a bank follow-up whose bag read fails ends the job, said (" .. tostring(err) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	n.atBank = false
 	_G.BagSmithDB = nil
 end)()

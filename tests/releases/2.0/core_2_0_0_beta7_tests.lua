@@ -640,7 +640,7 @@ end
 for _, skin in ipairs({ "modern", "classic" }) do
 	-- Global Inventory's three pages: that their settings live outside your profiles is the page's opening line, and in
 	-- search results the first line of the card, as it was when they led with a heading (Shweep, 1.9.0-beta6)
-	local GLOBAL = "For Global Inventory (the globe), on every character. These settings live outside your profiles: switching profile or character doesn't change them."
+	local GLOBAL = "These apply to Global Inventory, the globe button, on every character. They aren't part of any profile, so switching profile or character doesn't change them."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #6)
 	local n, M, P = boot(skin)
 	P:Show(); M.runTimers()
 	local function texts() local t = {}; for _, w in ipairs(shown(P, "text")) do t[#t + 1] = w end; table.sort(t, function(a, b) return top(a) < top(b) end); return t end

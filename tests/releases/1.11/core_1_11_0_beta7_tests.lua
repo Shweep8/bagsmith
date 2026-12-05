@@ -173,7 +173,7 @@ local function favBoot()
 	click(bandOf(f)); click(rowFor(f, 7001))
 	return n, M, DE, f, b
 end
-local QUESTION = "Sturdy Boots is a favorite.\nDisenchant this one anyway? Nothing is disenchanted until you click Disenchant."
+local QUESTION = "Sturdy Boots is a favorite.\nDisenchant this one anyway? Nothing happens until you click Disenchant."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #4)
 
 ------------------------------------------------------------------------
 -- B6-1. A question belongs to the moment it was asked
@@ -326,7 +326,7 @@ do
 	local original = C_Item.GetItemGUID
 	C_Item.GetItemGUID = nil
 	ok, why = DE:LiveCheck(e)
-	check(ok == false and why == "that item couldn't be confirmed as the piece you offered", "with the identity call gone, an offered piece that can't be proven is refused (beta6 let it pass): " .. tostring(why))
+	check(ok == false and why == "BagSmith couldn't confirm that's the item you chose with Disenchant Anyway", "with the identity call gone, an offered piece that can't be proven is refused (beta6 let it pass): " .. tostring(why))   -- (by design since 2.3.0-beta1: the plain-words pass, audit #16)
 	b:GetScript("PreClick")(b)
 	check(not armed(b) and DE.castingEntry == nil and DE.current == nil and DE.lastDisarm == why, "and the click is disarmed")
 	-- the very piece that was offered, unproven, is refused too: proof is what is asked for
@@ -337,7 +337,7 @@ do
 	local orig2 = C_Item.GetItemGUID
 	C_Item.GetItemGUID = nil
 	ok, why = DE2:LiveCheck(e2)
-	check(ok == false and why == "that item couldn't be confirmed as the piece you offered", "the offered piece itself, with no way to prove it is still the one, is refused too")
+	check(ok == false and why == "BagSmith couldn't confirm that's the item you chose with Disenchant Anyway", "the offered piece itself, with no way to prove it is still the one, is refused too")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #16)
 	-- a piece nobody offered keeps the path it always had on a client with no instances
 	local dagger = entryOf(DE2, 7002)
 	check(dagger and next(DE2:OfferedWhy(dagger.rec)) == nil and DE2:LiveCheck(dagger) == true, "a piece nobody offered passes without the identity call, as before")

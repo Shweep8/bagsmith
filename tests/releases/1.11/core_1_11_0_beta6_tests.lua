@@ -296,7 +296,7 @@ do
 	local realConfirm = n.Confirm
 	n.Confirm = function(anchor, text, onYes, onNo) askedText, yes, no = text, onYes, onNo end
 	click(f.offer)
-	check(askedText == "Worn Dagger is a favorite.\nDisenchant this one anyway? Nothing is disenchanted until you click Disenchant.", "Offer Anyway asks first: " .. tostring(askedText))
+	check(askedText == "Worn Dagger is a favorite.\nDisenchant this one anyway? Nothing happens until you click Disenchant.", "Offer Anyway asks first: " .. tostring(askedText))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #4)
 	check(DE.offered == nil and entryOf(DE, 7002) == nil and not armed(b), "and nothing is offered until the answer is yes")
 	yes()
 	check(entryOf(DE, 7002) ~= nil and DE.current.itemID == 7002 and DE.current.offered == "Favorite" and armed(b), "yes: the dagger is offered and armed")
@@ -369,7 +369,7 @@ do
 	check(DE:OfferAnyway(dagger, true) and entryOf(DE, 7002).offered == "Refundable" and DE:LiveCheck(entryOf(DE, 7002)) == true, "offered: the click's check doesn't read whether it is refundable")
 	trade.unreadable = true
 	local ok, why = DE:LiveCheck(entryOf(DE, 7002))
-	check(ok == false and why == "whether that item is tradeable could not be checked", "but it still reads whether it is tradeable, and a read that fails still refuses: " .. tostring(why))
+	check(ok == false and why == "BagSmith couldn't check whether that item is tradeable", "but it still reads whether it is tradeable, and a read that fails still refuses: " .. tostring(why))   -- (by design since 2.3.0-beta1: the plain-words pass, audit #16)
 	trade.unreadable = nil
 	trade.slots["0:3"] = true; DE:Refresh()
 	dagger = heldOf(DE, 7002)
@@ -417,7 +417,7 @@ do
 	check(f.offer:IsShown() and not f.offer:IsEnabled() and f.offer.offReason == cant and f.offer.offName == "Disenchant Anyway" and f.offer.offHead == false, "Offer Anyway is greyed, its tooltip giving the reason")
 	check(DE:OfferAnyway(plate) == false and DE:OfferAnyway(plate, true) == false and DE.offered == nil, "and DE:OfferAnyway does nothing for it")
 	can, cant = DE:CanOffer(boots)
-	check(can == false and cant == "ItemTree hasn't answered about it yet. This clears by itself in a moment." and rowFor(f, 7001).cells[6].text == "ItemTree: wait", "waiting on ItemTree: not yet")
+	check(can == false and cant == "Waiting to hear from ItemTree. Try again in a moment." and rowFor(f, 7001).cells[6].text == "ItemTree: wait", "waiting on ItemTree: not yet")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #2 and audit #25)
 	check(DE:OfferAnyway(boots, true) == false and DE.offered == nil, "nor is it offered")
 	-- a control greyed here gets its own tooltip, not Global Inventory's
 	GameTooltip:SetOwner(UIParent, "ANCHOR_TOP")
@@ -429,7 +429,7 @@ do
 	check(can == false and cant == "A legendary item is never offered.", "a legendary is never offered")
 	-- nor any piece on a client that can't tell one copy from another
 	can, cant = DE:CanOffer({ held = "itemtree", quality = 2, rec = {} })
-	check(can == false and cant:find("can't tell one copy of an item from another", 1, true), "with no instance to keep an offer by, no piece is offered")
+	check(can == false and cant == "The game can't tell copies of this item apart, so Disenchant Anyway can't pick out just this one.", "with no instance to keep an offer by, no piece is offered")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #3 and audit #11)
 	check(next(DE:OfferedWhy({ itemID = 7001 })) == nil and next(DE:OfferedWhy(nil)) == nil, "(and a record without an instance never has an offer)")
 	check((n.errors or 0) == 0, "no errors")
 end

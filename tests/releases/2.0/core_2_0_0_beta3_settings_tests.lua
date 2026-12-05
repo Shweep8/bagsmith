@@ -378,10 +378,10 @@ end
 -- to show it", "Save tabs of your own", "tabs of your own belong to your profile", "in Bag Tabs and Bank Tabs"; they
 -- said "Tick a sheet to show its tab", "Save your own sheets", "your own sheets belong to your profile" and "in Bag
 -- Sheets and Bank Sheets")
-local BAG_TEXT = "Your bags window's tabs. Tick a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
-local BANK_TEXT = "Your bank window's tabs. Tick a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
-local GLOBAL_TEXT = "For Global Inventory (the globe), on every character. These settings live outside your profiles: switching profile or character doesn't change them."
-	.. " // Tick a tab to show it in Global Inventory. All is always shown, but you can move it. Only these built-in tabs show there: tabs of your own belong to your profile. Bank shows what's in your characters' banks."
+local BAG_TEXT = "Your bags window's tabs. Check a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."   -- (by design since 2.3.0-beta1: the plain-words pass, audit #14)
+local BANK_TEXT = "Your bank window's tabs. Check a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."   -- (by design since 2.3.0-beta1: the plain-words pass, audit #14)
+local GLOBAL_TEXT = "These apply to Global Inventory, the globe button, on every character. They aren't part of any profile, so switching profile or character doesn't change them."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #6)
+	.. " // Check a tab to show it in Global Inventory. All is always shown, but you can move it. Only the built-in tabs show there, since tabs you make belong to your profile. Bank shows what's in your characters' banks."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #5 and audit #12)
 -- (by design since 2.0.0-beta18: the Tabs page holds the three tab rows now, and its opening line says so first)
 local SHEETS_TEXT = "How your tabs look and where they sit.\nChoose and order each window's tabs in Bag Tabs and Bank Tabs."   -- (its two sentences on two lines: the beta11 rule)
 local BAG_NAMES = "All:All:-:4:- Gear:Gear:x:24:- Consumables:Consumables:x:24:- TradeGoods:Trade Goods:x:24:- Quest:Quest:x:24:- Junk:Junk:x:24:- GearSets:Gear Sets:x:24:- Bank:Bank:x:24:- Cloth:Cloth:x:24:- Plain:Plain:x:24:-"

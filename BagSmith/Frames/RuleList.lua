@@ -82,12 +82,15 @@ local FILTER_GROUP = { title = "Where it is", kinds = {
 local ITEMTREE_KINDS = {
 	{ k = "it_prof", hint = "A recipe of one of your professions uses it, or ItemTree keeps it for one." },
 	{ k = "it_quest", hint = "A quest you can still do needs it." },
-	{ k = "it_upgrade", hint = "Better than what you're wearing, by ItemTree's reckoning." },
+	-- (2.3.0-beta1, the plain-words pass, batch 10 #3)
+	{ k = "it_upgrade", hint = "Better than what you're wearing, according to ItemTree." },
 	{ k = "it_vendor", hint = "A vendor sells it, so it's easy to buy again." },
 	{ k = "it_advice", hint = "What ItemTree would do with it: Keep, Equip, Vendor..." },
 }
-local PICK_ASK = { type = "Tick every kind you want:", slot = "Tick every slot you want:", sec = "Tick every section you want:" }
-local PICK_NONE = { type = "Tick at least one kind.", slot = "Tick at least one slot.", sec = "Tick at least one section." }
+-- (2.3.0-beta1, the plain-words pass, batch 10 #1)
+local PICK_ASK = { type = "Check every kind you want:", slot = "Check every slot you want:", sec = "Check every section you want:" }
+-- (2.3.0-beta1, the plain-words pass, batch 10 #1 and audit #13)
+local PICK_NONE = { type = "Check at least one kind.", slot = "Check at least one slot.", sec = "Check at least one section." }
 local PICK_HINT = { type = "What kind of item it is", slot = "Where it's worn", sec = "Where it's filed in your bags" }
 RL.OP_TEXT = OP_TEXT
 
@@ -423,7 +426,8 @@ function RL:LayoutRow(r, row, s)
 		-- (1.10.0-beta6) kept, and waiting for ItemTree
 		note = (ns.ItemTree and ns.ItemTree:Installed()) and "ItemTree is turned off in Settings, so this rule fits nothing for now."
 			or "ItemTree isn't installed, so this rule fits nothing for now."
-	elseif row.kept or not def then note = "From another addon or a newer BagSmith. It's kept as it is."
+	-- (2.3.0-beta1, the plain-words pass, batch 10 #4 and audit #8)
+	elseif row.kept or not def then note = "Made by another addon or a newer BagSmith, and kept as it is."
 	elseif number and not self:RowUsable(row) then note = "Type a number, or this rule is ignored."
 	elseif typed and #row.v == 0 then note = "Type a word and press Enter, or this rule is ignored."
 	elseif list and #row.v == 0 then note = "Pick at least one, or this rule is ignored." end
@@ -714,7 +718,8 @@ function RL:PickerList()
 			else
 				local any, ticked = has(pick.v, g.any) ~= nil, 0
 				for _, kind in ipairs(g.kinds) do if has(pick.v, kind.v) then ticked = ticked + 1 end end
-				local count = any and "every kind" or (ticked > 0 and ("%d of %d ticked"):format(ticked, #g.kinds) or ("%d kinds"):format(#g.kinds))
+				-- (2.3.0-beta1, the plain-words pass, batch 5 #8 and audit #14)
+				local count = any and "every kind" or (ticked > 0 and ("%d of %d checked"):format(ticked, #g.kinds) or ("%d kinds"):format(#g.kinds))
 				list[#list + 1] = { head = true, class = g.class, label = g.label, count = count, open = pick.open[g.class] and true or false }
 				if pick.open[g.class] then
 					list[#list + 1] = { label = "Any kind of " .. g.label, option = { v = { g.any } }, on = any, indent = true, group = g }

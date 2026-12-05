@@ -223,7 +223,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- Section: a list of your sections; Bag: the bags this window shows; Time in Bags: hours
 	local mine = n.Sections:Create("Keepsakes"); M.runTimers()
 	click(f.add); pick(menu, "Section").onClick(); M.runTimers()
-	check(p:IsShown() and p.head.text == "Section" and p.ask.text == "Tick every section you want:" and not p.note:IsShown() and entry(p, "Gear") and entry(p, "Trade Goods") and entry(p, "Keepsakes"), S0 .. "Section: BagSmith's sections and yours, to tick")
+	check(p:IsShown() and p.head.text == "Section" and p.ask.text == "Check every section you want:" and not p.note:IsShown() and entry(p, "Gear") and entry(p, "Trade Goods") and entry(p, "Keepsakes"), S0 .. "Section: BagSmith's sections and yours, to tick")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 10 #1)
 	L:PickerClick(entry(p, "Trade Goods")); L:PickerClick(entry(p, "Keepsakes"))
 	check(p.say.text == "Section is Trade Goods or Keepsakes", S0 .. "Your rule will say: Section is Trade Goods or Keepsakes")
 	click(p.ok); M.runTimers()

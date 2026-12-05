@@ -2015,7 +2015,8 @@ function View:PlaceGearSetsNote(host, y, width, show, lanes)
 		note.text:SetPoint("TOP", note, "TOP", 0, -10); note.text:SetJustifyH("CENTER")
 		note.btn = ns.TextButton(note, "Create Gear Set", 130, function() if ns.GearSets then ns.GearSets:PromptNew() end end)
 		note.btn:SetHeight(22); note.btn:SetPoint("TOP", note.text, "BOTTOM", 0, -10)
-		note.btn.tip = "Saves what you're wearing now as a gear set (shirt and tabard left out)."
+		-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 5 #6)
+		note.btn.tip = "Saves what you're wearing now as a gear set, except your shirt and tabard."
 		-- (1.11.0-beta5) the count, on a line of its own under the note when no set is showing
 		note.count = note:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall"))
 		note.count:SetPoint("TOP", note.text, "BOTTOM", 0, -4); note.count:SetJustifyH("CENTER"); note.count:Hide()

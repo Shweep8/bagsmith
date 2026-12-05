@@ -152,7 +152,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local rw = rowOf(P, "splitViewRecentWide")
 	check(rw ~= nil and rw.text.text == "Full-Width Recent" and tag(rw) == "Icons view" and rw.box:IsEnabled(), skin .. ": Full-Width Recent with Recent Items' options, live with Split View")
 	check(rw and top(rw) > top(rowOf(P, "recentMax")), skin .. ": after Recent Items Shown")
-	check(help(rw) == "Gives Recent Items its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style.", skin .. ": its line: " .. tostring(help(rw)))
+	check(help(rw) == "Gives Recent Items its own full-width row instead of sharing space with other sections. Works with Split View and Compact View, under Icons View Layout in Settings > Style.", skin .. ": its line: " .. tostring(help(rw)))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #4)
 	check(more(P, "Recent Items Options").summary == "Since login, all shown", skin .. ": the card's line, off: " .. tostring(more(P, "Recent Items Options").summary))
 	tick(M, rw)
 	check(n.db.splitViewRecentWide == true and more(P, "Recent Items Options").summary == "Since login, all shown, full width", skin .. ": ticked: the setting, and the card's line says it: " .. tostring(more(P, "Recent Items Options").summary))
@@ -161,7 +161,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local pw = rowOf(P, "splitViewPinnedWide")
 	check(pw ~= nil and pw.text.text == "Full-Width Pinned" and tag(pw) == "Icons view" and pw.box:IsEnabled(), skin .. ": Full-Width Pinned on Pinned Sections, live with Split View")
 	check(pw and top(pw) > top(rowOf(P, "pinnedHighlight")), skin .. ": after Highlight Pinned Sections")
-	check(help(pw) == "Gives each pinned section its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style.", skin .. ": its line: " .. tostring(help(pw)))
+	check(help(pw) == "Gives each pinned section its own full-width row instead of sharing space with other sections. Works with Split View and Compact View, under Icons View Layout in Settings > Style.", skin .. ": its line: " .. tostring(help(pw)))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #4)
 	check(more(P, "Pinned Sections").summary == "Not highlighted, sharing rows", skin .. ": the card's line: " .. tostring(more(P, "Pinned Sections").summary))
 	tick(M, pw)
 	check(n.db.splitViewPinnedWide == true and more(P, "Pinned Sections").summary == "Not highlighted, full width", skin .. ": ticked: " .. tostring(more(P, "Pinned Sections").summary))
@@ -229,7 +229,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(help(rowOf(P, "iconLayout")) == "Sections share rows, each as wide as its items need. Works when Sections is set to By Section.", skin .. ": Compact View's line")
 	page(P, "sections", "Keys & Reagent Bag Slot"); M.runTimers()
 	local k, rg = rowOf(P, "keys"), rowOf(P, "reagent")
-	check(k.text.text == "Keys in Their Own Section" and help(k) == "When Sections is set to Combined or By Bag. By Section always gives keys their own section.", skin .. ": Keys in Their Own Section: " .. tostring(help(k)))
+	check(k.text.text == "Keys in Their Own Section" and help(k) == "Applies when Sections is set to Combined or By Bag. By Section always gives keys their own section.", skin .. ": Keys in Their Own Section: " .. tostring(help(k)))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #2)
 	check(rg.text.text == "Reagent Bag Slot (Sections: Combined)" and help(rg) == "When Sections is set to By Section, this slot's items are sorted by type. By Bag shows each bag as a section.", skin .. ": the Reagent Bag Slot row: " .. tostring(help(rg)))
 	page(P, "sections", "Move, Pin and Hide Sections"); M.runTimers()
 	check(hasText(P, "Pin shows a section ahead of your other sections, just under Recent. You can also pin one by right-clicking its title. Pins don't apply when Sections is set to By Bag.")
@@ -241,7 +241,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		for q in code:gmatch('"([^"]*)"') do words[#words + 1] = q end
 	end
 	words = table.concat(words, "\n")
-	check(src:find('"When Sections is set to Combined, the sections above this one in the list show above All Items, and the ones below it show below. The other two choices pass over it."', 1, true) ~= nil
+	check(src:find('"When Sections is set to Combined, the sections above this one in the list show above All Items, and the ones below it show below. With the other two choices, its place doesn\'t matter."', 1, true) ~= nil   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #3)
 		and src:find('When Sections is set to Combined, it sits above or below All Items by its place here."', 1, true) ~= nil, skin .. ": All Items' tip and the Pin column's tip name the switch")
 	-- no help line left that names one of the switch's choices bare
 	for _, bad in ipairs({ "Sections: All", "(All and By Bag)", "By Bag ignores pins", "Works with By Section", "Not shown in By Section", "With Sections: All" }) do

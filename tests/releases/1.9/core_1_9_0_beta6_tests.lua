@@ -108,7 +108,7 @@ end)()
 	for _, h in ipairs(P.pools.head or {}) do if h:IsShown() then headed = headed + 1 end end
 	check(head and head.text.text == "Global Inv Columns" and headed == 0, "(by design since 2.0.0-beta7) it is the page's title, and no heading on the page repeats it")
 	local said = false
-	for _, w in ipairs(P.pools.text or {}) do if w:IsShown() and tostring(w.text and w.text.text or w.text):find("outside your profiles", 1, true) then said = true end end
+	for _, w in ipairs(P.pools.text or {}) do if w:IsShown() and tostring(w.text and w.text.text or w.text):find("They aren't part of any profile, so switching profile or character doesn't change them.", 1, true) then said = true end end   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #6)
 	check(said, "saying these live outside your profiles")
 	local rows = {}
 	for _, l in ipairs(P.pools.list or {}) do if l:IsShown() then for _, r in ipairs(l.rows) do if r:IsShown() then rows[r.id] = r end end end end

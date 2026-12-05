@@ -123,7 +123,7 @@
 	for i = 1, 10 do mail[i] = { name = "Rough Stone", id = 2835, count = 1 } end   -- ten of twelve used
 	rightClick(row())
 	run()
-	check(counts(mail) == "20,20" and said():find("Moved 2 stacks of Linen Cloth; 1 more would not fit in the mail.", 1, true),
+	check(counts(mail) == "20,20" and said():find("Moved 2 stacks of Linen Cloth. 1 more wouldn't fit in the mail.", 1, true),   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19)
 		"with one slot left after the clicked stack, the tidied 20 goes and only the 13 stays (" .. counts(mail) .. "; " .. said() .. ")")
 	-- ---- the trade too
 	M.fire("MAIL_CLOSED"); MailFrame:Hide(); SendMailFrame:Hide(); M.runTimers()
@@ -148,7 +148,7 @@
 	run()
 	refuseSplit = false
 	local lines = table.concat(M.log, "\n")
-	check(lines:find("Couldn't top up the stacks of Linen Cloth; the rest go as they are.", 1, true) and counts(mail) == "20,11,11,11" and cursor == nil,
+	check(lines:find("Couldn't top up the stacks of Linen Cloth, so the rest go as they are.", 1, true) and counts(mail) == "20,11,11,11" and cursor == nil,   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #20)
 		"a split the game refuses: said once, the stacks attach as they are (" .. counts(mail) .. ")")
 	fresh({ 20, 11, 11, 11 })
 	refusePlace = true
@@ -237,16 +237,16 @@ end)()
 	loot = { { id = 9801, name = "Gnoll Paw", quest = true } }
 	openLoot()
 	local f = MR.frame
-	check(f and f:IsShown() and f.note:IsShown() and f.note.text == "Gnoll Paw is a quest item, so it has no price. These are simply your cheapest items.", "a quest item from the loot window: the note says so (" .. tostring(f and f.note.text) .. ")")
+	check(f and f:IsShown() and f.note:IsShown() and f.note.text == "Gnoll Paw is a quest item, so it has no price. These are just your cheapest items.", "a quest item from the loot window: the note says so (" .. tostring(f and f.note.text) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #4)
 	-- its item class is Quest
 	loot = { { id = 9803, name = "Mysterious Note" } }
 	openLoot()
-	check(f.note.text == "Mysterious Note is a quest item, so it has no price. These are simply your cheapest items.", "an item of the Quest class: the same (" .. tostring(f.note.text) .. ")")
+	check(f.note.text == "Mysterious Note is a quest item, so it has no price. These are just your cheapest items.", "an item of the Quest class: the same (" .. tostring(f.note.text) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #4)
 	check(MR:IsQuestItem({ id = 9803 }) and MR:IsQuestItem({ id = 9801, questItem = true }) and not MR:IsQuestItem({ id = 9802 }) and not MR:IsQuestItem({}), "MR:IsQuestItem: the loot window's flag or the item class")
 	-- other loot with no price: "yet", as before
 	loot = { { id = 9802, name = "Strange Rock" } }
 	openLoot()
-	check(f.note.text == "Strange Rock has no price yet, so these are simply your cheapest items.", "other loot with no price: no price yet, as before (" .. tostring(f.note.text) .. ")")
+	check(f.note.text == "Strange Rock has no price yet, so these are just your cheapest items.", "other loot with no price: no price yet, as before (" .. tostring(f.note.text) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #4)
 	f:Hide()
 	C_Item.GetItemInfo, C_Item.GetItemInfoInstant = realInfo, realInstant
 	_G.BagSmithDB = nil

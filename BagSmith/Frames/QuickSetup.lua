@@ -160,7 +160,8 @@ QS.WELCOME = {
 QS.DONE = {
 	ask = "You're all set",
 	line = "You can return to Quick Setup anytime from Settings.",   -- (2.0.0-beta11) his words
-	imported = "Your imported profile, %s, is in use.",
+	-- (2.3.0-beta1, the plain-words pass, batch 9 #2)
+	imported = "You're using your imported profile, %s.",
 	working = "BagSmith is working with %s.",   -- (2.0.0-beta35) the addons it found (QS.WorkingWith)
 }
 -- (2.0.0-beta35) the Helpers step: who sees a row (step.only), and what Your Setup says of it
@@ -175,7 +176,8 @@ QS.TELL = { loot = "Loot", de = "Disenchant", off = "Off",
 QS.HELPERS = {
 	loot = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest.",
 	shards = "It can clear Soul Shards too, and always leaves you the number you keep.",
-	de = "The Disenchant Helper lists the gear in your bags worth disenchanting and takes you through it one click at a time.",
+	-- (2.3.0-beta1, the plain-words pass, batch 6 #3)
+	de = "The Disenchant Helper lists the gear in your bags you could disenchant and takes you through it one click at a time.",
 	-- (2.0.0-beta36, the audit's BS35-01: "Make the consequence of leaving it off clear on the page"; Shweep: "let them know
 	-- while we may not ask again they can always still turn it on in settings anytime")
 	deOff = "If you leave it off, BagSmith won't ask again on this character, but you can turn it on in Settings anytime.",

@@ -60,7 +60,7 @@ local function tagOf(w) return w and w.viewTag and w.viewTag:IsShown() and w.vie
 local function same(c, r, g, b, a) return c and math.abs(c[1] - r) < 1e-9 and math.abs(c[2] - g) < 1e-9 and math.abs(c[3] - b) < 1e-9 and (a == nil or math.abs((c[4] or 1) - a) < 1e-9) end
 
 local NOTE = "How an Item Finds Its Section"
-local LINE = "An item goes to the first one that fits, so it is only ever in one section."
+local LINE = "An item goes to the first one that fits, so it's only ever in one section."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #7)
 -- (by design since 2.0.0-beta11: sentence breaks: the callout's line runs past its width, so its second sentence starts
 -- a new line: a line break before it where there was a space. The words are unchanged.)
 local RECENT = "\nRecent Items is the one exception: it lists what you just picked up as well."
@@ -447,9 +447,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- and its columns."; it said "The columns of List view.")
 	check(texts(P)[1].text.text == "How List view looks: its rows and its columns.\nChoose and order each window's columns in Bag Columns and Bank Columns.", skin .. ": Columns' opening line: " .. texts(P)[1].text.text)
 	P:ShowPage("bagcols"); M.runTimers()
-	check(texts(P)[1].text.text == "Your bags window's columns in List view (its Bank tab uses them too).\nTick a column to show it. Item is always shown, but you can move it.", skin .. ": Bag Columns': " .. texts(P)[1].text.text)   -- (by design since 2.0.0-beta11: sentence breaks: after the first sentence)
+	check(texts(P)[1].text.text == "Your bags window's columns in List view. Its Bank tab uses them too.\nCheck a column to show it. Item is always shown, but you can move it.", skin .. ": Bag Columns': " .. texts(P)[1].text.text)   -- (by design since 2.0.0-beta11: sentence breaks: after the first sentence)   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #4 and #5)
 	P:ShowPage("bankcols"); M.runTimers()
-	check(texts(P)[1].text.text == "Your bank window's columns in List view. Tick a column to show it.\nItem is always shown, but you can move it.", skin .. ": Bank Columns': " .. texts(P)[1].text.text)   -- (by design since 2.0.0-beta11: sentence breaks: after the second sentence)
+	check(texts(P)[1].text.text == "Your bank window's columns in List view. Check a column to show it.\nItem is always shown, but you can move it.", skin .. ": Bank Columns': " .. texts(P)[1].text.text)   -- (by design since 2.0.0-beta11: sentence breaks: after the second sentence)   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #5)
 	-- two rows of Item Icons
 	P.moreOpen = setmetatable({}, { __index = function() return true end })
 	P:ShowPage("icons"); M.runTimers()

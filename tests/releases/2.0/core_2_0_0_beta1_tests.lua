@@ -160,7 +160,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(c1:GetWidth() <= 132 and c2.points[1][4] == c1:GetWidth() + 8 and c1.points[1][5] == c2.points[1][5], skin .. ": the cards sit side by side under the name")
 	-- Accent Color: its help behind an (i)
 	local a = row(P, "color", "accent")
-	check(a and a.info and a.info:IsShown() and a.info.lines[1] == "Highlights, selected buttons and section titles" and a.info.title == "Accent Color" and not a.help:IsShown(), skin .. ": Accent Color's help is behind an (i), not a line under it")
+	check(a and a.info and a.info:IsShown() and a.info.lines[1] == "Used for highlights, selected buttons and section titles." and a.info.title == "Accent Color" and not a.help:IsShown(), skin .. ": Accent Color's help is behind an (i), not a line under it")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 3 #1)
 	-- (by design since 2.0.0-beta2, Shweep on this beta: Reload Interface "just after the instructions explaining to use
 	-- it - but aligned right": a small button at the right end of Skin's help line; it had a row of its own)
 	local rl = row(P, "pick", "skin").extraBtn
@@ -229,7 +229,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(z and z.text.text == "Window Size" and card(P, "sizeMode", "auto").active and card(P, "sizeMode", "auto").label.text == "Fit to Items" and card(P, "sizeMode", "fixed").label.text == "Scalable"
 		and z.help.text == "Shrinks to fit your items, up to the max size under Width & Height.\nDragging the corner sets the max size.", skin .. ": Window Size is two picture cards, its help saying where the max size is now")
 	local lock = row(P, "check", "lockWindows")
-	check(lock and lock.info and lock.info:IsShown() and lock.info.lines[1] == "Your bags, bank and individual bag windows and the Loot and Disenchant Helpers can't be moved or resized." and not lock.help:IsShown(), skin .. ": Lock Windows' help is behind an (i)")
+	check(lock and lock.info and lock.info:IsShown() and lock.info.lines[1] == "Stops your bags, bank, bag windows and both helpers from being moved or resized." and not lock.help:IsShown(), skin .. ": Lock Windows' help is behind an (i)")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 3 #7)
 	check(mores(P) == "Width & Height = Up to 720 wide and 600 tall | Opacity, Fading & Combat = Solid, and no fading | Individual Bag Windows = Open Main Window Only | Currency Drawer = Opens to the left | Free Slot Count = Exclude Special Bags",
 		skin .. ": five More cards and what each holds: " .. mores(P))
 	click(M, card(P, "sizeMode", "fixed"))

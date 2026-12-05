@@ -672,7 +672,8 @@ ns:On("PLAYER_ENTERING_WORLD", function(isInitialLogin)
 		if not ns.db.quiet then
 			ns:Print("v%s loaded. %d items in %d bags, %d buttons ready. Press B or type /bs.",
 				ns.version, #ns.items, #ns.BAGS, #ns.Buttons.all)
-			ns:Print("Say |cfffac775/bs quiet|r to stop showing this line.")
+			-- (2.3.0-beta1, the plain-words pass, batch 2 #8)
+			ns:Print("Type |cfffac775/bs quiet|r to stop showing this line.")
 		end
 	end)
 end)

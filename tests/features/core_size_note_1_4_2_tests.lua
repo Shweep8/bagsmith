@@ -23,7 +23,7 @@
 		end
 		check(iconRow and iconRow.info and iconRow.info:IsShown(), skin .. ": Icon Size has an info icon")
 		local lines = iconRow and iconRow.info.lines or {}
-		check(iconRow and iconRow.info.title == "Smaller icons" and (lines[1] or ""):find("only when they fit inside it", 1, true) and (lines[1] or ""):find("darkening sweep", 1, true) and (lines[1] or ""):find("List rows work the same way", 1, true), skin .. ": its tooltip explains cooldown times at small sizes")
+		check(iconRow and iconRow.info.title == "Smaller icons" and (lines[1] or ""):find("only when they fit.", 1, true) and (lines[1] or ""):find("the dark sweep still shows the cooldown", 1, true) and (lines[1] or ""):find("List rows work the same way", 1, true), skin .. ": its tooltip explains cooldown times at small sizes")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #2)
 		check((lines[2] or ""):find("game's own option for cooldown numbers", 1, true), skin .. ": and that they follow the game's option")
 		check(others == 0, skin .. ": the other size rows (Scale, Row Height) have no info icon")
 		-- the settings search finds it from "cooldown"

@@ -364,7 +364,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for _, w in ipairs(P.pools.head or {}) do if w:IsShown() then headed = headed + 1 end end
 	-- (by design since 2.0.0-beta10: the callout's steps; "Its default section" is "Default section")
 	check(head ~= nil and head.text.text == "How an Item Finds Its Section" and headed == 0 and steps() == "Junk  >  Favorites  >  Moved by hand  >  Your sections  >  Default section"
-		and ("\n" .. texts() .. "\n"):find("\nAn item goes to the first one that fits, so it is only ever in one section.\n", 1, true), S0 .. "How an Item Finds Its Section: the order, and that the first one wins (" .. steps() .. ")")
+		and ("\n" .. texts() .. "\n"):find("\nAn item goes to the first one that fits, so it's only ever in one section.\n", 1, true), S0 .. "How an Item Finds Its Section: the order, and that the first one wins (" .. steps() .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #7)
 	n:Set("favSection", false); pump(M)
 	-- (by design since 2.0.0-beta10: the callout's steps; "Its default section" is "Default section")
 	check(steps() == "Junk  >  Moved by hand  >  Your sections  >  Default section" and not steps():find("Favorites", 1, true), S0 .. "with Favorites off as a section, it isn't in the order (" .. steps() .. ")")
@@ -378,7 +378,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for _, w in ipairs(P.pools.note or {}) do if w:IsShown() and w.title == "How an Item Finds Its Section" then head = w end end
 	-- (by design since 2.0.0-beta10: the callout's steps; "Its default section" is "Default section")
 	check(head ~= nil and steps() == "Junk  >  Favorites  >  Moved by hand  >  Your sections  >  Default section"
-		and ("\n" .. texts() .. "\n"):find("\nAn item goes to the first one that fits, so it is only ever in one section.\n", 1, true), S0 .. "Settings > Sections: its sentence names your sections' rules too (" .. steps() .. ")")
+		and ("\n" .. texts() .. "\n"):find("\nAn item goes to the first one that fits, so it's only ever in one section.\n", 1, true), S0 .. "Settings > Sections: its sentence names your sections' rules too (" .. steps() .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #7)
 	P:Hide()
 	check((n.errors or 0) == 0, S0 .. "no errors")
 end

@@ -72,7 +72,7 @@
 	likelyText = table.concat(likelyText, "\n")
 	check(f.cur.rule:IsShown() and f.cur.likelyHead.text == "Likely results" and f.cur.basis.text == "DE estimate, 0 of 20 in this range" and f.cur.basis.points[1][1] == "BOTTOMLEFT" and likelyText:find("about 75%%") and likelyText:find("about 5%%") and likelyText:find(" to ", 1, true), "the right half lists the likely results with ranges and rough odds, headed DE estimate")
 	check(f.cur.rule.points[1][4] >= 330 and f.cur.rule.points[1][4] < f:GetWidth() - 24, "the rule splits the panel with the left half at least 330 px")
-	check(f.footer.text == "Mats are DE estimates that improve as you disenchant." and f.footer.points[1][1] == "BOTTOMLEFT" and f.footer.points[2][1] == "BOTTOMRIGHT" and f.footer.points[2][2] == -12, "the footer is one short line that explains the mats values and that they improve, centered on the window")
+	check(f.footer.text == "Mats are estimates and get better as you disenchant." and f.footer.points[1][1] == "BOTTOMLEFT" and f.footer.points[2][1] == "BOTTOMRIGHT" and f.footer.points[2][2] == -12, "the footer is one short line that explains the mats values and that they improve, centered on the window")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #8)
 	check(b.tip == "Disenchant this item" and f.skip.tip == "Pass on it for now" and f.never.tip == "Add it to your DE Exclusion List" and f.junk.tip == "Mark as Junk" and f.junk.tipSub == "Sell Junk will sell it at your next vendor.", "the button tooltips are short (1.5.8, by design: Mark as Junk is an icon, so its tooltip names it and says what it does)")
 	check(f.sub.text == "2 items to consider." or f.sub.text:find("^2 items to consider%.%s*$") or f.sub.text:find("^2 items to consider%.  Enchanting skill"), "the header is the count and the skill, no paragraph (" .. f.sub.text .. ")")
 	check(f.rows[1].cells[5].text:find("est", 1, true) == nil and f.cols[5][1] == "Mats (DE est.)" and f.cols[3][3] >= 104, "no tag in the mats cells: the header says DE est., the money columns are wider")
@@ -92,14 +92,14 @@
 	DE.done = 3; M.bags[0][1] = nil; M.bags[0][2] = nil; M.fire("BAG_UPDATE_DELAYED"); M.runTimers(); M.runTimers()
 	check(f.empty:IsShown() and f.empty.head.text == "All done." and f.empty.count.text == "3 items disenchanted" and f.empty.haul.text == "" and f.empty.value.text == "", "after a session's work the card celebrates (no materials recorded: just the count)")
 	DE.done = nil; DE:Refresh()
-	check(f.empty.head.text == "Nothing to disenchant." and f.empty.line.text:find("no weapons or armor", 1, true), "fresh and empty: the plain message")
+	check(f.empty.head.text == "Nothing to disenchant." and f.empty.line.text == "Nothing in your bags is ready to disenchant right now.", "fresh and empty: the plain message")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #11 and audit #3)
 	known = false; DE:Refresh()
 	check(f.empty.head.text == "This character can't disenchant.", "no Enchanting: the card says so")
 	known = true
 	M.put(0, 3, { id = 7010, name = "Grand Mace", q = 2, count = 1, class = 2, subclass = 4, price = 3000, ilvl = 63, equip = "INVTYPE_2HWEAPON" })
 	_G.GetNumSkillLines = function() return 1 end; _G.GetSkillLineInfo = function() return "Enchanting", false, nil, 75 end
 	M.fire("BAG_UPDATE_DELAYED"); M.runTimers(); M.runTimers()
-	check(f.empty.head.text == "Nothing you can disenchant yet." and f.empty.line.text:find("more Enchanting skill than 75", 1, true), "held back by skill: the card says how much")
+	check(f.empty.head.text == "Nothing you can disenchant yet." and f.empty.line.text:find("more Enchanting skill than your 75.", 1, true), "held back by skill: the card says how much")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #10)
 	_G.GetNumSkillLines = nil; _G.GetSkillLineInfo = nil; M.bags[0][3] = nil
 	M.put(0, 1, { id = 7001, name = "Sturdy Boots", q = 2, count = 1, class = 4, subclass = 1, price = 452, ilvl = 23, equip = "INVTYPE_FEET" })
 	M.put(0, 2, { id = 7002, name = "Worn Dagger", q = 2, count = 1, class = 2, subclass = 15, price = 800, ilvl = 33, equip = "INVTYPE_WEAPON" })

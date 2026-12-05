@@ -1528,7 +1528,8 @@ ns:On("ADDON_LOADED", function(name)
 	ns.db, ns.profileName = settings, pname
 	validateOwn(cdb)   -- (1.8.0-beta7) this character's own copies of parts its profile doesn't share
 	Own:Apply()
-	if repaired then ns:Print("Some saved settings were invalid and have been reset to defaults.") end
+	-- (2.3.0-beta1, the plain-words pass, batch 2 #10)
+	if repaired then ns:Print("Some saved settings weren't valid, so they're back to their defaults.") end
 	ns.loaded = true
 	ns:Fire("ADDON_READY")
 	ns:Fire("PROFILE_ACTIVATED")

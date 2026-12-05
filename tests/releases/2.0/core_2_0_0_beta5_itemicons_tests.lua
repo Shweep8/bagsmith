@@ -280,7 +280,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local sz, dim, ov, op = row(P, "step", "iconSize"), row(P, "check", "dimJunk"), row(P, "check", "unusableOverlay"), row(P, "step", "unusableOverlayOpacity")
 	check(top(sz) == top(more(P, TITLES[2])) + 36 and top(sz) < top(dim) and top(dim) < top(ov) and top(ov) < top(op) and left(sz) == 10 and left(dim) == 10 and left(ov) == 10 and left(op) == 28,
 		skin .. ": Icon Size, Dim Junk, the overlay and, indented under it, its opacity")
-	check(sz.info and sz.info:IsShown() and sz.info.title == "Smaller icons" and #sz.info.lines == 2 and sz.info.lines[1]:find("^Cooldown times show on an item icon only when they fit inside it"), skin .. ": Icon Size keeps its (i)")
+	check(sz.info and sz.info:IsShown() and sz.info.title == "Smaller icons" and #sz.info.lines == 2 and sz.info.lines[1]:find("^Cooldown numbers show on an icon only when they fit%."), skin .. ": Icon Size keeps its (i)")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #2)
 	check(op.plus:IsEnabled() and op.value.text == "35", skin .. ": the opacity can be set while the overlay is on")
 	n:Set("unusableOverlay", false); M.runTimers()
 	op = row(P, "step", "unusableOverlayOpacity")
@@ -312,9 +312,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
 	check(openOnes() == TITLES[4] and keyList(P) == "border,borderWeight,questFrame" and #cc == 1 and cc[1] == P.cornerEditor, skin .. ": Icon Corners opens to the corner editor, and Marks folds")
 	check(#shown(P, "head") == 0, skin .. ": with no heading of its own: the card's title is its heading (" .. heads(P) .. ")")
-	check(#texts == 4 and said[2] == "Choose what shows in each corner of your item icons, with a backup for items the first choice doesn't apply to. In List view, item level and stack count have their own columns."
+	check(#texts == 4 and said[2] == "Choose what shows in each corner of your item icons, plus a second choice for items the first one doesn't apply to. In List view, item level and stack count have their own columns."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #3)
 		and said[3] == "Other addons' marks show up here when they support BagSmith."
-		and said[4] == "Some addons draw their own marks on your icons. Those aren't listed here, can cover the marks you set above, and can only be changed in that addon's settings.",
+		and said[4] == "Some addons draw their own marks on your icons. Those aren't in the corners above, and they can cover yours. You change them in each addon's own settings.",   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #4 and audit #24)
 		skin .. ": its three lines, as they were: " .. tostring(said[2]))
 	check(texts[3].info and texts[3].info:IsShown() and texts[3].info.title == "Marks from other addons" and texts[4].emphasis == "heading", skin .. ": the line about other addons keeps its (i), the last its weight")
 	check(#btns == 1 and btns[1].label.text == "Reset Icon Corners", skin .. ": and Reset Icon Corners")
@@ -445,19 +445,19 @@ local WAS = {
 	{ "borderWeight", "Icon Frame Weight", WEIGHT_HELP },
 	{ "iconSize", "Icon Size" },   -- (by design since 2.0.0-beta8: the view is a tag after its name, "Icons view"; it was in the name, "Icon Size (Icons View)")
 	{ "dimJunk", "Dim Junk", "Greys out junk so the rest of your items stand out." },
-	{ "unusableOverlay", "Unusable Item Overlay", "Marks equipment, recipes and consumables whose requirements your current character does not meet with a translucent red overlay." },
+	{ "unusableOverlay", "Unusable Item Overlay", "Puts a see-through red overlay on gear, recipes and consumables whose requirements this character doesn't meet." },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #1)
 	{ "unusableOverlayOpacity", "Unusable Item Opacity", "How strong the red tint is on unusable items." },
 	{ "newdot", "Green Dot on New Items", "Marks new items with a green dot until you point at them." },
 	{ "newdotClearRecent", "Clear Recent Also Clears Green Dots", "Clearing your Recent Items also removes the green dots." },
 	-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the row shows this help with
 	-- a line break where the space between its two sentences was)
 	{ "iconItemLevel", "Item Level (ilvl)", "Shows the item level on weapons and armor in Icons view.\nChoose its corner under Icon Corners." },
-	{ "iconItemLevelColor", "Item Level Color", "The color of the item level" },
+	{ "iconItemLevelColor", "Item Level Color", "The color of the item level." },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #7)
 	{ "bagKindPick", "Special Bag", "Choose a kind of bag, then set up its indicator below." },
 	{ "glow_herb", "Herb Bag Indicator", "Shows which slots are in your herb bag, so you can tell them apart at a glance." },
 	{ "glowEmpty_herb", "Empty Herb Bag Slots" },
 	{ "glowFilled_herb", "Filled Herb Bag Slots", FILLED_HELP },
-	{ "glowColor_herb", "Herb Bag Indicator Color", "The indicator's color in your herb bag" },
+	{ "glowColor_herb", "Herb Bag Indicator Color", "The indicator's color in your herb bag." },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #7)
 	{ "glowAlpha_herb", "Herb Bag Indicator Opacity", "How strong the indicator is in your herb bag." },
 }
 for _, skin in ipairs({ "modern", "classic" }) do

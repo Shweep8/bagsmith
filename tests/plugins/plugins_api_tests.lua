@@ -286,7 +286,7 @@
 	-- the core slash routes unknown words to plugin commands, and answers for the absent gamepad companion
 	chat0 = #S.M.log
 	SlashCmdList.BAGSMITH("gamepad")
-	check(S.M.log[#S.M.log]:find("Gamepad companion is not installed or not active", 1, true), "/bs gamepad without the companion gives a plain message")
+	check(S.M.log[#S.M.log]:find("The BagSmith Gamepad companion isn't installed or isn't running. See Settings > Plugins.", 1, true), "/bs gamepad without the companion gives a plain message")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 11 #3 and audit #19)
 	-- shutdown disposes API-owned things and calls onShutdown
 	check(S.API:Shutdown("good", "test") == true and S.API:Plugin("good").options == nil and S.API:Plugin("good").state == "failed", "shutdown disposes options, subscriptions and commands")
 	cleanup()
@@ -451,7 +451,7 @@
 	S.API:RefreshPlugins()
 	st2 = S.API:PluginItemByAddon("Old_Client").status
 	local okO, ocode = S.API:SetPluginEnabled("Old_Client", true)
-	check(st2.canEnable == false and st2.text:find("unavailable on this client", 1, true) and okO == false and ocode == "unavailable", "a disabled plugin written for another game version cannot be enabled, with the reason")
+	check(st2.canEnable == false and st2.text:find("unavailable in this version of the game", 1, true) and okO == false and ocode == "unavailable", "a disabled plugin written for another game version cannot be enabled, with the reason")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20, as batch 5 #5)
 	-- a dependency that is installed but disabled, and one the client does not know (nil return)
 	S.addons[#S.addons + 1] = { name = "Some_Lib", meta = {}, loaded = false, enabled = false }
 	S.addons[#S.addons + 1] = { name = "Needs_Disabled_Lib", title = "Needs Disabled Lib", meta = { ["X-BagSmith-Plugin"] = "needs-disabled-lib", ["X-BagSmith-API"] = "1" }, loaded = false, enabled = false, deps = { "BagSmith", "Some_Lib" } }
@@ -487,7 +487,7 @@
 	do
 		local L = boot({ addons = { { name = "Char_Only", title = "Char Only", meta = { ["X-BagSmith-Plugin"] = "char-only", ["X-BagSmith-API"] = "1" }, loaded = false, enabled = true, loadable = true, reason = "", loadableFor = { loadable = false, reason = "INTERFACE_VERSION" } } } })
 		local st = L.API:PluginItemByAddon("Char_Only").status
-		check(L.loadableQueriedWith == "Player-1-TESTER" and st.canEnable == false and st.text:find("unavailable on this client", 1, true), "loadability is asked per character, by GUID, and decides eligibility")
+		check(L.loadableQueriedWith == "Player-1-TESTER" and st.canEnable == false and st.text:find("unavailable in this version of the game", 1, true), "loadability is asked per character, by GUID, and decides eligibility")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20, as batch 5 #5)
 		cleanup()
 	end
 	-- audit finding 1: a required dependency is judged for this character too (both directions of account/character disagreement)
@@ -876,10 +876,10 @@
 	C_AddOns.GetAddOnDependencies = function() error("not available") end
 	S.API:RefreshPlugins()
 	local stU = S.API:PluginItemByAddon("No_Deps").status
-	check(stU.canEnable == false and stU.canDisable == true and stU.text == "Installed, dependencies could not be verified on this client" and S.API:SetPluginEnabled("No_Deps", true) == false, "a dependency enumeration that fails is unverifiable: no enable, disable still allowed")
+	check(stU.canEnable == false and stU.canDisable == true and stU.text == "Installed, dependencies couldn't be verified in this version of the game" and S.API:SetPluginEnabled("No_Deps", true) == false, "a dependency enumeration that fails is unverifiable: no enable, disable still allowed")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20, as batch 5 #5)
 	C_AddOns.GetAddOnDependencies = nil
 	S.API:RefreshPlugins()
-	check(S.API:PluginItemByAddon("No_Deps").status.text == "Installed, dependencies could not be verified on this client", "a client without the dependency call is unverifiable too")
+	check(S.API:PluginItemByAddon("No_Deps").status.text == "Installed, dependencies couldn't be verified in this version of the game", "a client without the dependency call is unverifiable too")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20, as batch 5 #5)
 	C_AddOns.GetAddOnDependencies = origDeps
 	S.API:RefreshPlugins()
 	check(S.API:PluginItemByAddon("No_Deps").status.canEnable == true, "with the call back, verification resumes")

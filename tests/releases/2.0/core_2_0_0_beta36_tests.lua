@@ -51,7 +51,7 @@ local function reopen(n, M) n.Window:Hide(); M.runTimers(); n.Window:Show(); tic
 local function learn(n) _G.IsSpellKnown = function(id) return id == n.Disenchant.SPELL_ID end end
 local HELPERS = 11   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)
 local LOOT_LINE = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest."
-local DE_LINE = "The Disenchant Helper lists the gear in your bags worth disenchanting and takes you through it one click at a time."
+local DE_LINE = "The Disenchant Helper lists the gear in your bags you could disenchant and takes you through it one click at a time."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 6 #3)
 local OFF_LINE = "If you leave it off, BagSmith won't ask again on this character, but you can turn it on in Settings anytime."
 
 ------------------------------------------------------------------------

@@ -695,7 +695,8 @@ local function plainName(s) return ((tostring(s or ""):gsub("[%c|]", " "):gsub("
 local function switchOff(d)
 	if d.off then return end
 	d.off = true
-	if ns.Print then ns:Print("%s's upgrade answers stopped working, so BagSmith stopped asking it until you reload.", d.name) end
+	-- (2.3.0-beta1, the plain-words pass, batch 2 #12)
+	if ns.Print then ns:Print("%s kept failing to answer about upgrades, so BagSmith won't ask it again until you reload.", d.name) end
 	P:CheckSource()
 	P.others = {}
 	P:HelpersFollow()
