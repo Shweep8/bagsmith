@@ -23,6 +23,10 @@ Fixed:
   for rings, necks, trinkets and held items. "Off hand" and "offhand" work too.
 - With your tabs on the side of a short window, they no longer run past its bottom. The ones that don't fit go into
   the "more" tab, and with Window Size on Fit to Items the window stays tall enough for at least one tab.
+- BagSmith does less work at a vendor or the auction house. While it waited on one item's details, every other item
+  the game loaded made it look through your bags again; now only the item it's waiting for does. And with Split
+  Consumables by Type on, a food or drink the game gives no use for no longer keeps it waiting; it goes with your
+  other consumables.
 
 ## 2.1.0
 

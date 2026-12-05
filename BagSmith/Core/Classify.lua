@@ -54,13 +54,39 @@ function ns:ItemUseSpell(itemID)
 	if not (get and itemID) then return nil end
 	return get(itemID)
 end
+-- (2.2.0-beta3) A Food & Drink item the game names no use spell for: its data is asked for once a session, and once
+-- the game has answered (its own GET_ITEM_INFO_RECEIVED, or USE_SETTLE seconds gone if the game sends none for data it
+-- already had) and there is still no use spell, the item has none and is settled with Other. (Before, it was
+-- "waiting" for ever: its data asked for on every scan, and, while it waited, every other item's data arriving rescanned
+-- the bags. On WoW Forever the game sends nothing when asked for data it already has, so the settling is by USE_SETTLE
+-- at the next scan.)
+local useAsked, useAnswered = {}, {}
+ns.USE_SETTLE = 5
+ns:OnSignal("ADDON_READY", function()
+	ns:On("GET_ITEM_INFO_RECEIVED", function(itemID) itemID = tonumber(itemID); if itemID and useAsked[itemID] then useAnswered[itemID] = true end end)
+end)
+local function itemLoaded(id)
+	if C_Item and C_Item.IsItemDataCachedByID then
+		local ok, cached = pcall(C_Item.IsItemDataCachedByID, id)
+		if ok and cached ~= nil then return cached and true or false end
+	end
+	local info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+	return info ~= nil and info(id) ~= nil
+end
 function ns:ConsumableKind(rec)
 	if not rec or rec.classID ~= CLASS.Consumable then return nil end
 	local kind = CONS_SUB[rec.subclassID] or "Other"
 	if kind ~= "FoodDrink" then return kind end
 	local name, spellID = ns:ItemUseSpell(rec.itemID)
 	if not name then
-		if rec.itemID and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(rec.itemID) end
+		local id = tonumber(rec.itemID)
+		if not id then return nil end
+		-- (2.2.0-beta3) asked, answered, still none: settled
+		if useAsked[id] and itemLoaded(id) and (useAnswered[id] or (GetTime and GetTime() - useAsked[id] >= ns.USE_SETTLE)) then return "Other" end
+		if not useAsked[id] then
+			useAsked[id] = GetTime and GetTime() or 0
+			if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+		end
 		return nil
 	end
 	if (spellID and ns.ALCOHOL_SPELL_IDS[spellID]) or name:find("Alcohol", 1, true) then return "Other" end
@@ -75,7 +101,7 @@ local function consSection(rec)
 	local db = ns.db
 	if not (db and db.splitCons) then return nil, false end
 	local kind = ns:ConsumableKind(rec)
-	if not kind then ns.pendingInfo = true; return nil, true end   -- (a rescan follows when the game sends the item's details)
+	if not kind then ns:WaitForItem(rec.itemID); return nil, true end   -- (a rescan follows when the game sends the item's details)
 	if (db.splitConsTypes or {})[kind] == false then return nil, false end
 	return ns.CONS_ID[kind], false
 end
