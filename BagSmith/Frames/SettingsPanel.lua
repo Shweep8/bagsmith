@@ -139,8 +139,9 @@ Panel.NEW = {
 	-- Hide the Free Slot Counts, Hide the Bag Bar Button, Brighten on Mouseover and its Opacity, Fading & Combat card.)
 	release = "2.3",
 	pages = {},
-	heads = { ["icons/Icon Size & Dimming"] = "icons", ["sections/Pinned Sections"] = "sections" },
-	keys = { dimJunkLook = "icons", showEmptyPinned = "sections" },
+	-- (2.3.0-beta2) and Auto Width, Icons Across and Auto Height inside the folded Width & Height card on Windows
+	heads = { ["icons/Icon Size & Dimming"] = "icons", ["sections/Pinned Sections"] = "sections", ["window/Width & Height"] = "window" },
+	keys = { dimJunkLook = "icons", showEmptyPinned = "sections", autoWidth = "window", autoHeight = "window", iconsAcross = "window" },
 	buttons = {},
 	added = {},
 }
@@ -734,19 +735,49 @@ local function hairline(self)
 	t:Show()
 end
 
+-- (2.3.0-beta2, the maintainer's pick of two drawings for Width & Height: "#2") A card whose rows fall into groups: no
+-- hairline between rows (Panel:Groups, before its first row), and between the groups a stronger line, with a little
+-- room either side (Panel:GroupLine). While searching neither does anything (rows are found one by one).
+Panel.GROUP_LINE = { alpha = 0.9, above = 4, below = 6 }
+function Panel:Groups()
+	if self.card and not self.filter then self.card.groups = true end
+end
+function Panel:GroupLine()
+	local c = self.card
+	if self.filter or not c then return end
+	c.groups = true
+	local pool = self.pools.groupline
+	if not pool then pool = {}; self.pools.groupline = pool end
+	self.counts.groupline = (self.counts.groupline or 0) + 1
+	local t = pool[self.counts.groupline]
+	if not t then t = self.frame.child:CreateTexture(nil, "BACKGROUND", nil, 3); t:SetHeight(1); t:SetTexture("Interface\\Buttons\\WHITE8X8"); pool[self.counts.groupline] = t end
+	local G = Panel.GROUP_LINE
+	self.y = self.y + G.above
+	t:ClearAllPoints()
+	t:SetPoint("TOPLEFT", self.frame.child, "TOPLEFT", rowX + 4, -self.y)
+	t:SetWidth(rowW - 8)
+	local r, g, b = Skins:Color("line")
+	t:SetVertexColor(r, g, b, G.alpha)
+	t:Show()
+	self.y = self.y + 1 + G.below
+	c.rows = 0
+end
+
 local function acquire(self, kind, make)
 	local pool = self.pools[kind]
 	self.counts[kind] = (self.counts[kind] or 0) + 1
 	local i = self.counts[kind]
 	local w = pool[i]
 	if not w then w = make(self.frame.child); pool[i] = w end
-	-- Inside a card: a hairline above every row but the first.
+	-- Inside a card: a hairline above every row but the first. (2.3.0-beta2) A card in groups (Panel:GroupLine) has a
+	-- stronger line between its groups instead, and none between their rows.
 	if self.card and kind ~= "head" then
-		if self.card.rows > 0 then hairline(self) end
+		if self.card.rows > 0 and not self.card.groups then hairline(self) end
 		self.card.rows = self.card.rows + 1
 	end
 	w:ClearAllPoints()
 	w:SetPoint("TOPLEFT", self.frame.child, "TOPLEFT", rowX, -self.y)
+	w.rowX, w.rowY = rowX, self.y   -- (2.3.0-beta2) where it was put (Panel:RowBeside moves the number rows it places)
 	if kind ~= "list" and kind ~= "profiles" then w:SetWidth(rowW) end
 	w:Show()
 	return w
@@ -1719,6 +1750,48 @@ do
 	end
 end
 Panel.PICTURES = PICTURES
+-- (2.3.0-beta2, the maintainer's drawings for Quick Setup's Auto Size step, settled 5 Dec: "perfect") Auto Height: Off,
+-- a window that stops at a size, the next row cut off and a scrollbar; On, a taller window with an arrow up over it.
+-- Auto Width: the same window both ways, a line over it; Off, an arrowhead at each end (a width you set); On, end caps
+-- (as wide as its icons). His "auto width off vs on need small tweak to their graphic as they almost look same".
+do
+	local function up(o, cx, y)   -- an arrowhead and a short shaft, pointing up, its tip at y
+		o[#o + 1] = { cx - 1, y, 2, 1, "accent" }; o[#o + 1] = { cx - 2, y + 1, 4, 1, "accent" }
+		o[#o + 1] = { cx - 3, y + 2, 6, 1, "accent" }; o[#o + 1] = { cx - 1, y + 3, 2, 3, "accent" }
+		return o
+	end
+	local function widthWindow()
+		local o = { { 26, 16, 68, 32, "panel" } }; frameOf(o, 26, 16, 68, 32, "edge"); return grid(o, 32, 22, 6, 2, 7, 3)
+	end
+	PICTURES.autoHeight = {
+		[false] = function()
+			local o = { { 27, 8, 66, 40, "panel" } }; frameOf(o, 27, 8, 66, 40, "edge"); grid(o, 33, 14, 5, 3, 7, 3)
+			for c = 0, 4 do o[#o + 1] = { 33 + c * 10, 44, 7, 3, "block" } end   -- the next row, cut off
+			o[#o + 1] = { 85, 11, 3, 34, "dim" }; o[#o + 1] = { 85, 11, 3, 14, "accent" }   -- the scrollbar: its track and thumb
+			return o
+		end,
+		[true] = function()
+			local o = { { 36, 9, 48, 46, "panel" } }; frameOf(o, 36, 9, 48, 46, "edge"); grid(o, 42, 14, 4, 4, 7, 3)
+			return up(o, 60, 1)
+		end,
+	}
+	PICTURES.autoWidth = {
+		[false] = function()
+			local o = widthWindow()
+			o[#o + 1] = { 30, 10, 60, 1.2, "accent" }
+			for i, hh in ipairs({ 1.2, 3, 5, 7 }) do   -- stepped arrowheads, their tips at 24 and 96
+				local y = 10.6 - hh / 2
+				o[#o + 1] = { 24 + (i - 1) * 1.6, y, 1.6, hh, "accent" }; o[#o + 1] = { 94.4 - (i - 1) * 1.6, y, 1.6, hh, "accent" }
+			end
+			return o
+		end,
+		[true] = function()
+			local o = widthWindow()
+			o[#o + 1] = { 26, 10, 68, 1, "accent" }; o[#o + 1] = { 26, 7, 1, 7, "accent" }; o[#o + 1] = { 93, 7, 1, 7, "accent" }
+			return o
+		end,
+	}
+end
 Panel.HANDLE_CARD = "Interface\\AddOns\\BagSmith\\Media\\ui-tabhandle-card-"   -- (2.0.0-beta30) the card's handle
 -- (2.0.0-beta5) Item Icons' drawings. They show item icons and one bag slot, not a window, so they have two pieces of
 -- their own. The borders are in the game's rarity colors (the tones "q0", Poor's grey, to "q4", Epic's purple): what
@@ -1980,9 +2053,11 @@ function Panel:Pick(key, label, options, help, extra)
 	end
 	local n = #options
 	local gap = 8
-	local cw = math.min(Panel.PICK_MAX_W, math.floor((rowW - (n - 1) * gap) / n))
+	-- (2.3.0-beta2) narrower cards with number rows beside them (Panel:RowBeside)
+	local cw = math.min(self.pickMaxW or Panel.PICK_MAX_W, math.floor((rowW - (n - 1) * gap) / n))
 	local ch = Panel.PICK_CANVAS_H + 24
 	local top = 6 + FONT_H + 6
+	s.cardsTop, s.cardsH, s.cardsW = top, ch, n * cw + (n - 1) * gap
 	local current = pickCurrent(key)
 	local lr, lg, lb = Skins:Color("line")
 	for i, opt in ipairs(options) do
@@ -3179,6 +3254,29 @@ Panel.TABS_OFF_WHY = "Your tabs are turned off. Set Tab Type to Names, Icons and
 -- (2.0.0-beta31, Shweep: "no asking about term collapsible") "collapse" wherever players read "fold" for this feature
 Panel.COLLAPSE_WHY = "Only tabs outside the window can collapse. Set Tab Placement to %s to use this."
 Panel.COLLAPSE_HELP = "Adds a handle where your tabs meet the window. Click it to collapse the tabs, and again to bring them back."
+-- (2.3.0-beta2) Auto Width and Auto Height: what their rows say, in Settings and in Quick Setup's Auto Size step
+Panel.AUTO_SIZE_WHY = "Works only with Window Size on Fit to Items."
+Panel.AUTO = {
+	widthCheck = "Sizes the window to how many icons you want across.",
+	heightCheck = "Grows as tall as your items need, up to the top of your screen.",
+	widthOn = "As wide as the icons across you pick. In List view, as wide as your columns need.",
+	widthOff = "Stays at the width you set.",
+	heightOn = "Grows as tall as your items need, up to the top of your screen.",
+	heightOff = "Stops at the height you set, then scrolls.",
+	acrossOff = "Works only while Auto Width is on.",
+	maxWOff = "Not used while Auto Width is on.",
+	maxHOff = "Not used while Auto Height is on.",
+}
+-- (2.3.0-beta2) Width & Height's line, as the switches stand: "14 icons across, as tall as needed", "Up to 680 wide and
+-- 720 tall" (as before), and the two ways between
+function Panel.SizeSummary(db)
+	local function n(v) return tonumber(v) or 0 end
+	if db.sizeMode ~= "auto" then return ("%d wide and %d tall"):format(n(db.fixW), n(db.fixH)) end
+	if db.autoWidth and db.autoHeight then return ("%d icons across, as tall as needed"):format(n(db.iconsAcross)) end
+	if db.autoWidth then return ("%d icons across, up to %d tall"):format(n(db.iconsAcross), n(db.maxH)) end
+	if db.autoHeight then return ("Up to %d wide, as tall as needed"):format(n(db.maxW)) end
+	return ("Up to %d wide and %d tall"):format(n(db.maxW), n(db.maxH))
+end
 -- (2.0.0-beta32, his Option A) the Tabs page's folded card: Tab Placement, Collapsible Tabs and Hide Tabs in Travel Mode.
 -- Its line says how they stand, in Quick Setup's short words for where the tabs sit (Outside, Below, Inside), then
 -- "collapsible" and "hidden in Travel" while those are on; with No Tabs, that the tabs are off. (2.0.0-beta40)
@@ -3349,6 +3447,54 @@ Panel.ROWS = {
 		settingsHelp = "Just for your bags. Your bank remembers its own view. Change it with the view button at the top right of the bank window." },
 	sizeMode = { page = "window", kind = "Pick", key = "sizeMode", label = "Window Size", options = { { "auto", "Fit to Items" }, { "fixed", "Scalable" } },
 		help = function(db) return db.sizeMode == "auto" and "Shrinks to fit your items, up to the max size under Width & Height. Dragging the corner sets the max size." or "Stays the size you set. Drag the corner to resize it." end },
+	-- (2.3.0-beta2, the maintainer's design for Quick Setup's Auto Size step, settled 5 Dec) Auto Height and Auto Width as
+	-- Off and On picture cards, the way Collapsible Tabs is (Settings shows the same two switches as check boxes under
+	-- Width & Height); the help line follows the card; greyed with Window Size on Scalable, saying why. Their numbers
+	-- (Max Height; Icons Across and Max Width) are Settings' own rows below, beside the cards (Panel:RowBeside).
+	autoHeight = { page = "window", kind = "Pick", key = "autoHeight", label = "Auto Height",
+		options = function(db)
+			local off = db.sizeMode ~= "auto"
+			local why = off and Panel.AUTO_SIZE_WHY or nil
+			return { { false, "Off", off = off, why = why }, { true, "On", off = off, why = why }, keywords = "auto height grow taller tall scroll fit to items" }
+		end,
+		help = function(db)
+			if db.sizeMode ~= "auto" then return Panel.AUTO_SIZE_WHY end
+			return db.autoHeight and Panel.AUTO.heightOn or Panel.AUTO.heightOff
+		end },
+	autoWidth = { page = "window", kind = "Pick", key = "autoWidth", label = "Auto Width",
+		options = function(db)
+			local off = db.sizeMode ~= "auto"
+			local why = off and Panel.AUTO_SIZE_WHY or nil
+			return { { false, "Off", off = off, why = why }, { true, "On", off = off, why = why }, keywords = "auto width icons across wide fit to items" }
+		end,
+		help = function(db)
+			if db.sizeMode ~= "auto" then return Panel.AUTO_SIZE_WHY end
+			return db.autoWidth and Panel.AUTO.widthOn or Panel.AUTO.widthOff
+		end },
+	-- (2.3.0-beta2) Fit to Items' numbers, written once here: Settings' Width & Height card and Quick Setup's Auto Size step
+	-- show them. Max Width and Max Height are greyed while the switch above them is on, Icons Across while Auto Width is
+	-- off, each saying why (in Quick Setup, with Window Size on Scalable, all three, the reason in their tooltip: the
+	-- cards' line says it). Icons Across is marked for Icons view in Settings (Quick Setup's help line says List view's way).
+	iconsAcross = { page = "window", kind = "Step", key = "iconsAcross", label = "Icons Across", step = 1, fmt = "%d",
+		help = function(db) if db.sizeMode == "auto" and not db.autoWidth then return Panel.AUTO.acrossOff end end,
+		opts = function(db)
+			local view = (not Panel.wizard) and "Icons view" or nil
+			if db.sizeMode ~= "auto" then return { disabled = true, why = Panel.AUTO_SIZE_WHY, view = view } end
+			if not db.autoWidth then return { disabled = true, why = Panel.AUTO.acrossOff, view = view } end
+			return { view = view }
+		end },
+	maxW = { page = "window", kind = "Step", key = "maxW", label = "Max Width", step = 20, fmt = "%d",
+		help = function(db) if db.sizeMode == "auto" and db.autoWidth then return Panel.AUTO.maxWOff end end,
+		opts = function(db)
+			if db.sizeMode ~= "auto" then return { disabled = true, why = Panel.AUTO_SIZE_WHY } end
+			if db.autoWidth then return { disabled = true, why = Panel.AUTO.maxWOff } end
+		end },
+	maxH = { page = "window", kind = "Step", key = "maxH", label = "Max Height", step = 20, fmt = "%d",
+		help = function(db) if db.sizeMode == "auto" and db.autoHeight then return Panel.AUTO.maxHOff end end,
+		opts = function(db)
+			if db.sizeMode ~= "auto" then return { disabled = true, why = Panel.AUTO_SIZE_WHY } end
+			if db.autoHeight then return { disabled = true, why = Panel.AUTO.maxHOff } end
+		end },
 	-- (2.0.0-beta11) "Currency Drawer Opens to the" ("Opens to the" until then): in Quick Setup no card above it says
 	-- what opens (asked whether it should name the drawer, Shweep: "Yes")
 	side = { page = "window", kind = "Pick", key = "side", label = "Currency Drawer Opens to the", options = { { "left", "Left" }, { "right", "Right" } },
@@ -3438,7 +3584,64 @@ function Panel:Row(id)
 	if type(opts) == "function" then opts = opts(ns.db) end   -- (2.0.1-beta1) as the settings stand (Prevent Accidental Clicks)
 	if r.kind == "Check" then return self:Check(r.key, r.label, help, opts) end
 	if r.kind == "Toggles" then return self:Toggles(r.label, options, help) end
-	if r.kind == "Step" then return self:Step(r.key, r.label, r.step, r.fmt, help, r.info, r.opts) end   -- (2.0.0-beta35)
+	if r.kind == "Step" then return self:Step(r.key, r.label, r.step, r.fmt, help, r.info, opts) end   -- (2.0.0-beta35; 2.3.0-beta2: opts as the settings stand)
+end
+-- (2.3.0-beta2, the maintainer's design for Quick Setup's Auto Size step, settled 5 Dec: "perfect") A row of picture
+-- cards with number rows beside them: the cards at the left, narrower (Panel.BESIDE_CARD_W), a soft vertical rule as
+-- Panel:Beside draws, then Settings' own number rows (Panel.ROWS, kind Step) in the room to the cards' right, centered on
+-- their height, with no hairlines between them; the row's help line runs under it all. While searching, one under the
+-- other.
+Panel.BESIDE_CARD_W = 120
+function Panel:RowBeside(id, side)
+	if self.filter then self:Row(id); for _, sid in ipairs(side) do self:Row(sid) end return end
+	local c = self.card
+	local x0, w0, y0 = rowX, rowW, self.y
+	self.pickMaxW = Panel.BESIDE_CARD_W
+	local ok, err = pcall(self.Row, self, id)
+	self.pickMaxW = nil
+	if not ok then error(err, 0) end
+	local pick = self.pools.pick[self.counts.pick]
+	local rows = c and c.rows or 0
+	if not (pick and pick.cardsW) or pick.compact then
+		for _, sid in ipairs(side) do self:Row(sid) end
+		return
+	end
+	local top, ch = pick.cardsTop, pick.cardsH
+	local gap = Panel.BESIDE_GAP
+	local from = self.counts.step or 0
+	local yEnd = self.y
+	rowX, rowW = x0 + pick.cardsW + gap, w0 - pick.cardsW - gap
+	self.y = y0 + top
+	local ok2, err2 = pcall(function() for _, sid in ipairs(side) do if c then c.rows = 0 end; self:Row(sid) end end)
+	local h = self.y - (y0 + top)
+	rowX, rowW = x0, w0
+	if not ok2 then error(err2, 0) end
+	-- centered on the cards (each number row is moved down to it)
+	local off = math.max(0, math.floor((ch - h) / 2))
+	for i = from + 1, self.counts.step or 0 do
+		local w = self.pools.step[i]
+		w:ClearAllPoints(); w:SetPoint("TOPLEFT", self.frame.child, "TOPLEFT", w.rowX, -(w.rowY + off))
+		w.rowY = w.rowY + off
+	end
+	-- taller than the cards: the help line goes down under them
+	local over = math.max(0, (off + h) - ch)
+	if over > 0 then
+		if pick.help:IsShown() then pick.help:ClearAllPoints(); pick.help:SetPoint("TOPLEFT", 2, -(top + ch + 6 + over)) end   -- (as Panel:Pick places it)
+		pick:SetHeight(pick:GetHeight() + over)
+	end
+	self.y = yEnd + over
+	if c then c.rows = rows + #side end
+	-- the rule, down the middle of the gap, 6 in from the top and the foot of the cards
+	local pool = self.pools.vrule
+	self.counts.vrule = (self.counts.vrule or 0) + 1
+	local t = pool[self.counts.vrule]
+	if not t then t = self.frame.child:CreateTexture(nil, "BACKGROUND", nil, 2); t:SetTexture("Interface\\Buttons\\WHITE8X8"); pool[self.counts.vrule] = t end
+	t:ClearAllPoints()
+	t:SetPoint("TOPLEFT", self.frame.child, "TOPLEFT", x0 + pick.cardsW + math.floor(gap / 2), -(y0 + top + 6))
+	t:SetSize(1, math.max(1, math.max(ch, off + h) - 12))
+	local r, g, b = Skins:Color("line")
+	t:SetVertexColor(r, g, b, 0.45)
+	t:Show()
 end
 -- What a row is set to right now, in the words of its own choices: "Modern", "By Section". (Quick Setup's Your Setup
 -- column.) nil for a row that is not a choice among named options.
@@ -4066,9 +4269,19 @@ pages.window = function(self, db)
 	local auto = db.sizeMode == "auto"
 	-- (2.0.0-beta18) Width & Height: it also holds the fixed width and height, and Global Inventory's own size. It was
 	-- Size Limits (also)
-	self:More("Width & Height", (auto and "Up to %d wide and %d tall" or "%d wide and %d tall"):format(tonumber(auto and db.maxW or db.fixW) or 0, tonumber(auto and db.maxH or db.fixH) or 0), function()
+	-- (2.3.0-beta2, the maintainer's design, settled 5 Dec: his pick "#2" of the drawings) In Fit to Items: Auto Width, with
+	-- Icons Across under it, and Max Width; Auto Height and Max Height; Global Inventory's size: three groups, a stronger
+	-- line between them and no hairlines (Panel:GroupLine). The line follows the switches (Panel.SizeSummary).
+	self:More("Width & Height", Panel.SizeSummary(db), function()
 		if auto then
-			self:Step("maxW", "Max Width", 20, "%d"); self:Step("maxH", "Max Height", 20, "%d")
+			self:Groups()
+			self:Check("autoWidth", "Auto Width", Panel.AUTO.widthCheck)
+			self:Indented(function() self:Row("iconsAcross") end)
+			self:Row("maxW")
+			self:GroupLine()
+			self:Check("autoHeight", "Auto Height", Panel.AUTO.heightCheck)
+			self:Row("maxH")
+			self:GroupLine()
 		else
 			self:Step("fixW", "Width", 20, "%d"); self:Step("fixH", "Height", 20, "%d")
 		end
