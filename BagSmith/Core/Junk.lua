@@ -152,13 +152,15 @@ J.LOOKS = {
 	bw = { tint = { 1, 1, 1 }, alpha = 1, text = { 0.72, 0.72, 0.72 } },
 }
 function J:DimLook() return J.LOOKS[ns.db and ns.db.dimJunkLook or "sepia"] or J.LOOKS.sepia end
+-- The junk coin's size, as a share of the icon's width. (2.3.0-beta2) Settings' Dim Junk cards draw it at the same.
+J.COIN_SCALE = 0.45
 function J:Decorate(b, rec)
 	local junk = rec and J:IsJunk(rec) or false
 	if b.junkCoin then
 		b.junkCoin:SetShown(junk)
 		if junk then
 			local w = b.icon and b.icon:GetWidth() or 24
-			local s = math.max(10, math.floor((w > 0 and w or 24) * 0.45 + 0.5))
+			local s = math.max(10, math.floor((w > 0 and w or 24) * J.COIN_SCALE + 0.5))
 			b.junkCoin:SetSize(s, s)
 			b.junkCoin:ClearAllPoints(); b.junkCoin:SetPoint("TOPLEFT", b.icon, "TOPLEFT", 1, -1)
 		end

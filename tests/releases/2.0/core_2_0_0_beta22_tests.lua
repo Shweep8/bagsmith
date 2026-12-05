@@ -54,7 +54,7 @@ for _, ver in ipairs({ "2.0.0", "2.0.0-beta22", "2.0.1" }) do
 	-- the NEW tags: 2.0's, while the release is 2.0 (a patch, 2.0.1, still shows them, as 1.x patches did)
 	local P = n.SettingsPanel
 	-- (by design since 2.1.0-beta1: the shipped list is 2.1's, so under 2.0 it tags nothing, 2.0's rows nor 2.1's)
-	check(P.NEW.release == "2.3" and P:InRelease("keys", "tabStyle") == false and P:InRelease("keys", "dimJunkLook") == false, ver .. ": Settings' NEW list is 2.3's, which tags nothing under 2.0")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now; its own Dim Junk Look stands where 2.2's Hide the Free Slot Counts stood)
+	check(P.NEW.release == "2.3" and P:InRelease("keys", "tabStyle") == false and P:InRelease("keys", "__dimJunk") == false, ver .. ": Settings' NEW list is 2.3's, which tags nothing under 2.0")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now; its own Dim Junk Look stands where 2.2's Hide the Free Slot Counts stood)   -- (by design since 2.3.0-beta2: Dim Junk as four cards, their key __dimJunk in place of dimJunkLook)
 	-- Settings' footer names the running version as it is
 	P:Show(); M.runTimers()
 	check(P.frame.version and P.frame.version.text == "BagSmith " .. ver, ver .. ": Settings' footer says BagSmith " .. ver .. " (" .. tostring(P.frame.version and P.frame.version.text) .. ")")
@@ -65,7 +65,7 @@ end
 do
 	local n = boot("2.0.0")
 	n.version = "2.3.0"   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now; checked at 2.3.0, the release that list is for)
-	check(n.SettingsPanel:InRelease("keys", "tabStyle") == false and n.SettingsPanel:InRelease("keys", "hideCleanBtn") == false and n.SettingsPanel:InRelease("keys", "hideSlotCounts") == false and n.SettingsPanel:InRelease("keys", "dimJunkLook") == true, "at 2.3.0, 2.0's, 2.1's and 2.2's NEW tags no longer show, and 2.3's do")   -- (by design since 2.2.0-beta1: the release with the list is 2.2 now, and 2.1's Hide the Clean Up Button is no longer on it)   -- (by design since 2.1.0-beta1: 2.1's own, now that it has one)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now)
+	check(n.SettingsPanel:InRelease("keys", "tabStyle") == false and n.SettingsPanel:InRelease("keys", "hideCleanBtn") == false and n.SettingsPanel:InRelease("keys", "hideSlotCounts") == false and n.SettingsPanel:InRelease("keys", "__dimJunk") == true, "at 2.3.0, 2.0's, 2.1's and 2.2's NEW tags no longer show, and 2.3's do")   -- (by design since 2.2.0-beta1: the release with the list is 2.2 now, and 2.1's Hide the Clean Up Button is no longer on it)   -- (by design since 2.1.0-beta1: 2.1's own, now that it has one)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now)   -- (by design since 2.3.0-beta2: Dim Junk as four cards, their key __dimJunk in place of dimJunkLook)
 end
 
 local toc = slurp("BagSmith/BagSmith.toc")
