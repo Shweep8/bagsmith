@@ -1,3 +1,12 @@
+## 2.1.1
+
+Fixed:
+- BagSmith no longer keeps working in the background while your bags are open, which could slow your game down,
+  most of all at a vendor or the auction house. With Split Consumables by Type on, a food or drink item the game
+  gave no use for kept BagSmith checking your bags over and over; now it goes with your other consumables. And
+  BagSmith now looks at your bags again only when an item it's waiting on arrives, not every item a vendor or another
+  addon loads.
+
 ## 2.1.0
 
 *Heads up:*

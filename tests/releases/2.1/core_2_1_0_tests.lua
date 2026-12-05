@@ -27,8 +27,8 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local top = log:match("^## 2%.1%.0\n(.-)\n## 2%.0%.0\n")
-	check(top ~= nil, "the changelog opens with 2.1.0, above 2.0.0")
+	local top = ("\n" .. log):match("\n## 2%.1%.0\n(.-)\n## 2%.0%.0\n")
+	check(top ~= nil, "the changelog has 2.1.0, above 2.0.0")   -- (by design since 2.1.1-beta1: the changelog opens with 2.1.1 now; 2.1.0's section comes after it)
 	top = "\n" .. (top or "")
 	local h, n, c, f = top:find("\n%*Heads up:%*\n"), top:find("\nNew:\n"), top:find("\nChanged:\n"), top:find("\nFixed:\n")
 	check(h and n and c and f and h < n and n < c and c < f, "Heads up, then New, Changed and Fixed")

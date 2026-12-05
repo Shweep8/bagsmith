@@ -12,6 +12,15 @@ ns.bankItems = {}   -- live bank records (last seen while bank was open)
 ns.bagInfo = {}     -- bag -> { size, free, family, name }
 ns.atBank = false
 ns.pendingInfo = false
+-- (2.1.1-beta1) the items the last scan is waiting on, by item ID: their data arriving rescans the bags, and no other
+-- item's does (a vendor, the auction house or another addon loads hundreds; each rescanned and redrew the bags while
+-- anything at all was waiting, and something that never arrives kept that up for good). ns:WaitForItem notes one.
+ns.pendingIDs = {}
+function ns:WaitForItem(itemID)
+	ns.pendingInfo = true
+	itemID = tonumber(itemID)
+	if itemID then ns.pendingIDs[itemID] = true else ns.pendingAny = true end
+end
 
 local function bagSize(bag)
 	if bag == ns.KEYRING and type(GetKeyRingSize) == "function" then
@@ -173,7 +182,7 @@ local function readSlot(bag, slot, now, bagIndex, firstStamp)
 		rec.classID, rec.subclassID, rec.bindType = classID, subclassID, bindType
 		rec.isCraftingReagent = isCraftingReagent and true or false
 	else
-		ns.pendingInfo = true
+		ns:WaitForItem(info.itemID)   -- (2.1.1-beta1: by its ID)
 		if C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(info.itemID) end
 		-- (1.10.0-beta13, the beta12 audit's F5) with no name from the game or from the item's link, the "Item 1234"
 		-- above is only for showing: marked, as an unknown quality is, so no rule reads it as the item's name
@@ -300,6 +309,7 @@ function ns:Scan()
 	if ns.GearSets then ns.GearSets:Rebuild(); ns.GearSets.dirty = false end
 	local now, seen = time(), {}
 	ns.pendingInfo = false
+	ns.pendingIDs, ns.pendingAny = {}, nil   -- (2.1.1-beta1)
 	-- Recent lists what came from outside (loot, vendors, mail, trades, quests,
 	-- crafting). Anything first seen in the bank or on your character was
 	-- already yours, so its first-seen time is the session's start, which
@@ -915,7 +925,14 @@ ns:OnSignal("ADDON_READY", function()
 		ns:SaveCache(true)
 	end)
 	ns:On("PLAYER_MONEY", function() ns:NoteLiveMoney(); ns:ScheduleCacheSave(); ns:Fire("MONEY_CHANGED") end)
-	ns:On("GET_ITEM_INFO_RECEIVED", function() if ns.pendingInfo then rescan() end end)
+	-- (2.1.1-beta1) only an item the bags are waiting on: two players on 2.1.0 saw BagSmith busy for as long as the
+	-- bags were open (a Food & Drink item the game names no use spell for asked for its data on every scan, and every
+	-- answer rescanned; Core/Classify.lua), and every item a vendor loads rescanned while anything waited
+	ns:On("GET_ITEM_INFO_RECEIVED", function(itemID)
+		if not ns.pendingInfo then return end
+		itemID = tonumber(itemID)
+		if ns.pendingAny or not itemID or ns.pendingIDs[itemID] then rescan() end
+	end)
 	ns:On("BANKFRAME_OPENED", function() ns.atBank = true; ns:Scan(); ns:Fire("BANK_OPENED") end)
 	-- Saving waits 1.5 s to batch changes, and only includes the bank while
 	-- it's open: save now, before leaving, so a last-second change is kept.

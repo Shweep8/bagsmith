@@ -379,8 +379,8 @@ do
 	local beta = tonumber(ver:match("%-beta(%d+)$") or "") or math.huge
 	check(num > 20100 or (num == 20100 and beta >= 1), "the TOC is at 2.1.0-beta1 or later: " .. ver)
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local sec = log:match("^(## 2%.1%.0\n.-)\n## 2%.0%.0\n")
-	check(sec ~= nil, "the changelog opens with a 2.1.0 section, above 2.0.0's")
+	local sec = ("\n" .. log):match("\n(## 2%.1%.0\n.-)\n## 2%.0%.0\n")
+	check(sec ~= nil, "the changelog has a 2.1.0 section, above 2.0.0's")   -- (by design since 2.1.1-beta1: the changelog opens with 2.1.1 now; 2.1.0's section comes after it)
 	sec = sec or ""
 	local hu, nw, ch, fx = sec:find("*Heads up:*", 1, true), sec:find("\nNew:\n", 1, true), sec:find("\nChanged:\n", 1, true), sec:find("\nFixed:\n", 1, true)
 	check(hu and nw and ch and fx and hu < nw and nw < ch and ch < fx, "Heads up, then New, Changed, Fixed")
