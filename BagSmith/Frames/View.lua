@@ -1443,10 +1443,14 @@ function View:PlaceSearch()
 end
 
 -- (2.3.0-beta1) The room the search box keeps for the note and its x: the longest note this window can show as it
--- stands (what it says about whose bags these are, then a count as long as its total), so the box only changes length
--- when that changes (opening the bank, another character), never while a search narrows the list. None in Travel Mode.
+-- stands (what it says about whose bags these are, then a count as long as its total), so the box doesn't change length
+-- while a search narrows the list further. None in Travel Mode. (2.3.0-beta2) None at rest either, below.
 function View:NoteRoom()
-	if not self.countMeasure or self:TravelOn() then
+	-- (2.3.0-beta2, Shweep: "kinda wish search was full width until that space was needed to count filter results and
+	-- clear them") none until a search or a filter narrows the list, or the window has a standing note ("saved view",
+	-- "read only"): the box is full width at rest, shortens once when narrowing starts, and is full width again cleared
+	local standing = (self.noteState or "") ~= ""
+	if not self.countMeasure or self:TravelOn() or not (standing or self:Narrowing()) then
 		self.noteRoom = 0
 		if self.noteSlot then self.noteSlot:SetWidth(0.1) end
 		return 0

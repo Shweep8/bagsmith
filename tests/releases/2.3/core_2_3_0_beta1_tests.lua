@@ -209,7 +209,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(w0 and w0 > 100 and not V.countNote:IsShown() and not V.btnShowAll:IsShown(), skin .. ": bags, nothing narrowing: no note, no x, the box " .. tostring(w0))
 	type_(V.search, "Thing"); frames(M, 8)
 	check(V.countNote:IsShown() and V.countNote:GetText():find("^%d+ of %d+ shown$") and V.btnShowAll:IsShown(), skin .. ": searching: \"" .. tostring(V.countNote:GetText()) .. "\" after the box, and the x")
-	check(math.abs(V.search:GetWidth() - w0) < 0.5, skin .. ": the box kept its length while the search narrowed the list")
+	-- (by design since 2.3.0-beta2: full width at rest, one change when narrowing starts, none while it narrows further)
+	local w1 = V.search:GetWidth()
+	check(w1 < w0 - 50, skin .. ": the box was full width at rest, and shortened once the search began (" .. w0 .. " to " .. w1 .. ")")
+	type_(V.search, "Thing 1"); frames(M, 8)
+	check(math.abs(V.search:GetWidth() - w1) < 0.5, skin .. ": and kept that length while the search narrowed further")
 	check(not V.subText:IsShown(), skin .. ": and the title row shows no note")
 	local nl, xr, fl = V.countNote:GetLeft(), V.btnShowAll:GetRight(), V.btnFilter:GetLeft()
 	check(nl and xr and fl and nl >= V.search:GetRight() and xr <= fl, skin .. ": the note and x sit between the box and Filter")
@@ -217,6 +221,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	V.st.filters.q = V.st.filters.q or {}
 	V.btnShowAll:GetScript("OnClick")(V.btnShowAll); frames(M, 8)
 	check(V.search:GetText() == "" and n.FilterCount(V.st.filters) == 0 and not V.countNote:IsShown() and not V.btnShowAll:IsShown(), skin .. ": the x: search and filters cleared, everything shown")
+	check(math.abs(V.search:GetWidth() - w0) < 0.5, skin .. ": and the box is full width again")   -- (2.3.0-beta2)
+	-- (2.3.0-beta2) a note that always shows here (another character's bags, the bank away from it) keeps its room at rest
+	local state0 = V.noteState
+	V.noteState = "read only"
+	check(V:NoteRoom() > 0, skin .. ": with a standing note (read only), the room is kept even with nothing narrowing")
+	V.noteState = state0
+	check(V:NoteRoom() == 0, skin .. ": without one, none")
 	-- Travel Mode: the note on the title row, as before
 	n:Set("travelMode", true); frames(M, 8)
 	type_(V.search, "Thing"); frames(M, 8)
@@ -229,7 +240,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		local bw = B.search:GetWidth()
 		type_(B.search, "Thing"); frames(M, 8)
 		check(B.countNote:IsShown() or (B.noteText or "") == "", skin .. ": bank: the note after its box when it has one")
-		check(math.abs(B.search:GetWidth() - bw) < 0.5 and not B.subText:IsShown(), skin .. ": bank: the box keeps its length, nothing on the title row (Classic's was cut off by the title strip)")
+		check(B.search:GetWidth() < bw and not B.subText:IsShown(), skin .. ": bank: the box makes room for the note, nothing on the title row (Classic's was cut off by the title strip)")   -- (by design since 2.3.0-beta2: full width at rest)
 		local edge = (B.btnCleanBank and B.btnCleanBank:IsShown()) and B.btnCleanBank or B.btnFilter
 		check(B.btnShowAll:IsShown() and B.btnShowAll:GetRight() <= edge:GetLeft(), skin .. ": bank: the x before the broom (or Filter)")
 		type_(B.search, "")
