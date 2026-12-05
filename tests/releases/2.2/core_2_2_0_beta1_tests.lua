@@ -566,11 +566,12 @@ end
 do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("## Version: ([^\n]+)") or ""
-	check(ver == "2.2.0" or ver:match("^2%.2%.0%-beta%d+$") ~= nil, "the TOC says 2.2.0-beta1 or later in 2.2.0: " .. ver)   -- (by design since 2.2.0-beta2: the version moves on)
+	check(ver == "2.2.0" or ver:match("^2%.2%.0%-beta%d+$") ~= nil or (tonumber(ver:match("^2%.(%d+)%.")) or 0) * 100 + (tonumber(ver:match("^2%.%d+%.(%d+)")) or 0) > 200, "the TOC says 2.2.0-beta1 or later in 2.2.0: " .. ver)   -- (by design since 2.2.0-beta2: the version moves on)   -- (by design since 2.2.1-beta1: a later version passes too)
 	check(toc:find("## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, TradeSkillMaster, ItemTree, SharpiesGearJudge, ForeverLevelingBiS\n", 1, true) ~= nil, "Sharpie's Gear Judge and Forever Leveling BiS load first when they're there")
 	local log = slurp("BagSmith/CHANGELOG.md")
-	check(log:sub(1, 10) == "## 2.2.0\n\n", "the changelog opens with 2.2.0")
-	local sec = log:match("^## 2%.2%.0\n(.-)\n## 2%.1%.0") or ""
+	check(log:sub(1, 10) == "## 2.2.0\n\n" or (log:match("^## 2%.2%.[1-9]%d*\n") ~= nil and log:find("\n## 2.2.0\n\n", 1, true) ~= nil),
+		"the changelog opens with 2.2.0, or with a 2.2 patch above it")   -- (by design since 2.2.1-beta1: the 2.2.1 hotfix goes above 2.2.0)
+	local sec = ("\n" .. log):match("\n## 2%.2%.0\n(.-)\n## 2%.1%.0") or ""   -- (by design since 2.2.1-beta1: the 2.2.1 hotfix goes above 2.2.0)
 	check(sec:find("Sharpie's Gear Judge", 1, true) and sec:find("Forever Leveling BiS", 1, true) and sec:find("waist", 1, true), "it tells of the upgrade addons and the slot search")
 	check(not sec:find("\226\128\148", 1, true), "no em dash in it")
 	local n = boot({})

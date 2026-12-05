@@ -4303,6 +4303,10 @@ function View:UpdateBarSpace(height, visible)
 	if height <= 0 then visible = math.max(visible or 0, 1)   -- an empty list fits (not "not laid out yet")
 	elseif not visible or visible <= 0 then return end   -- not laid out yet: decide once it is
 	local need = height > visible + 1
+	-- (2.2.1-beta1) Shown in this generation, it stays until a real change (View:Refresh): its own redraws can't hide it
+	-- again. The argument above needs a list that is never shorter when narrower; Split View's packing at a 0.95 scale
+	-- in Fit to Items at its cap wasn't, and the bar flipped on every redraw.
+	if not need and not self.barHidden and self.barShownGen ~= nil and self.barShownGen == self.layoutGen then need = true end
 	if (not need) ~= (self.barHidden and true or false) then
 		-- The bar itself shows or hides at once. Rows hold still under the
 		-- pointer, so the width change waits: holding asks for a tidy-up when
@@ -4317,10 +4321,12 @@ function View:UpdateBarSpace(height, visible)
 		if InCombatLockdown() then ns:Safely("barSpace" .. self.name, function() self:UpdateBarSpace() end); return end
 		self.inBarUpdate = true
 		self.barHidden = not need
+		if need then self.barShownGen = self.layoutGen end
 		bar:SetShown(need)
 		self:PlaceScroll()
 		self.inBarUpdate = false
-		ns:NextFrame("barSpace" .. self.name, function() if self.frame:IsShown() then self:Refresh(true) end end)
+		-- (2.2.1-beta1) a redraw the window asks for itself (View:Refresh, "layout")
+		ns:NextFrame("barSpace" .. self.name, function() if self.frame:IsShown() then self:Refresh(true, "layout") end end)
 		return
 	end
 	bar:SetShown(not self.barHidden)

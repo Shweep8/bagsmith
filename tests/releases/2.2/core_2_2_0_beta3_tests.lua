@@ -193,9 +193,9 @@ end
 do
 	local f = io.open("BagSmith/BagSmith.toc"); local toc = f:read("*a"); f:close()
 	local ver = toc:match("## Version: ([^\n]+)\n") or ""
-	check(ver == "2.2.0" or ver:match("^2%.2%.0%-beta%d+$") ~= nil, "the TOC says 2.2.0-beta3 or later in 2.2.0: " .. ver)   -- (by design since 2.2.0-beta4: the version moves on)
+	check(ver == "2.2.0" or ver:match("^2%.2%.0%-beta%d+$") ~= nil or (tonumber(ver:match("^2%.(%d+)%.")) or 0) * 100 + (tonumber(ver:match("^2%.%d+%.(%d+)")) or 0) > 200, "the TOC says 2.2.0-beta3 or later in 2.2.0: " .. ver)   -- (by design since 2.2.0-beta4: the version moves on)   -- (by design since 2.2.1-beta1: a later version passes too)
 	f = io.open("BagSmith/CHANGELOG.md"); local log = f:read("*a"); f:close()
-	local sec = log:match("^## 2%.2%.0\n(.-)\n## 2%.1%.0\n") or ""
+	local sec = ("\n" .. log):match("\n## 2%.2%.0\n(.-)\n## 2%.1%.0\n") or ""   -- (by design since 2.2.1-beta1: the 2.2.1 hotfix goes above 2.2.0)
 	local fixed = (sec:match("\nFixed:\n(.*)$") or ""):gsub("%s+", " ")
 	check(fixed:find("vendor or the auction house", 1, true) ~= nil and fixed:find("Split Consumables by Type", 1, true) ~= nil, "2.2.0's Fixed list tells of the fix")
 	check(not sec:find("\226\128\148", 1, true) and not log:find("\n## 2%.1%.1\n"), "no em dash, and no 2.1.1 section (it was never released)")
