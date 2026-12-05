@@ -192,7 +192,8 @@ end
 ------------------------------------------------------------------------
 do
 	local f = io.open("BagSmith/BagSmith.toc"); local toc = f:read("*a"); f:close()
-	check(toc:find("## Version: 2.2.0-beta3\n", 1, true) ~= nil, "the TOC says 2.2.0-beta3")
+	local ver = toc:match("## Version: ([^\n]+)\n") or ""
+	check(ver == "2.2.0" or ver:match("^2%.2%.0%-beta%d+$") ~= nil, "the TOC says 2.2.0-beta3 or later in 2.2.0: " .. ver)   -- (by design since 2.2.0-beta4: the version moves on)
 	f = io.open("BagSmith/CHANGELOG.md"); local log = f:read("*a"); f:close()
 	local sec = log:match("^## 2%.2%.0\n(.-)\n## 2%.1%.0\n") or ""
 	local fixed = (sec:match("\nFixed:\n(.*)$") or ""):gsub("%s+", " ")

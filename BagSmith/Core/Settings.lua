@@ -147,7 +147,8 @@ local DEFAULTS = {
 	lockWindows = false,                     -- (1.7.0-beta2) BagSmith's windows can't be moved or resized
 	bgOpacity = 1,                           -- (1.6.0) the bag windows' frame and backdrop (items and text stay crisp)
 	bgWhole = false,                         -- (1.6.0) Whole Window: the bag windows' items, text and buttons follow it too
-	fadeMoving = false, movingAlpha = 0.5,   -- (1.6.0) the bag windows fade while the character moves (back on hover)
+	fadeMoving = false, movingAlpha = 0.5,   -- (1.6.0) the bag windows fade while the character moves (until it stops)
+	movingHover = false,   -- (2.2.0-beta4) Brighten on Mouseover: while moving, the bag window pointed at shows at its normal opacity
 	helpTips = true,                         -- (1.6.0) tooltips on BagSmith's own controls (item tooltips always show)
 	replaceBlizzardBags = true,   -- open with the bag keybind and stand in for Blizzard's bags
 	-- (1.11.0-beta2, Shweep: "something more like auto open with, and then list out all the places", then "The lighter

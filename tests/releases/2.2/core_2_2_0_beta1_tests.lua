@@ -575,7 +575,7 @@ do
 	check(not sec:find("\226\128\148", 1, true), "no em dash in it")
 	local n = boot({})
 	local e = n.WhatsNew.ENTRIES[1]
-	check(e.v == "2.2.0" and e.heading == "BagSmith 2.2" and #e.items == 3, "What's New opens with the 2.2 card")
+	check(e.v == "2.2.0" and e.heading == "BagSmith 2.2" and #e.items == 4, "What's New opens with the 2.2 card")   -- (by design since 2.2.0-beta4: a fourth bullet, Brighten on Mouseover)
 	check(n.SettingsPanel.NEW.release == "2.2" and n.SettingsPanel.NEW.keys.upgradeSource == "addons", "Settings' NEW list is 2.2's")
 	check((n.errors or 0) == 0, "no errors")
 end

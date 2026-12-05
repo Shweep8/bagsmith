@@ -16,6 +16,9 @@ New:
   Back switches are on, and say which addon it was.
 - Hide the Free Slot Counts and Hide the Bag Bar Button, in Settings > Style, for a tidier bottom row. Hiding the
   bag bar's button closes the bag bar too.
+- Brighten on Mouseover, under Fade While Moving in Settings > Windows > Opacity, Fading & Combat: while you're moving,
+  point at a faded window to see it clearly again. It fades once more when you move the pointer away. Off unless you
+  turn it on.
 - For addon authors: BagSmith.API 1.4 lets any addon give BagSmith its own upgrade answers. See the plugin docs.
 
 Fixed:

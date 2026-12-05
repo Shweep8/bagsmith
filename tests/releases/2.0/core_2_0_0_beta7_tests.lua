@@ -543,7 +543,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(table.concat(widths, ",") == "493,475,493,493,493", skin .. ": each as wide as its place allows: " .. table.concat(widths, ","))
 	rows = find("combat")
 	win = pageRows(rows, "Windows")
-	check(line(win) == "ptitle@0:Windows | head@0:Opacity, Fading & Combat | sub@10:Always | step@10:Background Opacity | check@28:Whole Window | sub@10:While Moving | check@10:Fade While Moving | step@28:Opacity While Moving | sub@10:In Combat | check@10:Fade in Combat | step@28:Opacity in Combat | check@10:Prevent Accidental Clicks in Combat",
+	-- (by design since 2.2.0-beta4: Brighten on Mouseover, indented under Fade While Moving after Opacity While Moving)
+	check(line(win) == "ptitle@0:Windows | head@0:Opacity, Fading & Combat | sub@10:Always | step@10:Background Opacity | check@28:Whole Window | sub@10:While Moving | check@10:Fade While Moving | step@28:Opacity While Moving | check@28:Brighten on Mouseover | sub@10:In Combat | check@10:Fade in Combat | step@28:Opacity in Combat | check@10:Prevent Accidental Clicks in Combat",
 		skin .. ": combat names the card, and finds it whole, each row at its own indent: " .. line(win))
 	-- two steps in: the setting it belongs to comes one step out from it, as on the page
 	rows = find("loot rolls")

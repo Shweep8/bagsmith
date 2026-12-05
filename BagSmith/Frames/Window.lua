@@ -518,24 +518,66 @@ end
 --   in combat    the combat fade dims every BagSmith window, helpers included (and can ignore clicks).
 -- A fade never makes a window brighter than its normal opacity. (beta3: pointing at a window no longer brings it back
 -- while moving: Shweep found it unhelpful; it comes back when the character stops.)
+-- (2.2.0-beta4, Shweep: "a sub-setting to allow opacity to revert on mouse over while moving") Brighten on Mouseover, off
+-- by default: while the character moves, the bag window the pointer is over shows at its normal opacity again, and fades
+-- when the pointer leaves. A window is many frames, so its own OnEnter and OnLeave can't tell when the pointer is over
+-- it; a small check (ns.HOVER_STEP seconds apart) asks the window, and runs only while the character moves with both
+-- settings on (ns:FollowHover, below): standing still, nothing runs.
+ns.HOVER_STEP = 0.1
+local function hoverWanted(inCombat)
+	local db = ns.db
+	return (db and db.fadeMoving and db.movingHover and ns.moving and not inCombat) and true or false
+end
+local function pointedAt(f)
+	return (f.IsShown and f:IsShown() and f.IsMouseOver and f:IsMouseOver()) and true or false
+end
 function ns:ApplyCombatFade(inCombat)
 	local db = ns.db
 	local fade = inCombat and db.combatFade
 	local lock = fade and db.combatLock
 	local moving = not inCombat and ns.moving and db.fadeMoving and true or false
+	local hover = hoverWanted(inCombat)
 	local whole = db.bgWhole and (tonumber(db.bgOpacity) or 1) or 1
 	for _, f in ipairs(combatFrames()) do
 		if not f.bsSoftClosed then   -- (1.5.6) a window closed as far as the player can tell stays that way
 			local base = f.view and whole or 1
 			local a = base
+			f.bsHoverBright = nil
 			if fade then a = math.min(base, db.combatAlpha or 1)
-			elseif moving and f.view then a = math.min(base, db.movingAlpha or 0.5) end
+			elseif moving and f.view then
+				if hover and pointedAt(f) then f.bsHoverBright = true   -- (2.2.0-beta4) pointed at: its normal opacity
+				else a = math.min(base, db.movingAlpha or 0.5) end
+			end
 			f:SetAlpha(a)
 			shieldFor(f):SetShown(lock and true or false)
 		end
 	end
 	ns.combatFaded = fade or false
+	ns:FollowHover(inCombat)
 end
+-- (2.2.0-beta4) The check for Brighten on Mouseover: on while it's wanted, off otherwise. Each step it looks for a bag
+-- window whose pointed-at state changed since the fade was applied, and applies it again only then.
+local hoverFrame
+local function hoverStep(self, elapsed)
+	self.wait = (self.wait or 0) - (elapsed or 0)
+	if self.wait > 0 then return end
+	self.wait = ns.HOVER_STEP
+	local inCombat = InCombatLockdown and InCombatLockdown() or false
+	if not hoverWanted(inCombat) then self:SetScript("OnUpdate", nil); return end
+	for _, v in pairs(ns.views or {}) do
+		local f = v.frame
+		if f and not f.bsSoftClosed and pointedAt(f) ~= (f.bsHoverBright or false) then ns:ApplyCombatFade(inCombat); return end
+	end
+end
+function ns:FollowHover(inCombat)
+	if not hoverWanted(inCombat) then
+		if hoverFrame then hoverFrame:SetScript("OnUpdate", nil) end
+		return
+	end
+	hoverFrame = hoverFrame or CreateFrame("Frame")
+	if not hoverFrame:GetScript("OnUpdate") then hoverFrame.wait = ns.HOVER_STEP; hoverFrame:SetScript("OnUpdate", hoverStep) end
+end
+function ns:HoverFollowing() return (hoverFrame and hoverFrame:GetScript("OnUpdate")) and true or false end   -- (for the tests)
 -- (1.6.0) Background Opacity: the bag windows' frame and background only (with Whole Window on, they stay full and the
 -- whole window fades instead, in ApplyCombatFade). Modern: the backdrop's own colours. Classic: the game frame's background
 -- pieces and BagSmith's own layers over them (the stone tile, the shade, the corner filigree: beta3, Shweep found Classic
@@ -593,7 +635,7 @@ end)
 ns:OnSignal("COMBAT_ENDED", function() ns:ApplyCombatFade(false) end)
 ns:OnSignal("SETTINGS_CHANGED", function(key)
 	if key == nil or key == "combatFade" or key == "combatAlpha" or key == "combatLock" or key == "fadeMoving" or key == "movingAlpha"
-		or key == "bgOpacity" or key == "bgWhole" then ns:ApplyCombatFade(InCombatLockdown()) end
+		or key == "movingHover" or key == "bgOpacity" or key == "bgWhole" then ns:ApplyCombatFade(InCombatLockdown()) end
 	-- (1.6.0) Background Opacity, now and after a skin change re-dresses the windows
 	if key == nil or key == "bgOpacity" or key == "bgWhole" then ns:ApplyBgOpacity() end
 	if key == "skin" and ns.NextFrame then ns:NextFrame("bgOpacity:skin", function() ns:ApplyBgOpacity() end) end

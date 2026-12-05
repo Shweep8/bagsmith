@@ -132,11 +132,12 @@ Panel.NEW = {
 	-- (2.1.0-beta1) 2.1's: Hide the Clean Up Button, on Style. (2.0's list, for the record: the Tabs page's three tab rows and
 	-- its folded Placement, Collapsing & Hiding card, and Quick Setup's button.)
 	-- (2.2.0-beta1) 2.2's: the Gear Upgrades card on Addon Sources and its Upgrade Source; Hide the Free Slot Counts and
-	-- Hide the Bag Bar Button on Style. (2.1's: Hide the Clean Up Button.)
+	-- Hide the Bag Bar Button on Style. (2.1's: Hide the Clean Up Button.) (2.2.0-beta4) and Brighten on Mouseover, inside
+	-- the folded Opacity, Fading & Combat card on Windows (the card's line wears the tag while it's folded).
 	release = "2.2",
 	pages = {},
-	heads = { ["addons/Gear Upgrades"] = "addons" },
-	keys = { upgradeSource = "addons", hideSlotCounts = "look", hideBagBarBtn = "look" },
+	heads = { ["addons/Gear Upgrades"] = "addons", ["window/Opacity, Fading & Combat"] = "window" },
+	keys = { upgradeSource = "addons", hideSlotCounts = "look", hideBagBarBtn = "look", movingHover = "window" },
 	buttons = {},
 	added = {},
 }
@@ -4029,7 +4030,12 @@ pages.window = function(self, db)
 		end)
 		self:Sub("While Moving")
 		self:Check("fadeMoving", "Fade While Moving", "Dims your bags, bank and individual bag windows while your character is moving.")
-		self:Indented(function() self:Step("movingAlpha", "Opacity While Moving", 0.05, "%d%%") end)
+		self:Indented(function()
+			self:Step("movingAlpha", "Opacity While Moving", 0.05, "%d%%")
+			-- (2.2.0-beta4, Shweep) back to normal while pointed at (Window.lua: ns:ApplyCombatFade); greyed without the fade
+			self:Check("movingHover", "Brighten on Mouseover", "While you're moving, pointing at a window brings it back to normal until you move the pointer away.",
+				not db.fadeMoving and { disabled = true, checked = db.movingHover, why = "Works only while Fade While Moving is on." } or nil)
+		end)
 		self:Sub("In Combat")
 		self:Row("combatFade")   -- (2.0.1-beta1) these two are written once, in Panel.ROWS: Quick Setup shows them too
 		self:Indented(function() self:Step("combatAlpha", "Opacity in Combat", 0.05, "%d%%") end)
