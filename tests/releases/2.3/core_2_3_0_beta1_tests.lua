@@ -134,6 +134,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local pics = P.PICTURES.dimJunkLook
 	local function tones(spec) local t = {}; for _, r in ipairs(spec) do t[#t + 1] = r[5] end; return table.concat(t, ",") end
 	check(pics and tones(pics.sepia()) ~= tones(pics.gray()) and tones(pics.gray()) ~= tones(pics.bw()), skin .. ": its three pictures differ")
+	-- each picture's junk item is filled, framed and drawn in its own look
+	for _, look in ipairs({ "sepia", "gray", "bw" }) do
+		local fill, edge, ink = false, false, false
+		for _, r in ipairs(pics[look]()) do
+			if r[5] == "junk_" .. look then fill = true elseif r[5] == "junk_" .. look .. "_edge" then edge = true elseif r[5] == "junk_" .. look .. "_ink" then ink = true end
+		end
+		check(fill and edge and ink, skin .. ": " .. look .. "'s picture: its junk item's fill, frame and shape in " .. look)
+	end
 	for _, look in ipairs({ "sepia", "gray", "bw" }) do
 		local _, _, _, a = P.ToneColor("junk_" .. look); check(a == 1, skin .. ": " .. look .. "'s tones are solid")
 	end
