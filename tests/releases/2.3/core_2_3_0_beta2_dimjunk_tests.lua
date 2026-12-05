@@ -1,16 +1,22 @@
 -- ======== 2.3.0-beta2: Dim Junk as four cards (Shweep, 5 Dec) ========
 -- His word on beta1's Dim Junk Look: "new junk image cards are rather confusing to understand what the focus of the
 -- decision is". Of two ways shown him, "option B and instead of the checkbox just have 4 side by side. also maybe this
--- is one time we use a sample Junk item ID: 134321". So in Settings > Item Icons > Icon Size & Dimming:
+-- is one time we use a sample Junk item ID: 134321"; and on whether that was an item or an icon, "just pick any
+-- colorful icon that looks like junk". So in Settings > Item Icons > Icon Size & Dimming:
 -- 1. one row, Dim Junk, of four picture cards, Off, Sepia, Grayscale, Black and White, in place of the Dim Junk switch
 --    and the Dim Junk Look row under it; stored as before (dimJunk and dimJunkLook), so no one's choice changes;
--- 2. each card one larger item in that look: item 134321's own icon (a stock one when the client doesn't know it),
+-- 2. each card one larger item in that look: a junk icon, a red creature organ (the first of three junk icons the game
+--    has, by GetFileIDFromPath; a plain stock icon if it has none, or can't say),
 --    greyed, tinted and faded with the bags' own calls and the look's own numbers (J.LOOKS), Off in its own colors,
 --    with the junk coin on its top left corner as the bags draw it;
 -- 3. the help under the row follows the card; a search finds it; it wears 2.3's NEW tag; both skins, no errors.
 -- Every other picture is drawn as before: a card that showed one of these and then shows another drawing has no
 -- greyed or faded piece left.
 
+local ORGAN, EYE, CLAW = "Interface\\Icons\\INV_Misc_Organ_03", "Interface\\Icons\\INV_Misc_Eye_01", "Interface\\Icons\\INV_Misc_MonsterClaw_04"
+-- the game's files, as GetFileIDFromPath knows them (the mock has no such call: this set's client has the three)
+local HAS = { [ORGAN] = 136168, [EYE] = 133884, [CLAW] = 134296 }
+local function fileIDs(has) _G.GetFileIDFromPath = function(path) return has[path] end end
 local function boot(skin, profile)
 	package.loaded.mock = nil
 	local M = require("mock")
@@ -21,6 +27,7 @@ local function boot(skin, profile)
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = p }, whatsNewSeen = "2.3.0" }
 	_G.BagSmithWhatsNew = nil
+	fileIDs(HAS)
 	local n = M.loadAddon("BagSmith")
 	n.version = "2.3.0-beta2"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
@@ -120,7 +127,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	end
 
 	------------------------------------------------------------------------
-	-- 3. Each card: item 134321 in that look, as the bags dim it, with the junk coin
+	-- 3. Each card: the junk icon in that look, as the bags dim it, with the junk coin
 	------------------------------------------------------------------------
 	n, M, P = boot(skin, { dimJunk = true })
 	ToggleAllBags(); frames(M)
@@ -131,10 +138,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		local it, coin = c and piece(c, "item"), c and piece(c, "coin")
 		local L = n.Junk.LOOKS[opt]
 		if opt == "off" then
-			check(it and it.texture == STOCK and it.desaturated == false and it.color[1] == 1 and it.color[2] == 1 and it.color[3] == 1 and it:GetAlpha() == 1,
+			check(it and it.texture == ORGAN and it.desaturated == false and it.color[1] == 1 and it.color[2] == 1 and it.color[3] == 1 and it:GetAlpha() == 1,
 				skin .. ": Off: the item in its own colors, untouched")
 		else
-			check(it and it.texture == STOCK and it.desaturated == true and it.color[1] == L.tint[1] and it.color[2] == L.tint[2] and it.color[3] == L.tint[3] and it:GetAlpha() == L.alpha,
+			check(it and it.texture == ORGAN and it.desaturated == true and it.color[1] == L.tint[1] and it.color[2] == L.tint[2] and it.color[3] == L.tint[3] and it:GetAlpha() == L.alpha,
 				skin .. ": " .. opt .. ": the item greyed, tinted and faded exactly as J.LOOKS." .. opt .. " says")
 			-- the same calls on the same numbers as a junk icon in the bags, in this look
 			n:Set("dimJunkLook", opt); frames(M)
@@ -165,28 +172,24 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(coin and coin.atlas == "bags-junkcoin", skin .. ": where the game has the junk coin's atlas, the card's coin is it")
 	C_Texture.GetAtlasInfo = getInfo
 
-	-- the item's own icon, when the client knows item 134321
-	local asked
-	local saved = { C_Item.GetItemIconByID, _G.GetItemIcon }
-	C_Item.GetItemIconByID = function(id) asked = id; return id == 134321 and 4242 or 134400 end
-	P:Refresh(); M.runTimers()
-	local all = true
-	for _, opt in ipairs({ "off", "sepia", "gray", "bw" }) do local it = piece(card(P, opt), "item"); if not (it and it.texture == 4242) then all = false end end
-	check(all and asked == 134321 and P.DIM_JUNK_ITEM == 134321, skin .. ": the client knows item 134321: every card shows its own icon")
-	-- the older call, where the newer one is missing
-	C_Item.GetItemIconByID = nil
-	_G.GetItemIcon = function(id) return id == 134321 and 4343 or nil end
-	check(P.DimJunkIcon() == 4343, skin .. ": GetItemIcon answers where C_Item.GetItemIconByID is missing")
-	-- the question mark, an error, or nothing: the stock icon, never nothing
-	C_Item.GetItemIconByID = function() return 134400 end; _G.GetItemIcon = nil
-	check(P.DimJunkIcon() == STOCK, skin .. ": the game's question mark (an item it doesn't know): the stock icon")
-	C_Item.GetItemIconByID = function() error("no such item") end
+	-- the icon: the first junk icon the game has, never nothing
+	check(P.DIM_JUNK_ICONS[1] == ORGAN and P.DIM_JUNK_ICONS[2] == EYE and P.DIM_JUNK_ICONS[3] == CLAW and P.DIM_JUNK_STOCK == STOCK, skin .. ": a red organ, then an eye, then a claw, then the stock icon")
+	check(P.DimJunkIcon() == ORGAN, skin .. ": the game has the organ: the organ")
+	fileIDs({ [EYE] = 1, [CLAW] = 2 })
+	check(P.DimJunkIcon() == EYE, skin .. ": no organ: the eye")
+	fileIDs({ [CLAW] = 2 })
+	check(P.DimJunkIcon() == CLAW, skin .. ": only the claw: the claw")
+	fileIDs({ [ORGAN] = 0 })
+	check(P.DimJunkIcon() == STOCK, skin .. ": none of them (a 0 is no file): the stock icon")
+	_G.GetFileIDFromPath = function() error("no such call") end
 	check(P.DimJunkIcon() == STOCK, skin .. ": a call that errors: the stock icon")
-	C_Item.GetItemIconByID = function() return nil end
-	check(P.DimJunkIcon() == STOCK and P.DIM_JUNK_STOCK == STOCK, skin .. ": no answer: the stock icon")
-	C_Item.GetItemIconByID, _G.GetItemIcon = saved[1], saved[2]
+	_G.GetFileIDFromPath = nil
+	check(P.DimJunkIcon() == STOCK, skin .. ": a client that can't say: the stock icon")
 	P:Refresh(); M.runTimers()
-	check(piece(card(P, "sepia"), "item").texture == STOCK, skin .. ": (the mock's client doesn't know the item)")
+	check(piece(card(P, "sepia"), "item").texture == STOCK, skin .. ": and the cards draw it")
+	fileIDs(HAS)
+	P:Refresh(); M.runTimers()
+	check(piece(card(P, "sepia"), "item").texture == ORGAN, skin .. ": the organ again once the game has it")
 
 	-- every other picture as before: a card that drew Dim Junk, given another drawing, has no greyed or faded piece left
 	local cards = {}

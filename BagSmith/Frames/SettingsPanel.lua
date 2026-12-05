@@ -1753,24 +1753,25 @@ do
 	-- (2.3.0-beta2, Shweep on beta1's three drawings: "new junk image cards are rather confusing to understand what the
 	-- focus of the decision is"; of two ways shown him, "option B and instead of the checkbox just have 4 side by side.
 	-- also maybe this is one time we use a sample Junk item ID: 134321") Dim Junk: one junk item, larger, as the bags
-	-- show it. It is that item's own icon (Panel.DimJunkIcon), greyed, tinted and faded with the bags' own calls and the
+	-- show it, on a junk item's icon (Panel.DimJunkIcon), greyed, tinted and faded with the bags' own calls and the
 	-- look's own numbers (Core/Junk.lua J.LOOKS, as J:Decorate uses them), so each card is the real effect; Off shows it
 	-- in its own colors. On its top left corner, the junk coin as the bags draw it: their art (J:SetCoin), J.COIN_SCALE
 	-- of the icon's width, one in from its corner. Two pieces that are pictures of their own (drawPicture's art), named
 	-- by their tones, the coin drawn over the item.
-	Panel.DIM_JUNK_ITEM = 134321
-	-- A client that doesn't know the item: a plain piece of gear instead, Icon Corners' sample item's (Core/Corners.lua
-	-- C.SAMPLE), an icon BagSmith already shows. Not the question mark, which says "unknown", not "an item".
+	-- The icon (Shweep, 5 Dec, on whether 134321 was an item or an icon: "just pick any colorful icon that looks like
+	-- junk"): a red creature organ, the kind of grey loot players sell, colorful so each look's change shows. The first of
+	-- these the game has (GetFileIDFromPath, as BagBar's key ring art asks); if it has none of them, or can't say, a plain
+	-- piece of gear, Icon Corners' sample item's (Core/Corners.lua C.SAMPLE), an icon BagSmith already shows.
+	Panel.DIM_JUNK_ICONS = { "Interface\\Icons\\INV_Misc_Organ_03", "Interface\\Icons\\INV_Misc_Eye_01", "Interface\\Icons\\INV_Misc_MonsterClaw_04" }
 	Panel.DIM_JUNK_STOCK = "Interface\\Icons\\INV_Chest_Cloth_17"
-	local QUESTION = 134400   -- the question mark: the game's icon for an item it doesn't know
-	local function iconFrom(get)
-		if not get then return nil end
-		local ok, icon = pcall(get, Panel.DIM_JUNK_ITEM)
-		if not ok or icon == QUESTION then return nil end
-		if ns.IconOK(icon) or (type(icon) == "string" and icon ~= "" and not icon:find("QuestionMark")) then return icon end
-	end
 	function Panel.DimJunkIcon()
-		return iconFrom(C_Item and C_Item.GetItemIconByID) or iconFrom(GetItemIcon) or Panel.DIM_JUNK_STOCK
+		if type(GetFileIDFromPath) == "function" then
+			for _, path in ipairs(Panel.DIM_JUNK_ICONS) do
+				local ok, id = pcall(GetFileIDFromPath, path)
+				if ok and type(id) == "number" and id > 0 then return path end
+			end
+		end
+		return Panel.DIM_JUNK_STOCK
 	end
 	-- the item on its texture, its edge trimmed as the bags trim an icon's
 	function Panel.DimJunkArt(t) t:SetTexture(Panel.DimJunkIcon()); t:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
