@@ -2229,7 +2229,8 @@ end
 -- (2.3.0-beta1, Shweep, of a long "All done." card: "for 2.3 - we also need to fix this overlap") The card hung from an
 -- icon fixed 60 above the middle of its area, so a long one (four materials, the session line, See Results, held back
 -- and Show Held Back) ran down over the Results, footer and Close row. Now the whole card, measured piece by piece in
--- the gaps DE:Paint sets, sits in the middle of its area; one too tall for it with the large icon goes without the icon.
+-- the gaps DE:Paint sets, sits in the middle of its area; one too tall for it with the large icon goes without the icon,
+-- and one too tall even then (the window at its smallest) lists its materials on a line together.
 -- The pieces are measured (not read back from the screen), so it's right the first time it's drawn.
 DE.EMPTY_ICON, DE.EMPTY_ICON_GAP, DE.EMPTY_BUTTON = 64, 10, 22
 function DE:EmptyCardHeight(f, pieces, more, heldN, buttons)
@@ -2254,7 +2255,12 @@ function DE:PlaceEmptyCard(f, pieces, more, heldN, buttons)
 	if room <= 0 then room = (f:GetHeight() or 0) - 56 - 44 end
 	local withIcon = h + self.EMPTY_ICON + self.EMPTY_ICON_GAP
 	local icon = withIcon <= room
-	if icon then h = withIcon end
+	if icon then h = withIcon
+	elseif h > room and pieces and (pieces.haul or ""):find("\n", 1, true) then
+		-- still too tall without it (the window at its smallest): the materials on a line together, not one per line
+		f.empty.haul:SetText((pieces.haul:gsub("\n", ", ")))
+		h = self:EmptyCardHeight(f, pieces, more, heldN, buttons)
+	end
 	local top = math.max(0, math.floor((room - h) / 2))
 	f.empty.icon:SetShown(icon)
 	f.empty.icon:ClearAllPoints(); f.empty.head:ClearAllPoints()

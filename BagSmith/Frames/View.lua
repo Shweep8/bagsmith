@@ -710,10 +710,13 @@ function View:Build()
 				if self.searchOpen and (box:GetText() or "") == "" then self:OpenTravelSearch(false) end
 			end)
 		end
+		-- (2.3.0-beta1) the room the box keeps for its note (View:NoteRoom): what follows the box hangs after it
+		self.noteSlot = CreateFrame("Frame", nil, f); self.noteSlot:SetSize(0.1, TOOL_H)
+		self.noteSlot:SetPoint("LEFT", search, "RIGHT", 0, 0)
 		self.btnFilter = textButton(f, "Filter", 64, function() ns.Popups:ToggleFilters(self) end)
 		self.btnFilter.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
 		self.btnFilter:SetHeight(TOOL_H - 4)
-		self.btnFilter:SetPoint("LEFT", search, "RIGHT", 6, 0)
+		self.btnFilter:SetPoint("LEFT", self.noteSlot, "RIGHT", 6, 0)
 		-- (2.3.0-beta1, Shweep: the bank's count "get's cut off" in Classic; "why not end of search bar, it's rather long -
 		-- could even shringk it to hold space for this"; "can't find a easy way to clear a filter in bank or bag that feel
 		-- intuitive") The note ("4 of 49 shown", "saved view", "read only") sits after the search box, in room the box
@@ -895,7 +898,7 @@ function View:Build()
 		if self.isBank then
 			self.btnCleanBank = iconButton(title, MEDIA .. "ui-broom.tga", "Clean Up Bags and Bank", function() self:CleanUp() end)   -- (the title row's, as the bags window's broom is; placed in the search row)
 			self.btnCleanBank.tipSub = "Sorts your bags and your bank, and stacks their items"
-			self.btnCleanBank:SetPoint("LEFT", search, "RIGHT", View.CLEAN_BANK_GAP, 0)
+			self.btnCleanBank:SetPoint("LEFT", self.noteSlot, "RIGHT", View.CLEAN_BANK_GAP, 0)
 			self.btnFilter:ClearAllPoints()
 			self.btnFilter:SetPoint("LEFT", self.btnCleanBank, "RIGHT", View.CLEAN_BANK_GAP, 0)
 		end
@@ -1443,7 +1446,11 @@ end
 -- stands (what it says about whose bags these are, then a count as long as its total), so the box only changes length
 -- when that changes (opening the bank, another character), never while a search narrows the list. None in Travel Mode.
 function View:NoteRoom()
-	if not self.countMeasure or self:TravelOn() then self.noteRoom = 0; return 0 end
+	if not self.countMeasure or self:TravelOn() then
+		self.noteRoom = 0
+		if self.noteSlot then self.noteSlot:SetWidth(0.1) end
+		return 0
+	end
 	local digits = string.rep("9", math.max(2, #tostring(self.noteTotal or 0)))
 	local state = self.noteState or ""
 	self.countMeasure:SetText((state ~= "" and (state .. ", ") or "") .. ("%s of %s shown"):format(digits, digits))
@@ -1451,6 +1458,7 @@ function View:NoteRoom()
 	local w = (m.GetUnboundedStringWidth and m:GetUnboundedStringWidth()) or m:GetStringWidth() or 0
 	local room = math.ceil(8 + w + 6 + 18 + 2)
 	self.noteRoom = room
+	if self.noteSlot then self.noteSlot:SetWidth(math.max(room, 0.1)) end
 	return room
 end
 function View:Narrowing()
@@ -2067,7 +2075,7 @@ function View:SyncCleanButtons()
 		self.btnCleanBank:SetShown(not hide)
 		if self.btnFilter and self.filterBeside ~= hide then
 			self.btnFilter:ClearAllPoints()
-			if hide then self.btnFilter:SetPoint("LEFT", self.search, "RIGHT", 6, 0)
+			if hide then self.btnFilter:SetPoint("LEFT", self.noteSlot or self.search, "RIGHT", 6, 0)
 			else self.btnFilter:SetPoint("LEFT", self.btnCleanBank, "RIGHT", View.CLEAN_BANK_GAP, 0) end
 			self.filterBeside = hide
 		end
