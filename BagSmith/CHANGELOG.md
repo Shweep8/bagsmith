@@ -1,9 +1,9 @@
 ## 2.3.0
 
 *Heads up:*
-- *With a price addon like Auctionator, section headers now show what your items are worth at the auction house
-  (AH) beside their vendor value (V), by default. Turn off Show Section Values in Settings > Sections if you'd
-  rather have plain headers.*
+- *With a price addon like Auctionator, section headers now show what your items are worth at the auction house,
+  beside their vendor value, by default. Turn off Show Section Values in Settings > Sections if you'd rather have
+  plain headers.*
 - *The "4 of 49 shown" note now sits right after the search box instead of beside the window's title.*
 - *Dim Junk is now one row of four choices: Off, Sepia, Grayscale and Black and White. Your setting carries over.*
 
