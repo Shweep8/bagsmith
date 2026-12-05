@@ -3,8 +3,8 @@
 *Heads up:*
 - *Pawn's card in Settings > Addon Sources is now Gear Upgrades, the Pawn column in List view is now Upgrade, and
   the Pawn Upgrade Arrow mark is now Upgrade Arrow. If you use Pawn, nothing else changes.*
-- *If you have Sharpie's Gear Judge or Forever Leveling BiS, BagSmith now shows its upgrade arrows (Pawn's comes first
-  when you have Pawn too), and the helpers hold back what it calls an upgrade, the same as Pawn's.*
+- *If you have Sharpie's Gear Judge or Forever Leveling BiS, BagSmith now shows its upgrade arrows (Pawn's comes
+  first when you have Pawn too), and the helpers hold back what it calls an upgrade, the same as Pawn's.*
 
 New:
 - Upgrade arrows from more addons: besides Pawn, BagSmith's upgrade arrow can now come from Sharpie's Gear Judge or
@@ -16,9 +16,9 @@ New:
   Back switches are on, and say which addon it was.
 - Hide the Free Slot Counts and Hide the Bag Bar Button, in Settings > Style, for a tidier bottom row. Hiding the
   bag bar's button closes the bag bar too.
-- Brighten on Mouseover, under Fade While Moving in Settings > Windows > Opacity, Fading & Combat: while you're moving,
-  point at a faded window to see it clearly again. It fades once more when you move the pointer away. Off unless you
-  turn it on.
+- Brighten on Mouseover, under Fade While Moving in Settings > Windows > Opacity, Fading & Combat: while you're
+  moving, point at a faded window to see it clearly again. It fades once more when you move the pointer away. Off
+  unless you turn it on.
 - For addon authors: BagSmith.API 1.4 lets any addon give BagSmith its own upgrade answers. See the plugin docs.
 
 Fixed:

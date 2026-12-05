@@ -186,7 +186,8 @@ end
 ------------------------------------------------------------------------
 do
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("## Version: 2.2.0-beta4\n", 1, true) ~= nil, "the TOC says 2.2.0-beta4")
+	local ver = toc:match("## Version: ([^\n]+)\n") or ""
+	check(ver == "2.2.0" or ver:match("^2%.2%.0%-beta%d+$") ~= nil, "the TOC says 2.2.0-beta4 or later in 2.2.0: " .. ver)   -- (by design since 2.2.0: the version moves on, to the release)
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local sec = log:match("^## 2%.2%.0\n(.-)\n## 2%.1%.0\n") or ""
 	local new = (sec:match("\nNew:\n(.-)\n\nFixed:") or ""):gsub("%s+", " ")
