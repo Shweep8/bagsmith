@@ -529,7 +529,8 @@ end
 -- Section header values, in one format for the whole window. The item count
 -- sits beside the section's name ("Trade Goods (11)"); the right side holds
 -- only values: "V:" for the vendor value and "AH:" for the Auctionator total
--- (while that window's AH Price column is on), exact amounts, "-" for a
+-- (while a price addon is installed; 2.3.0-beta1, the maintainer's pick A: it
+-- used to need that window's AH Price column too), exact amounts, "-" for a
 -- missing value. One line when every header has room; otherwise every header
 -- stacks them as a small table:
 --     V:  6s 27c
@@ -851,7 +852,16 @@ function View:SelfLayoutAllowed()
 	end
 	return true
 end
+local refresh   -- the redraw itself, below
+-- (2.3.0-beta1, the maintainer's pick A: AH on section headers) Each redraw asks the price addon at most once per item:
+-- the headers, the AH Price column, the Total row and a sort by AH Price share one memo, started fresh here and
+-- dropped when the redraw ends (Core/AH.lua, AH:BeginPass), so no redraw reads another's prices.
 function View:Refresh(force, reason)
+	local memo = ns.AH:BeginPass()
+	refresh(self, force, reason)
+	ns.AH:EndPass(memo)
+end
+refresh = function(self, force, reason)
 	if not self.frame:IsShown() or not Buttons.created then return end
 	-- No layout while the grip is held (1.7.3-beta2: the outline is being sized, not the window); letting go lays
 	-- out once, then again when sizes settle.
@@ -1661,7 +1671,11 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			local info = { h = h, colW = colW, recent = lane.recent, emptyCustom = lane.emptyCustom, emptyHint = lane.emptyCustom and iconMode, emptySet = lane.noteOnly, setNote = lane.setNote, compact = compact }
 			if not lane.recent then
 				info.v = value > 0 and ns.Money(value) or "-"
-				if ns.AH:Available() and ns.IndexOf(self:Pref("cols"), "ah") then
+				-- (2.3.0-beta1, the maintainer's pick A: AH on section headers) AH whenever a price addon is installed,
+				-- in every window and view, whatever the window's columns (it used to need the AH Price column too, which
+				-- the default columns leave out). "AH: -" for a section with nothing to sell there stays. Show Section
+				-- Values off still hides them on the header (writeHeaderValues); the name's hover still shows them.
+				if ns.AH:Available() then
 					h.showAH = true
 					local total = 0
 					for _, r in ipairs(lane.items) do if not r.empty then total = total + (ns.AH:StackValue(r) or 0) end end
