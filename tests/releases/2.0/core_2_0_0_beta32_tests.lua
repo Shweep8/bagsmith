@@ -50,7 +50,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local P, QS = n.SettingsPanel, n.QuickSetup
 	P:Show(); settle(M); click(P.frame.quick); settle(M)
 	local col = QS.col
-	local tabs, pos, coll, fin = col.rows[6], col.rows[7], col.rows[8], col.rows[9]
+	local tabs, pos, coll, fin = col.rows[7], col.rows[8], col.rows[9], col.rows[10]   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Tabs, Position, Collapsible and Finishing Touches the seventh to tenth, after Auto Size)
 	check(QS.SUB_IN == 20 and QS.GUIDE_X == 23 and QS.TICK_W == 11, S0 .. "the measures: one step in 20, the line at 23, ticks 11 long")
 	check(tabs.name.points[1][2] == 20 and pos.name.points[1][2] == 40 and coll.name.points[1][2] == 40 and fin.name.points[1][2] == 20, S0 .. "Tabs at 20, Position and Collapsible at 40, Finishing Touches at 20")
 	-- the line: right of the name it hangs from, clear of the names it leads to
@@ -75,7 +75,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(pos.guideTo.points[1][2] == 23 and pos.guideTo:GetWidth() == 11 and coll.guideTo.points[1][2] == 23 and coll.guideTo:GetWidth() == 11, S0 .. "a tick from the line to 34 on each")
 	check(pos.name.points[1][2] - (23 + 11) == 6 and tabs.name.points[1][2] - (tabs.mark.points[1][2] + 5) == 6, S0 .. "6 from a tick's end to its name, as from Tabs' mark to its name")
 	check(pos.mark.points[1][2] == 29 and coll.mark.points[1][2] == 29 and tabs.mark.points[1][2] == 9 and fin.mark.points[1][2] == 9, S0 .. "the marks: at the tick's end (29 to 34) under Tabs, at 9 elsewhere")
-	check(not tabs.guide and not fin.guide and not col.rows[5].guide, S0 .. "no guide on the steps that stand alone")
+	check(not tabs.guide and not fin.guide and not col.rows[6].guide, S0 .. "no guide on the steps that stand alone")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Item Icons is the sixth)
 	-- colored as the column's lines are
 	local lr, lg, lb = n.Skins:Color("line")
 	check(pos.guide:IsShown() and same(pos.guide.color, lr, lg, lb) and pos.guide.color[4] == 0.9 and same(coll.guideTo.color, lr, lg, lb), S0 .. "in the column's line color, faint")
@@ -203,11 +203,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- Quick Setup keeps the greyed cards
 	P:Hide(); settle(M)
 	P:Show(); settle(M); click(P.frame.quick); settle(M)
-	QS:Go(7); settle(M)
+	QS:Go(8); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Position is the eighth, after Auto Size)
 	local tp = row(P, "pick", "tabPosition")
 	check(tp and not tp.compact and cardsOf(tp) == 3 and tp.cards[1].off, S0 .. "Quick Setup's Position step with No Tabs: the greyed cards, as before")
 	n:Set("tabsHidden", false); n:Set("tabBottom", "inside"); settle(M)
-	QS:Go(8); settle(M)
+	QS:Go(9); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Collapsible is the ninth)
 	co = row(P, "pick", "tabsCollapsible")
 	check(co and not co.compact and cardsOf(co) == 2 and co.cards[1].off and co.help.text:gsub("\n", " ") == P.COLLAPSE_WHY:format("Below the Window"), S0 .. "its Collapsible step with the tabs inside: greyed cards and the reason in view, as before")
 	check(shown(P, "fold")[1] == nil, S0 .. "and no folded card in Quick Setup")

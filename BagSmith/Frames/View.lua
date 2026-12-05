@@ -464,15 +464,19 @@ function View:FooterNeed()
 	local mw = (m.GetUnboundedStringWidth and m:GetUnboundedStringWidth()) or m:GetStringWidth() or 0   -- (textWidth is below)
 	return math.ceil(PAD * 2 + MONEY_X + mw + 20 + right + 12)
 end
+-- (2.3.0-beta2) the narrowest the window may be right now, worked out apart from applying it: Auto Width starts from it
+function View:MinWidthNow()
+	local minW = math.max(View.MinWidthFor(self.isBank), self:FooterNeed())   -- (beta8) and the footer's text
+	-- (2.0.0-beta28) a sidebar of tabs inside the window takes its room from the list: the list keeps what it needs;
+	-- (beta29) and so do the handle's step and the scrollbar's wider lane beside a sidebar on the right
+	local insL, insR = self:ListSteps()
+	return minW + insL + insR + (self:BarLane() - BAR_ROOM)
+end
 function View:ApplyMinWidth()
 	if not self.big then return end
 	ns:Safely("minwidth:" .. self.name, function()
 		local f = self.frame
-		local minW = math.max(View.MinWidthFor(self.isBank), self:FooterNeed())   -- (beta8) and the footer's text
-		-- (2.0.0-beta28) a sidebar of tabs inside the window takes its room from the list: the list keeps what it needs;
-		-- (beta29) and so do the handle's step and the scrollbar's wider lane beside a sidebar on the right
-		local insL, insR = self:ListSteps()
-		minW = minW + insL + insR + (self:BarLane() - BAR_ROOM)
+		local minW = self:MinWidthNow()
 		self.minWidth = minW
 		if f.SetResizeBounds then f:SetResizeBounds(minW, 300, 1400, 1200) end
 		if (f:GetWidth() or 0) < minW then f:SetWidth(minW) end
@@ -1679,15 +1683,21 @@ function View:ApplySize()
 	if self.isMain then
 		local mw, mh = self:SizeLimits()
 		if db.sizeMode == "fixed" then f:SetSize(mw, mh) else
-			local height = math.min(mh, self.autoHeight or mh)
-			-- (2.2.0-beta2) never shorter than the side tabs' least (View:UpdateTabs: one tab, "more" and a pencil)
-			if self.tabMinHeight and height < self.tabMinHeight then height = math.min(mh, self.tabMinHeight) end
 			-- Convert old saved top/center anchors before changing height. On
 			-- first use of a profile, use its full height like a fresh login:
 			-- neither the frame nor autoHeight belongs to that profile yet.
 			local oldHeight = self.sizeProfile == db and f:GetHeight() or 0
 			local p = bottomPosition(db.point, oldHeight and oldHeight > 0 and oldHeight or mh)
 			if p ~= db.point then ns:Set("point", p, true) end
+			-- (2.3.0-beta2) Auto Height: up to the screen's top above the window's bottom edge instead of Max Height; Auto
+			-- Width: the list's width from the settings (View:AutoListWidth), its chrome, and the scrollbar's lane while the
+			-- bar shows (the list never gives the lane back: the bar showing widens the window, it doesn't re-pack the list)
+			local aw = self:AutoSize()
+			mh = self:FitHeightCap()
+			if aw then mw = self:AutoListWidth() + self:AutoChrome() + (self.barHidden and 0 or self:BarLane()) end
+			local height = math.min(mh, self.autoHeight or mh)
+			-- (2.2.0-beta2) never shorter than the side tabs' least (View:UpdateTabs: one tab, "more" and a pencil)
+			if self.tabMinHeight and height < self.tabMinHeight then height = math.min(mh, self.tabMinHeight) end
 			f:SetSize(mw, height)
 		end
 		f:ClearAllPoints()
@@ -1763,6 +1773,125 @@ function View:SavePosition()
 	if self.isMain then ns:Set("point", p, true)
 	elseif self.isBank then ns:Set("bankPoint", p, true)
 	elseif self.kind == "bag" then ns.db.bagPoints[tostring(self.opts.bags[1])] = p end
+end
+
+-- (2.3.0-beta2, the maintainer's design, settled 5 Dec after the mockups: "I want width covered from day 1", "also this
+-- will need to come into quick setup") Auto Width and Auto Height, Fit to Items' two switches (Settings > Windows > Width
+-- & Height, and Quick Setup's Auto Size step). The bags window only, in Fit to Items: the bank keeps its size, and
+-- Global Inventory at its own size (Custom Window Size) keeps that. Both off for everyone.
+--   Auto Height: as tall as the items need, up to the top of the screen above the window's bottom edge (it keeps its
+--   bottom edge and grows upward), less View.AUTO_MARGIN; Max Height is not used. The bar shows only when the screen
+--   stops the height.
+--   Auto Width: in Icons view the list is Icons Across icons wide (the small bag windows' way, Bag Columns), in List view
+--   as wide as its columns, the Item column as wide as the longest name in your bags; the window is that and its chrome.
+--   Max Width is not used. At least the window's least width (View:MinWidthNow), at most the screen from the side the
+--   window is anchored at.
+-- The list's width comes from the settings alone, never from measuring what was laid out, and the scrollbar's lane is
+-- outside it: the bar showing makes the window wider and never re-packs the list (2.2.1's lesson: a list that packs
+-- differently with the bar and without it can make the bar flip on every redraw).
+View.AUTO_MARGIN = 10      -- the room Auto Width and Auto Height leave at the screen's edge (Classic's portrait stands 7 above the top)
+View.AUTO_LEAST_H = 300    -- Auto Height's cap never below this (the least height the corner can drag to), however high the window sits
+View.AUTO_ITEM_MAX = 320   -- List view: the widest Item column Auto Width makes for a long name
+-- List view: a column with no width of its own (one never dragged) is as wide as in a window at Fit to Items' first Max
+-- Width (680), where it takes its share of the row: a share of a width still being worked out would be no width at all
+View.AUTO_COL_ROW = 680 - 2 * PAD - BAR_ROOM
+-- Whether Auto Width and Auto Height apply to this window now.
+function View:AutoSize()
+	if not self.isMain then return false, false end
+	local db = ns.db
+	if not db or db.sizeMode ~= "auto" or self:GlobalSize() then return false, false end
+	return db.autoWidth == true, db.autoHeight == true
+end
+-- The room the screen gives the window, in the window's own units (its Scale applied), less View.AUTO_MARGIN: across,
+-- from the side it is anchored at to the screen's far edge (both ways from its middle when centered), less a strip of
+-- tabs standing outside it on the side it grows toward; up, from its bottom edge to the screen's top. From the saved
+-- place, not from where the window stands.
+function View:AutoRoom()
+	local db = ns.db
+	local s = math.max(0.05, tonumber(db.scale) or 1)
+	local UW, UH = (UIParent:GetWidth() or 0) / s, (UIParent:GetHeight() or 0) / s
+	local p = type(db.point) == "table" and db.point or {}
+	local point, rel = tostring(p[1] or "BOTTOMRIGHT"), tostring(p[3] or p[1] or "BOTTOMRIGHT")
+	local x, y = tonumber(p[4]) or 0, tonumber(p[5]) or 0
+	local ax = rel:find("LEFT") and x or rel:find("RIGHT") and (UW + x) or (UW / 2 + x)
+	local ay = rel:find("BOTTOM") and y or rel:find("TOP") and (UH + y) or (UH / 2 + y)
+	-- (in Fit to Items the saved place is the window's bottom edge: bottomPosition)
+	local h = self.frame and self.frame.GetHeight and self.frame:GetHeight() or 0
+	local bottom = point:find("BOTTOM") and ay or point:find("TOP") and (ay - h) or (ay - h / 2)
+	local classic = self.classicApplied and true or false
+	local function past(side)
+		if self.tabsSide ~= side or self.tabsAway then return 0 end
+		return View.TabStripW(classic, self.tabNameW) - View.TAB_LAP[classic and "classic" or "modern"]
+	end
+	local m = View.AUTO_MARGIN
+	local roomW
+	if point:find("LEFT") then roomW = UW - ax - past("right") - m
+	elseif point:find("RIGHT") then roomW = ax - past("left") - m
+	else roomW = 2 * (math.min(ax - past("left"), UW - ax - past("right")) - m) end
+	return math.floor(roomW), math.floor(UH - bottom - m)
+end
+-- The height Fit to Items stops at: the screen's room with Auto Height, else Max Height (or Global Inventory's own).
+function View:FitHeightCap()
+	local _, mh = self:SizeLimits()
+	local _, ah = self:AutoSize()
+	if not ah then return mh end
+	local _, roomH = self:AutoRoom()
+	return math.max(View.AUTO_LEAST_H, roomH)
+end
+-- The window's width beside its list: the margins, a sidebar of tabs inside it and the handle's step (View:ListSteps).
+-- Not the scrollbar's lane (View:BarLane), which is added while the bar shows.
+function View:AutoChrome()
+	local insL, insR = self:ListSteps()
+	return PAD * 2 + insL + insR
+end
+-- The list's width under Auto Width (nil when it's off): from the settings, then kept between the window's least width
+-- and the screen's room, both with the scrollbar's lane reserved, so the bar showing or not never changes it.
+function View:AutoListWidth()
+	local aw = self:AutoSize()
+	if not aw then return nil end
+	local db = ns.db
+	local want
+	if self:Pref("view") == "icons" then
+		-- as Frames/ViewList.lua's View:Layout lays icons out: Icons Across of them, the gaps between, Classic's gutters
+		local gutter = (db.skin == "classic") and 3 * Buttons.PixelSize(self.frame) or 0
+		want = db.iconsAcross * (db.iconSize + GAP) - GAP + 2 * gutter
+	else
+		want = self:AutoColumnsWidth()
+	end
+	local chrome, lane = self:AutoChrome(), self:BarLane()
+	local roomW = self:AutoRoom()
+	want = math.min(want, roomW - chrome - lane)
+	want = math.max(want, self:MinWidthNow() - chrome - lane)   -- (the least width wins over a small screen)
+	return math.ceil(want)
+end
+-- List view: the Item column as wide as the longest name in your bags (all of them, not just the tab shown, so the
+-- width doesn't change from tab to tab; View.AUTO_ITEM_MAX at most), and each shown column at its own width (one never
+-- dragged as in a window of View.AUTO_COL_ROW, as View:ColumnPlan lays it out under Auto Width).
+function View:AutoColumnsWidth()
+	local K = (ns.db.itemMenuButton and 12) or 0
+	local m = self.autoNameMeasure
+	if not m then m = self.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); m:Hide(); self.autoNameMeasure = m end
+	local font = ns.Fonts and ns.Fonts:Name("GameFontHighlightSmall") or "GameFontHighlightSmall"
+	m:SetFontObject(font)
+	-- (the widths are kept by name while the font and Text Size stay the same)
+	local key = tostring(font) .. ":" .. tostring(ns.db.textScale) .. ":" .. tostring(ns.db.fontName)
+	if self.autoNameKey ~= key then self.autoNameKey, self.autoNameW = key, {} end
+	local widths, longest = self.autoNameW, 0
+	local bags = {}
+	for _, b in ipairs(ns.BAGS or {}) do bags[b] = true end
+	for _, r in ipairs(ns.items or {}) do
+		if bags[r.bag] and type(r.name) == "string" then
+			local w = widths[r.name]
+			if not w then m:SetText(r.name); w = m:GetStringWidth() or 0; widths[r.name] = w end
+			if w > longest then longest = w end
+		end
+	end
+	m:SetText("")
+	local total = math.max(View.ITEM_MIN or 90, math.min(View.AUTO_ITEM_MAX, math.ceil(longest) + 26 + K + COLPAD))
+	for _, key2 in ipairs(self:OfferedColumns()) do
+		if key2 ~= "n" then total = total + self:ColumnWidth(key2, View.AUTO_COL_ROW) end
+	end
+	return total
 end
 
 
@@ -4368,7 +4497,7 @@ function View:UpdateBarSpace(height, visible)
 	if not visible then
 		local chrome = self.lastChrome or 0
 		visible = self.scroll:GetHeight()
-		if self.isMain and ns.db.sizeMode == "auto" and self.autoHeight then visible = math.min(select(2, self:SizeLimits()), self.autoHeight) - chrome - 4
+		if self.isMain and ns.db.sizeMode == "auto" and self.autoHeight then visible = math.min(self:FitHeightCap(), self.autoHeight) - chrome - 4   -- (2.3.0-beta2: Auto Height's cap)
 		elseif self.kind == "bag" and self.autoHeight then visible = math.min(ns.db.bagMaxH, self.autoHeight) - chrome - 4 end
 	end
 	if height <= 0 then visible = math.max(visible or 0, 1)   -- an empty list fits (not "not laid out yet")
@@ -4394,6 +4523,8 @@ function View:UpdateBarSpace(height, visible)
 		self.barHidden = not need
 		if need then self.barShownGen = self.layoutGen end
 		bar:SetShown(need)
+		-- (2.3.0-beta2) Auto Width: the window takes the lane on or gives it back at once; the list keeps its width
+		if self.autoWide then self:ApplySize() end
 		self:PlaceScroll()
 		self.inBarUpdate = false
 		-- (2.2.1-beta1) a redraw the window asks for itself (View:Refresh, "layout")

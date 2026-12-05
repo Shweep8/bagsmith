@@ -219,6 +219,7 @@ function View:WatchRowWidth()
 		-- 200 px floor), so a narrow list can't keep asking for rebuilds.
 		local made = self.trustedRowWidth
 		if self.sizing or not made or not w or w < 100 then return end
+		if self.autoWide then return end   -- (2.3.0-beta2) Auto Width: the list's width is not the list area's
 		if math.abs(math.floor(w) - made) > 1 then
 			-- (2.2.1-beta1) a redraw the window asks for itself (View:Refresh, "layout")
 			ns:NextFrame("rowwidth:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true, "layout") end end)
@@ -300,21 +301,30 @@ function View:OfferedColumns(order)
 end
 function View:OffersColumn(key) return ns.IndexOf(self:OfferedColumns(), key) ~= nil end
 
+-- (2.3.0-beta2) A column's width but Item's, as View:ColumnPlan gives it: its own (dragged), the icon columns' 30, a
+-- registered column's asked-for width, or its share of a row this wide (row). Apart so that Auto Width counts it the same.
+function View:ColumnWidth(key, row, narrow)
+	-- (1.12.0-beta1) a registered column starts at the width it asked for, in pixels
+	return self:Pref("colWidths")[key] or ((key == "jk" or key == "fv" or key == "cc") and 30) or ns.Columns:Width(key)
+		or math.floor(row * (narrow and 0.18 or COLW[key]))
+end
 -- Column plan, left to right. Item ("n") can sit anywhere in the order and
 -- takes whatever width the fixed columns leave; every other column uses its
 -- saved pixel width or a default fraction of the row, squeezed to fit when
 -- the window is too narrow for them.
 function View:ColumnPlan()
-	local width = self:RowWidth()
+	-- (2.3.0-beta2) Auto Width: the list's width comes from the settings (View:AutoListWidth), not from the list area, and
+	-- a column with no width of its own takes its share of View.AUTO_COL_ROW, as View:AutoColumnsWidth counted it
+	local auto = self:AutoListWidth()
+	self.autoWide = auto and true or nil
+	local width = auto or self:RowWidth()
 	local narrow = not self.big and width < 360
 	local order = self:OfferedColumns(narrow and { "n", "c" } or nil)
 	local global = self.isMain and ns.ui.global
 	local widths, fixed = {}, 0
 	for _, key in ipairs(order) do
 		if key ~= "n" then
-			-- (1.12.0-beta1) a registered column starts at the width it asked for, in pixels
-			local w = self:Pref("colWidths")[key] or ((key == "jk" or key == "fv" or key == "cc") and 30) or ns.Columns:Width(key)
-				or math.floor(width * (narrow and 0.18 or COLW[key]))
+			local w = self:ColumnWidth(key, auto and View.AUTO_COL_ROW or width, narrow)
 			widths[key] = w
 			fixed = fixed + w
 		end
@@ -957,6 +967,7 @@ refresh = function(self, force, reason)
 	self:UpdateChrome(shown, total, bagInfo, cached)
 	self:UpdateFooter(bagInfo)
 	local tabsFor = self.frame:GetHeight() or 0   -- (2.2.0-beta2) the height the tabs are laid out for, just below
+	local tabsForW = self.frame:GetWidth() or 0   -- (2.3.0-beta2) and the width: Auto Width can set it just below
 	if self.big then self:UpdateTabs(); self:SyncTools() end
 	-- Auto size: content height plus chrome, capped by maxH.
 	-- (2.0.0-beta30) a list the game hasn't placed yet (just moved by the tabs above) reads no height: the chrome it
@@ -979,12 +990,18 @@ refresh = function(self, force, reason)
 	-- (2.2.0-beta2, Shweep: "Choice A") Fit to Items sized the window after the tabs were laid out: on a side they were
 	-- planned for the old height and ran past the window's foot when it shrank (a tab with few items, a search with no
 	-- results, Travel Mode). A height that changed lays them out again, so the ones that don't fit fold into "more".
-	if self.big and math.abs((self.frame:GetHeight() or 0) - tabsFor) > 0.5 then self:UpdateTabs() end
+	if self.big and (math.abs((self.frame:GetHeight() or 0) - tabsFor) > 0.5 or math.abs((self.frame:GetWidth() or 0) - tabsForW) > 0.5) then self:UpdateTabs() end
+	-- (2.3.0-beta2) Auto Width: the tabs just laid out can change what the list's width is kept within (a sidebar of
+	-- tabs, a strip outside at the screen's edge); the list is laid out again at the new width, once
+	if self.autoWide and math.abs((self:AutoListWidth() or width) - width) > 0.5 then
+		ns:NextFrame("autoWidth:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true, "layout") end end)
+	end
 	-- Only now is the final scroll height known; show the bar only if the
 	-- content still overflows it.
 	if self.scroll.ScrollBar then
 		local visible = self.scroll:GetHeight()
-		if self.isMain and ns.db.sizeMode == "auto" then visible = math.min(select(2, self:SizeLimits()), self.autoHeight) - chrome - 4
+		-- (2.3.0-beta2) with Auto Height, the screen's room is the cap (View:FitHeightCap)
+		if self.isMain and ns.db.sizeMode == "auto" then visible = math.min(self:FitHeightCap(), self.autoHeight) - chrome - 4
 		elseif self.kind == "bag" then visible = math.min(ns.db.bagMaxH, self.autoHeight) - chrome - 4 end
 		self:UpdateBarSpace(height, visible)
 		self:SyncScrollBar()
@@ -1587,6 +1604,9 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	-- fit MIN_HALF_ICONS icons. Recent pairs like any other section.
 	local COL_GAP, MIN_HALF_ICONS = 16, 4
 	local halfW = math.floor((width - COL_GAP) / 2)
+	-- (2.3.0-beta2, the maintainer's word on Auto Width: Icons Across counts the whole window) both halves keep halfW, and
+	-- under Auto Width the right one stands against the list's right edge, any spare room going in the gap between them
+	local rightX = self.autoWide and (width - halfW) or (halfW + COL_GAP)
 	local twoCol = not compact and iconMode and self.big and grp ~= "none" and db.splitView
 		and math.floor((halfW + GAP) / (cell + GAP)) >= MIN_HALF_ICONS
 	self.twoColumn = twoCol and true or false
@@ -1964,7 +1984,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 						rowBottom = placeLane(lane, 0, halfW, rowTop)
 						inRow = true
 					else
-						rowBottom = math.max(rowBottom, placeLane(lane, halfW + COL_GAP, halfW, rowTop))
+						rowBottom = math.max(rowBottom, placeLane(lane, rightX, halfW, rowTop))
 						y = rowBottom
 						inRow = false
 					end
@@ -1976,7 +1996,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 					rowBottom = placeLane(lane, 0, halfW, rowTop)
 					inRow = true
 				else
-					rowBottom = math.max(rowBottom, placeLane(lane, halfW + COL_GAP, halfW, rowTop))
+					rowBottom = math.max(rowBottom, placeLane(lane, rightX, halfW, rowTop))
 					y = rowBottom
 					inRow = false
 				end

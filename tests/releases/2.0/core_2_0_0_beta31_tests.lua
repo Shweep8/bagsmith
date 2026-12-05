@@ -230,21 +230,21 @@ do
 	local n, M = boot("modern", { sheets = SHEETS, tabStyle = "text", tabPosition = "left", tabBottom = "below" })
 	local P, QS = n.SettingsPanel, n.QuickSetup
 	-- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
-	check(#QS.STEPS == 12, "ten steps")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)
+	check(#QS.STEPS == 13, "ten steps")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: thirteen, Auto Size the fourth)
 	local names = {}
 	for i, s in ipairs(QS.STEPS) do names[i] = s.name .. (s.sub and "(sub)" or "") end
-	check(table.concat(names, ",") == "Skin,View,Windows,Sections,Item Icons,Tabs,Position(sub),Collapsible(sub),Finishing Touches,Combat,Helpers,A Few More", "the steps: " .. table.concat(names, ","))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)
-	local s8 = QS.STEPS[8]
+	check(table.concat(names, ",") == "Skin,View,Windows,Auto Size(sub),Sections,Item Icons,Tabs,Position(sub),Collapsible(sub),Finishing Touches,Combat,Helpers,A Few More", "the steps: " .. table.concat(names, ","))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Auto Size under Windows)
+	local s8 = QS.STEPS[9]   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Collapsible is the ninth)
 	check(s8.ask == "Collapse your tabs?" and s8.line == nil and table.concat(s8.rows, ",") == "tabsCollapsible,tabsTravelHide", "the eighth asks \"Collapse your tabs?\", with Collapsible Tabs and Hide Tabs in Travel Mode")
-	check(QS.STEPS[7].ask == "Where do your tabs go?", "the seventh keeps its question")
+	check(QS.STEPS[8].ask == "Where do your tabs go?", "the seventh keeps its question")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the eighth)
 	P:Show(); settle(M); P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M)
 	-- the column: under Tabs, one step in, on a guide
 	local col = QS.col
 	-- (by design since 2.0.0-beta32, Shweep: "the indent lines seem not aligned well": one step in is 20 (it was 16), the
 	-- names at 40, so the guide's line can stand under "Tabs" and its ticks end 6 before them)
-	check(QS.SUB_IN == 20 and col.rows[7].name.points[1][2] == 40 and col.rows[8].name.points[1][2] == 40 and col.rows[6].name.points[1][2] == 20 and col.rows[9].name.points[1][2] == 20, "Your Setup: Position and Collapsible one step (20) in under Tabs")
-	check(col.rows[7].guide and col.rows[8].guide and not col.rows[6].guide and col.rows[7].guide:IsShown(), "on a faint guide")
-	check(col.rows[7].name.text == "Position" and col.rows[8].name.text == "Collapsible", "named Position and Collapsible")
+	check(QS.SUB_IN == 20 and col.rows[8].name.points[1][2] == 40 and col.rows[9].name.points[1][2] == 40 and col.rows[7].name.points[1][2] == 20 and col.rows[10].name.points[1][2] == 20, "Your Setup: Position and Collapsible one step (20) in under Tabs")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Tabs, Position, Collapsible and Finishing Touches the seventh to tenth)
+	check(col.rows[8].guide and col.rows[9].guide and not col.rows[7].guide and col.rows[8].guide:IsShown(), "on a faint guide")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the eighth and ninth)
+	check(col.rows[8].name.text == "Position" and col.rows[9].name.text == "Collapsible", "named Position and Collapsible")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the eighth and ninth)
 	-- what Collapsible says
 	check(QS.Says(s8) == "Off", "with the handle off: Off")
 	n:Set("tabsCollapsible", true); n:Set("tabsTravelHide", true); settle(M)
@@ -252,23 +252,23 @@ do
 	n:Set("tabsCollapsible", false)
 	check(QS.Says(s8) == "Off, hidden in Travel", "the handle off, hidden in Travel: " .. QS.Says(s8))
 	-- the step itself: Settings' rows, the signpost before the second's name
-	QS:Go(8); settle(M)
+	QS:Go(9); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Collapsible is the ninth)
 	local c, t = row(P, "pick", "tabsCollapsible"), row(P, "pick", "tabsTravelHide")
 	check(c and t and t.text.text == P.IconText(P.SIGNPOST, 16) .. " Hide Tabs in Travel Mode", "the step's rows, the signpost before Hide Tabs in Travel Mode's name")
-	check(QS.count.text == "Step 8 of 12", "Step 8 of 10")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
+	check(QS.count.text == "Step 9 of 13", "Step 8 of 10")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the ninth of thirteen)
 	-- the tabs inside: Collapsible Tabs greyed, its reason in view; Hide Tabs in Travel Mode can be picked
-	n:Set("tabBottom", "inside"); settle(M); QS:Go(8); settle(M)
+	n:Set("tabBottom", "inside"); settle(M); QS:Go(9); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the ninth)
 	c, t = row(P, "pick", "tabsCollapsible"), row(P, "pick", "tabsTravelHide")
 	check(cards(c):gsub("%*", "") == "Off(off)|On(off)" and c.help:IsShown() and c.help.text:gsub("\n", " ") == "Only tabs outside the window can collapse. Set Tab Placement to Outside the Window to use this.", "tabs inside: Collapsible Tabs greyed, the reason in view: " .. c.help.text)
 	check(not cards(t):find("(off)", 1, true), "Hide Tabs in Travel Mode still to pick")
 	check(QS.Says(s8) == "hidden in Travel", "the column: nothing for the greyed handle: " .. QS.Says(s8))
 	-- No Tabs: both greyed, the step still shown
-	n:Set("tabsHidden", true); settle(M); QS:Go(8); settle(M)
+	n:Set("tabsHidden", true); settle(M); QS:Go(9); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the ninth)
 	c, t = row(P, "pick", "tabsCollapsible"), row(P, "pick", "tabsTravelHide")
-	check(QS.step == 8 and cards(c):gsub("%*", "") == "Off(off)|On(off)" and cards(t):gsub("%*", "") == "Off(off)|On(off)", "No Tabs: the step shows, both rows greyed")
+	check(QS.step == 9 and cards(c):gsub("%*", "") == "Off(off)|On(off)" and cards(t):gsub("%*", "") == "Off(off)|On(off)", "No Tabs: the step shows, both rows greyed")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the ninth)
 	n:Set("tabsHidden", false); settle(M)
 	QS:Go(99); settle(M)
-	check(QS.step == 13, "the last page is the eleventh")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
+	check(QS.step == 14, "the last page is the eleventh")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the fourteenth)
 	P:Hide()
 	check((n.errors or 0) == 0, "no errors")
 end
@@ -279,7 +279,7 @@ do
 		local P, QS = n.SettingsPanel, n.QuickSetup
 		P:Show(); settle(M); P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M)
 		local room = 520 - (skin == "classic" and 66 or 50) - 46
-		QS:Go(8); settle(M)
+		QS:Go(9); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Collapsible is the ninth)
 		check(P.frame.child:GetHeight() <= room, skin .. ": the Collapsible step fits: " .. P.frame.child:GetHeight() .. " of " .. room)
 	end
 end

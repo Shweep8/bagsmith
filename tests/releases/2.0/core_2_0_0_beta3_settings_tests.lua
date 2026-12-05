@@ -330,7 +330,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		tabsCollapsible = { [false] = 33, [true] = 34 },
 		-- (by design since 2.0.0-beta31, Shweep: "be sure to show the icon clearly with that setting": two more, Hide Tabs in
 		-- Travel Mode's Off and On, the window in Travel Mode with its signpost lit, the tabs below it or gone)
-		tabsTravelHide = { [false] = 37, [true] = 21 } }
+		tabsTravelHide = { [false] = 37, [true] = 21 },
+		autoHeight = { [false] = 27, [true] = 25 }, autoWidth = { [false] = 26, [true] = 20 } }   -- (by design since 2.3.0-beta2: Auto Width and Auto Height): their four drawings, Off and On each, for Quick Setup's Auto Size step
 	local OTHERS = { panel = true, edge = true, dim = true, bar = true, block = true, accent = true, accentfill = true }
 	-- (by design since 2.0.0-beta5: Item Icons' drawings show item icons and a bag slot, not a window, so they have tones
 	-- of their own, the five rarity colors and the glow's two, and a slot's pieces say how far up they are drawn where
@@ -361,7 +362,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
 	-- (by design since 2.0.0-beta28: forty-four with Collapsible Tabs' two)
 	-- (by design since 2.0.0-beta31: forty-six with Hide Tabs in Travel Mode's two)
-	check(total == 50 and counts, skin .. ": fifty drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, beta7 seven, beta8 two, 2.3.0-beta1 three, 2.3.0-beta2 four in their place, and each of the other twelve beside the Classic one has as many pieces as it had")   -- (by design since 2.3.0-beta1: forty-nine with Dim Junk Look's three; it was forty-six)   -- (by design since 2.3.0-beta2: Dim Junk as four cards: fifty, Dim Junk's four in place of Dim Junk Look's three)
+	check(total == 54 and counts, skin .. ": fifty-four drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, beta7 seven, beta8 two, 2.3.0-beta1 three, 2.3.0-beta2 four in their place and four more, and each of the other twelve beside the Classic one has as many pieces as it had")   -- (by design since 2.3.0-beta1: forty-nine with Dim Junk Look's three; it was forty-six)   -- (by design since 2.3.0-beta2: Dim Junk as four cards, Dim Junk's four in place of Dim Junk Look's three)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: fifty-four with their four)
 	check(plainTones, skin .. ": the others use none of the Classic drawing's own tones, round pieces or levels")
 	-- the look changed with Settings open: the drawing takes the new look's line and background
 	local other = skin == "modern" and "classic" or "modern"

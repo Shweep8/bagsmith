@@ -32,7 +32,7 @@ ns.filesRead = ns.filesRead or {}; ns.filesRead["Frames/QuickSetup.lua"] = true 
 --   * The window takes a shape of its own while Quick Setup runs (QS.WIN_W by QS.WIN_H: wider than Settings and a
 --     good deal shorter), and Settings' own when it ends.
 --   * Nine steps, none taller than two rows of picture cards. (2.0.0-beta31: ten, Collapsible Tabs' own; 2.0.0-beta35:
---     eleven, Helpers.)
+--     eleven, Helpers; 2.1.0-beta1: twelve, Combat; 2.3.0-beta2: thirteen, Auto Size.)
 --   * The first and the last page are a few centered lines, one button that stands out, and plain links under it.
 --   * No Exit button: the X closes it. The count ("Step 2 of 9") sits in the footer beside the buttons that move
 --     you along, and nothing sits beside the title.
@@ -95,6 +95,18 @@ QS.STEPS = {
 		rows = { "view", "iconLayout" }, says = { "view" } },
 	{ name = "Windows", key = "windows", ask = "How big?",
 		rows = { "sizeMode", "side" }, says = { "sizeMode" } },
+	-- (2.3.0-beta2, the maintainer's design, settled 5 Dec: "B but fix wording a bit", then "perfect") Auto Size, under
+	-- Windows as Position and Collapsible are under Tabs: Auto Height and Auto Width as Off and On cards, Settings' own
+	-- numbers beside them (beside: drawn by Panel:RowBeside, behind a soft rule; "I do wan these width and height settings
+	-- also in Quick Setup"). With Window Size on Scalable the rows are greyed, saying why. tell: what Your Setup says.
+	{ name = "Auto Size", key = "autosize", sub = true, ask = "Grow with your items?",
+		rows = { "autoHeight", "autoWidth" }, beside = { autoHeight = { "maxH" }, autoWidth = { "iconsAcross", "maxW" } },
+		tell = function()
+			local db = ns.db or {}
+			if db.sizeMode ~= "auto" then return "" end   -- (greyed: nothing said, as a greyed choice says nothing)
+			if db.autoHeight and db.autoWidth then return QS.TELL.autoBoth end
+			return (db.autoHeight and QS.TELL.autoHeight) or (db.autoWidth and QS.TELL.autoWidth) or QS.TELL.off
+		end },
 	{ name = "Sections", key = "sections", ask = "Group your items?", line = "By type, by bag, or not at all. Your bags and bank both open this way.",
 		rows = { "grp", "reagent" }, says = { "grp" } },
 	{ name = "Item Icons", key = "icons", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
@@ -171,7 +183,9 @@ QS.ONLY = {
 }
 QS.TELL = { loot = "Loot", de = "Disenchant", off = "Off",
 	-- (2.0.1-beta1) the Combat step's
-	fadeLock = "Fades, clicks go to the game", fade = "Fades", solid = "Stays solid" }
+	fadeLock = "Fades, clicks go to the game", fade = "Fades", solid = "Stays solid",
+	-- (2.3.0-beta2) the Auto Size step's: which of the two grow
+	autoBoth = "Height and width", autoHeight = "Height", autoWidth = "Width" }
 -- the Helpers step's line, a sentence for each helper it shows
 QS.HELPERS = {
 	loot = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest.",
@@ -288,7 +302,12 @@ function QS:Draw(P, db)
 		local line = s.lineFor and s.lineFor(s) or s.line   -- (2.0.0-beta35) the Helpers step's, by what it shows
 		if line then P:Text(line) end
 		P:Card(s.name)
-		for _, id in ipairs(QS.Rows(s)) do P:Row(id); QS.drawn[id] = true end   -- (2.0.0-beta35) the rows it shows
+		for _, id in ipairs(QS.Rows(s)) do
+			-- (2.3.0-beta2) a row with number rows beside its cards (the Auto Size step)
+			local side = s.beside and s.beside[id]
+			if side then P:RowBeside(id, side); for _, sid in ipairs(side) do QS.drawn[sid] = true end else P:Row(id) end
+			QS.drawn[id] = true   -- (2.0.0-beta35) the rows it shows
+		end
 		P:CloseCard()
 		local where = QS.Where(s)
 		if where then P:Text(where) end

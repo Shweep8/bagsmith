@@ -689,7 +689,8 @@ ns:OnSignal("MONEY_CHANGED", refreshFooters)
 ns:OnSignal("SETTINGS_CHANGED", function(key)
 	if not Window.main then return end
 	if key == nil or key == "scale" or key == "sizeMode" or key == "fixW" or key == "fixH" or key == "maxW" or key == "maxH" or key == "globalResize" or key == "point"
-		or key == "bagCols" or key == "bagScale" or key == "bagMaxH" or key == "iconSize" then
+		or key == "bagCols" or key == "bagScale" or key == "bagMaxH" or key == "iconSize"
+		or key == "autoWidth" or key == "autoHeight" or key == "iconsAcross" then   -- (2.3.0-beta2) Fit to Items' Auto Width and Auto Height
 		-- A profile change: small windows go to that profile's saved spots.
 		if key == nil then
 			-- Windows with a saved spot in this profile go there; others stay where they are.

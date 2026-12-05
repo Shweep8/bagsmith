@@ -242,7 +242,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	end
 	-- (by design since 2.0.0-beta31, Shweep: "we need to update quick setup w/ collapsable tabs + travel mode setting": ten steps, Collapsible Tabs' own the eighth; it was nine)
 	-- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth, saying Loot as BagSmith comes)
-	check(QS.count.text == "Step 1 of 12" and QS.count:IsShown() and QS.count.points[1][1] == "LEFT" and f.sub.text == "", skin .. ": the count at the footer's left, nothing beside the title")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)
+	check(QS.count.text == "Step 1 of 13" and QS.count:IsShown() and QS.count.points[1][1] == "LEFT" and f.sub.text == "", skin .. ": the count at the footer's left, nothing beside the title")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: thirteen steps)
 	if skin == "modern" then
 		n:Set("accent", "33cc66"); M.runTimers()
 		local r2, g2, b2 = n.Skins:Accent()
@@ -289,7 +289,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local col = QS.col
 	-- (by design since 2.0.0-beta31, Shweep: "we need to update quick setup w/ collapsable tabs + travel mode setting": ten steps, Collapsible Tabs' own the eighth; it was nine)
 	-- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth, saying Loot as BagSmith comes)
-	check(#col.rows == 12 and QS.ROW_H == 26, skin .. ": ten lines")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)
+	check(#col.rows == 13 and QS.ROW_H == 26, skin .. ": ten lines")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: thirteen, Auto Size the fourth)
 	local even, oneLine = true, true
 	for i, b in ipairs(col.rows) do
 		if b.points[1][1] ~= "TOPLEFT" or b.points[1][3] ~= -(32 + (i - 1) * 26) or b:GetHeight() ~= 24 then even = false end
@@ -304,22 +304,22 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta26: Tab Position says where and how, "Left, outside")
 	-- (by design since 2.0.0-beta31: the tab steps under Tabs are Position and Collapsible, his "prefer collapsible from
 	-- folding"; Collapsible says the handle's Off or On)
-	check(column(QS) == "Skin=" .. (skin == "classic" and "Classic" or "Modern") .. "; View=List; Windows=Scalable; Sections=By Section; Item Icons=All; Tabs=Icons; Position=Left, outside; Collapsible=Off; Finishing Touches=; Combat=Fades, clicks go to the game; Helpers=Loot; A Few More=",   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth, saying Loot as BagSmith comes)   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)
+	check(column(QS) == "Skin=" .. (skin == "classic" and "Classic" or "Modern") .. "; View=List; Windows=Scalable; Auto Size=; Sections=By Section; Item Icons=All; Tabs=Icons; Position=Left, outside; Collapsible=Off; Finishing Touches=; Combat=Fades, clicks go to the game; Helpers=Loot; A Few More=",   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth, saying Loot as BagSmith comes)   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Auto Size under Windows, nothing said on Scalable)
 		skin .. ": what each is set to: " .. column(QS))
 	-- the two tab steps follow their rows
-	QS:Go(6); M.runTimers()
+	QS:Go(7); M.runTimers()   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Tabs is the seventh, after Auto Size)
 	click(M, rowOf(P, "tabStyle").cards[1])
 	-- (by design since 2.0.0-beta26, Shweep: "maybe we do allow for side tabs with names": names stay on the left, and
 	-- step 7 lets them move; until then Names sent the tabs along the bottom and greyed Left and Right)
-	check(n.db.tabStyle == "text" and col.rows[6].value.text == "Names" and col.rows[7].value.text == "Left, outside", skin .. ": Names picked on step 6: the tabs stay on the left, and step 7's line says so")
-	QS:Go(7); M.runTimers()
+	check(n.db.tabStyle == "text" and col.rows[7].value.text == "Names" and col.rows[8].value.text == "Left, outside", skin .. ": Names picked on step 6: the tabs stay on the left, and step 7's line says so")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Tabs and Position the seventh and eighth)
+	QS:Go(8); M.runTimers()   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Position is the eighth)
 	local pos = rowOf(P, "tabPosition")
 	check(pos and not pos.cards[2].off and not pos.cards[3].off and rowOf(P, "tabBottom") ~= nil, skin .. ": step 7 with names on: Left and Right can be chosen, as in Settings")
 	click(M, pos.cards[1])
-	check(n.db.tabPosition == "bottom" and col.rows[7].value.text == (skin == "classic" and "Bottom, below" or "Bottom, inside"), skin .. ": (and Bottom picked there moves them: " .. tostring(col.rows[7].value.text) .. ")")
+	check(n.db.tabPosition == "bottom" and col.rows[8].value.text == (skin == "classic" and "Bottom, below" or "Bottom, inside"), skin .. ": (and Bottom picked there moves them: " .. tostring(col.rows[8].value.text) .. ")")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Position the eighth)
 	-- the ninth step's two rows ((by design since 2.0.0-beta31, Shweep: "we need to update quick setup w/ collapsable tabs + travel mode setting": ten steps, Collapsible Tabs' own the eighth; it was nine))
-	QS:Go(9); M.runTimers()
-	check(rowOf(P, "pinnedHighlight") ~= nil and rowOf(P, "borderWeight") ~= nil and col.rows[9].name.text == "Finishing Touches" and col.rows[9].here, skin .. ": step 9 holds Highlight Pinned Sections and Icon Frame Weight")
+	QS:Go(10); M.runTimers()   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Finishing Touches is the tenth)
+	check(rowOf(P, "pinnedHighlight") ~= nil and rowOf(P, "borderWeight") ~= nil and col.rows[10].name.text == "Finishing Touches" and col.rows[10].here, skin .. ": step 9 holds Highlight Pinned Sections and Icon Frame Weight")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the tenth)
 	click(M, rowOf(P, "borderWeight").cards[2])
 	check(n.db.borderWeight == "bold" or n.db.borderBold == true or n.SettingsPanel.RowValue("borderWeight") == "Bold", skin .. ": Bold picked there is saved at once")
 	check((n.errors or 0) == 0, skin .. ": no errors")
@@ -338,18 +338,18 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n2, M2, P2, QS2, enter = again(M, "reload")
 	local kept = BagSmithCharDB.quickResume
 	-- (by design since 2.0.0-beta36, the beta35 audit's BS35-02: the record keeps the steps' keys, { at, done }, not their numbers; a numbered one brings Quick Setup back on its first page, nothing marked)
-	check(type(kept) == "table" and kept.at == "sections" and #kept.done == 2 and kept.done[1] == "skin" and kept.done[2] == "windows" and kept.new == nil, skin .. ": the reload keeps the step and the steps gone through, for this character (by design since 2.0.0-beta11: and nothing else)")
+	check(type(kept) == "table" and kept.at == "autosize" and #kept.done == 2 and kept.done[1] == "skin" and kept.done[2] == "windows" and kept.new == nil, skin .. ": the reload keeps the step and the steps gone through, for this character (by design since 2.0.0-beta11: and nothing else)")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the fourth step is Auto Size)
 	check(P2.wizard == nil, skin .. ": (nothing opens before the interface is up)")
 	enter()
 	check(P2.wizard == QS2 and P2.frame:IsShown() and QS2.step == 4 and QS2.opened == "resume", skin .. ": after the reload Quick Setup is back on step 4")
-	check(QS2.col.rows[1].picked == true and QS2.col.rows[2].picked == false and QS2.col.rows[3].picked == true and QS2.col.rows[4].here == true and QS2.count.text == "Step 4 of 12", skin .. ": with its marks: " .. column(QS2))   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth, saying Loot as BagSmith comes)   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)
+	check(QS2.col.rows[1].picked == true and QS2.col.rows[2].picked == false and QS2.col.rows[3].picked == true and QS2.col.rows[4].here == true and QS2.count.text == "Step 4 of 13", skin .. ": with its marks: " .. column(QS2))   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth, saying Loot as BagSmith comes)   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: thirteen steps)
 	check(P2.frame:GetWidth() == 820 and P2.frame:GetHeight() == 520 and not P2.nav:IsShown() and n2.Window.main:IsShown(), skin .. ": in its own shape, the bags open beside it")
 	check(BagSmithCharDB.quickResume == false, skin .. ": what was kept is used once")
 	check((n2.errors or 0) == 0, skin .. ": no errors")
 	-- a loading screen that is not a reload leaves it as it is
-	QS2:Go(5); M2.runTimers()
+	QS2:Go(6); M2.runTimers()   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Item Icons is the sixth)
 	M2.fire("PLAYER_ENTERING_WORLD", false, false); M2.runTimers(); M2.runTimers()
-	check(P2.wizard == QS2 and QS2.step == 5 and BagSmithCharDB.quickResume == false, skin .. ": a loading screen (not a reload) while it runs: nothing moves")
+	check(P2.wizard == QS2 and QS2.step == 6 and BagSmithCharDB.quickResume == false, skin .. ": a loading screen (not a reload) while it runs: nothing moves")
 	-- logging out and in again is not a reload: it does not come back
 	local n3, M3, P3, QS3, enter3 = again(M2, "login")
 	check(type(BagSmithCharDB.quickResume) == "table" and BagSmithCharDB.quickResume.at == "icons", skin .. ": (logging out keeps it too: the game does not say yet which it is)")
@@ -381,7 +381,7 @@ do
 	local n3, M3, P3, QS3, enter3 = again(M2, "reload")
 	enter3()
 	-- (by design since 2.0.0-beta31: ten steps, so the last page is the eleventh; it was the tenth)
-	check(P3.wizard == QS3 and QS3.step == #QS3.STEPS + 1 and QS3.step == 13 and QS3.center.ask.text == "You're all set", "a reload on the last page comes back there")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth, saying Loot as BagSmith comes)   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)
+	check(P3.wizard == QS3 and QS3.step == #QS3.STEPS + 1 and QS3.step == 14 and QS3.center.ask.text == "You're all set", "a reload on the last page comes back there")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth, saying Loot as BagSmith comes)   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the fourteenth)
 	-- in combat when the interface comes up: it waits for the fight to end
 	QS3:Go(3); M3.runTimers()
 	local n4, M4, P4, QS4, enter4 = again(M3, "reload")
