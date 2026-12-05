@@ -166,7 +166,8 @@ end
 ------------------------------------------------------------------------
 do
 	local f = io.open("BagSmith/BagSmith.toc"); local toc = f:read("*a"); f:close()
-	check(toc:find("## Version: 2.2.1-beta1\n", 1, true) ~= nil, "the TOC says 2.2.1-beta1")
+	local ver = toc:match("\n## Version: ([^\n]+)\n") or ""
+	check(ver == "2.2.1-beta1" or ver == "2.2.1" or (tonumber(ver:match("^2%.(%d+)%.")) or 0) * 100 + (tonumber(ver:match("^2%.%d+%.(%d+)")) or 0) > 201, "the TOC says 2.2.1-beta1 or later: " .. ver)   -- (by design since 2.2.1: the version moves on, to the release)
 	f = io.open("BagSmith/CHANGELOG.md"); local log = f:read("*a"); f:close()
 	local sec = log:match("^## 2%.2%.1\n(.-)\n## 2%.2%.0\n") or ""
 	check(sec:find("Fit to Items", 1, true) ~= nil and sec:find("settle", 1, true) ~= nil, "the changelog opens with 2.2.1, telling of the fix")
