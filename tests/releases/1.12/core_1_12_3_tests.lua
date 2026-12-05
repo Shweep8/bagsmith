@@ -156,7 +156,7 @@ do
 	-- What's New is left alone: a small fix has no card, and nothing is shown again for it
 	local n, M = boot("modern")
 	local WN = n.WhatsNew
-	local newest = WN.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
+	local newest = WN.ENTRIES[3]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
 	check(newest ~= nil and newest.v ~= "1.12.3" and newest.v ~= "1.12.2", "What's New has no card for this hotfix (its newest is " .. tostring(newest and newest.v) .. ")")
 	check((n.errors or 0) == 0, "no errors")
 end

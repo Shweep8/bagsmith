@@ -311,8 +311,15 @@ local commands = {
 		ns:Print("Sell Junk + Mark as Junk: watching Blizzard's sale %s   marked items %d   needs a click %s", tostring(J.hooked and true or false), marks, tostring(J.needsClick and true or false))
 		ns:Print("Junk art: coin on items %s; Sell Marked button %s", tostring(J.coinArt), tostring(J.pouchArt or "not shown yet"))
 		ns:Print("Item tooltip lines added through: %s", tostring(ns.Buttons.tooltipHook or "none"))
-		ns:Print("Pawn: %s   bag upgrade advisor %s   arrow art %s", ns.Pawn:Present() and "found" or "not installed",
-			ns.Pawn:AdvisorOn() and "on" or "off", tostring(ns.Pawn.art or "not used yet"))
+		-- (2.2.0-beta1) the upgrade source in use, and every upgrade addon there with its switch
+		do
+			local P, there = ns.Pawn, {}
+			for _, k in ipairs(P.ORDER) do
+				if P:Installed(k) then there[#there + 1] = ("%s (%s)"):format(P.SOURCES[k].name, P:SourceActive(k) and "on" or "off") end
+			end
+			ns:Print("Upgrade source: %s (picked: %s)   installed: %s   arrow art %s", P:SourceName() or "none", tostring(ns.db.upgradeSource or "auto"),
+				#there > 0 and table.concat(there, ", ") or "none", tostring(P.art or "not used yet"))
+		end
 		for _, line in ipairs(ns.GearResearch()) do ns:Print("%s", line) end
 		if ns.GearSets and ns.GearSets:Available() then
 			local names = {}

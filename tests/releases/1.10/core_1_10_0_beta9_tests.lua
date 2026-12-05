@@ -331,13 +331,17 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 1.10.0-beta10, Shweep: "None are required (not: none is needed)"; "can we call it Addon Sources";
 	-- "let's move plugins above advanced": the page's first line, its name, and its place in the list)
 	local INTRO = "\"BagSmith works with these addons when you have them. None are required.\""
+	local UPG = "\"Used for the upgrade arrow on your icons, the Upgrade column in List view and both Helpers.\""
+	local UPG_NONE = "\"Works with: Pawn (not installed), Sharpie's Gear Judge (not installed), Forever Leveling BiS (not installed)\""
+	local UPG_PAWN = "\"Works with: Pawn (installed), Sharpie's Gear Judge (not installed), Forever Leveling BiS (not installed)\""
 	local PRICES, TREE, PAWN = "\"Used for the AH Price column, item tooltips and both Helpers.\"", "\"Knows what your items are for on this character.\"", "\"Knows which gear is an upgrade for you. Its green arrows show on your icons.\" \"In List view it can have a column of its own, showing how much of an upgrade each item is: tick Pawn in Settings > Bag Columns or Bank Columns.\""   -- (by design since 1.12.0-beta1: the card says where the Pawn column is)
 
 	-- nothing installed: three cards, each its heading, state and sentence
 	local n, M, P = open()
 	-- (by design since 2.0.0-beta31: TradeSkillMaster is the third price addon BagSmith knows, in the list and on the Works with line)
 	check(outline(P) == INTRO .. " [Auction Prices | No price addon installed] " .. PRICES .. " \"Works with: Auctionator (not installed), Blackthornes Tradeskills (not installed), TradeSkillMaster (not installed)\""
-		.. " [ItemTree | Not installed] " .. TREE .. " [Pawn | Not installed] " .. PAWN, S0 .. "nothing installed: each card is its heading, state and sentence (" .. outline(P) .. ")")
+		.. " [Gear Upgrades | No upgrade addon installed] " .. UPG .. " " .. UPG_NONE
+		.. " [ItemTree | Not installed] " .. TREE, S0 .. "nothing installed: each card is its heading, state and sentence (" .. outline(P) .. ")")   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree: its sentence, Upgrade Source, the two switches, and a Works with line)
 	local hs = head(P, "ItemTree")
 	-- (by design since 2.0.0-beta8: the state is the More card's summary, at the right end of the card's line, 10 in from
 	-- its edge and set to the right, the name after the card's arrow at the left; it sat at the bottom right of the
@@ -358,8 +362,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local HOLD_L, HOLD_D = "Hold Back in the Loot Helper", "Hold Back in the Disenchant Helper"
 	-- (by design since 2.0.0-beta31: TradeSkillMaster is the third price addon BagSmith knows, in the list and on the Works with line)
 	check(outline(P) == INTRO .. " [Auction Prices | Using Auctionator] " .. PRICES .. " Auction Price Source: Automatic \"Works with: Auctionator (installed), Blackthornes Tradeskills (not installed), TradeSkillMaster (not installed)\""
-		.. " [ItemTree | Installed] " .. TREE .. " Section and Filter Rules=on " .. HOLD_L .. "=on " .. HOLD_D .. "=on"
-		.. " [Pawn | Installed] " .. PAWN .. " " .. HOLD_L .. "=on " .. HOLD_D .. "=off", S0 .. "everything installed: the page, top to bottom (" .. outline(P) .. ")")
+		.. " [Gear Upgrades | Using Pawn] " .. UPG .. " Upgrade Source: Automatic " .. HOLD_L .. "=on " .. HOLD_D .. "=off " .. UPG_PAWN
+		.. " [ItemTree | Installed] " .. TREE .. " Section and Filter Rules=on " .. HOLD_L .. "=on " .. HOLD_D .. "=on", S0 .. "everything installed: the page, top to bottom (" .. outline(P) .. ")")   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree: its sentence, Upgrade Source, the two switches, and a Works with line)
 	local tr, tg, tb = n.Skins:Color("text")
 	hs = head(P, "ItemTree")
 	-- (by design since 2.0.0-beta8: on the page the state is a More card's summary, and every More card's summary is in
@@ -382,7 +386,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		-- exceptions, and that Clear Soul Shards is separate)
 		and row(P, "check", "makeRoomHoldItemTree").help.text == "Won't offer an item ItemTree says to keep, or one it hasn't answered about yet. Your junk is still offered, and Clear Soul Shards doesn't ask ItemTree."
 		and row(P, "check", "deHoldItemTree").help.text == "Won't offer a piece ItemTree says to keep, or one it hasn't answered about yet. Gear it keeps for its dust is still offered.", S0 .. "ItemTree's three rows say what each does")
-	check(row(P, "check", "makeRoomHoldPawn").help.text == "Won't offer a piece Pawn says is an upgrade." and row(P, "check", "deHoldPawn").help.text == "Won't offer a piece Pawn says is an upgrade.", S0 .. "Pawn's two rows too")
+	check(row(P, "check", "makeRoomHoldPawn").help.text == "Won't offer a piece any of your upgrade addons says is an upgrade." and row(P, "check", "deHoldPawn").help.text == "Won't offer a piece any of your upgrade addons says is an upgrade.", S0 .. "Pawn's two rows too")   -- (by design since 2.2.0-beta1: on Gear Upgrades, for any upgrade addon that is on)
 	local colored = false
 	for _, r in ipairs(rows(P)) do
 		if tostring(r.words):find("|c", 1, true) or (r.w.help and tostring(r.w.help.text or ""):find("|c", 1, true)) then colored = true end
@@ -456,7 +460,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n, M, P = open({ pawn = { upgrades = {}, advisor = false } })
 	-- (by design since 2.0.0-beta11: sentence breaks: the line about the advisor runs past its width, so it holds a line
 	-- break where the space between its two sentences was; its words are the same)
-	check(outline(P):find("[Pawn | Installed, bag upgrade advisor off] " .. PAWN .. " \"Pawn's bag upgrade advisor is off, so it marks no upgrades for now.\nYou can turn it on in Pawn's options.\" " .. HOLD_L .. "=on " .. HOLD_D .. "=off", 1, true),
+	check(outline(P):find("[Gear Upgrades | Using Pawn, arrows off] " .. UPG .. " Upgrade Source: Automatic \"Pawn's bag upgrade advisor is off, so it marks no upgrades for now.\nYou can turn it on in Pawn's options.\" " .. HOLD_L .. "=on " .. HOLD_D .. "=off", 1, true),   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree: its sentence, Upgrade Source, the two switches, and a Works with line)
 		S0 .. "Pawn's advisor off: the state says so, a line says where to turn it on, and the rows stay (" .. outline(P) .. ")")
 	P:Hide()
 
@@ -485,7 +489,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(row(P, "check", "tipAHPrice") ~= nil, S0 .. "Show AH Price in Item Tooltips stays on General")
 	-- the Loot Helper's page points here
 	P:ShowPage("loothelper"); M.runTimers()
-	check(outline(P):find("\"Favorites, gear-set items, quest items and items you protect are never suggested for destroying. Settings > Addon Sources sets what Pawn and ItemTree hold back.\"", 1, true),
+	check(outline(P):find("\"Favorites, gear-set items, quest items and items you protect are never suggested for destroying. Settings > Addon Sources sets what your upgrade addons and ItemTree hold back.\"", 1, true),   -- (by design since 2.2.0-beta1: Pawn's hold-backs are any upgrade addon's now, set on Gear Upgrades)
 		S0 .. "Settings > Loot Helper says where Pawn's and ItemTree's holds are set")
 	P:Hide()
 	check((n.errors or 0) == 0, S0 .. "no errors")

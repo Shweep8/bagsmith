@@ -56,10 +56,10 @@ end
 do
 	local n, M = boot("1.12.0", "1.12.1")
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[3]   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New; under the version this set runs as, newer cards are left out, so it is still the first one shown)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
+	local e = WN.ENTRIES[4]   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New; under the version this set runs as, newer cards are left out, so it is still the first one shown)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
 	check(e.v == "1.12.1" and e.heading == "BagSmith 1.12.1" and #e.items == 2 and not e.opens, "1.12.1's entry leads the list: two bullets, an ordinary update (shown to Shweep with beta1)")
 	check(plain(e.items[1]):find("^Sorting Stays Where You Chose It: ") and plain(e.items[2]):find("^Unticked Columns: "), "its two bullets, in the order he was shown them")
-	check(WN.ENTRIES[4].v == "1.12.0" and #WN.ENTRIES[4].items == 4, "the 1.12 card is under it, its four bullets as they shipped")   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
+	check(WN.ENTRIES[5].v == "1.12.0" and #WN.ENTRIES[5].items == 4, "the 1.12 card is under it, its four bullets as they shipped")   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
 	check(#WN:UnseenReleases() == 0 and not WN:UnseenOpener() and not WN:Pending(), "running 1.12.1 after 1.12.0: the card does not open by itself for the patch")
 	ToggleAllBags(); M.runTimers(); M.runTimers()
 	check(n.Window:IsShown() and not (BagSmithWhatsNew and BagSmithWhatsNew:IsShown()), "opening the bags: no card")
@@ -84,5 +84,5 @@ do
 	check(not ver:find("^1%.12%.1%-"), "and 1.12.1 has no beta mark: " .. ver)
 	check(not toc:find("X%-BagSmith%-Dev"), "no development marker")
 	-- (by design since 2.0.0-beta31: the API is 1.3, which adds auction price sources; 1.2's column functions are unchanged)
-	check(slurp("BagSmith/Core/API.lua"):find("VERSION = { major = 1, minor = 3 }", 1, true), "BagSmith.API is 1.3 (2.0.0 added price sources); the 1.12.1 patch added nothing to it")
+	check(slurp("BagSmith/Core/API.lua"):find("VERSION = { major = 1, minor = 4 }", 1, true), "BagSmith.API is 1.4 (2.0.0 added price sources, 2.2.0 upgrade sources); the 1.12.1 patch added nothing to it")   -- (by design since 2.2.0-beta1: the API is 1.4, which adds upgrade sources; nothing before it changed)
 end

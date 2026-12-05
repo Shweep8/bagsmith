@@ -310,7 +310,7 @@ do
 	local n, M = boot("modern")
 	local api = _G.BagSmith.API
 	local major, minor = api:GetVersion()
-	check(major == 1 and minor == 3, "API 1.3")
+	check(major == 1 and minor == 4, "API 1.4")   -- (by design since 2.2.0-beta1: the API is 1.4, which adds upgrade sources; 1.3's price sources are unchanged)
 	check(type(api.RegisterPriceSource) == "function" and type(api.PricesChanged) == "function" and type(api.IsPriceSourceInUse) == "function", "three new functions")
 	local said = #M.log
 	check(api.RegisterPriceSource("", "a", function() end) == false and api.RegisterPriceSource("Name", "bad id!", function() end) == false
@@ -481,7 +481,7 @@ do
 	-- the texts that named two addons name three
 	check(n.AH.INSTALL_HINT == "Install Auctionator, Blackthornes Tradeskills or TradeSkillMaster to enable this column. It shows the auction house prices they have.", "the install hint names TradeSkillMaster")
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, TradeSkillMaster, ItemTree\n", 1, true), "the TOC loads TradeSkillMaster first when it's there")
+	check(toc:find("## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, TradeSkillMaster, ItemTree, SharpiesGearJudge, ForeverLevelingBiS\n", 1, true), "the TOC loads TradeSkillMaster first when it's there")   -- (by design since 2.2.0-beta1: Sharpie's Gear Judge and Forever Leveling BiS join the optional addons, after ItemTree)
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")
 end
 
@@ -503,7 +503,7 @@ do
 	local api = slurp("BagSmith/Core/API.lua")
 	check(not api:find("docs/plugins", 1, true) and api:find("docs/API.md is the reference", 1, true), "API.lua's header points at docs/API.md")
 	local ref = slurp("docs/API.md")
-	check(ref:find("# BagSmith.API 1.3 reference", 1, true) and ref:find("## Auction price sources (1.3)", 1, true) and ref:find("`RegisterPriceSource(name, id, getPrice)`", 1, true), "docs/API.md documents 1.3")
+	check(ref:find("# BagSmith.API 1.4 reference", 1, true) and ref:find("## Auction price sources (1.3)", 1, true) and ref:find("`RegisterPriceSource(name, id, getPrice)`", 1, true), "docs/API.md documents 1.3 (in the 1.4 reference)")   -- (by design since 2.2.0-beta1: the API is 1.4, which adds upgrade sources; 1.3's price sources are unchanged)
 	check(slurp("docs/API-CHANGES.md"):find("## 1.3 (BagSmith 2.0.0)", 1, true) and slurp("docs/COMPATIBILITY.md"):find("## BagSmith 2.0 (API 1.3)", 1, true) and slurp("docs/EXAMPLES.md"):find("## An auction price source (BagSmith.API 1.3)", 1, true), "and its changes, compatibility and an example")
 	check((n.errors or 0) == 0, "no errors")
 end
@@ -522,7 +522,7 @@ do
 	for line in (log:match("## 2%.0%.0\n(.-)\n## 1%.") .. "\n"):gmatch("(.-)\n") do if #line > 116 then long = true end end   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	check(not long and not top:find("\226\128\148", 1, true), "no long line, no em dash")
 	local n = boot("modern")
-	local e = n.WhatsNew.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
+	local e = n.WhatsNew.ENTRIES[3]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
 	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs": ten bullets)
 	check(e and e.v == "2.0.0" and #e.items == 10 and e.items[10]:find("TradeSkillMaster Prices:|r BagSmith can take auction prices from TradeSkillMaster too. Pick it in Settings > Addon Sources.", 1, true), "What's New: ten, TradeSkillMaster Prices the last")
 	local toc = slurp("BagSmith/BagSmith.toc")

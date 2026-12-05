@@ -198,7 +198,7 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local sec = log:match("^(## 2%.1%.0\n.-)\n## 2%.0%.0\n") or ""
+	local sec = ("\n" .. log):match("\n(## 2%.1%.0\n.-)\n## 2%.0%.0\n") or ""   -- (by design since 2.2.0-beta1: the changelog opens with 2.2.0 now; 2.1.0's section comes after it)
 	local flat = sec:gsub("\n  ", " ")
 	check(flat:find("When you point at it, its ring glows softly in the Classic skin, and in Modern the icon itself glows in your accent color.", 1, true) ~= nil, "New: the glow, as it is now")
 	check(sec:find("*Heads up:*\n- *Restart the game fully after updating, not just /reload. 2.1 adds a file.*\n", 1, true) ~= nil, "the restart line stays (the ring's mask is the new file)")

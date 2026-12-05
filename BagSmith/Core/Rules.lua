@@ -169,7 +169,7 @@ R.KEYS.cons = {
 		if type(rec.classID) ~= "number" then return nil end
 		if rec.classID ~= 0 then return {} end   -- known: not a consumable, so no kind
 		local kind = ns.ConsumableKind and ns:ConsumableKind(rec)
-		if not kind then ns.pendingInfo = true; return nil end   -- (food or drink? the game hasn't said yet; a rescan follows)
+		if not kind then ns:WaitForItem(rec.itemID); return nil end   -- (food or drink? the game hasn't said yet; a rescan follows)
 		return { kind }
 	end,
 }

@@ -93,7 +93,7 @@ do
 	local P = fakePawn()
 	local n, M, V = boot()
 	local d = n.Columns:Get("pawn")
-	check(d ~= nil and d.label == "Pawn" and d.owner == "Pawn" and d.numeric == true and d.width == 64 and n.COL_LABEL.pawn == "Pawn", "the Pawn column is registered: its label, a number column, 64 px to start")
+	check(d ~= nil and d.label == "Upgrade" and d.owner == "Upgrade" and d.numeric == true and d.width == 64 and n.COL_LABEL.pawn == "Upgrade", "the Pawn column is registered: its label, a number column, 64 px to start")   -- (by design since 2.2.0-beta1: the column is Upgrade now, from whichever upgrade addon is in use; its key stays pawn)
 	check(not n.IndexOf(n.db.cols, "pawn") and not n.IndexOf(n.db.bankCols, "pawn"), "a new profile has it unticked, in the bags and in the bank")
 	check(n.db.colOrder[n.IndexOf(n.db.colOrder, "n") + 1] == "pawn" and n.db.bankColOrder[n.IndexOf(n.db.bankColOrder, "n") + 1] == "pawn", "it is right after Item in each column order")
 	local a = n.db.colAside
@@ -124,7 +124,7 @@ do
 	n:RefreshViews(true); M.runTimers()
 	check(P.asks == 6 and P.amountCalls == 4, "and a redraw asks for neither again")
 	local h = V.headerLabels.pawn
-	check(h:IsShown() and h.text.text == "Pawn" and h.text.justifyH == "RIGHT", "the heading: Pawn, right-aligned like the cells")
+	check(h:IsShown() and h.text.text == "Upgrade" and h.text.justifyH == "RIGHT", "the heading: Upgrade, right-aligned like the cells")   -- (by design since 2.2.0-beta1: the column is Upgrade now, from whichever upgrade addon is in use; its key stays pawn)
 	h:GetScript("OnEnter")(h)
 	local tip = table.concat(GameTooltip.lines or {}, " | ")
 	check(GameTooltip.owner == h and tip:find("Pawn's upgrade amount.", 1, true) ~= nil,
@@ -291,7 +291,7 @@ do
 	noPawn()
 	local n, M, V = boot({ db = { cols = { "c", "t", "pawn" }, bankCols = { "c", "pawn" }, fvccCols = true, jkCol = true } })
 	local ok, why = n.Columns:Available("pawn")
-	check(ok == false and why == "Shows when Pawn is installed.", "without Pawn the column can't show, and says why")
+	check(ok == false and why == "Shows when Pawn, Sharpie's Gear Judge or Forever Leveling BiS is installed.", "without Pawn the column can't show, and says why")   -- (by design since 2.2.0-beta1: the column is Upgrade now, from whichever upgrade addon is in use; its key stays pawn)
 	check(keys(V) == "c,n,t" and n.IndexOf(n.db.cols, "pawn") ~= nil and n.IndexOf(n.db.bankCols, "pawn") ~= nil, "it leaves the row; the tick is kept, for the bags and the bank")
 	check(not n.Columns:Usable("pawn") and n.Columns:Usable("t") and not n.Columns:Usable("ah"), "(usable: not Pawn's without Pawn, nor AH Price without a price addon; Type always)")
 	local Pn = n.SettingsPanel
@@ -302,7 +302,7 @@ do
 		end
 	end
 	local r = listRow("pawn")
-	check(r ~= nil and plain(r.text.text) == "Pawn" and r.box:GetChecked() and not r.box:IsEnabled() and r.tip == "Shows when Pawn is installed.",
+	check(r ~= nil and plain(r.text.text) == "Upgrade" and r.box:GetChecked() and not r.box:IsEnabled() and r.tip == "Shows when Pawn, Sharpie's Gear Judge or Forever Leveling BiS is installed.",   -- (by design since 2.2.0-beta1: the column is Upgrade now, from whichever upgrade addon is in use; its key stays pawn)
 		"Bag Columns lists Pawn, ticked as saved, greyed, with the reason")
 	local onPage = 0
 	for _, l in ipairs(Pn.pools.list or {}) do if l:IsShown() then for _, x in ipairs(l.rows) do if x:IsShown() and x.id == "pawn" then onPage = onPage + 1 end end end end
@@ -335,8 +335,8 @@ do
 	Pn:ShowPage("addons"); M.runTimers()
 	local t = {}
 	for _, w in ipairs(Pn.pools.text or {}) do if w:IsShown() then t[#t + 1] = w.text.text end end
-	check(table.concat(t, " | "):find("In List view it can have a column of its own, showing how much of an upgrade each item is: tick Pawn in Settings > Bag Columns or Bank Columns.", 1, true) ~= nil,
-		"Addon Sources' Pawn card says where the column is")
+	check(table.concat(t, " | "):gsub("\n", " "):find("Used for the upgrade arrow on your icons, the Upgrade column in List view and both Helpers.", 1, true) ~= nil,
+		"Addon Sources' Gear Upgrades card names the column")   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, whose one sentence names the Upgrade column)
 	Pn:Hide()
 	check((n.errors or 0) == 0, "no errors")
 	noPawn()
@@ -540,5 +540,5 @@ do
 	check(a and b and c and a < b and b < c, "Core/Columns.lua loads after the settings and before Pawn's module, which registers the first column")
 	-- (by design since 1.12.0-beta3: columns from other addons are offered now, as API 1.2; in beta1 this read 1.1)
 	-- (by design since 2.0.0-beta31: the API is 1.3, which adds auction price sources; 1.2's column functions are unchanged)
-	check(slurp("BagSmith/Core/API.lua"):find("local API = { VERSION = { major = 1, minor = 3 } }", 1, true) ~= nil, "the public API is 1.3, which still offers columns from other addons")
+	check(slurp("BagSmith/Core/API.lua"):find("local API = { VERSION = { major = 1, minor = 4 } }", 1, true) ~= nil, "the public API is 1.4, which still offers columns from other addons")   -- (by design since 2.2.0-beta1: the API is 1.4, which adds upgrade sources; nothing before it changed)
 end

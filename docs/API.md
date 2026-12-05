@@ -1,7 +1,7 @@
-# BagSmith.API 1.3 reference
+# BagSmith.API 1.4 reference
 
-1.3 (BagSmith 2.0.0) adds auction price sources; 1.2 (BagSmith 1.12.0) added List view columns; 1.1 (BagSmith 1.5.0)
-added icon corner widgets. Everything from 1.0 is unchanged.
+1.4 (BagSmith 2.2.0) adds upgrade sources; 1.3 (BagSmith 2.0.0) added auction price sources; 1.2 (BagSmith 1.12.0)
+added List view columns; 1.1 (BagSmith 1.5.0) added icon corner widgets. Everything from 1.0 is unchanged.
 
 `BagSmith.API` (also `_G.BagSmith.API`) is the only supported surface. Everything else is unsupported.
 No method performs an item action. Every failure is `nil` (or `false`) followed by a stable code from
@@ -239,7 +239,8 @@ the calls take the same arguments and return values. BagSmith's calls accept a d
 - **Errors** in your functions are caught. A widget that keeps failing is switched off until the next reload, with
   one chat line.
 - BagSmith's own widgets use the ids `junk`, `item_level`, `pawn`, `equipment_set` and `quantity`, so
-  `IsCornerWidgetActive("pawn")` tells you whether Pawn's arrow is shown. The stack count (`quantity`) is
+  `IsCornerWidgetActive("pawn")` tells you whether the upgrade arrow is shown (Pawn's, or since 2.2 the upgrade
+  addon's the player uses: see Upgrade sources). The stack count (`quantity`) is
   protected: when an item has a stack it always shows, first in its corner, so a widget asking for first place in
   that corner goes after it.
 - Item buttons in BagSmith's bag windows answer `GetBagID()` and `GetID()` like real bag slots.
@@ -355,6 +356,55 @@ Each accepts a dot or a colon call.
   another's; a sort by AH Price keeps the source it started with in any case.
 - **Words.** BagSmith's hints about your source are its own sentences with your name in them ("My Prices has no
   price for Linen Cloth yet."); there is no way to set their text.
+
+## Upgrade sources (1.4)
+
+An addon that knows which gear is an upgrade for the player can give its answers to BagSmith. A registered source
+is listed in Settings > Addon Sources > Gear Upgrades > Upgrade Source after BagSmith's own (Pawn, Sharpie's Gear
+Judge, Forever Leveling BiS), and comes after them on Automatic. Once the player uses it, BagSmith's upgrade arrow
+(the Upgrade Arrow mark, in the icon corner the player chose) and the Upgrade column in List view come from it. While
+the player keeps the helpers' hold-back switches on, the Loot Helper and the Disenchant Helper also hold back what it
+calls an upgrade, whether or not it is the source in use. An addon doesn't need to register as a plugin to add one.
+
+```lua
+local api = BagSmith and BagSmith.API
+if api and api.RegisterUpgradeSource then
+  api.RegisterUpgradeSource("My Gear Advisor", "mygear",
+    function(details)                          -- asked about gear in the player's bags and bank
+      local verdict, percent = MyGear.Judge(details.itemLink)
+      if verdict == "loading" then return nil end   -- not decided yet: asked again shortly
+      return verdict == "upgrade", percent     -- true or false; how much better, in percent, if you know
+    end)
+end
+-- when your answers change (gear, spec, your settings):
+if api and api.UpgradesChanged then api.UpgradesChanged("mygear") end
+```
+
+| Function | |
+|---|---|
+| `RegisterUpgradeSource(name, id, isUpgrade)` | Returns true, or false if refused: a missing name, an id that isn't letters, digits, `_`, `-` or `.` (40 at most), no `isUpgrade`, an id already registered, or more than eight sources from addons. A refusal is said once in chat. |
+| `UpgradesChanged(id)` | Your answers changed. BagSmith forgets what your source said and asks again; while it is the source in use, the arrows and the Upgrade column follow, and an open Loot Helper or Disenchant Helper looks again. Any number of calls in one frame make one refresh. Returns false for an id that isn't registered. |
+| `IsUpgradeSourceInUse(id)` | True when your source is the one BagSmith's arrows come from now. A source registered after BagSmith has loaded is not in use before the end of that frame. |
+
+Each accepts a dot or a colon call.
+
+- **name** is the source's name as players see it: in Upgrade Source, and in the helpers' words ("My Gear Advisor
+  says that item is an upgrade, so nothing was destroyed."). Plain text, 40 characters at most.
+- **isUpgrade(details)** gets `itemLink` (the item's link) and `itemID` (its number, or nil). It returns `true` for
+  an upgrade, `false` for not one (and for anything that isn't gear), or `nil` when it can't tell yet (the item or
+  the player's gear is still loading): BagSmith then asks again shortly, and the helpers treat it as "not decided",
+  so they never destroy or disenchant the piece on it. A second return, optional, is how much better the item is, in
+  percent (4.2 is 4.2%), shown in the Upgrade column; without it the column shows the arrow alone.
+- **Answers are remembered** per item until you call `UpgradesChanged`, or the player's gear or level changes. Before
+  a helper destroys or disenchants anything, it asks you again.
+- **Your own switch.** If your addon lets the player turn its upgrade arrows off, answer `false` while they're off.
+- **The player chooses.** Registering doesn't make your source the one in use: on Automatic, BagSmith's own sources
+  come first, then registered ones in the order they registered. The choice is saved as `x:<id>`; when your addon
+  isn't loaded, Automatic is used until it is.
+- **When.** Register while your addon loads, and your source is offered at once. A source registered after BagSmith
+  has loaded joins at the end of that frame.
+- **Errors.** isUpgrade runs protected; an error counts as "not decided yet". After five errors your source stops
+  being asked at once, and at the end of that frame it is switched off until the next reload, said once in chat.
 
 ## Discovery and status (read-only, for tooling)
 

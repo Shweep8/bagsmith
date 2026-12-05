@@ -34,6 +34,12 @@ active through the API.
 names, the profile table) are unsupported and may change in any release without notice. They remain
 present for existing integrations; no new integration should depend on them.
 
+## BagSmith 2.2 (API 1.4)
+
+BagSmith 2.2 provides API 1.4: 1.3 with upgrade sources added (`RegisterUpgradeSource`, `UpgradesChanged`,
+`IsUpgradeSourceInUse`). Purely additive: nothing documented changed, and a plugin declaring a minor of 0 to 3
+activates as before. Check for `api.RegisterUpgradeSource` (or a minor of 4 or more) before calling it.
+
 ## BagSmith 2.0 (API 1.3)
 
 BagSmith 2.0 is a new release of the addon, and provides API 1.3: 1.2 with auction price sources added

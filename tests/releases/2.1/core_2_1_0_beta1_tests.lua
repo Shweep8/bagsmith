@@ -379,8 +379,8 @@ do
 	local beta = tonumber(ver:match("%-beta(%d+)$") or "") or math.huge
 	check(num > 20100 or (num == 20100 and beta >= 1), "the TOC is at 2.1.0-beta1 or later: " .. ver)
 	local log = slurp("BagSmith/CHANGELOG.md")
-	local sec = log:match("^(## 2%.1%.0\n.-)\n## 2%.0%.0\n")
-	check(sec ~= nil, "the changelog opens with a 2.1.0 section, above 2.0.0's")
+	local sec = ("\n" .. log):match("\n(## 2%.1%.0\n.-)\n## 2%.0%.0\n")
+	check(sec ~= nil, "the changelog has a 2.1.0 section, above 2.0.0's")   -- (by design since 2.2.0-beta1: the changelog opens with 2.2.0 now; 2.1.0's section comes after it)
 	sec = sec or ""
 	local hu, nw, ch, fx = sec:find("*Heads up:*", 1, true), sec:find("\nNew:\n", 1, true), sec:find("\nChanged:\n", 1, true), sec:find("\nFixed:\n", 1, true)
 	check(hu and nw and ch and fx and hu < nw and nw < ch and ch < fx, "Heads up, then New, Changed, Fixed")
@@ -393,14 +393,14 @@ do
 	-- What's New: a 2.1 card, shown once to someone coming from 2.0
 	local n = select(1, boot("modern", nil, "2.0.0"))
 	n.version = ver   -- (the mock's own version is a stand-in; What's New and NEW go by the running one)
-	local e = n.WhatsNew.ENTRIES[1]
+	local e = n.WhatsNew.ENTRIES[2]   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
 	check(e.v == "2.1.0" and e.heading == "BagSmith 2.1" and #e.items == 3, "What's New: the 2.1 card, three bullets")
 	check(n.WhatsNew:Pending(), "it is waiting for someone who saw 2.0's")
-	local n2 = select(1, boot("modern", nil, "2.1.0"))
+	local n2 = select(1, boot("modern", nil, "2.2.0"))
 	n2.version = ver
-	check(not n2.WhatsNew:Pending(), "and not for someone who has seen it")
+	check(not n2.WhatsNew:Pending(), "and not for someone who has seen it")   -- (by design since 2.2.0-beta1: under 2.2 someone who saw only 2.1's card has 2.2's waiting; seen 2.2 here)
 	-- Settings' NEW tags: 2.1's
 	local P = n.SettingsPanel
-	check(P.NEW.release == "2.1" and P.NEW.keys.hideCleanBtn == "look" and next(P.NEW.heads) == nil and next(P.NEW.buttons) == nil, "Settings' NEW list is 2.1's: Hide the Clean Up Button on Style")
-	check(P:InRelease("keys", "hideCleanBtn") == true and P:InRelease("keys", "tabStyle") == false, "2.0's tags are no longer new")
+	check(P.NEW.release == "2.2" and P.NEW.keys.hideCleanBtn == nil and next(P.NEW.buttons) == nil, "Settings' NEW list is 2.2's now, which no longer names Hide the Clean Up Button")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last)
+	check(P:InRelease("keys", "hideCleanBtn") == false and P:InRelease("keys", "tabStyle") == false, "2.0's and 2.1's tags are no longer new")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last)
 end

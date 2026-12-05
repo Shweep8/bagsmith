@@ -205,7 +205,7 @@ local PROT_EMPTY = "Nothing is protected yet. Use Protect in the Loot Helper to 
 local FIRST_TEXTS = {
 	"It makes room for the most valuable item waiting, or the one you click. Free ways come first, then what you'd miss least. Mostly it goes by price, cheapest first. Things you craft with stay further down, and if you have two stacks of something, the smaller one goes first. It learns what you craft with when you open your profession window.",
 	"Junk always shows up, even when it's worth more than what you're looting. Anything you still need for a quest is never on the list, unless its heading is collapsed in your quest log.",
-	"Favorites, gear-set items, quest items and items you protect are never suggested for destroying. Settings > Addon Sources sets what Pawn and ItemTree hold back.",
+	"Favorites, gear-set items, quest items and items you protect are never suggested for destroying. Settings > Addon Sources sets what your upgrade addons and ItemTree hold back.",   -- (by design since 2.2.0-beta1: Pawn's hold-backs are any upgrade addon's now, set on Gear Upgrades)
 }
 local LH_TITLES = { NEVER, PROT }
 local LH_FRESH = "Loot Exclusion List = Empty | Protected Items = None yet"

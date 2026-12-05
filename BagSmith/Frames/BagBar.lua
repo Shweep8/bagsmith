@@ -59,7 +59,8 @@ local function invFor(bag)
 end
 local function bagName(bag) return ns:BagName(bag) or ("Bag " .. bag) end
 
-function BB:Open() return ns.db and ns.db.bagBar and true or false end   -- in Travel Mode too
+function BB:Open() return ns.db and ns.db.bagBar and not ns.db.hideBagBarBtn and true or false end   -- in Travel Mode too
+-- (2.2.0-beta1) not with Hide the Bag Bar Button: nothing else would close it
 
 -- Open or close one bag's own window (only that one, if none were open).
 function BB:ToggleWindow(bag)

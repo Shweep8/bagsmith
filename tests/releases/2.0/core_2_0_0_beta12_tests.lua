@@ -561,7 +561,7 @@ do
 	P:SetQuery(""); M.runTimers()
 	P:Hide(); M.runTimers()
 	-- What's New: a ninth bullet, before the naming and the helpers' pages
-	local e = n.WhatsNew.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
+	local e = n.WhatsNew.ENTRIES[3]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
 	-- (by design since 2.0.0-beta28: ten bullets, Collapsible Tabs the seventh, so the bag sorting choices are the
 	-- eighth, the naming the ninth and the helpers' pages the tenth; and the tabs' sixth is "Tabs Outside or Inside the
 	-- Window"; they were nine, the seventh, eighth and ninth)

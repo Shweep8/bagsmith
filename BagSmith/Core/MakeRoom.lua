@@ -572,7 +572,8 @@ function MR:Suggestions(waiting, judge)
 			elseif ns.Marks and ns.Marks:IsFavorite(r.itemID) then why = "favorite"
 			elseif self:IsProtected(r.itemID) then why = "protected"
 			-- (1.10.0-beta9) a switch now, on unless you turn it off (Settings > Addon Sources > Pawn)
-			elseif ns.db.makeRoomHoldPawn ~= false and ns.Pawn and ns.Pawn:IsUpgrade(r) then why = "pawn"
+			-- (2.2.0-beta1) what any upgrade addon that is on calls an upgrade (Settings > Addon Sources > Gear Upgrades)
+			elseif ns.db.makeRoomHoldPawn ~= false and ns.Pawn and ns.Pawn:HeldUpgrade(r) then why = "pawn"
 			elseif ns.GearSets then
 				local sets, unreadable = ns.GearSets:SetsAt(r.bag, r.slot)
 				if unreadable then why = "unknown" elseif sets then why = "gearset" end
@@ -1037,8 +1038,10 @@ function MR:StillOk(o)
 	end
 	-- Never destroy something Pawn calls an upgrade, or hasn't decided on yet,
 	-- junk-marked or not.
-	if ns.db.makeRoomHoldPawn ~= false and ns.Pawn and ns.Pawn:Active() then   -- (1.10.0-beta9: while its switch is on)
-		local up = ns.Pawn:IsUpgradeLink(info.hyperlink or o.link, true)   -- asked fresh, right before destroying
+	-- (2.2.0-beta1) any upgrade addon that is on, each asked fresh; the refusal names the one that said so
+	if ns.db.makeRoomHoldPawn ~= false and ns.Pawn then   -- (1.10.0-beta9: while its switch is on)
+		local up, by = ns.Pawn:HeldUpgradeLink(info.hyperlink or o.link, true)   -- asked fresh, right before destroying
+		if up ~= false then self.refusedBy = ns.Pawn:NameOf(by) end
 		if up == true then return false, "upgrade" end
 		if up == nil then return false, "pawn" end
 	end
@@ -1073,8 +1076,8 @@ local REFUSED = {
 	questlog = "BagSmith couldn't check your quests just now, so nothing was destroyed. Try again in a moment.",   -- (1.7.0-beta5)
 	gearset = "That item is in one of your gear sets, so nothing was destroyed.",
 	quest = "That's a quest item, so nothing was destroyed.",
-	upgrade = "Pawn says that item is an upgrade, so nothing was destroyed.",
-	pawn = "Pawn hasn't decided yet whether that item is an upgrade. Try again in a moment.",
+	upgrade = "%s says that item is an upgrade, so nothing was destroyed.",   -- (2.2.0-beta1) the upgrade addon that said so
+	pawn = "%s hasn't decided yet whether that item is an upgrade. Try again in a moment.",
 	itemtree = "ItemTree says to keep that item, so nothing was destroyed.",   -- (1.10.0-beta7)
 	-- (1.10.0-beta13) it says how to go on, since ItemTree may stay silent
 	itemtreeunknown = "ItemTree couldn't be asked about that item just now, so nothing was destroyed. Try again in a moment, or untick its Hold Back in the Loot Helper in Settings > Addon Sources.",
@@ -1105,7 +1108,11 @@ end
 -- that the current settings say should ask first, whatever path called this.
 function MR:Destroy(o, confirmed)
 	local ok, why = self:StillOk(o)
-	if not ok then ns:Print(REFUSED[why] or REFUSED.changed); self:Refresh(); return false end
+	if not ok then
+		local text = REFUSED[why] or REFUSED.changed
+		if why == "upgrade" or why == "pawn" then text = text:format(self.refusedBy or "Your upgrade addon") end
+		ns:Print(text); self:Refresh(); return false
+	end
 	if not confirmed and self:AsksFirstLive(o) then ns:Print(REFUSED.ask); self:Refresh(); return false end
 	if pickUp(o.bag, o.slot, o.itemID, o.link) then
 		if deleteHeld(o.itemID) then return true end

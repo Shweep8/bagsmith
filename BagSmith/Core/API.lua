@@ -25,7 +25,7 @@
 local ADDON, ns = ...
 -- 1.1 (BagSmith 1.5.0): icon corner widgets (Core/Corners.lua). 1.2 (BagSmith 1.12.0): List view columns (Core/Columns.lua)
 -- 1.3 (BagSmith 2.0.0): auction price sources (Core/AH.lua)
-local API = { VERSION = { major = 1, minor = 3 } }
+local API = { VERSION = { major = 1, minor = 4 } }   -- (2.2.0-beta1) 1.4: upgrade sources (Core/Pawn.lua)
 ns.API = API
 _G.BagSmith = _G.BagSmith or {}
 _G.BagSmith.API = API

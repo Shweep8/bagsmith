@@ -296,7 +296,7 @@ end
 do
 	local n, M = boot("modern", nil, { version = "2.0.0-beta11", seen = "1.12.2" })
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
+	local e = WN.ENTRIES[3]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
 	-- (by design since 2.0.0-beta12: nine, with the bag sorting choices seventh)
 	-- (by design since 2.0.0-beta28: ten, with Collapsible Tabs after the tabs' others; it was nine)
 	-- (by design since 2.0.0-beta31: eleven, with TradeSkillMaster Prices last; it was ten)
@@ -347,7 +347,7 @@ do
 	check(okLink and n.SettingsPanel.page == "sheets" and rowOf(n.SettingsPanel, "tabStyle") ~= nil, "which opens the Tabs page, where Tab Type is")
 	n.SettingsPanel:Hide(); M.runTimers()
 	-- 1.12.1's and 1.12's are under it, as they were
-	check(WN.ENTRIES[3].v == "1.12.1" and #WN.ENTRIES[3].items == 2 and WN.ENTRIES[4].v == "1.12.0" and #WN.ENTRIES[4].items == 4, "1.12.1's and 1.12's cards are under it, as they were")   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
+	check(WN.ENTRIES[4].v == "1.12.1" and #WN.ENTRIES[4].items == 2 and WN.ENTRIES[5].v == "1.12.0" and #WN.ENTRIES[5].items == 4, "1.12.1's and 1.12's cards are under it, as they were")   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
 	-- someone updating from 1.12.2 has it waiting, and it leads the card when it opens
 	check(WN:Pending() and WN:UnseenReleases()[1].v == "2.0.0" and WN:Latest()[1].v == "2.0.0", "someone updating from 1.12.2 has the 2.0 card waiting")
 	WN:ShowLatest(); M.runTimers()

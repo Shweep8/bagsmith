@@ -195,7 +195,7 @@ local AH_HINT = "Install Auctionator, Blackthornes Tradeskills or TradeSkillMast
 local AH_TIP = "Prices from Auctionator's last auction house scan. Shows the stack's value, or \"-\" when an item hasn't been scanned. Auction Price Source is in Settings > Addon Sources."
 -- a fresh profile's columns, as the list shows them, and the columns its Narrow Windows list holds
 local FRESH_COLS = "c+v n+~^v pawn-~^v t+^v bd+^v v+^v w+^v age+^v fv+^v cc+^v jk+^v il-^v rq-^v sl-^v ah-~^"
-local FRESH_NAMES = "Qty|Item|Pawn|Type|Bind|Vendor|Where|Age|Favorite|Currency|Junk|iLvl|Req lvl|Slot|AH Price"
+local FRESH_NAMES = "Qty|Item|Upgrade|Type|Bind|Vendor|Where|Age|Favorite|Currency|Junk|iLvl|Req lvl|Slot|AH Price"   -- (by design since 2.2.0-beta1: the column is Upgrade now, from whichever upgrade addon is in use; its key stays pawn)
 local FRESH_ASIDE = "t+v age+^v v+^v w+^v bd+^v fv+^v cc+^v jk+^"
 local FRESH_MORES = "Column Widths = Usual widths | Narrow Windows = 8 columns set aside first"
 local ALL_ASIDE = "t,age,v,ah,w,sl,rq,il,bd,pawn,fv,cc,jk"
@@ -615,7 +615,7 @@ for i, skin in ipairs(LOOKS) do
 	-- AH Price and Pawn: listed, greyed, each with its reason
 	local ah, pawn = lrow(list(P), "ah"), lrow(list(P), "pawn")
 	check(ah.text.text == "AH Price" and ah.box:GetChecked() == false and not ah.box:IsEnabled() and ah.box.alpha == 0.5 and ah.tip == AH_HINT, S .. "without a price addon AH Price is greyed and says what to install")
-	check(pawn.text.text == "Pawn" and pawn.box:GetChecked() == false and not pawn.box:IsEnabled() and pawn.tip == "Shows when Pawn is installed.", S .. "without Pawn its column is greyed and says why")
+	check(pawn.text.text == "Upgrade" and pawn.box:GetChecked() == false and not pawn.box:IsEnabled() and pawn.tip == "Shows when Pawn, Sharpie's Gear Judge or Forever Leveling BiS is installed.", S .. "without Pawn its column is greyed and says why")   -- (by design since 2.2.0-beta1: the column is Upgrade now, from whichever upgrade addon is in use; its key stays pawn)
 	-- pointing at a greyed row shows its reason
 	local tipText
 	local realTip = n.TipText

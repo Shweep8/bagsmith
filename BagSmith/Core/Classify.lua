@@ -54,13 +54,39 @@ function ns:ItemUseSpell(itemID)
 	if not (get and itemID) then return nil end
 	return get(itemID)
 end
+-- (2.2.0-beta3) A Food & Drink item the game names no use spell for: its data is asked for once a session, and once
+-- the game has answered (its own GET_ITEM_INFO_RECEIVED, or USE_SETTLE seconds gone if the game sends none for data it
+-- already had) and there is still no use spell, the item has none and is settled with Other. (Before, it was
+-- "waiting" for ever: its data asked for on every scan, and, while it waited, every other item's data arriving rescanned
+-- the bags. On WoW Forever the game sends nothing when asked for data it already has, so the settling is by USE_SETTLE
+-- at the next scan.)
+local useAsked, useAnswered = {}, {}
+ns.USE_SETTLE = 5
+ns:OnSignal("ADDON_READY", function()
+	ns:On("GET_ITEM_INFO_RECEIVED", function(itemID) itemID = tonumber(itemID); if itemID and useAsked[itemID] then useAnswered[itemID] = true end end)
+end)
+local function itemLoaded(id)
+	if C_Item and C_Item.IsItemDataCachedByID then
+		local ok, cached = pcall(C_Item.IsItemDataCachedByID, id)
+		if ok and cached ~= nil then return cached and true or false end
+	end
+	local info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+	return info ~= nil and info(id) ~= nil
+end
 function ns:ConsumableKind(rec)
 	if not rec or rec.classID ~= CLASS.Consumable then return nil end
 	local kind = CONS_SUB[rec.subclassID] or "Other"
 	if kind ~= "FoodDrink" then return kind end
 	local name, spellID = ns:ItemUseSpell(rec.itemID)
 	if not name then
-		if rec.itemID and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(rec.itemID) end
+		local id = tonumber(rec.itemID)
+		if not id then return nil end
+		-- (2.2.0-beta3) asked, answered, still none: settled
+		if useAsked[id] and itemLoaded(id) and (useAnswered[id] or (GetTime and GetTime() - useAsked[id] >= ns.USE_SETTLE)) then return "Other" end
+		if not useAsked[id] then
+			useAsked[id] = GetTime and GetTime() or 0
+			if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+		end
 		return nil
 	end
 	if (spellID and ns.ALCOHOL_SPELL_IDS[spellID]) or name:find("Alcohol", 1, true) then return "Other" end
@@ -75,7 +101,7 @@ local function consSection(rec)
 	local db = ns.db
 	if not (db and db.splitCons) then return nil, false end
 	local kind = ns:ConsumableKind(rec)
-	if not kind then ns.pendingInfo = true; return nil, true end   -- (a rescan follows when the game sends the item's details)
+	if not kind then ns:WaitForItem(rec.itemID); return nil, true end   -- (a rescan follows when the game sends the item's details)
 	if (db.splitConsTypes or {})[kind] == false then return nil, false end
 	return ns.CONS_ID[kind], false
 end
@@ -169,8 +195,8 @@ function ns:TypeText(rec)
 end
 
 ------------------------------------------------------------------------
--- Search: plain words match name, type, and section (the item's own and,
--- if moved, the one it's in now). Shortcuts:
+-- Search: plain words match name, type, slot (2.2.0-beta1) and section (the
+-- item's own and, if moved, the one it's in now). Shortcuts:
 --   boe bop new  q:rare  t:herb  il>20 il<10 il=15
 ------------------------------------------------------------------------
 local QUALITY_NAMES = { poor = 0, common = 1, uncommon = 2, rare = 3, epic = 4, legendary = 5 }
@@ -189,6 +215,33 @@ local function sectionWords(r)
 	if sets then words = words .. " " .. table.concat(sets, " ") end
 	return words
 end
+-- (2.2.0-beta1, a player's report: "Search for items like Waist, Off-hand, Head, Legs ... It just shows nothing in the
+-- bag even though there are items. It works for finger though.") The slot an item goes in: the Slot column's word and
+-- the game's own name for it (what its tooltip says, in the game's language). Search read neither, so it found only
+-- the gear whose Type column happens to show the slot (rings, necks, trinkets and held items, whose type is
+-- Miscellaneous), never a belt, helm or leggings (Cloth, Leather, Mail, Plate). A name of more than one word is also
+-- spelled joined and with a hyphen, so "off hand", "off-hand" and "offhand" all find an off-hand piece.
+local SLOT_ALSO = { INVTYPE_HOLDABLE = "Held In Off-hand" }   -- the game's English words, if its own string is missing
+local function spellings(s)
+	s = s:lower()
+	if not s:find("[%s%-]") then return s end
+	return s .. " " .. s:gsub("[%s%-]+", "") .. " " .. s:gsub("[%s%-]+", "-") .. " " .. s:gsub("[%s%-]+", " ")
+end
+local slotCache = {}
+local function slotWords(r)
+	local loc = r.equipLoc
+	if type(loc) ~= "string" or loc == "" then return "" end
+	local game = _G[loc]
+	if type(game) ~= "string" then game = SLOT_ALSO[loc] or "" end
+	local key = loc .. "|" .. game
+	local hit = slotCache[key]
+	if hit then return hit end
+	local own = SLOT_NAME[loc] or ""
+	hit = spellings(own) .. " " .. spellings(game) .. " " .. spellings(SLOT_ALSO[loc] or "")
+	slotCache[key] = hit
+	return hit
+end
+ns.SearchSlotWords = slotWords   -- (for the tests)
 local parseCache, parseCount = {}, 0
 function ns:ParseSearch(text)
 	text = text or ""
@@ -220,11 +273,13 @@ function ns:ParseSearch(text)
 					for name, id in pairs(QUALITY_NAMES) do if name:sub(1, #q) == q then want = id end end
 					preds[#preds + 1] = function(r) return want ~= nil and r.quality == want end
 				elseif t then
-					preds[#preds + 1] = function(r) return ((r.itemSubType or "") .. " " .. (r.itemType or "") .. " " .. ns:TypeText(r) .. " " .. sectionWords(r)):lower():find(t, 1, true) ~= nil end
+					preds[#preds + 1] = function(r) return ((r.itemSubType or "") .. " " .. (r.itemType or "") .. " " .. ns:TypeText(r) .. " " .. sectionWords(r)):lower():find(t, 1, true) ~= nil or slotWords(r):find(t, 1, true) ~= nil end
 				else
 					preds[#preds + 1] = function(r)
 						-- Match the full type words, including the one the Type column shows (in full, never shortened).
+						-- (2.2.0-beta1) and the slot (slotWords, above)
 						return ((r.name or "") .. " " .. (r.itemSubType or "") .. " " .. (r.itemType or "") .. " " .. ns:TypeText(r) .. " " .. sectionWords(r)):lower():find(tok, 1, true) ~= nil
+							or slotWords(r):find(tok, 1, true) ~= nil
 					end
 				end
 			end

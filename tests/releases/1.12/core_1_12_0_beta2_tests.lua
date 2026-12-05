@@ -91,7 +91,7 @@ end
 do
 	local P = fakePawn()
 	local n, M, V = boot({ db = profile({ cols = { "c", "t", "pawn" } }) })
-	check(n.Pawn.COLUMN_TIP == "Pawn's upgrade amount.", "the sentence, as he picked it")
+	check(n.Pawn.COLUMN_TIP_FROM:format("Pawn") == "Pawn's upgrade amount." and n.Columns.defs.pawn.tip == "Pawn's upgrade amount.", "the sentence, as he picked it")   -- (by design since 2.2.0-beta1: the same words for whichever upgrade addon is in use, Pawn here)
 	local h = V.headerLabels.pawn
 	h:GetScript("OnEnter")(h)
 	local lines = table.concat(GameTooltip.lines or {}, " | ")

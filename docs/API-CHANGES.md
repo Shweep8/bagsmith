@@ -3,6 +3,19 @@
 The public API has its own version, separate from BagSmith's release number. A minor version only adds; nothing
 that worked before changes. See [COMPATIBILITY.md](COMPATIBILITY.md) for the policy.
 
+## 1.4 (BagSmith 2.2.0)
+
+Adds upgrade sources: an addon that knows which gear is an upgrade can give its answers to BagSmith, with no plugin
+registration. BagSmith's own Pawn, Sharpie's Gear Judge and Forever Leveling BiS support follow the same pattern.
+
+- `RegisterUpgradeSource(name, id, isUpgrade)`
+- `UpgradesChanged(id)`
+- `IsUpgradeSourceInUse(id)`
+
+A registered source is listed in Settings > Addon Sources > Gear Upgrades > Upgrade Source after BagSmith's own and
+comes after them on Automatic; the player picks it. The Loot and Disenchant Helpers hold back what any upgrade source
+calls an upgrade. Details in [API.md](API.md).
+
 ## 1.3 (BagSmith 2.0.0)
 
 Adds auction price sources: an addon that knows auction prices can give them to BagSmith, with no plugin

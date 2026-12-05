@@ -18,12 +18,13 @@ are on CurseForge and under this repository's Releases.
   with rules, pinned sections, and an optional split of Consumables into Food, Drink, Potions and more.
 - **Sorting, Merge Stacks and search,** with filters and saved views as tabs of your own.
 - **Your bank and other characters,** including their bags, gold and currencies.
-- **Item icons that tell you more:** item level, junk, gear sets, Pawn upgrades and cooldowns, with Icon Corners
+- **Item icons that tell you more:** item level, junk, gear sets, gear upgrades and cooldowns, with Icon Corners
   to choose what shows where, and marks from other addons too.
 - **Helpers:** marking and selling junk, a Disenchant Helper for enchanters with Results for what your disenchants
   gave you, and optional auto-confirm for some yes/no boxes, all off until you turn them on.
 - **Works with other addons, none required:** auction prices from Auctionator, Blackthornes Tradeskills or
-  TradeSkillMaster, and what ItemTree and Pawn know about your items.
+  TradeSkillMaster, gear upgrades from Pawn, Sharpie's Gear Judge or Forever Leveling BiS, and what ItemTree knows
+  about your items.
 - **Plugins:** a public API for other addons, and a gamepad companion, BagSmith Gamepad (in alpha).
 
 ## Installing

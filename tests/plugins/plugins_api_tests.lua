@@ -57,7 +57,7 @@
 	local major, minor = S.API:GetVersion()
 	-- (by design since 1.12.0-beta3: the API is 1.2, which adds List view columns; 1.1 added icon corner widgets)
 	-- (by design since 2.0.0-beta31: the API is 1.3, which adds auction price sources; 1.2's column functions are unchanged)
-	check(major == 1 and minor == 3 and BagSmith.API == S.API and S.API:IsReady(), "the API is 1.3 (2.0.0: auction price sources), exposed as BagSmith.API, and ready after login")
+	check(major == 1 and minor == 4 and BagSmith.API == S.API and S.API:IsReady(), "the API is 1.4 (2.2.0: upgrade sources), exposed as BagSmith.API, and ready after login")   -- (by design since 2.2.0-beta1: the API is 1.4, which adds upgrade sources; nothing before it changed)
 	-- registration: validation
 	local h, code, msg = S.API:RegisterPlugin("nope")
 	check(h == nil and code == "invalid-manifest", "a non-table manifest is invalid")

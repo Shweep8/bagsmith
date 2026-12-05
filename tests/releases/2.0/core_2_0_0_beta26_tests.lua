@@ -445,7 +445,7 @@ do
 	check(flat:find("to the window's left or right edge, with names, icons or both.", 1, true) and flat:find("Tab Placement (Settings > Tabs > Placement, Collapsing & Hiding) puts your tabs outside the window or inside it", 1, true), "New: names on a side; Tab Placement")   -- (by design since 2.0.0-beta39: the fold's new name)
 	check(not top:find("\226\128\148", 1, true), "no em dashes in 2.0.0's section")
 	local n = boot("modern")
-	local e = n.WhatsNew.ENTRIES[2]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)
+	local e = n.WhatsNew.ENTRIES[3]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
 	local all = (e and e.v == "2.0.0") and table.concat(e.items, "\n") or ""
 	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs especially about
 	-- sides and inside and outside": where the tabs stand is one bullet, in fewer words)

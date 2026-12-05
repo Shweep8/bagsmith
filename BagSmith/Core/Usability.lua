@@ -211,7 +211,11 @@ function U:Decorate(b, rec)
 		b.unusableOverlay:SetShown(show)
 	end
 end
-function U:Invalidate() cache, count, unknown = {}, 0, {} end
+-- (2.2.0-beta3) how often tooltip news re-reads the items still unread, and how many times before an item is left
+-- until its own data arrives (U.NEWS_GAP seconds apart, U.NEWS_TRIES times)
+local tries = {}
+U.NEWS_GAP, U.NEWS_TRIES = 0.5, 10
+function U:Invalidate() cache, count, unknown, tries = {}, 0, {}, {} end
 -- (1.9.2-beta1) a requirement can become met, never unmet: progression drops only the answers that said "can't use"
 function U:ForgetUnusable()
 	for k, v in pairs(cache) do if v then cache[k] = nil; count = count - 1 end end
@@ -224,6 +228,19 @@ function U:Refresh()
 	B:EachLive(each)
 	for _, pool in pairs(B.cached) do for _, b in pairs(pool) do each(b) end end
 end
+-- (2.2.0-beta3) Only the buttons showing an item still unread: what tooltip news can change.
+function U:RefreshUnknown()
+	local B = ns.Buttons
+	if not B then return end
+	local function each(b)
+		local r = b.hasItem and b.rec
+		local id = r and tonumber(r.itemID)
+		if id and unknown[id] and (tries[id] or 0) <= U.NEWS_TRIES then self:Decorate(b, r) end
+	end
+	B:EachLive(each)
+	for _, pool in pairs(B.cached) do for _, b in pairs(pool) do each(b) end end
+end
+U.Tries = function() return tries end   -- (for the tests)
 local queued = false
 local function refreshSoon()
 	if queued then return end
@@ -234,10 +251,28 @@ end
 -- again; in the mock, 30 item-data loads for items not in the bags cost 840 reads)
 local function itemData(itemID)   -- an item's data arrived: read it again only if it had no answer yet
 	itemID = tonumber(itemID)
-	if itemID and unknown[itemID] then unknown[itemID] = nil; refreshSoon(); reapplySoon() end
+	if itemID and unknown[itemID] then unknown[itemID] = nil; tries[itemID] = nil; refreshSoon(); reapplySoon() end
 end
-local function tooltipData()   -- no item named: only while some item still has no answer
-	if next(unknown) then refreshSoon(); reapplySoon() end
+-- No item named: only while some item still has no answer. (2.2.0-beta3) Each tooltip news redecorated every button
+-- and read every unread item's tooltip again, for as long as one item's tooltip never filled in. (The mock sent tooltip
+-- news constantly; on WoW Forever, 10 seconds of pointing at NPCs, items and spells sent none, so this is a guard.) Now at most every U.NEWS_GAP seconds, only the buttons showing an unread item, and an item is left
+-- after U.NEWS_TRIES tries until its own data arrives (itemData, above).
+local newsQueued, newsAt = false, nil
+local function tooltipData()
+	if newsQueued or not next(unknown) then return end
+	local any = false
+	for id in pairs(unknown) do if (tries[id] or 0) < U.NEWS_TRIES then any = true; break end end
+	if not any then return end
+	local now = GetTime and GetTime() or 0
+	if newsAt and now - newsAt < U.NEWS_GAP then return end
+	newsQueued = true
+	C_Timer.After(0, function()
+		newsQueued = false
+		newsAt = GetTime and GetTime() or 0
+		for id in pairs(unknown) do if (tries[id] or 0) < U.NEWS_TRIES then tries[id] = (tries[id] or 0) + 1 else tries[id] = U.NEWS_TRIES + 1 end end
+		U:RefreshUnknown()
+		reapplySoon()
+	end)
 end
 local function progressed(level)   -- level, skills, spells, reputation: the red ones may now be usable
 	-- (1.10.0-beta13, F2) every one of these asks for another look at the sections while a rule uses Usable by Me
