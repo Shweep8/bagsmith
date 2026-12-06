@@ -27,10 +27,12 @@ WN.ENTRIES = {
 	-- (2.3.0-beta1) the 2.3 card, drafted; (2.3.0-beta2) in Shweep's words after his tweaks ("learn from my tweaks"):
 	-- titles short and naming the benefit, bodies saying the action straight, nothing that was there worded as new. The
 	-- first bullet, Auto Width and Auto Height (beta2), drafted in that voice for him to keep or change.
+	-- (2.3.0-beta3) the first bullet from his start: "Improved Window Size Settings: The Fit to Items option now allows you
+	-- to..."; the third's place is Junk & Unusable Items now (Icon Size & Dimming became two cards).
 	{ v = "2.3.0", heading = "BagSmith 2.3", items = {
-		"|cfffac775Improved Fit to Items:|r turn on Auto Height and your bags grow as tall as your items need. Turn on Auto Width and they're as wide as the icons across you pick. Both are in Settings > Windows > Width & Height, and in Quick Setup.",
+		"|cfffac775Improved Window Size Settings:|r The Fit to Items option now allows you to turn on Auto Height, so your bags grow as tall as your items need, and Auto Width, so they're as wide as the icons across you pick. Find both in Settings > Windows > Width & Height, and in Quick Setup.",
 		"|cfffac775Improved Section Values:|r with a price addon like Auctionator, section headers now show what your items are worth at the auction house, by default.",
-		"|cfffac775More Ways to Dim Junk:|r Dim Junk now has three looks: Sepia, as before, plus new Grayscale and Black and White. Pick one in Settings > Item Icons > Icon Size & Dimming.",
+		"|cfffac775More Ways to Dim Junk:|r Dim Junk now has three looks: Sepia, as before, plus new Grayscale and Black and White. Pick one in Settings > Item Icons > Junk & Unusable Items.",
 		"|cfffac775Clear Your Search and Filters More Easily:|r when a search or filter is hiding items, an X shows right after the search box. Click the X to clear the filter.",
 		"|cfffac775Improved Section Visibility:|r hide any of your sections while it's empty, right from its editor. Pinned sections can now hide while empty too, under Settings > Sections > Pinned Sections.",
 		"|cfffac775Contextual Improvements:|r settings, the helpers, chat messages and Quick Setup now read more plainly.",

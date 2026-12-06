@@ -1496,6 +1496,16 @@ function DE:Frame()
 	f.cur.verdict = f.cur:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.cur.verdict:SetPoint("TOPLEFT", f.cur.values, "BOTTOMLEFT", 0, -3); f.cur.verdict:SetPoint("RIGHT", f.cur, "RIGHT", 0, 0); f.cur.verdict:SetJustifyH("LEFT")
 	-- the right half: the likely results, a thin rule between the halves
 	f.cur.rule = f.cur:CreateTexture(nil, "ARTWORK"); f.cur.rule:SetWidth(1); f.cur.rule:SetPoint("TOP", f.cur, "TOP", 0, 0); f.cur.rule:SetPoint("BOTTOM", f.cur, "BOTTOM", 0, 0); f.cur.rule:SetColorTexture(1, 1, 1, 0.15)
+	-- (2.3.0-beta3, Shweep: "a tooltip on item in header of DE helper not just for items moused over in the list below")
+	-- the item at the top, its icon and the lines beside it (left of the rule, clear of the buttons below and of the
+	-- info button on the right): the same tooltip as its row in the list (DE:RowTip), for the item shown there
+	f.cur.hover = CreateFrame("Frame", nil, f.cur)
+	f.cur.hover:SetPoint("TOPLEFT", f.cur.icon, "TOPLEFT", 0, 0)
+	f.cur.hover:SetPoint("BOTTOMLEFT", f.cur.icon, "BOTTOMLEFT", 0, 0)
+	f.cur.hover:SetPoint("RIGHT", f.cur.rule, "LEFT", -6, 0)
+	f.cur.hover:EnableMouse(true)
+	f.cur.hover:SetScript("OnEnter", function(self) if self.entry then DE:RowTip(self) end end)
+	f.cur.hover:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 	f.cur.likelyHead = f.cur:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontNormalSmall")); f.cur.likelyHead:SetPoint("TOPLEFT", f.cur.rule, "TOPRIGHT", 10, -2); f.cur.likelyHead:SetPoint("RIGHT", f.cur, "RIGHT", 0, 0); f.cur.likelyHead:SetJustifyH("LEFT")
 	f.cur.likely = f.cur:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.cur.likely:SetPoint("TOPLEFT", f.cur.likelyHead, "BOTTOMLEFT", 0, -2); f.cur.likely:SetPoint("RIGHT", f.cur, "RIGHT", 0, 0); f.cur.likely:SetJustifyH("LEFT"); f.cur.likely:SetJustifyV("TOP"); f.cur.likely:SetWordWrap(true)
 	-- (1.8.0) its 10 px follows Text Size (DE:ApplyTextSize)
@@ -2373,6 +2383,7 @@ function DE:Paint()
 	if cur then
 		f.cur:Show()
 		f.cur.icon:SetTexture(cur.rec.icon)
+		f.cur.hover.entry = cur   -- (2.3.0-beta3) its tooltip is this item's
 		f.cur.name:SetText(cur.name or ""); f.cur.name:SetTextColor(qcolor(cur.quality))
 		f.cur.values:SetText(("Vendor %s   AH %s   Mats %s"):format(self:ValueText(cur.vendor, "vendor"), self:ValueText(cur.ah, "ah", cur), self:ValueText(cur.mats, "mats", cur)))
 		local vt = self.VERDICT_TEXT[cur.verdict] or ""

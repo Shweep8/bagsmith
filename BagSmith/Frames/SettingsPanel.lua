@@ -141,7 +141,8 @@ Panel.NEW = {
 	release = "2.3",
 	pages = {},
 	-- (2.3.0-beta2) and Auto Width, Icons Across and Auto Height inside the folded Width & Height card on Windows
-	heads = { ["icons/Icon Size & Dimming"] = "icons", ["sections/Pinned Sections"] = "sections", ["window/Width & Height"] = "window" },
+	-- (2.3.0-beta3) Dim Junk's card is Junk & Unusable Items now (Icon Size & Dimming became two cards)
+	heads = { ["icons/Junk & Unusable Items"] = "icons", ["sections/Pinned Sections"] = "sections", ["window/Width & Height"] = "window" },
 	keys = { __dimJunk = "icons", showEmptyPinned = "sections", autoWidth = "window", autoHeight = "window", iconsAcross = "window" },
 	buttons = {},
 	added = {},
@@ -509,7 +510,7 @@ function Panel:Create()
 	shade.fade:SetAlpha(0)
 	f.headShade = shade
 	scroll:HookScript("OnVerticalScroll", function() Panel:SyncHeadShade() end)
-	self.pools = { note = {}, notebox = {}, steps = {}, toggles = {}, more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {}, fold = {}, foldbox = {}, vrule = {} }   -- (1.6.0) sub: sub-headings inside a card; (2.0.0-beta32) fold, foldbox: a folded card inside a card, and its box; (beta33) vrule: the rule between two rows side by side
+	self.pools = { note = {}, notebox = {}, steps = {}, toggles = {}, more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {}, fold = {}, foldbox = {}, vrule = {}, mininote = {} }   -- (1.6.0) sub: sub-headings inside a card; (2.0.0-beta32) fold, foldbox: a folded card inside a card, and its box; (beta33) vrule: the rule between two rows side by side; (2.3.0-beta3) mininote: a small callout inside a card (Panel:MiniNote)
 	-- (2.0.0-beta1) the first page of the list: Style then. (2.0.0-beta3, Shweep: "yes open on General") General leads
 	-- the list again, so a Settings with no page opened before opens on General.
 	self.page = self.page or "general"
@@ -976,6 +977,38 @@ function Panel:Sub(text)
 	w.label = text
 	w:SetHeight(22)
 	self.y = self.y + 22
+end
+
+-- (2.3.0-beta3, Shweep: "we need some language in Width & Height and how the new auto settings translate to list view.
+-- Possibly a mini callout?") A small callout inside a card: Panel:Note's look in little (the accent down its left edge
+-- and faintly over its fill, an (i) and its title in the heading color), then its text. Explanation, not a setting: in
+-- search results it shows only with its whole card, as Panel:Text does.
+Panel.MINI_NOTE_TEXT_GAP = 4
+function Panel:MiniNote(title, text)
+	local w = acquire(self, "mininote", function(p)
+		local f = CreateFrame("Frame", nil, p); f:SetSize(ROW_W, 40)
+		f.wash = f:CreateTexture(nil, "BACKGROUND", nil, 2); f.wash:SetTexture("Interface\\Buttons\\WHITE8X8")
+		f.bar = f:CreateTexture(nil, "ARTWORK"); f.bar:SetTexture("Interface\\Buttons\\WHITE8X8"); f.bar:SetWidth(Panel.NOTE_BAR)
+		f.icon = f:CreateTexture(nil, "ARTWORK"); f.icon:SetSize(12, 12); f.icon:SetTexture("Interface\\AddOns\\BagSmith\\Media\\ui-info.tga")
+		f.title = fs(f, "GameFontNormal"); f.text = fs(f)
+		return f
+	end)
+	local top, inner = 4, 10 + Panel.NOTE_BAR
+	w.wash:ClearAllPoints(); w.wash:SetPoint("TOPLEFT", 2, -top); w.wash:SetPoint("BOTTOMRIGHT", -2, top)
+	w.bar:ClearAllPoints(); w.bar:SetPoint("TOPLEFT", 2, -top); w.bar:SetPoint("BOTTOMLEFT", 2, top)
+	w.icon:ClearAllPoints(); w.icon:SetPoint("TOPLEFT", inner, -(top + 8))
+	w.title:ClearAllPoints(); w.title:SetPoint("LEFT", w.icon, "RIGHT", 6, 0)
+	w.text:ClearAllPoints(); w.text:SetPoint("TOPLEFT", inner, -(top + 26))
+	local ar, ag, ab = Skins:Accent()
+	w.bar:SetVertexColor(ar, ag, ab, 0.9); w.wash:SetVertexColor(ar, ag, ab, Panel.NOTE_WASH)
+	Panel.IconColor(w.icon, true)
+	w.label = title
+	w.title:SetText(title); w.title:SetTextColor(Skins:Color("heading"))
+	w.text:SetText(text); w.text:SetTextColor(Skins:Color("text"))
+	local h = wrapText(w.text, rowW - inner - 10)
+	local total = top + 26 + h + 10 + top
+	w:SetHeight(total)
+	self.y = self.y + total + Panel.MINI_NOTE_TEXT_GAP
 end
 
 -- A command list: each command in a fixed-width gold column, its description
@@ -1847,16 +1880,35 @@ do
 		return Panel.DIM_JUNK_STOCK
 	end
 	-- the item on its texture, its edge trimmed as the bags trim an icon's
-	function Panel.DimJunkArt(t) t:SetTexture(Panel.DimJunkIcon()); t:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
+	-- (2.3.0-beta3) cropped as the bags crop an icon in the skin shown (ns.Buttons.PoorFrame)
+	function Panel.DimJunkArt(t)
+		local c = ns.Buttons.PoorFrame(ns.db).crop
+		t:SetTexture(Panel.DimJunkIcon()); t:SetTexCoord(c, 1 - c, c, 1 - c)
+	end
+	local WHITE = "Interface\\Buttons\\WHITE8X8"
+	-- (2.3.0-beta3, Shweep: "Dim Junk should have had the appropriate junk color bag frame around it based on the style
+	-- viewed in") the item in the frame the bags give a grey item in the skin shown (ns.Buttons.PoorFrame): Modern's drawn
+	-- border as four edges; Classic's frame art over the item, the item masked to its shape. Dimming touches the item only
+	-- (Core/Junk.lua J:Decorate), so the frame is the same on all four cards. Item, frame, then the coin on top.
 	local function junkItem(look)
 		local L = look and ns.Junk.LOOKS[look]
 		local size = 48
 		local x, y = (PIC_W - size) / 2, (PIC_H - size) / 2
 		local coin = math.floor(size * ns.Junk.COIN_SCALE + 0.5)
-		return {
-			{ x, y, size, size, "item", nil, 0, art = Panel.DimJunkArt, desat = L and true or nil, tint = L and L.tint, alpha = L and L.alpha },
-			{ x + 1, y + 1, coin, coin, "coin", nil, 1, art = function(t) ns.Junk:SetCoin(t) end },
+		local pf = ns.Buttons.PoorFrame(ns.db)
+		local o = {
+			{ x, y, size, size, "item", nil, 0, art = Panel.DimJunkArt, desat = L and true or nil, tint = L and L.tint, alpha = L and L.alpha, mask = pf.mask },
 		}
+		local function edge(ex, ey, ew, eh) o[#o + 1] = { ex, ey, ew, eh, "frame", nil, 1, art = function(t) t:SetTexture(WHITE) end, tint = pf.color, alpha = pf.alpha } end
+		if pf.classic then
+			o[#o + 1] = { x, y, size, size, "frame", nil, 1, art = function(t) t:SetTexture(pf.file) end, tint = pf.color, alpha = pf.alpha }
+		else
+			local th = pf.thick
+			edge(x, y, size, th); edge(x, y + size - th, size, th)
+			edge(x, y + th, th, size - 2 * th); edge(x + size - th, y + th, th, size - 2 * th)
+		end
+		o[#o + 1] = { x + 1, y + 1, coin, coin, "coin", nil, 2, art = function(t) ns.Junk:SetCoin(t) end }
+		return o
 	end
 	PICTURES.__dimJunk = {
 		off = function() return junkItem(nil) end,
@@ -2005,6 +2057,13 @@ local function drawPicture(card, spec, w, h)
 			-- or left in its own colors
 			if t.SetTexCoord then t:SetTexCoord(0, 1, 0, 1) end
 			r.art(t)
+			-- (2.3.0-beta3) masked to a shape (Classic's item, as the bags mask an icon), else no mask left from before
+			if r.mask and t.AddMaskTexture and card.canvas.CreateMaskTexture then
+				local m = t.pxMask or card.canvas:CreateMaskTexture()
+				t.pxMask = m
+				m:SetTexture(r.mask); m:ClearAllPoints(); m:SetAllPoints(t)
+				if not t.masked then t:AddMaskTexture(m); t.masked = true end
+			elseif t.masked then if t.RemoveMaskTexture then t:RemoveMaskTexture(t.pxMask) end t.masked = nil end
 			t:SetDesaturated(r.desat and true or false)
 			local c = r.tint or ART_PLAIN
 			t:SetVertexColor(c[1], c[2], c[3], 1)
@@ -2013,6 +2072,7 @@ local function drawPicture(card, spec, w, h)
 		else
 			-- (2.3.0-beta2) a texture that held such a picture is plain again
 			if t.art then t:SetDesaturated(false); t:SetAlpha(1); t.art = nil end
+			if t.masked then if t.RemoveMaskTexture then t:RemoveMaskTexture(t.pxMask) end t.masked = nil end   -- (2.3.0-beta3)
 			-- a round piece (the Classic look's portrait): the game's round mask as a filled disc; (2.0.0-beta30) a piece that
 			-- names a file draws it, in its tone (a client not restarted since the file came draws the plain piece instead)
 			local drawn = r.file and t:SetTexture(r.file)
@@ -2033,6 +2093,16 @@ local function drawPicture(card, spec, w, h)
 	card.drawn = n
 end
 Panel.DrawPicture = drawPicture   -- (for the tests: a drawing on a card of any shape)
+-- (2.3.0-beta3) the Icon Size and Junk & Unusable Items cards' lines, as the settings stand
+function Panel.IconSizeLine(db)
+	return ("%d, in Icons view"):format(math.floor((tonumber(db.iconSize) or 0) + 0.5))
+end
+Panel.JUNK_LOOK_NAMES = { sepia = "Sepia", gray = "Grayscale", bw = "Black and White" }
+function Panel.JunkLine(db)
+	local look = Panel.DimJunkChoice(db)
+	local junk = look == "off" and "Junk not dimmed" or ("Junk in " .. (Panel.JUNK_LOOK_NAMES[look] or look))
+	return junk .. ", " .. (db.unusableOverlay and "unusable items in red" or "no red on unusable items")
+end
 -- (2.3.0-beta2) Dim Junk's one choice, from its two stored settings: Off while Dim Junk is off, whatever look is kept;
 -- otherwise the look it dims with (ns:Set below stores a choice back as the two)
 function Panel.DimJunkChoice(db)
@@ -3312,6 +3382,9 @@ Panel.AUTO = {
 	acrossOff = "Works only while Auto Width is on.",
 	maxWOff = "Not used while Auto Width is on.",
 	maxHOff = "Not used while Auto Height is on.",
+	-- (2.3.0-beta3) Width & Height's small callout (Panel:MiniNote)
+	listTitle = "In List view",
+	listText = "Auto Width fits your columns and your longest item name, so Icons Across isn't used. Auto Height works the same in both views.",
 }
 -- (2.3.0-beta2) Width & Height's line, as the switches stand: "14 icons across, as tall as needed", "Up to 680 wide and
 -- 720 tall" (as before), and the two ways between
@@ -4023,7 +4096,12 @@ pages.icons = function(self, db)
 			for _, k in ipairs(kinds) do if k.key == picked then kindRows(k) end end
 		end
 	end)
-	self:More("Icon Size & Dimming", ("Icons at %d, junk %s"):format(math.floor((tonumber(db.iconSize) or 0) + 0.5), db.dimJunk and "dimmed" or "not dimmed"), function()
+	-- (2.3.0-beta3, Shweep: "let's update Icon Size & Dimming - right now its kinda confusing, says nothing about Junk and
+	-- unusable items is lost inside there"; of two ways drawn, "A - two cards") Icon Size on its own card, and Junk &
+	-- Unusable Items for Dim Junk and the Unusable Item Overlay, each card's line saying how it is set. A link or a search
+	-- that names the card they shared ("Icon Size & Dimming", and before it "Size and Dimming") lands on Junk & Unusable
+	-- Items, where the settings it was named for are.
+	self:More("Icon Size", Panel.IconSizeLine(db), function()
 		-- (2.0.0-beta8) the view is a tag after its name; it was in the name, "Icon Size (Icons View)", which a search
 		-- still finds (the keywords below)
 		self:Step("iconSize", "Icon Size", 2, "%d", nil, {
@@ -4035,14 +4113,18 @@ pages.icons = function(self, db)
 			},
 			keywords = "cooldown cooldowns timer timers countdown (icons view)",
 		}, { view = "Icons view" })
+	end, nil, { noIcon = true, keywords = "icon size icons" })
+	self:More("Junk & Unusable Items", Panel.JunkLine(db), function()
+		self:Groups()
 		self:Row("dimJunk")   -- (2.3.0-beta2) four cards, Off and the three looks; it was a switch and Dim Junk Look under it
+		self:GroupLine()
 		-- (2.3.0-beta1, the plain-words pass, batch 4 #1)
 		self:Check("unusableOverlay", "Unusable Item Overlay", "Puts a see-through red overlay on gear, recipes and consumables whose requirements this character doesn't meet.")
 		self:Indented(function()
 			-- (1.9.2-beta1, Shweep) "Unusable Item Opacity" (Jeor's "Unusable Overlay Opacity")
 			self:Step("unusableOverlayOpacity", "Unusable Item Opacity", 0.05, "%d%%", "How strong the red tint is on unusable items.", nil, { disabled = not db.unusableOverlay })
 		end)
-	end, { "Size and Dimming" }, { noIcon = true, keywords = "size and dimming" })   -- (2.0.0-beta18) the name it had: a link or a search that says it still lands here
+	end, { "Icon Size & Dimming", "Size and Dimming" }, { noIcon = true, keywords = "junk dim dimming grey gray unusable red overlay size and dimming" })
 	-- (2.0.0-beta5) the card's line names only the marks that are on
 	local marks = {}
 	if db.newdot then marks[#marks + 1] = "green dot on new items" end
@@ -4331,6 +4413,8 @@ pages.window = function(self, db)
 			self:GroupLine()
 			self:Check("autoHeight", "Auto Height", Panel.AUTO.heightCheck)
 			self:Row("maxH")
+			-- (2.3.0-beta3) how the two switches read in List view, closing their group
+			if not self.filter then self:MiniNote(Panel.AUTO.listTitle, Panel.AUTO.listText) end
 			self:GroupLine()
 		else
 			self:Step("fixW", "Width", 20, "%d"); self:Step("fixH", "Height", 20, "%d")

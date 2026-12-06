@@ -32,9 +32,9 @@ do
 	for _, e in ipairs(n.WhatsNew.ENTRIES) do if e.v == "2.3.0" then card = e end end
 	check(card and card.heading == "BagSmith 2.3" and n.WhatsNew.ENTRIES[1] == card, "the 2.3 card, on top")
 	local WANT = {
-		{ "Improved Fit to Items", "turn on Auto Height and your bags grow as tall as your items need. Turn on Auto Width and they're as wide as the icons across you pick. Both are in Settings > Windows > Width & Height, and in Quick Setup." },
+		{ "Improved Window Size Settings", "The Fit to Items option now allows you to turn on Auto Height, so your bags grow as tall as your items need, and Auto Width, so they're as wide as the icons across you pick. Find both in Settings > Windows > Width & Height, and in Quick Setup." },   -- (by design since 2.3.0-beta3: his start, "Improved Window Size Settings: The Fit to Items option now allows you to...")
 		{ "Improved Section Values", "with a price addon like Auctionator, section headers now show what your items are worth at the auction house, by default." },
-		{ "More Ways to Dim Junk", "Dim Junk now has three looks: Sepia, as before, plus new Grayscale and Black and White. Pick one in Settings > Item Icons > Icon Size & Dimming." },
+		{ "More Ways to Dim Junk", "Dim Junk now has three looks: Sepia, as before, plus new Grayscale and Black and White. Pick one in Settings > Item Icons > Junk & Unusable Items." },   -- (by design since 2.3.0-beta3: Dim Junk's card is Junk & Unusable Items)
 		{ "Clear Your Search and Filters More Easily", "when a search or filter is hiding items, an X shows right after the search box. Click the X to clear the filter." },
 		{ "Improved Section Visibility", "hide any of your sections while it's empty, right from its editor. Pinned sections can now hide while empty too, under Settings > Sections > Pinned Sections." },
 		{ "Contextual Improvements", "settings, the helpers, chat messages and Quick Setup now read more plainly." },

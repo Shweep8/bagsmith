@@ -618,8 +618,8 @@ do
 	check(#shown(P, "more") == 5 and row(P, "check", "lockWindows") ~= nil, "so is Windows")
 	P:ShowPage("icons"); M.runTimers()
 -- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": Icon Size & Dimming, was Size and Dimming)
-	check(mores(P) == "Special Bag Slot Indicators = None on | Icon Size & Dimming = Icons at 37, junk not dimmed | Marks = Green dot on new items | Icon Corners = Choose what shows in each corner of an icon",
-		"Item Icons' four More cards are the four it had: " .. mores(P))
+	check(mores(P) == "Special Bag Slot Indicators = None on | Icon Size = 37, in Icons view | Junk & Unusable Items = Junk not dimmed, unusable items in red | Marks = Green dot on new items | Icon Corners = Choose what shows in each corner of an icon",   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
+		"Item Icons' More cards: " .. mores(P))   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	P:ShowPage("automation"); M.runTimers()
 	check(#pills(toggles(P, "Open My Bags At")) == 6 and row(P, "seg", "closeOnLeave") ~= nil and row(P, "check", "cleanOnOpen").info:IsShown() and row(P, "check", "autoSellJunk").help:IsShown(), "Automations' other rows are as they were")
 	-- nothing saved changes: the two settings keep their keys, kinds and defaults

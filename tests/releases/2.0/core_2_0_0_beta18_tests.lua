@@ -271,7 +271,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local _, yAppear = P:Open("icons", "Appearance")
 	check(yFrames ~= nil and yFrames == yAppear, skin .. ": Item Icons' first card is Frames; a link to Appearance lands there")
 	page(P, "icons", "Size and Dimming"); M.runTimers()
-	check(more(P, "Icon Size & Dimming") and more(P, "Icon Size & Dimming").open == true and rowOf(P, "iconSize") ~= nil, skin .. ": Icon Size & Dimming (a link to Size and Dimming opens it)")
+	check(more(P, "Junk & Unusable Items") and more(P, "Junk & Unusable Items").open == true and rowOf(P, "__dimJunk") ~= nil, skin .. ": Junk & Unusable Items (a link to Size and Dimming opens it)")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -477,7 +477,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for _, it in ipairs({
 		{ "size and text", "Scale, Text Size & Font", "scale" },
 		{ "appearance", "Frames", "border" },
-		{ "size and dimming", "Icon Size & Dimming", "iconSize" },
+		{ "size and dimming", "Junk & Unusable Items", "__dimJunk" },   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 		{ "bag cleanup", "Cleanup & Junk", "cleanOnOpen" },
 		{ "auto-close", "Opening & Closing", "closeOnLeave" },
 		{ "size limits", "Width & Height", "fixW" },

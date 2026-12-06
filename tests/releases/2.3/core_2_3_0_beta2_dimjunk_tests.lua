@@ -56,7 +56,7 @@ local function piece(c, tone) for i = 1, c.drawn or 0 do local t = c.px[i]; if t
 local function near(a, b) return math.abs((a or -1) - (b or -2)) < 1e-6 end
 local function openCard(n, M, P)
 	P:Show(); M.runTimers()
-	P:ShowPage("icons"); P:OpenMore("icons/Icon Size & Dimming", true); P:Refresh(); M.runTimers()
+	P:ShowPage("icons"); P:OpenMore("icons/Junk & Unusable Items", true); P:Refresh(); M.runTimers()   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards; Dim Junk is on Junk & Unusable Items)
 	return row(P, "pick", "__dimJunk")
 end
 local function junkButton(n)
@@ -79,13 +79,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local k = keysShown(P)
 	check(r and r.text.text == "Dim Junk" and cardNames(r) == "Off*|Sepia|Grayscale|Black and White", skin .. ": Dim Junk is four cards, Off, Sepia, Grayscale, Black and White, Off in use on a fresh profile: " .. cardNames(r))
 	check(not k.dimJunk and not k.dimJunkLook and k.__dimJunk == "pick" and P.ROWS.dimJunkLook == nil and P.ROWS.dimJunk.key == "__dimJunk", skin .. ": no Dim Junk switch and no Dim Junk Look row any more: one picture row")
-	check(k.iconSize == "step" and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step" and k.border == "pick" and k.questFrame == "pick" and k.borderWeight == "pick" and count(k) == 7,
-		skin .. ": the card's other rows, and the page's plain card above it, are as they were")
+	check(not k.iconSize and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step" and k.border == "pick" and k.questFrame == "pick" and k.borderWeight == "pick" and count(k) == 6,
+		skin .. ": the card's other rows (Icon Size on its own card now), and the page's plain card above it, are as they were")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards; Dim Junk is on Junk & Unusable Items)
 	local c1, c2, c3, c4 = r.cards[1], r.cards[2], r.cards[3], r.cards[4]
 	check(c1.points[1][5] == c2.points[1][5] and c2.points[1][5] == c4.points[1][5] and c1.points[1][4] < c2.points[1][4] and c2.points[1][4] < c3.points[1][4] and c3.points[1][4] < c4.points[1][4]
-		and c1:GetWidth() == c4:GetWidth() and c1.drawn == 2 and c4.drawn == 2, skin .. ": side by side, the same size, each one drawing of two pieces")
+		and c1:GetWidth() == c4:GetWidth() and c1.drawn == c4.drawn and c1.drawn == (skin == "classic" and 3 or 6), skin .. ": side by side, the same size, each one drawing (the item, its frame, the coin)")   -- (by design since 2.3.0-beta3: the item in the bags' frame for a grey item, Classic's one piece of art or Modern's four edges)
 	check(r.help:IsShown() and r.help.text == HELP.off, skin .. ": its help says what Off means: " .. tostring(r.help.text))
-	check(more(P, "Icon Size & Dimming").summary == "Icons at 37, junk not dimmed", skin .. ": the card's line: junk not dimmed")
+	check(more(P, "Junk & Unusable Items").summary == "Junk not dimmed, unusable items in red", skin .. ": the card's line: junk not dimmed")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards; Dim Junk is on Junk & Unusable Items)
 
 	------------------------------------------------------------------------
 	-- 2. Stored as before: Off is dimJunk false, a look is dimJunk true and that look
@@ -99,7 +99,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		check(n.db.dimJunk == true and n.db.dimJunkLook == look and card(P, look).active and not card(P, "off").active, skin .. ": " .. look .. ": Dim Junk on, in that look, its card in use: " .. cardNames(r))
 		check(r.help.text == HELP[look], skin .. ": " .. look .. ": the help follows the card: " .. tostring(r.help.text))
 		check(b and b.dimmedJunk and b.icon.desaturated and near(cr, L.tint[1]) and near(cb, L.tint[3]) and near(b.icon:GetAlpha(), L.alpha), skin .. ": " .. look .. ": junk in the bags dimmed in that look")
-		check(more(P, "Icon Size & Dimming").summary == "Icons at 37, junk dimmed", skin .. ": " .. look .. ": the card's line: junk dimmed")
+		check(more(P, "Junk & Unusable Items").summary == "Junk in " .. P.JUNK_LOOK_NAMES[look] .. ", unusable items in red", skin .. ": " .. look .. ": the card's line: junk dimmed, in that look")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards; Dim Junk is on Junk & Unusable Items)
 	end
 	click(M, card(P, "off")); frames(M)
 	r = row(P, "pick", "__dimJunk")
@@ -153,7 +153,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		end
 		-- the drawing's scale on this card (a 120 by 56 drawing fitted to its canvas)
 		local s = math.min(c.canvas:GetWidth() / 120, c.canvas:GetHeight() / 56)
-		check(it and it.texCoord and it.texCoord[1] == 0.07 and it.texCoord[2] == 0.93 and near(it.w, 48 * s) and near(it.h, 48 * s) and it.w > bag.icon:GetWidth(),
+		local crop = skin == "classic" and 0.07 or 0.08   -- (by design since 2.3.0-beta3: cropped as the bags crop an icon in the skin shown)
+		check(it and it.texCoord and it.texCoord[1] == crop and it.texCoord[2] == 1 - crop and near(it.w, 48 * s) and near(it.h, 48 * s) and it.w > bag.icon:GetWidth(),
 			skin .. ": " .. opt .. ": one item, larger than in the bags (" .. tostring(it and it.w) .. "), its edge trimmed as the bags trim an icon's")
 		-- the junk coin: the bags' art, J.COIN_SCALE of the icon, on its top left corner, over it, in its own colors
 		local size = math.floor(48 * n.Junk.COIN_SCALE + 0.5) * s
@@ -212,7 +213,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	------------------------------------------------------------------------
 	local function find(q) P:SetQuery(q); M.runTimers(); return keysShown(P) end
 	k = find("dim junk")
-	check(k.__dimJunk == "pick" and count(k) == 1, skin .. ": dim junk finds Dim Junk, and nothing else")
+	check(k.__dimJunk == "pick" and not k.iconSize and count(k) == 3, skin .. ": dim junk finds Junk & Unusable Items, Dim Junk first")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards; Dim Junk is on Junk & Unusable Items)
 	local missed = {}
 	for _, word in ipairs({ "look", "color", "sepia", "grayscale", "greyscale", "gray", "grey", "black", "white", "black and white" }) do
 		if not find(word).__dimJunk then missed[#missed + 1] = word end
@@ -223,7 +224,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	k = find("new")
 	check(k.__dimJunk == "pick" and k.showEmptyPinned == "check", skin .. ": new finds it, 2.3's")
 	P:SetQuery(""); M.runTimers()
-	check(P.NEW.release == "2.3" and P.NEW.keys.__dimJunk == "icons" and P.NEW.keys.dimJunkLook == nil and P.NEW.heads["icons/Icon Size & Dimming"] == "icons", skin .. ": NEW: the row's key in place of Dim Junk Look's, the folded card's heading still tagged")
+	check(P.NEW.release == "2.3" and P.NEW.keys.__dimJunk == "icons" and P.NEW.keys.dimJunkLook == nil and P.NEW.heads["icons/Junk & Unusable Items"] == "icons", skin .. ": NEW: the row's key in place of Dim Junk Look's, the folded card's heading still tagged")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards; Dim Junk is on Junk & Unusable Items)
 	check(P:IsNew("keys", "__dimJunk") and P:InRelease("keys", "__dimJunk"), skin .. ": new to someone updating")
 	r = openCard(n, M, P)
 	check(r and r.newTag and r.newTag:IsShown(), skin .. ": the row wears its NEW tag")

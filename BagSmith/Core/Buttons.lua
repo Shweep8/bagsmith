@@ -247,6 +247,22 @@ function Buttons.AddFrame(b)
 end
 
 Buttons.NEUTRAL_FRAME = { 0.28, 0.27, 0.25 }
+-- (2.3.0-beta3, Shweep: "Dim Junk should have had the appropriate junk color bag frame around it based on the style viewed
+-- in") The frame the bags give a grey (Poor) item, as Buttons:ApplyQualityBorder draws it, for a picture of one (Settings'
+-- Dim Junk cards). Modern: the drawn border in Poor's grey, or the neutral grey when Rarity Frames leaves grey items
+-- uncolored, one pixel thick or two at Icon Frame Weight Bold, the icon cropped 0.08 in. Classic: the plain Classic frame
+-- (0.72 grey, Classic tints only Uncommon and up), its bold art at Bold, the icon cropped 0.07 in and masked to its shape.
+function Buttons.PoorFrame(db)
+	db = db or ns.db or {}
+	local bold = db.borderWeight == "bold"
+	if (db.skin or "modern") == "classic" then
+		return { classic = true, file = bold and CLASSIC_FRAME_BOLD or CLASSIC_FRAME, color = { 0.72, 0.72, 0.72 }, alpha = 1,
+			mask = CLASSIC_MASK, crop = 0.07 }
+	end
+	local r, g, b
+	if (db.border or "all") == "all" then r, g, b = qcolor(0) else r, g, b = Buttons.NEUTRAL_FRAME[1], Buttons.NEUTRAL_FRAME[2], Buttons.NEUTRAL_FRAME[3] end
+	return { classic = false, color = { r, g, b }, alpha = 0.95, thick = bold and 2 or 1, crop = 0.08 }
+end
 
 -- Item tooltips go where Blizzard's own rule puts them. Blizzard's bag
 -- button refreshes its tooltip a few times a second and re-places it by that

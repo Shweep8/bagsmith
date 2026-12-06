@@ -78,7 +78,10 @@ local KINDS = { "ammo", "cooking", "enchanting", "engineering", "herb", "leather
 -- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": the second card is Icon Size & Dimming; it
 -- was Size and Dimming. Through this set the card is found and read by its new name; a search or a link that says the old
 -- one, "size and dimming", still finds it, as tried below.)
-local TITLES = { "Special Bag Slot Indicators", "Icon Size & Dimming", "Marks", "Icon Corners" }
+-- (by design since 2.3.0-beta3, Shweep: "let's update Icon Size & Dimming ... says nothing about Junk and unusable items
+-- is lost inside there", his "A - two cards": the second card is Icon Size, the third Junk & Unusable Items; a link or a
+-- search that says "Icon Size & Dimming" or "size and dimming" lands on Junk & Unusable Items, as tried below.)
+local TITLES = { "Special Bag Slot Indicators", "Icon Size", "Junk & Unusable Items", "Marks", "Icon Corners" }
 local CORNERS_LINE = "Choose what shows in each corner of an icon"
 local WEIGHT_HELP = "Bold makes frames brighter in the Classic skin and thicker in the Modern skin."   -- (by design since 2.0.0-beta7: the note at the top)
 local QUEST_HELP = "Shows a gold frame on quest items."   -- (by design since 2.0.0-beta7: the note at the top)
@@ -151,8 +154,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:ShowPage("icons"); M.runTimers()
 	-- a fresh profile
 -- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": Icon Size & Dimming, was Size and Dimming)
-	check(mores(P) == "Special Bag Slot Indicators = None on | Icon Size & Dimming = Icons at 37, junk not dimmed | Marks = Green dot on new items | Icon Corners = " .. CORNERS_LINE,
-		skin .. ": four More cards, in order, and what each holds on a fresh profile: " .. mores(P))
+	check(mores(P) == "Special Bag Slot Indicators = None on | Icon Size = 37, in Icons view | Junk & Unusable Items = Junk not dimmed, unusable items in red | Marks = Green dot on new items | Icon Corners = " .. CORNERS_LINE,
+		skin .. ": five More cards, in order, and what each holds on a fresh profile: " .. mores(P))   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	local closed, down = true, true
 	for i, t in ipairs(TITLES) do
 		local m = more(P, t)
@@ -160,7 +163,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		if m and i > 1 and top(m) ~= top(more(P, TITLES[i - 1])) + 36 then down = false end
 		if m and (m.text.text ~= t or m.sum.text ~= m.summary or m.key ~= "icons/" .. t) then closed = false end
 	end
-	check(closed and down and #shown(P, "more") == 4, skin .. ": all four closed, one under the other, each a single line with its name and its line")
+	check(closed and down and #shown(P, "more") == 5, skin .. ": all five closed, one under the other, each a single line with its name and its line")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	check(#shown(P, "cornerCards") == 0 and #shown(P, "dropdown") == 0 and #shown(P, "check") == 0 and #shown(P, "step") == 0 and #shown(P, "color") == 0 and #shown(P, "btn") == 0,
 		skin .. ": closed, none of their settings is on the page")
 
@@ -186,16 +189,17 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n:Set("glowEmpty_herb", "frame"); n:Set("glowColor_herb", "112233"); M.runTimers()
 	check(bags() == "None on", skin .. ": a kind's style and color do not make it on: " .. bags())
 
-	-- Size and Dimming: the icon size, and junk dimmed or not
-	local function size() return more(P, "Icon Size & Dimming").summary end
+	-- Icon Size: the icon size; Junk & Unusable Items: junk dimmed and how, the red overlay on or off   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
+	local function size() return more(P, "Icon Size").summary end
+	local function junk() return more(P, "Junk & Unusable Items").summary end
 	n:Set("dimJunk", true); M.runTimers()
-	check(size() == "Icons at 37, junk dimmed", skin .. ": junk dimmed: " .. size())
+	check(junk() == "Junk in Sepia, unusable items in red" and size() == "37, in Icons view", skin .. ": junk dimmed: " .. junk())
 	n:Set("iconSize", 41); M.runTimers()
-	check(size() == "Icons at 41, junk dimmed", skin .. ": the icon size follows: " .. size())
+	check(size() == "41, in Icons view", skin .. ": the icon size follows: " .. size())
 	n:Set("dimJunk", false); n:Set("iconSize", 24); M.runTimers()
-	check(size() == "Icons at 24, junk not dimmed", skin .. ": smallest, not dimmed: " .. size())
+	check(size() == "24, in Icons view" and junk() == "Junk not dimmed, unusable items in red", skin .. ": smallest, not dimmed: " .. size() .. " / " .. junk())
 	n:Set("unusableOverlay", false); M.runTimers()
-	check(size() == "Icons at 24, junk not dimmed", skin .. ": (the overlay is not part of the line)")
+	check(junk() == "Junk not dimmed, no red on unusable items", skin .. ": the overlay is part of Junk & Unusable Items' line: " .. junk())
 
 	-- Marks: only the marks that are on, the first word capitalized; None on when none is
 	local function marks(dot, quest, ilvl)
@@ -224,7 +228,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- Icon Corners: always the same words
 	n.Corners:ClearCorner("top_left"); P:Refresh(); M.runTimers()
 	check(more(P, "Icon Corners").summary == CORNERS_LINE, skin .. ": Icon Corners' line is always the same")
-	check(mores(P) == "Special Bag Slot Indicators = None on | Icon Size & Dimming = Icons at 24, junk not dimmed | Marks = None on | Icon Corners = " .. CORNERS_LINE, skin .. ": the four together: " .. mores(P))
+	check(mores(P) == "Special Bag Slot Indicators = None on | Icon Size = 24, in Icons view | Junk & Unusable Items = Junk not dimmed, no red on unusable items | Marks = None on | Icon Corners = " .. CORNERS_LINE, skin .. ": the five together: " .. mores(P))   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -270,47 +274,52 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(keysShown(P).glowEmpty_soul == "pick" and keysShown(P).glowFilled_soul == "pick" and more(P, TITLES[1]).summary == "Herb Bag and Soul Bag are on" and more(P, TITLES[1]).open,
 		skin .. ": turned on, its rows come and the card's line follows, the card still open")
 
-	-- Size and Dimming
+	-- Icon Size   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	click(M, more(P, TITLES[2]))
-	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
-	check(openOnes() == TITLES[2] and keyList(P) == "__dimJunk,border,borderWeight,iconSize,questFrame,unusableOverlay,unusableOverlayOpacity",   -- (by design since 2.3.0-beta1: Dim Junk Look joins the card, under Dim Junk)   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
-		skin .. ": Size and Dimming opens to its four rows, and Special Bag Slot Indicators folds: " .. keyList(P) .. " / " .. openOnes())   -- (by design since 2.3.0-beta1: Dim Junk Look joins the card, under Dim Junk)   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
-	k = keysShown(P)
-	check(k.iconSize == "step" and k.__dimJunk == "pick" and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step", skin .. ": each the kind of row it was")   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
-	local sz, dim, ov, op = row(P, "step", "iconSize"), row(P, "pick", "__dimJunk"), row(P, "check", "unusableOverlay"), row(P, "step", "unusableOverlayOpacity")   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
-	check(top(sz) == top(more(P, TITLES[2])) + 36 and top(sz) < top(dim) and top(dim) < top(ov) and top(ov) < top(op) and left(sz) == 10 and left(dim) == 10 and left(ov) == 10 and left(op) == 28,
-		skin .. ": Icon Size, Dim Junk, the overlay and, indented under it, its opacity")
+	check(openOnes() == TITLES[2] and keyList(P) == "border,borderWeight,iconSize,questFrame",
+		skin .. ": Icon Size opens to its one row, and Special Bag Slot Indicators folds: " .. keyList(P) .. " / " .. openOnes())
+	local sz = row(P, "step", "iconSize")
+	check(top(sz) == top(more(P, TITLES[2])) + 36 and left(sz) == 10, skin .. ": Icon Size, at the top of its card")
 	check(sz.info and sz.info:IsShown() and sz.info.title == "Smaller icons" and #sz.info.lines == 2 and sz.info.lines[1]:find("^Cooldown numbers show on an icon only when they fit%."), skin .. ": Icon Size keeps its (i)")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #2)
+	click(M, row(P, "step", "iconSize").plus)
+	check(n.db.iconSize == 39 and more(P, TITLES[2]).summary == "39, in Icons view" and more(P, TITLES[2]).open, skin .. ": a step up, and the card's line follows while it stays open")
+	-- Junk & Unusable Items   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
+	click(M, more(P, TITLES[3]))
+	check(openOnes() == TITLES[3] and keyList(P) == "__dimJunk,border,borderWeight,questFrame,unusableOverlay,unusableOverlayOpacity",
+		skin .. ": Junk & Unusable Items opens to its three rows, and Icon Size folds: " .. keyList(P) .. " / " .. openOnes())
+	k = keysShown(P)
+	check(k.__dimJunk == "pick" and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step", skin .. ": each the kind of row it was")
+	local dim, ov, op = row(P, "pick", "__dimJunk"), row(P, "check", "unusableOverlay"), row(P, "step", "unusableOverlayOpacity")
+	check(top(dim) == top(more(P, TITLES[3])) + 36 and top(dim) < top(ov) and top(ov) < top(op) and left(dim) == 10 and left(ov) == 10 and left(op) == 28,
+		skin .. ": Dim Junk, the overlay and, indented under it, its opacity")
 	check(op.plus:IsEnabled() and op.value.text == "35", skin .. ": the opacity can be set while the overlay is on")
 	n:Set("unusableOverlay", false); M.runTimers()
 	op = row(P, "step", "unusableOverlayOpacity")
-	check(op and not op.plus:IsEnabled() and not op.minus:IsEnabled() and more(P, TITLES[2]).open, skin .. ": and is greyed, still listed, while it is off")
+	check(op and not op.plus:IsEnabled() and not op.minus:IsEnabled() and more(P, TITLES[3]).open, skin .. ": and is greyed, still listed, while it is off")
 	n:Set("unusableOverlay", true); M.runTimers()
-	click(M, row(P, "step", "iconSize").plus)
-	check(n.db.iconSize == 39 and more(P, TITLES[2]).summary == "Icons at 39, junk not dimmed" and more(P, TITLES[2]).open, skin .. ": a step up, and the card's line follows while it stays open")
 
 	-- Marks: the green dot (Clear Recent under it while it is on), the gold frame, the item level and its color
-	click(M, more(P, TITLES[3]))
-	check(openOnes() == TITLES[3] and keyList(P) == "border,borderWeight,iconItemLevel,iconItemLevelColor,newdot,newdotClearRecent,questFrame", skin .. ": Marks opens to its four rows, and Size and Dimming folds: " .. keyList(P))
+	click(M, more(P, TITLES[4]))
+	check(openOnes() == TITLES[4] and keyList(P) == "border,borderWeight,iconItemLevel,iconItemLevelColor,newdot,newdotClearRecent,questFrame", skin .. ": Marks opens to its four rows, and Junk & Unusable Items folds: " .. keyList(P))   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	k = keysShown(P)
 	-- (by design since 2.0.0-beta6: Marks holds four rows; the gold frame, its fifth, is a picture row on the plain card)
 	check(k.newdot == "check" and k.newdotClearRecent == "check" and k.questFrame == "pick" and k.iconItemLevel == "check" and k.iconItemLevelColor == "color" and row(P, "check", "questFrame") == nil, skin .. ": each the kind of row it was, and the gold frame not among them")
 	local dot, clr, il, ilc = row(P, "check", "newdot"), row(P, "check", "newdotClearRecent"), row(P, "check", "iconItemLevel"), row(P, "color", "iconItemLevelColor")
-	check(top(dot) == top(more(P, TITLES[3])) + 36 and top(dot) < top(clr) and top(clr) < top(il) and top(il) < top(ilc) and top(row(P, "pick", "questFrame")) < top(more(P, TITLES[1])), skin .. ": in order: the green dot, Clear Recent, the item level, its color")
+	check(top(dot) == top(more(P, TITLES[4])) + 36 and top(dot) < top(clr) and top(clr) < top(il) and top(il) < top(ilc) and top(row(P, "pick", "questFrame")) < top(more(P, TITLES[1])), skin .. ": in order: the green dot, Clear Recent, the item level, its color")
 	check(left(dot) == 10 and left(clr) == 28 and left(il) == 10 and left(ilc) == 28, skin .. ": Clear Recent and the color indented under theirs")
 	n:Set("newdot", false); M.runTimers()
-	check(keyList(P) == "border,borderWeight,iconItemLevel,iconItemLevelColor,newdot,questFrame" and more(P, TITLES[3]).open, skin .. ": with the green dot off, Clear Recent goes: " .. keyList(P))
+	check(keyList(P) == "border,borderWeight,iconItemLevel,iconItemLevelColor,newdot,questFrame" and more(P, TITLES[4]).open, skin .. ": with the green dot off, Clear Recent goes: " .. keyList(P))   -- (by design since 2.3.0-beta3: a card more on the page; the index moves with it)
 	n:Set("newdot", true); M.runTimers()
 
 	-- Icon Corners: what it always drew, on the card that hangs from its line, with no heading of its own
-	click(M, more(P, TITLES[4]))
+	click(M, more(P, TITLES[5]))   -- (by design since 2.3.0-beta3: a card more on the page; the index moves with it)
 	local cc = shown(P, "cornerCards")
 	local texts = shown(P, "text")
 	local said = {}
 	for _, t in ipairs(texts) do said[#said + 1] = t.text.text end
 	local btns = shown(P, "btn")
 	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
-	check(openOnes() == TITLES[4] and keyList(P) == "border,borderWeight,questFrame" and #cc == 1 and cc[1] == P.cornerEditor, skin .. ": Icon Corners opens to the corner editor, and Marks folds")
+	check(openOnes() == TITLES[5] and keyList(P) == "border,borderWeight,questFrame" and #cc == 1 and cc[1] == P.cornerEditor, skin .. ": Icon Corners opens to the corner editor, and Marks folds")   -- (by design since 2.3.0-beta3: a card more on the page; the index moves with it)
 	check(#shown(P, "head") == 0, skin .. ": with no heading of its own: the card's title is its heading (" .. heads(P) .. ")")
 	check(#texts == 4 and said[2] == "Choose what shows in each corner of your item icons, plus a second choice for items the first one doesn't apply to. In List view, item level and stack count have their own columns."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #3)
 		and said[3] == "Other addons' marks show up here when they support BagSmith."
@@ -318,7 +327,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		skin .. ": its three lines, as they were: " .. tostring(said[2]))
 	check(texts[3].info and texts[3].info:IsShown() and texts[3].info.title == "Marks from other addons" and texts[4].emphasis == "heading", skin .. ": the line about other addons keeps its (i), the last its weight")
 	check(#btns == 1 and btns[1].label.text == "Reset Icon Corners", skin .. ": and Reset Icon Corners")
-	local line4 = more(P, TITLES[4])
+	local line4 = more(P, TITLES[5])   -- (by design since 2.3.0-beta3: a card more on the page; the index moves with it)
 	local groups = 0
 	for _, corner in ipairs({ "top_left", "top_right", "bottom_left", "bottom_right" }) do local g = cc[1].groups[corner]; if g and g:IsShown() and g:GetWidth() == cc[1]:GetWidth() then groups = groups + 1 end end
 	check(top(texts[2]) == top(line4) + 36 and left(texts[2]) == 10 and left(cc[1]) == 10 and cc[1]:GetWidth() == 493 and groups == 4 and top(texts[2]) < top(cc[1]) and top(cc[1]) < top(texts[3]) and top(texts[4]) < top(btns[1]),
@@ -326,9 +335,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- the editor works from inside the card: emptying a corner, and Reset
 	local before = #n.db.iconCorners.top_right
 	n.Corners:ClearCorner("top_right"); P:Refresh(); M.runTimers()
-	check(before > 0 and #n.db.iconCorners.top_right == 0 and more(P, TITLES[4]).open, skin .. ": (a corner emptied)")
+	check(before > 0 and #n.db.iconCorners.top_right == 0 and more(P, TITLES[5]).open, skin .. ": (a corner emptied)")   -- (by design since 2.3.0-beta3: a card more on the page; the index moves with it)
 	click(M, shown(P, "btn")[1])
-	check(#n.db.iconCorners.top_right == before and more(P, TITLES[4]).open and #shown(P, "cornerCards") == 1, skin .. ": Reset Icon Corners puts it back, the card still open")
+	check(#n.db.iconCorners.top_right == before and more(P, TITLES[5]).open and #shown(P, "cornerCards") == 1, skin .. ": Reset Icon Corners puts it back, the card still open")   -- (by design since 2.3.0-beta3: a card more on the page; the index moves with it)
 
 	-- one open at a time; pressed again, it folds; the page comes back as it was left
 	click(M, more(P, TITLES[1]))
@@ -344,7 +353,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:ShowPage("look"); M.runTimers()
 	click(M, more(P, "Scale, Text Size & Font"))
 	P:ShowPage("icons"); M.runTimers()
-	click(M, more(P, TITLES[3]))
+	click(M, more(P, TITLES[4]))   -- (by design since 2.3.0-beta3: a card more on the page; the index moves with it)
 	P:ShowPage("look"); M.runTimers()
 	check(more(P, "Scale, Text Size & Font").open, skin .. ": opening a card here leaves Style's open card alone")
 	check((n.errors or 0) == 0, skin .. ": no errors")
@@ -361,8 +370,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local g = row(P, "pick", "questFrame")
 	check(g and #shown(P, "check") == 0 and g.text.text == "Gold Frame for Quest Items" and g.help.text == QUEST_HELP and card(P, "questFrame", true).active,
 		skin .. ": Gold Frame for Quest Items is at the top of the page, with its name and help, and on")
-	click(M, more(P, "Icon Size & Dimming"))
-	check(row(P, "check", "questFrame") == nil, skin .. ": not under Size and Dimming, with the rest of what Appearance held")
+	click(M, more(P, "Junk & Unusable Items"))
+	check(row(P, "check", "questFrame") == nil, skin .. ": not under Junk & Unusable Items, with the rest of what Appearance held")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	click(M, more(P, "Marks"))
 	check(row(P, "check", "questFrame") == nil and #shown(P, "check") == 3, skin .. ": nor under Marks any more: the green dot, Clear Recent and the item level")
 	openAll(P, M)
@@ -490,11 +499,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(options("border") == "all=All,unc=Green and Up,off=Off" and options("borderWeight") == "normal=Normal,bold=Bold"
 		and options("glowEmpty_herb") == "glow=Inner Glow,frame=Frame Color,off=Off" and options("glowFilled_herb") == "glow=Inner Glow,frame=Frame Color,off=Off", skin .. ": the four choices keep their options and their names")
 	-- Icon Corners, whole, and the four cards in order with the editor last
-	check(#shown(P, "cornerCards") == 1 and #shown(P, "btn") == 1 and #shown(P, "text") == 4 and #shown(P, "head") == 0 and #shown(P, "more") == 4, skin .. ": Icon Corners is there whole, under its card")
+	check(#shown(P, "cornerCards") == 1 and #shown(P, "btn") == 1 and #shown(P, "text") == 4 and #shown(P, "head") == 0 and #shown(P, "more") == 5, skin .. ": Icon Corners is there whole, under its card")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	local order = true
 	for i = 2, 4 do if top(more(P, TITLES[i])) <= top(more(P, TITLES[i - 1])) then order = false end end
-	check(order and top(row(P, "dropdown", "bagKindPick")) < top(more(P, TITLES[2])) and top(row(P, "step", "iconSize")) > top(more(P, TITLES[2])) and top(row(P, "step", "unusableOverlayOpacity")) < top(more(P, TITLES[3]))
-		and top(row(P, "check", "newdot")) > top(more(P, TITLES[3])) and top(row(P, "color", "iconItemLevelColor")) < top(more(P, TITLES[4])) and top(shown(P, "cornerCards")[1]) > top(more(P, TITLES[4])),
+	check(order and top(row(P, "dropdown", "bagKindPick")) < top(more(P, TITLES[2])) and top(row(P, "step", "iconSize")) > top(more(P, TITLES[2])) and top(row(P, "step", "unusableOverlayOpacity")) < top(more(P, TITLES[4]))   -- (by design since 2.3.0-beta3: a card more on the page; the index moves with it)
+		and top(row(P, "check", "newdot")) > top(more(P, TITLES[4])) and top(row(P, "color", "iconItemLevelColor")) < top(more(P, TITLES[5])) and top(shown(P, "cornerCards")[1]) > top(more(P, TITLES[5])),   -- (by design since 2.3.0-beta3: a card more on the page; the index moves with it)
 		skin .. ": each row under its own card")
 	-- nothing saved changed by looking: a fresh profile's values
 	check(n.db.border == "all" and n.db.borderWeight == "normal" and n.db.iconSize == 37 and n.db.questFrame == true and n.db.glowEmpty_herb == "glow" and n.db.glowFilled_herb == "glow", skin .. ": opening the page and its cards saves nothing")
@@ -513,7 +522,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local function search(q) P:SetQuery(q); M.runTimers(); return keysShown(P) end
 	-- a row in each folded card, under its card's name as a heading
 	local k = search("dim junk")
-	check(k.__dimJunk == "pick" and under(P, row(P, "pick", "__dimJunk")) == "Icon Size & Dimming" and #shown(P, "more") == 0 and #shown(P, "caption") == 0, skin .. ": Dim Junk is found, under Size and Dimming as a heading: " .. heads(P))   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
+	check(k.__dimJunk == "pick" and under(P, row(P, "pick", "__dimJunk")) == "Junk & Unusable Items" and #shown(P, "more") == 0 and #shown(P, "caption") == 0, skin .. ": Dim Junk is found, under Junk & Unusable Items as a heading: " .. heads(P))   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
 	k = search("green dot")
 	check(k.newdot == "check" and k.newdotClearRecent == "check" and under(P, row(P, "check", "newdot")) == "Marks" and #shown(P, "more") == 0, skin .. ": Green Dot on New Items under Marks: " .. heads(P))
 	k = search("gold frame")
@@ -543,7 +552,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(k.border == "pick" and k.borderWeight == "pick" and not k.iconSize and k.questFrame == "pick", skin .. ": the card's name finds its three rows (by design since 2.0.0-beta6: the gold frame is one of them)")
 	-- a card's name finds the whole card
 	k = search("size and dimming")
-	check(k.iconSize == "step" and k.__dimJunk == "pick" and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step" and not k.border and under(P, row(P, "step", "unusableOverlayOpacity")) == "Icon Size & Dimming", skin .. ": Size and Dimming finds its four rows")   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
+	check(k.__dimJunk == "pick" and k.unusableOverlay == "check" and k.unusableOverlayOpacity == "step" and not k.border and under(P, row(P, "step", "unusableOverlayOpacity")) == "Junk & Unusable Items", skin .. ": the old name finds Junk & Unusable Items' rows")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
 	k = search("cooldown")
 	check(k.iconSize == "step", skin .. ": Icon Size is still found by what its (i) says")
 	-- every kind's rows are listed, though the page shows one kind at a time
@@ -559,7 +568,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- searching opens nothing: the search over, the cards are folded as they were
 	search("")
 	-- (by design since 2.0.0-beta6: questFrame is on the plain card, so in this list of the page's keys)
-	check(keyList(P) == "border,borderWeight,questFrame" and #shown(P, "more") == 4 and not more(P, "Marks").open, skin .. ": the search over, the page is folded as it was")
+	check(keyList(P) == "border,borderWeight,questFrame" and #shown(P, "more") == 5 and not more(P, "Marks").open, skin .. ": the search over, the page is folded as it was")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -579,7 +588,9 @@ do
 	ok, y = P:Open("icons", "Appearance")
 	check(ok and y and y == top(row(P, "pick", "border")) - 6 and y < top(more(P, "Special Bag Slot Indicators")) and openOnes() == "Icon Corners", "Item Icons > Appearance lands on the plain card, and opens nothing")
 	ok, y = P:Open("icons", "size and dimming")
-	check(ok and y and openOnes() == "Icon Size & Dimming", "a card's own name, in any case, opens it")
+	check(ok and y and openOnes() == "Junk & Unusable Items", "a card's old name, in any case, opens the card that has its settings")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
+	ok, y = P:Open("icons", "icon size")
+	check(ok and y and openOnes() == "Icon Size", "and a card's own name opens it")
 	ok, y = P:Open("icons", "No Such Heading")
 	check(ok and y == nil, "(a heading the page does not have leaves it at the top, as before)")
 	ok, y = P:Open("icons")
