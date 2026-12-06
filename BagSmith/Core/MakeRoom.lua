@@ -1099,10 +1099,42 @@ local REFUSED = {
 local SHARD_BLOCKED = "The game wouldn't let BagSmith destroy that Soul Shard, so it's back in your bags. You can still drag it out of your bags to destroy it yourself."
 -- The row's click: asks first if the current settings and quality call for it, or if the button said it would ask
 -- (a button drawn before a setting changed is only ever more careful, never less); otherwise destroys at once.
+-- (2.3.2, Shweep's test, 6 Dec: a white item destroyed at once with Ask Before Destroying off, but the game refused the
+-- same delete run from the Confirm pop-up's Yes; a player's report on 2.2.1 the same) It asks on its own button: the first
+-- click arms it ("Click Again to Destroy ..."), and a second click within MR.ARM_TIME destroys, from this same button,
+-- the path that works. Picking another row, a new offer or the time running out puts it back.
+MR.ARM_TIME = 5
+function MR:Armed(key)
+	local a = self.armed
+	if a and a.key == key and (GetTime() - a.at) <= MR.ARM_TIME then return true end
+	return false
+end
+function MR:Disarm()
+	if self.armed then self.armed = nil; return true end
+	return false
+end
 function MR:TryDestroy(o, btn, what, value, key, shownAsk)
+	-- (2.3.2) an offer from before new loot or a new quest arms nothing: Destroy turns it down with its message
+	if o.session ~= MR.offerToken then return self:Destroy(o, false) end
 	if shownAsk or self:AsksFirstLive(o) then
-		ns.Confirm(btn, ("Destroy %s (%s)?"):format(what, money(value or 0)), function() MR:Destroy(o, true) end)
-		if ns.Popups.confirm then ns.Popups.confirm.lootHelper = true; ns.Popups.confirm.lootHelperKey = key end
+		if self:Armed(key) then
+			self.armed = nil
+			return self:Destroy(o, true)
+		end
+		local at = GetTime()
+		self.armed = { key = key, at = at }
+		if self.frame and self.frame:IsShown() then self:Paint() end
+		local function expire()
+			-- (the click may have been answered, or another started since: then nothing to do)
+			local a = self.armed
+			if not (a and a.key == key and a.at == at) then return end
+			-- (a timer that comes early waits out the rest)
+			local left = MR.ARM_TIME - (GetTime() - at)
+			if left >= 0 then C_Timer.After(left + 0.05, expire); return end
+			self.armed = nil
+			if self.frame and self.frame:IsShown() then self:Paint() end
+		end
+		C_Timer.After(MR.ARM_TIME + 0.05, expire)
 		return false
 	end
 	return self:Destroy(o, false)
@@ -1186,8 +1218,10 @@ function MR:DestroyNextShard(btn)
 		if can < 1 then return end
 		if ns.db and ns.db.makeRoomAsk then
 			ns.Confirm(btn, ("Destroy %d Soul %s? You'll click once for each."):format(qty, qty == 1 and "Shard" or "Shards"), function()
+				-- (2.3.2) Yes starts the batch and destroys nothing: the game can refuse a delete run from the pop-up's
+				-- Yes, so each shard goes with a click on Destroy Shards itself (it used to destroy the first)
 				self.shardBatch, self.shardConfirmed = qty, true
-				self:DestroyNextShard(btn)   -- the Yes click destroys the first
+				self:Paint()   -- (so the button reads Destroy Next Shard)
 			end)
 			if ns.Popups.confirm then ns.Popups.confirm.lootHelper = true end
 			return
@@ -1585,7 +1619,8 @@ function MR:Frame()
 	end)
 	f:SetScript("OnHide", function()
 		MR.shardBatch = nil
-		-- Its destroy confirmations close with it.
+		-- Its destroy confirmations close with it. (2.3.2) A destroy waiting for its second click goes back too.
+		MR:Disarm()
 		local c = ns.Popups and ns.Popups.confirm
 		if c and c:IsShown() and c.lootHelper then c:Hide() end
 	end)
@@ -1868,6 +1903,9 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 			local what = (rec.name or "this item") .. ((rec.count or 1) > 1 and (" x" .. rec.count) or "")
 			options[#options + 1] = { key = key, row = r, accent = false, label = "Destroy " .. what, protect = rec.itemID,
 				tip = d.junk and "Junk: destroyed in one click" or (ask and "Asks before destroying" or "Destroyed at once"),
+				-- (2.3.2) after the first click, when it asks
+				armedLabel = "Click Again to Destroy " .. what,
+				armedTip = ("Click again to destroy %s. It sells for %s."):format(what, money(d.values.vendor or 0)),
 				run = function(btn) MR:TryDestroy(offer, btn, what, d.values.vendor, key, ask) end }
 		end
 		list:SetVerticalScroll(math.max(0, math.min(list:GetVerticalScroll() or 0, n * ROW_H - viewH)))
@@ -1897,14 +1935,12 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 		f.card:Show()
 		y = y + 4 + ch
 	end
-	-- An open destroy confirmation whose item is no longer offered (the loot that justified it is gone) closes.
-	do
-		local c = ns.Popups and ns.Popups.confirm
-		if c and c:IsShown() and c.lootHelper and c.lootHelperKey then
-			local still = false
-			for _, o in ipairs(options) do if o.key == c.lootHelperKey then still = true end end
-			if not still then c:Hide() end
-		end
+	-- A destroy waiting for its second click whose item is no longer offered (the loot that justified it is gone) goes
+	-- back (2.3.2; it was an open Confirm pop-up that closed)
+	if self.armed then
+		local still = false
+		for _, o in ipairs(options) do if o.key == self.armed.key then still = true end end
+		if not still then self.armed = nil end
 	end
 	-- The one action, for the chosen row; Protect beside it when that's an item to let go (1.7.0-beta10).
 	if #options > 0 then
@@ -1912,7 +1948,7 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 		-- every repaint. A row the player picked stays chosen while it's offered, until what the ranking follows changes
 		-- (Rank Suggestions By, or the price source in use), by whatever route: a setting, a profile, a price addon.
 		local basis = (ns.db.makeRoomValue or "ah") .. "|" .. tostring(ns.AH and ns.AH:Source())
-		if self.rankBasis ~= basis then self.rankBasis = basis; self.sel, self.selPicked = nil, nil end
+		if self.rankBasis ~= basis then self.rankBasis = basis; self.sel, self.selPicked = nil, nil; self:Disarm() end   -- (2.3.2) and a destroy waiting for its second click
 		local chosen
 		if self.selPicked then for _, o in ipairs(options) do if o.key == self.sel then chosen = o end end end
 		if not chosen then self.selPicked = nil end
@@ -1921,13 +1957,20 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 		for _, o in ipairs(options) do
 			local on = o == chosen
 			o.row.hl:SetShown(on); o.row.dotFill:SetShown(on)
-			o.row.onPick = function() MR.sel = o.key; MR.selPicked = true; MR:Paint() end
+			o.row.onPick = function() MR.sel = o.key; MR.selPicked = true; MR:Disarm(); MR:Paint() end
 		end
 		placeRule(f, f.rule2, y + 6); y = y + 14
 		local withProtect = chosen.protect ~= nil
 		local actW = (W - 24) - (withProtect and (PROTECT_W + 6) or 0)
 		f.act:ClearAllPoints(); f.act:SetPoint("TOPLEFT", 12, -y); f.act:SetWidth(actW)
-		f.act.label:SetText(chosen.label); f.act.tip = chosen.tip
+		-- (2.3.2) waiting for its second click: says so
+		local armed = chosen.armedLabel and MR:Armed(chosen.key)
+		f.act.label:SetText(armed and chosen.armedLabel or chosen.label); f.act.tip = armed and chosen.armedTip or chosen.tip
+		-- (a long name: the words alone, the row above it shows which item)
+		if armed and (f.act.label:GetStringWidth() or 0) > actW - 12 then f.act.label:SetText("Click Again to Destroy") end
+		f.act.armed = armed or nil
+		-- (and the tooltip under the pointer, which was just clicked, says the same)
+		if GameTooltip:IsOwned(f.act) then local enter = f.act:GetScript("OnEnter"); if enter then enter(f.act) end end
 		if f.act.SetActive then f.act:SetActive(chosen.accent) end
 		MR.actRun = chosen.run
 		f.act:Show()
@@ -2045,6 +2088,7 @@ function MR:Install()
 		MR.offerToken = (MR.offerToken or 0) + 1
 		MR.sel, MR.selPicked = nil, nil   -- (1.6.0-beta8, A1) a new loot window starts from the cheapest
 		MR.target = nil   -- (1.7.0-beta10) and makes room for the most valuable item again
+		MR:Disarm()   -- (2.3.2) and a destroy waiting for its second click
 		local c = ns.Popups and ns.Popups.confirm
 		if c and c:IsShown() and c.lootHelper then c:Hide() end
 	end
@@ -2192,8 +2236,7 @@ function MR:Install()
 	-- for the old values)
 	local function repriced()
 		MR.sel, MR.selPicked = nil, nil
-		local c = ns.Popups and ns.Popups.confirm
-		if c and c:IsShown() and c.lootHelper and c.lootHelperKey then c:Hide() end
+		MR:Disarm()   -- (2.3.2) a destroy waiting for its second click was offered at the old values
 		if MR.frame and MR.frame:IsShown() then MR:Refresh() end
 	end
 	ns:OnSignal("PRICE_SOURCE_CHANGED", repriced)

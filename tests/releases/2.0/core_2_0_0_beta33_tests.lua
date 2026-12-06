@@ -13,6 +13,8 @@
 --     callback called once for both.
 -- The auditor's own cases (docs/plugins/audit-2.0.0-beta32/independent-beta32.lua in the dev kit, which asserts the
 -- defects) are here with the fixed result, from the same setups.
+-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, not the Confirm pop-up; tests/lootask.lua stands in for its question)
+local ask = dofile("tests/lootask.lua")
 
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 local function boot(profile, o)
@@ -48,7 +50,7 @@ end
 local function offer(n)
 	local anchor = CreateFrame("Button", nil, UIParent); anchor:SetPoint("CENTER")
 	n.MakeRoom:TryDestroy({ itemID = 11 }, anchor, "Disposable fixture", 100, "audit-valid-offer", true)
-	return n.Popups.confirm
+	return ask(n)
 end
 
 ------------------------------------------------------------------------

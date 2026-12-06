@@ -53,18 +53,16 @@
 		check(MR:Destroy(o, true) == true and M.bags[0][3] == nil and M.cursorItem == nil, mode .. ": allowed again: destroyed (control)")
 	end
 	-- a confirmation's Yes, refused
+	-- (by design since 2.3.2: the Loot Helper asks on its own button, not with the Confirm pop-up; its second click is
+	-- the Yes)
 	do
 		local n, M, MR, said = boot({ makeRoomAsk = true })
 		local o = offerFor(n, MR, 4865, 2)
 		_G.DeleteCursorItem = function() end
-		local yes
-		local confirm_ = n.Confirm
-		n.Confirm = function(btn, text, fn) yes = fn end
 		MR:TryDestroy(o, nil, "Ruined Pelt", 2, "k", true)
-		check(yes ~= nil and M.bags[0][4] ~= nil, "(setup) asking: a question first, nothing destroyed yet")
-		yes()
+		check(MR:Armed("k") and M.bags[0][4] ~= nil, "(setup) asking: a question first, nothing destroyed yet")
+		MR:TryDestroy(o, nil, "Ruined Pelt", 2, "k", true)
 		check(M.bags[0][4] ~= nil and M.cursorItem == nil and said[#said] == BLOCKED, "its Yes, refused by the game: the item is back, and it says so (" .. tostring(said[#said]) .. ")")
-		n.Confirm = confirm_
 	end
 
 	-- ---- A1: Clear Soul Shards
@@ -96,6 +94,7 @@
 		MR:ShowShards(); MR.shardQty = 2
 		MR:DestroyNextShard(MR.frame.shard.go)
 		yes()
+		MR:DestroyNextShard(MR.frame.shard.go)   -- (by design since 2.3.2: Yes starts the batch, the click destroys)
 		check(MR.shardBatch == nil and M.bags[0][1] ~= nil and said[#said] == SHARD_BLOCKED, "asked first, Yes, refused: kept, the batch ended, it says so")
 		n.Confirm = confirm_
 	end

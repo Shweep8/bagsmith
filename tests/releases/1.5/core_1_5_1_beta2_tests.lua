@@ -1,3 +1,5 @@
+-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, not the Confirm pop-up; tests/lootask.lua stands in for its question)
+local ask = dofile("tests/lootask.lua")
 ;(function()
 	-- 1.5.1-beta2: Ask Before Destroying (off by default) with Always Ask for Rare or Better (on by default, nested,
 	-- greyed while the first is on); junk always one click; Soul Shards follow the first; the cheapest destroy row
@@ -47,8 +49,8 @@
 		for k, v in pairs(extra or {}) do t[k] = v end
 		return t
 	end
-	local function act(n) local f = n.MakeRoom.frame; f.act:GetScript("OnClick")(f.act); return n.Popups.confirm end
-	local function asking(n) local c = n.Popups.confirm; return c and c:IsShown() or false end
+	local function act(n) local f = n.MakeRoom.frame; f.act:GetScript("OnClick")(f.act); return ask(n) end
+	local function asking(n) local c = ask(n); return c and c:IsShown() or false end
 	local function open(M) loot = { { id = 9872 } }; M.fire("LOOT_OPENED"); M.runTimers() end
 
 	-- ---- the defaults
@@ -101,7 +103,7 @@
 	n, M, f = shards()
 	check(not asking(n) and M.deleted == 1, "Soul Shards, Ask Before Destroying off: the first click destroys the first shard, no question")
 	n, M, f = shards({ makeRoomAsk = true })
-	check(asking(n) and M.deleted == 0, "Soul Shards, Ask Before Destroying on: it asks how many first")
+	check(n.Popups.confirm and n.Popups.confirm:IsShown() and M.deleted == 0, "Soul Shards, Ask Before Destroying on: it asks how many first")   -- (by design since 2.3.2: the shards' question is still the pop-up)
 
 	-- ---- the settings rows
 	n, M = boot(function() end, 4)

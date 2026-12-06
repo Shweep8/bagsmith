@@ -9,6 +9,8 @@
 --     question about disenchanting a held piece anyway stays by design. The docs now say which closes and which stays.
 -- The auditor's probes (docs/plugins/audit-2.0.0-beta33/price-edge.lua and price-edge-window.lua in the dev kit, which
 -- assert the defect) are here with the fixed result, from the same setups.
+-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, not the Confirm pop-up; tests/lootask.lua stands in for its question)
+local ask = dofile("tests/lootask.lua")
 
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 local function boot(profile, before)
@@ -123,7 +125,7 @@ do
 	n:Set("priceSource", "x:late")
 	local anchor = CreateFrame("Button", nil, UIParent); anchor:SetPoint("CENTER")
 	n.MakeRoom:TryDestroy({ itemID = 11 }, anchor, "Disposable fixture", 100, "audit-valid-offer", true)
-	local confirm = n.Popups.confirm
+	local confirm = ask(n)
 	check(confirm:IsShown() and confirm.lootHelper, "(a Loot Helper question open, through TryDestroy; Startup in use)")
 	api:RegisterPriceSource("Late prices", "late", function() return 900 end)
 	check(confirm:IsShown(), "Late registers: the question stays until the frame ends")

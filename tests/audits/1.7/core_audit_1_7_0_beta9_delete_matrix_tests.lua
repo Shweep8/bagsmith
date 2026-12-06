@@ -1,3 +1,6 @@
+-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, click it again, instead of BagSmith's Confirm
+-- pop-up, whose Yes the game can refuse a delete from; the second click is the Yes. Soul Shards still ask with the
+-- pop-up, but its Yes only starts the batch: each shard goes with a click on Destroy Shards.)
 -- Independent beta9 deletion matrix. Models pickup as removing the bag record,
 -- ClearCursor as restoring it, and real deletion as consuming held contents.
 local function boot(ask)
@@ -61,8 +64,8 @@ do
  local n,M,MR,o,s=boot(true)
  check(MR:Destroy(o,false)==false and s.called==0,'unconfirmed direct call rejected')
  MR:TryDestroy(o,{},'Linen Cloth',5,'key',false)
- check(s.confirmations==1 and s.called==0,'TryDestroy asks before pickup')
- s.confirm()
+ check(s.confirmations==0 and MR:Armed('key') and s.called==0,'TryDestroy asks before pickup')   -- (by design since 2.3.2: on its own button)
+ MR:TryDestroy(o,{},'Linen Cloth',5,'key',false)   -- (the second click is the Yes)
  check(s.called==1 and M.bags[0][4]~=nil and not M.cursorItem,'confirmed failure restores stack')
 end
 -- Begin batch, successfully delete first, fail second, verify new batch requires
@@ -71,7 +74,7 @@ for _,mode in ipairs({'noop','throw'}) do
  local n,M,MR,o,s=boot(true); MR:ShowShards(); MR.shardQty=2
  MR:DestroyNextShard(MR.frame.shard.go)
  check(s.confirmations==1 and s.called==0,'shard batch initial confirmation')
- s.mode='success'; s.confirm(); n:Scan()
+ s.mode='success'; s.confirm(); MR:DestroyNextShard(MR.frame.shard.go); n:Scan()   -- (by design since 2.3.2: Yes starts the batch, the click destroys)
  check(s.deleted==1 and MR.shardBatch==1,'first successful shard consumes one batch step')
  s.mode=mode
  local ok=pcall(function() MR:DestroyNextShard(MR.frame.shard.go) end)
@@ -79,7 +82,7 @@ for _,mode in ipairs({'noop','throw'}) do
  check(MR:LiveShards()==2 and not M.cursorItem and not s.held,'midbatch restores shard, keeps two')
  local calls=s.called; MR:DestroyNextShard(MR.frame.shard.go)
  check(s.confirmations==2 and s.called==calls,'restart after failure asks again')
- s.mode='success'; s.confirm(); n:Scan()
+ s.mode='success'; s.confirm(); MR:DestroyNextShard(MR.frame.shard.go); n:Scan()   -- (by design since 2.3.2: Yes starts the batch, the click destroys)
  check(s.deleted==2 and MR:LiveShards()==1 and MR.shardBatch==nil,'retry consumes one remaining allowed shard')
  MR:DestroyNextShard(MR.frame.shard.go)
  check(s.deleted==2 and MR:LiveShards()==1,'keep limit maintained')

@@ -1,3 +1,12 @@
+## 2.3.2
+
+Fixed:
+- The Loot Helper couldn't destroy an item when it asked you first (Ask Before Destroying, or Always Ask for Rare or
+  Better), because the game blocks a destroy from a pop-up. It now asks on its own button: click Destroy, and it
+  reads Click Again to Destroy for 5 seconds. Click it again to destroy the item. Junk still goes in one click.
+- Destroying Soul Shards with Ask Before Destroying on could fail the same way. Yes now starts the batch, and each
+  click on Destroy Shards destroys one shard, the first one too.
+
 ## 2.3.1
 
 *Heads up:*

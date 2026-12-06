@@ -1,5 +1,7 @@
 -- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
 -- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
+-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, not the Confirm pop-up; tests/lootask.lua stands in for its question)
+local ask = dofile("tests/lootask.lua")
 ;(function()
 	-- ======== 1.7.0-beta5: the answer to the 1.7.0-beta4 audit, and the card's new name ========
 	-- ---- F1: Destroy Shards never goes below Soul Shards to Keep: the shards are counted live right before each delete
@@ -214,7 +216,7 @@
 		log = {}; MR:Refresh()
 		local row; for _, r in ipairs(f.destroyRows) do if r:IsShown() and r.name.text == "Linen Belt" then row = r end end
 		row:GetScript("OnClick")(row); f.act:GetScript("OnClick")(f.act)
-		local c = n.Popups.confirm
+		local c = ask(n)
 		check(c and c:IsShown(), S .. "(setup) asked first")
 		local before = deleted
 		fail.count = true

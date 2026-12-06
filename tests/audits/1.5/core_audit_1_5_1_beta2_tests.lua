@@ -1,3 +1,7 @@
+-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, click it again, instead of BagSmith's Confirm
+-- pop-up, whose Yes the game can refuse a delete from. tests/lootask.lua stands in for the question. Soul Shards still ask
+-- with the pop-up, but its Yes only starts the batch: each shard goes with a click on Destroy Shards.)
+local ask = dofile("tests/lootask.lua")
 ;(function()
 	-- 1.5.1-beta3: the 1.5.1-beta2 audit's findings, asserting the corrected behavior (they fail on beta2). L3: turning a
 	-- destroy protection on while the Loot Helper is open didn't reach the button already showing (or an unconfirmed
@@ -75,7 +79,8 @@
 		for k, v in pairs(extra or {}) do t[k] = v end
 		return t
 	end
-	local function asking(n) local c = n.Popups.confirm; return c and c:IsShown() or false end
+	local function asking(n) return ask(n):IsShown() end
+	local function popup(n) local c = n.Popups.confirm; return c and c:IsShown() or false end   -- (the shards' question)
 	local function click(n) local f = n.MakeRoom.frame; f.act:GetScript("OnClick")(f.act) end
 	local function openPrize(M) loot = { { id = 9882 } }; M.fire("LOOT_OPENED"); advance(0.2) end
 	local function tick(n, key, on)   -- the real settings checkbox
@@ -139,17 +144,19 @@
 	local f
 	n, M, f = shards()
 	f.shard.go:GetScript("OnClick")(f.shard.go)
-	check(M.deleted == 1 and not asking(n), "shards: asking off, the first click destroys one")
+	check(M.deleted == 1 and not popup(n), "shards: asking off, the first click destroys one")
 	n:Scan(); n:Set("makeRoomAsk", true); advance(0.1)
 	f.shard.go:GetScript("OnClick")(f.shard.go)
-	check(M.deleted == 1 and asking(n), "shards: after Ask Before Destroying is turned on, the next click asks for the rest")
+	check(M.deleted == 1 and popup(n), "shards: after Ask Before Destroying is turned on, the next click asks for the rest")
 	n, M, f = shards({ makeRoomAsk = true })
 	f.shard.go:GetScript("OnClick")(f.shard.go)
 	n.Popups.confirm.yes:GetScript("OnClick")(n.Popups.confirm.yes)
-	check(M.deleted == 1, "shards: Yes destroys the first of a confirmed batch")
+	check(M.deleted == 0, "shards: Yes starts a confirmed batch and destroys nothing (2.3.2)")
+	f.shard.go:GetScript("OnClick")(f.shard.go)
+	check(M.deleted == 1 and not popup(n), "shards: the next click destroys the first without asking again")
 	n:Scan()
 	f.shard.go:GetScript("OnClick")(f.shard.go)
-	check(M.deleted == 2 and not asking(n), "shards: a batch you said Yes to carries on without asking again")
+	check(M.deleted == 2 and not popup(n), "shards: a batch you said Yes to carries on without asking again")
 
 	-- ---- L4: quality the bag doesn't report
 	n, M = boot(function(B) B.put(0, 1, item(9881)); B.put(0, 2, item(9702)); bagQuality[9881] = false end, 2)
@@ -171,7 +178,7 @@
 	n:Scan(); openPrize(M)
 	click(n)
 	check(asking(n) and M.deleted == 0, "L4: a quality no source reports asks while rare protection is on")
-	if n.Popups.confirm then n.Popups.confirm:Hide() end; n.db.makeRoomAskRare = false; n.MakeRoom:Paint()
+	ask(n):Hide(); n.db.makeRoomAskRare = false; n.MakeRoom:Paint()
 	click(n)
 	check(not asking(n) and M.deleted == 1, "L4: with rare protection off, it goes at once")
 	-- quality that turns rare after the panel drew is read at the click

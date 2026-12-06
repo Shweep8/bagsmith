@@ -1,3 +1,7 @@
+-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, click it again, instead of BagSmith's Confirm
+-- pop-up, whose Yes the game can refuse a delete from. tests/lootask.lua stands in for the question: shown while the
+-- button waits for its second click, Yes is that click.)
+local ask = dofile("tests/lootask.lua")
 -- (by design since 2.0.0-beta8: Settings' Loot Helper page is redone, the line about favorites this set reads there is
 -- inside a folded More card, Loot Exclusion List. This set is about the line's words, the fold is the beta8 set's; so
 -- every More card is opened after each load.)
@@ -95,7 +99,7 @@
 		local belt = offered(f, "Linen Belt")
 		belt:GetScript("OnClick")(belt)
 		f.act:GetScript("OnClick")(f.act)
-		return f, n.Popups.confirm
+		return f, ask(n)
 	end
 	-- the valuable loot is looted by someone else while the confirmation is open
 	n, M = boot(plainPack)

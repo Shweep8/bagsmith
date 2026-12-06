@@ -1,5 +1,7 @@
 -- 1.7.0-beta13: the 1.7.0-beta12 audit's own probe (target/confirmation_lifecycle.lua), its checks unchanged, kept in the suite. Evidence and the
 -- report: docs/plugins/audit-1.7.0-beta12/.
+-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, not the Confirm pop-up; tests/lootask.lua stands in for its question)
+local ask = dofile("tests/lootask.lua")
 ;(function()
 	-- ======== 1.7.0-beta10: the Loot Helper's layout (Shweep) ========
 	-- What's waiting, the one it's making room for highlighted (click another to switch); one list of the ways to make
@@ -73,7 +75,7 @@
  for _,r in ipairs(f.destroyRows)do if r:IsShown() and r.name.text=='Fine Ring' and r.count.text=='20' then row=r end end
  check(row~=nil,'full old stack offered while incoming same item fits partial stack')
  row:GetScript('OnClick')(row);MR.actRun(f.act)
- local c=n.Popups.confirm
+ local c=ask(n)
  check(c and c:IsShown() and c.onYes~=nil,'real confirmation open')
  -- Player replaces the partial stack with another item while offered full stack stays unchanged.
  M.put(0,3,{id=9702,name="Linen Belt",q=1,class=4,subclass=1,price=22})
