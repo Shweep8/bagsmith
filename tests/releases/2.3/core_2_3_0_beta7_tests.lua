@@ -92,6 +92,16 @@ for _, skin in ipairs({ "classic", "modern" }) do
 	n:ToggleTravel(); frames(M)
 	s = state(V)
 	check(s.bar and near(s.w, s.least + LANE), tag .. ": and comes back with the bar (" .. says(s) .. ")")
+	-- a change that isn't the signpost's click (here a setting, Icons Across wider, so nothing scrolls) with the pointer
+	-- on the window: the bar is put away and its lane held for the pointer, as before; given back once it leaves
+	n:Set("iconsAcross", 14); frames(M)
+	s = state(V)
+	check(not s.bar and not s.hidden and near(s.w, s.list + s.chrome + LANE), tag .. ": another change under the pointer: the bar away, its lane held for the pointer as before (" .. says(s) .. ")")
+	over = false; frames(M)
+	s = state(V)
+	check(s.hidden and near(s.w, s.list + s.chrome), tag .. ": given back once the pointer leaves (" .. says(s) .. ")")
+	n:Set("iconsAcross", 9); frames(M)
+	over = true
 	-- items leave by themselves (sold, used) with the pointer on the window: everything holds still, as before
 	for i = 31, 60 do M.bags[slots[i][1]][slots[i][2]] = nil end
 	M.fire("BAG_UPDATE", 0); M.fire("BAG_UPDATE", 1); M.fire("BAG_UPDATE_DELAYED"); frames(M)
