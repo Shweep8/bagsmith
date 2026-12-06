@@ -132,16 +132,18 @@ end)()
 	check(table.concat(names, ", ") == "Ammo Pouch, Cooking Bag, Enchanting Bag, Engineering Bag, Herb Bag, Leatherworking Bag, Mining Bag, Quiver, Reagent Bag, Soul Bag, Tackle Box, Trinket Bag",
 		"alphabetical: " .. table.concat(names, ", "))
 	local P = n.SettingsPanel
-	P:Show(); P:ShowPage("icons"); M.runTimers()
+	P:Show(); P:ShowPage("specialbags"); M.runTimers()   -- (by design since 2.3.0-beta4: the indicators have a page of their own, Special Bags, under Item Icons)
 	local rows, head = {}, false
 	for _, w in ipairs(P.pools.check or {}) do if w:IsShown() and w.key and w.key:find("^glow_") then rows[#rows + 1] = { y = w.points[1] and w.points[1][5] or 0, t = w.text.text } end end
 	-- (by design since 2.0.0-beta5: on the redone Item Icons page Special Bag Slot Indicators is a folded More card, and
 	-- the card's line is its heading; it was a headed card. The name is the same.)
-	for _, h in ipairs(P.pools.more or {}) do if h:IsShown() and h.text and h.text.text == "Special Bag Slot Indicators" then head = true end end
+	-- (by design since 2.3.0-beta4: the page is Special Bags, and its title says so; a link or search by the old name
+	-- still finds it)
+	for _, h in ipairs(P.pools.pagetitle or {}) do if h:IsShown() and h.text and h.text.text == "Special Bags" then head = true end end
 	table.sort(rows, function(a, b) return a.y > b.y end)
 	local shown = {}
 	for _, r in ipairs(rows) do shown[#shown + 1] = r.t end
-	check(head, "the heading reads Special Bag Slot Indicators")
+	check(head, "the page's title reads Special Bags")
 	-- (beta9, by design) "indicator" wording
 	-- (by design since 1.11.0-beta3: the kinds are a Special Bag list now, in the same order, with the picked kind's
 	-- switch under it)

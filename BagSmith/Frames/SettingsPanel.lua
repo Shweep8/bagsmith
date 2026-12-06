@@ -919,6 +919,7 @@ Panel.WrapText = wrapText   -- (2.0.0-beta11) Quick Setup's centered lines wrap 
 -- Addons page: "Installed"); info.stateOn draws them in the text color, otherwise muted.
 -- (2.3.0-beta4) a heading a link may also find by the names of the cards it took over (as Panel:More's also)
 function Panel:HeadAlso(text, info, also)
+	self:CloseCard()   -- (2.3.0-beta4) first, so the place a link lands is the heading's own, below the card above it
 	if self.seek and not self.seekY and not self.filter then
 		for _, a in ipairs(also or {}) do if a:lower() == self.seek then self.seekY = self.y end end
 	end
@@ -3598,7 +3599,13 @@ Panel.ROWS = {
 		help = "Puts a see-through red overlay on gear, recipes and consumables whose requirements this character doesn't meet." },
 	unusableOverlayOpacity = { page = "icons", kind = "Step", key = "unusableOverlayOpacity", label = "Opacity", step = 0.05, fmt = "%d%%",
 		help = function(db) if not db.unusableOverlay then return "Works only while the overlay is on." end end,
-		opts = function(db) if not db.unusableOverlay then return { disabled = true, why = "Works only while the overlay is on." } end end },
+		-- (2.3.0-beta4) searched by its old name and help too: it was Unusable Item Opacity, "How strong the red tint is
+		-- on unusable items."
+		opts = function(db)
+			local o = { keywords = "unusable item opacity how strong the red tint is on unusable items" }
+			if not db.unusableOverlay then o.disabled, o.why = true, "Works only while the overlay is on." end
+			return o
+		end },
 	borderWeight = { page = "icons", kind = "Pick", key = "borderWeight", label = "Icon Frame Weight", options = { { "normal", "Normal" }, { "bold", "Bold" } },
 		help = "Bold makes frames brighter in the Classic skin and thicker in the Modern skin." },
 	-- (2.3.0-beta1) Dim Junk Look, a row of three cards under the Dim Junk switch, greyed while it was off.
@@ -4097,7 +4104,7 @@ pages.icons = function(self, db)
 	-- here land where they went: At a Glance takes Frames, Appearance, Junk & Unusable Items and Icon Size & Dimming
 	-- (headAlso); Panel.MOVED sends Marks, Icon Corners and Special Bag Slot Indicators to the sub-pages.
 	self:Text("How your item icons look, and what they tell you.")
-	self:Card("Icon Size", { "Size and Dimming" })
+	self:Card("Icon Size")   -- (its old card's names, Size and Dimming and Icon Size & Dimming, land on At a Glance, as since 2.3.0-beta3 they land where the junk and unusable rows are)
 	-- (2.0.0-beta8) the view is a tag after its name; it was in the name, "Icon Size (Icons View)", which a search
 	-- still finds (the keywords below)
 	self:Step("iconSize", "Icon Size", 2, "%d", nil, {
@@ -4110,8 +4117,11 @@ pages.icons = function(self, db)
 		keywords = "cooldown cooldowns timer timers countdown (icons view)",
 	}, { view = "Icons view" })
 	-- At a Glance: rarity, quest items, junk and unusable items; Icon Frame Weight after a line
-	self:HeadAlso("At a Glance", { noIcon = true, keywords = "frames appearance rarity quest junk dim dimming unusable size and dimming" },
-		{ "Frames", "Appearance", "Junk & Unusable Items", "Icon Size & Dimming" })
+	-- (2.3.0-beta4) Its search words are only the old headings' names that no row of it carries: a search that matches a
+	-- heading shows every row under it, so "dim junk" or "unusable" shows just that row, and "appearance" or "size and
+	-- dimming", the names these rows had, shows them all.
+	self:HeadAlso("At a Glance", { noIcon = true, keywords = "appearance size and dimming" },
+		{ "Frames", "Appearance", "Junk & Unusable Items", "Icon Size & Dimming", "Size and Dimming" })
 	self:Groups()
 	self:Row("border")       -- (2.0.0-beta9) written once, in Panel.ROWS: Quick Setup shows these too
 	self:Row("questFrame")
@@ -5799,6 +5809,7 @@ local SEARCHED = {
 		local extra = help or ""
 		if info then extra = extra .. " " .. table.concat(info.lines or {}, " ") .. " " .. (info.keywords or "") end
 		if type(opts) == "table" and opts.view then extra = extra .. " " .. opts.view end   -- (2.0.0-beta8) its view tag's words
+		if type(opts) == "table" and opts.keywords then extra = extra .. " " .. opts.keywords end   -- (2.3.0-beta4) searched, not shown, as a switch's are
 		return label, extra
 	end,
 	Color = function(_, label, help) return label, help end,

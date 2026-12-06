@@ -60,11 +60,15 @@
 		-- card with no heading, and the rest in four More cards, whose names count as headings here; it had four headed
 		-- cards, Appearance > Marks > Special Bag Slot Indicators > Icon Corners)
 		-- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": Icon Size & Dimming, was Size and Dimming)
-		check(iconHeads == "Special Bag Slot Indicators > Icon Size > Junk & Unusable Items > Marks > Icon Corners", skin .. ": Item Icons: " .. iconHeads)   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
-		check(iconKeys.border and iconKeys.iconSize and iconKeys.__dimJunk and iconKeys.newdot and iconKeys.iconItemLevel, skin .. ": Rarity Borders, Icon Size, Dim Junk, Green Dot and Item Level are on Item Icons")   -- (by design since 2.3.0-beta2: Dim Junk as four cards, a picture row under the key __dimJunk; it was the switch dimJunk)
+		-- (by design since 2.3.0-beta4, Shweep: "Item Icons needs to become multiple sections w/ some goals"; of the drawing, "what
+		-- you shared originally was fine": Icon Size on a card of its own, then At a Glance; Icon Corners, Item Level and the
+		-- green dot on Corners & Marks, and the special bag indicators on Special Bags, two pages under Item Icons)
+		local cornerHeads, cornerKeys, cornerText = page("iconcorners")
+		check(iconHeads == "At a Glance" and cornerHeads == "Icon Corners > Marks", skin .. ": Item Icons: " .. iconHeads .. "; Corners & Marks: " .. cornerHeads)
+		check(iconKeys.border and iconKeys.iconSize and iconKeys.__dimJunk and cornerKeys.newdot and cornerKeys.iconItemLevel, skin .. ": Rarity Borders, Icon Size and Dim Junk are on Item Icons, Green Dot and Item Level under it on Corners & Marks")   -- (by design since 2.3.0-beta2: Dim Junk as four cards, a picture row under the key __dimJunk; it was the switch dimJunk)
 		check(n.db.border == "unc" and n.db.iconSize == 40 and n.db.dimJunk == false and n.db.iconItemLevel == true, skin .. ": moving them changed no value")
 		-- the words
-		local all = styleText .. " || " .. iconText
+		local all = styleText .. " || " .. iconText .. " || " .. cornerText
 		check(not all:find("Icon View", 1, true) and not all:find("icon view", 1, true) and not all:find("Icon view", 1, true), skin .. ": no \"Icon View\" or \"icon view\" left: it's Icons view")
 		-- (by design since 2.0.0-beta2, Shweep's choice: Icon Layout is named Icons View Layout, since it changes Icons view only)
 		-- (by design since 2.0.0-beta7, Shweep: "let's use the word frame": Rarity Borders is named Rarity Frames)

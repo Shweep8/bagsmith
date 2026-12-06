@@ -150,9 +150,9 @@
 	-- ---- the settings page (1.5.0-beta10): Icon Corners as dropdowns on Item Icons
 	n:Set("iconItemLevel", false)
 	local P = n.SettingsPanel
-	P:Show(); P:ShowPage("icons")
+	P:Show(); P:ShowPage("iconcorners")   -- (by design since 2.3.0-beta4: Icon Corners has a page of its own under Item Icons, Corners & Marks)
 	local w = P.pools.cornerCards[1]
-	check(w and w:IsShown() and w.groups and w.unused, "Icon Corners is on the Item Icons page, a group per corner")
+	check(w and w:IsShown() and w.groups and w.unused, "Icon Corners is on Item Icons > Corners & Marks, a group per corner")
 	local function rows(k) local t = {}; for _, r in ipairs(P.pools.cornerCards[1].groups[k].rows) do if r:IsShown() then t[#t + 1] = r end end return t end
 	local tr = rows("top_right")
 	local ghost, ilvl

@@ -407,7 +407,7 @@ do
 	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
 	-- (by design since 2.0.0-beta28: forty-four with Collapsible Tabs' two; it was forty-two)
 	-- (by design since 2.0.0-beta31: forty-six with Hide Tabs in Travel Mode's two; it was forty-four)
-	check(inside and count == 54, "both inside the 120 by 56 field, square and flat; fifty-four drawings in all")   -- (by design since 2.3.0-beta1: forty-nine with Dim Junk Look's three, Sepia, Grayscale and Black and White; it was forty-six)   -- (by design since 2.3.0-beta2: Dim Junk as four cards: Dim Junk's Off, Sepia, Grayscale and Black and White in place of Dim Junk Look's three)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: fifty-four with their four, Off and On each)
+	check(inside and count == 56, "both inside the 120 by 56 field, square and flat; fifty-six drawings in all")   -- (by design since 2.3.0-beta1: forty-nine with Dim Junk Look's three, Sepia, Grayscale and Black and White; it was forty-six)   -- (by design since 2.3.0-beta2: Dim Junk as four cards: Dim Junk's Off, Sepia, Grayscale and Black and White in place of Dim Junk Look's three)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: fifty-four with their four, Off and On each)   -- (by design since 2.3.0-beta4: fifty-six with Unusable Items' two, Red Overlay and Off)
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -453,17 +453,21 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- two rows of Item Icons
 	P.moreOpen = setmetatable({}, { __index = function() return true end })
 	P:ShowPage("icons"); M.runTimers()
-	local size, ilvl = row(P, "step", "iconSize"), row(P, "check", "iconItemLevel")
+	-- (by design since 2.3.0-beta4: Item Level is on Corners & Marks, under Item Icons; each row is read on its page)
+	local size = row(P, "step", "iconSize")
 	check(size and size.text.text == "Icon Size" and tagOf(size) == "Icons view" and size.viewTag.label.text == "Icons view", skin .. ": Icon Size is named Icon Size, with an Icons view tag: " .. tostring(size and size.text.text))
 	check(size.info and size.info:IsShown() and size.viewTag.points[1][2] == size.text and size.viewTag.points[1][4] == #"Icon Size" * 6 + 8 + 20, skin .. ": the tag after its (i)")
-	check(ilvl and ilvl.text.text == "Item Level (ilvl)" and tagOf(ilvl) == "Icons view" and ilvl.viewTag.label.text == "Icons view" and ilvl.viewTag.points[1][4] == #"Item Level (ilvl)" * 6 + 8, skin .. ": Item Level (ilvl) has the tag right after its name")
 	local others = {}
-	for _, pool in ipairs({ "check", "step" }) do for _, w in ipairs(shown(P, pool)) do if tagOf(w) and w.key ~= "iconSize" and w.key ~= "iconItemLevel" then others[#others + 1] = tostring(w.key) end end end
-	check(#others == 0, skin .. ": no other row of the page has one (" .. table.concat(others, ",") .. ")")
+	for _, pool in ipairs({ "check", "step" }) do for _, w in ipairs(shown(P, pool)) do if tagOf(w) and w.key ~= "iconSize" then others[#others + 1] = tostring(w.key) end end end
+	P:ShowPage("iconcorners"); M.runTimers()
+	local ilvl = row(P, "check", "iconItemLevel")
+	check(ilvl and ilvl.text.text == "Item Level (ilvl)" and tagOf(ilvl) == "Icons view" and ilvl.viewTag.label.text == "Icons view" and ilvl.viewTag.points[1][4] == #"Item Level (ilvl)" * 6 + 8, skin .. ": Item Level (ilvl) has the tag right after its name")
+	for _, pool in ipairs({ "check", "step" }) do for _, w in ipairs(shown(P, pool)) do if tagOf(w) and w.key ~= "iconItemLevel" then others[#others + 1] = tostring(w.key) end end end
+	check(#others == 0, skin .. ": no other row of the two pages has one (" .. table.concat(others, ",") .. ")")
 	-- no row anywhere else, with every card open, on rows used again after these two
 	local elsewhere = {}
 	for _, b in ipairs(P.navButtons) do
-		if b.page and b.page ~= "icons" then
+		if b.page and b.page ~= "icons" and b.page ~= "iconcorners" then
 			P:ShowPage(b.page); M.runTimers()
 			for _, pool in ipairs({ "check", "step" }) do for _, w in ipairs(shown(P, pool)) do if tagOf(w) then elsewhere[#elsewhere + 1] = b.page .. ":" .. tostring(w.key) end end end
 		end
@@ -623,13 +627,16 @@ end
 ------------------------------------------------------------------------
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
+	-- (by design since 2.3.0-beta4, Shweep, of the drawing: "what you shared originally was fine": Item Icons' At a Glance
+	-- and Corners & Marks' Icon Corners and Marks are headings on the page, the two pages that have them)
+	local HEADED = { icons = true, iconcorners = true }
 	local bad, count = {}, 0
 	for _, b in ipairs(P.navButtons) do
 		if b.page then
 			P:ShowPage(b.page); M.runTimers()
 			count = count + 1
 			local t = shown(P, "pagetitle")
-			if not (#t == 1 and t[1].page == b.page and t[1].text.text == b.text.text and t[1].icon.texture == P.PAGE_ICON[b.page] and #shown(P, "head") == 0) then bad[#bad + 1] = b.page end
+			if not (#t == 1 and t[1].page == b.page and t[1].text.text == b.text.text and t[1].icon.texture == P.PAGE_ICON[b.page] and (#shown(P, "head") == 0 or HEADED[b.page])) then bad[#bad + 1] = b.page end
 		end
 	end
 	check(count >= 24 and #bad == 0, skin .. ": every one of the " .. count .. " pages has one title, its name and icon, and no heading: the two Helpers too (" .. table.concat(bad, ",") .. ")")

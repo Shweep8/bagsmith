@@ -81,7 +81,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(top(row(P, "step", "iconSize")) < (at and at.rowY or 0), skin .. ": Icon Size above At a Glance, on its own card")
 	local q = row(P, "pick", "questFrame")
 	check(q and q.text.text == "Quest Item Frame", skin .. ": Quest Item Frame, its subject first")
-	check(#shown(P, "groupline") == 1 and top(row(P, "pick", "borderWeight")) > top(row(P, "pick", "unusableOverlay")), skin .. ": a line, then Icon Frame Weight")
+	local gl = shown(P, "groupline")[1]
+	local glY = gl and -gl.points[1][5]
+	check(#shown(P, "groupline") == 1 and glY > top(row(P, "pick", "unusableOverlay")) and glY < top(row(P, "pick", "borderWeight")), skin .. ": a line, then Icon Frame Weight")
 	-- Unusable Items: two picture cards, Opacity beside them
 	local u, op = row(P, "pick", "unusableOverlay"), row(P, "step", "unusableOverlayOpacity")
 	local names = {}
@@ -127,7 +129,24 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		for _, pool in ipairs(POOLS) do for _, w in ipairs(shown(P, pool)) do if w.key == it[2] then found = true end end end
 		check(found, skin .. ": a search for \"" .. it[1] .. "\" finds " .. it[2])
 	end
+	-- a search for a row finds that row; the old headings' names find the rows they held
+	local function found(q)
+		P:SetQuery(q); M.runTimers()
+		local t = {}
+		for _, pool in ipairs(POOLS) do for _, w in ipairs(shown(P, pool)) do if w.key then t[#t + 1] = w.key end end end
+		table.sort(t)
+		return table.concat(t, ",")
+	end
+	check(found("dim junk") == "__dimJunk", skin .. ": a search for \"dim junk\" finds Dim Junk alone, not all of At a Glance (" .. found("dim junk") .. ")")
+	check(found("unusable") == "unusableOverlay,unusableOverlayOpacity", skin .. ": \"unusable\" finds Unusable Items and its Opacity (" .. found("unusable") .. ")")
+	check(found("appearance") == "__dimJunk,border,borderWeight,questFrame,unusableOverlay,unusableOverlayOpacity", skin .. ": an old heading's name finds At a Glance's rows (" .. found("appearance") .. ")")
 	P:SetQuery(""); M.runTimers()
+	-- a link by an old name lands on At a Glance's own place, under Icon Size's card
+	local function glanceY() for _, h in ipairs(shown(P, "head")) do if h.text.text == "At a Glance" then return h.rowY end end end
+	for _, name in ipairs({ "Appearance", "Size and Dimming", "Icon Size & Dimming" }) do
+		local ok, y = P:Open("icons", name); M.runTimers()
+		check(ok and P.page == "icons" and y == glanceY(), skin .. ": a link to Item Icons > " .. name .. " lands on At a Glance itself (" .. tostring(y) .. ", " .. tostring(glanceY()) .. ")")
+	end
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 

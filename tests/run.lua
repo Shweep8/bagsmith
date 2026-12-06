@@ -4798,7 +4798,8 @@ end)()
 	-- group starts at Keybindings)
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the pages Sheets, Bag Sheets, Bank Sheets and Global Inv
 	-- Sheets are Tabs, Bag Tabs, Bank Tabs and Global Inv Tabs)
-	check(table.concat(order, "|") == "General|Style|Item Icons|Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns|Bag Columns|Bank Columns|Global Inv Columns|Tabs|Bag Tabs|Bank Tabs|Global Inv Tabs|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced",
+	-- (by design since 2.3.0-beta4: two pages under Item Icons, Corners & Marks and Special Bags)
+	check(table.concat(order, "|") == "General|Style|Item Icons|Corners & Marks|Special Bags|Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns|Bag Columns|Bank Columns|Global Inv Columns|Tabs|Bag Tabs|Bank Tabs|Global Inv Tabs|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced",
 		"Settings pages: General first, then Style with Item Icons right after it (1.5.0), the two Helpers after Automations, Keybindings first of the last group, Plugins just above Advanced")
 	local stray = false
 	for _, it in ipairs(items) do if it.kind == "text" and it.label:find("^Taller bags") then stray = true end end
@@ -7766,7 +7767,7 @@ end)()
 	_G.GetModifiedClick = nil
 	-- Green dots: Clear Recent can clear them too (on by default).
 	check(n.db.newdotClearRecent == true, "Clear Recent Also Clears Green Dots is on by default")
-	P:ShowPage("icons")   -- (1.5.0: the green dot moved to Item Icons)
+	P:ShowPage("iconcorners")   -- (1.5.0: the green dot moved to Item Icons; by design since 2.3.0-beta4: to Corners & Marks, under it)
 	local sub
 	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == "newdotClearRecent" then sub = w end end
 	check(sub and sub.text.text == "Clear Recent Also Clears Green Dots", "it sits under the green dot setting")
@@ -9310,10 +9311,10 @@ end)()
 	check(c1 and c1.fill.color[1] == 0 and c1.fill.color[4] > 0.1, "Classic: the card is a darker fill")
 	n:Set("skin", "modern"); M.runTimers()
 	-- (1.5.0) the green dot moved to Item Icons: its sub-setting is indented further there, the same way
-	P:ShowPage("icons")
+	P:ShowPage("iconcorners")   -- (by design since 2.3.0-beta4: on Corners & Marks, under Item Icons)
 	local iconChecks = {}
 	for _, w in ipairs(shown("check")) do iconChecks[w.key] = w end
-	check(iconChecks.newdot and iconChecks.newdot.points[1][4] == 10 and iconChecks.newdotClearRecent and iconChecks.newdotClearRecent.points[1][4] == 28, "Item Icons: Clear Recent Also Clears Green Dots is indented under the green dot")
+	check(iconChecks.newdot and iconChecks.newdot.points[1][4] == 10 and iconChecks.newdotClearRecent and iconChecks.newdotClearRecent.points[1][4] == 28, "Corners & Marks: Clear Recent Also Clears Green Dots is indented under the green dot")
 	P:Hide()
 end)()
 

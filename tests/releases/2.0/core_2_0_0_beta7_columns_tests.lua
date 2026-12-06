@@ -124,7 +124,8 @@ local function heard(n) local t = {}; n:OnSignal("SETTINGS_CHANGED", function(ke
 
 local MEDIA = "Interface\\AddOns\\BagSmith\\Media\\"
 -- every page in the list, top to bottom, with its name
-local PAGES = { { "general", "General" }, { "look", "Style" }, { "icons", "Item Icons" }, { "window", "Windows" },
+-- (by design since 2.3.0-beta4: two pages under Item Icons, Corners & Marks and Special Bags: 27 pages)
+local PAGES = { { "general", "General" }, { "look", "Style" }, { "icons", "Item Icons" }, { "iconcorners", "Corners & Marks" }, { "specialbags", "Special Bags" }, { "window", "Windows" },
 	{ "sections", "Sections" }, { "dynamic", "Dynamic Sections" }, { "custom", "Custom Sections" }, { "globalsections", "Global Inv Sections" },
 	{ "columns", "Columns" }, { "bagcols", "Bag Columns" }, { "bankcols", "Bank Columns" }, { "globalcols", "Global Inv Columns" },
 	-- (by design since 2.0.0-beta10: sheets are called tabs: these four pages were named Sheets, Bag Sheets, Bank Sheets
@@ -133,7 +134,8 @@ local PAGES = { { "general", "General" }, { "look", "Style" }, { "icons", "Item 
 	{ "sorting", "Sorting & Filters" }, { "automation", "Automations" }, { "loothelper", "Loot Helper" }, { "dehelper", "Disenchant Helper" },
 	{ "keys", "Keybindings" }, { "addons", "Addon Sources" }, { "profile", "Profile" }, { "plugins", "Plugins" }, { "advanced", "Advanced" } }
 -- the nine pages under another, in the list's order, each with its icon's file
-local SUBS = { { "dynamic", "ui-dynamic.tga" }, { "custom", "ui-sliders.tga" }, { "globalsections", "ui-globe.tga" }, { "bagcols", "mark.tga" }, { "bankcols", "ui-bank.tga" },
+-- (by design since 2.3.0-beta4: eleven, with Item Icons' two)
+local SUBS = { { "iconcorners", "ui-set-corners.tga" }, { "specialbags", "ui-set-specialbag.tga" }, { "dynamic", "ui-dynamic.tga" }, { "custom", "ui-sliders.tga" }, { "globalsections", "ui-globe.tga" }, { "bagcols", "mark.tga" }, { "bankcols", "ui-bank.tga" },
 	{ "globalcols", "ui-globe.tga" }, { "bagsheets", "mark.tga" }, { "banksheets", "ui-bank.tga" }, { "globalsheets", "ui-globe.tga" } }
 -- (by design since 2.0.0-beta8: the Loot Helper and the Disenchant Helper are redone and have the title every page has,
 -- so no page is left out of the count below; until then these two had no title and led with their heading)
@@ -247,7 +249,7 @@ for _, skin in ipairs(LOOKS) do
 	for _, b in ipairs(P.navButtons) do listed[#listed + 1] = b.page .. "=" .. tostring(b.text.text) end
 	local mine = {}
 	for _, p in ipairs(PAGES) do mine[#mine + 1] = p[1] .. "=" .. p[2] end
-	check(#PAGES == 25 and table.concat(listed, ",") == table.concat(mine, ","), skin .. ": (the 25 pages of the list, by name)")
+	check(#PAGES == 27 and table.concat(listed, ",") == table.concat(mine, ","), skin .. ": (the 27 pages of the list, by name)")
 	-- General's title: the row, and where it is
 	go(P, M, "general")
 	local first = shown(P, "pagetitle")[1]
@@ -276,7 +278,7 @@ for _, skin in ipairs(LOOKS) do
 	-- (by design since 2.0.0-beta8: all 25 pages are counted, the two Helpers among them, each with exactly one title.
 	-- It was "each of the 23 other pages has exactly one title...; the two Helpers have none and lead with their
 	-- heading and its dimmed icon". The branch above that read a Helper's heading is not taken any more.)
-	check(#bad == 0 and counted == 25 and next(HELPERS) == nil, skin .. ": each of the 25 pages has exactly one title, its name with its icon in the accent at full strength, in the one row and place; the two Helpers too (" .. table.concat(bad, ",") .. ")")
+	check(#bad == 0 and counted == 27 and next(HELPERS) == nil, skin .. ": each of the 27 pages has exactly one title, its name with its icon in the accent at full strength, in the one row and place; the two Helpers too (" .. table.concat(bad, ",") .. ")")
 	for _, page in ipairs({ "loothelper", "dehelper" }) do
 		go(P, M, page)
 		local t = shown(P, "pagetitle")
@@ -285,6 +287,8 @@ for _, skin in ipairs(LOOKS) do
 	end
 	check(P.ICON_DIM == 0.65, skin .. ": (a heading's icon is dimmed to 65%; a title's is not dimmed)")
 	-- the nine pages under another: the title every page has, their own icon, and no heading at all
+	-- (by design since 2.3.0-beta4: but Corners & Marks, whose two parts, Icon Corners and Marks, have headings, as the
+	-- drawing Shweep settled showed them)
 	for _, s in ipairs(SUBS) do
 		local page, file = s[1], s[2]
 		go(P, M, page)
@@ -292,7 +296,7 @@ for _, skin in ipairs(LOOKS) do
 		local w, line = t[1], shown(P, "text")[1]
 		local name
 		for _, p in ipairs(PAGES) do if p[1] == page then name = p[2] end end
-		check(#t == 1 and w.page == page and w.text.text == name and w.icon.texture == MEDIA .. file and w.icon.color[4] == 1 and same(w.icon.color, ar, ag, ab) and #shown(P, "head") == 0
+		check(#t == 1 and w.page == page and w.text.text == name and w.icon.texture == MEDIA .. file and w.icon.color[4] == 1 and same(w.icon.color, ar, ag, ab) and (#shown(P, "head") == 0 or page == "iconcorners")
 			and line and top(w) == 4 and top(line) == top(w) + 18 and left(line) == 0,
 			skin .. ": " .. name .. " has its title, with its own icon (" .. file .. ") at full strength, no heading, and its opening line 18 under the title's top")
 	end

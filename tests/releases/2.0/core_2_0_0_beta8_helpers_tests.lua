@@ -1207,16 +1207,19 @@ for _, skin in ipairs(SKINS) do
 	check(P.PAGE_ICON.loothelper == MEDIA .. "ui-pouch.tga" and P.PAGE_ICON.dehelper == MEDIA .. "ui-disenchant.tga" and P.PAGE_ICON.loothelper ~= P.PAGE_ICON.automation and P.ICON_NUDGE[P.PAGE_ICON.loothelper] == nil and P.ICON_NUDGE[P.PAGE_ICON.dehelper] == nil,
 		skin .. ": the pouch and the disenchant icon are these two pages' own, neither nudged")
 	-- every page in the list has exactly one title row and, outside a search, no heading
+	-- (by design since 2.3.0-beta4, Shweep, of the drawing: "what you shared originally was fine": Item Icons' At a Glance
+	-- and Corners & Marks' Icon Corners and Marks are headings on the page, the two pages that have them)
+	local HEADED = { icons = true, iconcorners = true }
 	local bad, count = {}, 0
 	for _, b in ipairs(P.navButtons) do
 		if b.page and b.page ~= "about" then
 			count = count + 1
 			go(P, M, b.page)
 			local rows = shown(P, "pagetitle")
-			if not (#rows == 1 and rows[1].page == b.page and rows[1].text.text == b.text.text and rows[1].icon.texture == P.PAGE_ICON[b.page] and #shown(P, "head") == 0 and top(rows[1]) == 4) then bad[#bad + 1] = b.page end
+			if not (#rows == 1 and rows[1].page == b.page and rows[1].text.text == b.text.text and rows[1].icon.texture == P.PAGE_ICON[b.page] and (#shown(P, "head") == 0 or HEADED[b.page]) and top(rows[1]) == 4) then bad[#bad + 1] = b.page end
 		end
 	end
-	check(count == 25 and #bad == 0, skin .. ": every one of the 25 pages in the list has one title row with its name and icon, and no heading: " .. table.concat(bad, ","))
+	check(count == 27 and #bad == 0, skin .. ": every one of the 27 pages in the list has one title row with its name and icon, and no heading but Item Icons' and Corners & Marks': " .. table.concat(bad, ","))   -- (by design since 2.3.0-beta4: 27 pages)
 	-- in the list the two pages are where they were, under Helpers, after Automations
 	local order = {}
 	for _, b in ipairs(P.navButtons) do if b.page == "automation" or b.page == "loothelper" or b.page == "dehelper" or b.page == "keys" then order[#order + 1] = b.page .. "=" .. b.text.text end end

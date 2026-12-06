@@ -307,8 +307,9 @@
 		{ "addons", "Used for the AH Price column, section headers, item tooltips and both helpers." },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #1 and audit #21)
 		{ "general", "Stops BagSmith's hello in chat when you log in." },
 		{ "look", "Each section spans the full width of the window." },
-		{ "icons", "Clearing your Recent Items also removes the green dots." },
-		{ "icons", "Choose what shows in each corner of your item icons, plus a second choice for items the first one doesn't apply to. In List view, item level and stack count have their own columns." },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #3)
+		-- (by design since 2.3.0-beta4: the green dot and Icon Corners are on Corners & Marks, under Item Icons)
+		{ "iconcorners", "Clearing your Recent Items also removes the green dots." },
+		{ "iconcorners", "Choose what shows in each corner of your item icons, plus a second choice for items the first one doesn't apply to. In List view, item level and stack count have their own columns." },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #3)
 		-- (by design since 1.9.1-beta5, Shweep: the Automations help lines, shorter)
 		{ "automation", "Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12." },
 		{ "automation", "Choose when BagSmith answers: always, or only while you hold Shift, Ctrl or a key you pick." },

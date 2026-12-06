@@ -278,7 +278,7 @@
 
 	-- ---- Icon Corners: marks other addons draw themselves (beta3: on its own line, with weight)
 	local P2 = n.SettingsPanel
-	P2:Show(); M.runTimers(); P2:ShowPage("icons"); M.runTimers()
+	P2:Show(); M.runTimers(); P2:ShowPage("iconcorners"); M.runTimers()   -- (by design since 2.3.0-beta4: Icon Corners is on Corners & Marks)
 	local warn
 	for _, w in ipairs(P2.pools.text or {}) do if w:IsShown() and tostring(w.text.text or ""):find("and they can cover yours. You change them in each addon's own settings.", 1, true) then warn = w end end   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #4 and audit #24)
 	check(warn and warn.emphasis == "heading", "a line in the heading colour says some addons draw their own marks, which can cover yours and are changed in that addon")

@@ -326,7 +326,10 @@ do
 	-- was laid out as it had been: three or more headed cards, written buttons, no More cards. General, just below,
 	-- is still a page not yet redone.)
 	-- (by design since 2.0.0-beta6: three picture rows; Gold Frame for Quest Items is one, under Rarity Borders. It was two.)
-	check(#shown(P, "head") == 0 and #shown(P, "more") == 5 and #shown(P, "pick") == 3 and #shown(P, "seg") == 0, "Item Icons is redone too, since beta5")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
+	-- (by design since 2.3.0-beta4, Shweep: "Item Icons needs to become multiple sections w/ some goals": Icon Size on a card
+	-- of its own, then At a Glance, a heading, over five picture rows: Rarity Frames, Quest Item Frame, Dim Junk, Unusable
+	-- Items and Icon Frame Weight; nothing folded. The rest went to two pages under it, Corners & Marks and Special Bags.)
+	check(#shown(P, "head") == 1 and #shown(P, "more") == 0 and #shown(P, "pick") == 5 and #shown(P, "seg") == 0, "Item Icons is redone too, since beta5")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	P:ShowPage("general"); M.runTimers()
 	-- (by design since 2.0.0-beta8: General's turn came. It is redone as the others are: no headed card, how BagSmith
 	-- opens on a plain card under a line saying what the page is for, and three More cards, read in

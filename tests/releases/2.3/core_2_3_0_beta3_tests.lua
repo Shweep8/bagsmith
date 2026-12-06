@@ -35,6 +35,7 @@ local function boot(profile)
 end
 local function shown(P, pool) local t = {}; for _, w in ipairs(P.pools[pool] or {}) do if w:IsShown() then t[#t + 1] = w end end; return t end
 local function row(P, pool, key) for _, w in ipairs(P.pools[pool] or {}) do if w:IsShown() and w.key == key then return w end end end
+local function heads(P) local t = {}; for _, h in ipairs(shown(P, "head")) do t[#t + 1] = h.text.text end; return table.concat(t, "|") end
 local function more(P, title) for _, w in ipairs(P.pools.more or {}) do if w:IsShown() and w.title == title then return w end end end
 local function card(P, value) local r = row(P, "pick", "__dimJunk"); for _, c in ipairs(r and r.cards or {}) do if c:IsShown() and c.value == value then return c end end end
 local function pieces(c, tone) local t = {}; for i = 1, c.drawn or 0 do local x = c.px[i]; if x:IsShown() and x.tone == tone then t[#t + 1] = x end end; return t end
@@ -110,35 +111,27 @@ end
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot({ skin = skin, dimJunk = true, dimJunkLook = "gray", unusableOverlay = true, iconSize = 37 })
 	P:Show(); M.runTimers(); P:ShowPage("icons"); P:Refresh(); M.runTimers()
-	local size, junk = more(P, "Icon Size"), more(P, "Junk & Unusable Items")
-	check(size and junk and not more(P, "Icon Size & Dimming"), skin .. ": two cards, Icon Size and Junk & Unusable Items; no Icon Size & Dimming")
-	local order = {}
-	for _, w in ipairs(P.pools.more) do if w:IsShown() then order[#order + 1] = w.title end end
-	local s = table.concat(order, "|")
-	check(s:find("Special Bag Slot Indicators|Icon Size|Junk & Unusable Items|Marks", 1, true) ~= nil, skin .. ": in that order, after Special Bag Slot Indicators (" .. s .. ")")
-	check(size.summary == "37, in Icons view" and junk.summary == "Junk in Grayscale, unusable items in red", skin .. ": their lines: \"" .. tostring(size.summary) .. "\", \"" .. tostring(junk.summary) .. "\"")
+	-- (by design since 2.3.0-beta4, Shweep: "Item Icons needs to become multiple sections w/ some goals": the two cards this
+	-- beta made are folded no more. Icon Size stands on a card of its own at the top, and Dim Junk and Unusable Items are
+	-- under At a Glance, with Rarity Frames, Quest Item Frame and Icon Frame Weight. The old names still land there.)
+	check(#shown(P, "more") == 0 and heads(P) == "At a Glance", skin .. ": no folded cards; Icon Size first, then At a Glance (" .. heads(P) .. ")")
+	local size, dim, ov, op = row(P, "step", "iconSize"), row(P, "pick", "__dimJunk"), row(P, "pick", "unusableOverlay"), row(P, "step", "unusableOverlayOpacity")
+	local glance = shown(P, "head")[1]
+	check(size and dim and ov and op and size.rowY < glance.rowY and glance.rowY < dim.rowY and dim.rowY < ov.rowY, skin .. ": Icon Size above At a Glance; Dim Junk, then Unusable Items and its Opacity, under it")
 	check(P.JunkLine({ dimJunk = false, unusableOverlay = false }) == "Junk not dimmed, no red on unusable items"
 		and P.JunkLine({ dimJunk = true, dimJunkLook = "bw", unusableOverlay = true }) == "Junk in Black and White, unusable items in red"
-		and P.JunkLine({ dimJunk = true, dimJunkLook = "sepia" }) == "Junk in Sepia, no red on unusable items", skin .. ": the junk line in every state")
-	-- what each holds
-	P:OpenMore("icons/Icon Size", true); P:Refresh(); M.runTimers()
-	check(row(P, "step", "iconSize") and not row(P, "pick", "__dimJunk") and not row(P, "check", "unusableOverlay"), skin .. ": Icon Size holds Icon Size alone")
-	P:OpenMore("icons/Junk & Unusable Items", true); P:Refresh(); M.runTimers()
-	check(not row(P, "step", "iconSize") and row(P, "pick", "__dimJunk") and row(P, "check", "unusableOverlay") and row(P, "step", "unusableOverlayOpacity") and #shown(P, "groupline") == 1,
-		skin .. ": Junk & Unusable Items holds Dim Junk, a line, then the overlay and its opacity")
-	-- a link that names the card they shared lands on Junk & Unusable Items, opened (as What's New's links open Settings)
-	P:OpenMore("icons/Icon Size", true)
-	local ok = P:Open("icons", "Icon Size & Dimming"); M.runTimers()
-	check(ok and P.moreOpen["icons/Junk & Unusable Items"] and row(P, "pick", "__dimJunk") ~= nil, skin .. ": a link to \"Icon Size & Dimming\" opens Junk & Unusable Items")
-	P:Open("icons", "Size and Dimming"); M.runTimers()
-	check(P.moreOpen["icons/Junk & Unusable Items"], skin .. ": and so does the name before it, \"Size and Dimming\"")
-	P:Open("icons", "Junk & Unusable Items"); M.runTimers()
-	check(P.moreOpen["icons/Junk & Unusable Items"] and row(P, "check", "unusableOverlay") ~= nil, skin .. ": and its own name, as the 2.3 card's link says it")
-	-- a search for junk or unusable finds the card
+		and P.JunkLine({ dimJunk = true, dimJunkLook = "sepia" }) == "Junk in Sepia, no red on unusable items", skin .. ": (the junk line, kept, in every state)")
+	-- a link that names the card they shared, or the card's own name, lands on At a Glance (as What's New's links open Settings)
+	local function glanceY() for _, h in ipairs(shown(P, "head")) do if h.text.text == "At a Glance" then return h.rowY end end end
+	for _, name in ipairs({ "Icon Size & Dimming", "Size and Dimming", "Junk & Unusable Items" }) do
+		local ok, y = P:Open("icons", name); M.runTimers()
+		check(ok and P.page == "icons" and y == glanceY() and row(P, "pick", "__dimJunk") ~= nil, skin .. ": a link to \"" .. name .. "\" lands on At a Glance, with Dim Junk")
+	end
+	-- a search for unusable finds the overlay
 	P:SetQuery("unusable"); M.runTimers()
-	check(row(P, "check", "unusableOverlay") ~= nil, skin .. ": a search for \"unusable\" finds the overlay")
+	check(row(P, "pick", "unusableOverlay") ~= nil, skin .. ": a search for \"unusable\" finds the overlay")
 	P:SetQuery(""); M.runTimers()
-	check(P.NEW.heads["icons/Junk & Unusable Items"] == "icons" and P.NEW.heads["icons/Icon Size & Dimming"] == nil and P.NEW.keys.__dimJunk == "icons", skin .. ": 2.3's NEW tag on Junk & Unusable Items")
+	check(P.NEW.heads["icons/Junk & Unusable Items"] == nil and P.NEW.heads["icons/Icon Size & Dimming"] == nil and P.NEW.keys.__dimJunk == "icons", skin .. ": 2.3's NEW tag on Dim Junk itself, no card left to tag")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 

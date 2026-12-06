@@ -144,8 +144,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		M.combat = false
 		n.SettingsPanel:Show(); n.SettingsPanel:ShowPage("icons")
 		local found = false
-		for _, w in ipairs(n.SettingsPanel.pools.check) do if w:IsShown() and w.key == "unusableOverlay" then found = true end end
-		check(found, "toggle on Item Icons page")
+		for _, w in ipairs(n.SettingsPanel.pools.pick) do if w:IsShown() and w.key == "unusableOverlay" then found = true end end   -- (by design since 2.3.0-beta4: Red Overlay and Off, two picture cards; it was a switch)
+		check(found, "its choice on Item Icons page")
 		found = false
 		for _, w in ipairs(n.SettingsPanel.pools.step) do if w:IsShown() and w.key == "unusableOverlayOpacity" then found = true end end
 		check(found, "opacity control on Item Icons page")

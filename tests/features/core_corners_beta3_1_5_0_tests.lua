@@ -27,7 +27,7 @@
 	-- ---- 1. the menu: a click elsewhere, Escape, or Cancel closes it, changing nothing
 	local n, M = boot()
 	local P = n.SettingsPanel
-	P:Show(); P:ShowPage("icons")
+	P:Show(); P:ShowPage("iconcorners")   -- (by design since 2.3.0-beta4: Icon Corners is on Item Icons > Corners & Marks)
 	-- (1.5.0-beta10: a corner's dropdown opens the menu)
 	local function cards() return P.pools.cornerCards[1].groups end
 	local junkRow = P.pools.cornerCards[1].groups.top_left.rows[2]   -- (1.6.0, by design) second: the locked Quest Starter is first
@@ -106,7 +106,8 @@
 	-- (by design since 2.0.0-beta5: on the redone Item Icons page Icon Corners is a folded More card, and the card's line
 	-- is its heading; it was a headed card. Plain still: that line carries no info icon.)
 	local head
-	for _, h in ipairs(P.pools.more) do if h:IsShown() and h.title == "Icon Corners" and h.text.text == "Icon Corners" then head = h end end
+	-- (by design since 2.3.0-beta4: Icon Corners is on Corners & Marks, under Item Icons, as a heading; still plain)
+	for _, h in ipairs(P.pools.head) do if h:IsShown() and h.text.text == "Icon Corners" then head = h end end
 	check(head and not (head.info and head.info:IsShown()), "the Icon Corners heading is plain")
 	local ilvlTip
 	for _, r in ipairs(cards().top_right.rows) do if r:IsShown() and r.id == "item_level" then ilvlTip = r.drop.tip end end
@@ -130,7 +131,7 @@ end)()
 	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel
-	P:Show(); P:ShowPage("icons")
+	P:Show(); P:ShowPage("iconcorners")
 	local found
 	for _, t in ipairs(P.pools.text) do if t:IsShown() and t.othersLine and t.text.text == "Other addons' marks show up here when they support BagSmith." then found = t end end
 	check(found and found.info and found.info:IsShown(), "Classic, no other addon's marks yet: the line says where they'll appear, with its info icon")

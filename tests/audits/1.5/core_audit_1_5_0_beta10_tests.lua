@@ -27,7 +27,7 @@
 	check(d.subClassID == 1, "F1: and an other character's saved item's too")
 	-- ---- F2: None empties the whole corner; x removes one backup; the stack count's corner keeps it
 	local P = n.SettingsPanel
-	P:Show(); P:ShowPage("icons")
+	P:Show(); P:ShowPage("iconcorners")   -- (by design since 2.3.0-beta4: Icon Corners is on Item Icons > Corners & Marks)
 	C:Reset()
 	local function pick(items, text) for _, it in ipairs(items) do if it.text == text then it.onClick(); return true end end end
 	check(pick(P.CornerChoices("bottom_left", 1, "pawn", false), "None") and #n.db.iconCorners.bottom_left == 0, "F2: None on a corner with a backup (Pawn arrow, then gear-set shield) empties it")

@@ -267,11 +267,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n:Set("sizeMode", "auto"); M.runTimers(); page(P, "window"); M.runTimers()
 	check(help(rowOf(P, "sizeMode")) == "Shrinks to fit your items, up to the max size under Width & Height. Dragging the corner sets the max size.", skin .. ": Window Size's line names Width & Height")
 	-- Item Icons
+	-- (by design since 2.3.0-beta4: Frames and Junk & Unusable Items are At a Glance now, so their old names land there)
 	local _, yFrames = P:Open("icons", "Frames")
 	local _, yAppear = P:Open("icons", "Appearance")
-	check(yFrames ~= nil and yFrames == yAppear, skin .. ": Item Icons' first card is Frames; a link to Appearance lands there")
-	page(P, "icons", "Size and Dimming"); M.runTimers()
-	check(more(P, "Junk & Unusable Items") and more(P, "Junk & Unusable Items").open == true and rowOf(P, "__dimJunk") ~= nil, skin .. ": Junk & Unusable Items (a link to Size and Dimming opens it)")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
+	local _, yGlance = P:Open("icons", "At a Glance")
+	check(yFrames ~= nil and yFrames == yAppear and yFrames == yGlance, skin .. ": a link to Frames or Appearance lands on At a Glance")
+	local _, ySize = P:Open("icons", "Size and Dimming"); M.runTimers()
+	check(ySize == yGlance and P.page == "icons" and rowOf(P, "__dimJunk") ~= nil, skin .. ": and so does Size and Dimming, with Dim Junk under it")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -471,13 +473,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	end
 	local pages = 0
 	for _ in pairs(n.SettingsPanel.MOVED) do pages = pages + 1 end
-	check(n.SettingsPanel.MOVED.look and pages == 1, skin .. ": only Style's headings moved")
+	-- (by design since 2.3.0-beta4: Item Icons' too, to its two pages, Corners & Marks and Special Bags)
+	check(n.SettingsPanel.MOVED.look and n.SettingsPanel.MOVED.icons and pages == 2, skin .. ": only Style's and Item Icons' headings moved")
 	-- a search by a card's old name finds the card under its new name, with its settings
 	local function heads() local t = {}; for _, w in ipairs(sorted(shown(P, "head"))) do t[#t + 1] = w.text.text end; return "," .. table.concat(t, ",") .. "," end
 	for _, it in ipairs({
 		{ "size and text", "Scale, Text Size & Font", "scale" },
-		{ "appearance", "Frames", "border" },
-		{ "size and dimming", "Junk & Unusable Items", "__dimJunk" },   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
+		{ "appearance", "At a Glance", "border" },   -- (by design since 2.3.0-beta4: the card was Frames; its rows are under At a Glance)
+		{ "size and dimming", "At a Glance", "__dimJunk" },   -- (by design since 2.3.0-beta4: and Junk & Unusable Items' too)   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 		{ "bag cleanup", "Cleanup & Junk", "cleanOnOpen" },
 		{ "auto-close", "Opening & Closing", "closeOnLeave" },
 		{ "size limits", "Width & Height", "fixW" },

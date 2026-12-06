@@ -42,7 +42,7 @@
 	check(n.db.iconItemLevelColor == "3598db", "a hash and upper case are accepted and normalized")
 	-- the color row sits indented under its checkbox, as a sub-setting
 	local P = n.SettingsPanel
-	P:Show(); P:ShowPage("icons")   -- (1.5.0: Item Level moved to Item Icons)
+	P:Show(); P:ShowPage("iconcorners")   -- (1.5.0: Item Level moved to Item Icons; by design since 2.3.0-beta4: to Corners & Marks, under it)
 	local chk, col
 	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == "iconItemLevel" then chk = w end end
 	for _, w in ipairs(P.pools.color) do if w:IsShown() and w.key == "iconItemLevelColor" then col = w end end

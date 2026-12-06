@@ -52,7 +52,7 @@
 	local P = n.SettingsPanel
 	local ok = true
 	for _, size in ipairs({ 24, 37, 48 }) do
-		n:Set("iconSize", size); P:Show(); P:ShowPage("icons")
+		n:Set("iconSize", size); P:Show(); P:ShowPage("iconcorners")   -- (by design since 2.3.0-beta4: Icon Corners is on Item Icons > Corners & Marks)
 		-- (1.5.0-beta8: the editor's preview is a fixed large sample; draw it at each icon size for this check)
 		local b = P.pools.cornerCards[1].preview
 		b:SetSize(size, size); n.Corners:DrawPreview(b, "cell", size - 4)
@@ -87,7 +87,7 @@
 	C:Reset()
 	n.db.iconCorners.bottom_right = {}; C:Normalize()
 	check(C:CornerOf("quantity") == "bottom_right" and n.db.iconCorners.bottom_right[1] == "quantity", "saved settings missing it get it back, first in the bottom right")
-	P:Show(); P:ShowPage("icons")
+	P:Show(); P:ShowPage("iconcorners")
 	-- (1.5.0-beta10) its dropdown: locked (no menu, a lock instead of x), and it isn't offered as another corner's backup
 	local qrow
 	for _, r in ipairs(P.pools.cornerCards[1].groups.bottom_right.rows) do if r:IsShown() and r.id == "quantity" then qrow = r end end

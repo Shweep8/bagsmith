@@ -370,7 +370,7 @@ do
 	-- and the NEW list names it so)
 	check(P:IsNew("keys", "bagKindPick") and P:NewPage("icons") and P:IsNew("buttons", "Sections on a Tab...") and P:NewPage("custom"), "the Special Bag list and Sections on a Tab... are NEW")
 	check(not P:IsNew("keys", "useItemTree") and not P:NewPage("addons") and not P:IsNew("buttons", "New Section...") and not P:IsNew("keys", "autoCloseOwnBags"), "nothing of 1.10's list is")
-	P:ShowPage("icons"); M.runTimers()
+	P:ShowPage("specialbags"); M.runTimers()   -- (by design since 2.3.0-beta4: the Special Bag list is on Special Bags, under Item Icons)
 	local drop
 	for _, w in ipairs(P.pools.dropdown or {}) do if w:IsShown() and w.key == "bagKindPick" then drop = w end end
 	check(drop and drop.newTag and drop.newTag:IsShown(), "the Special Bag list wears the tag")

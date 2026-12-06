@@ -185,10 +185,11 @@ local FRESH_COLUMN = "Skin=Modern; View=List; Windows=Scalable; Auto Size=; Sect
 -- (by design since 2.0.0-beta28: nineteen, with Collapsible Tabs, on the Tabs page; it was eighteen)
 -- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": twenty, with Hide Tabs in Travel Mode as picture cards, on the Tabs page)
 -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": twenty-three, with the Loot Helper's and the Disenchant Helper's switches and Soul Shards to Keep, on their pages, for Quick Setup's Helpers step; compared as an enchanting warlock, who sees all three)
-local ROW_IDS = { "skin", "view", "iconLayout", "sizeMode", "side", "grp", "reagent", "pinnedHighlight", "border", "questFrame", "borderWeight", "dimJunk", "tabStyle", "tabPosition", "tabBottom", "tabsCollapsible", "tabsTravelHide", "makeRoom", "shardKeep", "deEnabled", "sort", "autoSellJunk", "openAt", "minimap", "combatFade", "combatLock", "autoHeight", "autoWidth", "iconsAcross", "maxW", "maxH" }   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twenty-five, with Settings' two combat rows for Quick Setup's Combat step)   -- (by design since 2.3.0-beta1: Dim Junk Look is written once too, a picture row on Item Icons)   -- (by design since 2.3.0-beta2: Dim Junk as four cards, the row dimJunk in place of dimJunkLook)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: with Quick Setup's Auto Size step's two picture rows and Fit to Items' three numbers, on Windows)
+-- (by design since 2.3.0-beta4: Unusable Items and its Opacity are written once too, on Item Icons, Settings' own rows)
+local ROW_IDS = { "skin", "view", "iconLayout", "sizeMode", "side", "grp", "reagent", "pinnedHighlight", "border", "questFrame", "borderWeight", "dimJunk", "unusableOverlay", "unusableOverlayOpacity", "tabStyle", "tabPosition", "tabBottom", "tabsCollapsible", "tabsTravelHide", "makeRoom", "shardKeep", "deEnabled", "sort", "autoSellJunk", "openAt", "minimap", "combatFade", "combatLock", "autoHeight", "autoWidth", "iconsAcross", "maxW", "maxH" }   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twenty-five, with Settings' two combat rows for Quick Setup's Combat step)   -- (by design since 2.3.0-beta1: Dim Junk Look is written once too, a picture row on Item Icons)   -- (by design since 2.3.0-beta2: Dim Junk as four cards, the row dimJunk in place of dimJunkLook)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: with Quick Setup's Auto Size step's two picture rows and Fit to Items' three numbers, on Windows)
 -- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs": their page is Tabs, "sheets")
 local ROW_PAGE = { skin = "look", iconLayout = "look", tabStyle = "sheets", tabPosition = "sheets", tabBottom = "sheets", tabsCollapsible = "sheets", tabsTravelHide = "sheets", view = "window", sizeMode = "window", side = "window",
-	grp = "sections", reagent = "sections", pinnedHighlight = "sections", border = "icons", questFrame = "icons", borderWeight = "icons", dimJunk = "icons", sort = "sorting",   -- (by design since 2.3.0-beta1: Dim Junk Look is written once too, a picture row on Item Icons) (by design since 2.3.0-beta2: Dim Junk as four cards, the row dimJunk in place of dimJunkLook)
+	grp = "sections", reagent = "sections", pinnedHighlight = "sections", border = "icons", questFrame = "icons", borderWeight = "icons", dimJunk = "icons", unusableOverlay = "icons", unusableOverlayOpacity = "icons", sort = "sorting",   -- (by design since 2.3.0-beta1: Dim Junk Look is written once too, a picture row on Item Icons) (by design since 2.3.0-beta2: Dim Junk as four cards, the row dimJunk in place of dimJunkLook)
 	autoSellJunk = "automation", openAt = "automation", minimap = "general", makeRoom = "loothelper", shardKeep = "automation", deEnabled = "dehelper",
 	combatFade = "window", combatLock = "window", autoHeight = "window", autoWidth = "window", iconsAcross = "window", maxW = "window", maxH = "window" }   -- (by design since 2.1.0-beta1: on Windows, where they always were)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: on Windows)
 -- (2.0.0-beta35) the character all three Helpers rows show for: Enchanting, and a warlock
@@ -318,7 +319,7 @@ do
 		pinnedHighlight = "pick | Highlight Pinned Sections | Highlighted/Off* | A light background in your accent color behind each pinned section.\nPin a section by right-clicking it and selecting Pin Section. | ",
 		-- (by design since 2.0.0-beta12: beta11's hint at Icon Frame Weight is taken out again, on his look at it in the game)
 		border = "pick | Rarity Frames | All*/Green and Up/Off |  | ",
-		questFrame = "pick | Gold Frame for Quest Items | Gold Frame*/Off | Shows a gold frame on quest items. | ",
+		questFrame = "pick | Quest Item Frame | Gold Frame*/Off | Shows a gold frame on quest items. | ",   -- (by design since 2.3.0-beta4: Quest Item Frame, its subject first)
 		borderWeight = "pick | Icon Frame Weight | Normal*/Bold | Bold makes frames brighter in the Classic skin and thicker in the Modern skin. | ",
 		-- (by design since 2.0.0-beta11: a line past its width breaks between its sentences; in the mock's letters this one is)
 		-- (by design since 2.0.0-beta15, Shweep: "and not point at it, but name shows in a tooltip on mouseover"; here and
@@ -356,7 +357,7 @@ do
 		-- (by design since 2.0.0-beta18: the switch named in Split View's line, and Width & Height where it said Size Limits)
 		iconLayout = "pick | Icons View Layout | Full Width/Split View*/Compact View | Sections side by side in two columns.\nWorks when Sections is set to By Section or By Bag and the window is wide enough. | ",
 		sizeMode = "pick | Window Size | Fit to Items*/Scalable | Shrinks to fit your items, up to the max size under Width & Height.\nDragging the corner sets the max size. | ",
-		questFrame = "pick | Gold Frame for Quest Items | Gold Frame/Off* | Shows a gold frame on quest items. | ",
+		questFrame = "pick | Quest Item Frame | Gold Frame/Off* | Shows a gold frame on quest items. | ",   -- (by design since 2.3.0-beta4)
 		tabStyle = "pick | Tab Type | Names/Icons and Names/Icons*/No Tabs | Right-click any tab to choose its icon.\nWith Icons alone, its name shows in a tooltip on mouseover. | ",
 		tabPosition = "pick | Tab Position | Bottom/Left*/Right |  | ",
 		-- (by design since 2.0.0-beta28: Inside can be chosen on a side, no line; and Collapsible Tabs, open with tabs outside)
@@ -830,7 +831,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	QS:Go(3); M.runTimers()
 	local ok, y = P:Open("icons", "Marks")
 	M.runTimers()
-	check(ok and P.wizard == nil and P.page == "icons" and f:IsShown() and P.nav:IsShown() and f.search:IsShown() and anchors() == before and f.title.text == "BagSmith Settings" and f:GetWidth() == 757 and f:GetHeight() == 656,
+	-- (by design since 2.3.0-beta4: Marks is on Corners & Marks, under Item Icons, and a link that names it lands there)
+	check(ok and P.wizard == nil and P.page == "iconcorners" and f:IsShown() and P.nav:IsShown() and f.search:IsShown() and anchors() == before and f.title.text == "BagSmith Settings" and f:GetWidth() == 757 and f:GetHeight() == 656,
 		skin .. ": a link into Settings ends Quick Setup and lands on its page, the window as it was, its size too")
 	check(not QS.col:IsShown() and not QS.bar:IsShown() and not QS.center:IsShown() and not QS.count:IsShown() and buttons(QS) == "" and f.about:IsShown() and f.whatsNew:IsShown() and f.version:IsShown() and f.sub.text == "Profile: Default", skin .. ": nothing of Quick Setup is left showing")
 	if skin == "classic" then check(f.classicState.title.text == "BagSmith Settings", "classic: the title strip says BagSmith Settings again") end
