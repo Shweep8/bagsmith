@@ -1564,6 +1564,7 @@ function View:NoteFullFit()
 	if fit and fit.db == ns.db and not measuring then return end
 	fit = fit or {}
 	fit.h, fit.lane, fit.db = self.autoHeight, not self.barHidden, ns.db
+	fit.chrome = self:FrameChrome()   -- (2.3.1) the window's own chrome it was taken under (View:FitHeight)
 	-- (2.3.0-beta3) and its view, so Auto Width gives another tab in another view the first tab's width; a fit taken off
 	-- the first tab (opened elsewhere) stands only until the first tab is measured
 	fit.view = self:Pref("view")
@@ -1578,9 +1579,28 @@ function View:HeldFit()
 end
 -- The height Fit to Items gives the bags window (before the side tabs' least, View:ApplySize): what its items need, or
 -- what everything needed while it holds its size, up to its cap.
+-- (2.3.1, a player via Shweep, on Discord: "the 'compact' travel mode actually expands so no scroll is needed and the full
+-- non-travel mode doesn't expand beyond the size the travel-mode had, so icons are cut off and scrolls. I have the max
+-- size much larger than is needed") A held fit kept the window's height, chrome and all: taken in Travel Mode and held
+-- on another tab, Travel Mode turned off put the toolbar row back inside that same height, and the list lost a row's
+-- room and scrolled (and the other way, an empty strip). It holds the list's room now: the fit's height less the chrome
+-- it was taken under, plus the chrome the window has now (Travel Mode, the bag bar's strip, a folded search row). The
+-- window's own chrome only (View:FrameChrome): a tab in List view still fits its column headers inside the held size,
+-- as 2.3.0-beta3 has it (each tab its own view, the window the same size).
 function View:FitHeight()
 	local fit, cap = self:HeldFit(), self:FitHeightCap()
-	return math.min(cap, (fit and fit.h) or self.autoHeight or cap)
+	local h = fit and fit.h
+	local now = self:FrameChrome()
+	if h and fit.chrome and now then h = h - fit.chrome + now end
+	return math.min(cap, h or self.autoHeight or cap)
+end
+-- The chrome the list's room was last measured under (View.lastChrome, from View:Refresh), less List view's row of
+-- column headers: what the window around the list takes, the same for every tab.
+function View:FrameChrome()
+	local c = self.lastChrome
+	if not c then return nil end
+	if self.big and self.header and self.kind ~= "bag" and self:Pref("view") == "list" then c = c - (self.header:GetHeight() or 0) - 2 end
+	return c
 end
 function View:PlaceNote()
 	if not (self.countNote and self.search) then return end
