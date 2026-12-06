@@ -3382,6 +3382,9 @@ Panel.AUTO = {
 	acrossOff = "Works only while Auto Width is on.",
 	maxWOff = "Not used while Auto Width is on.",
 	maxHOff = "Not used while Auto Height is on.",
+	-- (2.3.0-beta3) Window Size's small callout, while Fit to Items is picked (Panel:MiniNote)
+	tabsTitle = "Fit to Items and your tabs",
+	tabsText = "Your bags fit the items on your first tab when they open. Other tabs, searches and filters keep that size and scroll if they need more room, so the window doesn't jump around.",
 	-- (2.3.0-beta3) Width & Height's small callout (Panel:MiniNote)
 	listTitle = "In List view",
 	listText = "Auto Width fits your columns and your longest item name, so Icons Across isn't used. Auto Height works the same in both views.",
@@ -4394,6 +4397,11 @@ pages.window = function(self, db)
 	self:Card("Main Window")   -- (1.8.0-beta5, Shweep) its name where one is needed: search results, and links to it
 	self:Row("view")       -- (2.0.0-beta9) these two are written once, in Panel.ROWS: Quick Setup shows them too
 	self:Row("sizeMode")
+	-- (2.3.0-beta3, Shweep: "we need to add a callout and clear messaging that Fit to items is for the first tab only when
+	-- bags load and all tab changes keep to that same size even if that means some scrolling.. otherwise the window jumps
+	-- all around and/or tabs disappear on selecting a new one if nothing ore listtle is inside it") under Window Size,
+	-- while Fit to Items is picked
+	if db.sizeMode == "auto" and not self.filter then self:MiniNote(Panel.AUTO.tabsTitle, Panel.AUTO.tabsText) end
 	-- (1.7.0-beta2, Shweep)
 	-- (2.3.0-beta1, the plain-words pass, batch 3 #7)
 	self:Check("lockWindows", "Lock Windows", "Stops your bags, bank, bag windows and both helpers from being moved or resized.", { info = true })

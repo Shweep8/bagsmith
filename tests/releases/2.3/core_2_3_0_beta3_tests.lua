@@ -11,7 +11,8 @@
 --    the Unusable Item Overlay and its opacity), its line saying how both are set; a link or search that names "Icon
 --    Size & Dimming" lands on Junk & Unusable Items; 2.3's NEW tag on it.
 -- 3. "we need some language in Width & Height and how the new auto settings translate to list view. Possibly a mini
---    callout?": a small callout, "In List view", closing the Auto group of Width & Height in Fit to Items.
+--    callout?": a small callout, "In List view", closing the Auto group of Width & Height in Fit to Items. And (3b) "we
+--    need to add a callout and clear messaging that Fit to items is for the first tab only": one under Window Size.
 -- 4. "a tooltip on item in header of DE helper not just for items moused over in the list below": the item at the top
 --    of the Disenchant Helper shows the same tooltip as its row.
 -- Kept quick (the test-speed standard): one boot per skin for the Settings parts, one for the helper.
@@ -148,19 +149,50 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot({ skin = skin, sizeMode = "auto", autoWidth = true, autoHeight = true })
 	P:Show(); M.runTimers(); P:ShowPage("window"); P:OpenMore("window/Width & Height", true); P:Refresh(); M.runTimers()
 	local notes = shown(P, "mininote")
-	local m = notes[1]
-	check(#notes == 1 and m.title:GetText() == "In List view"
+	local m
+	for _, w in ipairs(notes) do if w.title:GetText() == "In List view" then m = w end end
+	check(#notes == 2 and m
 		and m.text:GetText():gsub("\n", " ") == "Auto Width fits your columns and your longest item name, so Icons Across isn't used. Auto Height works the same in both views.",
 		skin .. ": Fit to Items: the callout \"In List view\" with its words")
 	-- it closes the Auto group: below Max Height, above Global Inventory's switch
 	local maxH, gi = row(P, "step", "maxH"), row(P, "check", "globalResize")
 	check(maxH and gi and m.rowY > maxH.rowY and m.rowY < gi.rowY, skin .. ": below Max Height, above Custom Window Size for Global Inventory")
+	-- inside the Auto group: above the line that closes it
+	local lines = {}
+	for _, t in ipairs(shown(P, "groupline")) do lines[#lines + 1] = -t.points[1][5] end
+	table.sort(lines)
+	check(#lines == 2 and m.rowY < lines[2] and m.rowY > lines[1], skin .. ": inside the Auto group, before the line that closes it")
 	local ar, ag, ab = n.Skins:Accent()
 	check(m.bar.color and near(m.bar.color[1], ar) and m.icon.texture == "Interface\\AddOns\\BagSmith\\Media\\ui-info.tga", skin .. ": the accent bar and the (i), as Settings' callouts have")
 	n:Set("sizeMode", "fixed"); P:Refresh(); M.runTimers()
 	check(#shown(P, "mininote") == 0, skin .. ": Scalable: no callout (no Auto settings)")
 	n:Set("sizeMode", "auto"); P:SetQuery("icons across"); M.runTimers()
 	check(#shown(P, "mininote") == 0, skin .. ": while searching: no callout")
+	P:SetQuery(""); M.runTimers()
+	check((n.errors or 0) == 0, skin .. ": no errors")
+end
+
+------------------------------------------------------------------------
+-- 3b. Window Size's callout: Fit to Items sizes to the first tab (Shweep: "we need to add a callout and clear messaging
+--     that Fit to items is for the first tab only when bags load and all tab changes keep to that same size even if
+--     that means some scrolling")
+------------------------------------------------------------------------
+for _, skin in ipairs({ "modern", "classic" }) do
+	local n, M, P = boot({ skin = skin, sizeMode = "auto" })
+	P:Show(); M.runTimers(); P:ShowPage("window"); P:Refresh(); M.runTimers()
+	local notes = shown(P, "mininote")
+	local m = notes[1]
+	check(#notes == 1 and m.title:GetText() == "Fit to Items and your tabs"
+		and m.text:GetText():gsub("\n", " ") == "Your bags fit the items on your first tab when they open. Other tabs, searches and filters keep that size and scroll if they need more room, so the window doesn't jump around.",
+		skin .. ": Fit to Items: the callout under Window Size, with its words")
+	local size, lock = row(P, "pick", "sizeMode"), row(P, "check", "lockWindows")
+	check(size and lock and m.rowY > size.rowY and m.rowY < lock.rowY, skin .. ": right under Window Size, above Lock Windows")
+	P:OpenMore("window/Width & Height", true); P:Refresh(); M.runTimers()
+	check(#shown(P, "mininote") == 2, skin .. ": with Width & Height open, its List view callout too")
+	n:Set("sizeMode", "fixed"); P:OpenMore("window/Width & Height", false); P:Refresh(); M.runTimers()
+	check(#shown(P, "mininote") == 0, skin .. ": Scalable: neither")
+	n:Set("sizeMode", "auto"); P:SetQuery("fit to items"); M.runTimers()
+	check(#shown(P, "mininote") == 0, skin .. ": while searching: none")
 	P:SetQuery(""); M.runTimers()
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end

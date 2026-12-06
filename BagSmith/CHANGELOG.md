@@ -7,8 +7,9 @@
 - *The "4 of 49 shown" note now sits right after the search box instead of beside the window's title.*
 - *Dim Junk is now one row of four choices: Off, Sepia, Grayscale and Black and White. It's in Settings >
   Item Icons > Junk & Unusable Items, with the Unusable Item Overlay. Your setting carries over.*
-- *With Window Size on Fit to Items, your bags now keep their size while you search or filter, and fit your items
-  again once you clear it.*
+- *With Window Size on Fit to Items, your bags now fit the items on your first tab when they open. Other tabs,
+  searches and filters keep that size and scroll if they need more room. With your tabs on the side, the window
+  stays tall enough to show them all.*
 
 New:
 - Auto Width and Auto Height, for Window Size on Fit to Items, in Settings > Windows > Width & Height and in Quick
