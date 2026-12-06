@@ -66,7 +66,7 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	check(log:sub(1, 10) == "## 2.3.0\n\n", "the changelog opens with 2.3.0")
+	check(log:sub(1, 10) == "## 2.3.0\n\n" or (log:match("^## 2%.3%.[1-9]%d*") ~= nil and log:find("\n## 2.3.0\n\n", 1, true) ~= nil), "the changelog opens with 2.3.0, or with a 2.3 patch above it")   -- (by design since 2.3.1-beta1: the 2.3.1 section goes above it)
 	local top = ("\n" .. log):match("\n## 2%.3%.0\n(.-)\n## 2%.2%.1\n")
 	check(top ~= nil, "2.3.0, right above 2.2.1")
 	top = "\n" .. (top or "")

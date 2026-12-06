@@ -135,3 +135,25 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(b <= room, skin .. ": and the step still fits its page (" .. b .. " of " .. room .. ")")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
+
+------------------------------------------------------------------------
+-- 6. The changelog's 2.3.1 section (Heads up: Auto Height; Fixed: Icons Across, Travel Mode on other tabs)
+------------------------------------------------------------------------
+do
+	local f = io.open("BagSmith/CHANGELOG.md"); local log = f:read("*a"); f:close()
+	check(log:sub(1, 10) == "## 2.3.1\n\n", "the changelog opens with 2.3.1")
+	local sec = ("\n" .. log):match("\n## 2%.3%.1\n(.-)\n## 2%.3%.0\n") or ""
+	local flat = sec:gsub("\n  ", " ")
+	check(flat:find("\n*Heads up:*\n- *With Auto Height on, your bags now grow downward once they reach the top of your screen, instead of scrolling. They go back where you put them as they get shorter.*\n", 1, true) ~= nil,
+		"2.3.1's Heads up: Auto Height grows downward")
+	check(flat:find("\nFixed:\n- Icons Across could show more icons in a row than you set", 1, true) ~= nil and flat:find("\n- On tabs other than your first, turning Travel Mode off could cut off your items", 1, true) ~= nil,
+		"2.3.1's Fixed: Icons Across, and Travel Mode on other tabs")
+	local entries = 0
+	for _ in ("\n" .. sec):gmatch("\n%- ") do entries = entries + 1 end
+	local long, dash = false, false
+	for line in (sec .. "\n"):gmatch("(.-)\n") do
+		if #line > 116 then long = true end
+		if line:find("\226\128\148") or line:find("\226\128\147") or line:find(";", 1, true) then dash = true end
+	end
+	check(entries == 3 and not long and not dash, "three entries, no line over 116, no dashes or semicolons (" .. entries .. ")")
+end
