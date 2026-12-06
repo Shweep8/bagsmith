@@ -239,7 +239,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	k = find("rarity")
 	check(k.border == "pick" and k.rtext == "check", skin .. ": rarity finds Rarity Frames and Color Item Names by Rarity, as before")
 	k = find("dim junk")
-	check(k.__dimJunk == "pick" and count(k) == 1, skin .. ": dim junk finds Dim Junk, and nothing else")   -- (by design since 2.3.0-beta1: Dim Junk Look's name holds the words too)   -- (by design since 2.3.0-beta2: Dim Junk as four cards, one row in place of the switch and Dim Junk Look)
+	check(k.__dimJunk == "pick" and not k.iconSize and count(k) == 3, skin .. ": dim junk finds Junk & Unusable Items, Dim Junk first")   -- (by design since 2.3.0-beta1: Dim Junk Look's name holds the words too)   -- (by design since 2.3.0-beta2: Dim Junk as four cards, one row in place of the switch and Dim Junk Look)   -- (by design since 2.3.0-beta3: the card is named for junk, so its name finds its three rows)
 	-- a picture drawn in a text is not words: Show Section Values has a coin in its help, whose file is "...MoneyFrame..."
 	k = find("gold frame")
 	check(k.questFrame == "pick" and not k.sectionValues and count(k) == 1, skin .. ": gold frame finds Gold Frame for Quest Items, and not Show Section Values by its coin's file name")

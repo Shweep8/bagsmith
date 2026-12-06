@@ -86,12 +86,15 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		local n, M, G = boot(skin, merged(merged(BASE, { maxH = 700 }), extra), "deferred", 60)
 		local V = open(n, M)
 		report(tag0 .. ", all", V, G)
+		local Hall = V.frame:GetHeight()
 		V:SetSheet("Quest"); settle(M, 1)
 		local shown = report(tag0 .. ", an empty tab, at once", V, G)
-		check(shown[1] == "Quest" and shown[#shown] == "tabMore" and #(V.tabFolded or {}) > 0, tag0 .. ": the current tab stays in view and the rest are in more (" .. table.concat(shown, ",") .. ")")
+		local quest = false
+		for _, id in ipairs(shown) do if id == "Quest" then quest = true end end
+		check(quest and #(V.tabFolded or {}) == 0, tag0 .. ": the window keeps All's size, so every tab stays in view (" .. table.concat(shown, ",") .. ")")   -- (by design since 2.3.0-beta3, Shweep: "Fit to items is for the first tab only ... all tab changes keep to that same size", and with tabs on the side every tab shows)
 		settle(M, 6)
 		report(tag0 .. ", an empty tab, settled", V, G)
-		check(V.tabMinHeight and V.frame:GetHeight() >= V.tabMinHeight - 0.5 and V.frame:GetHeight() < 300, tag0 .. ": the window is no shorter than the tabs' least (" .. tostring(r1(V.frame:GetHeight())) .. " >= " .. tostring(V.tabMinHeight) .. "), and still shorter than before")
+		check(V.tabMinHeight and V.frame:GetHeight() >= V.tabMinHeight - 0.5 and math.abs(V.frame:GetHeight() - Hall) < 0.5, tag0 .. ": the window is no shorter than the tabs' least (" .. tostring(r1(V.frame:GetHeight())) .. " >= " .. tostring(V.tabMinHeight) .. "), and as tall as on All")   -- (by design since 2.3.0-beta3, Shweep: "Fit to items is for the first tab only ... all tab changes keep to that same size", and with tabs on the side every tab shows)
 		V:SetSheet("All"); settle(M)
 		search(V, M, "zzzzqqq")
 		report(tag0 .. ", a search with no results", V, G)
@@ -132,7 +135,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local floor = V.tabMinHeight
 	check(floor and V.frame:GetHeight() >= floor - 0.5, skin .. ": (set up: an empty tab, the window at the side tabs' least)")
 	n:Set("tabPosition", "bottom"); settle(M, 6)
-	check(V.tabMinHeight == nil and math.abs(V.frame:GetHeight() - math.min(700, V.autoHeight)) < 0.5, skin .. ": the tabs moved to the bottom: their floor goes with them, the window fits its items again (" .. r1(V.frame:GetHeight()) .. ")")
+	check(V.tabMinHeight == nil and V.tabAllHeight == nil and V:HoldsSize() and math.abs(V.frame:GetHeight() - V:FitHeight()) < 0.5, skin .. ": the tabs moved to the bottom: their floors go with them, the window keeps All's height on this tab (" .. r1(V.frame:GetHeight()) .. ")")   -- (by design since 2.3.0-beta3, Shweep: "Fit to items is for the first tab only ... all tab changes keep to that same size", and with tabs on the side every tab shows)
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 

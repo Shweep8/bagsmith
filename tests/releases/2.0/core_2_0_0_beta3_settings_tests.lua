@@ -317,7 +317,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		border = { all = 25, unc = 17, off = 5 }, borderWeight = { normal = 15, bold = 15 },
 		glowEmpty = { glow = 17, frame = 5, off = 5 }, glowFilled = { glow = 18, frame = 6, off = 6 },
 		-- (by design since 2.0.0-beta6: two more, Gold Frame for Quest Items' gold frame and none: core_2_0_0_beta6_tests.lua)
-		questFrame = { [true] = 9, [false] = 5 }, __dimJunk = { off = 2, sepia = 2, gray = 2, bw = 2 },   -- (by design since 2.3.0-beta1: Dim Junk Look's three drawings, two framed items and a junk one in the look, 18 pieces each) (by design since 2.3.0-beta2: Dim Junk as four cards, Off and the three looks, each two pieces, the item and its junk coin)
+		questFrame = { [true] = 9, [false] = 5 }, __dimJunk = (skin == "classic") and { off = 3, sepia = 3, gray = 3, bw = 3 } or { off = 6, sepia = 6, gray = 6, bw = 6 },   -- (by design since 2.3.0-beta1: Dim Junk Look's three drawings, two framed items and a junk one in the look, 18 pieces each) (by design since 2.3.0-beta2: Dim Junk as four cards, Off and the three looks, each two pieces, the item and its junk coin)   -- (by design since 2.3.0-beta3: the Dim Junk cards' item in the bags' frame for a grey item, a piece of art of its own: Modern four edges, Classic one)
 		-- (by design since 2.0.0-beta7: seven more, for the redone Sections pages: Open with Sections' three, Global
 		-- Inventory's two of them, and Reagent Bag's two)
 		grp = { none = 44, type = 35, bag = 35 }, __globalGrp = { none = 44, type = 35 }, reagent = { inline = 28, lane = 29 },
@@ -340,7 +340,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local ICONS = { border = true, borderWeight = true, glowEmpty = true, glowFilled = true, questFrame = true, __dimJunk = true }   -- (by design since 2.3.0-beta1: Dim Junk Look's drawings are Item Icons' too, items in their rarity colors)   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
 	-- (by design since 2.3.0-beta2: Dim Junk's two pieces are pictures of their own, the item's icon and the junk coin, named
 	-- by their tones, the coin drawn over the item; they were Dim Junk Look's junk tones, junk_sepia and the rest)
-	local ICON_TONES = { q0 = true, q1 = true, q2 = true, q3 = true, q4 = true, glow1 = true, glow2 = true, quest = true, item = true, coin = true }   -- (by design since 2.3.0-beta1: Dim Junk Look's junk item has tones of its own, its fill, frame and shape in each look)   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
+	local ICON_TONES = { q0 = true, q1 = true, q2 = true, q3 = true, q4 = true, glow1 = true, glow2 = true, quest = true, item = true, coin = true, frame = true }   -- (by design since 2.3.0-beta1: Dim Junk Look's junk item has tones of its own, its fill, frame and shape in each look)   -- (by design since 2.3.0-beta2: Dim Junk as four cards)   -- (by design since 2.3.0-beta3: the Dim Junk cards' item in the bags' frame for a grey item, a piece of art of its own: Modern four edges, Classic one)
 	local total, counts, plainTones = 0, true, true
 	for key, values in pairs(P.PICTURES) do
 		for value, fn in pairs(values) do
@@ -350,7 +350,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			local s = fn({ tabBottom = "below" })
 			if not (COUNTS[key] and COUNTS[key][value] == #s) then counts = false end
 			if ICONS[key] then
-				for _, r in ipairs(s) do if not (OTHERS[r[5]] or ICON_TONES[r[5]]) or r[6] or (r[7] and not key:find("^glow") and key ~= "__dimJunk") or (r[5] == "quest" and key ~= "questFrame") or ((r[5] == "item" or r[5] == "coin") ~= (key == "__dimJunk" and r.art ~= nil)) then plainTones = false end end   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
+				for _, r in ipairs(s) do if not (OTHERS[r[5]] or ICON_TONES[r[5]]) or r[6] or (r[7] and not key:find("^glow") and key ~= "__dimJunk") or (r[5] == "quest" and key ~= "questFrame") or ((r[5] == "item" or r[5] == "coin" or (r[5] == "frame" and r.art ~= nil)) ~= (key == "__dimJunk" and r.art ~= nil)) then plainTones = false end end   -- (by design since 2.3.0-beta2: Dim Junk as four cards)   -- (by design since 2.3.0-beta3: the Dim Junk cards' item in the bags' frame for a grey item, a piece of art of its own: Modern four edges, Classic one)
 			elseif not (key == "skin" and value == "classic") then for _, r in ipairs(s) do if not OTHERS[r[5]] or r[6] or r[7] then plainTones = false end end end
 		end
 	end
