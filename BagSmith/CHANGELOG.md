@@ -1,6 +1,7 @@
 ## 2.3.0
 
 *Heads up:*
+- *Restart the game fully after updating, not just /reload. 2.3 adds files.*
 - *With a price addon like Auctionator, section headers now show what your items are worth at the auction house,
   beside their vendor value, by default. Turn off Show Section Values in Settings > Sections if you'd rather have
   plain headers.*

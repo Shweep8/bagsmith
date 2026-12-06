@@ -36,7 +36,7 @@ do
 	check(h and nw and ch and fx and h < nw and nw < ch and ch < fx, "Heads up, then New, Changed and Fixed")
 	local entries = 0
 	for _ in top:gmatch("\n%- ") do entries = entries + 1 end
-	check(entries == 20, "20 entries: five each under Heads up, New, Changed and Fixed (" .. entries .. ")")
+	check(entries == 21, "21 entries: six Heads up, five each under New, Changed and Fixed (" .. entries .. ")")
 	local long, dash = false, false
 	for line in (top .. "\n"):gmatch("(.-)\n") do
 		if #line > 116 then long = true end
@@ -46,6 +46,9 @@ do
 	check(not dash, "no em or en dashes")
 	check(not log:find("## 2%.3%.0%-beta") and not log:find("## 2%.3%.0%-rc"), "one 2.3.0 section, no beta entries")
 	local flat = top:gsub("\n  ", " ")
+	-- (it adds two files, beta4's Settings icons, Media/ui-set-corners.tga and ui-set-specialbag.tga, which a running game
+	-- can't load on /reload: as 2.0 and 2.1 said)
+	check(top:find("\n%*Heads up:%*\n%- %*Restart the game fully after updating, not just /reload%. 2%.3 adds files%.%*\n") ~= nil, "its Heads up opens with the restart: 2.3 adds files")
 	check(flat:find("\n- *With a price addon like Auctionator, section headers now show", 1, true) and flat:find("\n- *Settings > Item Icons is laid out anew.", 1, true)
 		and flat:find("\n- *With Window Size on Fit to Items, your bags now fit the items on your first tab", 1, true),
 		"its Heads up: section values by default, Item Icons laid out anew, Fit to Items and the first tab")
