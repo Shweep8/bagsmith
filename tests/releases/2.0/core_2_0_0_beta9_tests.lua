@@ -368,8 +368,8 @@ do
 		openAt = "toggles | Open My Bags At | Vendors*!/Mailbox!/Trading*!/Auction House*!/Bank*/Guild Bank*! | BagSmith opens your bags when you visit these, and closes them when you leave. | ",
 		minimap = "check | Show Minimap Button |  | With it off, you can still open BagSmith with /bs or from the game's addon list. |  | false",
 		-- (by design since 2.3.0-beta2: Auto Width and Auto Height: in Fit to Items, both off: Icons Across greyed, saying why)
-		autoHeight = "pick | Auto Height | Off*/On | Stops at the height you set, then scrolls. | ",
-		autoWidth = "pick | Auto Width | Off*/On | Stays at the width you set. | ",
+		autoHeight = "pick | Auto Height | Off*/On | You set the height with Max Height. Longer lists scroll. | ",   -- (by design since 2.3.0-beta3, his "go" on the reworded Auto Width and Auto Height: what each adjusts the size from)
+		autoWidth = "pick | Auto Width | Off*/On | You set the width with Max Width. | ",   -- (by design since 2.3.0-beta3, his "go" on the reworded Auto Width and Auto Height: what each adjusts the size from)
 		iconsAcross = "step | Icons Across |  | Works only while Auto Width is on. | ",
 	}
 	for _, prof in ipairs({ { tag = "as BagSmith comes", p = nil, want = FULL },

@@ -13,8 +13,8 @@
 
 New:
 - Auto Width and Auto Height, for Window Size on Fit to Items, in Settings > Windows > Width & Height and in Quick
-  Setup. Auto Height grows your bags as tall as your items need, up to the top of your screen. Auto Width makes them
-  as wide as the icons across you pick, or in List view as wide as your columns need.
+  Setup. They adjust your bags' size for you. Auto Height sets the height from your first tab's items, up to the top
+  of your screen. Auto Width sets the width from your Icons Across, or your columns in List view.
 - More ways to dim junk: Sepia, as before, plus Grayscale and Black and White, in Settings > Item Icons > Junk &
   Unusable Items.
 - Clear your search and filters more easily: when a search or filter is hiding items, an X shows right after the

@@ -152,7 +152,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local m
 	for _, w in ipairs(notes) do if w.title:GetText() == "In List view" then m = w end end
 	check(#notes == 2 and m
-		and m.text:GetText():gsub("\n", " ") == "Auto Width fits your columns and your longest item name, so Icons Across isn't used. Auto Height works the same in both views.",
+		and m.text:GetText():gsub("\n", " ") == "Icons Across isn't used. Auto Height works the same in both views.",   -- (his "go": Auto Width's own help says how it sizes List view)
 		skin .. ": Fit to Items: the callout \"In List view\" with its words")
 	-- it closes the Auto group: below Max Height, above Global Inventory's switch
 	local maxH, gi = row(P, "step", "maxH"), row(P, "check", "globalResize")

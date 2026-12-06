@@ -3373,12 +3373,14 @@ Panel.COLLAPSE_HELP = "Adds a handle where your tabs meet the window. Click it t
 -- (2.3.0-beta2) Auto Width and Auto Height: what their rows say, in Settings and in Quick Setup's Auto Size step
 Panel.AUTO_SIZE_WHY = "Works only with Window Size on Fit to Items."
 Panel.AUTO = {
-	widthCheck = "Sizes the window to how many icons you want across.",
-	heightCheck = "Grows as tall as your items need, up to the top of your screen.",
-	widthOn = "As wide as the icons across you pick. In List view, as wide as your columns need.",
-	widthOff = "Stays at the width you set.",
-	heightOn = "Grows as tall as your items need, up to the top of your screen.",
-	heightOff = "Stops at the height you set, then scrolls.",
+	-- (2.3.0-beta3, Shweep: "maybe we refrmae some of the language for auto width and height to it smartly changing those
+	-- things based on xyz etc"; the drafts, his "go") what each adjusts the size from
+	widthCheck = "Adjusts the width for you: to your Icons Across in Icons view, or to your columns and longest item name in List view.",
+	heightCheck = "Adjusts the height for you: to the items on your first tab, up to the top of your screen.",
+	widthOn = "Adjusts the width for you: to your Icons Across in Icons view, or to your columns and longest item name in List view.",
+	widthOff = "You set the width with Max Width.",
+	heightOn = "Adjusts the height for you: to the items on your first tab, up to the top of your screen.",
+	heightOff = "You set the height with Max Height. Longer lists scroll.",
 	acrossOff = "Works only while Auto Width is on.",
 	maxWOff = "Not used while Auto Width is on.",
 	maxHOff = "Not used while Auto Height is on.",
@@ -3387,7 +3389,7 @@ Panel.AUTO = {
 	tabsText = "Your bags fit the items on your first tab when they open. Other tabs, searches and filters keep that size and scroll if they need more room, so the window doesn't jump around.",
 	-- (2.3.0-beta3) Width & Height's small callout (Panel:MiniNote)
 	listTitle = "In List view",
-	listText = "Auto Width fits your columns and your longest item name, so Icons Across isn't used. Auto Height works the same in both views.",
+	listText = "Icons Across isn't used. Auto Height works the same in both views.",   -- (2.3.0-beta3: Auto Width's own help says how it sizes List view now)
 }
 -- (2.3.0-beta2) Width & Height's line, as the switches stand: "14 icons across, as tall as needed", "Up to 680 wide and
 -- 720 tall" (as before), and the two ways between

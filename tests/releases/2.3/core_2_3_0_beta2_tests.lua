@@ -32,7 +32,7 @@ do
 	for _, e in ipairs(n.WhatsNew.ENTRIES) do if e.v == "2.3.0" then card = e end end
 	check(card and card.heading == "BagSmith 2.3" and n.WhatsNew.ENTRIES[1] == card, "the 2.3 card, on top")
 	local WANT = {
-		{ "Improved Window Size Settings", "The Fit to Items option now allows you to turn on Auto Height, so your bags grow as tall as your items need, and Auto Width, so they're as wide as the icons across you pick. Find both in Settings > Windows > Width & Height, and in Quick Setup." },   -- (by design since 2.3.0-beta3: his start, "Improved Window Size Settings: The Fit to Items option now allows you to...")
+		{ "Improved Window Size Settings", "The Fit to Items option can now adjust your bags' size for you. Auto Height sets the height from your first tab's items, up to the top of your screen. Auto Width sets the width from your Icons Across, or your columns in List view. Find both in Settings > Windows > Width & Height, and in Quick Setup." },   -- (by design since 2.3.0-beta3, his "go" on the reworded line)   -- (by design since 2.3.0-beta3: his start, "Improved Window Size Settings: The Fit to Items option now allows you to...")
 		{ "Improved Section Values", "with a price addon like Auctionator, section headers now show what your items are worth at the auction house, by default." },
 		{ "More Ways to Dim Junk", "Dim Junk now has three looks: Sepia, as before, plus new Grayscale and Black and White. Pick one in Settings > Item Icons > Junk & Unusable Items." },   -- (by design since 2.3.0-beta3: Dim Junk's card is Junk & Unusable Items)
 		{ "Clear Your Search and Filters More Easily", "when a search or filter is hiding items, an X shows right after the search box. Click the X to clear the filter." },
