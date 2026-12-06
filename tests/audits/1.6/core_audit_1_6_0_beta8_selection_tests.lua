@@ -2,6 +2,8 @@
 -- docs/plugins/audit-1.6.0-beta8/.
 -- Independent release audit. Run from the unmodified candidate repository with tools/run_tests.py.
 -- This file intentionally fails unmet requirements; it never invokes native inventory APIs.
+-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, not the Confirm pop-up; tests/lootask.lua stands in for its question)
+local ask = dofile("tests/lootask.lua")
 local function boot(skin)
  package.loaded.mock=nil
  local M=require('mock')
@@ -48,7 +50,7 @@ for _,skin in ipairs({'modern','classic'})do
   for _,confirm in ipairs({false,true})do
    local n,M=boot(skin);local R=n.MakeRoom
    pick(R,'Common Trinket');n:Set('makeRoomAsk',confirm)
-   if confirm then click(R);check(n.Popups.confirm:IsShown(),skin..cause..' question shown')end
+   if confirm then click(R);check(ask(n):IsShown(),skin..cause..' question shown')end
    local prices,oldItems
    if cause=='favorites'then
     for _,r in ipairs(n.items)do if r.itemID==7001 or r.itemID==7002 then n.Marks:ToggleFavorite(r)end end
@@ -60,19 +62,19 @@ for _,skin in ipairs({'modern','classic'})do
    else oldItems=n.items;n.items={};R:Refresh()end
    check(R.chosen==nil and R.sel==nil and not R.selPicked and R.actRun==nil,skin..cause..' all options disappear: full reset')
    check(not R.frame.act:IsShown(),skin..cause..' empty action hidden')
-   if confirm then local c=n.Popups.confirm;check(not c:IsShown() and c.onYes==nil,skin..cause..' pending confirmation invalidated');c.yes:GetScript('OnClick')(c.yes);check(not M.deleted,skin..cause..' stale Yes cannot delete')end
+   if confirm then local c=ask(n);check(not c:IsShown() and c.onYes==nil,skin..cause..' pending confirmation invalidated');c.yes:GetScript('OnClick')(c.yes);check(not M.deleted,skin..cause..' stale Yes cannot delete')end
    if cause=='favorites'then
     for _,r in ipairs(n.items)do if r.itemID==7001 or r.itemID==7002 then n.Marks:ToggleFavorite(r)end end;n:Fire('ITEMS_CHANGED')
    elseif cause=='price'then Auctionator.API.v1.GetAuctionPriceByItemLink=prices.link;Auctionator.API.v1.GetAuctionPriceByItemID=prices.id;R:Refresh()
    else n.items=oldItems;R:Refresh()end
    check(R.chosen and R.chosen.label=='Destroy Sturdy Boots' and not R.selPicked,skin..cause..' reappearance chooses cheapest')
-   click(R);if confirm then local c=n.Popups.confirm;c.yes:GetScript('OnClick')(c.yes)end
+   click(R);if confirm then local c=ask(n);c.yes:GetScript('OnClick')(c.yes)end
    check(M.bags[0][1]==nil and M.bags[0][2]~=nil and M.deleted==1,skin..cause..' deletes only newly displayed Boots')
   end
  end
  for _,event in ipairs({'LOOT_OPENED','LOOT_CLOSED','QUEST_DETAIL','QUEST_COMPLETE'})do
   local n,M=boot(skin);local R=n.MakeRoom;pick(R,'Common Trinket');n:Set('makeRoomAsk',true);click(R)
-  local c=n.Popups.confirm;local stale=R.actRun;local token=R.offerToken
+  local c=ask(n);local stale=R.actRun;local token=R.offerToken
   M.fire(event)
   check(R.sel==nil and not R.selPicked and R.offerToken~=token,skin..event..' clears pick synchronously')
   check(not c:IsShown() and c.onYes==nil,skin..event..' clears confirmation synchronously')

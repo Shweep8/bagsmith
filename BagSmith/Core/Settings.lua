@@ -1434,6 +1434,7 @@ local function activate()
 	-- A confirmation asked about the old profile state; it no longer applies.
 	local c = ns.Popups and ns.Popups.confirm
 	if c and c:IsShown() then c:Hide() end
+	if ns.MakeRoom and ns.MakeRoom.Disarm then ns.MakeRoom:Disarm() end   -- (2.3.2) and the Loot Helper's, asked on its own button
 	if ns.KeyBinds then ns.KeyBinds:CancelCapture() end
 	-- Profile-dependent caches first, so nothing redraws from the old profile.
 	if ns.Currency then ns.Currency:Invalidate() end

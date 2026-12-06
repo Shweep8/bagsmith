@@ -1,3 +1,7 @@
+-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, click it again, instead of BagSmith's Confirm
+-- pop-up, whose Yes the game can refuse a delete from. tests/lootask.lua stands in for the question: shown while the
+-- button waits for its second click, Yes is that click.)
+local ask = dofile("tests/lootask.lua")
 ;(function()
 	-- 1.5.1-beta2: the 1.5.1-beta1 audit's Loot Helper findings, asserting the corrected behavior (they fail on
 	-- beta1). L1: a second stack of the same item counted as arrived when the first one landed. L2: a loot slot whose
@@ -146,7 +150,7 @@
 		local ff = nn.MakeRoom.frame
 		check(ff:IsShown() and ff.act:IsShown() and ff.act.label.text == "Destroy Small Ring", "confirm: the 10c ring is offered for the 1s ring (" .. tostring(ff.act.label.text) .. ")")
 		ff.act:GetScript("OnClick")(ff.act)
-		return nn, MM, ff, nn.Popups.confirm
+		return nn, MM, ff, ask(nn)
 	end
 	local c
 	n, M, f, c = confirmSetup()
@@ -167,7 +171,7 @@
 	f = n.MakeRoom.frame
 	ITEMS[9865][2] = 0                           -- its vendor price reads as none by the time you click
 	f.act:GetScript("OnClick")(f.act)
-	c = n.Popups.confirm
+	c = ask(n)
 	if c and c:IsShown() then c.yes:GetScript("OnClick")(c.yes) end   -- whichever way it asks, the final check decides
 	check(M.deleted == 0 and M.bags[0][1] ~= nil, "an item that has no vendor price at the moment of destroying is kept")
 	ITEMS[9865][2] = 10

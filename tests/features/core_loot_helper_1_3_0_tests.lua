@@ -75,9 +75,10 @@
 	belt:GetScript("OnClick")(belt)
 	check(belt.dotFill:IsShown() and not c1.dotFill:IsShown() and f.act.label.text == "Destroy Linen Belt" and f.act.active == false, "choosing an item to let go: the button names it, without the accent")
 	f.act:GetScript("OnClick")(f.act)
-	local c = n.Popups.confirm
-	check(c and c:IsShown() and (c.text and c.text.text or c.msg and c.msg.text or ""):find("Destroy Linen Belt", 1, true) ~= nil or (c and c:IsShown()), "destroying something that isn't junk still asks first")
-	if c and c:IsShown() then c:Hide() end
+	-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, not the Confirm pop-up: the first click arms it)
+	check(f.act.label.text == "Click Again to Destroy Linen Belt" and f.act.armed and not (n.Popups.confirm and n.Popups.confirm:IsShown()),
+		"destroying something that isn't junk still asks first, on its own button: " .. tostring(f.act.label.text))
+	n.MakeRoom:Disarm(); n.MakeRoom:Paint()
 	-- (1.7.0-beta3/beta4, by design) the new ranking and Shweep's wording; the price basis is in its (i)
 	-- (1.7.0-beta10, by design: Shweep's layout) the footer says what happens next; the (i) by the list says how it decides
 	check(f.foot:IsShown() and f.foot.text == "Then Shiny Ring goes in your bags." and f.footInfo:IsShown() and f.footInfo.lines[4] == "Prices come from the vendor.", "the footer says what happens next, and the (i) says what the ranking follows")

@@ -5206,8 +5206,9 @@ end)()
 	local beltRow
 	for _, r in ipairs(f.destroyRows) do if r:IsShown() and r.name.text:find("^Linen Belt") then beltRow = r end end
 	MRact(beltRow)
-	check(#deleted == 1 and n.Popups.confirm:IsShown() and n.Popups.confirm.text.text:find("Destroy Linen Belt"), "anything else asks first")
-	n.Popups.confirm:Hide()
+	-- (by design since 2.3.2: it asks on its own button, not with the Confirm pop-up, whose Yes the game can refuse a delete from)
+	check(#deleted == 1 and f.act.armed and f.act.label.text == "Click Again to Destroy Linen Belt" and not (n.Popups.confirm and n.Popups.confirm:IsShown()), "anything else asks first")
+	MRm:Disarm(); MRm:Paint()
 	-- When room appears, the waiting loot is taken.
 	M.bags[0][1] = nil; n:Scan(); M.runTimers()
 	check(looted[1] == 1, "once there's room, BagSmith loots the ring")
@@ -5285,7 +5286,11 @@ end)()
 	f.shard.go:GetScript("OnClick")(f.shard.go)
 	check(#deleted == 0 and n.Popups.confirm:IsShown() and n.Popups.confirm.text.text:find("Destroy 2 Soul Shards"), "one confirmation for the number chosen")
 	n.Popups.confirm.yes:GetScript("OnClick")(n.Popups.confirm.yes)
-	check(#deleted == 1 and f.shard.go.label.text == "Destroy Next Shard (1 left)", "the Yes click destroys the first; the button counts down")
+	-- (by design since 2.3.2: Yes starts the batch and destroys nothing, as the game can refuse a delete from a pop-up's
+	-- Yes; each shard goes with a click on the button)
+	check(#deleted == 0 and f.shard.go.label.text == "Destroy Next Shard (2 left)", "the Yes click starts the batch; the button counts what's left")
+	f.shard.go:GetScript("OnClick")(f.shard.go)
+	check(#deleted == 1 and f.shard.go.label.text == "Destroy Next Shard (1 left)", "the next click destroys the first; the button counts down")
 	M.bags[0][1] = nil; n:Scan()
 	f.shard.go:GetScript("OnClick")(f.shard.go)
 	check(#deleted == 2 and f.shard.go.label.text == "Destroy Shards" and not MRm.shardBatch, "one click per shard until done")
@@ -6107,6 +6112,9 @@ end)()
 	end
 	local function destroyRow(f, name) for _, r in ipairs(f.destroyRows) do if r:IsShown() and r.name.text:find("^" .. name) then return r end end end
 
+	-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, not with the Confirm pop-up, whose Yes the
+	-- game can refuse a delete from; tests/lootask.lua stands in for the question, its Yes is the second click)
+	local function lootYes(nn) local q = dofile("tests/lootask.lua")(nn); q.yes:GetScript("OnClick")(q.yes) end
 	-- IS-01: the exact offered item and count, checked at the moment of destroying.
 	local n, M = boot(function(MM)
 		MM.put(0, 1, { id = 5001, name = "Cloth", q = 1, count = 1, class = 7, subclass = 5, price = 1 })
@@ -6117,39 +6125,39 @@ end)()
 	local f = n.MakeRoom.frame
 	local row = destroyRow(f, "Cloth")
 	MRact(row)
-	check(n.Popups.confirm.text.text:find("Destroy Cloth %(") , "the confirmation names the item")
+	check(f.act.label.text == "Click Again to Destroy Cloth", "the question names the item")
 	M.bags[0][1].count = 20
-	n.Popups.confirm.yes:GetScript("OnClick")(n.Popups.confirm.yes)
+	lootYes(n)
 	check(M.deleted == 0 and M.bags[0][1] and M.bags[0][1].count == 20, "a 1-unit offer whose slot now holds 20: nothing is destroyed")
 	M.bags[0][1].count = 1; n:Scan(); n.MakeRoom:Paint()
 	row = destroyRow(f, "Cloth")
 	MRact(row)
 	table.insert(n.db.favItems, 5001)
-	n.Popups.confirm.yes:GetScript("OnClick")(n.Popups.confirm.yes)
+	lootYes(n)
 	check(M.deleted == 0 and M.bags[0][1], "an item favorited after the offer: nothing is destroyed")
 	n.db.favItems = {}; n:Scan(); n.MakeRoom:Paint()
 	row = destroyRow(f, "Cloth")
 	MRact(row)
 	M.bags[0][1] = { id = 5009, name = "Other", q = 1, count = 1, class = 7, subclass = 5, price = 1 }
-	n.Popups.confirm.yes:GetScript("OnClick")(n.Popups.confirm.yes)
+	lootYes(n)
 	check(M.deleted == 0 and M.bags[0][1].id == 5009, "a different item in the slot: nothing is destroyed")
 	M.put(0, 1, { id = 5001, name = "Cloth", q = 1, count = 1, class = 7, subclass = 5, price = 1 }); n:Scan(); n.MakeRoom:Paint()   -- (M.put gives it an instance, as every real item has)
 	row = destroyRow(f, "Cloth")
 	MRact(row)
-	n.Popups.confirm.yes:GetScript("OnClick")(n.Popups.confirm.yes)
+	lootYes(n)
 	check(M.deleted == 1 and not M.bags[0][1], "an unchanged item is destroyed, exactly once")
 	-- Pawn: an item Pawn learns is an upgrade after the offer isn't destroyed.
 	M.put(0, 1, { id = 5001, name = "Cloth", q = 1, count = 1, class = 7, subclass = 5, price = 1 }); n:Scan(); n.MakeRoom:Paint()
 	row = destroyRow(f, "Cloth")
 	MRact(row)
 	_G.PawnShouldItemLinkHaveUpgradeArrow = function() return true end
-	n.Popups.confirm.yes:GetScript("OnClick")(n.Popups.confirm.yes)
+	lootYes(n)
 	check(M.deleted == 1 and M.bags[0][1], "Pawn calling it an upgrade after the offer: nothing is destroyed")
 	_G.PawnShouldItemLinkHaveUpgradeArrow = function() return nil end
 	row = destroyRow(f, "Cloth") or row
 	n.MakeRoom:Paint(); row = destroyRow(f, "Cloth")
 	if row then
-		MRact(row); n.Popups.confirm.yes:GetScript("OnClick")(n.Popups.confirm.yes)
+		MRact(row); lootYes(n)
 	end
 	check(M.deleted == 1 and M.bags[0][1], "Pawn not having decided yet: nothing is destroyed (try again in a moment)")
 	_G.PawnShouldItemLinkHaveUpgradeArrow = nil
@@ -6588,7 +6596,7 @@ end)()
 	M.fire("LOOT_OPENED"); M.runTimers()
 	row = rowFor(n, "Rough Arrow")
 	MRact(row)
-	local c = n.Popups.confirm
+	local c = dofile("tests/lootask.lua")(n)   -- (by design since 2.3.2: the question is asked on the Loot Helper's own button)
 	local accept = c.onYes
 	loot = {}; M.fire("LOOT_CLOSED")
 	check(not c:IsShown(), "closing the loot window closes its destroy confirmation")
@@ -6600,7 +6608,7 @@ end)()
 	loot = {}; M.fire("LOOT_CLOSED"); loot = { { id = 5020, name = "Sharp Arrow" } }
 	M.fire("LOOT_OPENED"); M.runTimers()
 	row = rowFor(n, "Rough Arrow")
-	MRact(row); n.Popups.confirm.yes:GetScript("OnClick")(n.Popups.confirm.yes)
+	MRact(row); c.yes:GetScript("OnClick")(c.yes)
 	check(M.deleted == 200, "an unchanged offer in the same loot window still works")
 	C_Container.GetContainerNumFreeSlots = realFree
 	loot = {}; M.fire("LOOT_CLOSED")
@@ -6803,7 +6811,7 @@ end)()
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
 -- (by design since 2.0.0: the version pin moves on, to the release itself)
-check(toc:find("## Version: 2%.3%.1\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.3.1, with a release date in YYYY-MM-DD form")   -- (by design since 2.1.0: the version pin moves on, to the release itself)   -- (by design since 2.2.0-beta1: on to the new beta)   -- (by design since 2.2.0: on to the release itself)   -- (by design since 2.2.1-beta1: on to the hotfix beta)   -- (by design since 2.2.1: on to the release itself)   -- (by design since 2.3.0-beta1: on to the new beta)   -- (by design since 2.3.0-beta2: on to the next beta)   -- (by design since 2.3.0-beta3: on to the next beta)   -- (by design since 2.3.0-beta4: on to the next beta)   -- (by design since 2.3.0-beta5: on to the next beta)   -- (by design since 2.3.0-beta6: on to the next beta)   -- (by design since 2.3.0-beta7: on to the next beta)   -- (by design since 2.3.0-beta8: on to the next beta)   -- (by design since 2.3.0: on to the release itself)   -- (by design since 2.3.1-beta1: on to the hotfix beta)   -- (by design since 2.3.1-beta2: on to the next beta)   -- (by design since 2.3.1: on to the hotfix itself)   -- (by design since 2.3.1-beta3: production withdrawn, back to a beta)   -- (by design since 2.3.1, approved on beta3 with its Icons view fix: on to the hotfix itself)
+check(toc:find("## Version: 2%.3%.2\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.3.2, with a release date in YYYY-MM-DD form")   -- (by design since 2.1.0: the version pin moves on, to the release itself)   -- (by design since 2.2.0-beta1: on to the new beta)   -- (by design since 2.2.0: on to the release itself)   -- (by design since 2.2.1-beta1: on to the hotfix beta)   -- (by design since 2.2.1: on to the release itself)   -- (by design since 2.3.0-beta1: on to the new beta)   -- (by design since 2.3.0-beta2: on to the next beta)   -- (by design since 2.3.0-beta3: on to the next beta)   -- (by design since 2.3.0-beta4: on to the next beta)   -- (by design since 2.3.0-beta5: on to the next beta)   -- (by design since 2.3.0-beta6: on to the next beta)   -- (by design since 2.3.0-beta7: on to the next beta)   -- (by design since 2.3.0-beta8: on to the next beta)   -- (by design since 2.3.0: on to the release itself)   -- (by design since 2.3.1-beta1: on to the hotfix beta)   -- (by design since 2.3.1-beta2: on to the next beta)   -- (by design since 2.3.1: on to the hotfix itself)   -- (by design since 2.3.1-beta3: production withdrawn, back to a beta)   -- (by design since 2.3.1, approved on beta3 with its Icons view fix: on to the hotfix itself)   -- (by design since 2.3.2: on to the Loot Helper hotfix)
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -11554,7 +11562,7 @@ end)()
 ;(function()
 	-- 0.15.0 (prod): one clean 0.15.0 changelog section; the sword-and-shield replaces the helmet everywhere.
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
-	check(log:find("^## 2%.3%.1\n") and log:find("\n## 2%.3%.0\n") and log:find("\n## 2%.2%.1\n") and log:find("\n## 2%.2%.0\n") and log:find("\n## 2%.1%.0\n") and log:find("\n## 2%.0%.0\n") and log:find("\n## 1%.12%.3\n") and log:find("\n## 1%.12%.2\n") and log:find("\n## 1%.12%.1\n") and log:find("\n## 1%.12%.0\n") and log:find("\n## 1%.11%.0\n") and log:find("\n## 1%.10%.1\n") and log:find("\n## 1%.10%.0\n") and log:find("\n## 1%.9%.8\n") and log:find("\n## 1%.9%.7\n") and log:find("\n## 1%.9%.6\n") and log:find("\n## 1%.9%.5\n") and log:find("\n## 1%.9%.4\n") and log:find("\n## 1%.9%.3\n") and log:find("\n## 1%.9%.2\n") and log:find("\n## 1%.9%.1\n") and log:find("\n## 1%.9%.0\n") and log:find("\n## 1%.8%.0\n") and log:find("\n## 1%.7%.5\n") and log:find("\n## 1%.7%.4\n") and log:find("\n## 1%.7%.3\n") and log:find("\n## 1%.7%.2\n") and log:find("\n## 1%.7%.1\n") and log:find("\n## 1%.7%.0\n") and log:find("\n## 1%.6%.3\n") and log:find("\n## 1%.6%.2\n") and log:find("\n## 1%.6%.1\n") and log:find("\n## 1%.6%.0\n") and log:find("\n## 1%.5%.8\n") and log:find("\n## 1%.5%.7\n") and log:find("\n## 1%.5%.6\n") and log:find("\n## 1%.5%.5\n") and log:find("\n## 1%.5%.4\n") and log:find("\n## 1%.5%.3\n") and log:find("\n## 1%.5%.2\n") and log:find("\n## 1%.5%.1\n") and log:find("\n## 1%.5%.0\n") and log:find("\n## 1%.4%.2\n") and log:find("\n## 1%.4%.1\n") and log:find("\n## 1%.4%.0\n") and log:find("\n## 1%.3%.1\n") and log:find("\n## 1%.3%.0\n") and log:find("\n## 1%.2%.0\n") and log:find("\n## 1%.1%.0\n") and log:find("\n## 1%.0%.1\n") and log:find("\n## 1%.0%.0\n") and log:find("\n## 0%.15%.0\n") and not log:find("## 0%.15%.0%-beta") and not log:find("## 0%.15%.0%-rc"), "the changelog leads with 2.3.1 (the hotfix, by design since 2.3.1-beta1), then 2.3.0 (published 6 Dec), then 2.2.1 (published 5 Dec), then 2.2.0 (published 5 Dec), then 2.1.0 (published 4 Dec), then 2.0.0 (published 3 Dec), then 1.12.2 (by design since it was published, 30 Nov), 1.12.1, 1.12.0, 1.11.0, 1.10.1, 1.10.0, 1.9.8, 1.9.7, 1.9.6, 1.9.5, 1.9.4, 1.9.3, 1.9.2, 1.9.1, 1.9.0, 1.8.0, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.3, 1.6.2, 1.6.1, 1.6.0, 1.5.8, 1.5.7, 1.5.6, 1.5.5, 1.5.4, 1.5.3, 1.5.2, 1.5.1, 1.5.0, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.0, 1.1.0, 1.0.1 and 1.0.0, then one 0.15.0 section (the beta and rc entries folded in)")
+	check(log:find("^## 2%.3%.2\n") and log:find("\n## 2%.3%.1\n") and log:find("\n## 2%.3%.0\n") and log:find("\n## 2%.2%.1\n") and log:find("\n## 2%.2%.0\n") and log:find("\n## 2%.1%.0\n") and log:find("\n## 2%.0%.0\n") and log:find("\n## 1%.12%.3\n") and log:find("\n## 1%.12%.2\n") and log:find("\n## 1%.12%.1\n") and log:find("\n## 1%.12%.0\n") and log:find("\n## 1%.11%.0\n") and log:find("\n## 1%.10%.1\n") and log:find("\n## 1%.10%.0\n") and log:find("\n## 1%.9%.8\n") and log:find("\n## 1%.9%.7\n") and log:find("\n## 1%.9%.6\n") and log:find("\n## 1%.9%.5\n") and log:find("\n## 1%.9%.4\n") and log:find("\n## 1%.9%.3\n") and log:find("\n## 1%.9%.2\n") and log:find("\n## 1%.9%.1\n") and log:find("\n## 1%.9%.0\n") and log:find("\n## 1%.8%.0\n") and log:find("\n## 1%.7%.5\n") and log:find("\n## 1%.7%.4\n") and log:find("\n## 1%.7%.3\n") and log:find("\n## 1%.7%.2\n") and log:find("\n## 1%.7%.1\n") and log:find("\n## 1%.7%.0\n") and log:find("\n## 1%.6%.3\n") and log:find("\n## 1%.6%.2\n") and log:find("\n## 1%.6%.1\n") and log:find("\n## 1%.6%.0\n") and log:find("\n## 1%.5%.8\n") and log:find("\n## 1%.5%.7\n") and log:find("\n## 1%.5%.6\n") and log:find("\n## 1%.5%.5\n") and log:find("\n## 1%.5%.4\n") and log:find("\n## 1%.5%.3\n") and log:find("\n## 1%.5%.2\n") and log:find("\n## 1%.5%.1\n") and log:find("\n## 1%.5%.0\n") and log:find("\n## 1%.4%.2\n") and log:find("\n## 1%.4%.1\n") and log:find("\n## 1%.4%.0\n") and log:find("\n## 1%.3%.1\n") and log:find("\n## 1%.3%.0\n") and log:find("\n## 1%.2%.0\n") and log:find("\n## 1%.1%.0\n") and log:find("\n## 1%.0%.1\n") and log:find("\n## 1%.0%.0\n") and log:find("\n## 0%.15%.0\n") and not log:find("## 0%.15%.0%-beta") and not log:find("## 0%.15%.0%-rc"), "the changelog leads with 2.3.2 (the Loot Helper hotfix, by design since 2.3.2), then 2.3.1 (published 6 Dec), then 2.3.0 (published 6 Dec), then 2.2.1 (published 5 Dec), then 2.2.0 (published 5 Dec), then 2.1.0 (published 4 Dec), then 2.0.0 (published 3 Dec), then 1.12.2 (by design since it was published, 30 Nov), 1.12.1, 1.12.0, 1.11.0, 1.10.1, 1.10.0, 1.9.8, 1.9.7, 1.9.6, 1.9.5, 1.9.4, 1.9.3, 1.9.2, 1.9.1, 1.9.0, 1.8.0, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.3, 1.6.2, 1.6.1, 1.6.0, 1.5.8, 1.5.7, 1.5.6, 1.5.5, 1.5.4, 1.5.3, 1.5.2, 1.5.1, 1.5.0, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.0, 1.1.0, 1.0.1 and 1.0.0, then one 0.15.0 section (the beta and rc entries folded in)")
 	local section = log:match("(## 0%.15%.0\n.-)\n## ") or ""
 	local bad = false
 	for _, w in ipairs({ "colour", "favourite", "behaviour", "cancelled", "helmet", "\226\128\148" }) do if section:find(w) then bad = true end end

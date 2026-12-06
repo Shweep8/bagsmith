@@ -1,6 +1,8 @@
 -- 1.6.0: the 1.6.0-beta11 audit's own probe (independent/bound_lifecycle_probe.lua, its checks unchanged), kept in the suite. Evidence and the report:
 -- docs/plugins/audit-1.6.0-beta11/.
 -- (Run by the suite's runner, which has no AUDIT_CORE: the working copy's BagSmith. The only line added to the probe.)
+-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, not the Confirm pop-up; tests/lootask.lua stands in for its question)
+local ask = dofile("tests/lootask.lua")
 AUDIT_CORE = AUDIT_CORE or "BagSmith"
 -- Independent beta11 adversarial binding transitions. Mock only; unmodified candidate.
 local function boot(skin,rank,initialBound)
@@ -40,7 +42,7 @@ for _,skin in ipairs({'modern','classic'})do
  for _,bound in ipairs({false,true})do
   local n,M,S=boot(skin,'ah',bound);local R=n.MakeRoom;local tag=skin..' bound='..tostring(bound)
   local o=offer(R,7002);check(o and R:StillOk(o),tag..' original offer valid')
-  pick(R,'Common Trinket');click(R);local c=n.Popups.confirm;local stale=c.onYes
+  pick(R,'Common Trinket');click(R);local c=ask(n);local stale=c.onYes
   check(c:IsShown() and stale,tag..' confirmation exists')
   S.bound=not bound
   local ok,why=R:StillOk(o);check(not ok and why=='price',tag..' live binding transition changes ranked value and rejects prior offer: '..tostring(why))
@@ -60,7 +62,7 @@ for _,skin in ipairs({'modern','classic'})do
  end
  -- Binding metadata for waiting loot arrives after an explicit selection and confirmation.
  local n,M,S=boot(skin,'ah',false);local R=n.MakeRoom
- pick(R,'Common Trinket');click(R);local c=n.Popups.confirm;local stale=c.onYes;local o=offer(R,7002)
+ pick(R,'Common Trinket');click(R);local c=ask(n);local stale=c.onYes;local o=offer(R,7002)
  S.lootBound=true;R:Refresh()
  local w=R:Waiting()[1];check(w and w.values.bound=='bop' and w.values.ah==nil and R:Rank(w.values)==300,skin..' waiting BOP transition drops sale proceeds')
  check(R.chosen==nil and R.sel==nil and not R.selPicked and R.actRun==nil,skin..' new low-value BOP loot clears all offered choices')
@@ -71,6 +73,6 @@ for _,skin in ipairs({'modern','classic'})do
  -- Binding with no vendor price deliberately follows explicit no-price-confirmation path, never automatic deletion.
  S.lootBound=true;S.lootVendor=0;R:Refresh();local w0=R:Waiting()[1]
  check(w0.values.bound=='bop' and R:Rank(w0.values)==0,skin..' no-vendor BOP has no invented AH proceeds')
- pick(R,'Common Trinket');click(R);check(n.Popups.confirm:IsShown() and not M.deleted,skin..' no-price BOP still asks before destruction')
- S.lootVendor=300;R:Refresh();check(not n.Popups.confirm:IsShown()and not M.deleted,skin..' acquiring low vendor price cancels no-price offer')
+ pick(R,'Common Trinket');click(R);check(ask(n):IsShown() and not M.deleted,skin..' no-price BOP still asks before destruction')
+ S.lootVendor=300;R:Refresh();check(not ask(n):IsShown()and not M.deleted,skin..' acquiring low vendor price cancels no-price offer')
 end

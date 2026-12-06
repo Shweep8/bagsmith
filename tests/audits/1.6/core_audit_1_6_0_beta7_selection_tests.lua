@@ -2,6 +2,8 @@
 -- docs/plugins/audit-1.6.0-beta7/.
 -- Independent release audit. Run from the unmodified candidate repository with tools/run_tests.py.
 -- This file intentionally fails unmet requirements; it never invokes native inventory APIs.
+-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, not the Confirm pop-up; tests/lootask.lua stands in for its question)
+local ask = dofile("tests/lootask.lua")
 local function boot(skin)
  package.loaded.mock=nil
  local M=require('mock')
@@ -58,7 +60,7 @@ for _,skin in ipairs({'modern','classic'}) do
    local n,M=boot(skin);local R=n.MakeRoom;n:Set('makeRoomValue',from)
    if pick then rowFor(R,from=='ah' and 'Common Trinket' or 'Sturdy Boots').onPick() end
    n:Set('makeRoomAsk',true);act(R)
-   local c=n.Popups.confirm;check(c and c:IsShown(),skin..' pending question opens')
+   local c=ask(n);check(c and c:IsShown(),skin..' pending question opens')
    useProfile(n,from=='ah' and 'vendor' or 'ah');M.runTimers()
    local expected=from=='ah' and 'Common Trinket' or 'Sturdy Boots'
    check(not c:IsShown() and c.onYes==nil,skin..' profile drops old pending question')
@@ -99,17 +101,17 @@ for _,skin in ipairs({'modern','classic'}) do
  for _,confirm in ipairs({false,true}) do
   for _,mode in ipairs({'throws','knownquest','ordinary','absent'}) do
    local n,M=boot(skin);local R=n.MakeRoom
-   if confirm then n:Set('makeRoomAsk',true);act(R);check(n.Popups.confirm:IsShown(),skin..' fault setup confirmation') end
+   if confirm then n:Set('makeRoomAsk',true);act(R);check(ask(n):IsShown(),skin..' fault setup confirmation') end
    if mode=='throws' then C_Container.GetContainerItemQuestInfo=function()error('AUDIT transient final quest read failure')end
    elseif mode=='knownquest' then M.bags[0][1].quest=true
    elseif mode=='absent' then C_Container.GetContainerItemQuestInfo=nil end
-   if confirm then local c=n.Popups.confirm;c.yes:GetScript('OnClick')(c.yes) else act(R) end
+   if confirm then local c=ask(n);c.yes:GetScript('OnClick')(c.yes) else act(R) end
    local keep=mode=='throws' or mode=='knownquest'
    check((M.bags[0][1]~=nil)==keep,skin..' '..mode..' final check confirmed='..tostring(confirm))
    if mode=='throws' then
     C_Container.GetContainerItemQuestInfo=function()return {isQuestItem=false}end
     R:Refresh();act(R)
-    if confirm then local c=n.Popups.confirm;c.yes:GetScript('OnClick')(c.yes) end
+    if confirm then local c=ask(n);c.yes:GetScript('OnClick')(c.yes) end
     check(M.bags[0][1]==nil,skin..' transient read can recover after fresh user action')
    end
   end

@@ -1,5 +1,7 @@
 -- (by design since 2.0.0-beta7: Settings' Columns pages are redone, the cards this set reads are folded More cards
 -- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
+-- (by design since 2.3.2: the Loot Helper asks on its own Destroy button, not the Confirm pop-up; tests/lootask.lua stands in for its question)
+local ask = dofile("tests/lootask.lua")
 ;(function()
 	-- 1.6.0-beta6: the 1.6.0-beta5 audit's findings, past what its own probes check (they're in the suite too:
 	-- core_audit_1_6_0_beta5_*_tests.lua), and Shweep's Narrow Windows choice.
@@ -84,7 +86,7 @@
 		n, M = lootBoot(skin, { makeRoomAsk = true })
 		R = n.MakeRoom
 		R.frame.act:GetScript("OnClick")(R.frame.act)
-		local c = n.Popups.confirm
+		local c = ask(n)
 		check(c and c:IsShown() and c.lootHelperKey, skin .. ": Ask Before Destroying on: the click asks")
 		n:Set("priceSource", "blackthornes"); M.runTimers(); M.runTimers()
 		check(not c:IsShown() and M.bags[0][1] ~= nil, skin .. ": a different price source closes the question; nothing destroyed")

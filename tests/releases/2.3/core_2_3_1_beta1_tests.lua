@@ -141,7 +141,8 @@ end
 ------------------------------------------------------------------------
 do
 	local f = io.open("BagSmith/CHANGELOG.md"); local log = f:read("*a"); f:close()
-	check(log:sub(1, 10) == "## 2.3.1\n\n", "the changelog opens with 2.3.1")
+	check(log:sub(1, 10) == "## 2.3.1\n\n" or ((function() local a, b, c = log:match("^## (%d+)%.(%d+)%.(%d+)\n"); return a ~= nil and tonumber(a) * 1000000 + tonumber(b) * 1000 + tonumber(c) > 2003001 end)() and log:find("\n## 2.3.1\n\n", 1, true) ~= nil),
+		"the changelog opens with 2.3.1, or with a later release above it")   -- (by design since 2.3.2: a later release above it)
 	local sec = ("\n" .. log):match("\n## 2%.3%.1\n(.-)\n## 2%.3%.0\n") or ""
 	local flat = sec:gsub("\n  ", " ")
 	check(flat:find("\n*Heads up:*\n- *With Auto Height on, your bags now grow downward once they reach the top of your screen, instead of scrolling. They go back where you put them as they get shorter.*\n", 1, true) ~= nil,
