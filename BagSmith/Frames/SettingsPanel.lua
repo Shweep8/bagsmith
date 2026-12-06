@@ -39,7 +39,10 @@ local PAGES = {
 	-- dedicated spot") General leads the list, above the Look heading, with no heading of its own. It was the first
 	-- page under System.
 	{ "general", "General" },
-	{ "look", "Style" }, { "icons", "Item Icons" }, { "window", "Windows" },
+	-- (2.3.0-beta4, Shweep: "Item Icons needs to become multiple sections w/ some goals"; "to clarify I was speaking of
+	-- sub-seting areas under Itrem Icons"; "the two sub sections tho, we need to make sure NEW can fit after them and they
+	-- will need icons before them") two sub-pages, named short enough that a NEW tag fits after them in the list
+	{ "look", "Style" }, { "icons", "Item Icons" }, { "iconcorners", "Corners & Marks", "icons" }, { "specialbags", "Special Bags", "icons" }, { "window", "Windows" },
 	{ "sections", "Sections" }, { "dynamic", "Dynamic Sections", "sections" }, { "custom", "Custom Sections", "sections" }, { "globalsections", "Global Inv Sections", "sections" },
 	{ "columns", "Columns" }, { "bagcols", "Bag Columns", "columns" }, { "bankcols", "Bank Columns", "columns" }, { "globalcols", "Global Inv Columns", "columns" },
 	-- (2.0.0-beta10, Shweep: "change all language to simply Tabs as it is more universally understood") these four
@@ -66,6 +69,7 @@ Panel.PAGE_ICON = {
 	bagcols = MEDIA_PATH .. "mark.tga", bankcols = MEDIA_PATH .. "ui-bank.tga", globalcols = MEDIA_PATH .. "ui-globe.tga",
 	bagsheets = MEDIA_PATH .. "mark.tga", banksheets = MEDIA_PATH .. "ui-bank.tga", globalsheets = MEDIA_PATH .. "ui-globe.tga",
 	loothelper = MEDIA_PATH .. "ui-pouch.tga", dehelper = MEDIA_PATH .. "ui-disenchant.tga",
+	iconcorners = MEDIA_PATH .. "ui-set-corners.tga", specialbags = MEDIA_PATH .. "ui-set-specialbag.tga",   -- (2.3.0-beta4)
 	-- (1.9.0-beta10, Shweep's concepts) the main pages
 	general = MEDIA_PATH .. "ui-set-general.tga", look = MEDIA_PATH .. "ui-set-style.tga", icons = MEDIA_PATH .. "ui-set-icons.tga",
 	window = MEDIA_PATH .. "ui-set-windows.tga", sections = MEDIA_PATH .. "ui-set-sections.tga", columns = MEDIA_PATH .. "ui-set-columns.tga",
@@ -139,10 +143,11 @@ Panel.NEW = {
 	-- Hide the Free Slot Counts, Hide the Bag Bar Button, Brighten on Mouseover and its Opacity, Fading & Combat card.)
 	-- (2.3.0-beta2) Dim Junk's four cards (their key, __dimJunk) in place of Dim Junk Look, in the same card.
 	release = "2.3",
-	pages = {},
+	pages = { iconcorners = true, specialbags = true },
 	-- (2.3.0-beta2) and Auto Width, Icons Across and Auto Height inside the folded Width & Height card on Windows
-	-- (2.3.0-beta3) Dim Junk's card is Junk & Unusable Items now (Icon Size & Dimming became two cards)
-	heads = { ["icons/Junk & Unusable Items"] = "icons", ["sections/Pinned Sections"] = "sections", ["window/Width & Height"] = "window" },
+	-- (2.3.0-beta3) Dim Junk's card is Junk & Unusable Items now (Icon Size & Dimming became two cards); (2.3.0-beta4) and
+	-- Item Icons' At a Glance now, open on the page, so the row carries the tag; Item Icons' two sub-pages are new
+	heads = { ["sections/Pinned Sections"] = "sections", ["window/Width & Height"] = "window" },
 	keys = { __dimJunk = "icons", showEmptyPinned = "sections", autoWidth = "window", autoHeight = "window", iconsAcross = "window" },
 	buttons = {},
 	added = {},
@@ -912,6 +917,13 @@ Panel.WrapText = wrapText   -- (2.0.0-beta11) Quick Setup's centered lines wrap 
 -- searchable.
 -- info.state (1.10.0-beta9): a few quiet words at the right end of the heading's line (an addon's state on the Other
 -- Addons page: "Installed"); info.stateOn draws them in the text color, otherwise muted.
+-- (2.3.0-beta4) a heading a link may also find by the names of the cards it took over (as Panel:More's also)
+function Panel:HeadAlso(text, info, also)
+	if self.seek and not self.seekY and not self.filter then
+		for _, a in ipairs(also or {}) do if a:lower() == self.seek then self.seekY = self.y end end
+	end
+	return self:Head(text, info)
+end
 function Panel:Head(text, info)
 	self:CloseCard()
 	if self.seek and not self.seekY and not self.filter and tostring(text):lower() == self.seek then self.seekY = self.y end   -- (beta18) Open's heading
@@ -1856,6 +1868,19 @@ do
 		[true] = function() return questRow(true) end,
 		[false] = function() return questRow(false) end,
 	}
+	-- (2.3.0-beta4) Unusable Items: one green item, larger, with the red overlay over it or without
+	local function unusableItem(red)
+		local o = {}
+		local size = 36
+		local x, y = (PIC_W - size) / 2, (PIC_H - size) / 2
+		iconOf(o, x, y, size, "q2", 2)
+		if red then o[#o + 1] = { x + 2, y + 2, size - 4, size - 4, "unusable", nil, 1 } end
+		return o
+	end
+	PICTURES.unusableOverlay = {
+		[true] = function() return unusableItem(true) end,
+		[false] = function() return unusableItem(false) end,
+	}
 	-- (2.3.0-beta2, Shweep on beta1's three drawings: "new junk image cards are rather confusing to understand what the
 	-- focus of the decision is"; of two ways shown him, "option B and instead of the checkbox just have 4 side by side.
 	-- also maybe this is one time we use a sample Junk item ID: 134321") Dim Junk: one junk item, larger, as the bags
@@ -2035,6 +2060,8 @@ local function toneColor(tone)
 		return r + (bg[1] - r) * d, g + (bg[2] - g) * d, b + (bg[3] - b) * d, 1
 	end
 	if tone == "panel" then return 1, 1, 1, 0.045 end
+	-- (2.3.0-beta4) the Unusable Item Overlay's red, as Core/Usability.lua washes an item (at its default strength)
+	if tone == "unusable" then return 0.85, 0.1, 0.1, 0.35 end
 	local r, g, b = Skins:Color("text")
 	return r, g, b, (tone == "bar" and 0.38) or (tone == "dim" and 0.16) or (tone == "faint" and 0.09) or 0.24   -- (block: 0.24)
 end
@@ -3559,8 +3586,19 @@ Panel.ROWS = {
 	border = { page = "icons", kind = "Pick", key = "border", label = "Rarity Frames", options = { { "all", "All" }, { "unc", "Green and Up" }, { "off", "Off" } } },
 	-- (2.0.0-beta7, Shweep on "Quest items get a gold frame, whatever Rarity Borders is set to.": "the second half of
 	-- that is so confusing"; of three offered: "Go with 2")
-	questFrame = { page = "icons", kind = "Pick", key = "questFrame", label = "Gold Frame for Quest Items", options = { { true, "Gold Frame" }, { false, "Off" } },
+	-- (2.3.0-beta4, Shweep: "Gold Frame for Quest Items (btw think that is backwards for ease of skimming)") its subject
+	-- first; a search for the old words still finds it
+	questFrame = { page = "icons", kind = "Pick", key = "questFrame", label = "Quest Item Frame", options = { { true, "Gold Frame" }, { false, "Off" }, keywords = "gold frame for quest items" },
 		help = "Shows a gold frame on quest items." },   -- (1.8.0-beta11)
+	-- (2.3.0-beta4, Shweep's Item Icons page: "Rarity, Gold Frame for Quest Items ..., Junk Dimming and Unsable Items all
+	-- kinda go together") Unusable Items as picture cards like the rows around it, its strength beside them
+	-- (Panel:RowBeside); stored as before (unusableOverlay, unusableOverlayOpacity)
+	unusableOverlay = { page = "icons", kind = "Pick", key = "unusableOverlay", label = "Unusable Items",
+		options = { { true, "Red Overlay" }, { false, "Off" }, keywords = "unusable item overlay red requirements can't use" },
+		help = "Puts a see-through red overlay on gear, recipes and consumables whose requirements this character doesn't meet." },
+	unusableOverlayOpacity = { page = "icons", kind = "Step", key = "unusableOverlayOpacity", label = "Opacity", step = 0.05, fmt = "%d%%",
+		help = function(db) if not db.unusableOverlay then return "Works only while the overlay is on." end end,
+		opts = function(db) if not db.unusableOverlay then return { disabled = true, why = "Works only while the overlay is on." } end end },
 	borderWeight = { page = "icons", kind = "Pick", key = "borderWeight", label = "Icon Frame Weight", options = { { "normal", "Normal" }, { "bold", "Bold" } },
 		help = "Bold makes frames brighter in the Classic skin and thicker in the Modern skin." },
 	-- (2.3.0-beta1) Dim Junk Look, a row of three cards under the Dim Junk switch, greyed while it was off.
@@ -4048,15 +4086,59 @@ pages.icons = function(self, db)
 	-- (2.0.0-beta7, Shweep: "we use the term borders and frames interchangeably - let's use the word frame") The edge
 	-- around an item icon is a frame wherever a player reads: this line, the two rows' names, and their help. The saved
 	-- keys stay border and borderWeight, so nothing saved changes. A search for border still finds them (matches).
-	self:Text("Frames, marks and corners on your item icons.")
-	-- (2.0.0-beta18) Frames: its three rows are all frames since 2.0's renames. It was Appearance, which a search or a
-	-- link still finds (also)
-	if self.filter then self:Head("Frames", { noIcon = true, keywords = "appearance" })   -- (while searching, its old name finds it)
-	else self:Card("Frames", { "Appearance" }) end
-	self:Row("border")       -- (2.0.0-beta9) these three are written once, in Panel.ROWS: Quick Setup shows them too
+	-- (2.3.0-beta4, Shweep: "Item Icons needs to become multiple sections w/ some goals. Icon Size is important to stand
+	-- out as it's the primary setting. Rarity, Gold Frame for Quest Items ..., Junk Dimming and Unsable Items all kinda go
+	-- together and even would be awesome above the fold.. Frame Weight is kinda secondary to them, but important all the
+	-- same.. Ilvl kinda goes w/ corners... Special Bag Indicators dedicatea"; "to clarify I was speaking of sub-seting
+	-- areas under Itrem Icons"; of the drawing, "what you shared originally was fine I guess for the entire page even tho
+	-- it breaks rule and goes below fold"; "not sure about icon size preview tho, just a picker is fine I think") Item
+	-- Icons: Icon Size first, on a card of its own; At a Glance, what tells items apart, open; Icon Frame Weight after a
+	-- line. Corners & Marks and Special Bags are its sub-pages (PAGES). Links and searches that name the cards that were
+	-- here land where they went: At a Glance takes Frames, Appearance, Junk & Unusable Items and Icon Size & Dimming
+	-- (headAlso); Panel.MOVED sends Marks, Icon Corners and Special Bag Slot Indicators to the sub-pages.
+	self:Text("How your item icons look, and what they tell you.")
+	self:Card("Icon Size", { "Size and Dimming" })
+	-- (2.0.0-beta8) the view is a tag after its name; it was in the name, "Icon Size (Icons View)", which a search
+	-- still finds (the keywords below)
+	self:Step("iconSize", "Icon Size", 2, "%d", nil, {
+		title = "Smaller icons",
+		lines = {
+			-- (2.3.0-beta1, the plain-words pass, batch 4 #2)
+			"Cooldown numbers show on an icon only when they fit. At smaller sizes, the dark sweep still shows the cooldown. List rows work the same way.",
+			"|cff999999Cooldown times follow the game's own option for cooldown numbers.|r",
+		},
+		keywords = "cooldown cooldowns timer timers countdown (icons view)",
+	}, { view = "Icons view" })
+	-- At a Glance: rarity, quest items, junk and unusable items; Icon Frame Weight after a line
+	self:HeadAlso("At a Glance", { noIcon = true, keywords = "frames appearance rarity quest junk dim dimming unusable size and dimming" },
+		{ "Frames", "Appearance", "Junk & Unusable Items", "Icon Size & Dimming" })
+	self:Groups()
+	self:Row("border")       -- (2.0.0-beta9) written once, in Panel.ROWS: Quick Setup shows these too
 	self:Row("questFrame")
+	self:Row("dimJunk")      -- (2.3.0-beta2) four cards, Off and the three looks
+	self:RowBeside("unusableOverlay", { "unusableOverlayOpacity" })
+	self:GroupLine()
 	self:Row("borderWeight")
-	self:Caption("More")
+end
+-- (2.3.0-beta4) Item Icons' sub-page: what shows on an icon's corners, and the marks that go there (Item Level, the green
+-- dot). Icon Corners keeps its own heading; Marks keeps its name, so a link to either lands here (Panel.MOVED).
+pages.iconcorners = function(self, db)
+	self:Text("What shows on your icons' corners, and the marks that go there.")
+	self:IconCorners()
+	self:Head("Marks", { noIcon = true, keywords = "item level ilvl green dot new" })
+	self:Check("newdot", "Green Dot on New Items", "Marks new items with a green dot until you point at them.")
+	if db.newdot then
+		self:Indented(function()
+			self:Check("newdotClearRecent", "Clear Recent Also Clears Green Dots", "Clearing your Recent Items also removes the green dots.")
+		end)
+	end
+	self:Check("iconItemLevel", "Item Level (ilvl)", "Shows the item level on weapons and armor in Icons view. Choose its corner under Icon Corners.", { view = "Icons view" })
+	-- (2.3.0-beta1, the plain-words pass, batch 4 #7)
+	self:Indented(function() self:Color("iconItemLevelColor", "Item Level Color", "The color of the item level.") end)
+end
+-- (2.3.0-beta4) Item Icons' sub-page: special bags' slot indicators, one kind at a time
+pages.specialbags = function(self, db)
+	self:Text("Tell your special bags' slots apart: an inner glow, or the slot's frame in a color of your choice.")
 	-- (1.8.0-beta5) Special bags: an inner glow per kind of bag, each off until turned on, in a color of your choice
 	-- (beta7 feedback, Shweep) "Special Bag Slot Indicators"; it was "Special Bags"
 	-- (beta5 feedback, Shweep) each kind's options sit under it and name it: its items too (on by default), its color
@@ -4080,78 +4162,21 @@ pages.icons = function(self, db)
 			end)
 		end
 	end
-	-- (2.0.0-beta5) the card's line: the kinds whose indicator is on, by name while there are one or two
-	local on = {}
-	for _, k in ipairs(kinds) do if db["glow_" .. k.key] then on[#on + 1] = ns:BagKindName(k.key) end end
-	local kindsLine = (#on == 0 and "None on") or (#on == 1 and (on[1] .. " is on")) or (#on == 2 and (on[1] .. " and " .. on[2] .. " are on")) or (#on .. " kinds are on")
-	self:More("Special Bag Slot Indicators", kindsLine, function()
-		-- (1.11.0-beta3, Shweep: "where you select which Special Bag to edit first (dropdown maybe?) and then the settings
-		-- show up for it") One kind at a time: a Special Bag list, each kind marked when its indicator is on, and under it
-		-- that kind's own settings. Twelve switches in a column became one list. A search still looks through every kind.
-		if self.filter then
-			for _, k in ipairs(kinds) do kindRows(k) end
-		else
-			local picked = self:PickedBagKind(kinds, db)
-			local choices = {}
-			for _, k in ipairs(kinds) do
-				choices[#choices + 1] = { key = k.key, label = ns:BagKindName(k.key) .. (db["glow_" .. k.key] and " (On)" or "") }
-			end
-			self:Dropdown("bagKindPick", "Special Bag", choices, "Choose a kind of bag, then set up its indicator below.",
-				{ get = function() return picked end, set = function(v) self.bagKind = v; self:Refresh() end })
-			for _, k in ipairs(kinds) do if k.key == picked then kindRows(k) end end
-		end
-	end)
-	-- (2.3.0-beta3, Shweep: "let's update Icon Size & Dimming - right now its kinda confusing, says nothing about Junk and
-	-- unusable items is lost inside there"; of two ways drawn, "A - two cards") Icon Size on its own card, and Junk &
-	-- Unusable Items for Dim Junk and the Unusable Item Overlay, each card's line saying how it is set. A link or a search
-	-- that names the card they shared ("Icon Size & Dimming", and before it "Size and Dimming") lands on Junk & Unusable
-	-- Items, where the settings it was named for are.
-	self:More("Icon Size", Panel.IconSizeLine(db), function()
-		-- (2.0.0-beta8) the view is a tag after its name; it was in the name, "Icon Size (Icons View)", which a search
-		-- still finds (the keywords below)
-		self:Step("iconSize", "Icon Size", 2, "%d", nil, {
-			title = "Smaller icons",
-			lines = {
-				-- (2.3.0-beta1, the plain-words pass, batch 4 #2)
-				"Cooldown numbers show on an icon only when they fit. At smaller sizes, the dark sweep still shows the cooldown. List rows work the same way.",
-				"|cff999999Cooldown times follow the game's own option for cooldown numbers.|r",
-			},
-			keywords = "cooldown cooldowns timer timers countdown (icons view)",
-		}, { view = "Icons view" })
-	end, nil, { noIcon = true, keywords = "icon size icons" })
-	self:More("Junk & Unusable Items", Panel.JunkLine(db), function()
-		self:Groups()
-		self:Row("dimJunk")   -- (2.3.0-beta2) four cards, Off and the three looks; it was a switch and Dim Junk Look under it
-		self:GroupLine()
-		-- (2.3.0-beta1, the plain-words pass, batch 4 #1)
-		self:Check("unusableOverlay", "Unusable Item Overlay", "Puts a see-through red overlay on gear, recipes and consumables whose requirements this character doesn't meet.")
-		self:Indented(function()
-			-- (1.9.2-beta1, Shweep) "Unusable Item Opacity" (Jeor's "Unusable Overlay Opacity")
-			self:Step("unusableOverlayOpacity", "Unusable Item Opacity", 0.05, "%d%%", "How strong the red tint is on unusable items.", nil, { disabled = not db.unusableOverlay })
-		end)
-	end, { "Icon Size & Dimming", "Size and Dimming" }, { noIcon = true, keywords = "junk dim dimming grey gray unusable red overlay size and dimming" })
-	-- (2.0.0-beta5) the card's line names only the marks that are on
-	local marks = {}
-	if db.newdot then marks[#marks + 1] = "green dot on new items" end
-	if db.iconItemLevel then marks[#marks + 1] = "item level on gear" end
-	local marksLine = #marks == 0 and "None on" or (table.concat(marks, ", "):gsub("^%l", string.upper))
-	self:More("Marks", marksLine, function()
-		self:Check("newdot", "Green Dot on New Items", "Marks new items with a green dot until you point at them.")
-		if db.newdot then
-			self:Indented(function()
-				self:Check("newdotClearRecent", "Clear Recent Also Clears Green Dots", "Clearing your Recent Items also removes the green dots.")
-			end)
-		end
-		self:Check("iconItemLevel", "Item Level (ilvl)", "Shows the item level on weapons and armor in Icons view. Choose its corner under Icon Corners.", { view = "Icons view" })
-		-- (2.3.0-beta1, the plain-words pass, batch 4 #7)
-		self:Indented(function() self:Color("iconItemLevelColor", "Item Level Color", "The color of the item level.") end)
-	end)
-	-- (2.0.0-beta5) Icon Corners in a folded card of its own, whose title is its heading. While searching the fold does
-	-- not count, and its heading is the one it always had: found by the marks' names too, and shown once.
+	self:Card("Special Bag Slot Indicators", { "Special Bags" })
+	-- (1.11.0-beta3, Shweep: "where you select which Special Bag to edit first (dropdown maybe?) and then the settings
+	-- show up for it") One kind at a time: a Special Bag list, each kind marked when its indicator is on, and under it
+	-- that kind's own settings. Twelve switches in a column became one list. A search still looks through every kind.
 	if self.filter then
-		self:IconCorners()
+		for _, k in ipairs(kinds) do kindRows(k) end
 	else
-		self:More("Icon Corners", "Choose what shows in each corner of an icon", function() self:IconCorners(true) end)
+		local picked = self:PickedBagKind(kinds, db)
+		local choices = {}
+		for _, k in ipairs(kinds) do
+			choices[#choices + 1] = { key = k.key, label = ns:BagKindName(k.key) .. (db["glow_" .. k.key] and " (On)" or "") }
+		end
+		self:Dropdown("bagKindPick", "Special Bag", choices, "Choose a kind of bag, then set up its indicator below.",
+			{ get = function() return picked end, set = function(v) self.bagKind = v; self:Refresh() end })
+		for _, k in ipairs(kinds) do if k.key == picked then kindRows(k) end end
 	end
 end
 
@@ -5564,7 +5589,9 @@ end
 -- the page doesn't have leaves it at the top.
 -- (2.0.0-beta18) Headings that left a page for another, so a link written for the old place lands on the new one:
 -- Style's Tabs card (once Sheet Tabs) is the Tabs page's card, and its List View Rows is Columns' Rows card.
-Panel.MOVED = { look = { ["tabs"] = "sheets", ["sheet tabs"] = "sheets", ["list view rows"] = "columns" } }
+Panel.MOVED = { look = { ["tabs"] = "sheets", ["sheet tabs"] = "sheets", ["list view rows"] = "columns" },
+	-- (2.3.0-beta4) Item Icons' cards that went to its sub-pages
+	icons = { ["special bag slot indicators"] = "specialbags", ["special bags"] = "specialbags", ["marks"] = "iconcorners", ["icon corners"] = "iconcorners" } }
 function Panel:Open(page, heading)
 	local moved = heading and Panel.MOVED[page] and Panel.MOVED[page][heading:lower()]
 	if moved then page = moved end

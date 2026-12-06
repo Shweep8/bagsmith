@@ -34,7 +34,7 @@ do
 	local WANT = {
 		{ "Improved Window Size Settings", "The Fit to Items option can now adjust your bags' size for you. Auto Height sets the height from your first tab's items, up to the top of your screen. Auto Width sets the width from your Icons Across, or your columns in List view. Find both in Settings > Windows > Width & Height, and in Quick Setup." },   -- (by design since 2.3.0-beta3, his "go" on the reworded line)   -- (by design since 2.3.0-beta3: his start, "Improved Window Size Settings: The Fit to Items option now allows you to...")
 		{ "Improved Section Values", "with a price addon like Auctionator, section headers now show what your items are worth at the auction house, by default." },
-		{ "More Ways to Dim Junk", "Dim Junk now has three looks: Sepia, as before, plus new Grayscale and Black and White. Pick one in Settings > Item Icons > Junk & Unusable Items." },   -- (by design since 2.3.0-beta3: Dim Junk's card is Junk & Unusable Items)
+		{ "More Ways to Dim Junk", "Dim Junk now has three looks: Sepia, as before, plus new Grayscale and Black and White. Pick one in Settings > Item Icons > At a Glance." },   -- (by design since 2.3.0-beta4: Dim Junk is in At a Glance on Item Icons)   -- (by design since 2.3.0-beta3: Dim Junk's card is Junk & Unusable Items)
 		{ "Clear Your Search and Filters More Easily", "when a search or filter is hiding items, an X shows right after the search box. Click the X to clear the filter." },
 		{ "Improved Section Visibility", "hide any of your sections while it's empty, right from its editor. Pinned sections can now hide while empty too, under Settings > Sections > Pinned Sections." },
 		{ "Contextual Improvements", "settings, the helpers, chat messages and Quick Setup now read more plainly." },

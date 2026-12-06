@@ -32,7 +32,7 @@ WN.ENTRIES = {
 	{ v = "2.3.0", heading = "BagSmith 2.3", items = {
 		"|cfffac775Improved Window Size Settings:|r The Fit to Items option can now adjust your bags' size for you. Auto Height sets the height from your first tab's items, up to the top of your screen. Auto Width sets the width from your Icons Across, or your columns in List view. Find both in Settings > Windows > Width & Height, and in Quick Setup.",
 		"|cfffac775Improved Section Values:|r with a price addon like Auctionator, section headers now show what your items are worth at the auction house, by default.",
-		"|cfffac775More Ways to Dim Junk:|r Dim Junk now has three looks: Sepia, as before, plus new Grayscale and Black and White. Pick one in Settings > Item Icons > Junk & Unusable Items.",
+		"|cfffac775More Ways to Dim Junk:|r Dim Junk now has three looks: Sepia, as before, plus new Grayscale and Black and White. Pick one in Settings > Item Icons > At a Glance.",
 		"|cfffac775Clear Your Search and Filters More Easily:|r when a search or filter is hiding items, an X shows right after the search box. Click the X to clear the filter.",
 		"|cfffac775Improved Section Visibility:|r hide any of your sections while it's empty, right from its editor. Pinned sections can now hide while empty too, under Settings > Sections > Pinned Sections.",
 		"|cfffac775Contextual Improvements:|r settings, the helpers, chat messages and Quick Setup now read more plainly.",
