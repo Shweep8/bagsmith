@@ -1913,6 +1913,29 @@ View.AUTO_ITEM_MAX = 320   -- List view: the widest Item column Auto Width makes
 -- List view: a column with no width of its own (one never dragged) is as wide as in a window at Fit to Items' first Max
 -- Width (680), where it takes its share of the row: a share of a width still being worked out would be no width at all
 View.AUTO_COL_ROW = 680 - 2 * PAD - BAR_ROOM
+-- (2.3.1, Shweep, with a screenshot of Icons Across at 8 and nine icons in a row: "it doesn't seem to really respect
+-- how many icons across you set") The window has a least width (View:MinWidthNow: 440, or what its footer and tabs
+-- need), and Auto Width never goes under it: when Icons Across asked for a list narrower than that, the list filled
+-- the least width anyway, and the rows held more icons than were asked for (8 at Icon Size 37 showed 9, at 30 showed
+-- 11). His pick, of three: limit the setting. The fewest Icons Across is what the least width holds at this Icon Size
+-- (37: 9, 30: 11, 24: 14, 48: 7, so the setting's own 8), and the number in use is never below it. The saved number
+-- stays as the player set it, so a bigger Icon Size later brings it back. Split View and Compact View keep their
+-- packing: Icons Across is the window's width, and side-by-side sections share it, with their gaps.
+function View.FewestAcross()
+	local db = ns.db
+	local size = (tonumber(db and db.iconSize) or 37) + GAP
+	local V = ns.Window and ns.Window.main
+	local least, gutter = View.MIN_W.main - 2 * PAD, 0
+	if V and V.MinWidthNow and V.AutoChrome then
+		least = V:MinWidthNow() - V:AutoChrome()
+		gutter = (db.skin == "classic") and 3 * Buttons.PixelSize(V.frame) or 0
+	end
+	return math.max(1, math.floor((least - 2 * gutter + GAP) / size))
+end
+-- The Icons Across in use: the player's own, or the fewest the window can show when theirs is fewer.
+function View.IconsAcross()
+	return math.max(tonumber(ns.db and ns.db.iconsAcross) or 14, View.FewestAcross())
+end
 -- Whether Auto Width and Auto Height apply to this window now.
 function View:AutoSize()
 	if not self.isMain then return false, false end
@@ -1977,7 +2000,7 @@ function View:AutoListWidth()
 	if view == "icons" then
 		-- as Frames/ViewList.lua's View:Layout lays icons out: Icons Across of them, the gaps between, Classic's gutters
 		local gutter = (db.skin == "classic") and 3 * Buttons.PixelSize(self.frame) or 0
-		want = db.iconsAcross * (db.iconSize + GAP) - GAP + 2 * gutter
+		want = View.IconsAcross() * (db.iconSize + GAP) - GAP + 2 * gutter   -- (2.3.1: never fewer than the window can show)
 	else
 		want = self:AutoColumnsWidth()
 	end

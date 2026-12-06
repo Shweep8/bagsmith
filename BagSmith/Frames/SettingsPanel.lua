@@ -2505,6 +2505,7 @@ function Panel.StepValue(key)
 		local G = ns.Inventory and ns.Inventory:Settings() or {}
 		return G[g[1]] or (g[1] == "w" and (V and V.GLOBAL_W or 750) or (V and V.GLOBAL_H or 620))
 	end
+	if key == "iconsAcross" and ns.View and ns.View.IconsAcross then return ns.View.IconsAcross() end   -- (2.3.1) the number in use
 	return ns.db[key]
 end
 local function stepShow(w)
@@ -2559,6 +2560,13 @@ function Panel:Step(key, label, step, fmt, help, info, opts)
 		if off then if b.Disable then b:Disable() end else if b.Enable then b:Enable() end end
 		if b.EnableMouse then b:EnableMouse(not off) end
 		b:SetAlpha(off and 0.5 or 1)
+	end
+	-- (2.3.1) opts.least: the fewest this row can be set to now (Icons Across, by Icon Size); there the minus greys out
+	s.least = opts and opts.least or nil
+	if not off and s.least and (Panel.StepValue(key) or 0) <= s.least then
+		if s.minus.Disable then s.minus:Disable() end
+		if s.minus.EnableMouse then s.minus:EnableMouse(false) end
+		s.minus:SetAlpha(0.5)
 	end
 	if off then s.text:SetTextColor(Skins:Color("muted")) end
 	-- (2.0.0-beta28) greyed, with a reason (opts.why): a cover over its minus, number and plus says it when pointed at
@@ -3419,13 +3427,32 @@ Panel.AUTO = {
 	listTitle = "In List view",
 	listText = "Icons Across isn't used. Auto Height works the same in both views.",   -- (2.3.0-beta3: Auto Width's own help says how it sizes List view now)
 }
+-- (2.3.1, his pick "limit the setting"; his "let's make sure the clarifier is written well and easy to understand") Icons
+-- Across can't go below what the window's least width holds at this Icon Size (View.FewestAcross). The fewest it can be
+-- set to now (never under the setting's own 8); whether it's there; and the line under it that says why the minus stops.
+function Panel.AcrossLeast()
+	local V = ns.View
+	return math.max(8, V and V.FewestAcross and V.FewestAcross() or 8)
+end
+function Panel.AcrossAtLeast()
+	return (Panel.StepValue("iconsAcross") or 0) <= Panel.AcrossLeast() and Panel.AcrossLeast() > 8
+end
+Panel.ACROSS_FLOOR = "Your bags are always at least %d icons wide at Icon Size %d, so %d is the lowest you can set. For fewer icons across, raise Icon Size."
+-- Quick Setup's number column is narrow, and the Auto Size step has to fit its page: the same fact, shorter
+Panel.ACROSS_FLOOR_SHORT = "The lowest at Icon Size %d."
+function Panel.AcrossFloorText()
+	local n = Panel.AcrossLeast()
+	if Panel.wizard then return Panel.ACROSS_FLOOR_SHORT:format(tonumber(ns.db.iconSize) or 37) end
+	return Panel.ACROSS_FLOOR:format(n, tonumber(ns.db.iconSize) or 37, n)
+end
 -- (2.3.0-beta2) Width & Height's line, as the switches stand: "14 icons across, as tall as needed", "Up to 680 wide and
 -- 720 tall" (as before), and the two ways between
 function Panel.SizeSummary(db)
 	local function n(v) return tonumber(v) or 0 end
 	if db.sizeMode ~= "auto" then return ("%d wide and %d tall"):format(n(db.fixW), n(db.fixH)) end
-	if db.autoWidth and db.autoHeight then return ("%d icons across, as tall as needed"):format(n(db.iconsAcross)) end
-	if db.autoWidth then return ("%d icons across, up to %d tall"):format(n(db.iconsAcross), n(db.maxH)) end
+	local across = n(Panel.StepValue("iconsAcross"))   -- (2.3.1) the number in use
+	if db.autoWidth and db.autoHeight then return ("%d icons across, as tall as needed"):format(across) end
+	if db.autoWidth then return ("%d icons across, up to %d tall"):format(across, n(db.maxH)) end
 	if db.autoHeight then return ("Up to %d wide, as tall as needed"):format(n(db.maxW)) end
 	return ("Up to %d wide and %d tall"):format(n(db.maxW), n(db.maxH))
 end
@@ -3680,12 +3707,16 @@ Panel.ROWS = {
 	-- off, each saying why (in Quick Setup, with Window Size on Scalable, all three, the reason in their tooltip: the
 	-- cards' line says it). Icons Across is marked for Icons view in Settings (Quick Setup's help line says List view's way).
 	iconsAcross = { page = "window", kind = "Step", key = "iconsAcross", label = "Icons Across", step = 1, fmt = "%d",
-		help = function(db) if db.sizeMode == "auto" and not db.autoWidth then return Panel.AUTO.acrossOff end end,
+		help = function(db)
+			if db.sizeMode == "auto" and not db.autoWidth then return Panel.AUTO.acrossOff end
+			-- (2.3.1) at the fewest the window can show, why the minus stops
+			if db.sizeMode == "auto" and Panel.AcrossAtLeast() then return Panel.AcrossFloorText() end
+		end,
 		opts = function(db)
 			local view = (not Panel.wizard) and "Icons view" or nil
 			if db.sizeMode ~= "auto" then return { disabled = true, why = Panel.AUTO_SIZE_WHY, view = view } end
 			if not db.autoWidth then return { disabled = true, why = Panel.AUTO.acrossOff, view = view } end
-			return { view = view }
+			return { view = view, least = Panel.AcrossLeast() }
 		end },
 	maxW = { page = "window", kind = "Step", key = "maxW", label = "Max Width", step = 20, fmt = "%d",
 		help = function(db) if db.sizeMode == "auto" and db.autoWidth then return Panel.AUTO.maxWOff end end,
