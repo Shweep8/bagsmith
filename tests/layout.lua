@@ -8,6 +8,9 @@
 --              anchored through one, reads nothing (IsRectValid false) until the next pass. A pass runs at each frame's
 --              end, before M.runTimers runs the queued timers (C_Timer.After(0), ns:NextFrame); a frame whose size the
 --              pass changed gets its OnSizeChanged then. (The code itself relies on this: ViewList.lua's View:RowWidth.)
+--   "staleok"  (2.3.1-beta2) as stale, but IsRectValid says yes for anything laid out once: a client that answers the
+--              last layout's sizes and calls them ready. Forever's, by Shweep's numbers on 2.3.1-beta1: Travel Mode
+--              turned off, the redraw read the list area as it was (the window's chrome 104 where it was 158).
 --   "stale"    as deferred, but such a region reads where it stood at the last pass (IsRectValid false all the same):
 --              the other answer a client may give, so a measure must ask IsRectValid, not only look for nothing
 -- Install with G.install(M) right after require("mock"), before the addon loads. Written first as a probe (Shweep's
@@ -134,7 +137,7 @@ local function rect(r)
 	if G.mode == "fresh" then return resolve(r) end
 	if r == _G.UIParent then return 0, 0, G.W, G.H end
 	if dirty(r) then
-		local l = (G.mode == "stale") and laid[r]
+		local l = (G.mode == "stale" or G.mode == "staleok") and laid[r]
 		if l then return l[1], l[2], l[3], l[4] end
 		return nil
 	end
@@ -250,6 +253,7 @@ local function addMethods(r)
 	r.GetRect = function(self) local L, B, R, T = rect(self); if not L then return nil end return L, B, R - L, T - B end
 	r.IsRectValid = function(self)
 		if G.mode == "fresh" then return resolve(self) ~= nil end
+		if G.mode == "staleok" then return self == _G.UIParent or laid[self] ~= nil end
 		return self == _G.UIParent or (not dirty(self) and laid[self] ~= nil)
 	end
 	-- a size the region was given reads at once; a size its anchors give it reads from its rectangle

@@ -141,7 +141,9 @@ local STEPS = {
 		rows = "pick:sizeMode > pick:side", where = "Find these later in Settings > Windows." },
 	-- (by design since 2.3.0-beta2: Auto Width and Auto Height: Auto Size, under Windows, its two rows of cards with Settings' own numbers beside them)
 	{ name = "Auto Size", ask = "Grow with your items?",
-		rows = "pick:autoHeight > step:maxH > pick:autoWidth > step:iconsAcross > step:maxW", where = "Find these later in Settings > Windows." },
+		-- (by design since 2.3.1, Shweep: "approve production then with this added": no "Find these later" line, for the room
+		-- Auto Height's tradeoff in red needs; the Windows step above says it)
+		rows = "pick:autoHeight > step:maxH > pick:autoWidth > step:iconsAcross > step:maxW", where = nil },
 	{ name = "Sections", ask = "Group your items?", line = "By type, by bag, or not at all. Your bags and bank both open this way.",
 		rows = "pick:grp > pick:reagent", where = "Find these later in Settings > Sections." },
 	-- (by design since 2.3.0-beta5, Shweep: "a sub section for item icons in Quick Setup for unusable and Dim Junk"; "update finishing touches too as it is kinda odd what it is called and where it is in the order": Pinned Sections under Sections, Frame Weight and Junk & Unusable under Item Icons, no Finishing Touches)
@@ -358,9 +360,9 @@ do
 		shardKeep = "step | Soul Shards to Keep |  | |cff8788eeWarlocks|r only. | ",
 		deEnabled = "check | Disenchant Helper |  | Adds the Disenchant Helper button by the Gear Sets shield. /bs de and its keybinding open it too. |  | false",
 		-- (by design since 2.3.0-beta2: Auto Width and Auto Height: Quick Setup's Auto Size step, greyed on Scalable, the reason under the cards and in the numbers' tooltips)
-		autoHeight = "pick | Auto Height | [Off]/[On] | Works only with Window Size on Fit to Items. | ",
+		autoHeight = "pick | Auto Height | [Off]/[On] | Works only with Window Size set to |cfffac775Fit to Items|r. | ",   -- (by design since 2.3.1-beta3, Shweep: "Fit to Items maybe gold"; "use \"set to\" not \"on\"")
 		maxH = "step | Max Height |  |  | ",
-		autoWidth = "pick | Auto Width | [Off]/[On] | Works only with Window Size on Fit to Items. | ",
+		autoWidth = "pick | Auto Width | [Off]/[On] | Works only with Window Size set to |cfffac775Fit to Items|r. | ",   -- (by design since 2.3.1-beta3, as Auto Height)
 		iconsAcross = "step | Icons Across |  |  | ",
 		maxW = "step | Max Width |  |  | ",
 	}
@@ -389,6 +391,8 @@ do
 		{ tag = "a varied profile", p = { tabStyle = "icons", tabPosition = "left", sizeMode = "auto", splitView = true, autoSellJunk = true, replaceBlizzardBags = false, autoOpenMail = false, minimap = false, sort = "name", questFrame = false },
 			want = setmetatable(VARIED, { __index = FULL }) } }) do
 		local n, M, P = boot("modern", prof.p)
+		-- (2.3.1-beta3, Shweep: "the red text should only show when auto height or width is selected": with Auto Height off,
+		-- as in this profile, its help has no tradeoff line; core_2_3_1_beta3_tests.lua pins it with Auto Height on)
 		enchantingWarlock(n)   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": twenty-three, with the Loot Helper's and the Disenchant Helper's switches and Soul Shards to Keep, on their pages, for Quick Setup's Helpers step; compared as an enchanting warlock, who sees all three)
 		-- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": Hide Tabs in Travel Mode, the Travel Mode signpost before its name, in the accent)
 		FULL.tabsTravelHide = "pick | " .. P.IconText(P.SIGNPOST, 16) .. " Hide Tabs in Travel Mode | Off*/On | Hides your tabs in Travel Mode (the signpost by the close button), for more room.\nWith Collapsible Tabs on, the handle brings them back. | "
@@ -507,14 +511,16 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		-- (by design since 2.1.0-beta1: a line of two sentences may break between them, as a help line does; the words are compared)
 		check(title(P) == want.ask and (want.line == nil or (t[1].text.text:gsub("\n", " ")) == want.line) and itsLine == want.line, S .. "its question and its line: " .. title(P))
 		check(rows(P) == want.rows, S .. "its rows, in this order: " .. rows(P))
-		check(t[#t].text.text == want.where and #t == (want.line and 2 or 1), S .. "and where to find them later, by the pages' own names: " .. t[#t].text.text)
+		-- (by design since 2.3.1: a step can have no where-line, Auto Size's)
+		check((want.where == nil and #t == (want.line and 1 or 0)) or (t[#t] ~= nil and t[#t].text.text == want.where and #t == (want.line and 2 or 1)),
+			S .. "and where to find them later, by the pages' own names: " .. tostring(t[#t] and t[#t].text.text or "(no line)"))
 		check(QS.STEPS[i].name == want.name and QS.col.rows[i].name.text == want.name and QS.col.rows[i].here == true and QS.col.rows[i].bar:IsShown(), S .. "it is the one marked in the column: " .. want.name)
 		-- the rows sit on one card, between the line and the where-line
 		local cards = shown(P, "card")
 		local _, rw = rows(P)
 		local inside = #cards == 1
 		for _, w in ipairs(rw) do if not (inside and top(w) >= top(cards[1]) and top(w) + w:GetHeight() <= top(cards[1]) + cards[1]:GetHeight() + 1 and (w.points[1][4] == 10 or (QS.STEPS[i].beside and w.pool_ == "step" and w.points[1][4] > 10))) then inside = false end end   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the Auto Size step's numbers stand beside its cards, on the same card)
-		check(inside and (want.line == nil or top(cards[1]) > top(t[1])) and top(t[#t]) >= top(cards[1]) + cards[1]:GetHeight(), S .. "its rows on one card, under the line and above the where-line")
+		check(inside and (want.line == nil or top(cards[1]) > top(t[1])) and (want.where == nil or top(t[#t]) >= top(cards[1]) + cards[1]:GetHeight()), S .. "its rows on one card, under the line and above the where-line")
 		local own = 0; for _, w in ipairs(rw) do if w.points[1][4] == 10 then own = own + 1 end end
 		check(own <= 2 or i == #STEPS, S .. "no more than two rows of picture cards (the last step's four are a switch, toggles and a row of words)")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the Auto Size step's two rows of cards have their numbers beside them, not under them)
 		check(#shown(P, "head") == 0 and #shown(P, "more") == 0 and #shown(P, "pagetitle") == 0 and #shown(P, "caption") == 0, S .. "no heading, no folded card, no page title of Settings")
@@ -529,6 +535,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			and B.next.primary == true and not B.skip.primary and not B.back.primary and B.skip.isLink and B.back.isLink and not B.next.isLink,
 			S .. "Back, a divider, Skip Step and Next at the right, Next last and the one button")
 		click(M, QS.buttons.next)
+		-- (by design since 2.3.1-beta3, Shweep: "quick setup should disable Auto Size if Scalable is selected previously and
+		-- pass it by": Window Size is on Scalable as BagSmith comes, so Next passes Auto Size by; the walk still visits it,
+		-- by its row in Your Setup, which still opens it)
+		if QS.Off(i + 1) then
+			check(QS.STEPS[i + 1].key == "autosize" and QS.step == i + 2, S .. "Next passes Auto Size by, Window Size on Scalable (" .. QS.step .. ")")
+			local row = QS.col.rows[i + 1]
+			row:GetScript("OnClick")(row); M.runTimers()
+		end
 	end
 	-- (by design since 2.0.0-beta31: ten steps; the last page is the eleventh)
 	check(QS.step == 16 and (n.errors or 0) == 0, skin .. ": after the last step, the last page; no errors")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the fourteenth)   -- (by design since 2.3.0-beta5: fifteen steps)

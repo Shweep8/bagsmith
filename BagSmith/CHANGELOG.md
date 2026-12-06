@@ -1,3 +1,20 @@
+## 2.3.1
+
+*Heads up:*
+- *With Auto Height on, your bags now grow downward once they reach the top of your screen, instead of scrolling.
+  They go back where you put them as they get shorter.*
+
+Changed:
+- Settings > Windows > Width & Height now shows Auto Height and Auto Width as picture cards, as Quick Setup does,
+  with their numbers beside them.
+- Quick Setup skips its Auto Size step when Window Size is set to Scalable, since it only works with Fit to Items.
+
+Fixed:
+- Icons Across could show more icons in a row than you set, when your bags were already as narrow as they can be. It
+  can no longer go below what fits at your Icon Size, and Settings tells you why.
+- Turning Travel Mode on or off could leave your bags the wrong height, cutting off your items with no scrollbar or
+  leaving an empty strip. Your bags now resize to fit.
+
 ## 2.3.0
 
 *Heads up:*

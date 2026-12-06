@@ -1113,7 +1113,7 @@ function View:Build()
 		scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD - BAR_ROOM, PAD)
 	end
 	-- A size change (resizing, the window opening) re-checks whether the scrollbar is needed.
-	scroll:HookScript("OnSizeChanged", function() self:UpdateBarSpace() end)
+	scroll:HookScript("OnSizeChanged", function() self:ListAreaSized() end)
 	local child = CreateFrame("Frame", nil, scroll)
 	child:SetSize(1, 1)
 	scroll:SetScrollChild(child)
@@ -1564,6 +1564,7 @@ function View:NoteFullFit()
 	if fit and fit.db == ns.db and not measuring then return end
 	fit = fit or {}
 	fit.h, fit.lane, fit.db = self.autoHeight, not self.barHidden, ns.db
+	fit.chrome = self:FrameChrome()   -- (2.3.1) the window's own chrome it was taken under (View:FitHeight)
 	-- (2.3.0-beta3) and its view, so Auto Width gives another tab in another view the first tab's width; a fit taken off
 	-- the first tab (opened elsewhere) stands only until the first tab is measured
 	fit.view = self:Pref("view")
@@ -1578,9 +1579,28 @@ function View:HeldFit()
 end
 -- The height Fit to Items gives the bags window (before the side tabs' least, View:ApplySize): what its items need, or
 -- what everything needed while it holds its size, up to its cap.
+-- (2.3.1, a player via Shweep, on Discord: "the 'compact' travel mode actually expands so no scroll is needed and the full
+-- non-travel mode doesn't expand beyond the size the travel-mode had, so icons are cut off and scrolls. I have the max
+-- size much larger than is needed") A held fit kept the window's height, chrome and all: taken in Travel Mode and held
+-- on another tab, Travel Mode turned off put the toolbar row back inside that same height, and the list lost a row's
+-- room and scrolled (and the other way, an empty strip). It holds the list's room now: the fit's height less the chrome
+-- it was taken under, plus the chrome the window has now (Travel Mode, the bag bar's strip, a folded search row). The
+-- window's own chrome only (View:FrameChrome): a tab in List view still fits its column headers inside the held size,
+-- as 2.3.0-beta3 has it (each tab its own view, the window the same size).
 function View:FitHeight()
 	local fit, cap = self:HeldFit(), self:FitHeightCap()
-	return math.min(cap, (fit and fit.h) or self.autoHeight or cap)
+	local h = fit and fit.h
+	local now = self:FrameChrome()
+	if h and fit.chrome and now then h = h - fit.chrome + now end
+	return math.min(cap, h or self.autoHeight or cap)
+end
+-- The chrome the list's room was last measured under (View.lastChrome, from View:Refresh), less List view's row of
+-- column headers: what the window around the list takes, the same for every tab.
+function View:FrameChrome()
+	local c = self.lastChrome
+	if not c then return nil end
+	if self.big and self.header and self.kind ~= "bag" and self:Pref("view") == "list" then c = c - (self.header:GetHeight() or 0) - 2 end
+	return c
 end
 function View:PlaceNote()
 	if not (self.countNote and self.search) then return end
@@ -1792,6 +1812,7 @@ function View:ApplySize()
 	f:SetScale(db.scale)
 	if self.isMain then
 		local mw, mh = self:SizeLimits()
+		self.autoDrop = nil   -- (2.3.1) Auto Height's lowering, below; none for a fixed size
 		if db.sizeMode == "fixed" then f:SetSize(mw, mh) else
 			-- Convert old saved top/center anchors before changing height. On
 			-- first use of a profile, use its full height like a fresh login:
@@ -1802,7 +1823,7 @@ function View:ApplySize()
 			-- (2.3.0-beta2) Auto Height: up to the screen's top above the window's bottom edge instead of Max Height; Auto
 			-- Width: the list's width from the settings (View:AutoListWidth), its chrome, and the scrollbar's lane while the
 			-- bar shows (the list never gives the lane back: the bar showing widens the window, it doesn't re-pack the list)
-			local aw = self:AutoSize()
+			local aw, ah = self:AutoSize()
 			mh = self:FitHeightCap()
 			-- (2.3.0-beta3) while a search or a filter narrows the list, the fit everything needed (View:HeldFit): its
 			-- height, and the lane while the bar showed for everything (or shows now)
@@ -1817,10 +1838,17 @@ function View:ApplySize()
 			-- tab on the side, within the cap: a short first tab doesn't fold the others away
 			if self.tabAllHeight and height < self.tabAllHeight then height = math.min(mh, self.tabAllHeight) end
 			f:SetSize(mw, height)
+			-- (2.3.1) Auto Height taller than the room above its bottom edge: the rest goes below it, the window lowered by
+			-- that much for now. The saved place (its bottom edge) stays as it is, so it comes back up when it shrinks.
+			if ah then
+				local _, up = self:AutoRoom()
+				local drop = height - math.max(0, up)
+				if drop > 0 then self.autoDrop = drop end
+			end
 		end
 		f:ClearAllPoints()
 		local p = db.point
-		f:SetPoint(p[1], UIParent, p[3], p[4], p[5])
+		f:SetPoint(p[1], UIParent, p[3], p[4], p[5] - (self.autoDrop or 0))
 		self.sizeProfile = db
 	elseif self.isBank then
 		f:SetSize(db.bankW, db.bankH)
@@ -1913,6 +1941,29 @@ View.AUTO_ITEM_MAX = 320   -- List view: the widest Item column Auto Width makes
 -- List view: a column with no width of its own (one never dragged) is as wide as in a window at Fit to Items' first Max
 -- Width (680), where it takes its share of the row: a share of a width still being worked out would be no width at all
 View.AUTO_COL_ROW = 680 - 2 * PAD - BAR_ROOM
+-- (2.3.1, Shweep, with a screenshot of Icons Across at 8 and nine icons in a row: "it doesn't seem to really respect
+-- how many icons across you set") The window has a least width (View:MinWidthNow: 440, or what its footer and tabs
+-- need), and Auto Width never goes under it: when Icons Across asked for a list narrower than that, the list filled
+-- the least width anyway, and the rows held more icons than were asked for (8 at Icon Size 37 showed 9, at 30 showed
+-- 11). His pick, of three: limit the setting. The fewest Icons Across is what the least width holds at this Icon Size
+-- (37: 9, 30: 11, 24: 14, 48: 7, so the setting's own 8), and the number in use is never below it. The saved number
+-- stays as the player set it, so a bigger Icon Size later brings it back. Split View and Compact View keep their
+-- packing: Icons Across is the window's width, and side-by-side sections share it, with their gaps.
+function View.FewestAcross()
+	local db = ns.db
+	local size = (tonumber(db and db.iconSize) or 37) + GAP
+	local V = ns.Window and ns.Window.main
+	local least, gutter = View.MIN_W.main - 2 * PAD, 0
+	if V and V.MinWidthNow and V.AutoChrome then
+		least = V:MinWidthNow() - V:AutoChrome()
+		gutter = (db.skin == "classic") and 3 * Buttons.PixelSize(V.frame) or 0
+	end
+	return math.max(1, math.floor((least - 2 * gutter + GAP) / size))
+end
+-- The Icons Across in use: the player's own, or the fewest the window can show when theirs is fewer.
+function View.IconsAcross()
+	return math.max(tonumber(ns.db and ns.db.iconsAcross) or 14, View.FewestAcross())
+end
 -- Whether Auto Width and Auto Height apply to this window now.
 function View:AutoSize()
 	if not self.isMain then return false, false end
@@ -1924,6 +1975,7 @@ end
 -- from the side it is anchored at to the screen's far edge (both ways from its middle when centered), less a strip of
 -- tabs standing outside it on the side it grows toward; up, from its bottom edge to the screen's top. From the saved
 -- place, not from where the window stands.
+-- (2.3.1) And down, from its bottom edge to the screen's bottom, less a strip of tabs hanging below it: the third value.
 function View:AutoRoom()
 	local db = ns.db
 	local s = math.max(0.05, tonumber(db.scale) or 1)
@@ -1946,15 +1998,20 @@ function View:AutoRoom()
 	if point:find("LEFT") then roomW = UW - ax - past("right") - m
 	elseif point:find("RIGHT") then roomW = ax - past("left") - m
 	else roomW = 2 * (math.min(ax - past("left"), UW - ax - past("right")) - m) end
-	return math.floor(roomW), math.floor(UH - bottom - m)
+	local hang = (self.tabsOut and not self.tabsSide and not self.tabsAway and self.tabs and self.tabs.IsShown and self.tabs:IsShown()) and (self.tabs:GetHeight() or 0) or 0
+	return math.floor(roomW), math.floor(UH - bottom - m), math.floor(bottom - hang - m)
 end
 -- The height Fit to Items stops at: the screen's room with Auto Height, else Max Height (or Global Inventory's own).
+-- (2.3.1, Shweep: "what if top edge is at top of their monitor screen"; of the proposal, "I like what you propose there,
+-- let's put that in beta 1") With Auto Height, the room above the window's bottom edge first, then the room below it:
+-- a window that reaches the top of the screen keeps growing downward (View:ApplySize lowers it for the moment, its
+-- saved place untouched), and only a list taller than the whole screen scrolls.
 function View:FitHeightCap()
 	local _, mh = self:SizeLimits()
 	local _, ah = self:AutoSize()
 	if not ah then return mh end
-	local _, roomH = self:AutoRoom()
-	return math.max(View.AUTO_LEAST_H, roomH)
+	local _, up, down = self:AutoRoom()
+	return math.max(View.AUTO_LEAST_H, up + math.max(0, down))
 end
 -- The window's width beside its list: the margins, a sidebar of tabs inside it and the handle's step (View:ListSteps).
 -- Not the scrollbar's lane (View:BarLane), which is added while the bar shows.
@@ -1977,7 +2034,7 @@ function View:AutoListWidth()
 	if view == "icons" then
 		-- as Frames/ViewList.lua's View:Layout lays icons out: Icons Across of them, the gaps between, Classic's gutters
 		local gutter = (db.skin == "classic") and 3 * Buttons.PixelSize(self.frame) or 0
-		want = db.iconsAcross * (db.iconSize + GAP) - GAP + 2 * gutter
+		want = View.IconsAcross() * (db.iconSize + GAP) - GAP + 2 * gutter   -- (2.3.1: never fewer than the window can show)
 	else
 		want = self:AutoColumnsWidth()
 	end
@@ -4690,6 +4747,27 @@ function View:UpdateBarSpace(height, visible)
 	if not self:CombatLocked() and not self.held then   -- (2.3.0-beta5)
 		self.inBarUpdate = true; self:PlaceScroll(); self.inBarUpdate = false
 	end
+end
+
+-- (2.3.1-beta2, Shweep's numbers on beta1, Travel Mode turned off with Auto Height: the window 890, the list's items 782,
+-- its area 732, the chrome measured 104; and his /bs debug lines, "list area 416x732 ok, canvas 416x782 ok, scroll 0 of
+-- 50", with no redraw after) The redraw right after the click read the list area as it was in Travel Mode: his client
+-- answers the last layout's sizes and calls them ready, so the toolbar row's 54 went unseen, the window kept Travel
+-- Mode's height and the bar stayed away. The list area's own size event comes once the game has laid the window out:
+-- there the window's chrome is measured again, and when it isn't the one the window was sized from, one redraw (the
+-- window's own, "layout") sizes the window and decides the bar from the real numbers. The bar is left alone until then:
+-- shown now, it would stay for this generation (2.2.1's rule) after the window had grown to fit.
+function View:ListAreaSized()
+	local sc = self.scroll
+	if not self.sizing and self.isMain and ns.db and ns.db.sizeMode == "auto" and self.lastChrome and self.frame:IsShown()
+		and not (sc.IsRectValid and not sc:IsRectValid()) then
+		local real = (self.frame:GetHeight() or 0) - (sc:GetHeight() or 0)
+		if math.abs(real - self.lastChrome) > 0.5 then
+			ns:NextFrame("chrome:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true, "layout") end end)
+			return
+		end
+	end
+	self:UpdateBarSpace()
 end
 
 -- (2.3.0-beta7) The list's scrollbar shown or put away, and remembered: the game's scroll template shows the bar by

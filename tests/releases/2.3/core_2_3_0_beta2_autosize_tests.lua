@@ -205,8 +205,12 @@ for _, key in ipairs(bootKeys) do
 			tag .. (": on the screen: %d,%d to %d,%d"):format(L, B, R, T))
 		-- the height
 		local roomH = G.H - 140 - n.View.AUTO_MARGIN
+		-- (by design since 2.3.1-beta1: then the room below the bottom edge, 10 from the screen's bottom and clear of tabs
+		-- hanging below)
+		local hang = (V.tabsOut and not V.tabsSide and not V.tabsAway and V.tabs and V.tabs:IsShown()) and V.tabs:GetHeight() or 0
+		local roomDown = math.max(0, math.floor(140 - hang - n.View.AUTO_MARGIN))
 		if c.ah then
-			local cap = math.max(300, roomH)
+			local cap = math.max(300, math.floor(roomH) + roomDown)
 			check(near(H, math.min(cap, math.max(V.autoHeight, V.tabMinHeight or 0))), tag .. ": as tall as the items need (" .. tostring(V.autoHeight) .. "), up to the screen (" .. cap .. "): " .. H)
 			check(bar == (V.autoHeight > cap + 0.5), tag .. ": the bar shows only when the screen stops the height (" .. tostring(bar) .. ")")
 			if bar then totals.barScreen = totals.barScreen + 1 end
