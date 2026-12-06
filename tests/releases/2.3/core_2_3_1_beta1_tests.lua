@@ -155,5 +155,5 @@ do
 		if #line > 116 then long = true end
 		if line:find("\226\128\148") or line:find("\226\128\147") or line:find(";", 1, true) then dash = true end
 	end
-	check(entries == 3 and not long and not dash, "three entries, no line over 116, no dashes or semicolons (" .. entries .. ")")
+	check(entries == 5 and not long and not dash, "five entries, no line over 116, no dashes or semicolons (" .. entries .. ")")   -- (by design since 2.3.1-beta3: and two under Changed, the cards in Settings and Quick Setup passing Auto Size by)
 end

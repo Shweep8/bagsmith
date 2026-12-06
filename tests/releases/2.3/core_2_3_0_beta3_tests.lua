@@ -158,7 +158,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local ar, ag, ab = n.Skins:Accent()
 	check(m.bar.color and near(m.bar.color[1], ar) and m.icon.texture == "Interface\\AddOns\\BagSmith\\Media\\ui-info.tga", skin .. ": the accent bar and the (i), as Settings' callouts have")
 	n:Set("sizeMode", "fixed"); P:Refresh(); M.runTimers()
-	check(#shown(P, "mininote") == 0, skin .. ": Scalable: no callout (no Auto settings)")
+	-- (by design since 2.3.1-beta3, Shweep: "for scalable maybe a little message by width and height": Scalable has its own
+	-- note, "Drag the corner", under Width & Height; none of Fit to Items' callouts)
+	local autoNotes = 0
+	for _, w in ipairs(shown(P, "mininote")) do if w.title.text == n.SettingsPanel.AUTO.tabsTitle or w.title.text == n.SettingsPanel.AUTO.listTitle then autoNotes = autoNotes + 1 end end
+	check(autoNotes == 0, skin .. ": Scalable: no callout (no Auto settings)")
 	n:Set("sizeMode", "auto"); P:SetQuery("icons across"); M.runTimers()
 	check(#shown(P, "mininote") == 0, skin .. ": while searching: no callout")
 	P:SetQuery(""); M.runTimers()
