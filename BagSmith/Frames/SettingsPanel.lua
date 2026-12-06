@@ -3409,7 +3409,8 @@ Panel.COLLAPSE_HELP = "Adds a handle where your tabs meet the window. Click it t
 -- (2.3.0-beta2) Auto Width and Auto Height: what their rows say, in Settings and in Quick Setup's Auto Size step
 -- (2.3.1-beta3, Shweep: "Fit to Items maybe gold on that screen for both disclaimers so more obvious why they are not
 -- usable on that screen?") the setting's name in BagSmith's gold, both skins
-Panel.AUTO_SIZE_WHY = "Works only with Window Size on |cfffac775Fit to Items|r."
+-- (his look at the mockup: "all good but use \"set to\" not \"on\" befoire fit to items, sounds more natural")
+Panel.AUTO_SIZE_WHY = "Works only with Window Size set to |cfffac775Fit to Items|r."
 Panel.AUTO = {
 	-- (2.3.0-beta3, Shweep: "maybe we refrmae some of the language for auto width and height to it smartly changing those
 	-- things based on xyz etc"; the drafts, his "go") what each adjusts the size from
@@ -3432,7 +3433,12 @@ Panel.AUTO = {
 	tabsText = "Your bags fit the items on your first tab when they open. Other tabs, searches and filters keep that size and scroll if they need more room, so the window doesn't jump around.",
 	-- (2.3.0-beta3) Width & Height's small callout (Panel:MiniNote)
 	listTitle = "In List view",
-	listText = "Icons Across isn't used. Auto Height works the same in both views.",   -- (2.3.0-beta3: Auto Width's own help says how it sizes List view now)
+	listText = "Icons Across isn't used. Auto Height works the same in both views.",
+	-- (2.3.1-beta3, Shweep: "for scalable maybe a little message by width and height saying change these anytime by
+	-- changing window size from bottom right bagsmith corner - basically that these inputs are here but really just use
+	-- the bottom right corner") under Scalable's Width and Height
+	scaleTitle = "Drag the corner",
+	scaleText = "The easiest way to size your bags: drag their bottom-right corner, anytime. These numbers follow.",   -- (2.3.0-beta3: Auto Width's own help says how it sizes List view now)
 }
 -- (2.3.1, his pick "limit the setting"; his "let's make sure the clarifier is written well and easy to understand") Icons
 -- Across can't go below what the window's least width holds at this Icon Size (View.FewestAcross). The fewest it can be
@@ -4525,6 +4531,7 @@ pages.window = function(self, db)
 			-- the stronger line, then Global Inventory's (it was hairlines throughout)
 			self:Groups()
 			self:Step("fixW", "Width", 20, "%d"); self:Step("fixH", "Height", 20, "%d")
+			if not self.filter then self:MiniNote(Panel.AUTO.scaleTitle, Panel.AUTO.scaleText) end
 			self:GroupLine()
 		end
 		-- (1.9.0-beta13, Shweep: "this can be a setting (Windows) default true"; beta14: his name and words, and "preset width

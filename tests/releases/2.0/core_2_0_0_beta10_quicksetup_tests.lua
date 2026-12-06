@@ -338,6 +338,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P, QS = boot(skin)
 	P:Show(); M.runTimers(); click(M, P.frame.quick)
 	click(M, QS.center.go); click(M, QS.buttons.next); click(M, QS.buttons.skip)   -- step 1 gone through, step 2 skipped
+	-- (by design since 2.3.1-beta3, Shweep: "quick setup should disable Auto Size if Scalable is selected previously and
+	-- pass it by": Window Size is on Scalable as BagSmith comes; Fit to Items picked on Windows, so Next comes to Auto Size)
+	click(M, rowOf(P, "sizeMode").cards[1])
+	check(n.db.sizeMode == "auto", skin .. ": (setup) Fit to Items picked on the Windows step")
 	click(M, QS.buttons.next)                                                       -- step 3 gone through: on step 4
 	check(QS.step == 4 and QS.picked[1] and not QS.picked[2] and QS.picked[3], skin .. ": (setup) on step 4, steps 1 and 3 gone through with Next")
 	check(BagSmithCharDB.quickResume == false, skin .. ": nothing is kept while the game is running")

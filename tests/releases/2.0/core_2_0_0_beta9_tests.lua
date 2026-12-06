@@ -360,9 +360,9 @@ do
 		shardKeep = "step | Soul Shards to Keep |  | |cff8788eeWarlocks|r only. | ",
 		deEnabled = "check | Disenchant Helper |  | Adds the Disenchant Helper button by the Gear Sets shield. /bs de and its keybinding open it too. |  | false",
 		-- (by design since 2.3.0-beta2: Auto Width and Auto Height: Quick Setup's Auto Size step, greyed on Scalable, the reason under the cards and in the numbers' tooltips)
-		autoHeight = "pick | Auto Height | [Off]/[On] | Works only with Window Size on Fit to Items. | ",
+		autoHeight = "pick | Auto Height | [Off]/[On] | Works only with Window Size set to |cfffac775Fit to Items|r. | ",   -- (by design since 2.3.1-beta3, Shweep: "Fit to Items maybe gold"; "use \"set to\" not \"on\"")
 		maxH = "step | Max Height |  |  | ",
-		autoWidth = "pick | Auto Width | [Off]/[On] | Works only with Window Size on Fit to Items. | ",
+		autoWidth = "pick | Auto Width | [Off]/[On] | Works only with Window Size set to |cfffac775Fit to Items|r. | ",   -- (by design since 2.3.1-beta3, as Auto Height)
 		iconsAcross = "step | Icons Across |  |  | ",
 		maxW = "step | Max Width |  |  | ",
 	}
@@ -391,9 +391,8 @@ do
 		{ tag = "a varied profile", p = { tabStyle = "icons", tabPosition = "left", sizeMode = "auto", splitView = true, autoSellJunk = true, replaceBlizzardBags = false, autoOpenMail = false, minimap = false, sort = "name", questFrame = false },
 			want = setmetatable(VARIED, { __index = FULL }) } }) do
 		local n, M, P = boot("modern", prof.p)
-		-- (by design since 2.3.1, Shweep: "approve production then with this added": Auto Height's help ends with its
-		-- tradeoff, in red with the signpost; its words are pinned by tests/releases/2.3/core_2_3_1_tests.lua)
-		if prof.want ~= FULL then prof.want.autoHeight = "pick | Auto Height | Off*/On | You set the height with Max Height. Longer lists scroll." .. P.HeightHelp("") .. " | " end
+		-- (2.3.1-beta3, Shweep: "the red text should only show when auto height or width is selected": with Auto Height off,
+		-- as in this profile, its help has no tradeoff line; core_2_3_1_beta3_tests.lua pins it with Auto Height on)
 		enchantingWarlock(n)   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": twenty-three, with the Loot Helper's and the Disenchant Helper's switches and Soul Shards to Keep, on their pages, for Quick Setup's Helpers step; compared as an enchanting warlock, who sees all three)
 		-- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": Hide Tabs in Travel Mode, the Travel Mode signpost before its name, in the accent)
 		FULL.tabsTravelHide = "pick | " .. P.IconText(P.SIGNPOST, 16) .. " Hide Tabs in Travel Mode | Off*/On | Hides your tabs in Travel Mode (the signpost by the close button), for more room.\nWith Collapsible Tabs on, the handle brings them back. | "
@@ -536,6 +535,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			and B.next.primary == true and not B.skip.primary and not B.back.primary and B.skip.isLink and B.back.isLink and not B.next.isLink,
 			S .. "Back, a divider, Skip Step and Next at the right, Next last and the one button")
 		click(M, QS.buttons.next)
+		-- (by design since 2.3.1-beta3, Shweep: "quick setup should disable Auto Size if Scalable is selected previously and
+		-- pass it by": Window Size is on Scalable as BagSmith comes, so Next passes Auto Size by; the walk still visits it,
+		-- by its row in Your Setup, which still opens it)
+		if QS.Off(i + 1) then
+			check(QS.STEPS[i + 1].key == "autosize" and QS.step == i + 2, S .. "Next passes Auto Size by, Window Size on Scalable (" .. QS.step .. ")")
+			local row = QS.col.rows[i + 1]
+			row:GetScript("OnClick")(row); M.runTimers()
+		end
 	end
 	-- (by design since 2.0.0-beta31: ten steps; the last page is the eleventh)
 	check(QS.step == 16 and (n.errors or 0) == 0, skin .. ": after the last step, the last page; no errors")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the fourteenth)   -- (by design since 2.3.0-beta5: fifteen steps)

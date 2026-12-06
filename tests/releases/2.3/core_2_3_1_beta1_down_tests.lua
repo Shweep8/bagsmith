@@ -94,7 +94,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	------------------------------------------------------------------------
 	-- 5. Settings says it
 	------------------------------------------------------------------------
-	check(n.SettingsPanel.AUTO.heightOn == "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen." and n.SettingsPanel.AUTO.heightCheck == n.SettingsPanel.AUTO.heightOn,
-		skin .. ": Auto Height's line says it grows upward, then downward")
+	check(n.SettingsPanel.AUTO.heightOn == "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen.",
+		skin .. ": Auto Height's line says it grows upward, then downward")   -- (by design since 2.3.1-beta3: Settings shows Quick Setup's cards, whose On line this is; the checkbox's own line, heightCheck, is gone)
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end

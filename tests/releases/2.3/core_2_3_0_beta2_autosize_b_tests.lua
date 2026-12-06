@@ -288,17 +288,19 @@ local function settle(M) for _ = 1, 3 do M.runTimers() end end
 local function shownIn(P, pool) local t = {}; for _, w in ipairs(P.pools[pool] or {}) do if w:IsShown() then t[#t + 1] = w end end; return t end
 local function yOf(w) return w.rowY or -(w.points[1][5]) end
 -- the rows inside the Width & Height card, top to bottom, as "kind:key"
+-- (by design since 2.3.1-beta3, Shweep: "we really need to bring over what we have in quick setup to settings for this
+-- Autho width and auto height": the card's picture-card rows count too; a number beside cards is marked "(beside)")
 local function cardRows(P)
 	local t = {}
-	for _, pool in ipairs({ "check", "step" }) do for _, w in ipairs(shownIn(P, pool)) do w.pool_ = pool; t[#t + 1] = w end end
+	for _, pool in ipairs({ "pick", "check", "step" }) do for _, w in ipairs(shownIn(P, pool)) do w.pool_ = pool; t[#t + 1] = w end end
 	table.sort(t, function(a, b) return yOf(a) < yOf(b) end)
 	local out, from = {}, nil
 	for _, w in ipairs(t) do
-		if w.key == "autoWidth" or w.key == "fixW" then from = true end
+		if w.key == "autoHeight" or w.key == "autoWidth" or w.key == "fixW" then from = true end
 		if from then out[#out + 1] = w end
 	end
 	local names = {}
-	for _, w in ipairs(out) do names[#names + 1] = w.pool_ .. ":" .. tostring(w.key) .. (w.rowX and w.rowX > 10 and "(in)" or "") end
+	for _, w in ipairs(out) do names[#names + 1] = w.pool_ .. ":" .. tostring(w.key) .. (w.rowX and w.rowX > 100 and "(beside)" or (w.rowX and w.rowX > 10 and "(in)") or "") end
 	return table.concat(names, " > "), out
 end
 local function byKey(list, key) for _, w in ipairs(list) do if w.key == key then return w end end end
@@ -310,23 +312,27 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = bootPanel(skin, { sizeMode = "auto" })
 	openCard(P, M)
 	local order, list = cardRows(P)
-	check(order == "check:autoWidth > step:iconsAcross(in) > step:maxW > check:autoHeight > step:maxH > check:globalResize > step:__globalW(in) > step:__globalH(in)",
-		skin .. ": Width & Height in Fit to Items: Auto Width, Icons Across under it, Max Width; Auto Height, Max Height; Global Inventory's size: " .. order)
+	-- (by design since 2.3.1-beta3: Quick Setup's Auto Size rows, in its order: Auto Height's cards with Max Height beside
+	-- them, then Auto Width's with Icons Across and Max Width; it was Auto Width's check box, Icons Across under it, Max
+	-- Width, then Auto Height's and Max Height. More in core_2_3_1_beta3_tests.lua)
+	check(order == "pick:autoHeight > step:maxH(beside) > pick:autoWidth > step:iconsAcross(beside) > step:maxW(beside) > check:globalResize > step:__globalW(in) > step:__globalH(in)",
+		skin .. ": Width & Height in Fit to Items: Auto Height's cards, Max Height beside; Auto Width's, Icons Across and Max Width beside; Global Inventory's size: " .. order)
 	local aw, ia, mw, ah, mh = byKey(list, "autoWidth"), byKey(list, "iconsAcross"), byKey(list, "maxW"), byKey(list, "autoHeight"), byKey(list, "maxH")
-	check(aw.text.text == "Auto Width" and (aw.help.text:gsub("\n", " ")) == "Adjusts the width for you: to your Icons Across in Icons view, or to your columns and longest item name in List view." and aw.box.checked == false,
-		skin .. ": Auto Width, a check box, its help: " .. tostring(aw.help.text))
-	check(ah.text.text == "Auto Height" and (ah.help.text:gsub("\n", " ")) == "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen. " .. (n.SettingsPanel.HeightHelp(""):gsub("\n", "")) and ah.box.checked == false,
-		skin .. ": Auto Height, a check box, its help: " .. tostring(ah.help.text))   -- (by design since 2.3.1-beta1: it says it grows downward once it reaches the top)   -- (by design since 2.3.1: and its tradeoff under it, in red: checked in core_2_3_1_tests.lua)
-	check(ia.text.text == "Icons Across" and ia.viewTag and ia.viewTag:IsShown() and ia.viewTag.view == "Icons view", skin .. ": Icons Across, marked for Icons view")
+	local function cardsSay(w) local t = {}; for _, c in ipairs(w.cards) do if c:IsShown() then t[#t + 1] = c.label.text .. (c.active and "*" or "") end end; return table.concat(t, "|") end
+	check(aw.text.text == "Auto Width" and aw.help.text == "You set the width with Max Width." and cardsSay(aw) == "Off*|On",
+		skin .. ": Auto Width, Off and On cards, Off's help: " .. tostring(aw.help.text))
+	check(ah.text.text == "Auto Height" and ah.help.text == "You set the height with Max Height. Longer lists scroll." and cardsSay(ah) == "Off*|On",
+		skin .. ": Auto Height, Off and On cards, Off's help (no red line while it is off): " .. tostring(ah.help.text))
+	check(ia.text.text == "Icons Across", skin .. ": Icons Across, beside Auto Width's cards")
 	-- greyed as the switches stand
 	local function greyed(w) return w.value.alpha == 0.5 and w.plus.enabled == false and w.minus.enabled == false end
 	check(greyed(ia) and ia.help:IsShown() and ia.help.text == "Works only while Auto Width is on." and ia.offCover and ia.offCover.why == "Works only while Auto Width is on.",
 		skin .. ": both off: Icons Across greyed, saying why")
 	check(not greyed(mw) and not greyed(mh) and not mw.help:IsShown() and not mh.help:IsShown(), skin .. ": Max Width and Max Height in use")
 	check(more(P, "Width & Height").sum.text == "Up to 680 wide and 720 tall", skin .. ": the card's line as before: " .. more(P, "Width & Height").sum.text)
-	-- turning Auto Width on with its box
-	aw.box.checked = true; aw.box:GetScript("OnClick")(aw.box); settle(M)
-	check(n.db.autoWidth == true, skin .. ": checking Auto Width turns it on")
+	-- turning Auto Width on with its On card (by design since 2.3.1-beta3: it was its box)
+	aw.cards[2]:GetScript("OnClick")(aw.cards[2]); settle(M)
+	check(n.db.autoWidth == true, skin .. ": the On card turns Auto Width on")
 	_, list = cardRows(P)
 	ia, mw = byKey(list, "iconsAcross"), byKey(list, "maxW")
 	check(not greyed(ia) and not ia.help:IsShown() and greyed(mw) and mw.help.text == "Not used while Auto Width is on.", skin .. ": Icons Across in use, Max Width greyed: " .. tostring(mw.help.text))
@@ -345,22 +351,27 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	ia.plus:GetScript("OnClick")(ia.plus); settle(M)
 	check(n.db.iconsAcross == 15, skin .. ": its plus: 15 across")
 	-- the group lines: two, between the groups, stronger than a hairline; no hairline inside the card
+	-- (by design since 2.3.1-beta3: the height group first, then the width group with the List view note)
 	_, list = cardRows(P)
 	local lines = shownIn(P, "groupline")
 	local top, bottom = yOf(list[1]), yOf(list[#list]) + list[#list]:GetHeight()
 	local hair = 0
 	for _, t in ipairs(shownIn(P, "sep")) do local y = -(t.points[1][5]) - 1; if y > top and y < bottom then hair = hair + 1 end end
 	local g1, g2 = lines[1] and -(lines[1].points[1][5]), lines[2] and -(lines[2].points[1][5])
-	local mwW, ahW, mhW, giW = byKey(list, "maxW"), byKey(list, "autoHeight"), byKey(list, "maxH"), byKey(list, "globalResize")
-	check(#lines == 2 and g1 > yOf(mwW) + mwW:GetHeight() and g1 < yOf(ahW) and g2 > yOf(mhW) + mhW:GetHeight() and g2 < yOf(giW) and hair == 0,
-		skin .. ": a line between the width group and the height group, and between that and Global Inventory's; no hairlines (" .. #lines .. ", " .. hair .. ")")
-	check(lines[1].color[4] > 0.45 and lines[1].color[4] == P.GROUP_LINE.alpha and yOf(ahW) - (yOf(mwW) + mwW:GetHeight()) >= 1 + P.GROUP_LINE.above + P.GROUP_LINE.below,
+	local ahW, mhW, awW, mwW, giW = byKey(list, "autoHeight"), byKey(list, "maxH"), byKey(list, "autoWidth"), byKey(list, "maxW"), byKey(list, "globalResize")
+	local hEnd = math.max(yOf(ahW) + ahW:GetHeight(), yOf(mhW) + mhW:GetHeight())
+	local wEnd = math.max(yOf(awW) + awW:GetHeight(), yOf(mwW) + mwW:GetHeight())
+	check(#lines == 2 and g1 >= hEnd and g1 < yOf(awW) and g2 > wEnd and g2 < yOf(giW) and hair == 0,
+		skin .. ": a line between the height group and the width group, and between that and Global Inventory's; no hairlines (" .. #lines .. ", " .. hair .. ")")
+	check(lines[1].color[4] > 0.45 and lines[1].color[4] == P.GROUP_LINE.alpha and yOf(awW) - hEnd >= 1 + P.GROUP_LINE.above + P.GROUP_LINE.below,
 		skin .. ": stronger than a hairline (" .. lines[1].color[4] .. " to 0.45), with a little room")
-	-- Scalable: Width and Height as they were, hairlines and no group lines
+	-- Scalable: Width and Height as they were
+	-- (by design since 2.3.1-beta3, Shweep: "the hr between reg width and height and that for global needs more of a
+	-- diffeentiator": the stronger group line between them, no hairlines; a "Drag the corner" note under them)
 	n:Set("sizeMode", "fixed"); P:Refresh(); settle(M)
 	order = cardRows(P)
-	check(order == "step:fixW > step:fixH > check:globalResize > step:__globalW(in) > step:__globalH(in)" and #shownIn(P, "groupline") == 0,
-		skin .. ": Scalable: Width and Height as before, no group lines: " .. order)
+	check(order == "step:fixW > step:fixH > check:globalResize > step:__globalW(in) > step:__globalH(in)" and #shownIn(P, "groupline") == 1,
+		skin .. ": Scalable: Width and Height, then the group line, then Global Inventory's: " .. order)
 	check(more(P, "Width & Height").sum.text == "620 wide and 560 tall", skin .. ": its line as before")
 	-- found by a search
 	n:Set("sizeMode", "auto"); P:SetQuery("icons across"); settle(M)
@@ -403,7 +414,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(#picks == 2 and ah.key == "autoHeight" and aw.key == "autoWidth" and ah.text.text == "Auto Height" and aw.text.text == "Auto Width",
 		skin .. ": Auto Height, then Auto Width")
 	check(cards(ah) == "Off*|On" and cards(aw) == "Off*|On", skin .. ": each Off and On cards, Off chosen: " .. cards(ah) .. ", " .. cards(aw))
-	check(ah.help.text == "You set the height with Max Height. Longer lists scroll." .. n.SettingsPanel.HeightHelp("") and aw.help.text == "You set the width with Max Width.", skin .. ": the help follows the card (Off)")   -- (by design since 2.3.1: Auto Height's tradeoff under it, in red, in either state)   -- (by design since 2.3.0-beta3, his "go" on the reworded Auto Width and Auto Height: what each adjusts the size from)
+	check(ah.help.text == "You set the height with Max Height. Longer lists scroll." and aw.help.text == "You set the width with Max Width.", skin .. ": the help follows the card (Off)")   -- (by design since 2.3.1-beta3, Shweep: "the red text should only show when auto height or width is selected": no tradeoff line while Auto Height is off)   -- (by design since 2.3.0-beta3, his "go" on the reworded Auto Width and Auto Height: what each adjusts the size from)
 	-- the numbers beside the cards, behind a soft rule
 	local mh, ia, mw = byKey(steps, "maxH"), byKey(steps, "iconsAcross"), byKey(steps, "maxW")
 	local function besideOf(pick, w) return w and w.rowX >= pick.rowX + pick.cardsW + P.BESIDE_GAP - 0.5 and yOf(w) >= yOf(pick) + pick.cardsTop - 0.5 and yOf(w) + w:GetHeight() <= yOf(pick) + pick.cardsTop + pick.cardsH + 0.5 end
@@ -453,12 +464,15 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(worst <= room, skin .. ": the step fits without scrolling in every state: " .. worst .. " of " .. room)
 	-- Scalable: greyed, saying why
 	n:Set("sizeMode", "fixed"); QS:Go(i); settle(M)
+	-- (by design since 2.3.1-beta3, Shweep: "Fit to Items maybe gold"; "use \"set to\" not \"on\"". Next passes the step by
+	-- now, on Scalable; it is opened here by QS:Go, as its greyed row in Your Setup still opens it)
+	local WHY = "Works only with Window Size set to |cfffac775Fit to Items|r."
 	picks, steps = shownIn(P, "pick"), shownIn(P, "step")
 	table.sort(picks, function(a, b2) return yOf(a) < yOf(b2) end)
 	local allGrey = true
-	for _, w in ipairs(steps) do if not (w.offCover and w.offCover:IsShown() and w.offCover.why == "Works only with Window Size on Fit to Items.") then allGrey = false end end
-	check(cards(picks[1]) == "Off(off)|On(off)" and cards(picks[2]) == "Off(off)|On(off)" and picks[1].help.text == "Works only with Window Size on Fit to Items."
-		and picks[2].help.text == "Works only with Window Size on Fit to Items." and allGrey and #steps == 3, skin .. ": Scalable: every row greyed, saying why")
+	for _, w in ipairs(steps) do if not (w.offCover and w.offCover:IsShown() and w.offCover.why == WHY) then allGrey = false end end
+	check(cards(picks[1]) == "Off(off)|On(off)" and cards(picks[2]) == "Off(off)|On(off)" and picks[1].help.text == WHY
+		and picks[2].help.text == WHY and allGrey and #steps == 3, skin .. ": Scalable: every row greyed, saying why")
 	check(QS.Says(s) == "", skin .. ": and Your Setup says nothing for it")
 	-- where to find them
 	local where = QS.Where(s)

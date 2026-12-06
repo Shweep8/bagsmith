@@ -18,7 +18,12 @@
 --    Fit to Items in BagSmith's gold (fac775, both skins).
 -- 5. And, with Window Size on Scalable (his screenshot): "the hr between reg width and height and that for global needs
 --    more of a diffeentiator to show they are seperate from ewach other": Width & Height in two groups, the stronger
---    group line between them (Panel:GroupLine), as Fit to Items has.
+--    group line between them (Panel:GroupLine), as Fit to Items has; and "for scalable maybe a little message by width
+--    and height saying change these anytime by changing window size from bottom right bagsmith corner": a note under
+--    them, "Drag the corner".
+-- 6. On the mockup: "all good but use \"set to\" not \"on\" befoire fit to items, sounds more natural": "Works only with
+--    Window Size set to Fit to Items."
+-- 7. The changelog's 2.3.1 section says the two changes players see, under Changed.
 -- Carried from the withdrawn production build's set (core_2_3_1_tests.lua, out until 2.3.1 is approved again): the line's
 -- words, its red and its signpost.
 
@@ -153,6 +158,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local between = 0
 	for _, t in ipairs(lines) do if yOf(t) >= yOf(fixH) + fixH:GetHeight() - 0.5 and yOf(t) <= yOf(giS) + 0.5 then between = between + 1 end end
 	check(#lines == 1 and between == 1, skin .. ": Scalable: the stronger group line between the window's size and Global Inventory's (" .. #lines .. ", " .. between .. ")")
+	-- (his "a little message by width and height saying change these anytime by changing window size from bottom right
+	-- bagsmith corner") a note under them, above the line
+	local corner
+	for _, w in ipairs(shownIn(P, "mininote")) do if w.title.text == "Drag the corner" then corner = w end end
+	check(corner and (corner.text.text:gsub("\n", " ")) == "The easiest way to size your bags: drag their bottom-right corner, anytime. These numbers follow."
+		and yOf(corner) >= yOf(fixH) + fixH:GetHeight() - 0.5 and yOf(corner) + corner:GetHeight() <= yOf(lines[1]) + 0.5,
+		skin .. ": Scalable: \"Drag the corner\" under Width and Height, above the line")
 	n:Set("sizeMode", "auto"); P:Refresh(); settle(M)
 
 	------------------------------------------------------------------------
@@ -209,11 +221,24 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- its row still opens it, where both greyed cards say why, Fit to Items in gold
 	row:GetScript("OnClick")(row); settle(M)
 	pk = picks(P); ah, aw = byKey(pk, "autoHeight"), byKey(pk, "autoWidth")
-	local GOLD = "Works only with Window Size on |cfffac775Fit to Items|r."
+	local GOLD = "Works only with Window Size set to |cfffac775Fit to Items|r."   -- (his "use \"set to\" not \"on\"")
 	check(QS.step == at and P.AUTO_SIZE_WHY == GOLD and ah.help.text == GOLD and aw.help.text == GOLD and cards(ah):find("^Off%(off%)%*?|On%(off%)%*?$") ~= nil and cards(aw):find("^Off%(off%)%*?|On%(off%)%*?$") ~= nil,
 		skin .. ": Scalable: its row opens it; both cards greyed, saying why, Fit to Items in gold: " .. tostring(ah.help.text))
 	check(not QS.col.rows[at].off, skin .. ": the step open is not greyed in Your Setup")
 	n:Set("sizeMode", "auto"); settle(M)
 	check(not QS.Off(at), skin .. ": Fit to Items again: Auto Size applies")
 	check((n.errors or 0) == 0, skin .. ": no errors")
+end
+
+------------------------------------------------------------------------
+-- 7. The changelog says it
+------------------------------------------------------------------------
+do
+	local f = assert(io.open("BagSmith/CHANGELOG.md", "rb")); local log = f:read("*a"); f:close()
+	local top = (("\n" .. log):match("\n## 2%.3%.1\n(.-)\n## 2%.3%.0\n") or ""):gsub("\n  ", " ")
+	local h, ch, fx = top:find("\n%*Heads up:%*\n"), top:find("\nChanged:\n"), top:find("\nFixed:\n")
+	check(h and ch and fx and h < ch and ch < fx, "the 2.3.1 section: Heads up, Changed, Fixed")
+	check(top:find("\n- Settings > Windows > Width & Height now shows Auto Height and Auto Width as picture cards, as Quick Setup does, with their numbers beside them.\n", 1, true)
+		and top:find("\n- Quick Setup skips its Auto Size step when Window Size is set to Scalable, since it only works with Fit to Items.\n", 1, true),
+		"Changed: the cards in Settings, and Quick Setup passing Auto Size by")
 end
