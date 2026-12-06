@@ -190,7 +190,7 @@ for _, key in ipairs(bootKeys) do
 		if c.aw then
 			local want = formula(n, V)
 			local lane = V:BarLane()
-			local least = V:MinWidthNow() - chrome - lane
+			local least = V:MinWidthNow() - chrome   -- (by design since 2.3.0-beta7: the least width keeps no lane for the bar, which is added outside while it shows)
 			local room = (G.W - 80 - n.View.AUTO_MARGIN) - ((c.tabs == "left") and (V.tabs:GetWidth() - n.View.TAB_LAP[c.skin]) or 0) - chrome - lane
 			local list = math.ceil(math.max(least, math.min(want, room)))
 			if list ~= math.ceil(want) then totals.clampedW = totals.clampedW + 1 end

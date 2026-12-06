@@ -162,3 +162,15 @@ do
 	check(bar:IsShown(), "the bar shown, the range above nothing: still shown")
 	check((n.errors or 0) == 0, "template: no errors")
 end
+
+------------------------------------------------------------------------
+-- 7. The changelog says so, plainly
+------------------------------------------------------------------------
+do
+	local f = io.open("BagSmith/CHANGELOG.md"); local log = f:read("*a"); f:close()
+	local sec = log:match("## 2%.3%.0\n(.-)\n## ") or ""
+	local fixed = sec:match("\nFixed:\n(.*)$") or ""
+	check(fixed:find("- Turning Travel Mode on or off could leave an empty strip where the scrollbar goes, or flash the scrollbar past the\n  edge of your bags for a moment.\n", 1, true) ~= nil,
+		"2.3.0's Fixed: Travel Mode's empty strip and the scrollbar's flash, in one line")
+	check(not sec:find("\226\128\148", 1, true) and not sec:find("\226\128\147", 1, true), "2.3.0's section: no em or en dashes")
+end

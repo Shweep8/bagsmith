@@ -41,6 +41,8 @@ Fixed:
 - The Disenchant Helper's "All done." card could run into the buttons at the bottom of its window.
 - In the Classic look, Quick Setup left an empty band at the top of its window. Its pages now start right under the
   title.
+- Turning Travel Mode on or off could leave an empty strip where the scrollbar goes, or flash the scrollbar past the
+  edge of your bags for a moment.
 
 ## 2.2.1
 

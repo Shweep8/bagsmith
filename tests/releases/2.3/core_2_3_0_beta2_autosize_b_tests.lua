@@ -246,8 +246,9 @@ do
 	-- small icons at the floor: narrower than the window may be; the least width wins, the list fills it
 	local n, M, G = boot({ skin = "modern", sizeMode = "auto", view = "icons", autoWidth = true, iconSize = 24, iconsAcross = 8 }, "few")
 	local V = open(n, M)
-	check(formula(n, V) + 2 * PAD < V.minWidth and near(V.frame:GetWidth(), V.minWidth) and near(V.planWidth, V.minWidth - 2 * PAD - LANE),
-		"8 across at 24: narrower than the least width; the window is that (" .. V.frame:GetWidth() .. "), the list " .. tostring(V.planWidth) .. " (the lane kept)")
+	-- (by design since 2.3.0-beta7: the list fills the least width when nothing scrolls, no lane kept for the bar)
+	check(formula(n, V) + 2 * PAD < V.minWidth and near(V.frame:GetWidth(), V.minWidth) and V.barHidden and near(V.planWidth, V.minWidth - 2 * PAD),
+		"8 across at 24: narrower than the least width; the window is that (" .. V.frame:GetWidth() .. "), the list " .. tostring(V.planWidth) .. " (no lane kept)")
 	-- many across on a small screen: up to the screen's edge from the window's right edge, which stays put
 	local n2, M2, G2 = boot({ skin = "classic", sizeMode = "auto", view = "icons", autoWidth = true, iconSize = 48, iconsAcross = 40, tabPosition = "left" }, "full", nil, { 1280, 720 })
 	local V2 = open(n2, M2)
