@@ -101,9 +101,13 @@ QS.STEPS = {
 	-- also in Quick Setup"). With Window Size on Scalable the rows are greyed, saying why. tell: what Your Setup says.
 	{ name = "Auto Size", key = "autosize", sub = true, ask = "Grow with your items?",
 		rows = { "autoHeight", "autoWidth" }, beside = { autoHeight = { "maxH" }, autoWidth = { "iconsAcross", "maxW" } },
-		-- (2.3.1) no "Find these later" line: Windows, the step above it, says the same, and Auto Height's tradeoff in red
+		-- (2.3.1-beta3) no "Find these later" line: Windows, the step above it, says the same, and Auto Height's tradeoff in red
 		-- (Panel.HeightHelp) needs the room
 		noWhere = true,
+		-- (2.3.1-beta3, Shweep: "quick setup should disable Auto Size if Scalable is selected previously and pass it by")
+		-- with Window Size on Scalable, Next, Back and Skip Step pass it by and Your Setup shows it greyed (QS.Off); its
+		-- row still opens it, where its greyed cards say why
+		off = function() return (ns.db or {}).sizeMode ~= "auto" end,
 		tell = function()
 			local db = ns.db or {}
 			if db.sizeMode ~= "auto" then return "" end   -- (greyed: nothing said, as a greyed choice says nothing)
@@ -651,6 +655,10 @@ function QS:Sync()
 		b.wash:SetVertexColor(ar, ag, ab, here and 0.08 or 0)
 		b.mark:SetShown(picked); b.mark:SetVertexColor(ar, ag, ab, 1)
 		b.name:SetTextColor(Skins:Color(here and "heading" or "text"))
+		-- (2.3.1-beta3) a step that doesn't apply as things are set: greyed, as a greyed choice is
+		local off = QS.Off(i) and not here
+		if off then local r, g, bl = Skins:Color("muted"); b.name:SetTextColor(r, g, bl, 0.6) end
+		b.off = off
 		if b.guide then b.guide:SetVertexColor(lr, lg, lb, 0.9); b.guideTo:SetVertexColor(lr, lg, lb, 0.9) end
 		b.value:SetTextColor(Skins:Color("muted"))
 		b.here, b.picked = here, picked and true or false
@@ -774,6 +782,17 @@ function QS:Beside()
 	self.movedBeside = true
 end
 
+-- (2.3.1-beta3) a step that doesn't apply as things are set (Auto Size, with Window Size on Scalable): passed by
+function QS.Off(i)
+	local s = QS.STEPS[i]
+	return s and s.off and s.off() and true or false
+end
+-- the next step on from here, one way or the other, passing by those that don't apply
+function QS.NextFrom(i, dir)
+	local to = i + dir
+	while to >= 1 and to <= #QS.STEPS and QS.Off(to) do to = to + dir end
+	return to
+end
 function QS:Go(step)
 	if Panel.wizard ~= self then return end
 	self.step = math.max(0, math.min(#QS.STEPS + 1, step))
@@ -786,7 +805,7 @@ function QS:Next()
 	if self.step >= 1 then self.picked[self.step] = true end
 	local s = QS.STEPS[self.step]
 	if s and s.offer then QS.AnswerOffer(s) end
-	self:Go(self.step + 1)
+	self:Go(QS.NextFrom(self.step, 1))
 end
 -- (2.0.0-beta35) The Helpers step left with Next, where it showed the Disenchant Helper's switch: that is this
 -- character's answer to the offer. Left off, the offer does not come (Settings' Helper Opt-In says so, with Ask Again);
@@ -804,9 +823,9 @@ end
 function QS:IsOpen() return Panel.wizard == self end
 function QS:Skip()
 	if self.step >= 1 and self.step <= #QS.STEPS then self.picked[self.step] = nil end
-	self:Go(self.step + 1)
+	self:Go(QS.NextFrom(self.step, 1))
 end
-function QS:Back() self:Go(self.step - 1) end
+function QS:Back() self:Go(QS.NextFrom(self.step, -1)) end
 
 -- Leaving Quick Setup for good: the window closes. Everything picked is already saved.
 function QS:Exit() Panel:Hide() end

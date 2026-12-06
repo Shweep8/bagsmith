@@ -3407,20 +3407,22 @@ Panel.TABS_OFF_WHY = "Your tabs are turned off. Set Tab Type to Names, Icons and
 Panel.COLLAPSE_WHY = "Only tabs outside the window can collapse. Set Tab Placement to %s to use this."
 Panel.COLLAPSE_HELP = "Adds a handle where your tabs meet the window. Click it to collapse the tabs, and again to bring them back."
 -- (2.3.0-beta2) Auto Width and Auto Height: what their rows say, in Settings and in Quick Setup's Auto Size step
-Panel.AUTO_SIZE_WHY = "Works only with Window Size on Fit to Items."
+-- (2.3.1-beta3, Shweep: "Fit to Items maybe gold on that screen for both disclaimers so more obvious why they are not
+-- usable on that screen?") the setting's name in BagSmith's gold, both skins
+Panel.AUTO_SIZE_WHY = "Works only with Window Size on |cfffac775Fit to Items|r."
 Panel.AUTO = {
 	-- (2.3.0-beta3, Shweep: "maybe we refrmae some of the language for auto width and height to it smartly changing those
 	-- things based on xyz etc"; the drafts, his "go") what each adjusts the size from
-	widthCheck = "Adjusts the width for you: to your Icons Across in Icons view, or to your columns and longest item name in List view.",
-	heightCheck = "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen.",
 	widthOn = "Adjusts the width for you: to your Icons Across in Icons view, or to your columns and longest item name in List view.",
 	widthOff = "You set the width with Max Width.",
 	heightOn = "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen.",
 	heightOff = "You set the height with Max Height. Longer lists scroll.",
-	-- (2.3.1, Shweep: "add a warning that auto height will cause some window to change size under your mouse when
+	-- (2.3.1-beta3, Shweep: "add a warning that auto height will cause some window to change size under your mouse when
 	-- swapping in and out of travel mode (icon) - guess it also does it when openning bag bar in bags.. basiaclly just
 	-- explain that that behavior comes with the benefits of it.. a pro and con kinda thing"; his pick of three, with
-	-- "tradeoff"; shown always, in the Tabs page's reminder red, in Settings and Quick Setup alike: Panel.HeightHelp)
+	-- "tradeoff"; in the Tabs page's reminder red, in Settings and Quick Setup alike: Panel.HeightHelp)
+	-- (2.3.1-beta3, Shweep: "the red text should only show when auto height or width is selected so it is more clear it is
+	-- tied to them") only while Auto Height is on: it is the one that changes the height
 	heightTradeoff = "Your bags change height when you switch Travel Mode or open the bag bar, so buttons can shift under your pointer. That's the tradeoff for always fitting your items.",   -- (his "can we just make the message a tad shorter?"; "that line needs to speak to heigh as width doesn't do this right?")
 	acrossOff = "Works only while Auto Width is on.",
 	maxWOff = "Not used while Auto Width is on.",
@@ -3450,7 +3452,7 @@ function Panel.AcrossFloorText()
 	if Panel.wizard then return Panel.ACROSS_FLOOR_SHORT:format(tonumber(ns.db.iconSize) or 37) end
 	return Panel.ACROSS_FLOOR:format(n, tonumber(ns.db.iconSize) or 37, n)
 end
--- (2.3.1) Auto Height's help, with its tradeoff under it in the reminder red (Panel.REMINDER_COLOR, the Tabs page's)
+-- (2.3.1-beta3) Auto Height's help, with its tradeoff under it in the reminder red (Panel.REMINDER_COLOR, the Tabs page's)
 function Panel.RedText(text)
 	local c = Panel.REMINDER_COLOR or { 0.91, 0.36, 0.31 }
 	return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5)) .. text .. "|r"
@@ -3707,7 +3709,8 @@ Panel.ROWS = {
 		end,
 		help = function(db)
 			if db.sizeMode ~= "auto" then return Panel.AUTO_SIZE_WHY end
-			return Panel.HeightHelp(db.autoHeight and Panel.AUTO.heightOn or Panel.AUTO.heightOff)
+			if db.autoHeight then return Panel.HeightHelp(Panel.AUTO.heightOn) end
+			return Panel.AUTO.heightOff
 		end },
 	autoWidth = { page = "window", kind = "Pick", key = "autoWidth", label = "Auto Width",
 		options = function(db)
@@ -4505,18 +4508,24 @@ pages.window = function(self, db)
 	-- line between them and no hairlines (Panel:GroupLine). The line follows the switches (Panel.SizeSummary).
 	self:More("Width & Height", Panel.SizeSummary(db), function()
 		if auto then
+			-- (2.3.1-beta3, Shweep: "we really need to bring over what we have in quick setup to settings for this Autho width
+			-- and auto height") Quick Setup's Auto Size step, the same rows: Auto Height's picture cards with Max Height beside
+			-- them, then Auto Width's with Icons Across and Max Width (Panel:RowBeside); each card's help follows the card. It
+			-- was two checkboxes, Auto Width first, each with its numbers under it.
 			self:Groups()
-			self:Check("autoWidth", "Auto Width", Panel.AUTO.widthCheck)
-			self:Indented(function() self:Row("iconsAcross") end)
-			self:Row("maxW")
+			self:RowBeside("autoHeight", { "maxH" })
 			self:GroupLine()
-			self:Check("autoHeight", "Auto Height", Panel.HeightHelp(Panel.AUTO.heightCheck))
-			self:Row("maxH")
+			self:RowBeside("autoWidth", { "iconsAcross", "maxW" })
 			-- (2.3.0-beta3) how the two switches read in List view, closing their group
 			if not self.filter then self:MiniNote(Panel.AUTO.listTitle, Panel.AUTO.listText) end
 			self:GroupLine()
 		else
+			-- (2.3.1-beta3, Shweep: "if scalable is set the hr between reg width and height and that for global needs more of a
+			-- diffeentiator to show they are seperate from ewach other") two groups, as Fit to Items has: the window's size,
+			-- the stronger line, then Global Inventory's (it was hairlines throughout)
+			self:Groups()
 			self:Step("fixW", "Width", 20, "%d"); self:Step("fixH", "Height", 20, "%d")
+			self:GroupLine()
 		end
 		-- (1.9.0-beta13, Shweep: "this can be a setting (Windows) default true"; beta14: his name and words, and "preset width
 		-- and height as sub-settings if checked but let players change it")
