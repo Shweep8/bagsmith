@@ -186,8 +186,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local order = {}
 	for _, st in ipairs(QS.STEPS) do order[#order + 1] = (st.sub and "> " or "") .. st.name end
 	local o = table.concat(order, ", ")
-	check(o == "Skin, View, Windows, > Auto Size, Sections, > Pinned Sections, Item Icons, > Frame Weight, > Junk & Unusable, Tabs, > Position, > Collapsible, Combat, Helpers, A Few More",
-		skin .. ": the steps: Pinned Sections under Sections, Frame Weight and Junk & Unusable under Item Icons, no Finishing Touches (" .. o .. ")")
+	check(o == "Skin, View, Windows, > Auto Size, Sections, > Pinned Sections, Item Icons, > Frame Colors, > Junk & Unusable, Tabs, > Position, > Collapsible, Combat, Helpers, A Few More",
+		skin .. ": the steps: Pinned Sections under Sections, Frame Colors and Junk & Unusable under Item Icons, no Finishing Touches (" .. o .. ")")
 	P:Show(); M.runTimers()
 	local q = P.frame.quick; q:GetScript("OnClick")(q); M.runTimers()
 	local function at(key) for i, st in ipairs(QS.STEPS) do if st.key == key then return i, st end end end
@@ -207,8 +207,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(QS.Says(st) == "Junk not dimmed, unusable items in red", skin .. ": Your Setup says what it's set to: " .. tostring(QS.Says(st)))
 	n:Set("dimJunk", true); n:Set("dimJunkLook", "gray"); n:Set("unusableOverlay", false)
 	check(QS.Says(st) == "Junk in Grayscale, no red on unusable items", skin .. ": and follows the settings: " .. tostring(QS.Says(st)))
-	i = at("weight"); QS:Go(i); M.runTimers()
-	check(rows() == "borderWeight", skin .. ": Frame Weight: Icon Frame Weight")
+	-- (by design since 2.3.0-beta6, Shweep: "what if Frame Weight and Iconsize was the Item Icons step and then Rarity and Quest was under it?"; "Frame Colors?"): Icon Frame Weight on Item Icons with Icon Size; Rarity Frames and Quest Item Frame under it, on Frame Colors
+	i = at("icons"); QS:Go(i); M.runTimers()
+	check(rows() == "borderWeight,iconSize", skin .. ": Item Icons: Icon Size and Icon Frame Weight")
+	i = at("colors"); QS:Go(i); M.runTimers()
+	check(rows() == "border,questFrame", skin .. ": Frame Colors: Rarity Frames and Quest Item Frame")
 	i = at("pinned"); QS:Go(i); M.runTimers()
 	check(rows() == "pinnedHighlight", skin .. ": Pinned Sections: Highlight Pinned Sections")
 	check(at("touches") == nil, skin .. ": no Finishing Touches")

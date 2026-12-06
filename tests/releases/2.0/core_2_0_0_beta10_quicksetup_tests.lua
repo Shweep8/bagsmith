@@ -304,7 +304,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta26: Tab Position says where and how, "Left, outside")
 	-- (by design since 2.0.0-beta31: the tab steps under Tabs are Position and Collapsible, his "prefer collapsible from
 	-- folding"; Collapsible says the handle's Off or On)
-	check(column(QS) == "Skin=" .. (skin == "classic" and "Classic" or "Modern") .. "; View=List; Windows=Scalable; Auto Size=; Sections=By Section; Pinned Sections=Off; Item Icons=All; Frame Weight=Normal; Junk & Unusable=Junk not dimmed, unusable items in red; Tabs=Icons; Position=Left, outside; Collapsible=Off; Combat=Fades, clicks go to the game; Helpers=Loot; A Few More=",   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth, saying Loot as BagSmith comes)   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Auto Size under Windows, nothing said on Scalable)
+	check(column(QS) == "Skin=" .. (skin == "classic" and "Classic" or "Modern") .. "; View=List; Windows=Scalable; Auto Size=; Sections=By Section; Pinned Sections=Off; Item Icons=Size 37, Normal; Frame Colors=All; Junk & Unusable=Junk not dimmed, unusable items in red; Tabs=Icons; Position=Left, outside; Collapsible=Off; Combat=Fades, clicks go to the game; Helpers=Loot; A Few More=",   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth, saying Loot as BagSmith comes)   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Auto Size under Windows, nothing said on Scalable)
 		skin .. ": what each is set to: " .. column(QS))
 	-- the two tab steps follow their rows
 	local function nth(key) for i, st in ipairs(QS.STEPS) do if st.key == key then return i end end end   -- (by design since 2.3.0-beta5, Shweep: "a sub section for item icons in Quick Setup for unusable and Dim Junk"; "update finishing touches too": fifteen steps, Pinned Sections under Sections, Frame Weight and Junk & Unusable under Item Icons, no Finishing Touches; steps found by key here on)
@@ -320,10 +320,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, pos.cards[1])
 	check(n.db.tabPosition == "bottom" and col.rows[PO].value.text == (skin == "classic" and "Bottom, below" or "Bottom, inside"), skin .. ": (and Bottom picked there moves them: " .. tostring(col.rows[PO].value.text) .. ")")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Position the eighth)
 	-- the ninth step's two rows ((by design since 2.0.0-beta31, Shweep: "we need to update quick setup w/ collapsable tabs + travel mode setting": ten steps, Collapsible Tabs' own the eighth; it was nine))
-	-- (by design since 2.3.0-beta5: Finishing Touches' two rows each under their step: Icon Frame Weight on Frame Weight)
-	local W = nth("weight")
+	-- (by design since 2.3.0-beta5: Finishing Touches' two rows each under their step)
+	-- (by design since 2.3.0-beta6, Shweep: "what if Frame Weight and Iconsize was the Item Icons step and then Rarity and Quest was under it?"; "Frame Colors?"): Icon Frame Weight on Item Icons, with Icon Size
+	local W = nth("icons")
 	QS:Go(W); M.runTimers()
-	check(rowOf(P, "borderWeight") ~= nil and col.rows[W].name.text == "Frame Weight" and col.rows[W].here, skin .. ": Frame Weight holds Icon Frame Weight")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the tenth)
+	local size = false; for _, w in ipairs(shown(P, "step")) do if w.key == "iconSize" then size = true end end
+	check(rowOf(P, "borderWeight") ~= nil and size and col.rows[W].name.text == "Item Icons" and col.rows[W].here, skin .. ": Item Icons holds Icon Size and Icon Frame Weight")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the tenth)
 	click(M, rowOf(P, "borderWeight").cards[2])
 	check(n.db.borderWeight == "bold" or n.db.borderBold == true or n.SettingsPanel.RowValue("borderWeight") == "Bold", skin .. ": Bold picked there is saved at once")
 	check((n.errors or 0) == 0, skin .. ": no errors")

@@ -164,7 +164,7 @@ do
 	local n, M, P, QS = boot()
 	local keys = {}
 	for i, st in ipairs(QS.STEPS) do keys[i] = st.key end
-	check(table.concat(keys, ",") == "skin,view,windows,autosize,sections,pinned,icons,weight,junk,tabs,position,collapsible,combat,helpers,more", "every step has a key: " .. table.concat(keys, ","))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Auto Size's, autosize)   -- (by design since 2.3.0-beta5: fifteen steps, the last page the sixteenth; pinned, weight and junk in, touches out)
+	check(table.concat(keys, ",") == "skin,view,windows,autosize,sections,pinned,icons,colors,junk,tabs,position,collapsible,combat,helpers,more", "every step has a key: " .. table.concat(keys, ","))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Auto Size's, autosize)   -- (by design since 2.3.0-beta5: fifteen steps, the last page the sixteenth; pinned, weight and junk in, touches out)
 	check(QS.KeyOf(0) == "welcome" and QS.KeyOf(#QS.STEPS + 1) == "done" and QS.IndexOf("welcome") == 0 and QS.IndexOf("done") == #QS.STEPS + 1 and QS.IndexOf("helpers") == HELPERS and QS.IndexOf("nope") == nil,
 		"the first and the last page have keys too; an unknown key is no step")
 end

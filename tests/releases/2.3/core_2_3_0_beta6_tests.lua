@@ -87,3 +87,49 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(not P.wizard and p[2] == P.nav and p[3] == "TOPRIGHT" and top(f.headShade)[2] == P.nav, skin .. ": Quick Setup over, Settings' page and line hang from its list again")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
+
+------------------------------------------------------------------------
+-- 5. Item Icons: Icon Size and Icon Frame Weight; Frame Colors under it
+------------------------------------------------------------------------
+-- His words: "Can we get/fit Icon Size into Quick Setup?"; "what if Frame Weight and Iconsize was the Item Icons step and
+-- then Rarity and Quest was under it?"; of its name, "Frame Colors?".
+for _, skin in ipairs({ "modern", "classic" }) do
+	local n, M, P, QS = boot(skin)
+	local function at(key) for i, st in ipairs(QS.STEPS) do if st.key == key then return i, st end end end
+	local function keys()
+		local t = {}
+		for _, pool in ipairs({ "check", "seg", "pick", "step", "color", "dropdown" }) do for _, w in ipairs(P.pools[pool] or {}) do if w:IsShown() and w.key then t[#t + 1] = pool .. ":" .. w.key end end end
+		table.sort(t)
+		return table.concat(t, ",")
+	end
+	local i, st = at("icons")
+	local j, fc = at("colors")
+	check(i == 7 and not st.sub and st.ask == "How should your icons look?" and table.concat(st.rows, ",") == "iconSize,borderWeight", skin .. ": Item Icons asks how your icons should look: Icon Size, then Icon Frame Weight")
+	check(j == i + 1 and fc.sub and fc.name == "Frame Colors" and fc.ask == "Frames on your icons?" and fc.line == "They show an item's rarity at a glance." and table.concat(fc.rows, ",") == "border,questFrame",
+		skin .. ": Frame Colors under it: Rarity Frames and Quest Item Frame, with the question and line Item Icons had")
+	check(at("weight") == nil and QS.STEPS[j + 1].key == "junk", skin .. ": no Frame Weight step; Junk & Unusable after Frame Colors")
+	QS:Go(i); M.runTimers()
+	check(keys() == "pick:borderWeight,step:iconSize", skin .. ": the step's rows: " .. keys())
+	local size
+	for _, w in ipairs(P.pools.step) do if w:IsShown() and w.key == "iconSize" then size = w end end
+	check(size and size.text.text == "Icon Size" and size.info and size.info:IsShown() and size.viewTag and size.viewTag:IsShown() and size.viewTag.view == "Icons view", skin .. ": Icon Size as in Settings: its name, its (i) and its Icons view tag")
+	check(QS.Says(st) == "Size 37, Normal", skin .. ": Your Setup says the size and the weight: " .. tostring(QS.Says(st)))
+	size.plus:GetScript("OnClick")(size.plus); M.runTimers()
+	check(n.db.iconSize == 39 and QS.Says(st) == "Size 39, Normal", skin .. ": a step up is saved at once, and Your Setup follows: " .. tostring(QS.Says(st)))
+	n:Set("borderWeight", "bold"); M.runTimers()
+	check(QS.Says(st) == "Size 39, Bold", skin .. ": and the weight: " .. tostring(QS.Says(st)))
+	QS:Go(j); M.runTimers()
+	check(keys() == "pick:border,pick:questFrame" and QS.Says(fc) == "All", skin .. ": Frame Colors' rows, and Your Setup says All")
+	-- Settings: Icon Size is where it was, read from the same row
+	QS:Go(99); M.runTimers(); P:Hide(); M.runTimers(); P:Show(); M.runTimers()
+	P:ShowPage("icons"); M.runTimers()
+	size = nil
+	for _, w in ipairs(P.pools.step) do if w:IsShown() and w.key == "iconSize" then size = w end end
+	check(P.ROWS.iconSize and P.ROWS.iconSize.page == "icons" and size and size.value.text == "39" and size.info.title == "Smaller icons" and size.viewTag.view == "Icons view", skin .. ": Settings > Item Icons shows Icon Size as before, from the same row")
+	P:SetQuery("cooldown"); M.runTimers()
+	local found = false
+	for _, w in ipairs(P.pools.step) do if w:IsShown() and w.key == "iconSize" then found = true end end
+	check(found, skin .. ": and a search for what its (i) says still finds it")
+	P:SetQuery(""); M.runTimers()
+	check((n.errors or 0) == 0, skin .. ": no errors")
+end

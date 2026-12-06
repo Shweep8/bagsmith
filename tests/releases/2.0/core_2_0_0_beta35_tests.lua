@@ -76,7 +76,7 @@ do
 	local n, M, P, QS = boot()
 	local names = {}
 	for i, s in ipairs(QS.STEPS) do names[i] = s.name end
-	check(#QS.STEPS == 15 and table.concat(names, ", ") == "Skin, View, Windows, Auto Size, Sections, Pinned Sections, Item Icons, Frame Weight, Junk & Unusable, Tabs, Position, Collapsible, Combat, Helpers, A Few More",   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: thirteen steps, Auto Size the fourth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
+	check(#QS.STEPS == 15 and table.concat(names, ", ") == "Skin, View, Windows, Auto Size, Sections, Pinned Sections, Item Icons, Frame Colors, Junk & Unusable, Tabs, Position, Collapsible, Combat, Helpers, A Few More",   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: thirteen steps, Auto Size the fourth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 		"eleven steps, Helpers before A Few More: " .. table.concat(names, ", "))
 	local s = QS.STEPS[HELPERS]
 	check(s.ask == "Want a helping hand?" and not s.sub and s.line == nil and type(s.lineFor) == "function" and table.concat(s.rows, ",") == "makeRoom,shardKeep,deEnabled"

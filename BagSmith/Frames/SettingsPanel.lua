@@ -3608,6 +3608,20 @@ Panel.ROWS = {
 			if not db.unusableOverlay then o.disabled, o.why = true, "Works only while the overlay is on." end
 			return o
 		end },
+	-- (2.3.0-beta6, Shweep: "what if Frame Weight and Iconsize was the Item Icons step") Icon Size, written once here so
+	-- Quick Setup's Item Icons step shows Settings' own row. (2.0.0-beta8) the view is a tag after its name; it was in
+	-- the name, "Icon Size (Icons View)", which a search still finds (the keywords).
+	iconSize = { page = "icons", kind = "Step", key = "iconSize", label = "Icon Size", step = 2, fmt = "%d",
+		info = {
+			title = "Smaller icons",
+			lines = {
+				-- (2.3.0-beta1, the plain-words pass, batch 4 #2)
+				"Cooldown numbers show on an icon only when they fit. At smaller sizes, the dark sweep still shows the cooldown. List rows work the same way.",
+				"|cff999999Cooldown times follow the game's own option for cooldown numbers.|r",
+			},
+			keywords = "cooldown cooldowns timer timers countdown (icons view)",
+		},
+		opts = { view = "Icons view" } },
 	borderWeight = { page = "icons", kind = "Pick", key = "borderWeight", label = "Icon Frame Weight", options = { { "normal", "Normal" }, { "bold", "Bold" } },
 		help = "Bold makes frames brighter in the Classic skin and thicker in the Modern skin." },
 	-- (2.3.0-beta1) Dim Junk Look, a row of three cards under the Dim Junk switch, greyed while it was off.
@@ -4107,17 +4121,7 @@ pages.icons = function(self, db)
 	-- (headAlso); Panel.MOVED sends Marks, Icon Corners and Special Bag Slot Indicators to the sub-pages.
 	self:Text("How your item icons look, and what they tell you.")
 	self:Card("Icon Size")   -- (its old card's names, Size and Dimming and Icon Size & Dimming, land on At a Glance, as since 2.3.0-beta3 they land where the junk and unusable rows are)
-	-- (2.0.0-beta8) the view is a tag after its name; it was in the name, "Icon Size (Icons View)", which a search
-	-- still finds (the keywords below)
-	self:Step("iconSize", "Icon Size", 2, "%d", nil, {
-		title = "Smaller icons",
-		lines = {
-			-- (2.3.0-beta1, the plain-words pass, batch 4 #2)
-			"Cooldown numbers show on an icon only when they fit. At smaller sizes, the dark sweep still shows the cooldown. List rows work the same way.",
-			"|cff999999Cooldown times follow the game's own option for cooldown numbers.|r",
-		},
-		keywords = "cooldown cooldowns timer timers countdown (icons view)",
-	}, { view = "Icons view" })
+	self:Row("iconSize")   -- (2.3.0-beta6) written once in Panel.ROWS: Quick Setup's Item Icons step shows it too
 	-- At a Glance: rarity, quest items, junk and unusable items; Icon Frame Weight after a line
 	-- (2.3.0-beta4) Its search words are only the old headings' names that no row of it carries: a search that matches a
 	-- heading shows every row under it, so "dim junk" or "unusable" shows just that row, and "appearance" or "size and

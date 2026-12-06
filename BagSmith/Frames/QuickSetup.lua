@@ -115,13 +115,15 @@ QS.STEPS = {
 	-- step of its own under it, as Auto Size is under Windows.
 	{ name = "Pinned Sections", key = "pinned", sub = true, ask = "Highlight your pinned sections?",
 		rows = { "pinnedHighlight" }, says = { "pinnedHighlight" } },
-	{ name = "Item Icons", key = "icons", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
+	-- (2.3.0-beta6, Shweep: "what if Frame Weight and Iconsize was the Item Icons step and then Rarity and Quest was under
+	-- it?"; of the name, "Frame Colors?") Item Icons is how every icon looks: Icon Size, then Icon Frame Weight, Settings'
+	-- own rows. Under it, Frame Colors (Rarity Frames and Quest Item Frame, with the question and line Item Icons had),
+	-- then Junk & Unusable. Frame Weight's own step, beta5's, is gone. tell: the size and the weight.
+	{ name = "Item Icons", key = "icons", ask = "How should your icons look?",
+		rows = { "iconSize", "borderWeight" },
+		tell = function() return ("Size %d, %s"):format(tonumber((ns.db or {}).iconSize) or 37, Panel.RowValue("borderWeight") or "Normal") end },
+	{ name = "Frame Colors", key = "colors", sub = true, ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
 		rows = { "border", "questFrame" }, says = { "border" } },
-	-- (2.3.0-beta5, Shweep: "can we also ad a sub section for item icons in Quick Setup for unusable and Dim Junk ?") Under
-	-- Item Icons, as Auto Size is under Windows: Dim Junk's four cards, then Unusable Items' two with Opacity beside them,
-	-- Settings' own rows. tell: the line Junk & Unusable Items' card had (Panel.JunkLine).
-	{ name = "Frame Weight", key = "weight", sub = true, ask = "How bold are your frames?",
-		rows = { "borderWeight" }, says = { "borderWeight" } },
 	{ name = "Junk & Unusable", key = "junk", sub = true, ask = "Spot junk and what you can't use?",
 		rows = { "dimJunk", "unusableOverlay" }, beside = { unusableOverlay = { "unusableOverlayOpacity" } },
 		tell = function() return Panel.JunkLine(ns.db or {}) end },

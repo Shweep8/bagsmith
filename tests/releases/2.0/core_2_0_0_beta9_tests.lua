@@ -147,10 +147,11 @@ local STEPS = {
 	-- (by design since 2.3.0-beta5, Shweep: "a sub section for item icons in Quick Setup for unusable and Dim Junk"; "update finishing touches too as it is kinda odd what it is called and where it is in the order": Pinned Sections under Sections, Frame Weight and Junk & Unusable under Item Icons, no Finishing Touches)
 	{ name = "Pinned Sections", ask = "Highlight your pinned sections?",
 		rows = "pick:pinnedHighlight", where = "Find this later in Settings > Sections." },
-	{ name = "Item Icons", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
+	-- (by design since 2.3.0-beta6, Shweep: "what if Frame Weight and Iconsize was the Item Icons step and then Rarity and Quest was under it?"; "Frame Colors?")
+	{ name = "Item Icons", ask = "How should your icons look?",
+		rows = "step:iconSize > pick:borderWeight", where = "Find these later in Settings > Item Icons." },
+	{ name = "Frame Colors", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
 		rows = "pick:border > pick:questFrame", where = "Find these later in Settings > Item Icons." },
-	{ name = "Frame Weight", ask = "How bold are your frames?",
-		rows = "pick:borderWeight", where = "Find this later in Settings > Item Icons." },
 	{ name = "Junk & Unusable", ask = "Spot junk and what you can't use?",
 		rows = "pick:__dimJunk > pick:unusableOverlay > step:unusableOverlayOpacity", where = "Find these later in Settings > Item Icons." },
 	-- (by design since 2.0.0-beta16: Tab Type has a third choice, No Tabs, and the question names it)
@@ -182,7 +183,7 @@ local DONE = "You can return to Quick Setup anytime from Settings."
 -- (by design since 2.0.0-beta26: Tab Position says where and how, "Bottom, inside" in Modern and "Bottom, below" in Classic)
 -- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": the tab steps under Tabs are Position and Collapsible, which says nothing while the tabs are inside)
 -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth): Helpers says Loot, the Loot Helper being on as BagSmith comes
-local FRESH_COLUMN = "Skin=Modern; View=List; Windows=Scalable; Auto Size=; Sections=By Section; Pinned Sections=Off; Item Icons=All; Frame Weight=Normal; Junk & Unusable=Junk not dimmed, unusable items in red; Tabs=Names; Position=Bottom, inside; Collapsible=; Combat=Fades, clicks go to the game; Helpers=Loot; A Few More="   -- (by design since 2.1.0-beta1: Combat, both on as BagSmith comes)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Auto Size under Windows, saying nothing while Window Size is Scalable)
+local FRESH_COLUMN = "Skin=Modern; View=List; Windows=Scalable; Auto Size=; Sections=By Section; Pinned Sections=Off; Item Icons=Size 37, Normal; Frame Colors=All; Junk & Unusable=Junk not dimmed, unusable items in red; Tabs=Names; Position=Bottom, inside; Collapsible=; Combat=Fades, clicks go to the game; Helpers=Loot; A Few More="   -- (by design since 2.1.0-beta1: Combat, both on as BagSmith comes)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Auto Size under Windows, saying nothing while Window Size is Scalable)
 
 ------------------------------------------------------------------------
 -- 1. The shared rows: written once, the same in Settings and in Quick Setup
@@ -191,10 +192,11 @@ local FRESH_COLUMN = "Skin=Modern; View=List; Windows=Scalable; Auto Size=; Sect
 -- (by design since 2.0.0-beta31, Shweep: "update quick setup w/ collapsable tabs + travel mode setting": twenty, with Hide Tabs in Travel Mode as picture cards, on the Tabs page)
 -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": twenty-three, with the Loot Helper's and the Disenchant Helper's switches and Soul Shards to Keep, on their pages, for Quick Setup's Helpers step; compared as an enchanting warlock, who sees all three)
 -- (by design since 2.3.0-beta4: Unusable Items and its Opacity are written once too, on Item Icons, Settings' own rows)
-local ROW_IDS = { "skin", "view", "iconLayout", "sizeMode", "side", "grp", "reagent", "pinnedHighlight", "border", "questFrame", "borderWeight", "dimJunk", "unusableOverlay", "unusableOverlayOpacity", "tabStyle", "tabPosition", "tabBottom", "tabsCollapsible", "tabsTravelHide", "makeRoom", "shardKeep", "deEnabled", "sort", "autoSellJunk", "openAt", "minimap", "combatFade", "combatLock", "autoHeight", "autoWidth", "iconsAcross", "maxW", "maxH" }   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twenty-five, with Settings' two combat rows for Quick Setup's Combat step)   -- (by design since 2.3.0-beta1: Dim Junk Look is written once too, a picture row on Item Icons)   -- (by design since 2.3.0-beta2: Dim Junk as four cards, the row dimJunk in place of dimJunkLook)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: with Quick Setup's Auto Size step's two picture rows and Fit to Items' three numbers, on Windows)
+-- (by design since 2.3.0-beta6, Shweep: "what if Frame Weight and Iconsize was the Item Icons step and then Rarity and Quest was under it?"; "Frame Colors?") Icon Size is written once too, for the Item Icons step
+local ROW_IDS = { "skin", "view", "iconLayout", "sizeMode", "side", "grp", "reagent", "pinnedHighlight", "iconSize", "border", "questFrame", "borderWeight", "dimJunk", "unusableOverlay", "unusableOverlayOpacity", "tabStyle", "tabPosition", "tabBottom", "tabsCollapsible", "tabsTravelHide", "makeRoom", "shardKeep", "deEnabled", "sort", "autoSellJunk", "openAt", "minimap", "combatFade", "combatLock", "autoHeight", "autoWidth", "iconsAcross", "maxW", "maxH" }   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twenty-five, with Settings' two combat rows for Quick Setup's Combat step)   -- (by design since 2.3.0-beta1: Dim Junk Look is written once too, a picture row on Item Icons)   -- (by design since 2.3.0-beta2: Dim Junk as four cards, the row dimJunk in place of dimJunkLook)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: with Quick Setup's Auto Size step's two picture rows and Fit to Items' three numbers, on Windows)
 -- (by design since 2.0.0-beta18, Shweep: the tab rows "to the primary setting page for Tabs": their page is Tabs, "sheets")
 local ROW_PAGE = { skin = "look", iconLayout = "look", tabStyle = "sheets", tabPosition = "sheets", tabBottom = "sheets", tabsCollapsible = "sheets", tabsTravelHide = "sheets", view = "window", sizeMode = "window", side = "window",
-	grp = "sections", reagent = "sections", pinnedHighlight = "sections", border = "icons", questFrame = "icons", borderWeight = "icons", dimJunk = "icons", unusableOverlay = "icons", unusableOverlayOpacity = "icons", sort = "sorting",   -- (by design since 2.3.0-beta1: Dim Junk Look is written once too, a picture row on Item Icons) (by design since 2.3.0-beta2: Dim Junk as four cards, the row dimJunk in place of dimJunkLook)
+	grp = "sections", reagent = "sections", pinnedHighlight = "sections", iconSize = "icons", border = "icons", questFrame = "icons", borderWeight = "icons", dimJunk = "icons", unusableOverlay = "icons", unusableOverlayOpacity = "icons", sort = "sorting",   -- (by design since 2.3.0-beta1: Dim Junk Look is written once too, a picture row on Item Icons) (by design since 2.3.0-beta2: Dim Junk as four cards, the row dimJunk in place of dimJunkLook)
 	autoSellJunk = "automation", openAt = "automation", minimap = "general", makeRoom = "loothelper", shardKeep = "automation", deEnabled = "dehelper",
 	combatFade = "window", combatLock = "window", autoHeight = "window", autoWidth = "window", iconsAcross = "window", maxW = "window", maxH = "window" }   -- (by design since 2.1.0-beta1: on Windows, where they always were)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: on Windows)
 -- (2.0.0-beta35) the character all three Helpers rows show for: Enchanting, and a warlock
@@ -313,6 +315,7 @@ do
 		dimJunk = "pick | Dim Junk | Off*/Sepia/Grayscale/Black and White | Junk looks like the rest of your items. | ",
 		unusableOverlay = "pick | Unusable Items | Red Overlay*/Off | Puts a see-through red overlay on gear, recipes and consumables whose requirements this character doesn't meet. | ",
 		unusableOverlayOpacity = "step | Opacity |  |  | ",
+		iconSize = "step | Icon Size |  | Cooldown numbers show on an icon only when they fit. At smaller sizes, the dark sweep still shows the cooldown. List rows work the same way. | ",   -- (by design since 2.3.0-beta6, Shweep: "what if Frame Weight and Iconsize was the Item Icons step and then Rarity and Quest was under it?"; "Frame Colors?")
 		skin = "pick | Skin | Modern*/Classic | If anything looks off after switching skins, reload the interface. | Reload Interface",
 		view = "pick | Start In | List*/Icons |  | ",
 		iconLayout = "pick | Icons View Layout | Full Width*/Split View/Compact View | Each section spans the full width of the window. | ",
@@ -402,7 +405,7 @@ do
 				if says(t[j]) ~= prof.want[id] then wrong[#wrong + 1] = id .. ": " .. says(t[j]) end
 			end
 		end
-		check(count == 33 and #wrong == 0, prof.tag .. ": all twenty-five rows say exactly what they should (by design since 2.1.0-beta1: twenty-five, with the Combat step's two) (" .. table.concat(wrong, " ;; ") .. ")")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": twenty-three, with the Loot Helper's and the Disenchant Helper's switches and Soul Shards to Keep, on their pages, for Quick Setup's Helpers step; compared as an enchanting warlock, who sees all three)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: thirty, with the Auto Size step's two rows and three numbers)   -- (by design since 2.3.0-beta5: thirty-three, with Junk & Unusable's three)
+		check(count == 34 and #wrong == 0, prof.tag .. ": all twenty-five rows say exactly what they should (by design since 2.1.0-beta1: twenty-five, with the Combat step's two) (" .. table.concat(wrong, " ;; ") .. ")")   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": twenty-three, with the Loot Helper's and the Disenchant Helper's switches and Soul Shards to Keep, on their pages, for Quick Setup's Helpers step; compared as an enchanting warlock, who sees all three)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: thirty, with the Auto Size step's two rows and three numbers)   -- (by design since 2.3.0-beta5: thirty-three, with Junk & Unusable's three)
 		-- a help line that sits behind an (i) in Settings sits behind it here; one that is written out is written out
 		QS:Go(15); M.runTimers()   -- (A Few More, the tenth since 2.0.0-beta31) (by design since 2.0.0-beta35: the eleventh, after Helpers) (by design since 2.1.0-beta1: the twelfth, after Combat)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the thirteenth, after Auto Size)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 		local mini, sell = rowOf(P, "minimap"), rowOf(P, "autoSellJunk")
@@ -543,7 +546,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for i = 1, 12 do for _, id in ipairs(QS.STEPS[i].rows) do kinds[#kinds + 1] = id end end   -- (by design since 2.3.0-beta5: through Collapsible, the twelfth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the first nine steps)
 	local have = 0
 	for _, id in ipairs(kinds) do if P.PICTURES[P.ROWS[id].key] then have = have + 1 end end
-	check(#kinds == 20 and have == 20, skin .. ": each of those fourteen rows has drawings of its own")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: sixteen, with Auto Height and Auto Width)   -- (by design since 2.3.0-beta5: twenty, with Highlight Pinned Sections, Icon Frame Weight, Dim Junk and Unusable Items)
+	check(#kinds == 21 and have == 20, skin .. ": each of those fourteen rows has drawings of its own")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: sixteen, with Auto Height and Auto Width)   -- (by design since 2.3.0-beta5: twenty, with Highlight Pinned Sections, Icon Frame Weight, Dim Junk and Unusable Items)   -- (by design since 2.3.0-beta6, Shweep: "what if Frame Weight and Iconsize was the Item Icons step and then Rarity and Quest was under it?"; "Frame Colors?"): twenty-one rows, Icon Size a number row with no drawings
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -620,7 +623,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(QS.step == 0, skin .. ": (and no further)")
 	-- the column jumps
 	click(M, QS.col.rows[7])   -- (by design since 2.3.0-beta5: Item Icons is the seventh, after Pinned Sections)
-	check(QS.step == 7 and title(P) == "Frames on your icons?" and QS.col.rows[7].here, skin .. ": a click on a step in the column goes there")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the sixth)
+	check(QS.step == 7 and title(P) == "How should your icons look?" and QS.col.rows[7].here, skin .. ": a click on a step in the column goes there")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the sixth)
 	QS:Go(99); M.runTimers()
 	check(QS.step == 16, skin .. ": (a step past the end is the last page)")   -- (by design since 2.0.0-beta31: the eleventh) (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the fourteenth)   -- (by design since 2.3.0-beta5: fifteen steps)
 	-- the last page (by design since 2.0.0-beta10: centered like the first, Done the button that stands out, Open
@@ -729,7 +732,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, link(QS, "reset"))
 	click(M, confirm.yes)
 	check(n.db.view == "list" and n.db.grp == "type" and n.db.border == "all", skin .. ": Yes puts the profile back as BagSmith came")
-	check(P.wizard == QS and QS.step == 0 and P.frame:IsShown() and QS.col.rows[2].value.text == "List" and QS.col.rows[5].value.text == "By Section" and QS.col.rows[7].value.text == "All", skin .. ": Quick Setup carries on, its column showing the defaults: " .. column(QS))   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Sections and Item Icons the fifth and sixth)
+	check(P.wizard == QS and QS.step == 0 and P.frame:IsShown() and QS.col.rows[2].value.text == "List" and QS.col.rows[5].value.text == "By Section" and QS.col.rows[8].value.text == "All", skin .. ": Quick Setup carries on, its column showing the defaults: " .. column(QS))   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Sections and Item Icons the fifth and sixth)
 	-- Settings > Advanced asks in the same words
 	P:Show(); M.runTimers()
 	P.moreOpen = setmetatable({}, { __index = function() return true end })
