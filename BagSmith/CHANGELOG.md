@@ -5,14 +5,17 @@
   beside their vendor value, by default. Turn off Show Section Values in Settings > Sections if you'd rather have
   plain headers.*
 - *The "4 of 49 shown" note now sits right after the search box instead of beside the window's title.*
-- *Dim Junk is now one row of four choices: Off, Sepia, Grayscale and Black and White. Your setting carries over.*
+- *Dim Junk is now one row of four choices: Off, Sepia, Grayscale and Black and White. It's in Settings >
+  Item Icons > Junk & Unusable Items, with the Unusable Item Overlay. Your setting carries over.*
+- *With Window Size on Fit to Items, your bags now keep their size while you search or filter, and fit your items
+  again once you clear it.*
 
 New:
 - Auto Width and Auto Height, for Window Size on Fit to Items, in Settings > Windows > Width & Height and in Quick
   Setup. Auto Height grows your bags as tall as your items need, up to the top of your screen. Auto Width makes them
   as wide as the icons across you pick, or in List view as wide as your columns need.
-- More ways to dim junk: Sepia, as before, plus Grayscale and Black and White, in Settings > Item Icons > Icon Size
-  & Dimming.
+- More ways to dim junk: Sepia, as before, plus Grayscale and Black and White, in Settings > Item Icons > Junk &
+  Unusable Items.
 - Clear your search and filters more easily: when a search or filter is hiding items, an X shows right after the
   search box. Click the X to clear the filter.
 - Hide any of your sections while it's empty, right from its editor. Pinned sections can now hide while empty too,
@@ -20,6 +23,8 @@ New:
 
 Changed:
 - Settings, the helpers, chat messages, Quick Setup and the slash commands now read more plainly.
+- In Settings > Item Icons, Icon Size & Dimming is now two cards: Icon Size, and Junk & Unusable Items.
+- Point at the item at the top of the Disenchant Helper to see its tooltip, as you can with its row in the list.
 
 Fixed:
 - In the Classic look, the bank's "shown" note was cut off by the window's title bar.
