@@ -21,14 +21,16 @@ local function boot(profile, things, tall)
 	local slots = {}
 	for b = 0, 4 do M.bags[b] = M.bags[b] or {}; for sl = 1, M.sizes[b] do slots[#slots + 1] = { b, sl } end end
 	for i = 1, things do M.put(slots[i][1], slots[i][2], { id = 1000 + i, name = "Thing " .. i, q = 1, count = 1, class = (i % 5 == 0) and 0 or 15, subclass = 0, price = 5 }) end
-	local p = { grp = "type", tabStyle = "names", sizeMode = "auto", tabPosition = "left" }
+	-- (by design since 2.3.1-beta1: Auto Height goes on below the bottom edge once the room above is used; standing at the
+	-- screen's bottom, with no room below, the window meets the screen's top as it did on 2.3.0's taller screens)
+	local p = { grp = "type", tabStyle = "names", sizeMode = "auto", tabPosition = "left", point = { "BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -80, 10 } }
 	for key, v in pairs(profile) do p[key] = v end
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = p }, whatsNewSeen = "2.3.0" }
 	local n = M.loadAddon("BagSmith")
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	-- (a screen this tall: the bar shows out of Travel Mode and not in it, in either skin)
-	G.screen(1920, tall or (profile.skin == "classic" and 700 or 670))
+	G.screen(1920, tall or (profile.skin == "classic" and 570 or 540))
 	ToggleAllBags()
 	local V = n.Window.main
 	return n, M, G, V, slots

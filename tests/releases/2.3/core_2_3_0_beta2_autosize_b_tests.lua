@@ -111,7 +111,10 @@ for _, skin in ipairs(SKINS) do
 		-- a smaller screen: now the screen stops the height
 		G.screen(1920, 520); n:RefreshViews(true); frames(M, 12)
 		local lane = V:BarLane()
-		check(barShown(V) and near(V.frame:GetHeight(), 520 - 140 - n.View.AUTO_MARGIN), tag .. ": the screen stops the height: the bar shows (" .. V.frame:GetHeight() .. ")")
+		-- (by design since 2.3.1-beta1: Auto Height goes on below the window's bottom edge once the room above is used, so the
+		-- whole screen stops it, 10 from each edge and clear of tabs hanging below)
+		local hang = (V.tabsOut and not V.tabsSide and not V.tabsAway and V.tabs and V.tabs:IsShown()) and V.tabs:GetHeight() or 0
+		check(barShown(V) and near(V.frame:GetHeight(), 520 - 2 * n.View.AUTO_MARGIN - hang), tag .. ": the screen stops the height: the bar shows (" .. V.frame:GetHeight() .. ")")
 		check(near(V.frame:GetWidth(), W0 + lane) and V.planWidth == list0, tag .. ": the window " .. lane .. " wider for the bar's lane, the list as wide as before (" .. V.frame:GetWidth() .. ", " .. tostring(V.planWidth) .. ")")
 		check(positions(V, G) == at0, tag .. ": every icon and section where it was: nothing re-packed")
 		local c = counting(V); frames(M, 30); c.stop()
@@ -312,8 +315,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local aw, ia, mw, ah, mh = byKey(list, "autoWidth"), byKey(list, "iconsAcross"), byKey(list, "maxW"), byKey(list, "autoHeight"), byKey(list, "maxH")
 	check(aw.text.text == "Auto Width" and (aw.help.text:gsub("\n", " ")) == "Adjusts the width for you: to your Icons Across in Icons view, or to your columns and longest item name in List view." and aw.box.checked == false,
 		skin .. ": Auto Width, a check box, its help: " .. tostring(aw.help.text))
-	check(ah.text.text == "Auto Height" and (ah.help.text:gsub("\n", " ")) == "Adjusts the height for you: to the items on your first tab, up to the top of your screen." and ah.box.checked == false,
-		skin .. ": Auto Height, a check box, its help: " .. tostring(ah.help.text))
+	check(ah.text.text == "Auto Height" and (ah.help.text:gsub("\n", " ")) == "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen." and ah.box.checked == false,
+		skin .. ": Auto Height, a check box, its help: " .. tostring(ah.help.text))   -- (by design since 2.3.1-beta1: it says it grows downward once it reaches the top)
 	check(ia.text.text == "Icons Across" and ia.viewTag and ia.viewTag:IsShown() and ia.viewTag.view == "Icons view", skin .. ": Icons Across, marked for Icons view")
 	-- greyed as the switches stand
 	local function greyed(w) return w.value.alpha == 0.5 and w.plus.enabled == false and w.minus.enabled == false end
@@ -420,7 +423,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	table.sort(picks, function(a, b2) return yOf(a) < yOf(b2) end)
 	ah, aw = picks[1], picks[2]
 	mh, ia, mw = byKey(steps, "maxH"), byKey(steps, "iconsAcross"), byKey(steps, "maxW")
-	check(cards(ah) == "Off|On*" and cards(aw) == "Off|On*" and (ah.help.text:gsub("\n", " ")) == "Adjusts the height for you: to the items on your first tab, up to the top of your screen."
+	check(cards(ah) == "Off|On*" and cards(aw) == "Off|On*" and (ah.help.text:gsub("\n", " ")) == "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen."
 		and (aw.help.text:gsub("\n", " ")) == "Adjusts the width for you: to your Icons Across in Icons view, or to your columns and longest item name in List view.", skin .. ": On: the help follows the card")   -- (by design since 2.3.0-beta3, his "go" on the reworded Auto Width and Auto Height: what each adjusts the size from)
 	check(mh.help.text == "Not used while Auto Height is on." and mw.help.text == "Not used while Auto Width is on." and not ia.help:IsShown(), skin .. ": Max Height and Max Width greyed, saying why")
 	check(QS.Says(s) == "Height and width" and QS.col.rows[i].value.text == "Height and width", skin .. ": Your Setup says it: " .. QS.Says(s))

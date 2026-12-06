@@ -17,10 +17,11 @@
 -- narrows the list to the zebras from the first letter, so the fitted window would be much smaller than the held one.
 local GAP = 6
 local SHEETS = { { n = "Zebras", f = { text = "zebra" }, i = 134400 } }
-local function boot(profile, things)
+local function boot(profile, things, screenH)
 	package.loaded.mock = nil
 	local M = require("mock")
 	local G = dofile("tests/layout.lua"); G.mode = "deferred"; G.install(M)
+	if screenH then G.screen(1920, screenH) end
 	M.sizes[0], M.sizes[1], M.sizes[2], M.sizes[3], M.sizes[4] = 16, 20, 20, 20, 20
 	local slots = {}
 	for b = 0, 4 do M.bags[b] = M.bags[b] or {}; for sl = 1, M.sizes[b] do slots[#slots + 1] = { b, sl } end end
@@ -63,8 +64,10 @@ local function counting(V)
 end
 
 for _, cfg in ipairs({
-	-- Auto Height and Auto Width, the window high on the screen: everything overflows the screen's room (the bar shows)
-	{ skin = "modern", view = "icons", autoHeight = true, autoWidth = true, things = 40, bar = true, point = { "BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -80, 700 } },
+	-- Auto Height and Auto Width, a short screen: everything overflows the screen's room (the bar shows)
+	-- (by design since 2.3.1-beta1: Auto Height goes on below the bottom edge once the room above is used, so the window
+	-- high on a full screen no longer runs out of room; a short screen does)
+	{ skin = "modern", view = "icons", autoHeight = true, autoWidth = true, things = 40, bar = true, screenH = 420 },
 	-- both off, everything under Max Height
 	{ skin = "modern", view = "list", maxH = 720, things = 10 },
 	-- Auto Width, at Max Height 300: everything overflows
@@ -73,9 +76,9 @@ for _, cfg in ipairs({
 	{ skin = "classic", view = "list", autoHeight = true, things = 10 },
 }) do
 	local prof = {}
-	for k, v in pairs(cfg) do if k ~= "things" and k ~= "bar" then prof[k] = v end end
+	for k, v in pairs(cfg) do if k ~= "things" and k ~= "bar" and k ~= "screenH" then prof[k] = v end end
 	local tag = cfg.skin .. " " .. cfg.view .. (cfg.autoHeight and ", Auto Height" or "") .. (cfg.autoWidth and ", Auto Width" or "")
-	local n, M, slots = boot(prof, cfg.things)
+	local n, M, slots = boot(prof, cfg.things, cfg.screenH)
 	ToggleAllBags(); frames(M, 12)
 	local V = n.Window.main
 	local W0, H0 = size(V)

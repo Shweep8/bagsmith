@@ -43,11 +43,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	do
 		local n, M = boot({ skin = skin, sizeMode = "auto", view = "icons", autoHeight = true, point = { "BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -80, 140 } })
 		local V = open(n, M)
-		local _, roomH = V:AutoRoom()
-		check(roomH > n.View.AUTO_LEAST_H and V:FitHeightCap() == roomH, skin .. ": low on the screen: Auto Height stops at the screen's room (" .. V:FitHeightCap() .. ")")
+		-- (by design since 2.3.1-beta1: the room above the window's bottom edge, then the room below it)
+		local _, roomH, down = V:AutoRoom()
+		check(roomH > n.View.AUTO_LEAST_H and V:FitHeightCap() == roomH + math.max(0, down), skin .. ": low on the screen: Auto Height stops at the screen's room, above and below (" .. V:FitHeightCap() .. ")")
 		n.db.point = { "BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -80, 900 }; n:Fire("SETTINGS_CHANGED", "point"); frames(M, 12)
-		_, roomH = V:AutoRoom()
-		check(n.View.AUTO_LEAST_H == 300 and roomH < 300 and V:FitHeightCap() == 300, skin .. ": its bottom edge high on the screen (room " .. roomH .. "): never under 300 (" .. V:FitHeightCap() .. ")")
+		_, roomH, down = V:AutoRoom()
+		check(n.View.AUTO_LEAST_H == 300 and roomH < 300 and V:FitHeightCap() == math.max(300, roomH + down) and V:FitHeightCap() > 300,
+			skin .. ": its bottom edge high on the screen (room above " .. roomH .. "): it grows down into the room below (" .. V:FitHeightCap() .. ")")
 		check((n.errors or 0) == 0, skin .. ": no errors")
 	end
 
