@@ -245,7 +245,7 @@ function ns:ToggleTravel()
 		ns.ui.travelHold = ns.ui.travelHold or {}
 		wipe(ns.ui.travelHold)
 		if not ns.db.travelMode then ns:Set("travelMode", true, true) end
-		ns:ApplyTravel(); ns:RefreshViews(true)
+		ns:ApplyTravel(); ns:RelayoutByClick(m)
 		return
 	end
 	if ns.db.travelMode and ns:TravelHeld() then
@@ -254,7 +254,15 @@ function ns:ToggleTravel()
 		ns:Set("travelMode", not ns.db.travelMode, true)
 	end
 	ns:ApplyTravel()
+	ns:RelayoutByClick(m)
+end
+-- (2.3.0-beta7) The signpost is clicked on the window, so the pointer is over it: the redraws this starts (this one and
+-- the ones the window asks for itself after it, until the next real change) don't hold the scrollbar's lane for the
+-- pointer (View:UpdateBarSpace), since the click has just moved everything anyway.
+function ns:RelayoutByClick(m)
+	if m then m.relayoutAsked = true end
 	ns:RefreshViews(true)
+	if m then m.relayoutAsked = nil; m.noHoldGen = m.layoutGen end
 end
 local TRAVEL_HOLDS = {
 	{ "bank", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "travelLeaveBank" },

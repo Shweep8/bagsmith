@@ -263,7 +263,14 @@ function View:SetupScroll(scroll, child)
 		if ns.Buttons and ns.Buttons.WakeModernBorders then ns.Buttons:WakeModernBorders() end
 	end)
 	-- The template resets the bar's range whenever the game's range changes.
-	scroll:HookScript("OnScrollRangeChanged", function() self:SyncScrollBar() end)
+	-- (2.3.0-beta7) and shows the bar whenever there's anything to scroll: put away, it goes back away (View:ShowBar)
+	scroll:HookScript("OnScrollRangeChanged", function() self:SyncScrollBar(); self:KeepBarAway() end)
+end
+-- The bar put away (View:ShowBar) and the template just showed it: away again, before it is ever drawn. Whether it is
+-- needed now is the next redraw's to decide (View:UpdateBarSpace), with the list's lane.
+function View:KeepBarAway()
+	local bar = self.scroll and self.scroll.ScrollBar
+	if bar and self.barOn == false and bar:IsShown() then bar:Hide() end
 end
 
 -- Rule 5: after a rebuild, back to the trusted position (clamped to the

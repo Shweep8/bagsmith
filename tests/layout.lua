@@ -152,6 +152,27 @@ G.sizeEvents = true
 -- only text can have changed its own size (its width follows what it says), and a region new since then needs its
 -- placement taken. The same result as the whole pass, without visiting the thousands of regions that didn't change.
 local passGen
+-- (2.3.0-beta7, Shweep: "swapping into and out of travel mode sometimes the [scroll] bar briefly shows behind the
+-- window") The game's scroll template, UIPanelScrollFrameTemplate: when a scroll frame's range changes at layout (its
+-- child taller or shorter than it, or it resized), it gets OnScrollRangeChanged, and the template's own handler
+-- (ScrollFrame_OnScrollRangeChanged) shows its bar whenever there is anything to scroll, hiding it at nothing only with
+-- scrollBarHideable. A list that had put its bar away sees it back until something hides it again. The addon's hooks
+-- run after the template's handler, in the same call. On unless a test turns it off (G.scrollRanges).
+G.scrollRanges = true
+local scrolls = setmetatable({}, { __mode = "k" })
+local ranges = setmetatable({}, { __mode = "k" })
+local function templateRange(self, _, yrange)
+	local bar = self.ScrollBar
+	if not bar then return end
+	yrange = math.floor(yrange or 0)
+	if bar.SetMinMaxValues then bar:SetMinMaxValues(0, yrange) end
+	if yrange == 0 then
+		if self.scrollBarHideable then bar:Hide() end
+	else
+		bar:Show()
+	end
+end
+G.templateRange = templateRange
 local fresh = setmetatable({}, { __mode = "k" })   -- regions made since the last pass
 local texts = setmetatable({}, { __mode = "k" })
 function G.pass()
@@ -185,6 +206,21 @@ function G.pass()
 		G.sizeLog[#G.sizeLog + 1] = c[1]
 		local fn = c[1].scripts.OnSizeChanged
 		if fn then fn(c[1], c[2], c[3]) end
+	end
+	-- (2.3.0-beta7) the scroll template's range check, after every frame is placed (G.scrollRanges)
+	if G.scrollRanges then
+		for sf in pairs(scrolls) do
+			local L, B, R, T = resolve(sf)
+			local c = sf.child
+			if L and c then
+				local y = math.max(0, math.floor((c:GetHeight() or 0) - (T - B)))
+				if ranges[sf] ~= y then
+					ranges[sf] = y
+					local fn = sf.scripts and sf.scripts.OnScrollRangeChanged
+					if fn then fn(sf, 0, y) end
+				end
+			end
+		end
 	end
 end
 
@@ -238,6 +274,11 @@ function G.install(M)
 	_G.CreateFrame = function(...)
 		local f = create(...)
 		addMethods(f)
+		local kind, _, _, template = ...
+		if kind == "ScrollFrame" and template and tostring(template):find("UIPanelScrollFrameTemplate", 1, true) then
+			scrolls[f] = true
+			f:SetScript("OnScrollRangeChanged", templateRange)
+		end
 		return f
 	end
 	local tex, fs = M.tex, M.fs

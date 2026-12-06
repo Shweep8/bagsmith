@@ -1963,7 +1963,9 @@ function View:AutoChrome()
 	return PAD * 2 + insL + insR
 end
 -- The list's width under Auto Width (nil when it's off): from the settings, then kept between the window's least width
--- and the screen's room, both with the scrollbar's lane reserved, so the bar showing or not never changes it.
+-- and the screen's room, so the bar showing or not never changes it. The screen's room keeps the bar's lane reserved, so
+-- the bar showing never pushes the window off the screen. The least width doesn't (2.3.0-beta7): a window at its least
+-- width is its list and chrome when nothing scrolls, and the bar's lane is added outside when it shows.
 function View:AutoListWidth()
 	local aw = self:AutoSize()
 	if not aw then return nil end
@@ -1982,7 +1984,12 @@ function View:AutoListWidth()
 	local chrome, lane = self:AutoChrome(), self:BarLane()
 	local roomW = self:AutoRoom()
 	want = math.min(want, roomW - chrome - lane)
-	want = math.max(want, self:MinWidthNow() - chrome - lane)   -- (the least width wins over a small screen)
+	-- (the least width wins over a small screen)
+	-- (2.3.0-beta7, Shweep: "travel mode seems to reserve space for scroll bar with auto height and width") with the lane
+	-- reserved here too, a window held at its least width (a short Icons Across) kept an empty lane at the right whenever
+	-- nothing scrolled: the list was its least width less the lane, and the window widened back to the least width.
+	-- Travel Mode showed it most, its taller list area often putting the bar away.
+	want = math.max(want, self:MinWidthNow() - chrome)
 	-- (2.3.0-beta3) holding the first tab's size, the window keeps its width: the first tab's list and its bar's lane if it
 	-- had one. A tab here whose bar shows where the first tab's didn't gives the lane up from its list (a narrower list
 	-- only needs the bar more, so it doesn't flip back); one whose bar is hidden where the first tab's showed keeps the
@@ -4657,8 +4664,11 @@ function View:UpdateBarSpace(height, visible)
 		-- the pointer leaves, and that full layout comes back here.
 		-- Hiding waits for the pointer (a hidden bar can't float anywhere);
 		-- showing never does, or the bar would sit outside the narrower list.
-		if not need and (self.held or (self.frame.IsMouseOver and self.frame:IsMouseOver())) then
-			bar:SetShown(false)
+		-- (2.3.0-beta7) Not after a click that has just laid the window out afresh (ns:ToggleTravel): the pointer is on the
+		-- window because it clicked there, and an empty lane until it left looked like the bar's room kept for nothing.
+		local asked = self.relayoutAsked or (self.noHoldGen ~= nil and self.noHoldGen == self.layoutGen)
+		if not need and not asked and (self.held or (self.frame.IsMouseOver and self.frame:IsMouseOver())) then
+			self:ShowBar(false)
 			if not self.held and ns.WatchHeld then self.held = true; ns.WatchHeld() end
 			return
 		end
@@ -4666,7 +4676,7 @@ function View:UpdateBarSpace(height, visible)
 		self.inBarUpdate = true
 		self.barHidden = not need
 		if need then self.barShownGen = self.layoutGen end
-		bar:SetShown(need)
+		self:ShowBar(need)
 		-- (2.3.0-beta2) Auto Width: the window takes the lane on or gives it back at once; the list keeps its width
 		if self.autoWide then self:ApplySize() end
 		self:PlaceScroll()
@@ -4675,11 +4685,22 @@ function View:UpdateBarSpace(height, visible)
 		ns:NextFrame("barSpace" .. self.name, function() if self.frame:IsShown() then self:Refresh(true, "layout") end end)
 		return
 	end
-	bar:SetShown(not self.barHidden)
+	self:ShowBar(not self.barHidden)
 	-- Keep the list's place in step (a skin switch can restore an older one).
 	if not self:CombatLocked() and not self.held then   -- (2.3.0-beta5)
 		self.inBarUpdate = true; self:PlaceScroll(); self.inBarUpdate = false
 	end
+end
+
+-- (2.3.0-beta7) The list's scrollbar shown or put away, and remembered: the game's scroll template shows the bar by
+-- itself whenever its range changes to anything above nothing (ScrollFrame_OnScrollRangeChanged), and with the bar put
+-- away the list has taken its lane, so the bar stood outside the window's edge until the next redraw. Shweep: "swapping
+-- into and out of travel mode sometimes the [scroll] bar briefly shows behind the window": Travel Mode turned off made
+-- the list area shorter at once. View:KeepBarAway (Frames/Scroll.lua) puts it back away in the same call.
+function View:ShowBar(on)
+	local bar = self.scroll and self.scroll.ScrollBar
+	self.barOn = on and true or false
+	if bar then bar:SetShown(self.barOn) end
 end
 
 -- After resizing: save where the window now is, measured from the same
