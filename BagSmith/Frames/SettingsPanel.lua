@@ -3417,7 +3417,7 @@ Panel.AUTO = {
 	widthOff = "You set the width with Max Width.",
 	heightOn = "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen.",
 	heightOff = "You set the height with Max Height. Longer lists scroll.",
-	-- (2.3.1-beta3, Shweep: "add a warning that auto height will cause some window to change size under your mouse when
+	-- (2.3.1, Shweep: "add a warning that auto height will cause some window to change size under your mouse when
 	-- swapping in and out of travel mode (icon) - guess it also does it when openning bag bar in bags.. basiaclly just
 	-- explain that that behavior comes with the benefits of it.. a pro and con kinda thing"; his pick of three, with
 	-- "tradeoff"; shown always, in the Tabs page's reminder red, in Settings and Quick Setup alike: Panel.HeightHelp)
@@ -3450,7 +3450,7 @@ function Panel.AcrossFloorText()
 	if Panel.wizard then return Panel.ACROSS_FLOOR_SHORT:format(tonumber(ns.db.iconSize) or 37) end
 	return Panel.ACROSS_FLOOR:format(n, tonumber(ns.db.iconSize) or 37, n)
 end
--- (2.3.1-beta3) Auto Height's help, with its tradeoff under it in the reminder red (Panel.REMINDER_COLOR, the Tabs page's)
+-- (2.3.1) Auto Height's help, with its tradeoff under it in the reminder red (Panel.REMINDER_COLOR, the Tabs page's)
 function Panel.RedText(text)
 	local c = Panel.REMINDER_COLOR or { 0.91, 0.36, 0.31 }
 	return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5)) .. text .. "|r"

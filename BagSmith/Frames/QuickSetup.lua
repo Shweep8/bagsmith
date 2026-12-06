@@ -101,7 +101,7 @@ QS.STEPS = {
 	-- also in Quick Setup"). With Window Size on Scalable the rows are greyed, saying why. tell: what Your Setup says.
 	{ name = "Auto Size", key = "autosize", sub = true, ask = "Grow with your items?",
 		rows = { "autoHeight", "autoWidth" }, beside = { autoHeight = { "maxH" }, autoWidth = { "iconsAcross", "maxW" } },
-		-- (2.3.1-beta3) no "Find these later" line: Windows, the step above it, says the same, and Auto Height's tradeoff in red
+		-- (2.3.1) no "Find these later" line: Windows, the step above it, says the same, and Auto Height's tradeoff in red
 		-- (Panel.HeightHelp) needs the room
 		noWhere = true,
 		tell = function()
