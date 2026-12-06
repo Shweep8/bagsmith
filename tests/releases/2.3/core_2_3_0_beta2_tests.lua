@@ -84,7 +84,7 @@ do
 	local nw, new = part("New:")
 	local ch = part("Changed:")
 	local fx, fixed = part("Fixed:")
-	check(h == 4 and nw == 4 and ch == 3 and fx == 3, "Heads up 4, New 4, Changed 3, Fixed 3 (" .. h .. ", " .. nw .. ", " .. ch .. ", " .. fx .. ")")   -- (by design since 2.3.0-beta3: the window keeping its size while searching, Junk & Unusable Items, the Disenchant Helper's header tooltip)
+	check(h == 5 and nw == 4 and ch == 3 and fx == 3, "Heads up 5, New 4, Changed 3, Fixed 3 (" .. h .. ", " .. nw .. ", " .. ch .. ", " .. fx .. ")")   -- (by design since 2.3.0-beta3: the window keeping its size while searching, Junk & Unusable Items, the Disenchant Helper's header tooltip)   -- (by design since 2.3.0-beta4: Item Icons laid out anew)
 	check(heads:find("Turn off Show Section Values in Settings > Sections", 1, true) and heads:find("Dim Junk is now one row of four choices", 1, true)
 		and heads:find("Your setting carries over.", 1, true) and heads:find("right after the search box", 1, true), "Heads up: AH by default, the note's place, Dim Junk's one row")
 	check(new:find("Auto Width and Auto Height", 1, true) and new:find("Settings > Windows > Width & Height", 1, true)

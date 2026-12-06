@@ -5,8 +5,10 @@
   beside their vendor value, by default. Turn off Show Section Values in Settings > Sections if you'd rather have
   plain headers.*
 - *The "4 of 49 shown" note now sits right after the search box instead of beside the window's title.*
-- *Dim Junk is now one row of four choices: Off, Sepia, Grayscale and Black and White. It's in Settings >
-  Item Icons > Junk & Unusable Items, with the Unusable Item Overlay. Your setting carries over.*
+- *Settings > Item Icons is laid out anew. Icon Size comes first. At a Glance holds Rarity Frames, Quest Item Frame,
+  Dim Junk, Unusable Items and Icon Frame Weight. Icon Corners, Item Level and the green dot are on Corners & Marks,
+  and the special bag indicators on Special Bags, both under Item Icons. Your settings carry over.*
+- *Dim Junk is now one row of four choices: Off, Sepia, Grayscale and Black and White. Your setting carries over.*
 - *With Window Size on Fit to Items, your bags now fit the items on your first tab when they open. Other tabs,
   searches and filters keep that size and scroll if they need more room. With your tabs on the side, the window
   stays tall enough to show them all.*
@@ -15,8 +17,7 @@ New:
 - Auto Width and Auto Height, for Window Size on Fit to Items, in Settings > Windows > Width & Height and in Quick
   Setup. They adjust your bags' size for you. Auto Height sets the height from your first tab's items, up to the top
   of your screen. Auto Width sets the width from your Icons Across, or your columns in List view.
-- More ways to dim junk: Sepia, as before, plus Grayscale and Black and White, in Settings > Item Icons > Junk &
-  Unusable Items.
+- More ways to dim junk: Sepia, as before, plus Grayscale and Black and White, in Settings > Item Icons.
 - Clear your search and filters more easily: when a search or filter is hiding items, an X shows right after the
   search box. Click the X to clear the filter.
 - Hide any of your sections while it's empty, right from its editor. Pinned sections can now hide while empty too,
@@ -24,7 +25,8 @@ New:
 
 Changed:
 - Settings, the helpers, chat messages, Quick Setup and the slash commands now read more plainly.
-- In Settings > Item Icons, Icon Size & Dimming is now two cards: Icon Size, and Junk & Unusable Items.
+- Gold Frame for Quest Items is called Quest Item Frame, and Unusable Items is a choice of Red Overlay or Off, with
+  its opacity beside it.
 - Point at the item at the top of the Disenchant Helper to see its tooltip, as you can with its row in the list.
 
 Fixed:
