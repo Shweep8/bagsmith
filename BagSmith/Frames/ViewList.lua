@@ -1001,12 +1001,15 @@ refresh = function(self, force, reason)
 	if self.scroll.ScrollBar then
 		local visible = self.scroll:GetHeight()
 		-- (2.3.0-beta2) with Auto Height, the screen's room is the cap (View:FitHeightCap)
-		if self.isMain and ns.db.sizeMode == "auto" then visible = math.min(self:FitHeightCap(), self.autoHeight) - chrome - 4
+		-- (2.3.0-beta3) and while a search holds the window's size, its held height (View:FitHeight)
+		if self.isMain and ns.db.sizeMode == "auto" then visible = self:FitHeight() - chrome - 4
 		elseif self.kind == "bag" then visible = math.min(ns.db.bagMaxH, self.autoHeight) - chrome - 4 end
 		self:UpdateBarSpace(height, visible)
 		self:SyncScrollBar()
 		self:RestoreScroll(savedScroll, height, visible)
 	end
+	-- (2.3.0-beta3) a redraw with nothing narrowed notes the fit a search will hold (View:NoteFullFit)
+	if self.isMain then self:NoteFullFit() end
 	ns:Fire("VIEW_LAYOUT", self)   -- geometry is valid from here (the plugin API coalesces this into VIEW_UPDATED)
 end
 
