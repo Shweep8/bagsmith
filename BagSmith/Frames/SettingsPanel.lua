@@ -3739,7 +3739,9 @@ Panel.ROWS = {
 			if db.sizeMode == "auto" and Panel.AcrossAtLeast() then return Panel.AcrossFloorText() end
 		end,
 		opts = function(db)
-			local view = (not Panel.wizard) and "Icons view" or nil
+			-- (2.3.1-beta3, Shweep: "icons view is not fitting well here") no tag beside the cards (Settings' Width & Height
+			-- since beta3, as in Quick Setup): the List view note under them says it; a search shows the row whole, with it
+			local view = (not Panel.wizard and not Panel.beside) and "Icons view" or nil
 			if db.sizeMode ~= "auto" then return { disabled = true, why = Panel.AUTO_SIZE_WHY, view = view } end
 			if not db.autoWidth then return { disabled = true, why = Panel.AUTO.acrossOff, view = view } end
 			return { view = view, least = Panel.AcrossLeast() }
@@ -3859,7 +3861,11 @@ function Panel:RowBeside(id, side)
 	local yEnd = self.y
 	rowX, rowW = x0 + pick.cardsW + gap, w0 - pick.cardsW - gap
 	self.y = y0 + top
+	-- (2.3.1-beta3) Panel.beside while the numbers are drawn beside cards: a row there leaves off what has no room
+	-- (Icons Across's "Icons view" tag: his "icons view is not fitting well here")
+	Panel.beside = true
 	local ok2, err2 = pcall(function() for _, sid in ipairs(side) do if c then c.rows = 0 end; self:Row(sid) end end)
+	Panel.beside = nil
 	local h = self.y - (y0 + top)
 	rowX, rowW = x0, w0
 	if not ok2 then error(err2, 0) end

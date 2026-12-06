@@ -24,6 +24,8 @@
 -- 6. On the mockup: "all good but use \"set to\" not \"on\" befoire fit to items, sounds more natural": "Works only with
 --    Window Size set to Fit to Items."
 -- 7. The changelog's 2.3.1 section says the two changes players see, under Changed.
+-- 8. His look at beta3 in the game: "found one tiny issue - icons view is not fitting well here - classic or modern same
+--    issue": beside the cards, Icons Across has no "Icons view" tag (it sat over the minus); a search shows it whole.
 -- Carried from the withdrawn production build's set (core_2_3_1_tests.lua, out until 2.3.1 is approved again): the line's
 -- words, its red and its signpost.
 
@@ -100,6 +102,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		skin .. ": Settings: Max Height beside Auto Height's cards; Icons Across and Max Width beside Auto Width's")
 	check(ah.cards[1]:GetWidth() == P.BESIDE_CARD_W and ah.cardsW == 2 * P.BESIDE_CARD_W + 8 and aw.cardsW == ah.cardsW, skin .. ": Settings: the cards as narrow as Quick Setup's")
 	check(mh.rowX + mh:GetWidth() <= ah.rowX + ah:GetWidth() + 0.5 and mw.rowX + mw:GetWidth() <= aw.rowX + aw:GetWidth() + 0.5, skin .. ": Settings: the numbers stay inside the row")
+	-- (his look at beta3 in the game: "icons view is not fitting well here - classic or modern same issue": the tag sat over
+	-- Icons Across's minus) no "Icons view" tag beside the cards, as in Quick Setup; the List view note under them says it
+	check(not (ia.viewTag and ia.viewTag:IsShown()) and P.beside == nil, skin .. ": Settings: no \"Icons view\" tag on Icons Across beside the cards")
 	local rules = shownIn(P, "vrule")
 	check(#rules == 2, skin .. ": Settings: a soft rule between the cards and the numbers, each row (" .. #rules .. ")")
 	-- nothing overlaps, top to bottom: Auto Height's row, Auto Width's, the List view note, Global Inventory
@@ -142,7 +147,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	pk = picks(P)
 	check(byKey(pk, "autoHeight") ~= nil, skin .. ": searching \"auto height\" shows its cards")
 	P:SetQuery("icons across"); settle(M)
-	check(byKey(shownIn(P, "step"), "iconsAcross") ~= nil, skin .. ": searching \"icons across\" shows Icons Across")
+	local iaFound = byKey(shownIn(P, "step"), "iconsAcross")
+	check(iaFound ~= nil and iaFound.viewTag and iaFound.viewTag:IsShown() and iaFound.viewTag.view == "Icons view",
+		skin .. ": searching \"icons across\" shows Icons Across, the whole row, with its \"Icons view\" tag")
 	P:SetQuery(""); settle(M)
 
 	------------------------------------------------------------------------
