@@ -5769,12 +5769,14 @@ function Panel:SetQuery(text)
 end
 function Panel:Searching() return self.query ~= nil end
 -- A page's name as a big title (the results list).
-function Panel:PageTitle(text)
+function Panel:PageTitle(text, indent)
 	local w = acquire(self, "ptitle", function(p)
 		local w = CreateFrame("Frame", nil, p); w:SetSize(ROW_W, 30)
 		w.text = fs(w, "GameFontNormalLarge"); w.text:SetPoint("BOTTOMLEFT", 2, 4)
 		return w
 	end)
+	-- (2.3.0-beta5) indent: further in (Quick Setup's question past the Classic portrait)
+	w.text:ClearAllPoints(); w.text:SetPoint("BOTTOMLEFT", 2 + (indent or 0), 4)
 	w.text:SetText(text); w.text:SetTextColor(Skins:Color("heading"))
 	self.y = self.y + 34
 end

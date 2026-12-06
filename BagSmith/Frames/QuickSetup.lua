@@ -311,7 +311,7 @@ function QS:Draw(P, db)
 	QS.drawn = {}
 	if self.step >= 1 and self.step <= n then
 		local s = QS.STEPS[self.step]
-		P:PageTitle(s.ask)
+		P:PageTitle(s.ask, QS.TitleIndent())   -- (2.3.0-beta5) past the Classic portrait
 		local line = s.lineFor and s.lineFor(s) or s.line   -- (2.0.0-beta35) the Helpers step's, by what it shows
 		if line then P:Text(line) end
 		P:Card(s.name)
@@ -452,6 +452,57 @@ function QS:Build()
 	self.sep = fs(foot, "GameFontNormal", "CENTER"); self.sep:SetText("|")
 end
 
+-- (2.3.0-beta5, Shweep: "We need to make this fit a little nicer in Quicksetup - we kinda are wasting a ton of space on
+-- top"; "well I gues just in classic we have that problem") In the Classic skin the game's title strip is short, and
+-- Settings starts its list under the portrait (66 down) to leave a row for its profile line and search, which Quick
+-- Setup hides. There Quick Setup starts right under the strip instead: the header's line and the bar from the
+-- portrait's right, a step's question indented past the portrait (QS.TitleIndent), all below it as before. The 32 it
+-- gains is also what Your Setup's fifteen lines need.
+QS.CLASSIC_TOP, QS.CLASSIC_LEFT, QS.CLASSIC_INDENT = -34, 62, 50
+function QS.ClassicOn() return (ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn()) and true or false end
+function QS.TitleIndent() return QS.ClassicOn() and QS.CLASSIC_INDENT or 0 end
+-- Where the page, the column, the bar and the header's line go while Quick Setup runs, for the skin in use (it can
+-- change on the Skin step: QS:Sync places them again).
+function QS:Place()
+	local f = Panel.frame
+	if not (f and self.built) then return end
+	local nav, scroll, shade = Panel.nav, Panel.scroll, f.headShade
+	local FOOT = Panel.FOOT_H + 12
+	local classic = QS.ClassicOn()
+	if self.placedClassic == classic and self.placedFor == f then return end
+	self.placedClassic, self.placedFor = classic, f
+	-- the page starts where the list did (in Classic, right under the title strip); the column takes the right
+	scroll:ClearAllPoints()
+	if classic then scroll:SetPoint("TOPLEFT", f, "TOPLEFT", 12, QS.CLASSIC_TOP) else scroll:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 0) end
+	scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -(34 + QS.SETUP_W + 14), FOOT)
+	self.col:ClearAllPoints()
+	self.col:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 36, 0)
+	self.col:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, FOOT)
+	self.bar:ClearAllPoints()
+	if classic then
+		self.bar:SetPoint("TOPLEFT", f, "TOPLEFT", QS.CLASSIC_LEFT, QS.CLASSIC_TOP)
+		self.bar:SetWidth(QS.WIN_W - QS.CLASSIC_LEFT - 12)
+	else
+		self.bar:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 0)
+		self.bar:SetWidth(QS.WIN_W - 24)
+	end
+	self.bar:SetFrameLevel(scroll:GetFrameLevel() + 55)
+	-- the centered pages lie over the page's own place
+	self.center:ClearAllPoints()
+	self.center:SetPoint("TOPLEFT", scroll, "TOPLEFT", 0, 0)
+	self.center:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 22, 0)
+	self.center:SetFrameLevel(scroll:GetFrameLevel() + 20)
+	if shade then
+		-- the header's line and its shadow span the page and, while Quick Setup runs, the column too
+		shade:ClearAllPoints()
+		if classic then shade:SetPoint("TOPLEFT", f, "TOPLEFT", QS.CLASSIC_LEFT, QS.CLASSIC_TOP + 1) else shade:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 1) end
+		shade:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 36 + QS.SETUP_W, 1)
+		shade.fade:ClearAllPoints()
+		if classic then shade.fade:SetPoint("TOPLEFT", f, "TOPLEFT", QS.CLASSIC_LEFT, QS.CLASSIC_TOP) else shade.fade:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 0) end
+		shade.fade:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 0, 0)
+	end
+end
+
 -- Settings' own pieces step aside while Quick Setup runs, and come back as they were when it ends.
 function QS:Chrome(on)
 	local f = Panel.frame
@@ -464,35 +515,21 @@ function QS:Chrome(on)
 	nav:SetShown(not on)
 	f.search:SetShown(not on)
 	f.version:SetShown(not on); f.whatsNew:SetShown(not on); f.about:SetShown(not on)
-	scroll:ClearAllPoints()
 	if on then
-		-- the page starts where the list did; the column takes the right
-		scroll:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 0)
-		scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -(34 + QS.SETUP_W + 14), FOOT)
-		self.col:ClearAllPoints()
-		self.col:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 36, 0)
-		self.col:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, FOOT)
-		self.bar:ClearAllPoints()
-		self.bar:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 0)
-		self.bar:SetWidth(QS.WIN_W - 24)
-		self.bar:SetFrameLevel(scroll:GetFrameLevel() + 55)
-		-- the centered pages lie over the page's own place
-		self.center:ClearAllPoints()
-		self.center:SetPoint("TOPLEFT", scroll, "TOPLEFT", 0, 0)
-		self.center:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 22, 0)
-		self.center:SetFrameLevel(scroll:GetFrameLevel() + 20)
+		self.placedClassic = nil   -- (placed afresh each time it opens)
+		self:Place()
 	else
+		scroll:ClearAllPoints()
 		scroll:SetPoint("TOPLEFT", nav, "TOPRIGHT", 16, 0)
 		scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -34, FOOT)
-	end
-	if shade then
-		-- the header's line and its shadow span the page and, while Quick Setup runs, the column too
-		shade:ClearAllPoints()
-		shade:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 1)
-		shade:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", on and (36 + QS.SETUP_W) or 22, 1)
-		shade.fade:ClearAllPoints()
-		if on then shade.fade:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 0) else shade.fade:SetPoint("TOPLEFT", nav, "TOPRIGHT", 1, 0) end
-		shade.fade:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 0, 0)
+		if shade then
+			shade:ClearAllPoints()
+			shade:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 1)
+			shade:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 22, 1)
+			shade.fade:ClearAllPoints()
+			shade.fade:SetPoint("TOPLEFT", nav, "TOPRIGHT", 1, 0)
+			shade.fade:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 0, 0)
+		end
 	end
 	self.col:SetShown(on); self.bar:SetShown(on)
 	if not on then self.center:Hide() end
@@ -575,6 +612,7 @@ end
 -- The column, the bar, the centered pages and the buttons, as the step in hand has them.
 function QS:Sync()
 	if not self.built then return end
+	if Panel.wizard == self then self:Place() end   -- (2.3.0-beta5) the skin may have changed on the Skin step
 	local n = #QS.STEPS
 	local step = self.step
 	local ar, ag, ab = Skins:Accent()

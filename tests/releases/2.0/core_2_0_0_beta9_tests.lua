@@ -435,8 +435,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(main:IsShown(), skin .. ": the bags open beside it")
 	-- Layout A: the page on the left, Your Setup on the right
 	local sc = P.scroll
-	check(sc.points[1][1] == "TOPLEFT" and sc.points[1][2] == P.nav and sc.points[1][3] == "TOPLEFT" and sc.points[1][4] == 0 and sc.points[2][1] == "BOTTOMRIGHT" and sc.points[2][2] == f and sc.points[2][4] == -(34 + 235 + 14) and sc.points[2][5] == 34 + 12,
-		skin .. ": the page starts where the list did and stops short of the column")
+	-- (by design since 2.3.0-beta5, Shweep: "we kinda are wasting a ton of space on top"; "just in classic we have that
+	-- problem": in Classic the page starts right under the title strip, 34 down, not under the portrait where the list
+	-- does; in Modern, where the list did, as before)
+	local topOk = skin == "classic" and (sc.points[1][2] == f and sc.points[1][4] == 12 and sc.points[1][5] == -34)
+		or (sc.points[1][2] == P.nav and sc.points[1][4] == 0)
+	check(sc.points[1][1] == "TOPLEFT" and topOk and sc.points[1][3] == "TOPLEFT" and sc.points[2][1] == "BOTTOMRIGHT" and sc.points[2][2] == f and sc.points[2][4] == -(34 + 235 + 14) and sc.points[2][5] == 34 + 12,
+		skin .. ": the page starts where the list did (in Classic, right under the title strip) and stops short of the column")
 	local col = QS.col
 	check(col:IsShown() and QS.SETUP_W == 235 and col.points[1][1] == "TOPLEFT" and col.points[1][2] == sc and col.points[1][3] == "TOPRIGHT" and col.points[1][4] == 36 and col.points[2][1] == "BOTTOMRIGHT" and col.points[2][2] == f and col.points[2][4] == -12,
 		skin .. ": Your Setup down the right, 235 wide (172 until 2.0.0-beta10): the page keeps Settings' width")
@@ -450,7 +455,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(same(col.head.textColor, mr, mg, mb) and same(col.rows[1].value.textColor, mr, mg, mb), skin .. ": its heading and the choices are quiet")
 	-- the progress bar
 	local bar = QS.bar
-	check(bar:IsShown() and bar.done == 0 and bar.of == 15 and not bar.fill:IsShown() and bar:GetHeight() == 3 and bar.points[1][2] == P.nav and bar:GetWidth() == 820 - 24, skin .. ": a progress bar across the window under the header, empty on the first page")   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: thirteen steps)   -- (by design since 2.3.0-beta5: fifteen steps)
+	check(bar:IsShown() and bar.done == 0 and bar.of == 15 and not bar.fill:IsShown() and bar:GetHeight() == 3 and (skin == "classic" and bar.points[1][2] == f and bar.points[1][4] == 62 and bar.points[1][5] == -34 and bar:GetWidth() == 820 - 62 - 12 or bar.points[1][2] == P.nav and bar:GetWidth() == 820 - 24), skin .. ": a progress bar across the window under the header, empty on the first page")   -- (by design since 2.1.0-beta1: twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: thirteen steps)   -- (by design since 2.3.0-beta5: fifteen steps)   -- (by design since 2.3.0-beta5: in Classic from the portrait's right, 62 in, right under the title strip)
 	-- (by design since 2.0.0-beta10, Shweep: "7 quick steps feels like an after thought at the top") nothing beside the title
 	check(f.sub.text == "", skin .. ": nothing beside the title: " .. tostring(f.sub.text))
 	-- the first page (by design since 2.0.0-beta10: centered lines of the window's own, not rows of the page)
