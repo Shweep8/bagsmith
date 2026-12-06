@@ -3421,7 +3421,7 @@ Panel.AUTO = {
 	-- swapping in and out of travel mode (icon) - guess it also does it when openning bag bar in bags.. basiaclly just
 	-- explain that that behavior comes with the benefits of it.. a pro and con kinda thing"; his pick of three, with
 	-- "tradeoff"; shown always, in the Tabs page's reminder red, in Settings and Quick Setup alike: Panel.HeightHelp)
-	heightTradeoff = "Your bags grow and shrink when you switch Travel Mode or open the bag bar, so buttons can move from under your pointer. That's the tradeoff for a window that always fits your items.",
+	heightTradeoff = "Your bags resize when you switch Travel Mode or open the bag bar, so buttons can shift under your pointer. That's the tradeoff for always fitting your items.",   -- (his "can we just make the message a tad shorter?")
 	acrossOff = "Works only while Auto Width is on.",
 	maxWOff = "Not used while Auto Width is on.",
 	maxHOff = "Not used while Auto Height is on.",
