@@ -454,6 +454,23 @@ function QS:Build()
 	self.sep = fs(foot, "GameFontNormal", "CENTER"); self.sep:SetText("|")
 end
 
+-- (2.3.0-beta8, Shweep, a screenshot of the last step in Classic: "found a minor bug - only in classic") The progress
+-- bar's width, the same for the bar and its fill: in Classic from the portrait's right (beta6), in Modern across the
+-- list. The fill was worked out from Modern's width in both, so in Classic a full bar ran 50 past the window's edge.
+function QS.BarWidth(classic)
+	if classic == nil then classic = QS.ClassicOn() end
+	return classic and (QS.WIN_W - QS.CLASSIC_LEFT - 12) or (QS.WIN_W - 24)
+end
+-- The fill: as far along as the steps reached (QS:Draw), across the bar's width.
+function QS:FillBar()
+	local bar = self.bar
+	if not (bar and bar.fill) then return end
+	local done, n = bar.done or 0, bar.of or 0
+	local w = bar.GetWidth and bar:GetWidth() or 0
+	if not (w and w > 0) then w = QS.BarWidth() end
+	bar.fill:SetWidth(math.max(0.001, w * ((n > 0) and (done / n) or 0)))
+	bar.fill:SetShown(done > 0)
+end
 -- (2.3.0-beta5, Shweep: "We need to make this fit a little nicer in Quicksetup - we kinda are wasting a ton of space on
 -- top"; "well I gues just in classic we have that problem") In the Classic skin the game's title strip is short, and
 -- Settings starts its list under the portrait (66 down) to leave a row for its profile line and search, which Quick
@@ -483,11 +500,11 @@ function QS:Place()
 	self.bar:ClearAllPoints()
 	if classic then
 		self.bar:SetPoint("TOPLEFT", f, "TOPLEFT", QS.CLASSIC_LEFT, QS.CLASSIC_TOP)
-		self.bar:SetWidth(QS.WIN_W - QS.CLASSIC_LEFT - 12)
 	else
 		self.bar:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 0)
-		self.bar:SetWidth(QS.WIN_W - 24)
 	end
+	self.bar:SetWidth(QS.BarWidth(classic))
+	self:FillBar()   -- (2.3.0-beta8) a skin switched on the Skin step: the fill follows the bar's new width
 	self.bar:SetFrameLevel(scroll:GetFrameLevel() + 55)
 	-- the centered pages lie over the page's own place
 	self.center:ClearAllPoints()
@@ -639,9 +656,8 @@ function QS:Sync()
 	local done = math.max(0, math.min(n, step))
 	self.bar.track:SetVertexColor(1, 1, 1, 0.06)
 	self.bar.fill:SetVertexColor(ar, ag, ab, 1)
-	self.bar.fill:SetWidth(math.max(0.001, (QS.WIN_W - 24) * (done / n)))
-	self.bar.fill:SetShown(done > 0)
 	self.bar.done, self.bar.of = done, n
+	self:FillBar()
 	-- the first and the last page
 	if step <= 0 then
 		local lines = { { QS.WELCOME.lines[1], "text" }, { QS.WELCOME.lines[2] } }

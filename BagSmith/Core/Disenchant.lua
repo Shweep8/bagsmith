@@ -65,7 +65,7 @@ end
 DE.UNCOMMON = {
 	{ 5, 15, M.strangeDust, 1, 2, M.lesserMagic, 1, 2, M.smallGlimmering },
 	{ 16, 20, M.strangeDust, 2, 3, M.greaterMagic, 1, 2, M.smallGlimmering },
-	{ 21, 25, M.strangeDust, 4, 6, M.greaterMagic, 2, 3, M.smallGlimmering },
+	{ 21, 25, M.strangeDust, 4, 6, M.lesserAstral, 1, 2, M.smallGlimmering },   -- (2.3.0-beta8: Lesser Astral on Forever, below)
 	{ 26, 30, M.soulDust, 1, 2, M.lesserAstral, 1, 2, M.largeGlimmering },
 	{ 31, 35, M.soulDust, 2, 5, M.greaterAstral, 1, 2, M.smallGlowing },
 	{ 36, 40, M.visionDust, 1, 2, M.lesserMystic, 1, 2, M.largeGlowing },
@@ -78,7 +78,19 @@ DE.UNCOMMON = {
 -- (1.9.0-beta1) Item level 5 to 15 on Forever, from a player's 60 disenchants of green armor: Strange Dust 63%, Lesser
 -- Magic Essence 37%, never a shard (classic's own tables give no shard below 16 either). Armor 65/35, weapons 20/80 (no
 -- weapon results yet: classic's essence-first odds, without the shard). Each bracket's chances: dust, essence, shard.
-DE.UNCOMMON_CHANCES = { [1] = { a = { 0.65, 0.35, 0 }, w = { 0.20, 0.80, 0 } } }
+-- (2.3.0-beta8, Shweep: "as for DE data, load with next build") From his own 159 disenchants on Forever (his account's
+-- shared log, 6 Dec; the private repository keeps it), each bracket with at least 15 results takes his odds: armor 5 to
+-- 15 (67 results) dust 81%, Lesser Magic 19%; weapons 5 to 15 (16) Lesser Magic 94%, dust 6%; armor 16 to 20 (31) dust
+-- 68%, Greater Magic 26%, a Small Glimmering Shard 6%; armor 21 to 25 (20) dust 65%, essence 25%, the shard 10%, and that
+-- essence was Lesser Astral every time (classic gives Greater Magic there), 1 or 2 of them, so the bracket's essence is
+-- Lesser Astral (DE.UNCOMMON). Brackets with fewer results keep classic's odds: weapons above 15 (one to seven results
+-- each), everything from 26 (eight). The amounts matched the table's ranges. A player's own results still take over at
+-- CALIBRATE_AT casts.
+DE.UNCOMMON_CHANCES = {
+	[1] = { a = { 0.81, 0.19, 0 }, w = { 0.06, 0.94, 0 } },
+	[2] = { a = { 0.68, 0.26, 0.06 } },
+	[3] = { a = { 0.65, 0.25, 0.10 } },
+}
 -- Rare: one shard. Epic: the bracket's shard below 56, a Nexus Crystal from 56.
 DE.SHARD = {
 	{ 5, 25, M.smallGlimmering }, { 26, 30, M.largeGlimmering }, { 31, 35, M.smallGlowing }, { 36, 40, M.largeGlowing },

@@ -33,7 +33,7 @@
 	_G.GetCVar = function(k) if k == "autoLootDefault" then return "1" end end
 	-- Auctionator with prices for items and materials (copper); some missing on purpose
 	local prices = { [7001] = 1500, [7002] = 1000, [7003] = 9000, [7004] = 400000, [7008] = 20000,
-		[10940] = 120, [10938] = 300, [10939] = 500, [10978] = 800, [11083] = 150, [11082] = 900, [11138] = 1200, [11177] = 2500, [20725] = 90000 }
+		[10940] = 120, [10938] = 300, [10939] = 500, [10998] = 700, [10978] = 800, [11083] = 150, [11082] = 900, [11138] = 1200, [11177] = 2500, [20725] = 90000 }
 	_G.Auctionator = { API = { v1 = {
 		GetAuctionPriceByItemLink = function(caller, link) assert(caller == "BagSmith"); local id = tonumber(link:match("item:(%d+)")); return id and prices[id] end,
 		GetAuctionPriceByItemID = function(caller, id) assert(caller == "BagSmith"); return prices[id] end,
@@ -60,7 +60,7 @@
 	-- expectations from the shipped table
 	local boots = { quality = 2, ilvl = 23, classID = 4 }
 	local list, key = DE:Expectation(boots)
-	check(key == "2:3:a" and list[1][1] == 10940 and list[1][2] == 0.75 and list[2][1] == 10939 and list[2][2] == 0.20 and list[3][1] == 10978 and list[3][2] == 0.05, "uncommon armor 23: Strange Dust 75%, Greater Magic Essence 20%, Small Glimmering Shard 5%")
+	check(key == "2:3:a" and list[1][1] == 10940 and list[1][2] == 0.65 and list[2][1] == 10998 and list[2][2] == 0.25 and list[3][1] == 10978 and list[3][2] == 0.10, "uncommon armor 23: Strange Dust 65%, Lesser Astral Essence 25%, Small Glimmering Shard 10%")   -- (by design since 2.3.0-beta8: Shweep's results on Forever; Lesser Astral priced at 7s above)
 	local wl, wk = DE:Expectation({ quality = 2, ilvl = 33, classID = 2 })
 	check(wk == "2:5:w" and wl[1][2] == 0.20 and wl[2][1] == 11082 and wl[2][2] == 0.75, "uncommon weapon 33: essence favored over dust")
 	check(select(2, DE:Expectation({ quality = 3, ilvl = 45, classID = 4 })) == "3:5" and DE:Expectation({ quality = 3, ilvl = 45, classID = 4 })[1][1] == 11177, "rare 45: a Small Radiant Shard")
@@ -87,7 +87,7 @@
 	DE:Show()
 	local byId = {}; for _, e in ipairs(DE.entries) do byId[e.itemID] = e end
 	local eb = byId[7001]
-	check(eb and eb.vendor == 500 and eb.ah == 1500 and eb.mats == math.floor(0.75 * 5 * 120 + 0.20 * 2.5 * 500 + 0.05 * 800 + 0.5) and eb.verdict == "ah", ("the boots (bracket 21-25: dust 4-6, essence 2-3): vendor 5s, AH 15s, mats %s: Sell at AH"):format(tostring(eb and eb.mats)))
+	check(eb and eb.vendor == 500 and eb.ah == 1500 and eb.mats == math.floor(0.65 * 5 * 120 + 0.25 * 1.5 * 700 + 0.10 * 800 + 0.5) and eb.verdict == "ah", ("the boots (bracket 21-25: dust 4-6, Lesser Astral 1-2): vendor 5s, AH 15s, mats %s: Sell at AH"):format(tostring(eb and eb.mats)))   -- (by design since 2.3.0-beta8: Shweep's results on Forever)
 	local ed = byId[7002]
 	check(ed and ed.mats == math.floor(0.20 * 3.5 * 150 + 0.75 * 1.5 * 900 + 0.05 * 1200 + 0.5) and ed.mats >= 1100 and ed.verdict == "de", "the dagger: essence-heavy mats beat 10s on the AH by more than 10%: Disenchant")
 	local ec = byId[7003]
