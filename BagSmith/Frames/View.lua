@@ -1113,7 +1113,7 @@ function View:Build()
 		scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD - BAR_ROOM, PAD)
 	end
 	-- A size change (resizing, the window opening) re-checks whether the scrollbar is needed.
-	scroll:HookScript("OnSizeChanged", function() self:UpdateBarSpace() end)
+	scroll:HookScript("OnSizeChanged", function() self:ListAreaSized() end)
 	local child = CreateFrame("Frame", nil, scroll)
 	child:SetSize(1, 1)
 	scroll:SetScrollChild(child)
@@ -4747,6 +4747,27 @@ function View:UpdateBarSpace(height, visible)
 	if not self:CombatLocked() and not self.held then   -- (2.3.0-beta5)
 		self.inBarUpdate = true; self:PlaceScroll(); self.inBarUpdate = false
 	end
+end
+
+-- (2.3.1-beta2, Shweep's numbers on beta1, Travel Mode turned off with Auto Height: the window 890, the list's items 782,
+-- its area 732, the chrome measured 104; and his /bs debug lines, "list area 416x732 ok, canvas 416x782 ok, scroll 0 of
+-- 50", with no redraw after) The redraw right after the click read the list area as it was in Travel Mode: his client
+-- answers the last layout's sizes and calls them ready, so the toolbar row's 54 went unseen, the window kept Travel
+-- Mode's height and the bar stayed away. The list area's own size event comes once the game has laid the window out:
+-- there the window's chrome is measured again, and when it isn't the one the window was sized from, one redraw (the
+-- window's own, "layout") sizes the window and decides the bar from the real numbers. The bar is left alone until then:
+-- shown now, it would stay for this generation (2.2.1's rule) after the window had grown to fit.
+function View:ListAreaSized()
+	local sc = self.scroll
+	if not self.sizing and self.isMain and ns.db and ns.db.sizeMode == "auto" and self.lastChrome and self.frame:IsShown()
+		and not (sc.IsRectValid and not sc:IsRectValid()) then
+		local real = (self.frame:GetHeight() or 0) - (sc:GetHeight() or 0)
+		if math.abs(real - self.lastChrome) > 0.5 then
+			ns:NextFrame("chrome:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true, "layout") end end)
+			return
+		end
+	end
+	self:UpdateBarSpace()
 end
 
 -- (2.3.0-beta7) The list's scrollbar shown or put away, and remembered: the game's scroll template shows the bar by

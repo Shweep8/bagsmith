@@ -7,8 +7,8 @@
 Fixed:
 - Icons Across could show more icons in a row than you set, when your bags were already as narrow as they can be. It
   can no longer go below what fits at your Icon Size, and Settings tells you why.
-- On tabs other than your first, turning Travel Mode off could cut off your items and make them scroll instead of
-  making your bags taller.
+- Turning Travel Mode on or off could leave your bags the wrong height, cutting off your items with no scrollbar or
+  leaving an empty strip. Your bags now resize to fit.
 
 ## 2.3.0
 

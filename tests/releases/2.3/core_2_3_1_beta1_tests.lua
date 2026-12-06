@@ -146,8 +146,8 @@ do
 	local flat = sec:gsub("\n  ", " ")
 	check(flat:find("\n*Heads up:*\n- *With Auto Height on, your bags now grow downward once they reach the top of your screen, instead of scrolling. They go back where you put them as they get shorter.*\n", 1, true) ~= nil,
 		"2.3.1's Heads up: Auto Height grows downward")
-	check(flat:find("\nFixed:\n- Icons Across could show more icons in a row than you set", 1, true) ~= nil and flat:find("\n- On tabs other than your first, turning Travel Mode off could cut off your items", 1, true) ~= nil,
-		"2.3.1's Fixed: Icons Across, and Travel Mode on other tabs")
+	check(flat:find("\nFixed:\n- Icons Across could show more icons in a row than you set", 1, true) ~= nil and flat:find("\n- Turning Travel Mode on or off could leave your bags the wrong height, cutting off your items with no scrollbar or leaving an empty strip. Your bags now resize to fit.\n", 1, true) ~= nil,
+		"2.3.1's Fixed: Icons Across, and Travel Mode's height")   -- (by design since 2.3.1-beta2: the Travel Mode line covers both ways and every tab)
 	local entries = 0
 	for _ in ("\n" .. sec):gmatch("\n%- ") do entries = entries + 1 end
 	local long, dash = false, false
