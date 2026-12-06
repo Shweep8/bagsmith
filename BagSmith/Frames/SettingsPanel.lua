@@ -3455,8 +3455,12 @@ function Panel.RedText(text)
 	local c = Panel.REMINDER_COLOR or { 0.91, 0.36, 0.31 }
 	return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5)) .. text .. "|r"
 end
+-- (Shweep: "just like tabs reminder warning the icon should be there") the Travel Mode signpost after its name, in the
+-- same red, as the Tabs page's reminder has it
 function Panel.HeightHelp(text)
-	return text .. "\n" .. Panel.RedText(Panel.AUTO.heightTradeoff)
+	local c = Panel.REMINDER_COLOR or { 0.91, 0.36, 0.31 }
+	local icon = ("|T%s:14:14:0:0:64:64:0:64:0:64:%d:%d:%d|t"):format(Panel.SIGNPOST, math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5))
+	return text .. "\n" .. Panel.RedText((Panel.AUTO.heightTradeoff:gsub("Travel Mode", "Travel Mode " .. icon, 1)))
 end
 -- (2.3.0-beta2) Width & Height's line, as the switches stand: "14 icons across, as tall as needed", "Up to 680 wide and
 -- 720 tall" (as before), and the two ways between
