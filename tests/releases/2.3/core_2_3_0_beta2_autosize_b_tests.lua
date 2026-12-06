@@ -315,8 +315,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local aw, ia, mw, ah, mh = byKey(list, "autoWidth"), byKey(list, "iconsAcross"), byKey(list, "maxW"), byKey(list, "autoHeight"), byKey(list, "maxH")
 	check(aw.text.text == "Auto Width" and (aw.help.text:gsub("\n", " ")) == "Adjusts the width for you: to your Icons Across in Icons view, or to your columns and longest item name in List view." and aw.box.checked == false,
 		skin .. ": Auto Width, a check box, its help: " .. tostring(aw.help.text))
-	check(ah.text.text == "Auto Height" and (ah.help.text:gsub("\n", " ")) == "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen." and ah.box.checked == false,
-		skin .. ": Auto Height, a check box, its help: " .. tostring(ah.help.text))   -- (by design since 2.3.1-beta1: it says it grows downward once it reaches the top)
+	check(ah.text.text == "Auto Height" and (ah.help.text:gsub("\n", " ")) == "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen. " .. (n.SettingsPanel.HeightHelp(""):gsub("\n", "")) and ah.box.checked == false,
+		skin .. ": Auto Height, a check box, its help: " .. tostring(ah.help.text))   -- (by design since 2.3.1-beta1: it says it grows downward once it reaches the top)   -- (by design since 2.3.1: and its tradeoff under it, in red: checked in core_2_3_1_tests.lua)
 	check(ia.text.text == "Icons Across" and ia.viewTag and ia.viewTag:IsShown() and ia.viewTag.view == "Icons view", skin .. ": Icons Across, marked for Icons view")
 	-- greyed as the switches stand
 	local function greyed(w) return w.value.alpha == 0.5 and w.plus.enabled == false and w.minus.enabled == false end
@@ -403,7 +403,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(#picks == 2 and ah.key == "autoHeight" and aw.key == "autoWidth" and ah.text.text == "Auto Height" and aw.text.text == "Auto Width",
 		skin .. ": Auto Height, then Auto Width")
 	check(cards(ah) == "Off*|On" and cards(aw) == "Off*|On", skin .. ": each Off and On cards, Off chosen: " .. cards(ah) .. ", " .. cards(aw))
-	check(ah.help.text == "You set the height with Max Height. Longer lists scroll." and aw.help.text == "You set the width with Max Width.", skin .. ": the help follows the card (Off)")   -- (by design since 2.3.0-beta3, his "go" on the reworded Auto Width and Auto Height: what each adjusts the size from)
+	check(ah.help.text == "You set the height with Max Height. Longer lists scroll." .. n.SettingsPanel.HeightHelp("") and aw.help.text == "You set the width with Max Width.", skin .. ": the help follows the card (Off)")   -- (by design since 2.3.1: Auto Height's tradeoff under it, in red, in either state)   -- (by design since 2.3.0-beta3, his "go" on the reworded Auto Width and Auto Height: what each adjusts the size from)
 	-- the numbers beside the cards, behind a soft rule
 	local mh, ia, mw = byKey(steps, "maxH"), byKey(steps, "iconsAcross"), byKey(steps, "maxW")
 	local function besideOf(pick, w) return w and w.rowX >= pick.rowX + pick.cardsW + P.BESIDE_GAP - 0.5 and yOf(w) >= yOf(pick) + pick.cardsTop - 0.5 and yOf(w) + w:GetHeight() <= yOf(pick) + pick.cardsTop + pick.cardsH + 0.5 end
@@ -423,7 +423,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	table.sort(picks, function(a, b2) return yOf(a) < yOf(b2) end)
 	ah, aw = picks[1], picks[2]
 	mh, ia, mw = byKey(steps, "maxH"), byKey(steps, "iconsAcross"), byKey(steps, "maxW")
-	check(cards(ah) == "Off|On*" and cards(aw) == "Off|On*" and (ah.help.text:gsub("\n", " ")) == "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen."
+	check(cards(ah) == "Off|On*" and cards(aw) == "Off|On*" and (ah.help.text:gsub("\n", " ")) == "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen. " .. (n.SettingsPanel.HeightHelp(""):gsub("\n", ""))
 		and (aw.help.text:gsub("\n", " ")) == "Adjusts the width for you: to your Icons Across in Icons view, or to your columns and longest item name in List view.", skin .. ": On: the help follows the card")   -- (by design since 2.3.0-beta3, his "go" on the reworded Auto Width and Auto Height: what each adjusts the size from)
 	check(mh.help.text == "Not used while Auto Height is on." and mw.help.text == "Not used while Auto Width is on." and not ia.help:IsShown(), skin .. ": Max Height and Max Width greyed, saying why")
 	check(QS.Says(s) == "Height and width" and QS.col.rows[i].value.text == "Height and width", skin .. ": Your Setup says it: " .. QS.Says(s))
@@ -434,7 +434,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n:Set("autoWidth", false); settle(M)
 	check(QS.Says(s) == "Off", skin .. ": neither: " .. QS.Says(s))
 	-- it fits the room a step has, in every state
-	local room = 520 - (skin == "classic" and 66 or 50) - 46
+	local room = 520 - (skin == "classic" and 34 or 50) - 46   -- (by design since 2.3.1: Classic's pages start under the title strip since 2.3.0-beta6, 34 down)
 	local worst = 0
 	for _, st in ipairs({ { "auto", false, false }, { "auto", true, false }, { "auto", false, true }, { "auto", true, true }, { "fixed", true, true } }) do
 		n:Set("sizeMode", st[1]); n:Set("autoWidth", st[2]); n:Set("autoHeight", st[3]); QS:Go(i); settle(M)
