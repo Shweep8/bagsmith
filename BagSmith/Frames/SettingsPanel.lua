@@ -3417,6 +3417,11 @@ Panel.AUTO = {
 	widthOff = "You set the width with Max Width.",
 	heightOn = "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen.",
 	heightOff = "You set the height with Max Height. Longer lists scroll.",
+	-- (2.3.1-beta3, Shweep: "add a warning that auto height will cause some window to change size under your mouse when
+	-- swapping in and out of travel mode (icon) - guess it also does it when openning bag bar in bags.. basiaclly just
+	-- explain that that behavior comes with the benefits of it.. a pro and con kinda thing"; his pick of three, with
+	-- "tradeoff"; shown always, in the Tabs page's reminder red, in Settings and Quick Setup alike: Panel.HeightHelp)
+	heightTradeoff = "Your bags grow and shrink when you switch Travel Mode or open the bag bar, so buttons can move from under your pointer. That's the tradeoff for a window that always fits your items.",
 	acrossOff = "Works only while Auto Width is on.",
 	maxWOff = "Not used while Auto Width is on.",
 	maxHOff = "Not used while Auto Height is on.",
@@ -3444,6 +3449,14 @@ function Panel.AcrossFloorText()
 	local n = Panel.AcrossLeast()
 	if Panel.wizard then return Panel.ACROSS_FLOOR_SHORT:format(tonumber(ns.db.iconSize) or 37) end
 	return Panel.ACROSS_FLOOR:format(n, tonumber(ns.db.iconSize) or 37, n)
+end
+-- (2.3.1-beta3) Auto Height's help, with its tradeoff under it in the reminder red (Panel.REMINDER_COLOR, the Tabs page's)
+function Panel.RedText(text)
+	local c = Panel.REMINDER_COLOR or { 0.91, 0.36, 0.31 }
+	return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5)) .. text .. "|r"
+end
+function Panel.HeightHelp(text)
+	return text .. "\n" .. Panel.RedText(Panel.AUTO.heightTradeoff)
 end
 -- (2.3.0-beta2) Width & Height's line, as the switches stand: "14 icons across, as tall as needed", "Up to 680 wide and
 -- 720 tall" (as before), and the two ways between
@@ -3690,7 +3703,7 @@ Panel.ROWS = {
 		end,
 		help = function(db)
 			if db.sizeMode ~= "auto" then return Panel.AUTO_SIZE_WHY end
-			return db.autoHeight and Panel.AUTO.heightOn or Panel.AUTO.heightOff
+			return Panel.HeightHelp(db.autoHeight and Panel.AUTO.heightOn or Panel.AUTO.heightOff)
 		end },
 	autoWidth = { page = "window", kind = "Pick", key = "autoWidth", label = "Auto Width",
 		options = function(db)
@@ -4493,7 +4506,7 @@ pages.window = function(self, db)
 			self:Indented(function() self:Row("iconsAcross") end)
 			self:Row("maxW")
 			self:GroupLine()
-			self:Check("autoHeight", "Auto Height", Panel.AUTO.heightCheck)
+			self:Check("autoHeight", "Auto Height", Panel.HeightHelp(Panel.AUTO.heightCheck))
 			self:Row("maxH")
 			-- (2.3.0-beta3) how the two switches read in List view, closing their group
 			if not self.filter then self:MiniNote(Panel.AUTO.listTitle, Panel.AUTO.listText) end
