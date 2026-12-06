@@ -31,13 +31,16 @@ Changed:
 - Gold Frame for Quest Items is called Quest Item Frame, and Unusable Items is a choice of Red Overlay or Off, with
   its opacity beside it.
 - Point at the item at the top of the Disenchant Helper to see its tooltip, as you can with its row in the list.
-- Quick Setup has a Junk & Unusable step under Item Icons, for Dim Junk and Unusable Items. Highlight Pinned
-  Sections and Icon Frame Weight now each have a step under Sections and Item Icons, in place of Finishing Touches.
+- Quick Setup's Item Icons step now sets Icon Size and Icon Frame Weight. Under it, Frame Colors has Rarity Frames
+  and Quest Item Frame, and Junk & Unusable has Dim Junk and Unusable Items. Highlight Pinned Sections has a step
+  under Sections, in place of Finishing Touches.
 
 Fixed:
 - In the Classic look, the bank's "shown" note was cut off by the window's title bar.
 - The Filters window kept the last name you typed under Keep these filters.
 - The Disenchant Helper's "All done." card could run into the buttons at the bottom of its window.
+- In the Classic look, Quick Setup left an empty band at the top of its window. Its pages now start right under the
+  title.
 
 ## 2.2.1
 
