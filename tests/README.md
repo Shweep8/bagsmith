@@ -5,7 +5,7 @@ They run outside the game against a mock WoW client (`mock.lua`), with Python 3 
     pip install lupa
     python3 tools/run_tests.py                      # everything: the core suite and every set
     python3 tools/run_tests.py --quick              # every set but the core suite
-    python3 tools/run_tests.py -j 1                 # one set at a time (the default runs one per CPU)
+    python3 tools/run_tests.py -j 1                 # one set at a time (the default runs one per CPU, longest first)
     python3 tools/run_tests.py some_set_tests.lua   # one or more sets, by file name or path
 
 Each set runs in its own Lua runtime, so sets don't affect one another and can run at once. Mock results show the
@@ -33,3 +33,15 @@ Put it in the folder it belongs to; the runner finds every `.lua` file in `featu
 `require("mock")` ready; see any recent set in `releases/` for the usual start. A new helper goes at the top and into
 `HELPERS` in `tools/run_tests.py`. The runner refuses to start if it finds a `.lua` file that's neither a set nor a
 known helper, so nothing is skipped by being in the wrong place.
+
+## Keep sets quick
+
+A set is written to be quick from the start, so the whole suite stays fast enough to run on every change:
+
+- Aim for under 30 seconds on its own. A set that needs longer is split by what it covers, so the runner can run the
+  parts at once.
+- Boot the addon once per setup and change settings live, rather than booting again for each case. Use the fewest
+  items that show the behaviour, and step only the frames a check needs.
+- Cover combinations with a sample (every value of every dimension, and the riskiest together), not every combination.
+- The runner prints each set's time (`ok (12s)`). It also keeps each set's last time in `tests/.timings` (not in git)
+  and starts the longest first.
