@@ -879,6 +879,26 @@ function ns:RecentRecords(records)
 	if cap > 0 then for i = #out, cap + 1, -1 do out[i] = nil end end
 	return out
 end
+-- (issue #35) The Recent tab: turned on in Settings > Dynamic Sections (Recent Tab), beside Recent Items. On, it joins
+-- the bags' tabs right after All (or where you last moved it, while it's on) and can be hidden or moved in Bag Tabs like
+-- any tab; off, it leaves the tab order, so a player who never turns it on never sees it anywhere.
+function ns:RecentTabShown()
+	local db = ns.db
+	return db ~= nil and type(db.tabOrder) == "table" and ns.IndexOf(db.tabOrder, "Recent") ~= nil
+		and not (type(db.hiddenTabs) == "table" and ns.IndexOf(db.hiddenTabs, "Recent"))
+end
+function ns:SetRecentTab(on)
+	local db = ns.db
+	if not (db and type(db.tabOrder) == "table") then return end
+	if type(db.hiddenTabs) ~= "table" then db.hiddenTabs = {} end
+	local h = ns.IndexOf(db.hiddenTabs, "Recent")
+	if h then table.remove(db.hiddenTabs, h) end
+	local i = ns.IndexOf(db.tabOrder, "Recent")
+	if on and not i then table.insert(db.tabOrder, (ns.IndexOf(db.tabOrder, "All") or 0) + 1, "Recent")
+	elseif not on and i then table.remove(db.tabOrder, i) end
+	if not on and ns.ui and ns.ui.sheet == "Recent" then ns.ui.sheet = "All" end
+	ns:Fire("SETTINGS_CHANGED", "tabOrder")
+end
 function ns:StartRecentSession(isInitialLogin)
 	if not ns.cdb then return end
 	if isInitialLogin or not ns.cdb.recentSince or ns.cdb.recentSince == 0 then ns.cdb.recentSince = time(); ns.cdb.recentSticky = {} end

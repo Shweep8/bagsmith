@@ -313,6 +313,7 @@ end
 -- table a caller keeps while it asks about many items, so a sheet's filters are read once.
 function S:OnTab(rec, sheet, bank, memo)
 	if not sheet or sheet == S.ANY or sheet == "All" then return true end
+	if sheet == "Recent" then return not bank end   -- (issue #35) as All; which items are recent is decided as the tab draws
 	if sheet == "Bank" then return bank and true or false end
 	if sheet == "GearSets" then return false end
 	if ns.TAB_LABEL[sheet] then

@@ -52,9 +52,12 @@ function ns.AddonColKey(key) return type(key) == "string" and #key <= 42 and key
 -- Where and Vendor are fixed; AH Price is one of these, greyed without a price source as in Bag Columns.
 ns.GLOBAL_COLS = { "c", "il", "rq", "t", "sl", "bd", "ah" }
 ns.BASE_TABS = { "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "GearSets", "Bank" }
-ns.TAB_LABEL = { All = "All", Gear = "Gear", GearSets = "Gear Sets", Consumables = "Consumables", TradeGoods = "Trade Goods", Quest = "Quest", Junk = "Junk", Bank = "Bank" }
+ns.TAB_LABEL = { All = "All", Recent = "Recent", Gear = "Gear", GearSets = "Gear Sets", Consumables = "Consumables", TradeGoods = "Trade Goods", Quest = "Quest", Junk = "Junk", Bank = "Bank" }
 -- Tabs the bank window doesn't have (its own Bank tab is the window itself; gear sets are equipped from your bags).
 local NOT_BANK_TABS = { Bank = true, GearSets = true }
+-- (issue #35) BagSmith's tabs that are there only once you turn them on, never in BASE_TABS: Recent (Settings >
+-- Dynamic Sections > Recent Tab, ns:SetRecentTab) joins the bags' tab order then, and leaves it when turned off.
+ns.OPTIONAL_TABS = { Recent = true }
 
 local DEFAULTS = {
 	debug = false,
@@ -366,6 +369,7 @@ local function tabIconsValidator(v)
 	if type(v) ~= "table" then return nil end
 	local out = {}
 	for _, id in ipairs(ns.BASE_TABS) do if ns.IconOK(v[id]) then out[id] = v[id] end end
+	for id in pairs(ns.OPTIONAL_TABS) do if ns.IconOK(v[id]) then out[id] = v[id] end end   -- (issue #35)
 	return out
 end
 
@@ -843,6 +847,7 @@ local function fixTabs(out)
 	if type(out.hiddenTabs) ~= "table" then out.hiddenTabs = {} end
 	local known = {}
 	for _, t in ipairs(ns.BASE_TABS) do known[t] = true end
+	for t in pairs(ns.OPTIONAL_TABS) do known[t] = true end   -- (issue #35) kept where it is when on; never added here
 	for _, s in ipairs(out.sheets) do known[s.n] = true end
 	local tabs, seen = {}, {}
 	for _, t in ipairs(out.tabOrder) do if known[t] and not seen[t] then tabs[#tabs + 1] = t; seen[t] = true end end
@@ -1212,7 +1217,7 @@ local function loadDB(saved)
 			return o
 		end
 		local function isCol(id) return ns.COL_LABEL[id] ~= nil or id == "n" end
-		local function isTab(id) return ns.TAB_LABEL[id] ~= nil end
+		local function isTab(id) return ns.TAB_LABEL[id] ~= nil and id ~= "Recent" end   -- (issue #35) Recent is one character's
 		out.cols, out.colOrder = ids(g.cols, isCol), ids(g.colOrder, isCol)
 		out.tabOrder, out.hiddenTabs = ids(g.tabOrder, isTab), ids(g.hiddenTabs, isTab)
 		if out.tabOrder then for _, id in ipairs(ns.BASE_TABS) do if not ns.IndexOf(out.tabOrder, id) then out.tabOrder[#out.tabOrder + 1] = id end end end

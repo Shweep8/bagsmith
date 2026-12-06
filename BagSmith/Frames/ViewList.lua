@@ -61,7 +61,7 @@ function View:Records()
 end
 
 local function sheetPred(sheet)
-	if sheet == "All" then return function(r) return not (ns.db.hideJunk and r.cat == "Junk") end end
+	if sheet == "All" or sheet == "Recent" then return function(r) return not (ns.db.hideJunk and r.cat == "Junk") end end
 	if sheet == "Bank" then return function() return true end end
 	-- Gear Sets: items in a set (another character's saved bags say which).
 	if sheet == "GearSets" then return function(r) return ns.GearSets and ns.GearSets:SetsOf(r) ~= nil end end
@@ -168,6 +168,9 @@ function View:Filtered()
 		end
 		total = n
 	end
+	-- (issue #35) The Recent tab: what the Recent section lists (the same items and time window, Core/Scanner.lua),
+	-- laid out with the window's Sections, so it reads like the other tabs. Merged rows first, as the section does.
+	if self.kind == "main" and sheet == "Recent" and not self:IsCached() then shown = ns:RecentRecords(shown) end
 	return shown, total, records, bagInfo, bank
 end
 
@@ -1406,8 +1409,9 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	-- Empty slots in icon view (no sections, or sections by bag): live views
 	-- only, since an empty slot needs its secure button. They follow the items.
 	-- whether this view shows empty slots: the drop overlay offers a free slot when it doesn't (1.4.0-beta2)
-	self.emptyShown = (iconMode and db.emptySlots and not cached and not onSheet and grp ~= "type" and ns.FilterCount(self.st.filters) == 0 and (self.st.filters.text or "") == "") and true or false
-	if iconMode and db.emptySlots and not cached and not onSheet and grp ~= "type" and ns.FilterCount(self.st.filters) == 0 and (self.st.filters.text or "") == "" then
+	local onRecent = self.st.sheet == "Recent"   -- (issue #35) the Recent tab lists items, never the bags' empty slots
+	self.emptyShown = (iconMode and db.emptySlots and not cached and not onSheet and not onRecent and grp ~= "type" and ns.FilterCount(self.st.filters) == 0 and (self.st.filters.text or "") == "") and true or false
+	if iconMode and db.emptySlots and not cached and not onSheet and not onRecent and grp ~= "type" and ns.FilterCount(self.st.filters) == 0 and (self.st.filters.text or "") == "" then
 		local used = {}
 		for _, r in ipairs(all) do used[r.bag * 1000 + r.slot] = true end
 		local byLane = {}
@@ -1522,7 +1526,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	-- It takes its place from Section Order (top by default); sections not in
 	-- that order (bags, when grouping By Bag) keep theirs, with Recent at the
 	-- top if it's first in the order, otherwise at the bottom.
-	if self.kind == "main" and not cached and db.recentSection and self.st.sheet ~= "Bank" and self.st.sheet ~= "GearSets" then
+	if self.kind == "main" and not cached and db.recentSection and self.st.sheet ~= "Bank" and self.st.sheet ~= "GearSets" and self.st.sheet ~= "Recent" then
 		local recent = ns:RecentRecords(shownAll)
 		if #recent > 0 then
 			local lane = { id = "~recent", label = "Recent", items = recent, recent = true }

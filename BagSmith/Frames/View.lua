@@ -1510,6 +1510,7 @@ function View:FirstTab()
 	local hidden = {}
 	for _, t in ipairs(G and G.hiddenTabs or (self.isBank and db.bankHiddenTabs or db.hiddenTabs) or {}) do hidden[t] = true end
 	if not (ns.GearSets and ns.GearSets:Available()) then hidden.GearSets = true end
+	if self.isBank or (self.isMain and (ns.ui.global or ns.ui.owner)) then hidden.Recent = true end   -- (issue #35) your bags, this session
 	for _, id in ipairs(G and G.tabOrder or (self.isBank and db.bankTabOrder or db.tabOrder) or {}) do
 		if not hidden[id] then return id end
 	end
@@ -2659,6 +2660,7 @@ function View:UpdateTabs()
 	for _, t in ipairs(G and G.hiddenTabs or (self.isBank and db.bankHiddenTabs or db.hiddenTabs)) do hidden[t] = true end
 	-- No equipment sets on this client: no Gear Sets tab.
 	if not (ns.GearSets and ns.GearSets:Available()) then hidden.GearSets = true end
+	if self.isBank or (self.isMain and (ns.ui.global or ns.ui.owner)) then hidden.Recent = true end   -- (issue #35) your bags, this session
 	-- (1.9.0-beta5, Shweep: "Can we show Gear Sets tab just disabled?") in Global Inventory: shown, greyed (beta4 hid it)
 	local gbl = self.isMain and ns.ui.global and true or false
 	local order = G and G.tabOrder or (self.isBank and db.bankTabOrder or db.tabOrder)
@@ -2967,7 +2969,7 @@ function View:SetGlobal(on)
 		-- set aside with it and come back on leaving
 		local G = ns.Inventory and ns.Inventory:Settings()
 		if not ns.TAB_LABEL[self.st.sheet] then self.globalSaved.filters = self.st.filters; self.st.filters = ns.EmptyFilters() end
-		if self.st.sheet == "Bank" or self.st.sheet == "GearSets" or not ns.TAB_LABEL[self.st.sheet]
+		if self.st.sheet == "Bank" or self.st.sheet == "GearSets" or self.st.sheet == "Recent" or not ns.TAB_LABEL[self.st.sheet]
 			or (G and ns.IndexOf(G.hiddenTabs, self.st.sheet)) then self.st.sheet = "All" end
 		if self.st.filters then self.st.filters.text = "" end
 		if self.search then self.search:SetText("") end
@@ -4296,6 +4298,7 @@ function View:TabMenu(btn)
 	if not ns.TAB_LABEL[id] then
 		items[#items + 1] = { text = "Edit Tab...", gap = true, onClick = function() self:SetSheet(id); ns.Popups:OpenFilters(self, "edit", id) end }
 	end
+	if id == "Recent" then items[#items + 1] = { text = "Clear Recent", gap = true, onClick = function() ns:ClearRecent() end } end   -- (issue #35)
 	ns.ShowMenu(items, btn)
 end
 
@@ -4323,6 +4326,7 @@ function View:SetOwner(key)
 	if key and self.TravelOn and self:TravelOn() then return end
 	ns.ui.owner = key
 	if key and not BagSmithDB.cache[key] then ns.ui.owner = nil end
+	if ns.ui.owner and self.st and self.st.sheet == "Recent" then self.st.sheet = "All" end   -- (issue #35) Recent is your own bags'
 	ns:RefreshViews(true)
 	if ns.ui.owner then ns:Print("Viewing %s, read only.", BagSmithDB.cache[ns.ui.owner].name) end
 	if ns.ui.owner then ns:DebugOwner(ns.ui.owner) end
