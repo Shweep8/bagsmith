@@ -719,6 +719,7 @@ end
 -- Refill the rows already on screen without moving anything. With
 -- blankGone, a row whose item has left becomes an empty gap.
 function View:RefreshInPlace(bank, blankGone)
+	local frozen = self:CombatLocked()   -- (2.3.0-beta5) buttons can be shown and hidden unless the game protects the window
 	local fp = ns:FilterPredicate(self.st.filters, self.st.sheet)
 	local live = bank and ns.bankItems or ns.items
 	-- Hidden at this vendor or auction house (the same rule as a full layout).
@@ -751,7 +752,7 @@ function View:RefreshInPlace(bank, blankGone)
 			-- total returns with the next full layout.
 			if old.merged and not r then
 				Buttons:Blank(b, { bag = old.bag, slot = old.slot, empty = true })
-				if not b:IsShown() and not InCombatLockdown() then b:Show() end
+				if not b:IsShown() and not frozen then b:Show() end
 			elseif r then
 				local rec = r
 				if old.merged and r.itemID == old.itemID and r.quality == old.quality then
@@ -770,18 +771,18 @@ function View:RefreshInPlace(bank, blankGone)
 				if hidden(r) then
 					-- A hidden item never shows as an active row: its button is
 					-- hidden (in combat that's blocked, so it's dimmed instead).
-					if InCombatLockdown() then Buttons:Fill(b, rec, { dim = true }) else b:Hide() end
+					if frozen then Buttons:Fill(b, rec, { dim = true }) else b:Hide() end
 				else
 					Buttons:Fill(b, rec, { dim = not fp(r) })
 					-- Hidden earlier for a hidden item: show it again now its slot
 					-- holds something visible.
-					if not b:IsShown() and not InCombatLockdown() then b:Show() end
+					if not b:IsShown() and not frozen then b:Show() end
 				end
-			elseif r == nil and (blankGone or InCombatLockdown()) then
+			elseif r == nil and (blankGone or frozen) then
 				-- (In combat the row can't be removed, but it mustn't keep showing the old item.)
 				Buttons:Blank(b, { bag = old.bag, slot = old.slot, empty = true })
-				if not b:IsShown() and not InCombatLockdown() then b:Show() end
-			elseif r == false and not b:IsShown() and not InCombatLockdown() then
+				if not b:IsShown() and not frozen then b:Show() end
+			elseif r == false and not b:IsShown() and not frozen then
 				-- An empty cell hidden while a hidden item sat in it: the slot is
 				-- empty again, so the empty cell shows again.
 				Buttons:Blank(b, { bag = old.bag, slot = old.slot, empty = true })
@@ -892,7 +893,7 @@ refresh = function(self, force, reason)
 	-- (1.4.1) ...except while a Clean Up you asked for is rearranging the bags: then everything lays out at once,
 	-- so no item shows in its new slot and its old place together until the pointer leaves.
 	local cleaning = ns.cleanupUntil and GetTime() < ns.cleanupUntil
-	if reason == "items" and not force and not bagsChanged and self.big and not cached and not InCombatLockdown()
+	if reason == "items" and not force and not bagsChanged and self.big and not cached and not self:CombatLocked()
 		and not cleaning and self.frame:IsMouseOver() and self.used and #self.used > 0 then
 		self:RefreshInPlace(bank, true)
 		self:UpdateFooter(bagInfo)
@@ -916,7 +917,9 @@ refresh = function(self, force, reason)
 		return
 	end
 
-	if InCombatLockdown() then
+	-- (2.3.0-beta5) Only where the game protects the window (View:CombatLocked): Forever's bags window is laid out in
+	-- combat as out of it, so tabs, search, sections and new loot work during a fight.
+	if self:CombatLocked() then
 		-- Visual-only refresh: refill frames already on screen, dim non-matches.
 		self:RefreshInPlace(bank, false)
 		local waiting = false
@@ -1175,7 +1178,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 				-- can't be sold or used and doesn't look like room. In combat the
 				-- button can't be hidden, so it's only dimmed there.
 				local locked = r and not cached and ns.Sections and ns.Sections:HiddenNow(r, self.st.sheet)
-				if locked and not InCombatLockdown() then
+				if locked and not self:CombatLocked() then
 					b:Hide()
 					locks = locks + 1
 					self:LockCell(host, locks, r, x, yy, cell)

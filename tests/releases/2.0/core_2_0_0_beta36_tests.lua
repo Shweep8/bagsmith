@@ -49,7 +49,7 @@ local function offerShown() local f = _G.BagSmithDisenchantOffer; return f ~= ni
 local function wnShown() local f = _G.BagSmithWhatsNew; return f ~= nil and f:IsShown() and true or false end
 local function reopen(n, M) n.Window:Hide(); M.runTimers(); n.Window:Show(); tick(M) end
 local function learn(n) _G.IsSpellKnown = function(id) return id == n.Disenchant.SPELL_ID end end
-local HELPERS = 12   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Helpers the twelfth, after Auto Size)
+local HELPERS = 14   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Helpers the twelfth, after Auto Size)   -- (by design since 2.3.0-beta5: Helpers the fourteenth, with Pinned Sections, Frame Weight and Junk & Unusable in, Finishing Touches out)
 local LOOT_LINE = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest."
 local DE_LINE = "The Disenchant Helper lists the gear in your bags you could disenchant and takes you through it one click at a time."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 6 #3)
 local OFF_LINE = "If you leave it off, BagSmith won't ask again on this character, but you can turn it on in Settings anytime."
@@ -164,12 +164,12 @@ do
 	local n, M, P, QS = boot()
 	local keys = {}
 	for i, st in ipairs(QS.STEPS) do keys[i] = st.key end
-	check(table.concat(keys, ",") == "skin,view,windows,autosize,sections,icons,tabs,position,collapsible,touches,combat,helpers,more", "every step has a key: " .. table.concat(keys, ","))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Auto Size's, autosize)
+	check(table.concat(keys, ",") == "skin,view,windows,autosize,sections,pinned,icons,weight,junk,tabs,position,collapsible,combat,helpers,more", "every step has a key: " .. table.concat(keys, ","))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Auto Size's, autosize)   -- (by design since 2.3.0-beta5: fifteen steps, the last page the sixteenth; pinned, weight and junk in, touches out)
 	check(QS.KeyOf(0) == "welcome" and QS.KeyOf(#QS.STEPS + 1) == "done" and QS.IndexOf("welcome") == 0 and QS.IndexOf("done") == #QS.STEPS + 1 and QS.IndexOf("helpers") == HELPERS and QS.IndexOf("nope") == nil,
 		"the first and the last page have keys too; an unknown key is no step")
 end
 -- both sides of Helpers, Helpers itself, the first and the last page
-for _, at in ipairs({ 0, HELPERS - 1, HELPERS, HELPERS + 1, 14 }) do   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": the last page is the thirteenth, and the step before Helpers is Combat)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the last page is the fourteenth)
+for _, at in ipairs({ 0, HELPERS - 1, HELPERS, HELPERS + 1, 16 }) do   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": the last page is the thirteenth, and the step before Helpers is Combat)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the last page is the fourteenth)   -- (by design since 2.3.0-beta5: fifteen steps, the last page the sixteenth; pinned, weight and junk in, touches out)
 	local n, M, P, QS = boot({ enchanter = true })
 	P:QuickSetup(); tick(M); QS:Go(at); tick(M)
 	QS.picked = { [1] = true, [HELPERS - 1] = true }
@@ -178,7 +178,7 @@ for _, at in ipairs({ 0, HELPERS - 1, HELPERS, HELPERS + 1, 14 }) do   -- (by de
 	local fields = {}
 	for k in pairs(kept) do fields[#fields + 1] = k end
 	table.sort(fields)
-	local want = at == 0 and "welcome" or (at == 14 and "done" or QS.STEPS[at].key)   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": the last page is the thirteenth, and the step before Helpers is Combat)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the fourteenth)
+	local want = at == 0 and "welcome" or (at == 16 and "done" or QS.STEPS[at].key)   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": the last page is the thirteenth, and the step before Helpers is Combat)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the fourteenth)   -- (by design since 2.3.0-beta5: fifteen steps, the last page the sixteenth; pinned, weight and junk in, touches out)
 	check(table.concat(fields, ",") == "at,done" and kept.at == want and table.concat(kept.done, ",") == "skin,combat", "kept on " .. want .. ": the step's key and the keys gone through (" .. tostring(kept.at) .. ")")
 	local n2, M2, P2, QS2 = boot({ reload = true, enchanter = true, cdb = BagSmithCharDB })
 	check(QS2:IsOpen() and QS2.step == at and QS2.picked[1] and QS2.picked[HELPERS - 1] and not QS2.picked[HELPERS], "after the reload: on " .. want .. ", the same steps marked")

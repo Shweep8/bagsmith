@@ -1137,7 +1137,7 @@ function MR:Combine(c)
 	ClearCursor()
 end
 function MR:CleanUp()
-	if InCombatLockdown() then ns:Print("Can't clean up during combat."); return end
+	if InCombatLockdown() then ns:Print(ns.CLEAN_IN_COMBAT); return end   -- (2.3.0-beta5) the same words as the broom's
 	if ns.NoteCleanup then ns:NoteCleanup() end   -- (1.4.1) the bags window redraws as it goes, even under the pointer
 	if C_Container.SortBags then C_Container.SortBags() end
 end

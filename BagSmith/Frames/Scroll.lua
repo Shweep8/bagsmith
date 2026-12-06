@@ -94,7 +94,7 @@ function View:RefreshCanvas(why)
 	if self.sizing then return end
 	local sf, child = self.scroll, self.child
 	if not (sf and child and sf.SetScrollChild and self.frame:IsShown()) then return end
-	ns:Safely("canvas" .. self.name, function()
+	ns:SafelyIf(self:CombatLocked(), "canvas" .. self.name, function()   -- (2.3.0-beta5)
 		if self.sizing or not self.frame:IsShown() then return end
 		-- (the log line can never stop the fix: it's shielded)
 		if ns.db and ns.db.debug then pcall(function()
@@ -158,7 +158,7 @@ function View:EnsureListPlaced(check)
 		end
 		return
 	end
-	ns:Safely("place" .. self.name, function()
+	ns:SafelyIf(self:CombatLocked(), "place" .. self.name, function()   -- (2.3.0-beta5)
 		if not (self.frame:IsShown() and unplaced(sf)) then return end
 		self.placeTries = (self.placeTries or 0) + 1
 		self.placeReported = false
@@ -173,7 +173,7 @@ function View:EnsureListPlaced(check)
 		self.placeNudge = 1
 		self:PlaceScroll()
 		ns:NextFrame("placeback:" .. self.name, function()
-			ns:Safely("placeback" .. self.name, function()
+			ns:SafelyIf(self:CombatLocked(), "placeback" .. self.name, function()
 				self.placeNudge = nil
 				self:PlaceScroll()
 				ns:Guard("Refresh " .. (self.name or "window"), self.Refresh, self, true, "placed")
@@ -295,7 +295,7 @@ end
 -- Finish the release layout before repairing the scroll canvas.
 function View:FinishResizeLayout()
 	if self.sizing or not self.frame:IsShown() then return end
-	ns:Safely("resizefinish:" .. self.name, function()
+	ns:SafelyIf(self:CombatLocked(), "resizefinish:" .. self.name, function()   -- (2.3.0-beta5)
 		if self.sizing or not self.frame:IsShown() then return end
 		self:PlaceScroll()
 		local ok = ns:Guard("Resize " .. self.name, self.Refresh, self, true)

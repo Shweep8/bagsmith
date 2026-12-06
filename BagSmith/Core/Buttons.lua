@@ -593,7 +593,7 @@ local function kebabAlpha(b)
 	k:SetAlpha(over(k) and 1 or (over(b) and 0.85 or 0.35))
 end
 function Buttons:PlaceKebab(b, x)
-	if InCombatLockdown() then return end
+	if Buttons:Locked() then return end   -- (2.3.0-beta5)
 	if not x then
 		if b.kebab then b.kebab:Hide() end
 		b.kebabOn = nil
@@ -666,7 +666,7 @@ local function applyMode(b, mode, size)
 		for _, key in ipairs(COL_KEYS) do b[key]:Hide() end
 		for field in pairs(b.xfields or {}) do b[field]:Hide(); b[field]:SetText("") end   -- (1.12.0-beta1) registered columns' cells too (beta5: emptied)
 		b.xcols = nil
-		if b.kebab and not InCombatLockdown() then b.kebab:Hide(); b.kebabOn = nil end
+		if b.kebab and not Buttons:Locked() then b.kebab:Hide(); b.kebabOn = nil end
 		if b.colJunk then b.colJunk:Hide() end
 		if b.colFav then b.colFav:Hide() end
 		if b.colCurr then b.colCurr:Hide() end
@@ -892,7 +892,7 @@ function Buttons:ApplyColumns(b, plan, rowH)
 	b.countOnIcon = not inPlan.colQty
 	self:UpdateIconGeometry(b)
 	self:WakeModernBorders()
-	b.colSig = (not InCombatLockdown()) and sig or nil
+	b.colSig = (not Buttons:Locked()) and sig or nil
 end
 
 ------------------------------------------------------------------------
@@ -1042,6 +1042,7 @@ local function makeButton(self, bag, slot)
 	local proxy = self.proxies[bag]
 	local name = ("BagSmithItem%d_%d"):format(bag < 0 and (100 - bag) or bag, slot)
 	local b = CreateFrame("ItemButton", name, proxy, "ContainerFrameItemButtonTemplate")
+	if Buttons.protected == nil and b.IsProtected then Buttons.protected = b:IsProtected() and true or false end   -- (2.3.0-beta5) Buttons:Locked
 	b:SetID(slot)
 	-- Never store "bagID" on the button: Blizzard's GetBagID() reads that field
 	-- first, and a value written by an addon taints item use. Blizzard falls
@@ -1099,8 +1100,8 @@ function Buttons:GetRecent(i, bag, slot, owner)
 	local pool = self.copyPools[owner]
 	if not pool then pool = {}; self.copyPools[owner] = pool end
 	local b = pool[i]
-	if InCombatLockdown() then
-		-- Can't create or re-point now: only reuse a copy already on this slot.
+	if InCombatLockdown() and (Buttons:Locked() or not b) then
+		-- Can't create now (nor re-point, where the buttons are protected): only reuse a copy already on this slot.
 		if b and b.smithBag == bag and b:GetID() == slot then return b end
 		return nil
 	end
@@ -1118,6 +1119,17 @@ function Buttons:GetRecent(i, bag, slot, owner)
 	if b:GetID() ~= slot then b:SetID(slot) end
 	b.smithBag = bag
 	return b
+end
+
+-- (2.3.0-beta5, Shweep: players "can't click through the tabs or anything" in combat; in game,
+-- /run print(BagSmithItem0_1:IsProtected()) printed "false false") Whether the game locks our item buttons during a
+-- fight. On Forever it doesn't: ContainerFrameItemButtonTemplate is not protected there, so in combat BagSmith shows,
+-- hides, moves and re-points them as it does out of it. A client that protects them keeps the old freeze, and so does
+-- the time before the first button is made. Creating buttons still waits for the end of a fight (Create,
+-- EnsureCapacity, a new Recent copy), as Baganator also avoids it.
+function Buttons:Locked()
+	if not InCombatLockdown() then return false end
+	return self.protected ~= false
 end
 
 -- A bigger bag than we planned for (a 20-slot bag equipped after login):
@@ -1141,7 +1153,7 @@ end
 function Buttons:AttachBag(bag, host)
 	local proxy = self.proxies[bag]
 	if not proxy or proxy:GetParent() == host then return true end
-	if InCombatLockdown() then return false end
+	if Buttons:Locked() then return false end   -- (2.3.0-beta5)
 	proxy:SetParent(host)
 	proxy:ClearAllPoints()
 	proxy:SetPoint("TOPLEFT")
@@ -1605,7 +1617,7 @@ function Buttons:Fill(b, rec, opts)
 	end
 	b.newDot:SetShown(db.newdot and rec.isNew or false)
 	-- (1.9.0-beta3, Shweep) no item menu in Global Inventory: it's read only, and the menu's actions are your character's
-	if b.kebab and b.kebabOn and not InCombatLockdown() then b.kebab:SetShown(not rec.empty and not rec.global); kebabAlpha(b) end
+	if b.kebab and b.kebabOn and not Buttons:Locked() then b.kebab:SetShown(not rec.empty and not rec.global); kebabAlpha(b) end
 	b:SetAlpha(opts and opts.dim and 0.3 or 1)
 	b.inFill = true
 	if ns.Junk then ns.Junk:Decorate(b, rec) end
@@ -1711,13 +1723,13 @@ function Buttons:Blank(b, rec)
 	if b.xcols then ns.Columns:Clear(b) end
 	b.newDot:Hide()
 	b:SetAlpha(1)
-	if b.kebab and not InCombatLockdown() then b.kebab:Hide() end
+	if b.kebab and not Buttons:Locked() then b.kebab:Hide() end
 	Buttons:BagGlow(b, rec)   -- (1.8.0-beta5) an empty slot in a special bag
 end
 
--- Hide every frame we own (out of combat only).
+-- Hide every frame we own (out of combat only, where the buttons are protected).
 function Buttons:HideAll()
-	if InCombatLockdown() then return end
+	if Buttons:Locked() then return end
 	for _, b in ipairs(self.all) do if b:IsShown() then b:Hide() end end
 	for _, pool in pairs(self.cached) do for _, b in pairs(pool) do b:Hide() end end
 	for _, pool in pairs(self.lanes) do for _, h in pairs(pool) do h:Hide() end end

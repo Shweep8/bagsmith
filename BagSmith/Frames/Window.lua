@@ -27,7 +27,7 @@ function Window:Create()
 		C_Timer.After(0.3, function()
 			local m = self.main
 			if not (m and m:IsShown()) then return end
-			if (#(ns.items or {}) > 0) and (not m.used or #m.used == 0) and not InCombatLockdown() then
+			if (#(ns.items or {}) > 0) and (not m.used or #m.used == 0) and not m:CombatLocked() then   -- (2.3.0-beta5)
 				ns:Debug("main window shown with %d items and nothing placed: rebuilding", #ns.items)
 				m:Refresh(true, "first-open-guard")
 			end

@@ -166,12 +166,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, P.frame.quick)
 	QS:Go(3); M.runTimers()
 	check(rowOf(P, "side").text.text == "Currency Drawer Opens to the", skin .. ": the Windows step: Currency Drawer Opens to the")
-	QS:Go(6); M.runTimers()   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Item Icons is the sixth, after Auto Size)
+	QS:Go(7); M.runTimers()   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Item Icons is the sixth, after Auto Size)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	-- (by design since 2.0.0-beta12: no hint here either; it is the same row)
 	-- (by design since 2.0.0-beta31: a tenth step, Collapsible, after Position, so Finishing Touches is the ninth)
-	check(not rowOf(P, "border").help:IsShown() and rowOf(P, "questFrame") ~= nil and QS.col.rows[10].name.text == "Finishing Touches", skin .. ": the Item Icons step: Rarity Frames with no line under it")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Finishing Touches is the tenth)
-	QS:Go(10); M.runTimers()   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Finishing Touches is the tenth)
-	check(rowOf(P, "pinnedHighlight").help.text == PIN and rowOf(P, "borderWeight") ~= nil, skin .. ": the Finishing Touches step: how to pin a section")
+	check(not rowOf(P, "border").help:IsShown() and rowOf(P, "questFrame") ~= nil and QS.col.rows[6].name.text == "Pinned Sections", skin .. ": the Item Icons step: Rarity Frames with no line under it")   -- (by design since 2.3.0-beta5: no Finishing Touches; Highlight Pinned Sections has a step of its own under Sections, the sixth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Finishing Touches is the tenth)
+	QS:Go(6); M.runTimers()   -- (by design since 2.3.0-beta5: Pinned Sections, the sixth, holds what Finishing Touches did of it)
+	check(rowOf(P, "pinnedHighlight").help.text == PIN, skin .. ": the Pinned Sections step: how to pin a section")
 	-- every step still fits the window
 	local room = 520 - (skin == "classic" and 66 or 50) - 46
 	local tallest = 0

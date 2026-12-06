@@ -157,7 +157,8 @@ do
 	local n, M, P = boot()
 	local card
 	for _, e in ipairs(n.WhatsNew.ENTRIES) do if e.v == "2.3.0" then card = e end end
-	local b3 = card and card.items[3] or ""
+	local b3 = ""
+	for _, it in ipairs(card and card.items or {}) do if it:find("More Ways to Dim Junk", 1, true) then b3 = it end end   -- (by design since 2.3.0-beta5: found by its title, the card having gained a bullet)
 	check(b3:find("Settings > Item Icons > At a Glance.", 1, true) ~= nil, "What's New: Dim Junk's place, Settings > Item Icons > At a Glance")
 	local ok = P:Open("icons", "At a Glance"); M.runTimers()
 	check(ok and P.page == "icons", "and that link opens Item Icons at At a Glance")

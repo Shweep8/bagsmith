@@ -80,9 +80,11 @@
 			-- opened in combat: placed when combat ends
 			M.combat = true; M.fire("PLAYER_REGEN_DISABLED"); frame()
 			local ok, err = pcall(function() open(); settle() end)
-			check(ok and places == 0, who .. ": opened in combat, nothing is placed then (" .. tostring(err or places) .. ")")
+			-- (by design since 2.3.0-beta5: on Forever the item buttons are free in combat, so the list area is placed at once,
+			-- as out of combat; it waited for the end of the fight)
+			check(ok and places >= 1, who .. ": opened in combat, the list area is placed at once (" .. tostring(err or places) .. ")")
 			M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); settle()
-			check(placed and places >= 1, who .. ": and the list area is placed again when combat ends (" .. places .. ")")
+			check(placed and places >= 1, who .. ": and is still placed when combat ends (" .. places .. ")")
 			n.db.debug = false
 			n.Window:Hide(); settle()
 		end

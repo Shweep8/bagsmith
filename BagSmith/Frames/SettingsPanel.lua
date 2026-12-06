@@ -3480,7 +3480,9 @@ Panel.ROWS = {
 	combatFade = { page = "window", kind = "Check", key = "combatFade", label = "Fade in Combat", help = "Dims every BagSmith window during combat, including the helpers." },
 	combatLock = { page = "window", kind = "Check", key = "combatLock", label = "Prevent Accidental Clicks in Combat",
 		-- (2.3.0-beta1, the plain-words pass, batch 3 #11)
-		help = "While your windows are faded in combat, clicks on them go to the game instead, so you can't use an item by accident.",
+		-- (2.3.0-beta5, Shweep: "keep people with the settings they have and inform that those with it turned off have more
+		-- they can do in combat now") the bags work fully in combat with it off
+		help = "While your windows are faded in combat, clicks on them go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully during a fight.",
 		opts = function(db) if not db.combatFade then return { disabled = true, checked = db.combatLock, why = "Works only while Fade in Combat is on." } end end },
 	minimap = { page = "general", kind = "Check", key = "minimap", label = "Show Minimap Button",
 		help = "With it off, you can still open BagSmith with /bs or from the game's addon list.", opts = { info = true } },
@@ -5643,7 +5645,7 @@ function ns:Set(key, value, silent)
 		v = math.max(g[2], math.min(g[3], math.floor(v + 0.5)))
 		ns.Inventory:Settings()[g[1]] = v
 		local V = ns.Window and ns.Window.main
-		if V and ns.ui.global then ns:Safely("globalsize:" .. V.name, function() V:ApplySize() end) end
+		if V and ns.ui.global then ns:SafelyIf(V:CombatLocked(), "globalsize:" .. V.name, function() V:ApplySize() end) end   -- (2.3.0-beta5)
 		ns:Fire("SETTINGS_CHANGED", "globalInv")
 		return true
 	end

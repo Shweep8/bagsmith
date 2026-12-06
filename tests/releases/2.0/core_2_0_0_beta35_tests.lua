@@ -60,7 +60,7 @@ local function button(P, label) for _, b in ipairs(shown(P, "btn")) do if b.labe
 local function offerShown() local f = _G.BagSmithDisenchantOffer; return f ~= nil and f:IsShown() and true or false end
 local function wnShown() local f = _G.BagSmithWhatsNew; return f ~= nil and f:IsShown() and true or false end
 local function reopen(n, M) n.Window:Hide(); M.runTimers(); n.Window:Show(); tick(M) end
-local HELPERS = 12   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Helpers the twelfth, after Auto Size)
+local HELPERS = 14   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Helpers the twelfth, after Auto Size)   -- (by design since 2.3.0-beta5: Helpers the fourteenth, with Pinned Sections, Frame Weight and Junk & Unusable in, Finishing Touches out)
 -- what each helper does: the step's line, a sentence each
 local LOOT_LINE = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest."
 local SHARD_LINE = "It can clear Soul Shards too, and always leaves you the number you keep."
@@ -76,7 +76,7 @@ do
 	local n, M, P, QS = boot()
 	local names = {}
 	for i, s in ipairs(QS.STEPS) do names[i] = s.name end
-	check(#QS.STEPS == 13 and table.concat(names, ", ") == "Skin, View, Windows, Auto Size, Sections, Item Icons, Tabs, Position, Collapsible, Finishing Touches, Combat, Helpers, A Few More",   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: thirteen steps, Auto Size the fourth)
+	check(#QS.STEPS == 15 and table.concat(names, ", ") == "Skin, View, Windows, Auto Size, Sections, Pinned Sections, Item Icons, Frame Weight, Junk & Unusable, Tabs, Position, Collapsible, Combat, Helpers, A Few More",   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: thirteen steps, Auto Size the fourth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 		"eleven steps, Helpers before A Few More: " .. table.concat(names, ", "))
 	local s = QS.STEPS[HELPERS]
 	check(s.ask == "Want a helping hand?" and not s.sub and s.line == nil and type(s.lineFor) == "function" and table.concat(s.rows, ",") == "makeRoom,shardKeep,deEnabled"
@@ -108,7 +108,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		for _, t in ipairs(texts(P)) do said[#said + 1] = (t:gsub("\n", " ")) end
 		check(has(said, table.concat(line, " ")), tag .. ": the line says what each helper shown does: " .. table.concat(said, " / "))
 		check(not table.concat(line, " "):lower():find("step", 1, true) and not table.concat(line, " "):find("%d"), tag .. ": and no count of steps (beta10's rule)")
-		check(QS.count.text == "Step 12 of 13", tag .. ": " .. tostring(QS.count.text))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the twelfth of thirteen)
+		check(QS.count.text == "Step 14 of 15", tag .. ": " .. tostring(QS.count.text))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the twelfth of thirteen)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 		-- it fits the room a step has (beta10's measure), with all three rows and the line at its longest
 		local room = 520 - (skin == "classic" and 66 or 50) - 46
 		local h = P.frame.child:GetHeight()

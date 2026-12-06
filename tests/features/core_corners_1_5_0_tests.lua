@@ -214,8 +214,21 @@ end)()
 	_G.InCombatLockdown = function() return true end
 	BagSmith.API.RegisterCornerWidget("Combat Mark", "combat_mark", function() return true end, function(b) made = made + 1; return b:CreateTexture() end, { corner = "top_right", priority = 1 })
 	n.Corners:Apply((function() for _, b in ipairs(V.used or {}) do if b:IsShown() and b.rec and b.rec.itemID == 2589 then return b end end end)(), true)
-	check(made == 0 and n.Corners.pendingInit, "in combat a widget isn't created on our buttons; it waits")
+	-- (by design since 2.3.0-beta5: on Forever the item buttons aren't protected, so a widget is made on them in combat
+	-- at once; it waited, as it still does where the game protects them, below)
+	check(made > 0 and not n.Corners.pendingInit, "in combat a widget is created on our buttons at once")
 	_G.InCombatLockdown = function() return false end
+	M.fire("PLAYER_REGEN_ENABLED"); M.runTimers(); M.runTimers()
+	check(made > 0, "and is there when combat ends")
+	-- where the game protects the buttons: it waits for the end of the fight
+	n.Buttons.protected = true
+	made = 0
+	_G.InCombatLockdown = function() return true end
+	BagSmith.API.RegisterCornerWidget("Combat Mark 2", "combat_mark2", function() return true end, function(b) made = made + 1; return b:CreateTexture() end, { corner = "bottom_left", priority = 1 })
+	n.Corners:Apply((function() for _, b in ipairs(V.used or {}) do if b:IsShown() and b.rec and b.rec.itemID == 2589 then return b end end end)(), true)
+	check(made == 0 and n.Corners.pendingInit, "protected buttons: in combat the widget isn't created; it waits")
+	_G.InCombatLockdown = function() return false end
+	n.Buttons.protected = false
 	M.fire("PLAYER_REGEN_ENABLED"); M.runTimers(); M.runTimers()
 	check(made > 0, "when combat ends, it's created and drawn")
 end)()

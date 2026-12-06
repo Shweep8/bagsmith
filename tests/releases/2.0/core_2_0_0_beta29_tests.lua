@@ -369,7 +369,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	clear(sorts); M.combat = true
 	b:GetScript("OnClick")(b); settle(M)
 	M.combat = false
-	check(#sorts == 0 and (M.log[#M.log] or ""):find("Can't clean up right now", 1, true), skin .. ": in combat nothing is sorted, and chat says so")
+	check(#sorts == 0 and (M.log[#M.log] or ""):find("Clean Up can't run during a fight. Try again once it's over.", 1, true), skin .. ": in combat nothing is sorted, and chat says why")   -- (by design since 2.3.0-beta5, his reply to two players: "Clean Up and sorting, will still wait until the fight ends, and I'll have messages explaining that")
 	-- the bank closing before its turn
 	clear(sorts); b:GetScript("OnClick")(b)
 	M.fire("BANKFRAME_CLOSED"); settle(M)

@@ -116,6 +116,10 @@
 	DE = n.Disenchant
 	DE:Show(); M.runTimers()
 	f = DE.frame
+	-- (by design since 2.3.0-beta5: the mock counts the helper's secure Disenchant button as protected, as the game does,
+	-- so the window is protected through it; for this case, a game that doesn't, nothing in it is)
+	local function unprotect(x) x.protected = nil; for _, c in ipairs(x.children or {}) do unprotect(c) end end
+	unprotect(f)
 	combat(M, true)
 	escape()
 	check(not f:IsShown() and not f.bsSoftClosed, "not protected: Escape in combat closes it at once")

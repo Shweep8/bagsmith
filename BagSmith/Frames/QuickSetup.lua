@@ -109,8 +109,22 @@ QS.STEPS = {
 		end },
 	{ name = "Sections", key = "sections", ask = "Group your items?", line = "By type, by bag, or not at all. Your bags and bank both open this way.",
 		rows = { "grp", "reagent" }, says = { "grp" } },
+	-- (2.3.0-beta5, Shweep: "update finishing touches too as it is kinda odd what it is called and where it is in the order
+	-- of Quick Setup") Finishing Touches' two rows each go under the step they belong to: Highlight Pinned Sections under
+	-- Sections, Icon Frame Weight under Item Icons. Neither fits on its step's page as a third picture row, so each is a
+	-- step of its own under it, as Auto Size is under Windows.
+	{ name = "Pinned Sections", key = "pinned", sub = true, ask = "Highlight your pinned sections?",
+		rows = { "pinnedHighlight" }, says = { "pinnedHighlight" } },
 	{ name = "Item Icons", key = "icons", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
 		rows = { "border", "questFrame" }, says = { "border" } },
+	-- (2.3.0-beta5, Shweep: "can we also ad a sub section for item icons in Quick Setup for unusable and Dim Junk ?") Under
+	-- Item Icons, as Auto Size is under Windows: Dim Junk's four cards, then Unusable Items' two with Opacity beside them,
+	-- Settings' own rows. tell: the line Junk & Unusable Items' card had (Panel.JunkLine).
+	{ name = "Frame Weight", key = "weight", sub = true, ask = "How bold are your frames?",
+		rows = { "borderWeight" }, says = { "borderWeight" } },
+	{ name = "Junk & Unusable", key = "junk", sub = true, ask = "Spot junk and what you can't use?",
+		rows = { "dimJunk", "unusableOverlay" }, beside = { unusableOverlay = { "unusableOverlayOpacity" } },
+		tell = function() return Panel.JunkLine(ns.db or {}) end },
 	-- (2.0.0-beta16) Tab Type has a third choice, No Tabs: the question names it
 	-- (2.0.0-beta26) and a fourth, Icons and Names: a question for four choices (it was "Names, icons or no tabs?")
 	{ name = "Tabs", key = "tabs", ask = "How should your tabs look?",
@@ -128,12 +142,11 @@ QS.STEPS = {
 	-- their help fill the room a step has.)
 	{ name = "Collapsible", key = "collapsible", sub = true, ask = "Collapse your tabs?",
 		rows = { "tabsCollapsible", "tabsTravelHide" }, says = { "tabsCollapsible", "tabsTravelHide" }, travel = true },
-	{ name = "Finishing Touches", key = "touches", ask = "Two finishing touches",
-		rows = { "pinnedHighlight", "borderWeight" } },
 	-- (2.0.1-beta1, Shweep: "we should update Quick Setup w/ Combat Fading and Clicks in Combat so players are not surprised
 	-- if they don't want either of those") both are on to start, as ever; this asks. Settings' own rows (Panel.ROWS).
 	{ name = "Combat", key = "combat", ask = "What happens in combat?",
-		line = "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn either one off if you'd rather not.",
+		-- (2.3.0-beta5) the bags work fully in combat with the second off, and the line says so
+		line = "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in a fight.",
 		rows = { "combatFade", "combatLock" },
 		tell = function()
 			local db = ns.db or {}

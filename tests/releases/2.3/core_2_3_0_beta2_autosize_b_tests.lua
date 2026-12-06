@@ -388,7 +388,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local s = QS.STEPS[i]
 	check(i == 4 and QS.STEPS[3].key == "windows" and s.name == "Auto Size" and s.sub == true and s.ask == "Grow with your items?" and s.line == nil,
 		skin .. ": the fourth step, Auto Size, under Windows: Grow with your items?")
-	check(#QS.STEPS == 13 and QS.KeyOf(i) == "autosize", skin .. ": thirteen steps now")
+	check(#QS.STEPS == 15 and QS.KeyOf(i) == "autosize", skin .. ": thirteen steps now")   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	-- Your Setup: one step in, as Position and Collapsible
 	local b = QS.col.rows[i]
 	check(b.name.text == "Auto Size" and b.inset == QS.SUB_IN and b.guide and b.guideFirst and b.guideLast, skin .. ": in Your Setup, one step in under Windows, on its guide")

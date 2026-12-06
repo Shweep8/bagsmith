@@ -474,7 +474,7 @@ function View:MinWidthNow()
 end
 function View:ApplyMinWidth()
 	if not self.big then return end
-	ns:Safely("minwidth:" .. self.name, function()
+	ns:SafelyIf(self:CombatLocked(), "minwidth:" .. self.name, function()   -- (2.3.0-beta5) waits for the end of a fight only where the window is protected
 		local f = self.frame
 		local minW = self:MinWidthNow()
 		self.minWidth = minW
@@ -638,6 +638,7 @@ function View:Build()
 		end)
 		self.btnClean:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		self.btnClean.tipSub = function()
+			if InCombatLockdown() then return ns.CLEAN_IN_COMBAT_TIP end   -- (2.3.0-beta5)
 			local BS = ns.BagSorting
 			return (BS and BS:Available() and not ns.ui.owner and not ns.ui.global) and BS.TIP_BROOM or nil
 		end
@@ -1636,8 +1637,8 @@ function View:TabsTravelTip()
 end
 function View:ApplyTravel()
 	if not (self.isMain and self.tools and self.header) then return end
-	-- Moving the items area moves protected item buttons: never in combat.
-	ns:Safely("travel" .. self.name, function()
+	-- Moving the items area moves item buttons: in combat only where the game allows it (2.3.0-beta5: View:CombatLocked).
+	ns:SafelyIf(self:CombatLocked(), "travel" .. self.name, function()
 		local on = self:TravelOn()
 		-- Travel Mode always shows your own bags (there's no picker to leave
 		-- another character's), and closes the picker's list and the Filter
@@ -2964,7 +2965,7 @@ function View:SetGlobal(on)
 		if self.st.filters then self.st.filters.text = "" end
 		if self.search then self.search:SetText("") end
 		self:FreshLayout()
-		ns:Safely("globalsize:" .. self.name, function() self:ApplySize() end)   -- (beta13) its own size (after combat, in it)
+		ns:SafelyIf(self:CombatLocked(), "globalsize:" .. self.name, function() self:ApplySize() end)   -- (beta13) its own size (after combat, in it, where the window is protected; 2.3.0-beta5)
 		if self.ScheduleListPlaced then self:ScheduleListPlaced() end   -- (beta16) see View:EnsureListPlaced
 		ns:ApplyTravel(); ns:RefreshViews(true)
 		if self.search and self.search.SetFocus and self.frame:IsShown() then self.search:SetFocus() end
@@ -2979,7 +2980,7 @@ function View:SetGlobal(on)
 		if self.st.filters then self.st.filters.text = s.text or "" end
 		if self.search then self.search:SetText(s.text or ""); if self.search.ClearFocus then self.search:ClearFocus() end end
 		self:FreshLayout()
-		ns:Safely("globalsize:" .. self.name, function() self:ApplySize() end)   -- (beta13) back to your size
+		ns:SafelyIf(self:CombatLocked(), "globalsize:" .. self.name, function() self:ApplySize() end)   -- (beta13) back to your size
 		-- (1.9.0-beta16, Shweep: "Closing Global Inventory has the same problem now ... only impact classic") the size
 		-- and the view change with the window open, where the opening's checks don't run: run them now
 		if self.ScheduleListPlaced then self:ScheduleListPlaced() end
@@ -3420,9 +3421,9 @@ function View:PlaceTabs(side, below, inside, away, collapsible)
 		end
 	end
 	if was ~= self.tabsSide or wasOut ~= out or stale or wasIn ~= self.tabsInSide or wasInset ~= self.tabsInset or wasAway ~= away or wasHandle ~= handleAt then
-		-- (the list holds the item buttons, which cannot be moved in combat: it is placed when combat ends)
+		-- (the list holds the item buttons: where the game protects them in combat, it is placed when combat ends; 2.3.0-beta5)
 		local function place() self:PlaceHeader(); self:PlaceScroll(); if self.ApplyMinWidth then self:ApplyMinWidth() end end
-		if InCombatLockdown and InCombatLockdown() and ns.Safely then ns:Safely("tabsList" .. tostring(self.name), place)
+		if self:CombatLocked() and ns.Safely then ns:Safely("tabsList" .. tostring(self.name), place)
 		else place() end
 	end
 	-- a strip outside the window's side has to stay on the screen with it (not while it is folded away)
@@ -4424,7 +4425,8 @@ local function syncBrooms() for _, v in pairs(ns.views or {}) do if v.big and v.
 ns:OnSignal("BANK_CLOSED", syncBrooms)
 function View:CleanUp()
 	if not self.isBank and (ns.ui.owner or ns.ui.global) then ns:Print("You can only clean up your own bags."); return end
-	if InCombatLockdown() or UnitIsDead("player") then ns:Print("Can't clean up right now."); return end
+	if InCombatLockdown() then ns:Print(ns.CLEAN_IN_COMBAT); return end   -- (2.3.0-beta5) says why
+	if UnitIsDead("player") then ns:Print("Can't clean up right now."); return end
 	if self.isBank and not ns.atBank then return end
 	ns:NoteCleanup()
 	if C_Container.SortBags then
@@ -4442,6 +4444,16 @@ function View:Show() if not self.frame:IsShown() then self.frame:Show() end end
 function View:Hide() if self.frame:IsShown() then self.frame:Hide() end end
 function View:Toggle() if self.frame:IsShown() then self:Hide() else self:Show() end end
 function View:IsShown() return self.frame:IsShown() end
+-- (2.3.0-beta5) Whether this window's layout has to wait for the end of a fight: only while the game protects the
+-- window, because its item buttons are protected (Buttons:Locked) or because it holds a secure button of its own (the
+-- bank window's slot purchase). Forever's bags window is free, so tabs, search, sections and new loot work in combat.
+function View:CombatLocked()
+	if not InCombatLockdown() then return false end
+	if ns.Buttons and ns.Buttons:Locked() then return true end
+	local f = self.frame
+	if not (f and f.IsProtected) then return true end
+	return f:IsProtected() and true or false
+end
 
 -- (1.9.0-beta8, Shweep: Global Inventory's value "is getting lost ... hard to understand"; "I like" a total row pinned at
 -- the bottom) A spreadsheet's Total row: "Total (N items shown)" under Item, the sums under Vendor and AH Price, as the
@@ -4650,7 +4662,7 @@ function View:UpdateBarSpace(height, visible)
 			if not self.held and ns.WatchHeld then self.held = true; ns.WatchHeld() end
 			return
 		end
-		if InCombatLockdown() then ns:Safely("barSpace" .. self.name, function() self:UpdateBarSpace() end); return end
+		if self:CombatLocked() then ns:Safely("barSpace" .. self.name, function() self:UpdateBarSpace() end); return end   -- (2.3.0-beta5)
 		self.inBarUpdate = true
 		self.barHidden = not need
 		if need then self.barShownGen = self.layoutGen end
@@ -4665,7 +4677,7 @@ function View:UpdateBarSpace(height, visible)
 	end
 	bar:SetShown(not self.barHidden)
 	-- Keep the list's place in step (a skin switch can restore an older one).
-	if not InCombatLockdown() and not self.held then
+	if not self:CombatLocked() and not self.held then   -- (2.3.0-beta5)
 		self.inBarUpdate = true; self:PlaceScroll(); self.inBarUpdate = false
 	end
 end

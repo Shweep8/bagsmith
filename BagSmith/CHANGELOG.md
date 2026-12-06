@@ -14,6 +14,9 @@
   stays tall enough to show them all.*
 
 New:
+- More you can do in combat: with Prevent Accidental Clicks in Combat turned off, your bags now work during a fight
+  just as they do out of one. Switch tabs, search, open and close sections, and use items you just looted. Clean Up
+  still can't run during a fight, and now says so.
 - Auto Width and Auto Height, for Window Size on Fit to Items, in Settings > Windows > Width & Height and in Quick
   Setup. They adjust your bags' size for you. Auto Height sets the height from your first tab's items, up to the top
   of your screen. Auto Width sets the width from your Icons Across, or your columns in List view.
@@ -28,6 +31,8 @@ Changed:
 - Gold Frame for Quest Items is called Quest Item Frame, and Unusable Items is a choice of Red Overlay or Off, with
   its opacity beside it.
 - Point at the item at the top of the Disenchant Helper to see its tooltip, as you can with its row in the list.
+- Quick Setup has a Junk & Unusable step under Item Icons, for Dim Junk and Unusable Items. Highlight Pinned
+  Sections and Icon Frame Weight now each have a step under Sections and Item Icons, in place of Finishing Touches.
 
 Fixed:
 - In the Classic look, the bank's "shown" note was cut off by the window's title bar.

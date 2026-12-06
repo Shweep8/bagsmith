@@ -30,6 +30,8 @@ WN.ENTRIES = {
 	-- (2.3.0-beta3) the first bullet from his start: "Improved Window Size Settings: The Fit to Items option now allows you
 	-- to..."; the third's place is Junk & Unusable Items now (Icon Size & Dimming became two cards).
 	{ v = "2.3.0", heading = "BagSmith 2.3", items = {
+		-- (2.3.0-beta5) two players found the bags locked in a fight; on Forever they needn't be
+		"|cfffac775More You Can Do in Combat:|r with Prevent Accidental Clicks in Combat turned off, your bags now work during a fight just as they do out of one. Switch tabs, search, and use items you just looted. Find it in Settings > Windows > Opacity, Fading & Combat.",
 		"|cfffac775Improved Window Size Settings:|r The Fit to Items option can now adjust your bags' size for you. Auto Height sets the height from your first tab's items, up to the top of your screen. Auto Width sets the width from your Icons Across, or your columns in List view. Find both in Settings > Windows > Width & Height, and in Quick Setup.",
 		"|cfffac775Improved Section Values:|r with a price addon like Auctionator, section headers now show what your items are worth at the auction house, by default.",
 		"|cfffac775More Ways to Dim Junk:|r Dim Junk now has three looks: Sepia, as before, plus new Grayscale and Black and White. Pick one in Settings > Item Icons > At a Glance.",

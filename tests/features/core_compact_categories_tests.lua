@@ -190,13 +190,15 @@ for _, skin in ipairs({ "classic", "modern" }) do
 	local recent
 	for _, h in ipairs(headers(V)) do if h.laneId == "~recent" then recent = h end end
 	check(recent and recent.points[1][4] == 0 and recent.clearRecent:IsShown(), skin .. ": Recent retains Clear action")
-	-- Combat changes defer layout, then apply after leaving combat.
+	-- (by design since 2.3.0-beta5: on Forever the item buttons are free in combat, so a layout change applies at once
+	-- in a fight; it was deferred until the fight ended, as it still is where the game protects them, checked in
+	-- core_2_3_0_beta5_tests.lua)
 	local beforeCombat = signature(V)
 	M.combat = true; M.fire("PLAYER_REGEN_DISABLED")
 	n:Set("compactCategories", false); M.runTimers()
-	check(signature(V) == beforeCombat, skin .. ": combat defers layout changes")
+	check(signature(V) ~= beforeCombat and not V.compactCategories, skin .. ": in combat, a layout change applies at once")
 	M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); M.runTimers(); M.runTimers()
-	check(not V.compactCategories, skin .. ": deferred layout applies after combat")
+	check(not V.compactCategories, skin .. ": and stays after combat")
 	-- The same category renderer serves the live bank and saved-bank sheet.
 	M.put(-1, 1, { id = 91001, name = "Bank cloth", q = 1, class = 7, subclass = 5, price = 20 })
 	M.put(-1, 2, { id = 91002, name = "Bank food", q = 1, class = 0, subclass = 5, price = 5 })

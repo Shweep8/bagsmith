@@ -45,8 +45,13 @@
 		mk, sh = shows(c)
 		check(not mk and not sh, skin .. " icons: (and the cloth beside it never did)")
 		-- blanked in combat, in both views
+		-- (by design since 2.3.0-beta5: on Forever the item buttons are free in combat and the window is laid out as out
+		-- of it; this block models a client that protects them, where a gone item's slot is blanked in place as before.
+		-- Forever's way is checked in core_2_3_0_beta5_tests.lua.)
 		for _, view in ipairs({ "icons", "list" }) do
+			_G.MOCK_PROTECTED_ITEMS = true
 			n, M = boot(skin, view, false)
+			_G.MOCK_PROTECTED_ITEMS = nil
 			b = n.Buttons:Get(0, 1); n.Corners:Apply(b, true)
 			mk, sh = shows(b)
 			check(mk and sh, skin .. " " .. view .. ": (setup) the mark and its shadow")

@@ -32,6 +32,8 @@ do
 	for _, e in ipairs(n.WhatsNew.ENTRIES) do if e.v == "2.3.0" then card = e end end
 	check(card and card.heading == "BagSmith 2.3" and n.WhatsNew.ENTRIES[1] == card, "the 2.3 card, on top")
 	local WANT = {
+		-- (by design since 2.3.0-beta5, Shweep: "inform that those with it turned off have more they can do in combat now")
+		{ "More You Can Do in Combat", "with Prevent Accidental Clicks in Combat turned off, your bags now work during a fight just as they do out of one. Switch tabs, search, and use items you just looted. Find it in Settings > Windows > Opacity, Fading & Combat." },
 		{ "Improved Window Size Settings", "The Fit to Items option can now adjust your bags' size for you. Auto Height sets the height from your first tab's items, up to the top of your screen. Auto Width sets the width from your Icons Across, or your columns in List view. Find both in Settings > Windows > Width & Height, and in Quick Setup." },   -- (by design since 2.3.0-beta3, his "go" on the reworded line)   -- (by design since 2.3.0-beta3: his start, "Improved Window Size Settings: The Fit to Items option now allows you to...")
 		{ "Improved Section Values", "with a price addon like Auctionator, section headers now show what your items are worth at the auction house, by default." },
 		{ "More Ways to Dim Junk", "Dim Junk now has three looks: Sepia, as before, plus new Grayscale and Black and White. Pick one in Settings > Item Icons > At a Glance." },   -- (by design since 2.3.0-beta4: Dim Junk is in At a Glance on Item Icons)   -- (by design since 2.3.0-beta3: Dim Junk's card is Junk & Unusable Items)
@@ -40,7 +42,7 @@ do
 		{ "Contextual Improvements", "settings, the helpers, chat messages and Quick Setup now read more plainly." },
 	}
 	local items = card and card.items or {}
-	check(#items == #WANT, "six bullets (" .. #items .. ")")
+	check(#items == #WANT, "seven bullets (" .. #items .. ")")   -- (by design since 2.3.0-beta5: More You Can Do in Combat first)
 	for i, w in ipairs(WANT) do
 		local s = plain(items[i])
 		local title, body = s:match("^(.-): (.*)$")
@@ -84,10 +86,10 @@ do
 	local nw, new = part("New:")
 	local ch = part("Changed:")
 	local fx, fixed = part("Fixed:")
-	check(h == 5 and nw == 4 and ch == 3 and fx == 3, "Heads up 5, New 4, Changed 3, Fixed 3 (" .. h .. ", " .. nw .. ", " .. ch .. ", " .. fx .. ")")   -- (by design since 2.3.0-beta3: the window keeping its size while searching, Junk & Unusable Items, the Disenchant Helper's header tooltip)   -- (by design since 2.3.0-beta4: Item Icons laid out anew)
+	check(h == 5 and nw == 5 and ch == 4 and fx == 3, "Heads up 5, New 5, Changed 4, Fixed 3 (" .. h .. ", " .. nw .. ", " .. ch .. ", " .. fx .. ")")   -- (by design since 2.3.0-beta5: New gains More you can do in combat)   -- (by design since 2.3.0-beta3: the window keeping its size while searching, Junk & Unusable Items, the Disenchant Helper's header tooltip)   -- (by design since 2.3.0-beta4: Item Icons laid out anew)   -- (by design since 2.3.0-beta5: Changed gains Quick Setup's new steps)
 	check(heads:find("Turn off Show Section Values in Settings > Sections", 1, true) and heads:find("Dim Junk is now one row of four choices", 1, true)
 		and heads:find("Your setting carries over.", 1, true) and heads:find("right after the search box", 1, true), "Heads up: AH by default, the note's place, Dim Junk's one row")
 	check(new:find("Auto Width and Auto Height", 1, true) and new:find("Settings > Windows > Width & Height", 1, true)
-		and new:find("Click the X to clear the filter.", 1, true) and new:find("Show Empty Pinned Sections in Settings > Sections > Pinned Sections", 1, true), "New: Auto Width and Auto Height, the X, hiding sections while empty")
+		and new:find("Click the X to clear the filter.", 1, true) and new:find("More you can do in combat: with Prevent Accidental Clicks in Combat turned off", 1, true) and new:find("Show Empty Pinned Sections in Settings > Sections > Pinned Sections", 1, true), "New: Auto Width and Auto Height, the X, hiding sections while empty")
 	check(fixed:find("cut off by the window's title bar", 1, true) and fixed:find("Keep these filters", 1, true) and fixed:find("\"All done.\"", 1, true), "Fixed: the bank's note, the Filters name, the done card")
 end

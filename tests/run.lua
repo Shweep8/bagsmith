@@ -218,9 +218,10 @@ check(not ns.ui.owner, "reopening resets to own character")
 M.combat = true; M.fire("PLAYER_REGEN_DISABLED")
 local ok = pcall(function() ns:Set("grp", "bag"); M.fire("BAG_UPDATE_DELAYED"); M.runTimers(); ns.ui.filters.text = "staff"; ns:RefreshViews(true) end)
 check(ok, "no protected calls in combat")
-check(main.statusText.text == "Layout locked in combat", "combat status")
+-- (by design since 2.3.0-beta5, Shweep: players "can't click through the tabs or anything" in combat; in game, BagSmithItem0_1:IsProtected() printed "false false": on Forever the item buttons are free in combat, so the bags window is laid out as out of it; the old freeze, on a client that protects them, is checked in core_2_3_0_beta5_tests.lua)
+check(main.statusText.text == "" and shownButtons() == 1, "in combat the layout runs at once, no \"locked\" line: " .. shownButtons())
 M.combat = false; M.fire("PLAYER_REGEN_ENABLED")
-check(main.statusText.text == "" and shownButtons() == 1, "deferred layout ran after combat: " .. shownButtons())
+check(main.statusText.text == "" and shownButtons() == 1, "and is as it was after combat: " .. shownButtons())
 ns.ui.filters.text = ""; ns:Set("grp", "type")
 
 -- Settings panel and drawer build without errors
@@ -524,7 +525,7 @@ M.put(3, 20, { id = 3002, name = "Late Item", q = 1, class = 15, subclass = 4, t
 M.combat = true; M.fire("PLAYER_REGEN_DISABLED")
 local okc = pcall(function() M.fire("BAG_UPDATE_DELAYED"); M.runTimers() end)
 check(okc and #ns.Buttons.byBag[3] == 18, "no buttons created in combat")
-check(main.statusText.text:find("new bag slots"), "status explains the wait: " .. tostring(main.statusText.text))
+check(main.statusText.text:lower():find("new bag slots"), "status explains the wait: " .. tostring(main.statusText.text))   -- (by design since 2.3.0-beta5: the window is laid out in combat, and its line, "New bag slots appear after combat", starts the sentence)
 M.combat = false; M.fire("PLAYER_REGEN_ENABLED")
 check(#ns.Buttons.byBag[3] == 20 and ns.Buttons:Get(3, 20):IsShown(), "buttons created after combat and the item appears")
 -- the Filters window's bags follow the bag set
@@ -4238,10 +4239,10 @@ end)()
 	check(n.ui.owner == "Elsewhere" and main.charReset:IsShown(), "browsing another character (setup)")
 	main.btnTravel:GetScript("OnClick")(main.btnTravel); M.runTimers()
 	check(n.ui.owner == nil and travelState(), "entering Travel Mode while browsing another character goes back to your own bags, picker hidden")
-	-- Combat: the switch waits for combat to end.
+	-- Combat: (by design since 2.3.0-beta5, Shweep: players "can't click through the tabs or anything" in combat; in game, BagSmithItem0_1:IsProtected() printed "false false": on Forever the item buttons are free in combat, so the bags window is laid out as out of it; the old freeze, on a client that protects them, is checked in core_2_3_0_beta5_tests.lua)
 	M.combat = true
 	main.btnTravel:GetScript("OnClick")(main.btnTravel)
-	check(not n.db.travelMode and main.titleText.text ~= "Bags", "in combat the setting changes at once, the layout waits")
+	check(not n.db.travelMode and normalState(), "in combat the setting and the layout change at once")
 	M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); M.runTimers()
 	check(normalState(), "after combat the layout catches up")
 	-- Classic.
@@ -6802,7 +6803,7 @@ end)()
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
 -- (by design since 2.0.0: the version pin moves on, to the release itself)
-check(toc:find("## Version: 2%.3%.0%-beta4\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.3.0-beta4, with a release date in YYYY-MM-DD form")   -- (by design since 2.1.0: the version pin moves on, to the release itself)   -- (by design since 2.2.0-beta1: on to the new beta)   -- (by design since 2.2.0: on to the release itself)   -- (by design since 2.2.1-beta1: on to the hotfix beta)   -- (by design since 2.2.1: on to the release itself)   -- (by design since 2.3.0-beta1: on to the new beta)   -- (by design since 2.3.0-beta2: on to the next beta)   -- (by design since 2.3.0-beta3: on to the next beta)   -- (by design since 2.3.0-beta4: on to the next beta)
+check(toc:find("## Version: 2%.3%.0%-beta5\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.3.0-beta5, with a release date in YYYY-MM-DD form")   -- (by design since 2.1.0: the version pin moves on, to the release itself)   -- (by design since 2.2.0-beta1: on to the new beta)   -- (by design since 2.2.0: on to the release itself)   -- (by design since 2.2.1-beta1: on to the hotfix beta)   -- (by design since 2.2.1: on to the release itself)   -- (by design since 2.3.0-beta1: on to the new beta)   -- (by design since 2.3.0-beta2: on to the next beta)   -- (by design since 2.3.0-beta3: on to the next beta)   -- (by design since 2.3.0-beta4: on to the next beta)   -- (by design since 2.3.0-beta5: on to the next beta)
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -11613,12 +11614,12 @@ end)()
 	check(calls >= 1 and sf.child == child and child:GetHeight() == h0 and vis() == before,
 		("after a Scale change the list's canvas is re-attached and laid out again, nothing else changes (%d calls, %d items)"):format(calls, vis()))
 	check(table.concat(M.log, "\n", logN + 1):find("BagSmithFrame canvas (scale): list area", 1, true), "/bs debug logs the list area and canvas sizes and whether they were stale")
-	-- in combat: nothing moves until combat ends
+	-- in combat: (by design since 2.3.0-beta5, Shweep: players "can't click through the tabs or anything" in combat; in game, BagSmithItem0_1:IsProtected() printed "false false": on Forever the item buttons are free in combat, so the bags window is laid out as out of it; the old freeze, on a client that protects them, is checked in core_2_3_0_beta5_tests.lua)
 	calls = 0; M.combat = true
 	n:Set("scale", 1.0); M.runTimers(); M.runTimers(); M.runTimers()
-	check(calls == 0, "in combat the canvas is left alone (it holds secure item buttons)")
+	check(calls >= 1, "in combat the canvas is laid out again at once")
 	M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); M.runTimers()
-	check(calls >= 1, "and laid out again once combat ends")
+	check(calls >= 1, "and stays so once combat ends")
 	-- the list area changing size (Travel Mode switching off at the bank, say)
 	calls = 0
 	sf:GetScript("OnSizeChanged")(sf); M.runTimers()

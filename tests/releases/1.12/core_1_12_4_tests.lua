@@ -87,7 +87,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	M.inCombat = true; _G.InCombatLockdown = function() return true end
 	b:GetScript("OnClick")(b); settle(M)
 	_G.InCombatLockdown = function() return false end; M.inCombat = nil
-	check(#sorts == 0 and (M.log[#M.log] or ""):find("Can't clean up right now", 1, true), skin .. ": in combat nothing is sorted, and chat says so")
+	check(#sorts == 0 and (M.log[#M.log] or ""):find("Clean Up can't run during a fight. Try again once it's over.", 1, true), skin .. ": in combat nothing is sorted, and chat says why")   -- (by design since 2.3.0-beta5, his reply to two players: "Clean Up and sorting, will still wait until the fight ends, and I'll have messages explaining that")
 	-- leaving the bank before the bank's turn: it isn't sorted
 	for i = #sorts, 1, -1 do sorts[i] = nil end
 	b:GetScript("OnClick")(b)

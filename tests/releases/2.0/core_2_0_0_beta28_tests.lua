@@ -265,7 +265,7 @@ do
 	-- name and the reason, with no cards; Quick Setup keeps the greyed cards, so what pointing at one says is read there)
 	check(S.cards("tabsCollapsible") == "" and S.row("tabsCollapsible").compact and S.help("tabsCollapsible") == n.SettingsPanel.COLLAPSE_WHY:format("Outside the Window"), "Settings: Collapsible Tabs is one line while the tabs are inside, its reason: " .. S.cards("tabsCollapsible") .. ", " .. S.help("tabsCollapsible"))
 	n.db.helpTips = false
-	P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M); n.QuickSetup:Go(9); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Collapsible is the ninth, after Auto Size)
+	P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M); n.QuickSetup:Go(12); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Collapsible is the ninth, after Auto Size)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	local c = S.card("tabsCollapsible", true)
 	check(c and c.off, "(Quick Setup's Collapsible step: the greyed cards)")
 	c:GetScript("OnEnter")(c)
@@ -362,12 +362,12 @@ do
 	check(S.cards("tabsTravelHide") == "" and S.help("tabsTravelHide") == why and S.cards("tabPosition") == "" and S.help("tabPosition") == why and S.cards("tabBottom") == "" and S.help("tabBottom") == why,
 		"No Tabs, in Settings: Hide Tabs in Travel Mode, Tab Position and Tab Placement one line each, saying why")
 	n.db.helpTips = false
-	P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M); n.QuickSetup:Go(9); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Collapsible is the ninth)
+	P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M); n.QuickSetup:Go(12); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Collapsible is the ninth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	local tc = S.card("tabsTravelHide", true)
 	tc:GetScript("OnEnter")(tc)
 	check(S.cards("tabsTravelHide"):gsub("%*", "") == "Off(off)|On(off)" and GameTooltip.owner == tc and lines():find("Your tabs are turned off. Set Tab Type to Names, Icons and Names, or Icons to use this.", 1, true), "No Tabs: greyed, and pointed at it says why: " .. lines())
 	tc:GetScript("OnLeave")(tc)
-	n.QuickSetup:Go(8); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Position is the eighth)
+	n.QuickSetup:Go(11); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Position is the eighth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	local c = S.card("tabPosition", "left"); c:GetScript("OnEnter")(c)
 	check(GameTooltip.owner == c and lines():find("Your tabs are turned off.", 1, true), "Tab Position's greyed cards say it too")
 	c:GetScript("OnLeave")(c)

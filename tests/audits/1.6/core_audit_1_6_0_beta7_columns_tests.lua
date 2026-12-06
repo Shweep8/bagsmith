@@ -42,17 +42,21 @@ for _,skin in ipairs({'modern','classic'})do
  check(n.Window.main.frame.resizeBounds[1]==526 and n.Window.bank.frame.resizeBounds[1]==526,skin..': late AH restores min')
  -- Multiple direct settings in combat: no protected width call, latest preference applies after.
  n:Set('colAside',{'t','age','v','ah'});n:Set('bankColAside',{'t','age','v','ah'});M.runTimers()
+ -- (by design since 2.3.0-beta5: on Forever the item buttons aren't protected, so a window's width may change in combat
+ -- unless the window is protected itself, as the bank window is once it holds the game's purchase button. The probe
+ -- blocks what the game blocks: a protected window's width in combat.)
  local blocked={}
  for _,V in ipairs({n.Window.main,n.Window.bank})do for _,method in ipairs({'SetWidth','SetResizeBounds'})do
   local old=V.frame[method];if old then V.frame[method]=function(self,...)
-   if M.combat then blocked[#blocked+1]=V.name..'.'..method;error('protected width in combat') end
+   if M.combat and self:IsProtected() then blocked[#blocked+1]=V.name..'.'..method;error('protected width in combat') end
    return old(self,...)
   end end
  end end
  M.combat=true;M.fire('PLAYER_REGEN_DISABLED')
  n:Set('colAside',{});n:Set('bankColAside',{});n:Set('colAside',{'jk'});M.runTimers()
  check(#blocked==0,skin..': combat width mutation safely deferred')
- check(n.Window.main.frame.resizeBounds[1]==440 and n.Window.bank.frame.resizeBounds[1]==500,skin..': bounds remain unchanged in combat')
+ local bankWaits=n.Window.bank.frame:IsProtected()
+ check(n.Window.main.frame.resizeBounds[1]==496 and n.Window.bank.frame.resizeBounds[1]==(bankWaits and 500 or 526),skin..': in combat the bags window takes its new bounds at once; the bank\'s wait only while it is protected')
  M.combat=false;M.fire('PLAYER_REGEN_ENABLED');M.runTimers();M.runTimers()
  check(n.Window.main.frame.resizeBounds[1]==496 and n.Window.bank.frame.resizeBounds[1]==526,skin..': latest combat choices apply independently')
  fit(n,n.Window.main,skin..' post-combat bags');fit(n,n.Window.bank,skin..' post-combat bank')

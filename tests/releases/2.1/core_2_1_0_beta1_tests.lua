@@ -116,10 +116,12 @@ do
 	local n, M = boot("classic", nil, "2.1.0")
 	local P, QS = n.SettingsPanel, n.QuickSetup
 	check(n.db.combatFade == true and n.db.combatLock == true, "to start, as ever: both on")
-	local it = stepOf(QS, "Finishing Touches")
+	-- (by design since 2.3.0-beta5: Finishing Touches is gone, its rows under Sections and Item Icons, so Combat follows
+	-- the tab steps, Collapsible the last of them)
+	local it = stepOf(QS, "Collapsible")
 	local ic, sc = stepOf(QS, "Combat")
-	check(ic == it + 1 and stepOf(QS, "Helpers") == ic + 1, "the Combat step comes after Finishing Touches, before Helpers")
-	check(sc.ask == "What happens in combat?" and sc.line == "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn either one off if you'd rather not.", "its question and its line")
+	check(ic == it + 1 and stepOf(QS, "Helpers") == ic + 1, "the Combat step comes after Collapsible, before Helpers")
+	check(sc.ask == "What happens in combat?" and sc.line == "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in a fight.", "its question and its line")   -- (by design since 2.3.0-beta5, Shweep: "inform that those with it turned off have more they can do in combat now")
 	check(#sc.rows == 2 and sc.rows[1] == "combatFade" and sc.rows[2] == "combatLock", "its two rows: Fade in Combat, Prevent Accidental Clicks in Combat")
 	check(QS.Where(sc) == "Find these later in Settings > Windows.", "it says where they are in Settings: " .. tostring(QS.Where(sc)))
 	P:Show(); settle(M); click(M, P.frame.quick)

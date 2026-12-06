@@ -155,7 +155,7 @@ pin("B3 #7", SP, [["Lock Windows", "Stops your bags, bank, bag windows and both 
 pin("B3 #8", SP, "Fades your items, text and buttons too. Moving and combat can only make the window less opaque than this, never more.", "never make it brighter than this")
 pin("B3 #9, audit #21", SP, [["The free slot counts at the bottom right open or close each bag's own window anytime.", true)]], "The footer buttons open or close")
 pin("B3 #10", SP, [["Applied on top of Scale in Style. At 100%, they match the main window."]], [["On top of Scale in Style.]])
-pin("B3 #11", SP, [[help = "While your windows are faded in combat, clicks on them go to the game instead, so you can't use an item by accident.",]],
+pin("B3 #11", SP, [[help = "While your windows are faded in combat, clicks on them go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully during a fight.",]],   -- (by design since 2.3.0-beta5, Shweep: "inform that those with it turned off have more they can do in combat now")
 	"While your BagSmith windows are faded in combat (Fade in Combat, above)")
 pin("B3 #12, audit #7", SP, "Exclude Special Bags counts only slots any item fits in, so not a quiver's or a herb bag's. Hover over the count to see the free space in each kind of bag either way.",
 	{ "counts only slots anything fits in", "every bag's room" })
@@ -410,7 +410,7 @@ do
 	check(n.Junk.HOLD_HINT:find("uncheck Sell Junk under Ignore this bag in its menu.", 1, true) ~= nil, "audit #14: the Junk hold hint")
 	check(n.LoadCheck.TEXT == "BagSmith was updated while the game was running, so part of it hasn't loaded. Exit the game fully and start it again.", "B2 #9: the load check's line")
 	check(n.QuickSetup.DONE.imported:format("Raid") == "You're using your imported profile, Raid.", "B9 #2: the Done page with an imported profile")
-	check(n.SettingsPanel.ROWS.combatLock.help == "While your windows are faded in combat, clicks on them go to the game instead, so you can't use an item by accident.",
+	check(n.SettingsPanel.ROWS.combatLock.help == "While your windows are faded in combat, clicks on them go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully during a fight.",
 		"B3 #11: Prevent Accidental Clicks in Combat, in Settings and Quick Setup alike")
 	check(n.MakeRoom.LISTS.protect.removeTip == "Stop protecting it, so the Loot Helper can suggest it again", "B2 #1: the Protected list's remove button")
 	-- the pouch's title, as the messages now name it (audit #5)
