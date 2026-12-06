@@ -116,6 +116,10 @@
 	DE = n.Disenchant
 	DE:Show(); M.runTimers()
 	f = DE.frame
+	-- (by design since 2.3.0-beta5: the mock counts the helper's secure Disenchant button as protected, as the game does,
+	-- so the window is protected through it; for this case, a game that doesn't, nothing in it is)
+	local function unprotect(x) x.protected = nil; for _, c in ipairs(x.children or {}) do unprotect(c) end end
+	unprotect(f)
 	combat(M, true)
 	escape()
 	check(not f:IsShown() and not f.bsSoftClosed, "not protected: Escape in combat closes it at once")
@@ -182,8 +186,9 @@
 	check(firstRow == "recentSection", "\"recent\": and Recent Items is the first setting in the results (" .. tostring(firstRow) .. ")")
 	-- (1.6.0-beta4, by design) the approved Settings wording dropped "a recent roll" from the Disenchant Helper's Skip
 	-- Refundable line, so the page that matches only by its text is now Sections ("just under Recent", Pinned Sections)
-	local ii, de = indexOf(t, "Item Icons"), indexOf(t, "Sections")
-	check(ii and de and ii < de, "a name that contains it (Item Icons: Clear Recent...) comes before text that mentions it (Sections)")
+	-- (by design since 2.3.0-beta4: Clear Recent is on Corners & Marks, under Item Icons, so that is the page named here)
+	local ii, de = indexOf(t, "Corners & Marks"), indexOf(t, "Sections")
+	check(ii and de and ii < de, "a name that contains it (Corners & Marks: Clear Recent...) comes before text that mentions it (Sections) (" .. table.concat(t, ", ") .. ")")
 	local seen, dup = {}, false
 	for _, e in ipairs(rows) do
 		if e.w.key then local k = e.kind .. ":" .. tostring(e.w.key); if seen[k] then dup = true end; seen[k] = true end

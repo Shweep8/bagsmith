@@ -39,7 +39,10 @@ local PAGES = {
 	-- dedicated spot") General leads the list, above the Look heading, with no heading of its own. It was the first
 	-- page under System.
 	{ "general", "General" },
-	{ "look", "Style" }, { "icons", "Item Icons" }, { "window", "Windows" },
+	-- (2.3.0-beta4, Shweep: "Item Icons needs to become multiple sections w/ some goals"; "to clarify I was speaking of
+	-- sub-seting areas under Itrem Icons"; "the two sub sections tho, we need to make sure NEW can fit after them and they
+	-- will need icons before them") two sub-pages, named short enough that a NEW tag fits after them in the list
+	{ "look", "Style" }, { "icons", "Item Icons" }, { "iconcorners", "Corners & Marks", "icons" }, { "specialbags", "Special Bags", "icons" }, { "window", "Windows" },
 	{ "sections", "Sections" }, { "dynamic", "Dynamic Sections", "sections" }, { "custom", "Custom Sections", "sections" }, { "globalsections", "Global Inv Sections", "sections" },
 	{ "columns", "Columns" }, { "bagcols", "Bag Columns", "columns" }, { "bankcols", "Bank Columns", "columns" }, { "globalcols", "Global Inv Columns", "columns" },
 	-- (2.0.0-beta10, Shweep: "change all language to simply Tabs as it is more universally understood") these four
@@ -66,6 +69,7 @@ Panel.PAGE_ICON = {
 	bagcols = MEDIA_PATH .. "mark.tga", bankcols = MEDIA_PATH .. "ui-bank.tga", globalcols = MEDIA_PATH .. "ui-globe.tga",
 	bagsheets = MEDIA_PATH .. "mark.tga", banksheets = MEDIA_PATH .. "ui-bank.tga", globalsheets = MEDIA_PATH .. "ui-globe.tga",
 	loothelper = MEDIA_PATH .. "ui-pouch.tga", dehelper = MEDIA_PATH .. "ui-disenchant.tga",
+	iconcorners = MEDIA_PATH .. "ui-set-corners.tga", specialbags = MEDIA_PATH .. "ui-set-specialbag.tga",   -- (2.3.0-beta4)
 	-- (1.9.0-beta10, Shweep's concepts) the main pages
 	general = MEDIA_PATH .. "ui-set-general.tga", look = MEDIA_PATH .. "ui-set-style.tga", icons = MEDIA_PATH .. "ui-set-icons.tga",
 	window = MEDIA_PATH .. "ui-set-windows.tga", sections = MEDIA_PATH .. "ui-set-sections.tga", columns = MEDIA_PATH .. "ui-set-columns.tga",
@@ -134,10 +138,17 @@ Panel.NEW = {
 	-- (2.2.0-beta1) 2.2's: the Gear Upgrades card on Addon Sources and its Upgrade Source; Hide the Free Slot Counts and
 	-- Hide the Bag Bar Button on Style. (2.1's: Hide the Clean Up Button.) (2.2.0-beta4) and Brighten on Mouseover, inside
 	-- the folded Opacity, Fading & Combat card on Windows (the card's line wears the tag while it's folded).
-	release = "2.2",
-	pages = {},
-	heads = { ["addons/Gear Upgrades"] = "addons", ["window/Opacity, Fading & Combat"] = "window" },
-	keys = { upgradeSource = "addons", hideSlotCounts = "look", hideBagBarBtn = "look", movingHover = "window" },
+	-- (2.3.0-beta1) 2.3's: Dim Junk Look inside the folded Icon Size & Dimming card on Item Icons; Show Empty Pinned
+	-- Sections inside the folded Pinned Sections card on Sections. (2.2's: the Gear Upgrades card and Upgrade Source,
+	-- Hide the Free Slot Counts, Hide the Bag Bar Button, Brighten on Mouseover and its Opacity, Fading & Combat card.)
+	-- (2.3.0-beta2) Dim Junk's four cards (their key, __dimJunk) in place of Dim Junk Look, in the same card.
+	release = "2.3",
+	pages = { iconcorners = true, specialbags = true },
+	-- (2.3.0-beta2) and Auto Width, Icons Across and Auto Height inside the folded Width & Height card on Windows
+	-- (2.3.0-beta3) Dim Junk's card is Junk & Unusable Items now (Icon Size & Dimming became two cards); (2.3.0-beta4) and
+	-- Item Icons' At a Glance now, open on the page, so the row carries the tag; Item Icons' two sub-pages are new
+	heads = { ["sections/Pinned Sections"] = "sections", ["window/Width & Height"] = "window" },
+	keys = { __dimJunk = "icons", showEmptyPinned = "sections", autoWidth = "window", autoHeight = "window", iconsAcross = "window" },
 	buttons = {},
 	added = {},
 }
@@ -504,7 +515,7 @@ function Panel:Create()
 	shade.fade:SetAlpha(0)
 	f.headShade = shade
 	scroll:HookScript("OnVerticalScroll", function() Panel:SyncHeadShade() end)
-	self.pools = { note = {}, notebox = {}, steps = {}, toggles = {}, more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {}, fold = {}, foldbox = {}, vrule = {} }   -- (1.6.0) sub: sub-headings inside a card; (2.0.0-beta32) fold, foldbox: a folded card inside a card, and its box; (beta33) vrule: the rule between two rows side by side
+	self.pools = { note = {}, notebox = {}, steps = {}, toggles = {}, more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {}, fold = {}, foldbox = {}, vrule = {}, mininote = {} }   -- (1.6.0) sub: sub-headings inside a card; (2.0.0-beta32) fold, foldbox: a folded card inside a card, and its box; (beta33) vrule: the rule between two rows side by side; (2.3.0-beta3) mininote: a small callout inside a card (Panel:MiniNote)
 	-- (2.0.0-beta1) the first page of the list: Style then. (2.0.0-beta3, Shweep: "yes open on General") General leads
 	-- the list again, so a Settings with no page opened before opens on General.
 	self.page = self.page or "general"
@@ -731,19 +742,49 @@ local function hairline(self)
 	t:Show()
 end
 
+-- (2.3.0-beta2, the maintainer's pick of two drawings for Width & Height: "#2") A card whose rows fall into groups: no
+-- hairline between rows (Panel:Groups, before its first row), and between the groups a stronger line, with a little
+-- room either side (Panel:GroupLine). While searching neither does anything (rows are found one by one).
+Panel.GROUP_LINE = { alpha = 0.9, above = 4, below = 6 }
+function Panel:Groups()
+	if self.card and not self.filter then self.card.groups = true end
+end
+function Panel:GroupLine()
+	local c = self.card
+	if self.filter or not c then return end
+	c.groups = true
+	local pool = self.pools.groupline
+	if not pool then pool = {}; self.pools.groupline = pool end
+	self.counts.groupline = (self.counts.groupline or 0) + 1
+	local t = pool[self.counts.groupline]
+	if not t then t = self.frame.child:CreateTexture(nil, "BACKGROUND", nil, 3); t:SetHeight(1); t:SetTexture("Interface\\Buttons\\WHITE8X8"); pool[self.counts.groupline] = t end
+	local G = Panel.GROUP_LINE
+	self.y = self.y + G.above
+	t:ClearAllPoints()
+	t:SetPoint("TOPLEFT", self.frame.child, "TOPLEFT", rowX + 4, -self.y)
+	t:SetWidth(rowW - 8)
+	local r, g, b = Skins:Color("line")
+	t:SetVertexColor(r, g, b, G.alpha)
+	t:Show()
+	self.y = self.y + 1 + G.below
+	c.rows = 0
+end
+
 local function acquire(self, kind, make)
 	local pool = self.pools[kind]
 	self.counts[kind] = (self.counts[kind] or 0) + 1
 	local i = self.counts[kind]
 	local w = pool[i]
 	if not w then w = make(self.frame.child); pool[i] = w end
-	-- Inside a card: a hairline above every row but the first.
+	-- Inside a card: a hairline above every row but the first. (2.3.0-beta2) A card in groups (Panel:GroupLine) has a
+	-- stronger line between its groups instead, and none between their rows.
 	if self.card and kind ~= "head" then
-		if self.card.rows > 0 then hairline(self) end
+		if self.card.rows > 0 and not self.card.groups then hairline(self) end
 		self.card.rows = self.card.rows + 1
 	end
 	w:ClearAllPoints()
 	w:SetPoint("TOPLEFT", self.frame.child, "TOPLEFT", rowX, -self.y)
+	w.rowX, w.rowY = rowX, self.y   -- (2.3.0-beta2) where it was put (Panel:RowBeside moves the number rows it places)
 	if kind ~= "list" and kind ~= "profiles" then w:SetWidth(rowW) end
 	w:Show()
 	return w
@@ -876,6 +917,14 @@ Panel.WrapText = wrapText   -- (2.0.0-beta11) Quick Setup's centered lines wrap 
 -- searchable.
 -- info.state (1.10.0-beta9): a few quiet words at the right end of the heading's line (an addon's state on the Other
 -- Addons page: "Installed"); info.stateOn draws them in the text color, otherwise muted.
+-- (2.3.0-beta4) a heading a link may also find by the names of the cards it took over (as Panel:More's also)
+function Panel:HeadAlso(text, info, also)
+	self:CloseCard()   -- (2.3.0-beta4) first, so the place a link lands is the heading's own, below the card above it
+	if self.seek and not self.seekY and not self.filter then
+		for _, a in ipairs(also or {}) do if a:lower() == self.seek then self.seekY = self.y end end
+	end
+	return self:Head(text, info)
+end
 function Panel:Head(text, info)
 	self:CloseCard()
 	if self.seek and not self.seekY and not self.filter and tostring(text):lower() == self.seek then self.seekY = self.y end   -- (beta18) Open's heading
@@ -941,6 +990,38 @@ function Panel:Sub(text)
 	w.label = text
 	w:SetHeight(22)
 	self.y = self.y + 22
+end
+
+-- (2.3.0-beta3, Shweep: "we need some language in Width & Height and how the new auto settings translate to list view.
+-- Possibly a mini callout?") A small callout inside a card: Panel:Note's look in little (the accent down its left edge
+-- and faintly over its fill, an (i) and its title in the heading color), then its text. Explanation, not a setting: in
+-- search results it shows only with its whole card, as Panel:Text does.
+Panel.MINI_NOTE_TEXT_GAP = 4
+function Panel:MiniNote(title, text)
+	local w = acquire(self, "mininote", function(p)
+		local f = CreateFrame("Frame", nil, p); f:SetSize(ROW_W, 40)
+		f.wash = f:CreateTexture(nil, "BACKGROUND", nil, 2); f.wash:SetTexture("Interface\\Buttons\\WHITE8X8")
+		f.bar = f:CreateTexture(nil, "ARTWORK"); f.bar:SetTexture("Interface\\Buttons\\WHITE8X8"); f.bar:SetWidth(Panel.NOTE_BAR)
+		f.icon = f:CreateTexture(nil, "ARTWORK"); f.icon:SetSize(12, 12); f.icon:SetTexture("Interface\\AddOns\\BagSmith\\Media\\ui-info.tga")
+		f.title = fs(f, "GameFontNormal"); f.text = fs(f)
+		return f
+	end)
+	local top, inner = 4, 10 + Panel.NOTE_BAR
+	w.wash:ClearAllPoints(); w.wash:SetPoint("TOPLEFT", 2, -top); w.wash:SetPoint("BOTTOMRIGHT", -2, top)
+	w.bar:ClearAllPoints(); w.bar:SetPoint("TOPLEFT", 2, -top); w.bar:SetPoint("BOTTOMLEFT", 2, top)
+	w.icon:ClearAllPoints(); w.icon:SetPoint("TOPLEFT", inner, -(top + 8))
+	w.title:ClearAllPoints(); w.title:SetPoint("LEFT", w.icon, "RIGHT", 6, 0)
+	w.text:ClearAllPoints(); w.text:SetPoint("TOPLEFT", inner, -(top + 26))
+	local ar, ag, ab = Skins:Accent()
+	w.bar:SetVertexColor(ar, ag, ab, 0.9); w.wash:SetVertexColor(ar, ag, ab, Panel.NOTE_WASH)
+	Panel.IconColor(w.icon, true)
+	w.label = title
+	w.title:SetText(title); w.title:SetTextColor(Skins:Color("heading"))
+	w.text:SetText(text); w.text:SetTextColor(Skins:Color("text"))
+	local h = wrapText(w.text, rowW - inner - 10)
+	local total = top + 26 + h + 10 + top
+	w:SetHeight(total)
+	self.y = self.y + total + Panel.MINI_NOTE_TEXT_GAP
 end
 
 -- A command list: each command in a fixed-width gold column, its description
@@ -1701,6 +1782,48 @@ do
 	end
 end
 Panel.PICTURES = PICTURES
+-- (2.3.0-beta2, the maintainer's drawings for Quick Setup's Auto Size step, settled 5 Dec: "perfect") Auto Height: Off,
+-- a window that stops at a size, the next row cut off and a scrollbar; On, a taller window with an arrow up over it.
+-- Auto Width: the same window both ways, a line over it; Off, an arrowhead at each end (a width you set); On, end caps
+-- (as wide as its icons). His "auto width off vs on need small tweak to their graphic as they almost look same".
+do
+	local function up(o, cx, y)   -- an arrowhead and a short shaft, pointing up, its tip at y
+		o[#o + 1] = { cx - 1, y, 2, 1, "accent" }; o[#o + 1] = { cx - 2, y + 1, 4, 1, "accent" }
+		o[#o + 1] = { cx - 3, y + 2, 6, 1, "accent" }; o[#o + 1] = { cx - 1, y + 3, 2, 3, "accent" }
+		return o
+	end
+	local function widthWindow()
+		local o = { { 26, 16, 68, 32, "panel" } }; frameOf(o, 26, 16, 68, 32, "edge"); return grid(o, 32, 22, 6, 2, 7, 3)
+	end
+	PICTURES.autoHeight = {
+		[false] = function()
+			local o = { { 27, 8, 66, 40, "panel" } }; frameOf(o, 27, 8, 66, 40, "edge"); grid(o, 33, 14, 5, 3, 7, 3)
+			for c = 0, 4 do o[#o + 1] = { 33 + c * 10, 44, 7, 3, "block" } end   -- the next row, cut off
+			o[#o + 1] = { 85, 11, 3, 34, "dim" }; o[#o + 1] = { 85, 11, 3, 14, "accent" }   -- the scrollbar: its track and thumb
+			return o
+		end,
+		[true] = function()
+			local o = { { 36, 9, 48, 46, "panel" } }; frameOf(o, 36, 9, 48, 46, "edge"); grid(o, 42, 14, 4, 4, 7, 3)
+			return up(o, 60, 1)
+		end,
+	}
+	PICTURES.autoWidth = {
+		[false] = function()
+			local o = widthWindow()
+			o[#o + 1] = { 30, 10, 60, 1.2, "accent" }
+			for i, hh in ipairs({ 1.2, 3, 5, 7 }) do   -- stepped arrowheads, their tips at 24 and 96
+				local y = 10.6 - hh / 2
+				o[#o + 1] = { 24 + (i - 1) * 1.6, y, 1.6, hh, "accent" }; o[#o + 1] = { 94.4 - (i - 1) * 1.6, y, 1.6, hh, "accent" }
+			end
+			return o
+		end,
+		[true] = function()
+			local o = widthWindow()
+			o[#o + 1] = { 26, 10, 68, 1, "accent" }; o[#o + 1] = { 26, 7, 1, 7, "accent" }; o[#o + 1] = { 93, 7, 1, 7, "accent" }
+			return o
+		end,
+	}
+end
 Panel.HANDLE_CARD = "Interface\\AddOns\\BagSmith\\Media\\ui-tabhandle-card-"   -- (2.0.0-beta30) the card's handle
 -- (2.0.0-beta5) Item Icons' drawings. They show item icons and one bag slot, not a window, so they have two pieces of
 -- their own. The borders are in the game's rarity colors (the tones "q0", Poor's grey, to "q4", Epic's purple): what
@@ -1745,6 +1868,79 @@ do
 	PICTURES.questFrame = {
 		[true] = function() return questRow(true) end,
 		[false] = function() return questRow(false) end,
+	}
+	-- (2.3.0-beta4) Unusable Items: one green item, larger, with the red overlay over it or without
+	local function unusableItem(red)
+		local o = {}
+		local size = 36
+		local x, y = (PIC_W - size) / 2, (PIC_H - size) / 2
+		iconOf(o, x, y, size, "q2", 2)
+		if red then o[#o + 1] = { x + 2, y + 2, size - 4, size - 4, "unusable", nil, 1 } end
+		return o
+	end
+	PICTURES.unusableOverlay = {
+		[true] = function() return unusableItem(true) end,
+		[false] = function() return unusableItem(false) end,
+	}
+	-- (2.3.0-beta2, Shweep on beta1's three drawings: "new junk image cards are rather confusing to understand what the
+	-- focus of the decision is"; of two ways shown him, "option B and instead of the checkbox just have 4 side by side.
+	-- also maybe this is one time we use a sample Junk item ID: 134321") Dim Junk: one junk item, larger, as the bags
+	-- show it, on a junk item's icon (Panel.DimJunkIcon), greyed, tinted and faded with the bags' own calls and the
+	-- look's own numbers (Core/Junk.lua J.LOOKS, as J:Decorate uses them), so each card is the real effect; Off shows it
+	-- in its own colors. On its top left corner, the junk coin as the bags draw it: their art (J:SetCoin), J.COIN_SCALE
+	-- of the icon's width, one in from its corner. Two pieces that are pictures of their own (drawPicture's art), named
+	-- by their tones, the coin drawn over the item.
+	-- The icon (Shweep, 5 Dec, on whether 134321 was an item or an icon: "just pick any colorful icon that looks like
+	-- junk"): a red creature organ, the kind of grey loot players sell, colorful so each look's change shows. The first of
+	-- these the game has (GetFileIDFromPath, as BagBar's key ring art asks); if it has none of them, or can't say, a plain
+	-- piece of gear, Icon Corners' sample item's (Core/Corners.lua C.SAMPLE), an icon BagSmith already shows.
+	Panel.DIM_JUNK_ICONS = { "Interface\\Icons\\INV_Misc_Organ_03", "Interface\\Icons\\INV_Misc_Eye_01", "Interface\\Icons\\INV_Misc_MonsterClaw_04" }
+	Panel.DIM_JUNK_STOCK = "Interface\\Icons\\INV_Chest_Cloth_17"
+	function Panel.DimJunkIcon()
+		if type(GetFileIDFromPath) == "function" then
+			for _, path in ipairs(Panel.DIM_JUNK_ICONS) do
+				local ok, id = pcall(GetFileIDFromPath, path)
+				if ok and type(id) == "number" and id > 0 then return path end
+			end
+		end
+		return Panel.DIM_JUNK_STOCK
+	end
+	-- the item on its texture, its edge trimmed as the bags trim an icon's
+	-- (2.3.0-beta3) cropped as the bags crop an icon in the skin shown (ns.Buttons.PoorFrame)
+	function Panel.DimJunkArt(t)
+		local c = ns.Buttons.PoorFrame(ns.db).crop
+		t:SetTexture(Panel.DimJunkIcon()); t:SetTexCoord(c, 1 - c, c, 1 - c)
+	end
+	local WHITE = "Interface\\Buttons\\WHITE8X8"
+	-- (2.3.0-beta3, Shweep: "Dim Junk should have had the appropriate junk color bag frame around it based on the style
+	-- viewed in") the item in the frame the bags give a grey item in the skin shown (ns.Buttons.PoorFrame): Modern's drawn
+	-- border as four edges; Classic's frame art over the item, the item masked to its shape. Dimming touches the item only
+	-- (Core/Junk.lua J:Decorate), so the frame is the same on all four cards. Item, frame, then the coin on top.
+	local function junkItem(look)
+		local L = look and ns.Junk.LOOKS[look]
+		local size = 48
+		local x, y = (PIC_W - size) / 2, (PIC_H - size) / 2
+		local coin = math.floor(size * ns.Junk.COIN_SCALE + 0.5)
+		local pf = ns.Buttons.PoorFrame(ns.db)
+		local o = {
+			{ x, y, size, size, "item", nil, 0, art = Panel.DimJunkArt, desat = L and true or nil, tint = L and L.tint, alpha = L and L.alpha, mask = pf.mask },
+		}
+		local function edge(ex, ey, ew, eh) o[#o + 1] = { ex, ey, ew, eh, "frame", nil, 1, art = function(t) t:SetTexture(WHITE) end, tint = pf.color, alpha = pf.alpha } end
+		if pf.classic then
+			o[#o + 1] = { x, y, size, size, "frame", nil, 1, art = function(t) t:SetTexture(pf.file) end, tint = pf.color, alpha = pf.alpha }
+		else
+			local th = pf.thick
+			edge(x, y, size, th); edge(x, y + size - th, size, th)
+			edge(x, y + th, th, size - 2 * th); edge(x + size - th, y + th, th, size - 2 * th)
+		end
+		o[#o + 1] = { x + 1, y + 1, coin, coin, "coin", nil, 2, art = function(t) ns.Junk:SetCoin(t) end }
+		return o
+	end
+	PICTURES.__dimJunk = {
+		off = function() return junkItem(nil) end,
+		sepia = function() return junkItem("sepia") end,
+		gray = function() return junkItem("gray") end,
+		bw = function() return junkItem("bw") end,
 	}
 	-- A special bag's slot, empty or with an item in it, as its indicator draws it: a soft glow inside the slot
 	-- (strongest at the edge, fading toward the middle), the slot's frame in color, or plain. These settings are made
@@ -1865,11 +2061,14 @@ local function toneColor(tone)
 		return r + (bg[1] - r) * d, g + (bg[2] - g) * d, b + (bg[3] - b) * d, 1
 	end
 	if tone == "panel" then return 1, 1, 1, 0.045 end
+	-- (2.3.0-beta4) the Unusable Item Overlay's red, as Core/Usability.lua washes an item (at its default strength)
+	if tone == "unusable" then return 0.85, 0.1, 0.1, 0.35 end
 	local r, g, b = Skins:Color("text")
 	return r, g, b, (tone == "bar" and 0.38) or (tone == "dim" and 0.16) or (tone == "faint" and 0.09) or 0.24   -- (block: 0.24)
 end
 Panel.ToneColor = toneColor   -- (2.0.0-beta3, for the tests: the color a drawing's tone is given)
 Panel.PICK_CANVAS_H, Panel.PICK_MAX_W = 62, 132
+local ART_PLAIN = { 1, 1, 1 }   -- (2.3.0-beta2) a picture piece in its own colors
 local function drawPicture(card, spec, w, h)
 	card.px = card.px or {}
 	-- one scale for both directions, and the drawing in the middle of whatever room is left over
@@ -1880,15 +2079,38 @@ local function drawPicture(card, spec, w, h)
 		n = n + 1
 		local t = card.px[n]
 		if not t then t = card.canvas:CreateTexture(nil, "ARTWORK"); card.px[n] = t end
-		-- a round piece (the Classic look's portrait): the game's round mask as a filled disc; (2.0.0-beta30) a piece that
-		-- names a file draws it, in its tone (a client not restarted since the file came draws the plain piece instead)
-		local drawn = r.file and t:SetTexture(r.file)
-		if not r.file or drawn == false then
-			t:SetTexture(r[6] and "Interface\\CharacterFrame\\TempPortraitAlphaMask" or "Interface\\Buttons\\WHITE8X8")
+		if r.art then
+			-- (2.3.0-beta2) a piece that is a picture of its own (Dim Junk's item and its coin): r.art puts it on, as the bags
+			-- put theirs on their textures; then, as the bags do, it is greyed (r.desat), tinted (r.tint) and faded (r.alpha),
+			-- or left in its own colors
+			if t.SetTexCoord then t:SetTexCoord(0, 1, 0, 1) end
+			r.art(t)
+			-- (2.3.0-beta3) masked to a shape (Classic's item, as the bags mask an icon), else no mask left from before
+			if r.mask and t.AddMaskTexture and card.canvas.CreateMaskTexture then
+				local m = t.pxMask or card.canvas:CreateMaskTexture()
+				t.pxMask = m
+				m:SetTexture(r.mask); m:ClearAllPoints(); m:SetAllPoints(t)
+				if not t.masked then t:AddMaskTexture(m); t.masked = true end
+			elseif t.masked then if t.RemoveMaskTexture then t:RemoveMaskTexture(t.pxMask) end t.masked = nil end
+			t:SetDesaturated(r.desat and true or false)
+			local c = r.tint or ART_PLAIN
+			t:SetVertexColor(c[1], c[2], c[3], 1)
+			t:SetAlpha(r.alpha or 1)
+			t.file, t.art = nil, true
+		else
+			-- (2.3.0-beta2) a texture that held such a picture is plain again
+			if t.art then t:SetDesaturated(false); t:SetAlpha(1); t.art = nil end
+			if t.masked then if t.RemoveMaskTexture then t:RemoveMaskTexture(t.pxMask) end t.masked = nil end   -- (2.3.0-beta3)
+			-- a round piece (the Classic look's portrait): the game's round mask as a filled disc; (2.0.0-beta30) a piece that
+			-- names a file draws it, in its tone (a client not restarted since the file came draws the plain piece instead)
+			local drawn = r.file and t:SetTexture(r.file)
+			if not r.file or drawn == false then
+				t:SetTexture(r[6] and "Interface\\CharacterFrame\\TempPortraitAlphaMask" or "Interface\\Buttons\\WHITE8X8")
+			end
+			if t.SetTexCoord then t:SetTexCoord(r.flip and 1 or 0, r.flip and 0 or 1, 0, 1) end
+			t.file = (r.file and drawn ~= false) and r.file or nil
+			t:SetVertexColor(toneColor(r[5]))
 		end
-		if t.SetTexCoord then t:SetTexCoord(r.flip and 1 or 0, r.flip and 0 or 1, 0, 1) end
-		t.file = (r.file and drawn ~= false) and r.file or nil
-		t:SetVertexColor(toneColor(r[5]))
 		if t.SetDrawLayer then t:SetDrawLayer("ARTWORK", r[7] or 0) end   -- where pieces overlap, the higher one is on top
 		t:ClearAllPoints(); t:SetPoint("TOPLEFT", card.canvas, "TOPLEFT", ox + r[1] * k, -(oy + r[2] * k))
 		t:SetSize(math.max(1, r[3] * k), math.max(1, r[4] * k))
@@ -1899,8 +2121,26 @@ local function drawPicture(card, spec, w, h)
 	card.drawn = n
 end
 Panel.DrawPicture = drawPicture   -- (for the tests: a drawing on a card of any shape)
+-- (2.3.0-beta3) the Icon Size and Junk & Unusable Items cards' lines, as the settings stand
+function Panel.IconSizeLine(db)
+	return ("%d, in Icons view"):format(math.floor((tonumber(db.iconSize) or 0) + 0.5))
+end
+Panel.JUNK_LOOK_NAMES = { sepia = "Sepia", gray = "Grayscale", bw = "Black and White" }
+function Panel.JunkLine(db)
+	local look = Panel.DimJunkChoice(db)
+	local junk = look == "off" and "Junk not dimmed" or ("Junk in " .. (Panel.JUNK_LOOK_NAMES[look] or look))
+	return junk .. ", " .. (db.unusableOverlay and "unusable items in red" or "no red on unusable items")
+end
+-- (2.3.0-beta2) Dim Junk's one choice, from its two stored settings: Off while Dim Junk is off, whatever look is kept;
+-- otherwise the look it dims with (ns:Set below stores a choice back as the two)
+function Panel.DimJunkChoice(db)
+	db = db or ns.db
+	if not db.dimJunk then return "off" end
+	return (ns.Junk and ns.Junk.LOOKS[db.dimJunkLook]) and db.dimJunkLook or "sepia"
+end
 local function pickCurrent(key)
 	if key == "__openWindows" then return ns.db.bagWindows and "all" or (ns.db.reagentWindow and "reagent" or "main") end
+	if key == "__dimJunk" then return Panel.DimJunkChoice(ns.db) end   -- (2.3.0-beta2)
 	if key == "iconLayout" then return Panel.IconLayout() end
 	if key == "__globalGrp" then return ns.Inventory and ns.Inventory:Settings().grp or "type" end
 	if key == "questFrame" then return ns.db.questFrame ~= false end   -- (2.0.0-beta6) on unless turned off, as the bags read it
@@ -1957,9 +2197,11 @@ function Panel:Pick(key, label, options, help, extra)
 	end
 	local n = #options
 	local gap = 8
-	local cw = math.min(Panel.PICK_MAX_W, math.floor((rowW - (n - 1) * gap) / n))
+	-- (2.3.0-beta2) narrower cards with number rows beside them (Panel:RowBeside)
+	local cw = math.min(self.pickMaxW or Panel.PICK_MAX_W, math.floor((rowW - (n - 1) * gap) / n))
 	local ch = Panel.PICK_CANVAS_H + 24
 	local top = 6 + FONT_H + 6
+	s.cardsTop, s.cardsH, s.cardsW = top, ch, n * cw + (n - 1) * gap
 	local current = pickCurrent(key)
 	local lr, lg, lb = Skins:Color("line")
 	for i, opt in ipairs(options) do
@@ -2895,7 +3137,8 @@ function Panel:IconCorners(inCard)
 		title = "Marks from other addons",
 		lines = {
 			"When an addon supports BagSmith, its marks show up here in the corner it suggests. You can move, reorder or hide them like BagSmith's own.",
-			"Some addons draw their own marks on your icons instead. Those aren't listed here, can cover the marks you set above, and can only be changed in that addon's settings.",
+			-- (2.3.0-beta1, the plain-words pass, batch 4 #4 and audit #24)
+			"Other addons draw their own marks instead. Those aren't in the corners above, and they can cover yours. You change them in each addon's own settings.",
 			"|cff999999Addon authors: see BagSmith's API notes.|r",
 		},
 		keywords = "addon addons marks mark other",
@@ -2903,7 +3146,8 @@ function Panel:IconCorners(inCard)
 	local names = {}
 	for _, id in ipairs(C.order) do local wd = C.widgets[id]; if wd then names[#names + 1] = wd.label end end
 	if not inCard then self:Head("Icon Corners", { noIcon = true, lines = othersInfo.lines, keywords = othersInfo.keywords .. " " .. table.concat(names, " ") }) end
-	self:Text("Choose what shows in each corner of your item icons, with a backup for items the first choice doesn't apply to. In List view, item level and stack count have their own columns.")
+	-- (2.3.0-beta1, the plain-words pass, batch 4 #3)
+	self:Text("Choose what shows in each corner of your item icons, plus a second choice for items the first one doesn't apply to. In List view, item level and stack count have their own columns.")
 	self:CornerCards()
 	local others = false
 	for _, id in ipairs(C.order) do local wd = C.widgets[id]; if wd and not wd.builtin then others = true end end
@@ -2917,7 +3161,8 @@ function Panel:IconCorners(inCard)
 		line.othersLine = true
 	end
 	-- (1.6.0) with weight, on its own line (Shweep): marks some addons draw themselves aren't BagSmith's to order
-	self:Text("Some addons draw their own marks on your icons. Those aren't listed here, can cover the marks you set above, and can only be changed in that addon's settings.", "heading")
+	-- (2.3.0-beta1, the plain-words pass, batch 4 #4 and audit #24)
+	self:Text("Some addons draw their own marks on your icons. Those aren't in the corners above, and they can cover yours. You change them in each addon's own settings.", "heading")
 	self:Button("Reset Icon Corners", function() C:Reset(); Panel:Refresh() end)
 end
 
@@ -3153,6 +3398,37 @@ Panel.TABS_OFF_WHY = "Your tabs are turned off. Set Tab Type to Names, Icons and
 -- (2.0.0-beta31, Shweep: "no asking about term collapsible") "collapse" wherever players read "fold" for this feature
 Panel.COLLAPSE_WHY = "Only tabs outside the window can collapse. Set Tab Placement to %s to use this."
 Panel.COLLAPSE_HELP = "Adds a handle where your tabs meet the window. Click it to collapse the tabs, and again to bring them back."
+-- (2.3.0-beta2) Auto Width and Auto Height: what their rows say, in Settings and in Quick Setup's Auto Size step
+Panel.AUTO_SIZE_WHY = "Works only with Window Size on Fit to Items."
+Panel.AUTO = {
+	-- (2.3.0-beta3, Shweep: "maybe we refrmae some of the language for auto width and height to it smartly changing those
+	-- things based on xyz etc"; the drafts, his "go") what each adjusts the size from
+	widthCheck = "Adjusts the width for you: to your Icons Across in Icons view, or to your columns and longest item name in List view.",
+	heightCheck = "Adjusts the height for you: to the items on your first tab, up to the top of your screen.",
+	widthOn = "Adjusts the width for you: to your Icons Across in Icons view, or to your columns and longest item name in List view.",
+	widthOff = "You set the width with Max Width.",
+	heightOn = "Adjusts the height for you: to the items on your first tab, up to the top of your screen.",
+	heightOff = "You set the height with Max Height. Longer lists scroll.",
+	acrossOff = "Works only while Auto Width is on.",
+	maxWOff = "Not used while Auto Width is on.",
+	maxHOff = "Not used while Auto Height is on.",
+	-- (2.3.0-beta3) Window Size's small callout, while Fit to Items is picked (Panel:MiniNote)
+	tabsTitle = "Fit to Items and your tabs",
+	tabsText = "Your bags fit the items on your first tab when they open. Other tabs, searches and filters keep that size and scroll if they need more room, so the window doesn't jump around.",
+	-- (2.3.0-beta3) Width & Height's small callout (Panel:MiniNote)
+	listTitle = "In List view",
+	listText = "Icons Across isn't used. Auto Height works the same in both views.",   -- (2.3.0-beta3: Auto Width's own help says how it sizes List view now)
+}
+-- (2.3.0-beta2) Width & Height's line, as the switches stand: "14 icons across, as tall as needed", "Up to 680 wide and
+-- 720 tall" (as before), and the two ways between
+function Panel.SizeSummary(db)
+	local function n(v) return tonumber(v) or 0 end
+	if db.sizeMode ~= "auto" then return ("%d wide and %d tall"):format(n(db.fixW), n(db.fixH)) end
+	if db.autoWidth and db.autoHeight then return ("%d icons across, as tall as needed"):format(n(db.iconsAcross)) end
+	if db.autoWidth then return ("%d icons across, up to %d tall"):format(n(db.iconsAcross), n(db.maxH)) end
+	if db.autoHeight then return ("Up to %d wide, as tall as needed"):format(n(db.maxW)) end
+	return ("Up to %d wide and %d tall"):format(n(db.maxW), n(db.maxH))
+end
 -- (2.0.0-beta32, his Option A) the Tabs page's folded card: Tab Placement, Collapsible Tabs and Hide Tabs in Travel Mode.
 -- Its line says how they stand, in Quick Setup's short words for where the tabs sit (Outside, Below, Inside), then
 -- "collapsible" and "hidden in Travel" while those are on; with No Tabs, that the tabs are off. (2.0.0-beta40)
@@ -3203,7 +3479,10 @@ Panel.ROWS = {
 	-- its box as saved, while Fade in Combat is off (opts as a function of the settings).
 	combatFade = { page = "window", kind = "Check", key = "combatFade", label = "Fade in Combat", help = "Dims every BagSmith window during combat, including the helpers." },
 	combatLock = { page = "window", kind = "Check", key = "combatLock", label = "Prevent Accidental Clicks in Combat",
-		help = "While your BagSmith windows are faded in combat (Fade in Combat, above), clicks on them go to the game instead, so you can't use an item by accident.",
+		-- (2.3.0-beta1, the plain-words pass, batch 3 #11)
+		-- (2.3.0-beta5, Shweep: "keep people with the settings they have and inform that those with it turned off have more
+		-- they can do in combat now") the bags work fully in combat with it off
+		help = "While your windows are faded in combat, clicks on them go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully during a fight.",
 		opts = function(db) if not db.combatFade then return { disabled = true, checked = db.combatLock, why = "Works only while Fade in Combat is on." } end end },
 	minimap = { page = "general", kind = "Check", key = "minimap", label = "Show Minimap Button",
 		help = "With it off, you can still open BagSmith with /bs or from the game's addon list.", opts = { info = true } },
@@ -3310,10 +3589,55 @@ Panel.ROWS = {
 	border = { page = "icons", kind = "Pick", key = "border", label = "Rarity Frames", options = { { "all", "All" }, { "unc", "Green and Up" }, { "off", "Off" } } },
 	-- (2.0.0-beta7, Shweep on "Quest items get a gold frame, whatever Rarity Borders is set to.": "the second half of
 	-- that is so confusing"; of three offered: "Go with 2")
-	questFrame = { page = "icons", kind = "Pick", key = "questFrame", label = "Gold Frame for Quest Items", options = { { true, "Gold Frame" }, { false, "Off" } },
+	-- (2.3.0-beta4, Shweep: "Gold Frame for Quest Items (btw think that is backwards for ease of skimming)") its subject
+	-- first; a search for the old words still finds it
+	questFrame = { page = "icons", kind = "Pick", key = "questFrame", label = "Quest Item Frame", options = { { true, "Gold Frame" }, { false, "Off" }, keywords = "gold frame for quest items" },
 		help = "Shows a gold frame on quest items." },   -- (1.8.0-beta11)
+	-- (2.3.0-beta4, Shweep's Item Icons page: "Rarity, Gold Frame for Quest Items ..., Junk Dimming and Unsable Items all
+	-- kinda go together") Unusable Items as picture cards like the rows around it, its strength beside them
+	-- (Panel:RowBeside); stored as before (unusableOverlay, unusableOverlayOpacity)
+	unusableOverlay = { page = "icons", kind = "Pick", key = "unusableOverlay", label = "Unusable Items",
+		options = { { true, "Red Overlay" }, { false, "Off" }, keywords = "unusable item overlay red requirements can't use" },
+		help = "Puts a see-through red overlay on gear, recipes and consumables whose requirements this character doesn't meet." },
+	unusableOverlayOpacity = { page = "icons", kind = "Step", key = "unusableOverlayOpacity", label = "Opacity", step = 0.05, fmt = "%d%%",
+		help = function(db) if not db.unusableOverlay then return "Works only while the overlay is on." end end,
+		-- (2.3.0-beta4) searched by its old name and help too: it was Unusable Item Opacity, "How strong the red tint is
+		-- on unusable items."
+		opts = function(db)
+			local o = { keywords = "unusable item opacity how strong the red tint is on unusable items" }
+			if not db.unusableOverlay then o.disabled, o.why = true, "Works only while the overlay is on." end
+			return o
+		end },
+	-- (2.3.0-beta6, Shweep: "what if Frame Weight and Iconsize was the Item Icons step") Icon Size, written once here so
+	-- Quick Setup's Item Icons step shows Settings' own row. (2.0.0-beta8) the view is a tag after its name; it was in
+	-- the name, "Icon Size (Icons View)", which a search still finds (the keywords).
+	iconSize = { page = "icons", kind = "Step", key = "iconSize", label = "Icon Size", step = 2, fmt = "%d",
+		info = {
+			title = "Smaller icons",
+			lines = {
+				-- (2.3.0-beta1, the plain-words pass, batch 4 #2)
+				"Cooldown numbers show on an icon only when they fit. At smaller sizes, the dark sweep still shows the cooldown. List rows work the same way.",
+				"|cff999999Cooldown times follow the game's own option for cooldown numbers.|r",
+			},
+			keywords = "cooldown cooldowns timer timers countdown (icons view)",
+		},
+		opts = { view = "Icons view" } },
 	borderWeight = { page = "icons", kind = "Pick", key = "borderWeight", label = "Icon Frame Weight", options = { { "normal", "Normal" }, { "bold", "Bold" } },
 		help = "Bold makes frames brighter in the Classic skin and thicker in the Modern skin." },
+	-- (2.3.0-beta1) Dim Junk Look, a row of three cards under the Dim Junk switch, greyed while it was off.
+	-- (2.3.0-beta2, Shweep: "option B and instead of the checkbox just have 4 side by side") Dim Junk is one row of four
+	-- picture cards, Off and the three looks, in place of its switch and the Dim Junk Look row under it. It is stored as
+	-- it was (dimJunk, dimJunkLook: ns:Set's __dimJunk), so no one's choice changes on update. Each card's help is the
+	-- look's own, as Dim Junk Look's was.
+	dimJunk = { page = "icons", kind = "Pick", key = "__dimJunk", label = "Dim Junk",
+		options = { { "off", "Off" }, { "sepia", "Sepia" }, { "gray", "Grayscale" }, { "bw", "Black and White" },
+			keywords = "dim junk look color colour sepia grayscale greyscale gray grey black white" },
+		help = function(db)
+			return ({ off = "Junk looks like the rest of your items.",
+				sepia = "Junk turns grey with a warm brown tint, the way BagSmith has always dimmed it.",
+				gray = "Junk turns a plain grey, as dark as Sepia without the brown.",
+				bw = "Junk loses its color but keeps its brightness." })[Panel.DimJunkChoice(db)]
+		end },
 	-- Windows
 	-- (2.0.1-beta1, a player's report on 2.0.0, "the bank seems to ignore display settings"; Shweep's pick A) settingsHelp:
 	-- said in Settings only, where this row sets the bags alone. Quick Setup draws the same row and sets the bank too
@@ -3321,7 +3645,60 @@ Panel.ROWS = {
 	view = { page = "window", kind = "Pick", key = "view", label = "Start In", options = { { "list", "List" }, { "icons", "Icons" } },
 		settingsHelp = "Just for your bags. Your bank remembers its own view. Change it with the view button at the top right of the bank window." },
 	sizeMode = { page = "window", kind = "Pick", key = "sizeMode", label = "Window Size", options = { { "auto", "Fit to Items" }, { "fixed", "Scalable" } },
-		help = function(db) return db.sizeMode == "auto" and "Shrinks to fit your items, up to the max size under Width & Height. Dragging the corner sets the max size." or "Stays the size you set. Drag the corner to resize it." end },
+		-- (2.3.0-beta2) with Auto Width or Auto Height on there is no one max size: the line says where the size is set
+		help = function(db)
+			if db.sizeMode ~= "auto" then return "Stays the size you set. Drag the corner to resize it." end
+			if db.autoWidth or db.autoHeight then return "Fits your items, as set under Width & Height." end
+			return "Shrinks to fit your items, up to the max size under Width & Height. Dragging the corner sets the max size."
+		end },
+	-- (2.3.0-beta2, the maintainer's design for Quick Setup's Auto Size step, settled 5 Dec) Auto Height and Auto Width as
+	-- Off and On picture cards, the way Collapsible Tabs is (Settings shows the same two switches as check boxes under
+	-- Width & Height); the help line follows the card; greyed with Window Size on Scalable, saying why. Their numbers
+	-- (Max Height; Icons Across and Max Width) are Settings' own rows below, beside the cards (Panel:RowBeside).
+	autoHeight = { page = "window", kind = "Pick", key = "autoHeight", label = "Auto Height",
+		options = function(db)
+			local off = db.sizeMode ~= "auto"
+			local why = off and Panel.AUTO_SIZE_WHY or nil
+			return { { false, "Off", off = off, why = why }, { true, "On", off = off, why = why }, keywords = "auto height grow taller tall scroll fit to items" }
+		end,
+		help = function(db)
+			if db.sizeMode ~= "auto" then return Panel.AUTO_SIZE_WHY end
+			return db.autoHeight and Panel.AUTO.heightOn or Panel.AUTO.heightOff
+		end },
+	autoWidth = { page = "window", kind = "Pick", key = "autoWidth", label = "Auto Width",
+		options = function(db)
+			local off = db.sizeMode ~= "auto"
+			local why = off and Panel.AUTO_SIZE_WHY or nil
+			return { { false, "Off", off = off, why = why }, { true, "On", off = off, why = why }, keywords = "auto width icons across wide fit to items" }
+		end,
+		help = function(db)
+			if db.sizeMode ~= "auto" then return Panel.AUTO_SIZE_WHY end
+			return db.autoWidth and Panel.AUTO.widthOn or Panel.AUTO.widthOff
+		end },
+	-- (2.3.0-beta2) Fit to Items' numbers, written once here: Settings' Width & Height card and Quick Setup's Auto Size step
+	-- show them. Max Width and Max Height are greyed while the switch above them is on, Icons Across while Auto Width is
+	-- off, each saying why (in Quick Setup, with Window Size on Scalable, all three, the reason in their tooltip: the
+	-- cards' line says it). Icons Across is marked for Icons view in Settings (Quick Setup's help line says List view's way).
+	iconsAcross = { page = "window", kind = "Step", key = "iconsAcross", label = "Icons Across", step = 1, fmt = "%d",
+		help = function(db) if db.sizeMode == "auto" and not db.autoWidth then return Panel.AUTO.acrossOff end end,
+		opts = function(db)
+			local view = (not Panel.wizard) and "Icons view" or nil
+			if db.sizeMode ~= "auto" then return { disabled = true, why = Panel.AUTO_SIZE_WHY, view = view } end
+			if not db.autoWidth then return { disabled = true, why = Panel.AUTO.acrossOff, view = view } end
+			return { view = view }
+		end },
+	maxW = { page = "window", kind = "Step", key = "maxW", label = "Max Width", step = 20, fmt = "%d",
+		help = function(db) if db.sizeMode == "auto" and db.autoWidth then return Panel.AUTO.maxWOff end end,
+		opts = function(db)
+			if db.sizeMode ~= "auto" then return { disabled = true, why = Panel.AUTO_SIZE_WHY } end
+			if db.autoWidth then return { disabled = true, why = Panel.AUTO.maxWOff } end
+		end },
+	maxH = { page = "window", kind = "Step", key = "maxH", label = "Max Height", step = 20, fmt = "%d",
+		help = function(db) if db.sizeMode == "auto" and db.autoHeight then return Panel.AUTO.maxHOff end end,
+		opts = function(db)
+			if db.sizeMode ~= "auto" then return { disabled = true, why = Panel.AUTO_SIZE_WHY } end
+			if db.autoHeight then return { disabled = true, why = Panel.AUTO.maxHOff } end
+		end },
 	-- (2.0.0-beta11) "Currency Drawer Opens to the" ("Opens to the" until then): in Quick Setup no card above it says
 	-- what opens (asked whether it should name the drawer, Shweep: "Yes")
 	side = { page = "window", kind = "Pick", key = "side", label = "Currency Drawer Opens to the", options = { { "left", "Left" }, { "right", "Right" } },
@@ -3397,7 +3774,64 @@ function Panel:Row(id)
 	if type(opts) == "function" then opts = opts(ns.db) end   -- (2.0.1-beta1) as the settings stand (Prevent Accidental Clicks)
 	if r.kind == "Check" then return self:Check(r.key, r.label, help, opts) end
 	if r.kind == "Toggles" then return self:Toggles(r.label, options, help) end
-	if r.kind == "Step" then return self:Step(r.key, r.label, r.step, r.fmt, help, r.info, r.opts) end   -- (2.0.0-beta35)
+	if r.kind == "Step" then return self:Step(r.key, r.label, r.step, r.fmt, help, r.info, opts) end   -- (2.0.0-beta35; 2.3.0-beta2: opts as the settings stand)
+end
+-- (2.3.0-beta2, the maintainer's design for Quick Setup's Auto Size step, settled 5 Dec: "perfect") A row of picture
+-- cards with number rows beside them: the cards at the left, narrower (Panel.BESIDE_CARD_W), a soft vertical rule as
+-- Panel:Beside draws, then Settings' own number rows (Panel.ROWS, kind Step) in the room to the cards' right, centered on
+-- their height, with no hairlines between them; the row's help line runs under it all. While searching, one under the
+-- other.
+Panel.BESIDE_CARD_W = 120
+function Panel:RowBeside(id, side)
+	if self.filter then self:Row(id); for _, sid in ipairs(side) do self:Row(sid) end return end
+	local c = self.card
+	local x0, w0, y0 = rowX, rowW, self.y
+	self.pickMaxW = Panel.BESIDE_CARD_W
+	local ok, err = pcall(self.Row, self, id)
+	self.pickMaxW = nil
+	if not ok then error(err, 0) end
+	local pick = self.pools.pick[self.counts.pick]
+	local rows = c and c.rows or 0
+	if not (pick and pick.cardsW) or pick.compact then
+		for _, sid in ipairs(side) do self:Row(sid) end
+		return
+	end
+	local top, ch = pick.cardsTop, pick.cardsH
+	local gap = Panel.BESIDE_GAP
+	local from = self.counts.step or 0
+	local yEnd = self.y
+	rowX, rowW = x0 + pick.cardsW + gap, w0 - pick.cardsW - gap
+	self.y = y0 + top
+	local ok2, err2 = pcall(function() for _, sid in ipairs(side) do if c then c.rows = 0 end; self:Row(sid) end end)
+	local h = self.y - (y0 + top)
+	rowX, rowW = x0, w0
+	if not ok2 then error(err2, 0) end
+	-- centered on the cards (each number row is moved down to it)
+	local off = math.max(0, math.floor((ch - h) / 2))
+	for i = from + 1, self.counts.step or 0 do
+		local w = self.pools.step[i]
+		w:ClearAllPoints(); w:SetPoint("TOPLEFT", self.frame.child, "TOPLEFT", w.rowX, -(w.rowY + off))
+		w.rowY = w.rowY + off
+	end
+	-- taller than the cards: the help line goes down under them
+	local over = math.max(0, (off + h) - ch)
+	if over > 0 then
+		if pick.help:IsShown() then pick.help:ClearAllPoints(); pick.help:SetPoint("TOPLEFT", 2, -(top + ch + 6 + over)) end   -- (as Panel:Pick places it)
+		pick:SetHeight(pick:GetHeight() + over)
+	end
+	self.y = yEnd + over
+	if c then c.rows = rows + #side end
+	-- the rule, down the middle of the gap, 6 in from the top and the foot of the cards
+	local pool = self.pools.vrule
+	self.counts.vrule = (self.counts.vrule or 0) + 1
+	local t = pool[self.counts.vrule]
+	if not t then t = self.frame.child:CreateTexture(nil, "BACKGROUND", nil, 2); t:SetTexture("Interface\\Buttons\\WHITE8X8"); pool[self.counts.vrule] = t end
+	t:ClearAllPoints()
+	t:SetPoint("TOPLEFT", self.frame.child, "TOPLEFT", x0 + pick.cardsW + math.floor(gap / 2), -(y0 + top + 6))
+	t:SetSize(1, math.max(1, math.max(ch, off + h) - 12))
+	local r, g, b = Skins:Color("line")
+	t:SetVertexColor(r, g, b, 0.45)
+	t:Show()
 end
 -- What a row is set to right now, in the words of its own choices: "Modern", "By Section". (Quick Setup's Your Setup
 -- column.) nil for a row that is not a choice among named options.
@@ -3486,7 +3920,8 @@ pages.addons = function(self, db)
 		-- that heading again, state and all
 		local state = using and ("Using %s"):format(using) or "No price addon installed"
 		self:More("Auction Prices", state, function()
-			self:Text("Used for the AH Price column, item tooltips and both Helpers.")
+			-- (2.3.0-beta1, the plain-words pass, batch 7 #1 and audit #21)
+			self:Text("Used for the AH Price column, section headers, item tooltips and both helpers.")
 			if using then
 				local help = "Automatic uses the first one you have, in the order listed."
 				local picked = db.priceSource ~= "auto" and AH.SOURCES[db.priceSource]
@@ -3523,15 +3958,18 @@ pages.addons = function(self, db)
 		end
 		local state = (not using and "No upgrade addon installed") or (active and ("Using %s"):format(using)) or ("Using %s, arrows off"):format(using)
 		self:More("Gear Upgrades", state, function()
-			self:Text("Used for the upgrade arrow on your icons, the Upgrade column in List view and both Helpers.")
+			-- (2.3.0-beta1, the plain-words pass, audit #21)
+			self:Text("Used for the upgrade arrow on your icons, the Upgrade column in List view and both helpers.")
 			if using then
 				local help = "Automatic uses the first one you have with its bag arrows on, in the order listed."
 				local picked = db.upgradeSource ~= "auto" and P.SOURCES[db.upgradeSource]
 				if picked and not P:Installed(db.upgradeSource) then help = help .. (" %s isn't installed, so BagSmith uses %s."):format(picked.name, using) end
 				self:Dropdown("upgradeSource", "Upgrade Source", choices, help)
 				if not active then self:Text(P.SOURCES[P:Source()].offText) end
-				self:Check("makeRoomHoldPawn", "Hold Back in the Loot Helper", "Won't offer a piece any of your upgrade addons says is an upgrade.")
-				self:Check("deHoldPawn", "Hold Back in the Disenchant Helper", "Won't offer a piece any of your upgrade addons says is an upgrade.")
+				-- (2.3.0-beta1, the plain-words pass, audit #20)
+				self:Check("makeRoomHoldPawn", "Hold Back in the Loot Helper", "Won't suggest an item any of your upgrade addons says is an upgrade.")
+				-- (2.3.0-beta1, the plain-words pass, audit #20)
+				self:Check("deHoldPawn", "Hold Back in the Disenchant Helper", "Holds back gear any of your upgrade addons says is an upgrade.")
 			end
 			self:Text("Works with: " .. table.concat(names, ", "))
 		end, { "Pawn" }, { noIcon = true, state = state, stateOn = active and true or false })   -- (a link to "Pawn" opens it)
@@ -3548,8 +3986,10 @@ pages.addons = function(self, db)
 				-- (1.10.0-beta14, the re-audit's R5 and R6; Shweep: "both are fine") what "hold back" covers, said where the
 				-- switches are: items ItemTree hasn't answered about, the two exceptions, and Clear Soul Shards, which is the
 				-- player's own action with its own count to keep and doesn't ask ItemTree
-				self:Check("makeRoomHoldItemTree", "Hold Back in the Loot Helper", "Won't offer an item ItemTree says to keep, or one it hasn't answered about yet. Your junk is still offered, and Clear Soul Shards doesn't ask ItemTree.")
-				self:Check("deHoldItemTree", "Hold Back in the Disenchant Helper", "Won't offer a piece ItemTree says to keep, or one it hasn't answered about yet. Gear it keeps for its dust is still offered.")
+				-- (2.3.0-beta1, the plain-words pass, audit #20)
+				self:Check("makeRoomHoldItemTree", "Hold Back in the Loot Helper", "Won't suggest an item ItemTree says to keep, or one BagSmith hasn't heard back about yet. Your junk can still be suggested, and Clear Soul Shards doesn't ask ItemTree.")
+				-- (2.3.0-beta1, the plain-words pass, audit #20)
+				self:Check("deHoldItemTree", "Hold Back in the Disenchant Helper", "Holds back gear ItemTree says to keep, or gear BagSmith hasn't heard back about yet. Gear it keeps for its dust can still be disenchanted.")
 			end
 		end, nil, { noIcon = true, state = state, stateOn = installed and true or false })
 	end
@@ -3578,7 +4018,8 @@ pages.general = function(self, db)
 		-- (1.9.0-beta1, Shweep)
 		self:Check("tipInventory", "Show Inventory in Item Tooltips", "Any item's tooltip lists how many your characters on this realm have, in their bags, bank and gear, with the total.")
 		-- (1.9.0-beta2, Shweep)
-		self:Check("tipAHPrice", "Show AH Price in Item Tooltips", "Your items' tooltips show their auction house price each, and how old it is. Needs Auctionator, Blackthornes Tradeskills or TradeSkillMaster.")
+		-- (2.3.0-beta1, the plain-words pass, batch 7 #2)
+		self:Check("tipAHPrice", "Show AH Price in Item Tooltips", "Your items' tooltips show what one sells for at the auction house, and how old that price is. Needs Auctionator, Blackthornes Tradeskills or TradeSkillMaster.")
 		-- (1.9.0-beta2, Shweep) "Show Help Tooltips" (was "Show Help Tips"), last in its card
 		self:Check("helpTips", "Show Help Tooltips", "Explains BagSmith's buttons, columns and marks when you point at them. Item tooltips always show.")
 	end)
@@ -3590,7 +4031,8 @@ pages.general = function(self, db)
 		else
 			self:Text("This game version can't replace the bank window. Your bank opens in Blizzard's window, and you can still see it on BagSmith's Bank tab.")
 		end
-		self:Check("hideBlizzBagBar", "Hide Blizzard's Bag Bar", "Hides the game's row of bag buttons. BagSmith's bag strip, the button beside your slot count, does the same job.")
+		-- (2.3.0-beta1, the plain-words pass, batch 7 #3)
+		self:Check("hideBlizzBagBar", "Hide Blizzard's Bag Bar", "Hides the game's row of bag buttons. BagSmith's own bag bar, from the button at the bottom right of your bags, does the same job.")
 	end)
 	self:More("Notices", (db.quiet and "Login message off" or "Login message on") .. ", " .. (db.whatsNew and "What's New on" or "What's New off"), function()
 		self:Check("quiet", "Hide the Login Message", "Stops BagSmith's hello in chat when you log in.")
@@ -3611,7 +4053,8 @@ pages.look = function(self, db)
 	self:Text("The look of your bags, bank and helpers.")
 	self:Card("Skin", { "Colors", "Layout" })   -- (the headings it took over: links to them land here)
 	self:Row("skin")   -- (2.0.0-beta9) this page's rows that Quick Setup shows too are written once, in Panel.ROWS
-	self:Color("accent", "Accent Color", "Highlights, selected buttons and section titles", { info = true })
+	-- (2.3.0-beta1, the plain-words pass, batch 3 #1)
+	self:Color("accent", "Accent Color", "Used for highlights, selected buttons and section titles.", { info = true })
 	-- two stored switches (splitView, compactCategories) behind one choice, like When the Main Window Opens
 	local layout = Panel.IconLayout()
 	self:Row("iconLayout")
@@ -3623,10 +4066,12 @@ pages.look = function(self, db)
 	-- setting and hiding the cleanup icon should be a setting - default false", here on Style, "style works"; its help
 	-- leads with the right-click, his "you can always right click the..." "I was saying to prepend with that")
 	self:Check("hideCleanBtn", "Hide the Clean Up Button", "You can always right-click the bag icon at the top left to clean up. Hiding the button gives the search box more room.",
-		{ more = "The button's right-click menu goes with it. Each bag's choices stay on its own window and its By Bag heading." })
+		-- (2.3.0-beta1, the plain-words pass, batch 3 #2 and audit #17)
+		{ more = "The button's right-click menu goes too. Each bag's own options are still on that bag's window and its By Bag heading." })
 	-- (2.2.0-beta1, a player on Reddit asking to hide the three buttons at the bottom right; Shweep: "just bags overall and
 	-- bag bar button as another setting") beside Hide the Clean Up Button, in its words
-	self:Check("hideSlotCounts", "Hide the Free Slot Counts", "Hides the free slot counts at the bottom right of your bags and bank, including the reagent bag slot's. You can still open a bag's own window from the bag bar.")
+	-- (2.3.0-beta1, the plain-words pass, batch 3 #3 and audit #6)
+	self:Check("hideSlotCounts", "Hide the Free Slot Counts", "Hides the free slot counts at the bottom right of your bags and bank, the reagent bag slot's too. Those counts also open each bag in its own window, which you can still do from the bag bar.")
 	self:Check("hideBagBarBtn", "Hide the Bag Bar Button", "Hides the button at the bottom right that shows your bags, and closes the bag bar with it.")
 	self:Caption("More")
 	-- (2.0.0-beta18, Shweep: "moving the new settings for Tabs ... to the primary setting page for Tabs and put it at top of
@@ -3637,13 +4082,16 @@ pages.look = function(self, db)
 		self:Step("scale", "Scale", 0.05, "%d%%", "The size of your bags, bank and helpers. Settings keeps its own size.")
 		-- (1.8.0, Shweep's plan of 10 Nov) the item windows' text: bags, bank, bag windows, the Loot and Disenchant Helpers
 		-- (1.9.0-beta9, Shweep: "just want it to be clear what each is for") Item Text Size (was Text Size)
-		self:Step("textScale", "Item Text Size", 0.1, "%d%%", "How big the item text is in your bags, bank and individual bag windows, with their section and column headings, and in the Loot and Disenchant Helpers.")
+		-- (2.3.0-beta1, the plain-words pass, batch 3 #4)
+		self:Step("textScale", "Item Text Size", 0.1, "%d%%", "The size of item names, columns and headings in your bags, bank, bag windows and both helpers.")
 		-- (1.9.0-beta8, Shweep) the footer on its own: gold, pinned currencies and the bag counts
-		self:Step("footerTextScale", "Footer Text Size", 0.1, "%d%%", "How big the text is along the bottom of your bags and bank: your gold, pinned currencies and free slots.")
+		-- (2.3.0-beta1, the plain-words pass, batch 3 #5)
+		self:Step("footerTextScale", "Footer Text Size", 0.1, "%d%%", "The size of the text along the bottom of your bags and bank: your gold, pinned currencies and free slots.")
 		local choices = ns.Fonts and ns.Fonts:Choices() or { { key = "", label = "Default Font" } }
 		for _, c in ipairs(choices) do c.path = ns.Fonts and ns.Fonts:PathOf(c.key) end
 		-- (1.9.0-beta19) the buttons along the top, the tabs and the character picker too, at their own size
-		self:Dropdown("fontName", "Font", choices, "Your item text and the buttons along the top of your bags in another font: BagSmith's own, the game's, or one another addon shares.")
+		-- (2.3.0-beta1, the plain-words pass, batch 3 #6)
+		self:Dropdown("fontName", "Font", choices, "The font for your item text and the buttons along the top of your bags. Pick BagSmith's own, the game's, or one shared by another addon.")
 	end, { "Size and Text", "Size" }, { noIcon = true, keywords = "size and text" })
 	-- (2.0.0-beta18, Shweep) List View Rows went to Settings > Columns ("I think we could move this to Settings >
 	-- Columns"), the List view page
@@ -3661,15 +4109,52 @@ pages.icons = function(self, db)
 	-- (2.0.0-beta7, Shweep: "we use the term borders and frames interchangeably - let's use the word frame") The edge
 	-- around an item icon is a frame wherever a player reads: this line, the two rows' names, and their help. The saved
 	-- keys stay border and borderWeight, so nothing saved changes. A search for border still finds them (matches).
-	self:Text("Frames, marks and corners on your item icons.")
-	-- (2.0.0-beta18) Frames: its three rows are all frames since 2.0's renames. It was Appearance, which a search or a
-	-- link still finds (also)
-	if self.filter then self:Head("Frames", { noIcon = true, keywords = "appearance" })   -- (while searching, its old name finds it)
-	else self:Card("Frames", { "Appearance" }) end
-	self:Row("border")       -- (2.0.0-beta9) these three are written once, in Panel.ROWS: Quick Setup shows them too
+	-- (2.3.0-beta4, Shweep: "Item Icons needs to become multiple sections w/ some goals. Icon Size is important to stand
+	-- out as it's the primary setting. Rarity, Gold Frame for Quest Items ..., Junk Dimming and Unsable Items all kinda go
+	-- together and even would be awesome above the fold.. Frame Weight is kinda secondary to them, but important all the
+	-- same.. Ilvl kinda goes w/ corners... Special Bag Indicators dedicatea"; "to clarify I was speaking of sub-seting
+	-- areas under Itrem Icons"; of the drawing, "what you shared originally was fine I guess for the entire page even tho
+	-- it breaks rule and goes below fold"; "not sure about icon size preview tho, just a picker is fine I think") Item
+	-- Icons: Icon Size first, on a card of its own; At a Glance, what tells items apart, open; Icon Frame Weight after a
+	-- line. Corners & Marks and Special Bags are its sub-pages (PAGES). Links and searches that name the cards that were
+	-- here land where they went: At a Glance takes Frames, Appearance, Junk & Unusable Items and Icon Size & Dimming
+	-- (headAlso); Panel.MOVED sends Marks, Icon Corners and Special Bag Slot Indicators to the sub-pages.
+	self:Text("How your item icons look, and what they tell you.")
+	self:Card("Icon Size")   -- (its old card's names, Size and Dimming and Icon Size & Dimming, land on At a Glance, as since 2.3.0-beta3 they land where the junk and unusable rows are)
+	self:Row("iconSize")   -- (2.3.0-beta6) written once in Panel.ROWS: Quick Setup's Item Icons step shows it too
+	-- At a Glance: rarity, quest items, junk and unusable items; Icon Frame Weight after a line
+	-- (2.3.0-beta4) Its search words are only the old headings' names that no row of it carries: a search that matches a
+	-- heading shows every row under it, so "dim junk" or "unusable" shows just that row, and "appearance" or "size and
+	-- dimming", the names these rows had, shows them all.
+	self:HeadAlso("At a Glance", { noIcon = true, keywords = "appearance size and dimming" },
+		{ "Frames", "Appearance", "Junk & Unusable Items", "Icon Size & Dimming", "Size and Dimming" })
+	self:Groups()
+	self:Row("border")       -- (2.0.0-beta9) written once, in Panel.ROWS: Quick Setup shows these too
 	self:Row("questFrame")
+	self:Row("dimJunk")      -- (2.3.0-beta2) four cards, Off and the three looks
+	self:RowBeside("unusableOverlay", { "unusableOverlayOpacity" })
+	self:GroupLine()
 	self:Row("borderWeight")
-	self:Caption("More")
+end
+-- (2.3.0-beta4) Item Icons' sub-page: what shows on an icon's corners, and the marks that go there (Item Level, the green
+-- dot). Icon Corners keeps its own heading; Marks keeps its name, so a link to either lands here (Panel.MOVED).
+pages.iconcorners = function(self, db)
+	self:Text("What shows on your icons' corners, and the marks that go there.")
+	self:IconCorners()
+	self:Head("Marks", { noIcon = true, keywords = "item level ilvl green dot new" })
+	self:Check("newdot", "Green Dot on New Items", "Marks new items with a green dot until you point at them.")
+	if db.newdot then
+		self:Indented(function()
+			self:Check("newdotClearRecent", "Clear Recent Also Clears Green Dots", "Clearing your Recent Items also removes the green dots.")
+		end)
+	end
+	self:Check("iconItemLevel", "Item Level (ilvl)", "Shows the item level on weapons and armor in Icons view. Choose its corner under Icon Corners.", { view = "Icons view" })
+	-- (2.3.0-beta1, the plain-words pass, batch 4 #7)
+	self:Indented(function() self:Color("iconItemLevelColor", "Item Level Color", "The color of the item level.") end)
+end
+-- (2.3.0-beta4) Item Icons' sub-page: special bags' slot indicators, one kind at a time
+pages.specialbags = function(self, db)
+	self:Text("Tell your special bags' slots apart: an inner glow, or the slot's frame in a color of your choice.")
 	-- (1.8.0-beta5) Special bags: an inner glow per kind of bag, each off until turned on, in a color of your choice
 	-- (beta7 feedback, Shweep) "Special Bag Slot Indicators"; it was "Special Bags"
 	-- (beta5 feedback, Shweep) each kind's options sit under it and name it: its items too (on by default), its color
@@ -3687,71 +4172,27 @@ pages.icons = function(self, db)
 				local CHOICES = { { "glow", "Inner Glow" }, { "frame", "Frame Color" }, { "off", "Off" } }
 				self:Pick("glowEmpty_" .. k.key, ("Empty %s Slots"):format(name), CHOICES)
 				self:Pick("glowFilled_" .. k.key, ("Filled %s Slots"):format(name), CHOICES, "Frame Color shows this color instead of the item's rarity color.")
-				self:Color("glowColor_" .. k.key, ("%s Indicator Color"):format(name), ("The indicator's color in your %s"):format(lower))
+				-- (2.3.0-beta1, the plain-words pass, batch 4 #7)
+				self:Color("glowColor_" .. k.key, ("%s Indicator Color"):format(name), ("The indicator's color in your %s."):format(lower))
 				self:Step("glowAlpha_" .. k.key, ("%s Indicator Opacity"):format(name), 0.05, "%d%%", ("How strong the indicator is in your %s."):format(lower))
 			end)
 		end
 	end
-	-- (2.0.0-beta5) the card's line: the kinds whose indicator is on, by name while there are one or two
-	local on = {}
-	for _, k in ipairs(kinds) do if db["glow_" .. k.key] then on[#on + 1] = ns:BagKindName(k.key) end end
-	local kindsLine = (#on == 0 and "None on") or (#on == 1 and (on[1] .. " is on")) or (#on == 2 and (on[1] .. " and " .. on[2] .. " are on")) or (#on .. " kinds are on")
-	self:More("Special Bag Slot Indicators", kindsLine, function()
-		-- (1.11.0-beta3, Shweep: "where you select which Special Bag to edit first (dropdown maybe?) and then the settings
-		-- show up for it") One kind at a time: a Special Bag list, each kind marked when its indicator is on, and under it
-		-- that kind's own settings. Twelve switches in a column became one list. A search still looks through every kind.
-		if self.filter then
-			for _, k in ipairs(kinds) do kindRows(k) end
-		else
-			local picked = self:PickedBagKind(kinds, db)
-			local choices = {}
-			for _, k in ipairs(kinds) do
-				choices[#choices + 1] = { key = k.key, label = ns:BagKindName(k.key) .. (db["glow_" .. k.key] and " (On)" or "") }
-			end
-			self:Dropdown("bagKindPick", "Special Bag", choices, "Choose a kind of bag, then set up its indicator below.",
-				{ get = function() return picked end, set = function(v) self.bagKind = v; self:Refresh() end })
-			for _, k in ipairs(kinds) do if k.key == picked then kindRows(k) end end
-		end
-	end)
-	self:More("Icon Size & Dimming", ("Icons at %d, junk %s"):format(math.floor((tonumber(db.iconSize) or 0) + 0.5), db.dimJunk and "dimmed" or "not dimmed"), function()
-		-- (2.0.0-beta8) the view is a tag after its name; it was in the name, "Icon Size (Icons View)", which a search
-		-- still finds (the keywords below)
-		self:Step("iconSize", "Icon Size", 2, "%d", nil, {
-			title = "Smaller icons",
-			lines = {
-				"Cooldown times show on an item icon only when they fit inside it. At smaller sizes the darkening sweep still shows the cooldown. List rows work the same way.",
-				"|cff999999Cooldown times follow the game's own option for cooldown numbers.|r",
-			},
-			keywords = "cooldown cooldowns timer timers countdown (icons view)",
-		}, { view = "Icons view" })
-		self:Check("dimJunk", "Dim Junk", "Greys out junk so the rest of your items stand out.")
-		self:Check("unusableOverlay", "Unusable Item Overlay", "Marks equipment, recipes and consumables whose requirements your current character does not meet with a translucent red overlay.")
-		self:Indented(function()
-			-- (1.9.2-beta1, Shweep) "Unusable Item Opacity" (Jeor's "Unusable Overlay Opacity")
-			self:Step("unusableOverlayOpacity", "Unusable Item Opacity", 0.05, "%d%%", "How strong the red tint is on unusable items.", nil, { disabled = not db.unusableOverlay })
-		end)
-	end, { "Size and Dimming" }, { noIcon = true, keywords = "size and dimming" })   -- (2.0.0-beta18) the name it had: a link or a search that says it still lands here
-	-- (2.0.0-beta5) the card's line names only the marks that are on
-	local marks = {}
-	if db.newdot then marks[#marks + 1] = "green dot on new items" end
-	if db.iconItemLevel then marks[#marks + 1] = "item level on gear" end
-	local marksLine = #marks == 0 and "None on" or (table.concat(marks, ", "):gsub("^%l", string.upper))
-	self:More("Marks", marksLine, function()
-		self:Check("newdot", "Green Dot on New Items", "Marks new items with a green dot until you point at them.")
-		if db.newdot then
-			self:Indented(function()
-				self:Check("newdotClearRecent", "Clear Recent Also Clears Green Dots", "Clearing your Recent Items also removes the green dots.")
-			end)
-		end
-		self:Check("iconItemLevel", "Item Level (ilvl)", "Shows the item level on weapons and armor in Icons view. Choose its corner under Icon Corners.", { view = "Icons view" })
-		self:Indented(function() self:Color("iconItemLevelColor", "Item Level Color", "The color of the item level") end)
-	end)
-	-- (2.0.0-beta5) Icon Corners in a folded card of its own, whose title is its heading. While searching the fold does
-	-- not count, and its heading is the one it always had: found by the marks' names too, and shown once.
+	self:Card("Special Bag Slot Indicators", { "Special Bags" })
+	-- (1.11.0-beta3, Shweep: "where you select which Special Bag to edit first (dropdown maybe?) and then the settings
+	-- show up for it") One kind at a time: a Special Bag list, each kind marked when its indicator is on, and under it
+	-- that kind's own settings. Twelve switches in a column became one list. A search still looks through every kind.
 	if self.filter then
-		self:IconCorners()
+		for _, k in ipairs(kinds) do kindRows(k) end
 	else
-		self:More("Icon Corners", "Choose what shows in each corner of an icon", function() self:IconCorners(true) end)
+		local picked = self:PickedBagKind(kinds, db)
+		local choices = {}
+		for _, k in ipairs(kinds) do
+			choices[#choices + 1] = { key = k.key, label = ns:BagKindName(k.key) .. (db["glow_" .. k.key] and " (On)" or "") }
+		end
+		self:Dropdown("bagKindPick", "Special Bag", choices, "Choose a kind of bag, then set up its indicator below.",
+			{ get = function() return picked end, set = function(v) self.bagKind = v; self:Refresh() end })
+		for _, k in ipairs(kinds) do if k.key == picked then kindRows(k) end end
 	end
 end
 
@@ -3814,7 +4255,8 @@ pages.automation = function(self, db)
 		self:Toggles("Step Aside At", TRAVEL)
 	end, nil, nil, Panel.SIGNPOST)
 	self:More("Prompts", db.autoConfirm and "BagSmith answers some for you" or "BagSmith answers none for you", function()
-		self:Text("Some actions ask yes or no first, like equipping gear that binds or replacing an enchant. BagSmith can answer Yes for you on the kinds you choose. Hold Shift to answer yourself.")
+		-- (2.3.0-beta1, the plain-words pass, batch 6 #1)
+		self:Text("Some actions ask yes or no first, like equipping gear that binds or replacing an enchant. BagSmith can answer Yes for you on the kinds you choose. With Confirm set to Always, hold Shift to answer yourself.")
 		self:Check("autoConfirm", "Auto-Confirm Prompts From BagSmith Actions", "Answers Yes only right after you do one of these in BagSmith. Each one is noted in chat.")
 		self:Indented(function()
 			for _, src in ipairs(ns.Prompts and ns.Prompts.SOURCES or {}) do self:Check(src.key, src.label) end
@@ -3872,7 +4314,8 @@ pages.loothelper = function(self, db)
 	-- since 1.7.0-beta10)
 	local prot = ns.MakeRoom and ns.MakeRoom:ProtectedList() or {}
 	self:More("Protected Items", #prot > 0 and items(#prot) or "None yet", function()
-		self:Text("Items in your bags the Loot Helper won't suggest destroying, without making them favorites. This list only affects the Loot Helper.")
+		-- (2.3.0-beta1, the plain-words pass, batch 6 #2)
+		self:Text("Items in your bags the Loot Helper won't suggest destroying. Unlike favorites, they're treated normally everywhere else.")
 		if #prot > 0 then
 			self:Text(("Protected Items: %d %s"):format(#prot, #prot == 1 and "item" or "items"))
 			self:Buttons({
@@ -3897,7 +4340,8 @@ end
 -- exclusion list, its learned results and the opt-in in folded cards. (It had two headed cards, Disenchant Helper
 -- and Opt-in, the first with everything indented under its switch.)
 pages.dehelper = function(self, db)
-	self:Text("Lists the gear in your bags worth disenchanting, with what each is worth, and takes you through it one click at a time. It never disenchants on its own.")
+	-- (2.3.0-beta1, the plain-words pass, batch 6 #3)
+	self:Text("Lists the gear in your bags you could disenchant, with what each is worth, and takes you through it one click at a time. It never disenchants on its own.")
 	self:Card("Disenchant Helper")
 	self:Row("deEnabled")   -- (2.0.0-beta35) written once, in Panel.ROWS: Quick Setup shows it to a character with Enchanting
 	self:Button("Open Disenchant Helper", function() if ns.Disenchant then ns.Disenchant:Show() end end)
@@ -3972,13 +4416,16 @@ pages.keys = function(self, db)
 	if self.filter then self:Card("Keybindings"); self:Text(how) else self:Text(how); self:Card("Keybindings") end
 	for _, b in ipairs(ns.KeyBinds and ns.KeyBinds.LIST or {}) do self:Binding(b[1], b[2]) end
 	self:Note("Item Menu", function()
-		self:Text("Alt+Left-click an item opens BagSmith's item menu (Move to Section, Favorite, Mark as Junk, Track as Currency).")
+		-- (2.3.0-beta1, the plain-words pass, batch 8 #1)
+		self:Text("Alt+Left-click an item for BagSmith's item menu: move it to a section, favorite it, mark it as junk or track it as a currency.")
 		-- The game's own item modifiers: if one is on Alt, it happens too.
-		local MODS = { { "CHATLINK", "Link to Chat" }, { "DRESSUP", "Dress Up" }, { "SPLITSTACK", "Split Stack" }, { "EXPANDITEM", "Expand Item" }, { "SOCKETITEM", "Socket Item" } }
+		-- (2.3.0-beta1, the plain-words pass, batch 8 #2 and audit #18) what each click does, not the game's name for it
+		local MODS = { { "CHATLINK", "Link to Chat", "links the item in chat" }, { "DRESSUP", "Dress Up", "tries the item on" }, { "SPLITSTACK", "Split Stack", "splits the stack" },
+			{ "EXPANDITEM", "Expand Item", "expands the item" }, { "SOCKETITEM", "Socket Item", "opens the item's sockets" } }
 		for _, m in ipairs(MODS) do
 			local mod = GetModifiedClick and GetModifiedClick(m[1])
 			if mod == "ALT" then
-				self:Text(("Your %s modifier is also Alt, so Alt+Left-click will do that too."):format(m[2]))
+				self:Text(("In your game, Alt+Left-click also %s, so that click does that too."):format(m[3]))
 			end
 		end
 	end)
@@ -3993,15 +4440,33 @@ pages.window = function(self, db)
 	self:Card("Main Window")   -- (1.8.0-beta5, Shweep) its name where one is needed: search results, and links to it
 	self:Row("view")       -- (2.0.0-beta9) these two are written once, in Panel.ROWS: Quick Setup shows them too
 	self:Row("sizeMode")
+	-- (2.3.0-beta3, Shweep: "we need to add a callout and clear messaging that Fit to items is for the first tab only when
+	-- bags load and all tab changes keep to that same size even if that means some scrolling.. otherwise the window jumps
+	-- all around and/or tabs disappear on selecting a new one if nothing ore listtle is inside it") under Window Size,
+	-- while Fit to Items is picked
+	if db.sizeMode == "auto" and not self.filter then self:MiniNote(Panel.AUTO.tabsTitle, Panel.AUTO.tabsText) end
 	-- (1.7.0-beta2, Shweep)
-	self:Check("lockWindows", "Lock Windows", "Your bags, bank and individual bag windows and the Loot and Disenchant Helpers can't be moved or resized.", { info = true })
+	-- (2.3.0-beta1, the plain-words pass, batch 3 #7)
+	self:Check("lockWindows", "Lock Windows", "Stops your bags, bank, bag windows and both helpers from being moved or resized.", { info = true })
 	self:Caption("More")
 	local auto = db.sizeMode == "auto"
 	-- (2.0.0-beta18) Width & Height: it also holds the fixed width and height, and Global Inventory's own size. It was
 	-- Size Limits (also)
-	self:More("Width & Height", (auto and "Up to %d wide and %d tall" or "%d wide and %d tall"):format(tonumber(auto and db.maxW or db.fixW) or 0, tonumber(auto and db.maxH or db.fixH) or 0), function()
+	-- (2.3.0-beta2, the maintainer's design, settled 5 Dec: his pick "#2" of the drawings) In Fit to Items: Auto Width, with
+	-- Icons Across under it, and Max Width; Auto Height and Max Height; Global Inventory's size: three groups, a stronger
+	-- line between them and no hairlines (Panel:GroupLine). The line follows the switches (Panel.SizeSummary).
+	self:More("Width & Height", Panel.SizeSummary(db), function()
 		if auto then
-			self:Step("maxW", "Max Width", 20, "%d"); self:Step("maxH", "Max Height", 20, "%d")
+			self:Groups()
+			self:Check("autoWidth", "Auto Width", Panel.AUTO.widthCheck)
+			self:Indented(function() self:Row("iconsAcross") end)
+			self:Row("maxW")
+			self:GroupLine()
+			self:Check("autoHeight", "Auto Height", Panel.AUTO.heightCheck)
+			self:Row("maxH")
+			-- (2.3.0-beta3) how the two switches read in List view, closing their group
+			if not self.filter then self:MiniNote(Panel.AUTO.listTitle, Panel.AUTO.listText) end
+			self:GroupLine()
 		else
 			self:Step("fixW", "Width", 20, "%d"); self:Step("fixH", "Height", 20, "%d")
 		end
@@ -4026,7 +4491,8 @@ pages.window = function(self, db)
 		self:Sub("Always")
 		self:Step("bgOpacity", "Background Opacity", 0.05, "%d%%", "How see-through the frame and background of your bags, bank and individual bag windows are. Your items and text stay solid.")
 		self:Indented(function()
-			self:Check("bgWhole", "Whole Window", "Fade your items, text and buttons too. Moving and combat never make it brighter than this.")
+			-- (2.3.0-beta1, the plain-words pass, batch 3 #8)
+			self:Check("bgWhole", "Whole Window", "Fades your items, text and buttons too. Moving and combat can only make the window less opaque than this, never more.")
 		end)
 		self:Sub("While Moving")
 		self:Check("fadeMoving", "Fade While Moving", "Dims your bags, bank and individual bag windows while your character is moving.")
@@ -4047,11 +4513,13 @@ pages.window = function(self, db)
 	self:More("Individual Bag Windows", OPEN_WINDOWS[db.bagWindows and "all" or (db.reagentWindow and "reagent" or "main")], function()
 		self:Seg("__openWindows", "When the Main Window Opens",
 			{ { "main", "Open Main Window Only" }, { "all", "Auto-Open All Bags" }, { "reagent", "Auto-Open Reagent Bag Slot" } },
-			"The footer buttons open or close individual bag windows anytime.", true)
+			-- (2.3.0-beta1, the plain-words pass, batch 3 #9 and audit #21)
+			"The free slot counts at the bottom right open or close each bag's own window anytime.", true)
 		self:Step("bagCols", "Icons per Row in Individual Bag Windows", 1, "%d")
 		-- (2.0.0-beta18, Shweep: "Scale of Individual Bag Windows - etc. - this is beter for skimming but still helps with
 		-- understanding what is being edited") the setting first, then what it edits
-		self:Step("bagScale", "Scale of Individual Bag Windows", 0.05, "%d%%", "On top of Scale in Style. 100% matches the main window.")
+		-- (2.3.0-beta1, the plain-words pass, batch 3 #10)
+		self:Step("bagScale", "Scale of Individual Bag Windows", 0.05, "%d%%", "Applied on top of Scale in Style. At 100%, they match the main window.")
 		self:Step("bagMaxH", "Max Height of Individual Bag Windows", 20, "%d", "Taller bags scroll.")
 	end)
 	self:More("Currency Drawer", db.side == "left" and "Opens to the left" or "Opens to the right", function()
@@ -4060,7 +4528,8 @@ pages.window = function(self, db)
 	-- (1.9.0-beta1, Shweep) 1.8's count left special bags out; players choose
 	self:More("Free Slot Count", db.bagSlotCount == "all" and "All Free Slots" or "Exclude Special Bags", function()
 		self:Seg("bagSlotCount", "Bag Slot Count", { { "exclude", "Exclude Special Bags" }, { "all", "All Free Slots" } },
-			"The free-slot count in the corner of your bags. Exclude Special Bags counts only slots anything fits in, not a quiver's or a herb bag's. Hover the count to see every bag's room either way.")
+			-- (2.3.0-beta1, the plain-words pass, batch 3 #12 and audit #7)
+			"The free-slot count in the corner of your bags. Exclude Special Bags counts only slots any item fits in, so not a quiver's or a herb bag's. Hover over the count to see the free space in each kind of bag either way.")
 	end)
 end
 
@@ -4109,7 +4578,8 @@ function Panel:SectionOrderNote(db)
 		-- with the gap between steps at 14 they fit one line in his game (measured on his screenshot)
 		steps[#steps + 1] = "Default section"
 		self:Steps(steps)
-		self:Text("An item goes to the first one that fits, so it is only ever in one section."
+		-- (2.3.0-beta1, the plain-words pass, batch 5 #7)
+		self:Text("An item goes to the first one that fits, so it's only ever in one section."
 			.. (db.recentSection and " Recent Items is the one exception: it lists what you just picked up as well." or ""))
 	-- (its search words hold the whole name of the card it replaced on Sections: a heading's own words and its
 	-- keywords are graded apart, so the old name is only found when the keywords hold all of it)
@@ -4123,7 +4593,8 @@ pages.sections = function(self, db)
 	-- (1.9.4-beta2, Shweep: "let's make that a setting to turn showing V and AH in section headers")
 	-- (1.9.4, Shweep: "add one sentence to end ... At smaller widths this is displayed as a coin (show coin icon)") the
 	-- coin drawn inline, the header coin's own texture at the text's height
-	self:Check("sectionValues", "Show Section Values", "Each section's header shows what its items are worth: V for vendor, and AH while the AH Price column is on. Turn it off to keep headers clean; you can still hover a section's name to see them. At smaller widths this is displayed as a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t.", { info = true })
+	-- (2.3.0-beta1, the plain-words pass, batch 5 #1)
+	self:Check("sectionValues", "Show Section Values", "Each section's header shows what its items are worth: V for vendor, and AH when you have a price addon like Auctionator. Turn it off for cleaner headers. You can still hover a section's name to see the values. At smaller widths this is displayed as a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t.", { info = true })
 	self:Caption("More")
 	-- (2.0.0-beta10, Shweep: "pinned sections and move, pin and hide sections should be at top of "More" under
 	-- Sections"; of which first: "Sure change it") The two cards about order and pins lead, Move, Pin and Hide Sections
@@ -4132,7 +4603,8 @@ pages.sections = function(self, db)
 		-- (2.0.0-beta8) Which Section an Item Goes To, a folded card that held one sentence, is the callout at the page's foot
 		self:More("Keys & Reagent Bag Slot", (db.keys and "Keys on their own" or "Keys mixed in") .. ", " .. (db.reagent == "lane" and "reagent bag slot on its own" or "reagent bag slot mixed in"), function()
 			-- (2.0.0-beta18) the switch named; the name was "Keys in Their Own Section (All and By Bag)"
-			self:Check("keys", "Keys in Their Own Section", "When Sections is set to Combined or By Bag. By Section always gives keys their own section.")
+			-- (2.3.0-beta1, the plain-words pass, batch 5 #2)
+			self:Check("keys", "Keys in Their Own Section", "Applies when Sections is set to Combined or By Bag. By Section always gives keys their own section.")
 			self:Row("reagent")
 		end, { "Keys & Reagent Bag" })   -- (2.0.0-beta10) the name it had: a link that says it still lands here
 		-- (1.5.0-beta9) Split Consumables
@@ -4166,19 +4638,24 @@ pages.sections = function(self, db)
 	for _, it in ipairs(orderItems) do
 		local off
 		if it.id == "~recent" and not db.recentSection then
-			off = "Recent Items is off. Tick Recent Items in Settings > Dynamic Sections to turn it on."
+			-- (2.3.0-beta1, the plain-words pass, batch 5 #8)
+			off = "Recent Items is off. Turn it on in Settings > Dynamic Sections."
 		elseif it.id == "~fav" and not db.favSection then
-			off = "Favorites is off. Tick Favorites in Settings > Dynamic Sections to turn it on."
+			-- (2.3.0-beta1, the plain-words pass, batch 5 #8)
+			off = "Favorites is off. Turn it on in Settings > Dynamic Sections."
 		elseif it.id == "~gs" and not (ns.GearSets and ns.GearSets:Available()) then
-			off = "This game client doesn't have equipment sets."
+			-- (2.3.0-beta1, the plain-words pass, batch 5 #5)
+			off = "This version of the game doesn't have equipment sets."
 		elseif it.id == "~gs" and not db.gearSetSections then
-			off = "Gear Sets is off. Tick Show Gear Sets as Sections in Settings > Dynamic Sections to turn it on."
+			-- (2.3.0-beta1, the plain-words pass, batch 5 #8)
+			off = "Gear Sets is off. Turn on Show Gear Sets as Sections in Settings > Dynamic Sections."
 		elseif it.id == "~rb" and db.reagent ~= "lane" then
 			off = "Your reagent bag slot's items are mixed in with your other items. Set Reagent Bag Slot to Own Section, under Keys & Reagent Bag Slot."
 		end
 		if off then it.label, it.dim, it.tip = it.label .. " (off)", true, off end
 		-- (1.10.0-beta10) All Items: its place matters in Sections: All only
-		if it.id == "~all" then it.tip = "When Sections is set to Combined, the sections above this one in the list show above All Items, and the ones below it show below. The other two choices pass over it." end
+		-- (2.3.0-beta1, the plain-words pass, batch 5 #3)
+		if it.id == "~all" then it.tip = "When Sections is set to Combined, the sections above this one in the list show above All Items, and the ones below it show below. With the other two choices, its place doesn't matter." end
 	end
 	-- Junk, if it isn't in the order, still gets its pin and hiding (last, where it can't be moved)
 	if not ns.IndexOf(db.laneOrder, "Junk") then orderItems[#orderItems + 1] = { id = "Junk", label = ns.Sections:Label("Junk") or "Junk", noUp = true, noDown = true } end
@@ -4193,10 +4670,12 @@ pages.sections = function(self, db)
 		{ key = "pin", head = "Pin", tip = "Pinned: shown ahead of your other sections, just under Recent. When Sections is set to Combined, it sits above or below All Items by its place here.", keywords = "pin pinned top",
 			get = function(id) if ns.Sections:Pinnable(id) and (not custom(id) or ns.Sections:IsCustom(id)) then return ns.Sections:Pinned(id) end end,
 			set = function(id, on) ns.Sections:SetPinned(id, on); Panel:Refresh() end },
-		{ key = "vendor", head = "Vendor", tip = "Shown at vendors. Untick to hide it while a vendor is open.", keywords = "show hide vendor vendors",
+		-- (2.3.0-beta1, the plain-words pass, batch 5 #8)
+		{ key = "vendor", head = "Vendor", tip = "Shown at vendors. Uncheck to hide it while a vendor is open.", keywords = "show hide vendor vendors",
 			get = function(id) if hides(id) then return ns.Sections:Shown(id, "vendor") end end,
 			set = function(id, on) ns.Sections:SetShown(id, "vendor", on); Panel:Refresh() end },
-		{ key = "ah", head = "AH", tip = "Shown at the auction house. Untick to hide it while the auction house is open.", keywords = "show hide auction house ah",
+		-- (2.3.0-beta1, the plain-words pass, batch 5 #8)
+		{ key = "ah", head = "AH", tip = "Shown at the auction house. Uncheck to hide it while the auction house is open.", keywords = "show hide auction house ah",
 			get = function(id) if hides(id) then return ns.Sections:Shown(id, "ah") end end,
 			set = function(id, on) ns.Sections:SetShown(id, "ah", on); Panel:Refresh() end },
 	}
@@ -4213,7 +4692,8 @@ pages.sections = function(self, db)
 		-- (1.10.0-beta10) pins and All Items: "at the top" no longer says it
 		self:Text("Pin shows a section ahead of your other sections, just under Recent. You can also pin one by right-clicking its title. Pins don't apply when Sections is set to By Bag.")
 		self:Text("All Items is the list you see when Sections is set to Combined. There, a pinned or dynamic section shows above it or below it by its place in this list.")
-		self:Text("Untick Vendor or AH to hide a section while you're at a vendor or the auction house. It comes back when you leave. Hiding doesn't stop Blizzard's Sell All Junk button from selling them.")
+		-- (2.3.0-beta1, the plain-words pass, batch 5 #8)
+		self:Text("Uncheck Vendor or AH to hide a section while you're at a vendor or the auction house. It comes back when you leave. Hiding doesn't stop Blizzard's Sell All Junk button from selling them.")
 		self:ListHeader(cols)
 		self:List(orderItems,
 			nil, function(id, delta) local i = ns.IndexOf(db.laneOrder, id); if ns.Move(db.laneOrder, i, i + delta) then ns:Fire("SETTINGS_CHANGED", "laneOrder") end end, cols)
@@ -4225,13 +4705,17 @@ pages.sections = function(self, db)
 	-- Width (every section has a row of its own then). The card's line says it while it can apply.
 	local layout = Panel.IconLayout()
 	local pinLine = db.pinnedHighlight and "Highlighted" or "Not highlighted"
+	if db.showEmptyPinned == false then pinLine = pinLine .. ", hidden while empty" end   -- (2.3.0-beta1)
 	if layout ~= "full" then pinLine = pinLine .. ", " .. (db.splitViewPinnedWide and "full width" or "sharing rows") end
 	self:More("Pinned Sections", pinLine, function()
 		self:Row("pinnedHighlight")
 		if db.pinnedHighlight then
 			self:Indented(function() self:Step("pinnedHighlightAlpha", "Highlight Opacity", 0.05, "%d%%") end)
 		end
-		self:Check("splitViewPinnedWide", "Full-Width Pinned", "Gives each pinned section its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style.",
+		-- (2.3.0-beta1) whether they keep their place while empty, and where the other sections' switch is
+		self:Check("showEmptyPinned", "Show Empty Pinned Sections", "Keeps your pinned sections in place even when they're empty, so you can drag items onto them. Your other sections follow Show Empty Custom Sections, in Settings > Custom Sections.")
+		-- (2.3.0-beta1, the plain-words pass, batch 5 #4)
+		self:Check("splitViewPinnedWide", "Full-Width Pinned", "Gives each pinned section its own full-width row instead of sharing space with other sections. Works with Split View and Compact View, under Icons View Layout in Settings > Style.",
 			layout == "full" and { disabled = true, checked = db.splitViewPinnedWide, view = "Icons view" } or { view = "Icons view" })
 	end)
 	splitCards()
@@ -4262,7 +4746,8 @@ pages.dynamic = function(self, db)
 			self:Seg("recentWindow", "Recent Items From", { { "session", "Since Login" }, { "1h", "Last Hour" }, { "15m", "Last 15 Min" } },
 				"Since Login: everything you've picked up since you logged in on this character. A /reload doesn't reset it. Use Clear Recent in the section's header to start it over.")
 			self:Seg("recentMax", "Recent Items Shown", { { 0, "All" }, { 8, "8" }, { 16, "16" }, { 32, "32" } })
-			self:Check("splitViewRecentWide", "Full-Width Recent", "Gives Recent Items its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style.",
+			-- (2.3.0-beta1, the plain-words pass, batch 5 #4)
+			self:Check("splitViewRecentWide", "Full-Width Recent", "Gives Recent Items its own full-width row instead of sharing space with other sections. Works with Split View and Compact View, under Icons View Layout in Settings > Style.",
 				layout == "full" and { disabled = true, checked = db.splitViewRecentWide, view = "Icons view" } or { view = "Icons view" })
 		end)
 	end
@@ -4270,17 +4755,20 @@ pages.dynamic = function(self, db)
 	local GS = ns.GearSets
 	local have = GS and GS:Available()
 	local sets = have and GS:Rebuild() or {}
-	local setsLine = not have and "Not in this game client"
+	-- (2.3.0-beta1, the plain-words pass, batch 5 #5)
+	local setsLine = not have and "Not in this version of the game"
 		or ((db.gearSetSections and "Shown as sections" or "Not shown as sections") .. ", " .. (#sets == 0 and "no sets yet" or (#sets == 1 and "1 set" or ("%d sets"):format(#sets))))
 	self:More("Gear Sets", setsLine, function()
 		if not have then
-			self:Text("This game client doesn't have equipment sets.")
+			-- (2.3.0-beta1, the plain-words pass, batch 5 #5)
+			self:Text("This version of the game doesn't have equipment sets.")
 		else
 			self:Text("Each of your equipment sets gets its own section, with an Equip button. Items in a set can't be marked as junk and are never suggested for selling or destroying.")
 			self:Check("gearSetSections", "Show Gear Sets as Sections", "When off, set items stay in their default sections and are still kept safe.")
 			self:Button("New Gear Set...", function() GS:PromptNew() end)
 			if #sets == 0 then
-				self:Text("No gear sets yet. New Gear Set... saves what you're wearing now (shirt and tabard left out).")
+				-- (2.3.0-beta1, the plain-words pass, batch 5 #6)
+				self:Text("No gear sets yet. New Gear Set... saves what you're wearing now, except your shirt and tabard.")
 			else
 				for _, set in ipairs(sets) do self:GearSetRow(set) end
 				self:Text("Gear Sets are managed in Blizzard's Equipment Manager.")
@@ -4299,7 +4787,8 @@ pages.custom = function(self, db)
 	self:Button("New Section...", function() ns.Sections:EditSection() end)
 	-- (1.11.0-beta2) several sections to a sheet at once
 	self:Button("Sections on a Tab...", function() ns.Sections:OpenSheetSections() end)
-	self:Check("showEmptySections", "Show Empty Custom Sections", "Shows your sections even when they're empty, so you can drag items onto them.")
+	-- (2.3.0-beta1) and the pinned ones' own switch, said here
+	self:Check("showEmptySections", "Show Empty Custom Sections", "Shows your sections even when they're empty, so you can drag items onto them. Pinned sections have their own switch, in Settings > Sections > Pinned Sections.")
 	local customs = ns.Sections:Customs()
 	if #customs == 0 then
 		self:Text("No sections yet. New Section... makes one.")
@@ -4347,8 +4836,9 @@ end
 local function columnsPage(self, db, bank)
 	-- (2.0.0-beta7) the list of columns on a plain card under one line; how to resize them, with the button that puts
 	-- their widths back, in a folded card; Narrow Windows in another
-	self:Text((bank and "Your bank window's columns in List view." or "Your bags window's columns in List view (its Bank tab uses them too).")
-		.. " Tick a column to show it. Item is always shown, but you can move it.")
+	-- (2.3.0-beta1, the plain-words pass, batch 7 #4 and #5)
+	self:Text((bank and "Your bank window's columns in List view." or "Your bags window's columns in List view. Its Bank tab uses them too.")
+		.. " Check a column to show it. Item is always shown, but you can move it.")
 	self:Card(bank and "Bank Columns" or "Bag Columns")
 	local colsKey, orderKey, widthsKey = bank and "bankCols" or "cols", bank and "bankColOrder" or "colOrder", bank and "bankColWidths" or "colWidths"
 	local cols, order = db[colsKey], db[orderKey]
@@ -4394,7 +4884,8 @@ local function columnsPage(self, db, bank)
 		if not ns.IndexOf(ticked, id) then asideItems[#asideItems + 1] = { id = id, label = ns.COL_LABEL[id], checked = false, noUp = true, noDown = true } end
 	end
 	self:More("Narrow Windows", #ticked == 0 and "Every column shrinks to fit" or (#ticked == 1 and "1 column set aside first" or ("%d columns set aside first"):format(#ticked)), function()
-		self:Text("When the window is too narrow for every column, the ticked ones are set aside first, top to bottom. The rest shrink to fit.")
+		-- (2.3.0-beta1, the plain-words pass, batch 7 #6)
+		self:Text("When the window is too narrow for every column, the checked ones are set aside first, top to bottom. The rest shrink to fit.")
 		self:Text("Item and Qty are always shown.")   -- (1.6.0-beta8, Shweep)
 		-- (1.6.0-beta7, the beta6 audit's R3; Shweep's wording) when the kept columns make the window's narrowest width wider
 		local need, base = ns.View.MinWidthFor(bank)
@@ -4491,7 +4982,8 @@ end
 local function sheetsPage(self, db, bank)
 	local icons = iconTabsOn()
 	tabsHiddenNotice(self)
-	self:Text((bank and "Your bank window's tabs." or "Your bags window's tabs.") .. " Tick a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
+	-- (2.3.0-beta1, the plain-words pass, batch 5 #8 and audit #14)
+	self:Text((bank and "Your bank window's tabs." or "Your bags window's tabs.") .. " Check a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
 		.. (icons and " Click a tab's icon to change it." or ""))
 	self:Card(bank and "Bank Tabs" or "Bag Tabs", { bank and "Bank Sheets" or "Bag Sheets" })   -- (2.0.0-beta10) the names they had: links still land
 	local orderKey, hiddenKey = bank and "bankTabOrder" or "tabOrder", bank and "bankHiddenTabs" or "hiddenTabs"
@@ -4535,7 +5027,8 @@ pages.bagsheets = function(self, db) sheetsPage(self, db, false) end
 -- search for the page's name shows the card whole, and that these settings live outside your profiles is the first
 -- thing it says (1.9.0-beta6, Shweep: "each needs a header ... explaining that these setting live outside the profile").
 -- An opening line stands before any card, and a search shows no text that is not part of a card.
-local GLOBAL_LINE = "For Global Inventory (the globe), on every character. These settings live outside your profiles: switching profile or character doesn't change them."
+-- (2.3.0-beta1, the plain-words pass, batch 4 #6)
+local GLOBAL_LINE = "These apply to Global Inventory, the globe button, on every character. They aren't part of any profile, so switching profile or character doesn't change them."
 -- also (2.0.0-beta10): a name the card had, so a link that says it still lands here
 function Panel:GlobalHead(title, _, also)
 	if self.filter then self:Card(title); self:Text(GLOBAL_LINE); return end
@@ -4551,7 +5044,8 @@ end
 pages.globalcols = function(self, db)
 	self:GlobalHead("Global Inv Columns", "globalcols")
 	local G = ns.Inventory:Settings()
-	self:Text("Item, Who, Where and Vendor always show, in that order. Tick other columns to show them after; the arrows reorder them.")
+	-- (2.3.0-beta1, the plain-words pass, batch 7 #5)
+	self:Text("Item, Who, Where and Vendor always show, in that order. Check other columns to show them after. The arrows reorder them.")
 	-- (1.9.0-beta7, Shweep) AH Price as in Bag Columns: tick it on or off; greyed, saying why, without a price addon
 	local function item(id, checked)
 		if id == "ah" then
@@ -4589,7 +5083,8 @@ end
 pages.globalsheets = function(self, db)
 	tabsHiddenNotice(self)
 	self:GlobalHead("Global Inv Tabs", "globalsheets", { "Global Inv Sheets" })   -- (2.0.0-beta10) the name it had: links still land
-	self:Text("Tick a tab to show it in Global Inventory. All is always shown, but you can move it. Only these built-in tabs show there: tabs of your own belong to your profile. Bank shows what's in your characters' banks.")
+	-- (2.3.0-beta1, the plain-words pass, batch 4 #5 and audit #12)
+	self:Text("Check a tab to show it in Global Inventory. All is always shown, but you can move it. Only the built-in tabs show there, since tabs you make belong to your profile. Bank shows what's in your characters' banks.")
 	-- (2.0.0-beta3) its tabs have no icons of their own to choose: they show the ones chosen for the bags' tabs
 	if iconTabsOn() then self:Text("Global Inventory's tabs wear the same icons as your bags' tabs.") end
 	local G = ns.Inventory:Settings()
@@ -4649,7 +5144,8 @@ pages.advanced = function(self, db)
 		self:Command("/bs dump", "Lists every item with its category")
 	end)
 	self:More("Reset", "Puts this profile back the way BagSmith came", function()
-		self:Text("Puts every setting in this profile back the way BagSmith came, including columns, tabs, and colors.")
+		-- (2.3.0-beta1, the plain-words pass, batch 8 #3)
+		self:Text("Puts every setting in this profile back the way BagSmith came, including columns, tabs and colors.")
 		self:Button("Reset to Defaults", Panel.ResetToDefaults)   -- (2.0.0-beta9) Quick Setup's first page has it too
 	end)
 end
@@ -4911,7 +5407,8 @@ pages.plugins = function(self, db)
 		-- (2.0.0-beta8) shorter: the page's opening line now says what plugins are
 		self:Text("No plugins installed yet. See Featured plugins below.")
 	else
-		if api and not api:CanToggle() then self:Text("This client offers no addon enable controls here: use the game's AddOns screen to enable or disable plugins. Their status is shown below.")
+		-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 5 #5)
+		if api and not api:CanToggle() then self:Text("This version of the game offers no addon enable controls here: use the game's AddOns screen to enable or disable plugins. Their status is shown below.")
 		else self:Text(("Enabling or disabling a plugin here applies to %s only and takes effect after you reload the interface."):format(char)) end
 		if pending > 0 then self:PluginNotice(pending) end
 		for _, item in ipairs(list) do self:PluginRow(item) end
@@ -5108,7 +5605,9 @@ end
 -- the page doesn't have leaves it at the top.
 -- (2.0.0-beta18) Headings that left a page for another, so a link written for the old place lands on the new one:
 -- Style's Tabs card (once Sheet Tabs) is the Tabs page's card, and its List View Rows is Columns' Rows card.
-Panel.MOVED = { look = { ["tabs"] = "sheets", ["sheet tabs"] = "sheets", ["list view rows"] = "columns" } }
+Panel.MOVED = { look = { ["tabs"] = "sheets", ["sheet tabs"] = "sheets", ["list view rows"] = "columns" },
+	-- (2.3.0-beta4) Item Icons' cards that went to its sub-pages
+	icons = { ["special bag slot indicators"] = "specialbags", ["special bags"] = "specialbags", ["marks"] = "iconcorners", ["icon corners"] = "iconcorners" } }
 function Panel:Open(page, heading)
 	local moved = heading and Panel.MOVED[page] and Panel.MOVED[page][heading:lower()]
 	if moved then page = moved end
@@ -5150,7 +5649,7 @@ function ns:Set(key, value, silent)
 		v = math.max(g[2], math.min(g[3], math.floor(v + 0.5)))
 		ns.Inventory:Settings()[g[1]] = v
 		local V = ns.Window and ns.Window.main
-		if V and ns.ui.global then ns:Safely("globalsize:" .. V.name, function() V:ApplySize() end) end
+		if V and ns.ui.global then ns:SafelyIf(V:CombatLocked(), "globalsize:" .. V.name, function() V:ApplySize() end) end   -- (2.3.0-beta5)
 		ns:Fire("SETTINGS_CHANGED", "globalInv")
 		return true
 	end
@@ -5169,6 +5668,13 @@ function ns:Set(key, value, silent)
 	if key == "__openWindows" then
 		origSet(self, "bagWindows", value == "all", true)
 		return origSet(self, "reagentWindow", value == "all" or value == "reagent", silent)
+	end
+	-- (2.3.0-beta2) Dim Junk's four cards: Off turns the switch off and keeps the look; a look turns it on with that look
+	if key == "__dimJunk" then
+		if value == "off" then return origSet(self, "dimJunk", false, silent) end
+		if not (ns.Junk and ns.Junk.LOOKS[value]) then return false end
+		origSet(self, "dimJunkLook", value, true)
+		return origSet(self, "dimJunk", true, silent)
 	end
 	-- (2.0.0-beta16) Tab Type's third choice: No Tabs sets the switch and leaves the type as it was; Names or Icons
 	-- clears the switch first (quietly: setting the type, changed or not, has everything drawn once)
@@ -5267,12 +5773,14 @@ function Panel:SetQuery(text)
 end
 function Panel:Searching() return self.query ~= nil end
 -- A page's name as a big title (the results list).
-function Panel:PageTitle(text)
+function Panel:PageTitle(text, indent)
 	local w = acquire(self, "ptitle", function(p)
 		local w = CreateFrame("Frame", nil, p); w:SetSize(ROW_W, 30)
 		w.text = fs(w, "GameFontNormalLarge"); w.text:SetPoint("BOTTOMLEFT", 2, 4)
 		return w
 	end)
+	-- (2.3.0-beta5) indent: further in (Quick Setup's question past the Classic portrait)
+	w.text:ClearAllPoints(); w.text:SetPoint("BOTTOMLEFT", 2 + (indent or 0), 4)
 	w.text:SetText(text); w.text:SetTextColor(Skins:Color("heading"))
 	self.y = self.y + 34
 end
@@ -5309,6 +5817,7 @@ local SEARCHED = {
 		local extra = help or ""
 		if info then extra = extra .. " " .. table.concat(info.lines or {}, " ") .. " " .. (info.keywords or "") end
 		if type(opts) == "table" and opts.view then extra = extra .. " " .. opts.view end   -- (2.0.0-beta8) its view tag's words
+		if type(opts) == "table" and opts.keywords then extra = extra .. " " .. opts.keywords end   -- (2.3.0-beta4) searched, not shown, as a switch's are
 		return label, extra
 	end,
 	Color = function(_, label, help) return label, help end,

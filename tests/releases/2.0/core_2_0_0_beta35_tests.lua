@@ -60,11 +60,11 @@ local function button(P, label) for _, b in ipairs(shown(P, "btn")) do if b.labe
 local function offerShown() local f = _G.BagSmithDisenchantOffer; return f ~= nil and f:IsShown() and true or false end
 local function wnShown() local f = _G.BagSmithWhatsNew; return f ~= nil and f:IsShown() and true or false end
 local function reopen(n, M) n.Window:Hide(); M.runTimers(); n.Window:Show(); tick(M) end
-local HELPERS = 11   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)
+local HELPERS = 14   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Helpers the twelfth, after Auto Size)   -- (by design since 2.3.0-beta5: Helpers the fourteenth, with Pinned Sections, Frame Weight and Junk & Unusable in, Finishing Touches out)
 -- what each helper does: the step's line, a sentence each
 local LOOT_LINE = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest."
 local SHARD_LINE = "It can clear Soul Shards too, and always leaves you the number you keep."
-local DE_LINE = "The Disenchant Helper lists the gear in your bags worth disenchanting and takes you through it one click at a time."
+local DE_LINE = "The Disenchant Helper lists the gear in your bags you could disenchant and takes you through it one click at a time."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 6 #3)
 -- the rows' own help, as Settings has it
 local DE_HELP = "Adds the Disenchant Helper button by the Gear Sets shield. /bs de and its keybinding open it too."
 local SHARD_HELP = "|cff8788eeWarlocks|r only."
@@ -76,7 +76,7 @@ do
 	local n, M, P, QS = boot()
 	local names = {}
 	for i, s in ipairs(QS.STEPS) do names[i] = s.name end
-	check(#QS.STEPS == 12 and table.concat(names, ", ") == "Skin, View, Windows, Sections, Item Icons, Tabs, Position, Collapsible, Finishing Touches, Combat, Helpers, A Few More",   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)
+	check(#QS.STEPS == 15 and table.concat(names, ", ") == "Skin, View, Windows, Auto Size, Sections, Pinned Sections, Item Icons, Frame Colors, Junk & Unusable, Tabs, Position, Collapsible, Combat, Helpers, A Few More",   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: thirteen steps, Auto Size the fourth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 		"eleven steps, Helpers before A Few More: " .. table.concat(names, ", "))
 	local s = QS.STEPS[HELPERS]
 	check(s.ask == "Want a helping hand?" and not s.sub and s.line == nil and type(s.lineFor) == "function" and table.concat(s.rows, ",") == "makeRoom,shardKeep,deEnabled"
@@ -108,7 +108,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		for _, t in ipairs(texts(P)) do said[#said + 1] = (t:gsub("\n", " ")) end
 		check(has(said, table.concat(line, " ")), tag .. ": the line says what each helper shown does: " .. table.concat(said, " / "))
 		check(not table.concat(line, " "):lower():find("step", 1, true) and not table.concat(line, " "):find("%d"), tag .. ": and no count of steps (beta10's rule)")
-		check(QS.count.text == "Step 11 of 12", tag .. ": " .. tostring(QS.count.text))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)
+		check(QS.count.text == "Step 14 of 15", tag .. ": " .. tostring(QS.count.text))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth, Helpers the eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the twelfth of thirteen)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 		-- it fits the room a step has (beta10's measure), with all three rows and the line at its longest
 		local room = 520 - (skin == "classic" and 66 or 50) - 46
 		local h = P.frame.child:GetHeight()
@@ -344,7 +344,7 @@ do
 	local n2, M2, P2, QS2 = boot({ ah = true })
 	P2:QuickSetup(); M2.runTimers()
 	QS2.importedName = "Shared"; QS2:Go(#QS2.STEPS + 1); M2.runTimers()
-	check(lines(QS2) == "Your imported profile, Shared, is in use. / BagSmith is working with Auctionator. / You can return to Quick Setup anytime from Settings.", "after an import: " .. lines(QS2))
+	check(lines(QS2) == "You're using your imported profile, Shared. / BagSmith is working with Auctionator. / You can return to Quick Setup anytime from Settings.", "after an import: " .. lines(QS2))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 9 #2)
 end
 
 ------------------------------------------------------------------------

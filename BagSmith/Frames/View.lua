@@ -464,15 +464,19 @@ function View:FooterNeed()
 	local mw = (m.GetUnboundedStringWidth and m:GetUnboundedStringWidth()) or m:GetStringWidth() or 0   -- (textWidth is below)
 	return math.ceil(PAD * 2 + MONEY_X + mw + 20 + right + 12)
 end
+-- (2.3.0-beta2) the narrowest the window may be right now, worked out apart from applying it: Auto Width starts from it
+function View:MinWidthNow()
+	local minW = math.max(View.MinWidthFor(self.isBank), self:FooterNeed())   -- (beta8) and the footer's text
+	-- (2.0.0-beta28) a sidebar of tabs inside the window takes its room from the list: the list keeps what it needs;
+	-- (beta29) and so do the handle's step and the scrollbar's wider lane beside a sidebar on the right
+	local insL, insR = self:ListSteps()
+	return minW + insL + insR + (self:BarLane() - BAR_ROOM)
+end
 function View:ApplyMinWidth()
 	if not self.big then return end
-	ns:Safely("minwidth:" .. self.name, function()
+	ns:SafelyIf(self:CombatLocked(), "minwidth:" .. self.name, function()   -- (2.3.0-beta5) waits for the end of a fight only where the window is protected
 		local f = self.frame
-		local minW = math.max(View.MinWidthFor(self.isBank), self:FooterNeed())   -- (beta8) and the footer's text
-		-- (2.0.0-beta28) a sidebar of tabs inside the window takes its room from the list: the list keeps what it needs;
-		-- (beta29) and so do the handle's step and the scrollbar's wider lane beside a sidebar on the right
-		local insL, insR = self:ListSteps()
-		minW = minW + insL + insR + (self:BarLane() - BAR_ROOM)
+		local minW = self:MinWidthNow()
 		self.minWidth = minW
 		if f.SetResizeBounds then f:SetResizeBounds(minW, 300, 1400, 1200) end
 		if (f:GetWidth() or 0) < minW then f:SetWidth(minW) end
@@ -634,6 +638,7 @@ function View:Build()
 		end)
 		self.btnClean:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		self.btnClean.tipSub = function()
+			if InCombatLockdown() then return ns.CLEAN_IN_COMBAT_TIP end   -- (2.3.0-beta5)
 			local BS = ns.BagSorting
 			return (BS and BS:Available() and not ns.ui.owner and not ns.ui.global) and BS.TIP_BROOM or nil
 		end
@@ -710,10 +715,25 @@ function View:Build()
 				if self.searchOpen and (box:GetText() or "") == "" then self:OpenTravelSearch(false) end
 			end)
 		end
+		-- (2.3.0-beta1) the room the box keeps for its note (View:NoteRoom): what follows the box hangs after it
+		self.noteSlot = CreateFrame("Frame", nil, f); self.noteSlot:SetSize(0.1, TOOL_H)
+		self.noteSlot:SetPoint("LEFT", search, "RIGHT", 0, 0)
 		self.btnFilter = textButton(f, "Filter", 64, function() ns.Popups:ToggleFilters(self) end)
 		self.btnFilter.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
 		self.btnFilter:SetHeight(TOOL_H - 4)
-		self.btnFilter:SetPoint("LEFT", search, "RIGHT", 6, 0)
+		self.btnFilter:SetPoint("LEFT", self.noteSlot, "RIGHT", 6, 0)
+		-- (2.3.0-beta1, Shweep: the bank's count "get's cut off" in Classic; "why not end of search bar, it's rather long -
+		-- could even shringk it to hold space for this"; "can't find a easy way to clear a filter in bank or bag that feel
+		-- intuitive") The note ("4 of 49 shown", "saved view", "read only") sits after the search box, in room the box
+		-- keeps for it all the time (so it never changes length while you type), with an x that clears the search and
+		-- every filter, as the Filters window's Clear All does. Travel Mode keeps it on the title row (View:PlaceNote).
+		self.countNote = fontString(f, "GameFontHighlightSmall")
+		self.countNote:SetTextColor(unpack(MUTED)); self.countNote:Hide()
+		self.countMeasure = fontString(f, "GameFontHighlightSmall"); self.countMeasure:Hide()
+		self.btnShowAll = iconButton(f, MEDIA .. "ui-close.tga", "Clear Search and Filters", function() self:ShowAll() end)
+		self.btnShowAll.tipSub = "Shows everything in this tab again."
+		self.btnShowAll:SetSize(18, 18); self.btnShowAll.tex:SetSize(11, 11)
+		self.btnShowAll:SetFrameLevel(search:GetFrameLevel()); self.btnShowAll:Hide()
 
 		-- Tools row. Spans the window (not the search row): the search row
 		-- follows the toolbar's end (see LayoutTools), so the toolbar must not
@@ -883,7 +903,7 @@ function View:Build()
 		if self.isBank then
 			self.btnCleanBank = iconButton(title, MEDIA .. "ui-broom.tga", "Clean Up Bags and Bank", function() self:CleanUp() end)   -- (the title row's, as the bags window's broom is; placed in the search row)
 			self.btnCleanBank.tipSub = "Sorts your bags and your bank, and stacks their items"
-			self.btnCleanBank:SetPoint("LEFT", search, "RIGHT", View.CLEAN_BANK_GAP, 0)
+			self.btnCleanBank:SetPoint("LEFT", self.noteSlot, "RIGHT", View.CLEAN_BANK_GAP, 0)
 			self.btnFilter:ClearAllPoints()
 			self.btnFilter:SetPoint("LEFT", self.btnCleanBank, "RIGHT", View.CLEAN_BANK_GAP, 0)
 		end
@@ -1414,9 +1434,10 @@ function View:PlaceSearch()
 		-- the toolbar does (1.12.4 took its width and both gaps, leaving Filter 6 px short)
 		-- (2.1.0-beta1) Hide the Clean Up Button: no broom, and Filter back beside the search box (View:SyncCleanButtons)
 		local broom = (self.btnCleanBank and not View.CleanHidden()) and (self.btnCleanBank:GetWidth() + 2 * View.CLEAN_BANK_GAP - 6) or 0
-		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 - broom + shift, -2)
+		self.search:SetPoint("TOPRIGHT", self.title, "BOTTOMLEFT", (self.toolsEnd or 400) - self.btnFilter:GetWidth() - 6 - broom + shift - self:NoteRoom(), -2)
 		self.search:SetHeight(TOOL_H)
 	end
+	self:PlaceNote()   -- (2.3.0-beta1)
 	-- (1.5.2) The toolbar row starts at the inner margin whatever the search box does (it used to hang from the search
 	-- box's left edge, so moving the bank's search box moved every row below it).
 	if self.tools then
@@ -1424,6 +1445,162 @@ function View:PlaceSearch()
 		self.tools:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", self.belowShift or 0, -(2 + TOOL_H + 4))
 		self.tools:SetPoint("TOPRIGHT", self.title, "BOTTOMRIGHT", 0, -(2 + TOOL_H + 4))
 	end
+end
+
+-- (2.3.0-beta1) The room the search box keeps for the note and its x: the longest note this window can show as it
+-- stands (what it says about whose bags these are, then a count as long as its total), so the box doesn't change length
+-- while a search narrows the list further. None in Travel Mode. (2.3.0-beta2) None at rest either, below.
+function View:NoteRoom()
+	-- (2.3.0-beta2, Shweep: "kinda wish search was full width until that space was needed to count filter results and
+	-- clear them") none until a search or a filter narrows the list, or the window has a standing note ("saved view",
+	-- "read only"): the box is full width at rest, shortens once when narrowing starts, and is full width again cleared
+	local standing = (self.noteState or "") ~= ""
+	if not self.countMeasure or self:TravelOn() or not (standing or self:Narrowing()) then
+		self.noteRoom = 0
+		-- (a frame is never narrower than 0.1: the slot starts that much inside the box, so what follows the box sits
+		-- exactly where it did before the room was held)
+		if self.noteSlot then self.noteSlot:SetWidth(0.1); self:PlaceNoteSlot(-0.1) end
+		return 0
+	end
+	local digits = string.rep("9", math.max(2, #tostring(self.noteTotal or 0)))
+	local state = self.noteState or ""
+	self.countMeasure:SetText((state ~= "" and (state .. ", ") or "") .. ("%s of %s shown"):format(digits, digits))
+	local m = self.countMeasure
+	local w = (m.GetUnboundedStringWidth and m:GetUnboundedStringWidth()) or m:GetStringWidth() or 0
+	local room = math.ceil(8 + w + 6 + 18 + 2)
+	self.noteRoom = room
+	if self.noteSlot then self.noteSlot:SetWidth(math.max(room, 0.1)); self:PlaceNoteSlot(0) end
+	return room
+end
+function View:PlaceNoteSlot(x)
+	if self.noteSlotX == x then return end
+	self.noteSlotX = x
+	self.noteSlot:ClearAllPoints(); self.noteSlot:SetPoint("LEFT", self.search, "RIGHT", x, 0)
+end
+function View:Narrowing()
+	return (ns.FilterCount(self.st.filters) > 0 or (self.search and (self.search:GetText() or "") ~= "")) and true or false
+end
+
+-- (2.3.0-beta3, Shweep on beta2: "Searching feels terrible w/ fit to items. I think we need to maintain size while
+-- searching as if everything is there. so the window should not change size at all") In Fit to Items the bags window
+-- keeps the size it had with everything showing while a search or a filter narrows the list: its width and its height,
+-- from the first letter until the search and filters are cleared (the x, Escape, the last letter deleted), and across a
+-- tab switch that keeps the search. Then it fits its items again. What it holds is the fit everything needed
+-- (View:NoteFullFit), not a size read from the frame, so a setting changed meanwhile (Max Width or Max Height, Auto
+-- Width or Auto Height, Icons Across, Scale, the window moved) still applies at once. With Auto Width, the scrollbar's
+-- lane stays in the width while the bar showed for everything: the bar hiding for fewer items doesn't narrow it. The
+-- bank, Scalable and Global Inventory at its own size are as they were.
+-- A tab of your own is its filters: as saved with it, they are what the tab shows, not a narrowing of it, or the window
+-- would keep the size of whichever tab came before. A search typed there, or a filter changed, narrows it.
+-- (2.3.0-beta3, Shweep, during the build: "Fit to items is for the first tab only when bags load and all tab changes keep
+-- to that same size even if that means some scrolling.. otherwise the window jumps all around and/or tabs disappear on
+-- selecting a new one if nothing ore listtle is inside it"; "this applies then to height too, when tabs are on the
+-- side"; "list view still widens it tho") Fit to Items measures the FIRST tab, with nothing narrowing it: on opening,
+-- and on that tab as items come and go. Every other tab, and a search or a filter on any tab, keeps that width and
+-- height: a crowded tab scrolls, an empty one leaves the window as it was. A tab in List view where the first is in Icons
+-- view (or the other way, sheetViews) lays out in the first tab's width: its columns squeeze or step aside as at any
+-- narrow width, the window doesn't widen. Opened on another tab with no first tab measured yet: that tab's fit once,
+-- held until the first tab is shown. What is held is the first tab's height and view, the width worked out from the
+-- settings as ever, so a size setting changed on any tab (Max Width, Icons Across, Max Height...) applies at once.
+-- The first tab: the first in the tab strip's order the strip shows (Global Inventory's own order there); with no tabs
+-- (No Tabs) the one view there is.
+function View:FirstTab()
+	local db = ns.db
+	local G = self.isMain and ns.ui.global and ns.Inventory and ns.Inventory:Settings()
+	local hidden = {}
+	for _, t in ipairs(G and G.hiddenTabs or (self.isBank and db.bankHiddenTabs or db.hiddenTabs) or {}) do hidden[t] = true end
+	if not (ns.GearSets and ns.GearSets:Available()) then hidden.GearSets = true end
+	for _, id in ipairs(G and G.tabOrder or (self.isBank and db.bankTabOrder or db.tabOrder) or {}) do
+		if not hidden[id] then return id end
+	end
+	return nil
+end
+function View:OnFirstTab()
+	if View.TabsHidden and View.TabsHidden() then return true end
+	local first = self:FirstTab()
+	return first == nil or self.st.sheet == first
+end
+local function plain(v)   -- a table as text, its keys in order: two filters compared by what they hold
+	if type(v) ~= "table" then return tostring(v) end
+	local keys, out = {}, {}
+	for k in pairs(v) do keys[#keys + 1] = k end
+	table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+	for i, k in ipairs(keys) do out[i] = tostring(k) .. "=" .. plain(v[k]) end
+	return "{" .. table.concat(out, ",") .. "}"
+end
+-- what filters let through, their text aside (a clean copy folded, so the older fields and their rules read alike)
+local function meaning(f)
+	local c = ns.FoldFilters(ns.CleanFilters(f))
+	c.text = nil
+	return plain(c)
+end
+function View:NarrowsTab()
+	if not self:Narrowing() then return false end
+	local sheet = self.st.sheet
+	if ns.TAB_LABEL[sheet] then return true end
+	local own
+	for _, s in ipairs((self.isBank and ns.db.bankSheets or ns.db.sheets) or {}) do if s.n == sheet then own = s end end
+	if not own then return true end
+	local saved = ns.CleanFilters(own.f)
+	if ((self.search and self.search:GetText()) or "") ~= saved.text then return true end
+	return meaning(self.st.filters) ~= meaning(saved)
+end
+-- Whether the bags window holds its size now: Fit to Items (not Global Inventory at its own size), the list narrowed.
+function View:HoldsSize()
+	if not (self.isMain and ns.db and ns.db.sizeMode == "auto") or self:GlobalSize() then return false end
+	return (not self:OnFirstTab()) or self:NarrowsTab()   -- (2.3.0-beta3) another tab, or a narrowing on the first
+end
+-- The fit everything needed, noted at the end of each redraw that narrowed nothing (View:Refresh): the window's height
+-- (self.autoHeight) and whether the scrollbar's lane was in its width, for this profile and this list (the bags', or
+-- Global Inventory's at the bags' size). With none noted for them yet (the window first opened mid-search, another
+-- profile), the first redraw's: the size the window has.
+local function fitKey() return (ns.ui and ns.ui.global) and "global" or "bags" end
+function View:NoteFullFit()
+	if not self.isMain then return end
+	self.fullFits = self.fullFits or {}
+	local key = fitKey()
+	local fit = self.fullFits[key]
+	local measuring = self:OnFirstTab() and not self:NarrowsTab()
+	if fit and fit.db == ns.db and not measuring then return end
+	fit = fit or {}
+	fit.h, fit.lane, fit.db = self.autoHeight, not self.barHidden, ns.db
+	-- (2.3.0-beta3) and its view, so Auto Width gives another tab in another view the first tab's width; a fit taken off
+	-- the first tab (opened elsewhere) stands only until the first tab is measured
+	fit.view = self:Pref("view")
+	fit.provisional = not measuring
+	self.fullFits[key] = fit
+end
+-- The fit the window holds now (View:NoteFullFit), or nil when it holds none.
+function View:HeldFit()
+	if not self:HoldsSize() then return nil end
+	local fit = self.fullFits and self.fullFits[fitKey()]
+	return (fit and fit.db == ns.db and fit.h) and fit or nil
+end
+-- The height Fit to Items gives the bags window (before the side tabs' least, View:ApplySize): what its items need, or
+-- what everything needed while it holds its size, up to its cap.
+function View:FitHeight()
+	local fit, cap = self:HeldFit(), self:FitHeightCap()
+	return math.min(cap, (fit and fit.h) or self.autoHeight or cap)
+end
+function View:PlaceNote()
+	if not (self.countNote and self.search) then return end
+	local here = not self:TravelOn() and self.search:IsShown()
+	local text = here and (self.noteText or "") or ""
+	self.countNote:SetText(text)
+	self.countNote:ClearAllPoints(); self.countNote:SetPoint("LEFT", self.search, "RIGHT", 8, 0)
+	self.countNote:SetShown(text ~= "")
+	local x = here and self:Narrowing()
+	self.btnShowAll:ClearAllPoints()
+	if text ~= "" then self.btnShowAll:SetPoint("LEFT", self.countNote, "RIGHT", 4, 0)
+	else self.btnShowAll:SetPoint("LEFT", self.search, "RIGHT", 6, 0) end
+	self.btnShowAll:SetShown(x and true or false)
+end
+-- The x: the search emptied and every filter cleared (the Filters window's Clear All)
+function View:ShowAll()
+	self.st.filters = ns.EmptyFilters()
+	if self.search then self.search:SetText("") end
+	if ns.Popups and ns.Popups.SyncFilters then ns.Popups:SyncFilters() end
+	ns:RefreshViews(true)
 end
 
 ------------------------------------------------------------------------
@@ -1460,8 +1637,8 @@ function View:TabsTravelTip()
 end
 function View:ApplyTravel()
 	if not (self.isMain and self.tools and self.header) then return end
-	-- Moving the items area moves protected item buttons: never in combat.
-	ns:Safely("travel" .. self.name, function()
+	-- Moving the items area moves item buttons: in combat only where the game allows it (2.3.0-beta5: View:CombatLocked).
+	ns:SafelyIf(self:CombatLocked(), "travel" .. self.name, function()
 		local on = self:TravelOn()
 		-- Travel Mode always shows your own bags (there's no picker to leave
 		-- another character's), and closes the picker's list and the Filter
@@ -1616,15 +1793,29 @@ function View:ApplySize()
 	if self.isMain then
 		local mw, mh = self:SizeLimits()
 		if db.sizeMode == "fixed" then f:SetSize(mw, mh) else
-			local height = math.min(mh, self.autoHeight or mh)
-			-- (2.2.0-beta2) never shorter than the side tabs' least (View:UpdateTabs: one tab, "more" and a pencil)
-			if self.tabMinHeight and height < self.tabMinHeight then height = math.min(mh, self.tabMinHeight) end
 			-- Convert old saved top/center anchors before changing height. On
 			-- first use of a profile, use its full height like a fresh login:
 			-- neither the frame nor autoHeight belongs to that profile yet.
 			local oldHeight = self.sizeProfile == db and f:GetHeight() or 0
 			local p = bottomPosition(db.point, oldHeight and oldHeight > 0 and oldHeight or mh)
 			if p ~= db.point then ns:Set("point", p, true) end
+			-- (2.3.0-beta2) Auto Height: up to the screen's top above the window's bottom edge instead of Max Height; Auto
+			-- Width: the list's width from the settings (View:AutoListWidth), its chrome, and the scrollbar's lane while the
+			-- bar shows (the list never gives the lane back: the bar showing widens the window, it doesn't re-pack the list)
+			local aw = self:AutoSize()
+			mh = self:FitHeightCap()
+			-- (2.3.0-beta3) while a search or a filter narrows the list, the fit everything needed (View:HeldFit): its
+			-- height, and the lane while the bar showed for everything (or shows now)
+			local held = self:HeldFit()
+			-- (the list's width already gives up the bar's lane on a crowded held tab, View:AutoListWidth: the window keeps
+			-- the first tab's width either way)
+			if aw then mw = self:AutoListWidth() + self:AutoChrome() + ((not self.barHidden) and self:BarLane() or 0) end
+			local height = self:FitHeight()
+			-- (2.2.0-beta2) never shorter than the side tabs' least (View:UpdateTabs: one tab, "more" and a pencil)
+			if self.tabMinHeight and height < self.tabMinHeight then height = math.min(mh, self.tabMinHeight) end
+			-- (2.3.0-beta3, Shweep: "this applies then to height too, when tabs are on the side") and tall enough for every
+			-- tab on the side, within the cap: a short first tab doesn't fold the others away
+			if self.tabAllHeight and height < self.tabAllHeight then height = math.min(mh, self.tabAllHeight) end
 			f:SetSize(mw, height)
 		end
 		f:ClearAllPoints()
@@ -1700,6 +1891,140 @@ function View:SavePosition()
 	if self.isMain then ns:Set("point", p, true)
 	elseif self.isBank then ns:Set("bankPoint", p, true)
 	elseif self.kind == "bag" then ns.db.bagPoints[tostring(self.opts.bags[1])] = p end
+end
+
+-- (2.3.0-beta2, the maintainer's design, settled 5 Dec after the mockups: "I want width covered from day 1", "also this
+-- will need to come into quick setup") Auto Width and Auto Height, Fit to Items' two switches (Settings > Windows > Width
+-- & Height, and Quick Setup's Auto Size step). The bags window only, in Fit to Items: the bank keeps its size, and
+-- Global Inventory at its own size (Custom Window Size) keeps that. Both off for everyone.
+--   Auto Height: as tall as the items need, up to the top of the screen above the window's bottom edge (it keeps its
+--   bottom edge and grows upward), less View.AUTO_MARGIN; Max Height is not used. The bar shows only when the screen
+--   stops the height.
+--   Auto Width: in Icons view the list is Icons Across icons wide (the small bag windows' way, Bag Columns), in List view
+--   as wide as its columns, the Item column as wide as the longest name in your bags; the window is that and its chrome.
+--   Max Width is not used. At least the window's least width (View:MinWidthNow), at most the screen from the side the
+--   window is anchored at.
+-- The list's width comes from the settings alone, never from measuring what was laid out, and the scrollbar's lane is
+-- outside it: the bar showing makes the window wider and never re-packs the list (2.2.1's lesson: a list that packs
+-- differently with the bar and without it can make the bar flip on every redraw).
+View.AUTO_MARGIN = 10      -- the room Auto Width and Auto Height leave at the screen's edge (Classic's portrait stands 7 above the top)
+View.AUTO_LEAST_H = 300    -- Auto Height's cap never below this (the least height the corner can drag to), however high the window sits
+View.AUTO_ITEM_MAX = 320   -- List view: the widest Item column Auto Width makes for a long name
+-- List view: a column with no width of its own (one never dragged) is as wide as in a window at Fit to Items' first Max
+-- Width (680), where it takes its share of the row: a share of a width still being worked out would be no width at all
+View.AUTO_COL_ROW = 680 - 2 * PAD - BAR_ROOM
+-- Whether Auto Width and Auto Height apply to this window now.
+function View:AutoSize()
+	if not self.isMain then return false, false end
+	local db = ns.db
+	if not db or db.sizeMode ~= "auto" or self:GlobalSize() then return false, false end
+	return db.autoWidth == true, db.autoHeight == true
+end
+-- The room the screen gives the window, in the window's own units (its Scale applied), less View.AUTO_MARGIN: across,
+-- from the side it is anchored at to the screen's far edge (both ways from its middle when centered), less a strip of
+-- tabs standing outside it on the side it grows toward; up, from its bottom edge to the screen's top. From the saved
+-- place, not from where the window stands.
+function View:AutoRoom()
+	local db = ns.db
+	local s = math.max(0.05, tonumber(db.scale) or 1)
+	local UW, UH = (UIParent:GetWidth() or 0) / s, (UIParent:GetHeight() or 0) / s
+	local p = type(db.point) == "table" and db.point or {}
+	local point, rel = tostring(p[1] or "BOTTOMRIGHT"), tostring(p[3] or p[1] or "BOTTOMRIGHT")
+	local x, y = tonumber(p[4]) or 0, tonumber(p[5]) or 0
+	local ax = rel:find("LEFT") and x or rel:find("RIGHT") and (UW + x) or (UW / 2 + x)
+	local ay = rel:find("BOTTOM") and y or rel:find("TOP") and (UH + y) or (UH / 2 + y)
+	-- (in Fit to Items the saved place is the window's bottom edge: bottomPosition)
+	local h = self.frame and self.frame.GetHeight and self.frame:GetHeight() or 0
+	local bottom = point:find("BOTTOM") and ay or point:find("TOP") and (ay - h) or (ay - h / 2)
+	local classic = self.classicApplied and true or false
+	local function past(side)
+		if self.tabsSide ~= side or self.tabsAway then return 0 end
+		return View.TabStripW(classic, self.tabNameW) - View.TAB_LAP[classic and "classic" or "modern"]
+	end
+	local m = View.AUTO_MARGIN
+	local roomW
+	if point:find("LEFT") then roomW = UW - ax - past("right") - m
+	elseif point:find("RIGHT") then roomW = ax - past("left") - m
+	else roomW = 2 * (math.min(ax - past("left"), UW - ax - past("right")) - m) end
+	return math.floor(roomW), math.floor(UH - bottom - m)
+end
+-- The height Fit to Items stops at: the screen's room with Auto Height, else Max Height (or Global Inventory's own).
+function View:FitHeightCap()
+	local _, mh = self:SizeLimits()
+	local _, ah = self:AutoSize()
+	if not ah then return mh end
+	local _, roomH = self:AutoRoom()
+	return math.max(View.AUTO_LEAST_H, roomH)
+end
+-- The window's width beside its list: the margins, a sidebar of tabs inside it and the handle's step (View:ListSteps).
+-- Not the scrollbar's lane (View:BarLane), which is added while the bar shows.
+function View:AutoChrome()
+	local insL, insR = self:ListSteps()
+	return PAD * 2 + insL + insR
+end
+-- The list's width under Auto Width (nil when it's off): from the settings, then kept between the window's least width
+-- and the screen's room, so the bar showing or not never changes it. The screen's room keeps the bar's lane reserved, so
+-- the bar showing never pushes the window off the screen. The least width doesn't (2.3.0-beta7): a window at its least
+-- width is its list and chrome when nothing scrolls, and the bar's lane is added outside when it shows.
+function View:AutoListWidth()
+	local aw = self:AutoSize()
+	if not aw then return nil end
+	-- (2.3.0-beta3) holding the first tab's size: the width its view gives, whatever view this tab is in (View:HeldFit)
+	local held = self:HeldFit()
+	local view = (held and held.view) or self:Pref("view")
+	local db = ns.db
+	local want
+	if view == "icons" then
+		-- as Frames/ViewList.lua's View:Layout lays icons out: Icons Across of them, the gaps between, Classic's gutters
+		local gutter = (db.skin == "classic") and 3 * Buttons.PixelSize(self.frame) or 0
+		want = db.iconsAcross * (db.iconSize + GAP) - GAP + 2 * gutter
+	else
+		want = self:AutoColumnsWidth()
+	end
+	local chrome, lane = self:AutoChrome(), self:BarLane()
+	local roomW = self:AutoRoom()
+	want = math.min(want, roomW - chrome - lane)
+	-- (the least width wins over a small screen)
+	-- (2.3.0-beta7, Shweep: "travel mode seems to reserve space for scroll bar with auto height and width") with the lane
+	-- reserved here too, a window held at its least width (a short Icons Across) kept an empty lane at the right whenever
+	-- nothing scrolled: the list was its least width less the lane, and the window widened back to the least width.
+	-- Travel Mode showed it most, its taller list area often putting the bar away.
+	want = math.max(want, self:MinWidthNow() - chrome)
+	-- (2.3.0-beta3) holding the first tab's size, the window keeps its width: the first tab's list and its bar's lane if it
+	-- had one. A tab here whose bar shows where the first tab's didn't gives the lane up from its list (a narrower list
+	-- only needs the bar more, so it doesn't flip back); one whose bar is hidden where the first tab's showed keeps the
+	-- lane as room.
+	if held then want = want + (held.lane and lane or 0) - ((not self.barHidden) and lane or 0) end
+	return math.ceil(want)
+end
+-- List view: the Item column as wide as the longest name in your bags (all of them, not just the tab shown, so the
+-- width doesn't change from tab to tab; View.AUTO_ITEM_MAX at most), and each shown column at its own width (one never
+-- dragged as in a window of View.AUTO_COL_ROW, as View:ColumnPlan lays it out under Auto Width).
+function View:AutoColumnsWidth()
+	local K = (ns.db.itemMenuButton and 12) or 0
+	local m = self.autoNameMeasure
+	if not m then m = self.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); m:Hide(); self.autoNameMeasure = m end
+	local font = ns.Fonts and ns.Fonts:Name("GameFontHighlightSmall") or "GameFontHighlightSmall"
+	m:SetFontObject(font)
+	-- (the widths are kept by name while the font and Text Size stay the same)
+	local key = tostring(font) .. ":" .. tostring(ns.db.textScale) .. ":" .. tostring(ns.db.fontName)
+	if self.autoNameKey ~= key then self.autoNameKey, self.autoNameW = key, {} end
+	local widths, longest = self.autoNameW, 0
+	local bags = {}
+	for _, b in ipairs(ns.BAGS or {}) do bags[b] = true end
+	for _, r in ipairs(ns.items or {}) do
+		if bags[r.bag] and type(r.name) == "string" then
+			local w = widths[r.name]
+			if not w then m:SetText(r.name); w = m:GetStringWidth() or 0; widths[r.name] = w end
+			if w > longest then longest = w end
+		end
+	end
+	m:SetText("")
+	local total = math.max(View.ITEM_MIN or 90, math.min(View.AUTO_ITEM_MAX, math.ceil(longest) + 26 + K + COLPAD))
+	for _, key2 in ipairs(self:OfferedColumns()) do
+		if key2 ~= "n" then total = total + self:ColumnWidth(key2, View.AUTO_COL_ROW) end
+	end
+	return total
 end
 
 
@@ -1801,11 +2126,11 @@ function View:LayoutTitleRow()
 		-- Not laid out yet (a window built while closed): the full forms, as before.
 		if not classic then self.titleText:SetText(forms[1]) end
 		if self.charBtn then self.charBtn:SetWidth(PICKER_W) end
-		self.subText:SetWidth(0); self.subText:Show()
+		self.subText:SetWidth(0); self.subText:SetShown(self:TravelOn())
 		return
 	end
 	local lead = classic and 2 or (16 + 6)   -- the mark and its gap (Modern); Classic's note starts at the row's edge
-	local subW = textWidth(self.subText)
+	local subW = travel and textWidth(self.subText) or 0   -- (2.3.0-beta1) the note is on this row only in Travel Mode
 	local picker = (not travel) and self.charBtn and self.charBtn:IsShown()
 	local reset = (picker and self.charReset and self.charReset:IsShown()) and (2 + self.charReset:GetWidth()) or 0
 	-- What the row must keep after the note: the picker at its narrowest, or Travel Mode's search box.
@@ -1834,7 +2159,9 @@ function View:LayoutTitleRow()
 	end
 	if chosen == #forms then tw = titleW(forms[#forms]) end
 	local subRoom = room - lead - tw - tail
-	if subW <= subRoom then
+	if not travel then
+		self.subText:Hide(); subW = 0   -- (2.3.0-beta1) outside Travel Mode the note is after the search box
+	elseif subW <= subRoom then
 		self.subText:SetWidth(0); self.subText:Show()
 	elseif subRoom >= 24 then
 		self.subText:SetWidth(subRoom); self.subText:SetWordWrap(false); self.subText:Show()
@@ -1929,8 +2256,14 @@ function View:UpdateChrome(shown, total, bagInfo, cached)
 	local shownNote = #shown ~= total and ("%d of %d shown"):format(#shown, total) or nil
 	-- (1.10.0-beta4) the Filters window says the same under its rules
 	if ns.Popups and ns.Popups.UpdateCount then ns.Popups:UpdateCount(self, #shown, total) end
+	-- (2.3.0-beta1) after the search box (View:PlaceNote); on the title row only in Travel Mode, where search is there too
+	local state = sub
 	if shownNote then sub = (sub ~= "" and sub .. ", " or "") .. shownNote end
-	self.subText:SetText(sub)
+	self.noteText, self.noteState, self.noteTotal = sub, state, total
+	self.subText:SetText(sub)   -- (still its text; shown on the title row only in Travel Mode, View:LayoutTitleRow)
+	if not self.isMain then self.subText:Hide() end
+	local room = self.noteRoom
+	if self:NoteRoom() ~= room then self:PlaceSearch() else self:PlaceNote() end
 	if self.charBtn then
 		local data = ns.ui.owner and BagSmithDB.cache[ns.ui.owner] or BagSmithDB.cache[ns:CharKey()]
 		local name, class, level = data and data.name or ns:DisplayName("player"), data and data.class, data and data.level or UnitLevel("player")
@@ -2008,7 +2341,7 @@ function View:SyncCleanButtons()
 		self.btnCleanBank:SetShown(not hide)
 		if self.btnFilter and self.filterBeside ~= hide then
 			self.btnFilter:ClearAllPoints()
-			if hide then self.btnFilter:SetPoint("LEFT", self.search, "RIGHT", 6, 0)
+			if hide then self.btnFilter:SetPoint("LEFT", self.noteSlot or self.search, "RIGHT", 6, 0)
 			else self.btnFilter:SetPoint("LEFT", self.btnCleanBank, "RIGHT", View.CLEAN_BANK_GAP, 0) end
 			self.filterBeside = hide
 		end
@@ -2308,6 +2641,7 @@ end
 function View:UpdateTabs()
 	local db = ns.db
 	self.tabMinHeight = nil   -- (2.2.0-beta2) set below while the tabs stand on a side (View:ApplySize keeps to it)
+	self.tabAllHeight = nil   -- (2.3.0-beta3) the same, for every tab shown
 	-- (2.0.0-beta16) No Tabs: the bar is not drawn at all; shown again, it is laid out afresh below
 	if View.TabsHidden() then return self:TabsGone() end
 	if self.tabsGone then self.tabsGone = nil; self.tabs:Show() end
@@ -2638,7 +2972,7 @@ function View:SetGlobal(on)
 		if self.st.filters then self.st.filters.text = "" end
 		if self.search then self.search:SetText("") end
 		self:FreshLayout()
-		ns:Safely("globalsize:" .. self.name, function() self:ApplySize() end)   -- (beta13) its own size (after combat, in it)
+		ns:SafelyIf(self:CombatLocked(), "globalsize:" .. self.name, function() self:ApplySize() end)   -- (beta13) its own size (after combat, in it, where the window is protected; 2.3.0-beta5)
 		if self.ScheduleListPlaced then self:ScheduleListPlaced() end   -- (beta16) see View:EnsureListPlaced
 		ns:ApplyTravel(); ns:RefreshViews(true)
 		if self.search and self.search.SetFocus and self.frame:IsShown() then self.search:SetFocus() end
@@ -2653,7 +2987,7 @@ function View:SetGlobal(on)
 		if self.st.filters then self.st.filters.text = s.text or "" end
 		if self.search then self.search:SetText(s.text or ""); if self.search.ClearFocus then self.search:ClearFocus() end end
 		self:FreshLayout()
-		ns:Safely("globalsize:" .. self.name, function() self:ApplySize() end)   -- (beta13) back to your size
+		ns:SafelyIf(self:CombatLocked(), "globalsize:" .. self.name, function() self:ApplySize() end)   -- (beta13) back to your size
 		-- (1.9.0-beta16, Shweep: "Closing Global Inventory has the same problem now ... only impact classic") the size
 		-- and the view change with the window open, where the opening's checks don't run: run them now
 		if self.ScheduleListPlaced then self:ScheduleListPlaced() end
@@ -3094,9 +3428,9 @@ function View:PlaceTabs(side, below, inside, away, collapsible)
 		end
 	end
 	if was ~= self.tabsSide or wasOut ~= out or stale or wasIn ~= self.tabsInSide or wasInset ~= self.tabsInset or wasAway ~= away or wasHandle ~= handleAt then
-		-- (the list holds the item buttons, which cannot be moved in combat: it is placed when combat ends)
+		-- (the list holds the item buttons: where the game protects them in combat, it is placed when combat ends; 2.3.0-beta5)
 		local function place() self:PlaceHeader(); self:PlaceScroll(); if self.ApplyMinWidth then self:ApplyMinWidth() end end
-		if InCombatLockdown and InCombatLockdown() and ns.Safely then ns:Safely("tabsList" .. tostring(self.name), place)
+		if self:CombatLocked() and ns.Safely then ns:Safely("tabsList" .. tostring(self.name), place)
 		else place() end
 	end
 	-- a strip outside the window's side has to stay on the screen with it (not while it is folded away)
@@ -3309,10 +3643,16 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below, inside)
 	if side and self.isMain then
 		local need = len + gap + 2 * (TL + gap)
 		self.tabNeed = need   -- (the strip's least length, for the tests and /bs debug)
+		-- (2.3.0-beta3) every tab, the "more" tab and a pencil's room (View:ApplySize keeps to it in Fit to Items)
+		local needAll = #widths * (len + gap) + 2 * (TL + gap)
+		self.tabNeedAll = needAll
 		if inside then
 			self.tabMinHeight = self.sidebarChrome and math.ceil(need + self.sidebarChrome) or nil
+			self.tabAllHeight = self.sidebarChrome and math.ceil(needAll + self.sidebarChrome) or nil
 		else
-			self.tabMinHeight = math.ceil(need + View.TAB_SIDE_TOP[classic and "classic" or "modern"] + View.TAB_SIDE_BOTTOM + 2 * pad)
+			local margins = View.TAB_SIDE_TOP[classic and "classic" or "modern"] + View.TAB_SIDE_BOTTOM + 2 * pad
+			self.tabMinHeight = math.ceil(need + margins)
+			self.tabAllHeight = math.ceil(needAll + margins)
 		end
 	end
 	local shown, folded
@@ -4092,7 +4432,8 @@ local function syncBrooms() for _, v in pairs(ns.views or {}) do if v.big and v.
 ns:OnSignal("BANK_CLOSED", syncBrooms)
 function View:CleanUp()
 	if not self.isBank and (ns.ui.owner or ns.ui.global) then ns:Print("You can only clean up your own bags."); return end
-	if InCombatLockdown() or UnitIsDead("player") then ns:Print("Can't clean up right now."); return end
+	if InCombatLockdown() then ns:Print(ns.CLEAN_IN_COMBAT); return end   -- (2.3.0-beta5) says why
+	if UnitIsDead("player") then ns:Print("Can't clean up right now."); return end
 	if self.isBank and not ns.atBank then return end
 	ns:NoteCleanup()
 	if C_Container.SortBags then
@@ -4110,6 +4451,16 @@ function View:Show() if not self.frame:IsShown() then self.frame:Show() end end
 function View:Hide() if self.frame:IsShown() then self.frame:Hide() end end
 function View:Toggle() if self.frame:IsShown() then self:Hide() else self:Show() end end
 function View:IsShown() return self.frame:IsShown() end
+-- (2.3.0-beta5) Whether this window's layout has to wait for the end of a fight: only while the game protects the
+-- window, because its item buttons are protected (Buttons:Locked) or because it holds a secure button of its own (the
+-- bank window's slot purchase). Forever's bags window is free, so tabs, search, sections and new loot work in combat.
+function View:CombatLocked()
+	if not InCombatLockdown() then return false end
+	if ns.Buttons and ns.Buttons:Locked() then return true end
+	local f = self.frame
+	if not (f and f.IsProtected) then return true end
+	return f:IsProtected() and true or false
+end
 
 -- (1.9.0-beta8, Shweep: Global Inventory's value "is getting lost ... hard to understand"; "I like" a total row pinned at
 -- the bottom) A spreadsheet's Total row: "Total (N items shown)" under Item, the sums under Vendor and AH Price, as the
@@ -4297,7 +4648,7 @@ function View:UpdateBarSpace(height, visible)
 	if not visible then
 		local chrome = self.lastChrome or 0
 		visible = self.scroll:GetHeight()
-		if self.isMain and ns.db.sizeMode == "auto" and self.autoHeight then visible = math.min(select(2, self:SizeLimits()), self.autoHeight) - chrome - 4
+		if self.isMain and ns.db.sizeMode == "auto" and self.autoHeight then visible = self:FitHeight() - chrome - 4   -- (2.3.0-beta2: Auto Height's cap; beta3: a search's hold)
 		elseif self.kind == "bag" and self.autoHeight then visible = math.min(ns.db.bagMaxH, self.autoHeight) - chrome - 4 end
 	end
 	if height <= 0 then visible = math.max(visible or 0, 1)   -- an empty list fits (not "not laid out yet")
@@ -4313,27 +4664,43 @@ function View:UpdateBarSpace(height, visible)
 		-- the pointer leaves, and that full layout comes back here.
 		-- Hiding waits for the pointer (a hidden bar can't float anywhere);
 		-- showing never does, or the bar would sit outside the narrower list.
-		if not need and (self.held or (self.frame.IsMouseOver and self.frame:IsMouseOver())) then
-			bar:SetShown(false)
+		-- (2.3.0-beta7) Not after a click that has just laid the window out afresh (ns:ToggleTravel): the pointer is on the
+		-- window because it clicked there, and an empty lane until it left looked like the bar's room kept for nothing.
+		local asked = self.relayoutAsked or (self.noHoldGen ~= nil and self.noHoldGen == self.layoutGen)
+		if not need and not asked and (self.held or (self.frame.IsMouseOver and self.frame:IsMouseOver())) then
+			self:ShowBar(false)
 			if not self.held and ns.WatchHeld then self.held = true; ns.WatchHeld() end
 			return
 		end
-		if InCombatLockdown() then ns:Safely("barSpace" .. self.name, function() self:UpdateBarSpace() end); return end
+		if self:CombatLocked() then ns:Safely("barSpace" .. self.name, function() self:UpdateBarSpace() end); return end   -- (2.3.0-beta5)
 		self.inBarUpdate = true
 		self.barHidden = not need
 		if need then self.barShownGen = self.layoutGen end
-		bar:SetShown(need)
+		self:ShowBar(need)
+		-- (2.3.0-beta2) Auto Width: the window takes the lane on or gives it back at once; the list keeps its width
+		if self.autoWide then self:ApplySize() end
 		self:PlaceScroll()
 		self.inBarUpdate = false
 		-- (2.2.1-beta1) a redraw the window asks for itself (View:Refresh, "layout")
 		ns:NextFrame("barSpace" .. self.name, function() if self.frame:IsShown() then self:Refresh(true, "layout") end end)
 		return
 	end
-	bar:SetShown(not self.barHidden)
+	self:ShowBar(not self.barHidden)
 	-- Keep the list's place in step (a skin switch can restore an older one).
-	if not InCombatLockdown() and not self.held then
+	if not self:CombatLocked() and not self.held then   -- (2.3.0-beta5)
 		self.inBarUpdate = true; self:PlaceScroll(); self.inBarUpdate = false
 	end
+end
+
+-- (2.3.0-beta7) The list's scrollbar shown or put away, and remembered: the game's scroll template shows the bar by
+-- itself whenever its range changes to anything above nothing (ScrollFrame_OnScrollRangeChanged), and with the bar put
+-- away the list has taken its lane, so the bar stood outside the window's edge until the next redraw. Shweep: "swapping
+-- into and out of travel mode sometimes the [scroll] bar briefly shows behind the window": Travel Mode turned off made
+-- the list area shorter at once. View:KeepBarAway (Frames/Scroll.lua) puts it back away in the same call.
+function View:ShowBar(on)
+	local bar = self.scroll and self.scroll.ScrollBar
+	self.barOn = on and true or false
+	if bar then bar:SetShown(self.barOn) end
 end
 
 -- After resizing: save where the window now is, measured from the same

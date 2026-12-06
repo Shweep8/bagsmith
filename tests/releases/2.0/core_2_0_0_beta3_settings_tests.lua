@@ -107,7 +107,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for _, g in ipairs(P.GROUPS) do groups[#groups + 1] = g[1] .. "=" .. g[2] end
 	check(table.concat(hs, "|") == "Look|Organize|Helpers|System", skin .. ": four headings, rows of the list and not buttons: " .. table.concat(hs, "|"))
 	check(table.concat(groups, " ") == "Look=look Organize=sections Helpers=automation System=keys", skin .. ": each heading above the first page of its group; System's is Keybindings: " .. table.concat(groups, " "))
-	check(#P.navRows == 29 and #P.navButtons == 25 and #rows == 20, skin .. ": 29 rows in all (25 pages and 4 headings), 20 in view with no sub-pages open: the same numbers as before")
+	-- (by design since 2.3.0-beta4: two more pages, Corners & Marks and Special Bags, under Item Icons; hidden with no
+	-- sub-pages open, so the rows in view are as many as before)
+	check(#P.navRows == 31 and #P.navButtons == 27 and #rows == 20, skin .. ": 31 rows in all (27 pages and 4 headings), 20 in view with no sub-pages open: the same number in view as before")
 	-- System's five pages, the end of the list
 	local sys, at = {}, nil
 	for i, b in ipairs(rows) do if b.group == "System" then at = i elseif at then sys[#sys + 1] = b.text.text end end
@@ -155,7 +157,8 @@ do
 	-- (by design since 2.0.0-beta10: sheets are called tabs, and the four pages named for sheets until then are listed
 	-- once more after the 26, under the names they had, so an older note that says "Settings > Sheets > Bag Sheets"
 	-- still opens them: 30 in all; it was 26)
-	check(labels[1] == "general" and labels[2] == "look" and #labels == 30 and labels[26] == "about", "the pages What's New can link to: the same 26, General first, and four more entries after them (30)")
+	-- (by design since 2.3.0-beta4: 28 pages with Item Icons' two, Corners & Marks and Special Bags: 32 in all)
+	check(labels[1] == "general" and labels[2] == "look" and #labels == 32 and labels[28] == "about", "the pages What's New can link to: the 28, General first, and four more entries after them (32)")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -279,6 +282,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- find, Show Section Values' coin. Those are the only quoted words in the file that begin with gold and are no
 	-- tone, so that one phrase of the note is set aside before the source is searched; any other is still caught.)
 	src = src:gsub('a search for "frame" or "gold" used to find', "")
+	-- (by design since 2.3.0-beta4: Quest Item Frame, renamed, is still found by its old name, "gold frame for quest
+	-- items", among its search words; set aside the same way)
+	src = src:gsub('"gold frame for quest items"', "")
 	check(gone and not src:find('"gold', 1, true) and not src:find('"portrait"', 1, true) and not src:find('"inset"', 1, true), skin .. ": the eleven gold tones are removed")
 	-- three round pieces, each as wide as tall: the ring, its middle, the dot, one over the other
 	local rounds, square, inside, rising, last = {}, true, true, true, 0
@@ -317,7 +323,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		border = { all = 25, unc = 17, off = 5 }, borderWeight = { normal = 15, bold = 15 },
 		glowEmpty = { glow = 17, frame = 5, off = 5 }, glowFilled = { glow = 18, frame = 6, off = 6 },
 		-- (by design since 2.0.0-beta6: two more, Gold Frame for Quest Items' gold frame and none: core_2_0_0_beta6_tests.lua)
-		questFrame = { [true] = 9, [false] = 5 },
+		questFrame = { [true] = 9, [false] = 5 }, __dimJunk = (skin == "classic") and { off = 3, sepia = 3, gray = 3, bw = 3 } or { off = 6, sepia = 6, gray = 6, bw = 6 },   -- (by design since 2.3.0-beta1: Dim Junk Look's three drawings, two framed items and a junk one in the look, 18 pieces each) (by design since 2.3.0-beta2: Dim Junk as four cards, Off and the three looks, each two pieces, the item and its junk coin)   -- (by design since 2.3.0-beta3: the Dim Junk cards' item in the bags' frame for a grey item, a piece of art of its own: Modern four edges, Classic one)
 		-- (by design since 2.0.0-beta7: seven more, for the redone Sections pages: Open with Sections' three, Global
 		-- Inventory's two of them, and Reagent Bag's two)
 		grp = { none = 44, type = 35, bag = 35 }, __globalGrp = { none = 44, type = 35 }, reagent = { inline = 28, lane = 29 },
@@ -330,14 +336,19 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		tabsCollapsible = { [false] = 33, [true] = 34 },
 		-- (by design since 2.0.0-beta31, Shweep: "be sure to show the icon clearly with that setting": two more, Hide Tabs in
 		-- Travel Mode's Off and On, the window in Travel Mode with its signpost lit, the tabs below it or gone)
-		tabsTravelHide = { [false] = 37, [true] = 21 } }
+		tabsTravelHide = { [false] = 37, [true] = 21 },
+		autoHeight = { [false] = 27, [true] = 25 }, autoWidth = { [false] = 26, [true] = 20 },
+		-- (by design since 2.3.0-beta4: Unusable Items' two, Red Overlay and Off: an uncommon item, the red over it or not)
+		unusableOverlay = { [true] = 6, [false] = 5 } }   -- (by design since 2.3.0-beta2: Auto Width and Auto Height): their four drawings, Off and On each, for Quick Setup's Auto Size step
 	local OTHERS = { panel = true, edge = true, dim = true, bar = true, block = true, accent = true, accentfill = true }
 	-- (by design since 2.0.0-beta5: Item Icons' drawings show item icons and a bag slot, not a window, so they have tones
 	-- of their own, the five rarity colors and the glow's two, and a slot's pieces say how far up they are drawn where
 	-- they overlap, as the Classic drawing's do. None is round, and none uses the Classic drawing's own tones.)
 	-- (by design since 2.0.0-beta6: the quest frame's two drawings are Item Icons' too, with a tone of their own, its gold)
-	local ICONS = { border = true, borderWeight = true, glowEmpty = true, glowFilled = true, questFrame = true }
-	local ICON_TONES = { q0 = true, q1 = true, q2 = true, q3 = true, q4 = true, glow1 = true, glow2 = true, quest = true }
+	local ICONS = { border = true, borderWeight = true, glowEmpty = true, glowFilled = true, questFrame = true, __dimJunk = true, unusableOverlay = true }   -- (by design since 2.3.0-beta4: Unusable Items' drawings are Item Icons' too, with a tone of their own, its red, drawn over the item)   -- (by design since 2.3.0-beta1: Dim Junk Look's drawings are Item Icons' too, items in their rarity colors)   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
+	-- (by design since 2.3.0-beta2: Dim Junk's two pieces are pictures of their own, the item's icon and the junk coin, named
+	-- by their tones, the coin drawn over the item; they were Dim Junk Look's junk tones, junk_sepia and the rest)
+	local ICON_TONES = { q0 = true, q1 = true, q2 = true, q3 = true, q4 = true, glow1 = true, glow2 = true, quest = true, item = true, coin = true, frame = true, unusable = true }   -- (by design since 2.3.0-beta1: Dim Junk Look's junk item has tones of its own, its fill, frame and shape in each look)   -- (by design since 2.3.0-beta2: Dim Junk as four cards)   -- (by design since 2.3.0-beta3: the Dim Junk cards' item in the bags' frame for a grey item, a piece of art of its own: Modern four edges, Classic one)
 	local total, counts, plainTones = 0, true, true
 	for key, values in pairs(P.PICTURES) do
 		for value, fn in pairs(values) do
@@ -347,7 +358,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			local s = fn({ tabBottom = "below" })
 			if not (COUNTS[key] and COUNTS[key][value] == #s) then counts = false end
 			if ICONS[key] then
-				for _, r in ipairs(s) do if not (OTHERS[r[5]] or ICON_TONES[r[5]]) or r[6] or (r[7] and not key:find("^glow")) or (r[5] == "quest" and key ~= "questFrame") then plainTones = false end end
+				for _, r in ipairs(s) do if not (OTHERS[r[5]] or ICON_TONES[r[5]]) or r[6] or (r[7] and not key:find("^glow") and key ~= "__dimJunk" and not (key == "unusableOverlay" and r[5] == "unusable")) or (r[5] == "quest" and key ~= "questFrame") or ((r[5] == "unusable") ~= (key == "unusableOverlay" and r[7] == 1)) or ((r[5] == "item" or r[5] == "coin" or (r[5] == "frame" and r.art ~= nil)) ~= (key == "__dimJunk" and r.art ~= nil)) then plainTones = false end end   -- (by design since 2.3.0-beta2: Dim Junk as four cards)   -- (by design since 2.3.0-beta3: the Dim Junk cards' item in the bags' frame for a grey item, a piece of art of its own: Modern four edges, Classic one)
 			elseif not (key == "skin" and value == "classic") then for _, r in ipairs(s) do if not OTHERS[r[5]] or r[6] or r[7] then plainTones = false end end end
 		end
 	end
@@ -359,7 +370,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
 	-- (by design since 2.0.0-beta28: forty-four with Collapsible Tabs' two)
 	-- (by design since 2.0.0-beta31: forty-six with Hide Tabs in Travel Mode's two)
-	check(total == 46 and counts, skin .. ": forty-six drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, beta7 seven, beta8 two, and each of the other twelve beside the Classic one has as many pieces as it had")
+	-- (by design since 2.3.0-beta4: fifty-six with Unusable Items' two)
+	check(total == 56 and counts, skin .. ": fifty-six drawings: Tab Position's three were new, beta4 added two, beta5 eleven, beta6 two, beta7 seven, beta8 two, 2.3.0-beta1 three, 2.3.0-beta2 four in their place and four more, 2.3.0-beta4 two, and each of the other twelve beside the Classic one has as many pieces as it had")   -- (by design since 2.3.0-beta1: forty-nine with Dim Junk Look's three; it was forty-six)   -- (by design since 2.3.0-beta2: Dim Junk as four cards, Dim Junk's four in place of Dim Junk Look's three)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: fifty-four with their four)
 	check(plainTones, skin .. ": the others use none of the Classic drawing's own tones, round pieces or levels")
 	-- the look changed with Settings open: the drawing takes the new look's line and background
 	local other = skin == "modern" and "classic" or "modern"
@@ -378,10 +390,10 @@ end
 -- to show it", "Save tabs of your own", "tabs of your own belong to your profile", "in Bag Tabs and Bank Tabs"; they
 -- said "Tick a sheet to show its tab", "Save your own sheets", "your own sheets belong to your profile" and "in Bag
 -- Sheets and Bank Sheets")
-local BAG_TEXT = "Your bags window's tabs. Tick a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
-local BANK_TEXT = "Your bank window's tabs. Tick a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
-local GLOBAL_TEXT = "For Global Inventory (the globe), on every character. These settings live outside your profiles: switching profile or character doesn't change them."
-	.. " // Tick a tab to show it in Global Inventory. All is always shown, but you can move it. Only these built-in tabs show there: tabs of your own belong to your profile. Bank shows what's in your characters' banks."
+local BAG_TEXT = "Your bags window's tabs. Check a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."   -- (by design since 2.3.0-beta1: the plain-words pass, audit #14)
+local BANK_TEXT = "Your bank window's tabs. Check a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."   -- (by design since 2.3.0-beta1: the plain-words pass, audit #14)
+local GLOBAL_TEXT = "These apply to Global Inventory, the globe button, on every character. They aren't part of any profile, so switching profile or character doesn't change them."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #6)
+	.. " // Check a tab to show it in Global Inventory. All is always shown, but you can move it. Only the built-in tabs show there, since tabs you make belong to your profile. Bank shows what's in your characters' banks."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #5 and audit #12)
 -- (by design since 2.0.0-beta18: the Tabs page holds the three tab rows now, and its opening line says so first)
 local SHEETS_TEXT = "How your tabs look and where they sit.\nChoose and order each window's tabs in Bag Tabs and Bank Tabs."   -- (its two sentences on two lines: the beta11 rule)
 local BAG_NAMES = "All:All:-:4:- Gear:Gear:x:24:- Consumables:Consumables:x:24:- TradeGoods:Trade Goods:x:24:- Quest:Quest:x:24:- Junk:Junk:x:24:- GearSets:Gear Sets:x:24:- Bank:Bank:x:24:- Cloth:Cloth:x:24:- Plain:Plain:x:24:-"

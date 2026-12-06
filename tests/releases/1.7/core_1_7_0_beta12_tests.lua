@@ -123,7 +123,7 @@
 	for i = 1, 10 do mail[i] = { name = "Rough Stone", id = 2835, count = 1 } end   -- ten of twelve used
 	rightClick(row())
 	run()
-	check(counts(mail) == "20,20" and said():find("Moved 2 stacks of Linen Cloth; 1 more would not fit in the mail.", 1, true),
+	check(counts(mail) == "20,20" and said():find("Moved 2 stacks of Linen Cloth. 1 more wouldn't fit in the mail.", 1, true),   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19)
 		"with one slot left after the clicked stack, the tidied 20 goes and only the 13 stays (" .. counts(mail) .. "; " .. said() .. ")")
 	-- ---- the trade too
 	M.fire("MAIL_CLOSED"); MailFrame:Hide(); SendMailFrame:Hide(); M.runTimers()
@@ -148,7 +148,7 @@
 	run()
 	refuseSplit = false
 	local lines = table.concat(M.log, "\n")
-	check(lines:find("Couldn't top up the stacks of Linen Cloth; the rest go as they are.", 1, true) and counts(mail) == "20,11,11,11" and cursor == nil,
+	check(lines:find("Couldn't top up the stacks of Linen Cloth, so the rest go as they are.", 1, true) and counts(mail) == "20,11,11,11" and cursor == nil,   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #20)
 		"a split the game refuses: said once, the stacks attach as they are (" .. counts(mail) .. ")")
 	fresh({ 20, 11, 11, 11 })
 	refusePlace = true
@@ -237,16 +237,16 @@ end)()
 	loot = { { id = 9801, name = "Gnoll Paw", quest = true } }
 	openLoot()
 	local f = MR.frame
-	check(f and f:IsShown() and f.note:IsShown() and f.note.text == "Gnoll Paw is a quest item, so it has no price. These are simply your cheapest items.", "a quest item from the loot window: the note says so (" .. tostring(f and f.note.text) .. ")")
+	check(f and f:IsShown() and f.note:IsShown() and f.note.text == "Gnoll Paw is a quest item, so it has no price. These are just your cheapest items.", "a quest item from the loot window: the note says so (" .. tostring(f and f.note.text) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #4)
 	-- its item class is Quest
 	loot = { { id = 9803, name = "Mysterious Note" } }
 	openLoot()
-	check(f.note.text == "Mysterious Note is a quest item, so it has no price. These are simply your cheapest items.", "an item of the Quest class: the same (" .. tostring(f.note.text) .. ")")
+	check(f.note.text == "Mysterious Note is a quest item, so it has no price. These are just your cheapest items.", "an item of the Quest class: the same (" .. tostring(f.note.text) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #4)
 	check(MR:IsQuestItem({ id = 9803 }) and MR:IsQuestItem({ id = 9801, questItem = true }) and not MR:IsQuestItem({ id = 9802 }) and not MR:IsQuestItem({}), "MR:IsQuestItem: the loot window's flag or the item class")
 	-- other loot with no price: "yet", as before
 	loot = { { id = 9802, name = "Strange Rock" } }
 	openLoot()
-	check(f.note.text == "Strange Rock has no price yet, so these are simply your cheapest items.", "other loot with no price: no price yet, as before (" .. tostring(f.note.text) .. ")")
+	check(f.note.text == "Strange Rock has no price yet, so these are just your cheapest items.", "other loot with no price: no price yet, as before (" .. tostring(f.note.text) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #4)
 	f:Hide()
 	C_Item.GetItemInfo, C_Item.GetItemInfoInstant = realInfo, realInstant
 	_G.BagSmithDB = nil
@@ -265,7 +265,7 @@ end)()
 		local WN = n.WhatsNew
 		-- (1.8.0-beta2, by design) the 1.8 card leads now; every older card one place down (each check kept)
 		-- (1.9.0-beta9, by design) the 1.9 card leads now; every older card one place down (each check kept)
-		local e = WN.ENTRIES[19]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+		local e = (function() for _, x in ipairs(WN.ENTRIES) do if x.v == "1.7.0" then return x end end return { items = {} } end)()   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 1.7 card found by its version, not its place)
 		local heads = {}
 		for _, it in ipairs(e.items) do heads[#heads + 1] = it:match("^|cfffac775(.-):|r") end
 		if skin == "modern" then

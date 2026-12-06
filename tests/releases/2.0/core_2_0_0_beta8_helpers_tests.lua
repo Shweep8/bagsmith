@@ -200,7 +200,7 @@ local NEVER, PROT, FIRST = "Loot Exclusion List", "Protected Items", "What Shows
 -- new line: a line break where there was a space between the two. The words are unchanged.)
 local NEVER_TEXTS = { "Items the Loot Helper won't make room for.\nThis list only affects the Loot Helper.", "The helpers never destroy or disenchant favorites, but junk selling still sells grey favorites." }
 local NEVER_EMPTY = "Your Loot Exclusion List is empty. Use Exclude in the Loot Helper to add items."
-local PROT_TEXT = "Items in your bags the Loot Helper won't suggest destroying, without making them favorites. This list only affects the Loot Helper."
+local PROT_TEXT = "Items in your bags the Loot Helper won't suggest destroying.\nUnlike favorites, they're treated normally everywhere else."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 6 #2; and, a line past its width breaking between its sentences, the second on a line of its own)
 local PROT_EMPTY = "Nothing is protected yet. Use Protect in the Loot Helper to add items."
 local FIRST_TEXTS = {
 	"It makes room for the most valuable item waiting, or the one you click. Free ways come first, then what you'd miss least. Mostly it goes by price, cheapest first. Things you craft with stay further down, and if you have two stacks of something, the smaller one goes first. It learns what you craft with when you open your profession window.",
@@ -212,7 +212,7 @@ local LH_FRESH = "Loot Exclusion List = Empty | Protected Items = None yet"
 local LH_KEYS = "makeRoom,makeRoomAsk,makeRoomAskRare,makeRoomValue"
 local LH_CARD = "check:makeRoom > seg:makeRoomValue > check:makeRoomAsk > check:makeRoomAskRare"
 -- the Disenchant Helper's words
-local DE_OPENING = "Lists the gear in your bags worth disenchanting, with what each is worth, and takes you through it one click at a time. It never disenchants on its own."
+local DE_OPENING = "Lists the gear in your bags you could disenchant, with what each is worth, and takes you through it one click at a time. It never disenchants on its own."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 6 #3)
 local DE_HELP = "Adds the Disenchant Helper button by the Gear Sets shield. /bs de and its keybinding open it too."
 local MARGIN_HELP = "Disenchanting is only recommended when the materials are worth this much more than selling."
 local AH_HELP = "Selling at the AH is only recommended when, after the auction house's 5% cut, it pays this much more than the vendor."
@@ -1207,16 +1207,19 @@ for _, skin in ipairs(SKINS) do
 	check(P.PAGE_ICON.loothelper == MEDIA .. "ui-pouch.tga" and P.PAGE_ICON.dehelper == MEDIA .. "ui-disenchant.tga" and P.PAGE_ICON.loothelper ~= P.PAGE_ICON.automation and P.ICON_NUDGE[P.PAGE_ICON.loothelper] == nil and P.ICON_NUDGE[P.PAGE_ICON.dehelper] == nil,
 		skin .. ": the pouch and the disenchant icon are these two pages' own, neither nudged")
 	-- every page in the list has exactly one title row and, outside a search, no heading
+	-- (by design since 2.3.0-beta4, Shweep, of the drawing: "what you shared originally was fine": Item Icons' At a Glance
+	-- and Corners & Marks' Icon Corners and Marks are headings on the page, the two pages that have them)
+	local HEADED = { icons = true, iconcorners = true }
 	local bad, count = {}, 0
 	for _, b in ipairs(P.navButtons) do
 		if b.page and b.page ~= "about" then
 			count = count + 1
 			go(P, M, b.page)
 			local rows = shown(P, "pagetitle")
-			if not (#rows == 1 and rows[1].page == b.page and rows[1].text.text == b.text.text and rows[1].icon.texture == P.PAGE_ICON[b.page] and #shown(P, "head") == 0 and top(rows[1]) == 4) then bad[#bad + 1] = b.page end
+			if not (#rows == 1 and rows[1].page == b.page and rows[1].text.text == b.text.text and rows[1].icon.texture == P.PAGE_ICON[b.page] and (#shown(P, "head") == 0 or HEADED[b.page]) and top(rows[1]) == 4) then bad[#bad + 1] = b.page end
 		end
 	end
-	check(count == 25 and #bad == 0, skin .. ": every one of the 25 pages in the list has one title row with its name and icon, and no heading: " .. table.concat(bad, ","))
+	check(count == 27 and #bad == 0, skin .. ": every one of the 27 pages in the list has one title row with its name and icon, and no heading but Item Icons' and Corners & Marks': " .. table.concat(bad, ","))   -- (by design since 2.3.0-beta4: 27 pages)
 	-- in the list the two pages are where they were, under Helpers, after Automations
 	local order = {}
 	for _, b in ipairs(P.navButtons) do if b.page == "automation" or b.page == "loothelper" or b.page == "dehelper" or b.page == "keys" then order[#order + 1] = b.page .. "=" .. b.text.text end end

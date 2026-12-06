@@ -271,7 +271,7 @@ do
 		local worn = opt and opt.worn or {}
 		n.BagKind = function(_, bag) return worn[bag] end
 		local P = n.SettingsPanel
-		P:Show(); P:ShowPage("icons"); M.runTimers()
+		P:Show(); P:ShowPage("specialbags"); M.runTimers()   -- (by design since 2.3.0-beta4: the Special Bag list is on Special Bags, under Item Icons)
 		local function checks() local t = {}; for _, w in ipairs(P.pools.check or {}) do if w:IsShown() and tostring(w.key):find("^glow_") then t[#t + 1] = w end end return t end
 		local function drop() for _, w in ipairs(P.pools.dropdown or {}) do if w:IsShown() and w.key == "bagKindPick" then return w end end end
 		-- (by design since 2.0.0-beta5: on the redone Item Icons page a kind's Empty and Filled Slots are picture rows, so
@@ -281,7 +281,7 @@ do
 	end
 	local M, n, P, checks, drop, kindRows = open()
 	local d = drop()
-	check(d and d.text.text == "Special Bag" and d.help.text == "Choose a kind of bag, then set up its indicator below.", "Item Icons has a Special Bag list under Special Bag Slot Indicators")
+	check(d and d.text.text == "Special Bag" and d.help.text == "Choose a kind of bag, then set up its indicator below.", "Item Icons > Special Bags has the Special Bag list")
 	local labels = {}
 	for _, c in ipairs(d.choices) do labels[#labels + 1] = c.label end
 	check(#labels == 12 and table.concat(labels, "|") == "Ammo Pouch|Cooking Bag|Enchanting Bag|Engineering Bag|Herb Bag|Leatherworking Bag|Mining Bag|Quiver|Reagent Bag|Soul Bag|Tackle Box|Trinket Bag",
@@ -313,7 +313,7 @@ do
 	check(n.db.glow_herb == false and drop().btn.label.text == "Herb Bag" and #c == 1 and c[1].key == "glow_herb", "turned off again: the page stays on Herb Bag, it doesn't jump to the one that's on")
 	check(BagSmithDB.profiles.Default.bagKindPick == nil and n.db.bagKindPick == nil, "the pick is the page's own: nothing is saved for it")
 	-- leaving the page and coming back keeps it
-	P:ShowPage("general"); P:ShowPage("icons"); M.runTimers()
+	P:ShowPage("general"); P:ShowPage("specialbags"); M.runTimers()
 	check(drop().btn.label.text == "Herb Bag", "it is remembered while you play")
 	-- search still finds every kind by name
 	P:SetQuery("quiver"); M.runTimers()

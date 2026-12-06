@@ -28,7 +28,7 @@ badge for the addons BagSmith itself curates), description and a status in plain
 | Incompatible, requires API … | Built for another BagSmith API major version; it will not activate |
 | Installed, missing dependency … | A dependency it declares is not installed |
 | Failed to start: … | Its activation callback raised an error; the message is shown |
-| Installed, unavailable on this client | The game refuses to load it (interface version) |
+| Installed, unavailable in this version of the game | The game refuses to load it (interface version) |
 
 The checkbox changes the **game's addon enable state for the current character only** and takes
 effect after a reload you request with the *Reload UI* button; nothing reloads by itself, nothing is

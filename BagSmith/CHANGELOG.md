@@ -1,3 +1,52 @@
+## 2.3.0
+
+*Heads up:*
+- *Restart the game fully after updating, not just /reload. 2.3 adds files.*
+- *With a price addon like Auctionator, section headers now show what your items are worth at the auction house,
+  beside their vendor value, by default. Turn off Show Section Values in Settings > Sections if you'd rather have
+  plain headers.*
+- *The "4 of 49 shown" note now sits right after the search box instead of beside the window's title.*
+- *Settings > Item Icons is laid out anew. Icon Size comes first. At a Glance holds Rarity Frames, Quest Item Frame,
+  Dim Junk, Unusable Items and Icon Frame Weight. Icon Corners, Item Level and the green dot are on Corners & Marks,
+  and the special bag indicators on Special Bags, both under Item Icons. Your settings carry over.*
+- *Dim Junk is now one row of four choices: Off, Sepia, Grayscale and Black and White. Your setting carries over.*
+- *With Window Size on Fit to Items, your bags now fit the items on your first tab when they open. Other tabs,
+  searches and filters keep that size and scroll if they need more room. With your tabs on the side, the window
+  stays tall enough to show them all.*
+
+New:
+- More you can do in combat: with Prevent Accidental Clicks in Combat turned off, your bags now work during a fight
+  just as they do out of one. Switch tabs, search, open and close sections, and use items you just looted. Clean Up
+  still can't run during a fight, and now says so.
+- Auto Width and Auto Height, for Window Size on Fit to Items, in Settings > Windows > Width & Height and in Quick
+  Setup. They adjust your bags' size for you. Auto Height sets the height from your first tab's items, up to the top
+  of your screen. Auto Width sets the width from your Icons Across, or your columns in List view.
+- More ways to dim junk: Sepia, as before, plus Grayscale and Black and White, in Settings > Item Icons.
+- Clear your search and filters more easily: when a search or filter is hiding items, an X shows right after the
+  search box. Click the X to clear the filter.
+- Hide any of your sections while it's empty, right from its editor. Pinned sections can now hide while empty too,
+  with Show Empty Pinned Sections in Settings > Sections > Pinned Sections.
+
+Changed:
+- Settings, the helpers, chat messages, Quick Setup and the slash commands now read more plainly.
+- Gold Frame for Quest Items is called Quest Item Frame, and Unusable Items is a choice of Red Overlay or Off, with
+  its opacity beside it.
+- Point at the item at the top of the Disenchant Helper to see its tooltip, as you can with its row in the list.
+- The Disenchant Helper's likely results for green items up to item level 25 now follow real disenchants on WoW
+  Forever.
+- Quick Setup's Item Icons step now sets Icon Size and Icon Frame Weight. Under it, Frame Colors has Rarity Frames
+  and Quest Item Frame, and Junk & Unusable has Dim Junk and Unusable Items. Highlight Pinned Sections has a step
+  under Sections, in place of Finishing Touches.
+
+Fixed:
+- In the Classic look, the bank's "shown" note was cut off by the window's title bar.
+- The Filters window kept the last name you typed under Keep these filters.
+- The Disenchant Helper's "All done." card could run into the buttons at the bottom of its window.
+- In the Classic look, Quick Setup left an empty band at the top of its window. Its pages now start right under the
+  title.
+- Turning Travel Mode on or off could leave an empty strip where the scrollbar goes, or flash the scrollbar past the
+  edge of your bags for a moment.
+
 ## 2.2.1
 
 Fixed:

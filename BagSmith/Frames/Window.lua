@@ -27,7 +27,7 @@ function Window:Create()
 		C_Timer.After(0.3, function()
 			local m = self.main
 			if not (m and m:IsShown()) then return end
-			if (#(ns.items or {}) > 0) and (not m.used or #m.used == 0) and not InCombatLockdown() then
+			if (#(ns.items or {}) > 0) and (not m.used or #m.used == 0) and not m:CombatLocked() then   -- (2.3.0-beta5)
 				ns:Debug("main window shown with %d items and nothing placed: rebuilding", #ns.items)
 				m:Refresh(true, "first-open-guard")
 			end
@@ -245,7 +245,7 @@ function ns:ToggleTravel()
 		ns.ui.travelHold = ns.ui.travelHold or {}
 		wipe(ns.ui.travelHold)
 		if not ns.db.travelMode then ns:Set("travelMode", true, true) end
-		ns:ApplyTravel(); ns:RefreshViews(true)
+		ns:ApplyTravel(); ns:RelayoutByClick(m)
 		return
 	end
 	if ns.db.travelMode and ns:TravelHeld() then
@@ -254,7 +254,15 @@ function ns:ToggleTravel()
 		ns:Set("travelMode", not ns.db.travelMode, true)
 	end
 	ns:ApplyTravel()
+	ns:RelayoutByClick(m)
+end
+-- (2.3.0-beta7) The signpost is clicked on the window, so the pointer is over it: the redraws this starts (this one and
+-- the ones the window asks for itself after it, until the next real change) don't hold the scrollbar's lane for the
+-- pointer (View:UpdateBarSpace), since the click has just moved everything anyway.
+function ns:RelayoutByClick(m)
+	if m then m.relayoutAsked = true end
 	ns:RefreshViews(true)
+	if m then m.relayoutAsked = nil; m.noHoldGen = m.layoutGen end
 end
 local TRAVEL_HOLDS = {
 	{ "bank", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "travelLeaveBank" },
@@ -672,7 +680,8 @@ ns:On("PLAYER_ENTERING_WORLD", function(isInitialLogin)
 		if not ns.db.quiet then
 			ns:Print("v%s loaded. %d items in %d bags, %d buttons ready. Press B or type /bs.",
 				ns.version, #ns.items, #ns.BAGS, #ns.Buttons.all)
-			ns:Print("Say |cfffac775/bs quiet|r to stop showing this line.")
+			-- (2.3.0-beta1, the plain-words pass, batch 2 #8)
+			ns:Print("Type |cfffac775/bs quiet|r to stop showing this line.")
 		end
 	end)
 end)
@@ -688,7 +697,8 @@ ns:OnSignal("MONEY_CHANGED", refreshFooters)
 ns:OnSignal("SETTINGS_CHANGED", function(key)
 	if not Window.main then return end
 	if key == nil or key == "scale" or key == "sizeMode" or key == "fixW" or key == "fixH" or key == "maxW" or key == "maxH" or key == "globalResize" or key == "point"
-		or key == "bagCols" or key == "bagScale" or key == "bagMaxH" or key == "iconSize" then
+		or key == "bagCols" or key == "bagScale" or key == "bagMaxH" or key == "iconSize"
+		or key == "autoWidth" or key == "autoHeight" or key == "iconsAcross" then   -- (2.3.0-beta2) Fit to Items' Auto Width and Auto Height
 		-- A profile change: small windows go to that profile's saved spots.
 		if key == nil then
 			-- Windows with a saved spot in this profile go there; others stay where they are.

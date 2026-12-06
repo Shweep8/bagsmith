@@ -133,17 +133,17 @@ end)()
 	local tl = table.concat(GameTooltip.lines or {}, " | ")
 	check(tl:find("Bags (anything fits)", 1, true) and tl:find("Reagent Bag", 1, true), "but hovering the count still breaks it down: " .. tl)
 	-- the Settings page shows the section
-	n.SettingsPanel:Show(); n.SettingsPanel:ShowPage("icons"); M.runTimers()
+	n.SettingsPanel:Show(); n.SettingsPanel:ShowPage("specialbags"); M.runTimers()   -- (by design since 2.3.0-beta4: on Special Bags, a page of its own under Item Icons)
 	local seen = 0
 	for _, w in ipairs(n.SettingsPanel.pools.check or {}) do if w:IsShown() and w.key and w.key:find("^glow_") then seen = seen + 1 end end
 	-- (by design since 1.11.0-beta3, Shweep: "select which Special Bag to edit first ... and then the settings show up for
 	-- it": a Special Bag list of the twelve kinds, and under it the picked kind's switch and settings only)
 	local listed = 0
 	for _, w in ipairs(n.SettingsPanel.pools.dropdown or {}) do if w:IsShown() and w.key == "bagKindPick" then listed = #w.choices end end
-	check(listed == 12 and seen == 1, "Settings > Item Icons lists the twelve kinds, and shows the glow switch of the one picked: " .. listed .. ", " .. seen)
+	check(listed == 12 and seen == 1, "Settings > Item Icons > Special Bags lists the twelve kinds, and shows the glow switch of the one picked: " .. listed .. ", " .. seen)
 	-- a kind turned on shows its own items switch and color, each naming the kind
 	n.SettingsPanel.bagKind = "herb"
-	n:Set("glow_herb", true); n.SettingsPanel:Show(); n.SettingsPanel:ShowPage("icons"); M.runTimers()
+	n:Set("glow_herb", true); n.SettingsPanel:Show(); n.SettingsPanel:ShowPage("specialbags"); M.runTimers()
 	local itemsRow, colorRow
 	-- (by design since 2.0.0-beta5: on the redone Item Icons page Empty and Filled Slots are picture cards, a small
 	-- drawing of a slot for each option, so the row is a picture row; it was a row of written buttons. Its key, name

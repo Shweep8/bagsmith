@@ -166,12 +166,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(M, P.frame.quick)
 	QS:Go(3); M.runTimers()
 	check(rowOf(P, "side").text.text == "Currency Drawer Opens to the", skin .. ": the Windows step: Currency Drawer Opens to the")
-	QS:Go(5); M.runTimers()
+	QS:Go(8); M.runTimers()   -- (by design since 2.3.0-beta6: Rarity Frames and Quest Item Frame are on Frame Colors, the eighth, under Item Icons)
 	-- (by design since 2.0.0-beta12: no hint here either; it is the same row)
 	-- (by design since 2.0.0-beta31: a tenth step, Collapsible, after Position, so Finishing Touches is the ninth)
-	check(not rowOf(P, "border").help:IsShown() and rowOf(P, "questFrame") ~= nil and QS.col.rows[9].name.text == "Finishing Touches", skin .. ": the Item Icons step: Rarity Frames with no line under it")
-	QS:Go(9); M.runTimers()
-	check(rowOf(P, "pinnedHighlight").help.text == PIN and rowOf(P, "borderWeight") ~= nil, skin .. ": the Finishing Touches step: how to pin a section")
+	check(not rowOf(P, "border").help:IsShown() and rowOf(P, "questFrame") ~= nil and QS.col.rows[6].name.text == "Pinned Sections", skin .. ": the Frame Colors step: Rarity Frames with no line under it")   -- (by design since 2.3.0-beta5: no Finishing Touches; Highlight Pinned Sections has a step of its own under Sections, the sixth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Finishing Touches is the tenth)
+	QS:Go(6); M.runTimers()   -- (by design since 2.3.0-beta5: Pinned Sections, the sixth, holds what Finishing Touches did of it)
+	check(rowOf(P, "pinnedHighlight").help.text == PIN, skin .. ": the Pinned Sections step: how to pin a section")
 	-- every step still fits the window
 	local room = 520 - (skin == "classic" and 66 or 50) - 46
 	local tallest = 0
@@ -296,7 +296,7 @@ end
 do
 	local n, M = boot("modern", nil, { version = "2.0.0-beta11", seen = "1.12.2" })
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[3]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e, at = (function() for i, x in ipairs(WN.ENTRIES) do if x.v == "2.0.0" then return x, i end end return { items = {} }, 0 end)()   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.0 card found by its version, not its place)
 	-- (by design since 2.0.0-beta12: nine, with the bag sorting choices seventh)
 	-- (by design since 2.0.0-beta28: ten, with Collapsible Tabs after the tabs' others; it was nine)
 	-- (by design since 2.0.0-beta31: eleven, with TradeSkillMaster Prices last; it was ten)
@@ -347,7 +347,7 @@ do
 	check(okLink and n.SettingsPanel.page == "sheets" and rowOf(n.SettingsPanel, "tabStyle") ~= nil, "which opens the Tabs page, where Tab Type is")
 	n.SettingsPanel:Hide(); M.runTimers()
 	-- 1.12.1's and 1.12's are under it, as they were
-	check(WN.ENTRIES[4].v == "1.12.1" and #WN.ENTRIES[4].items == 2 and WN.ENTRIES[5].v == "1.12.0" and #WN.ENTRIES[5].items == 4, "1.12.1's and 1.12's cards are under it, as they were")   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	check((WN.ENTRIES[at + 1] or {}).v == "1.12.1" and #WN.ENTRIES[at + 1].items == 2 and (WN.ENTRIES[at + 2] or {}).v == "1.12.0" and #WN.ENTRIES[at + 2].items == 4, "1.12.1's and 1.12's cards are under it, as they were")   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the two cards right under 2.0's, wherever it now stands)
 	-- someone updating from 1.12.2 has it waiting, and it leads the card when it opens
 	check(WN:Pending() and WN:UnseenReleases()[1].v == "2.0.0" and WN:Latest()[1].v == "2.0.0", "someone updating from 1.12.2 has the 2.0 card waiting")
 	WN:ShowLatest(); M.runTimers()

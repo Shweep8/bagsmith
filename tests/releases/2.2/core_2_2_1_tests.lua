@@ -26,7 +26,7 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	check(log:sub(1, 10) == "## 2.2.1\n\n", "the changelog opens with 2.2.1")
+	check(log:sub(1, 10) == "## 2.2.1\n\n" or ((function() local a, b, c = log:match("^## (%d+)%.(%d+)%.(%d+)\n"); return a ~= nil and tonumber(a) * 1000000 + tonumber(b) * 1000 + tonumber(c) > 2002001 end)() and log:find("\n## 2.2.1\n\n", 1, true) ~= nil), "the changelog opens with 2.2.1, or with a later release above it")   -- (by design since 2.3.0-beta1: the 2.3.0 section goes above 2.2.1's)
 	local top = ("\n" .. log):match("\n## 2%.2%.1\n(.-)\n## 2%.2%.0\n")
 	check(top ~= nil, "the changelog has 2.2.1, right above 2.2.0")
 	top = "\n" .. (top or "")
@@ -55,7 +55,7 @@ do
 	-- someone already on 2.2.0: no pop-up for the hotfix
 	local n = boot("2.2.0", "2.2.1")
 	local WN = n.WhatsNew
-	check(WN.ENTRIES[1].v == "2.2.0" and WN.ENTRIES[1].heading == "BagSmith 2.2", "the 2.2 card still leads What's New (no 2.2.1 card)")
+	check((WN:Latest()[1] or {}).v == "2.2.0" and (WN:Latest()[1] or {}).heading == "BagSmith 2.2", "the 2.2 card still leads What's New (no 2.2.1 card)")   -- (by design since 2.3.0-beta1: the 2.3 card on top of the list; the 2.2 card leads what 2.2.1 shows)
 	local any = false
 	for _, e in ipairs(WN.ENTRIES) do if e.v == "2.2.1" then any = true end end
 	check(not any, "no 2.2.1 entry, as with the hotfixes before it")
@@ -63,8 +63,8 @@ do
 	-- someone coming from 2.1.0 straight to 2.2.1 still gets the 2.2 card, once
 	local n2 = boot("2.1.0", "2.2.1")
 	check(n2.WhatsNew:Pending() and n2.WhatsNew:UnseenReleases()[1].v == "2.2.0", "running 2.2.1 after 2.1.0: the 2.2 card is waiting")
-	check(plain(n2.WhatsNew.ENTRIES[1].items[1]):find("^Upgrade Arrows From More Addons: ") ~= nil, "its bullets as 2.2.0 shipped them")
-	check(n.SettingsPanel.NEW.release == "2.2", "Settings' NEW tags are still 2.2's")
+	check(plain((n2.WhatsNew:Latest()[1] or { items = {} }).items[1]):find("^Upgrade Arrows From More Addons: ") ~= nil, "its bullets as 2.2.0 shipped them")   -- (by design since 2.3.0-beta1: the 2.3 card on top of the list; the 2.2 card leads what 2.2.1 shows)
+	check(n.SettingsPanel.NEW.release == "2.3", "Settings' NEW tags are 2.3's now (the hotfix added none)")   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now)
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")
 end
 

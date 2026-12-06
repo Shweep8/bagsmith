@@ -118,7 +118,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- the NEW tags follow the rows
 	-- (by design since 2.0.0-beta32, his Option A: the folded Placement and Collapsing, holding Tab Placement, is listed too)
 	-- (by design since 2.1.0-beta1: each release's NEW list replaces the last; 2.0's named these rows on the Tabs page, 2.1's does not)
-	check(P.NEW.release == "2.2" and P.NEW.keys.tabStyle == nil and P.NEW.keys.tabPosition == nil and P.NEW.keys.tabBottom == nil and P.NEW.heads["sheets/Placement, Collapsing & Hiding"] == nil, skin .. ": the rows' NEW tags were 2.0's; 2.2's list does not carry them")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)   -- (by design since 2.0.0-beta39, Shweep: "update Placement and Collapsing to Placement, Collapsing & Hiding")
+	check(P.NEW.release == "2.3" and P.NEW.keys.tabStyle == nil and P.NEW.keys.tabPosition == nil and P.NEW.keys.tabBottom == nil and P.NEW.heads["sheets/Placement, Collapsing & Hiding"] == nil, skin .. ": the rows' NEW tags were 2.0's; 2.3's list does not carry them")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)   -- (by design since 2.0.0-beta39, Shweep: "update Placement and Collapsing to Placement, Collapsing & Hiding")   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now)
 	-- search finds them under Tabs
 	P:SetQuery("tab type"); M.runTimers()
 	check(rowOf(P, "tabStyle") ~= nil, skin .. ": searching \"tab type\" finds Tab Type")
@@ -152,7 +152,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local rw = rowOf(P, "splitViewRecentWide")
 	check(rw ~= nil and rw.text.text == "Full-Width Recent" and tag(rw) == "Icons view" and rw.box:IsEnabled(), skin .. ": Full-Width Recent with Recent Items' options, live with Split View")
 	check(rw and top(rw) > top(rowOf(P, "recentMax")), skin .. ": after Recent Items Shown")
-	check(help(rw) == "Gives Recent Items its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style.", skin .. ": its line: " .. tostring(help(rw)))
+	check(help(rw) == "Gives Recent Items its own full-width row instead of sharing space with other sections. Works with Split View and Compact View, under Icons View Layout in Settings > Style.", skin .. ": its line: " .. tostring(help(rw)))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #4)
 	check(more(P, "Recent Items Options").summary == "Since login, all shown", skin .. ": the card's line, off: " .. tostring(more(P, "Recent Items Options").summary))
 	tick(M, rw)
 	check(n.db.splitViewRecentWide == true and more(P, "Recent Items Options").summary == "Since login, all shown, full width", skin .. ": ticked: the setting, and the card's line says it: " .. tostring(more(P, "Recent Items Options").summary))
@@ -161,7 +161,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local pw = rowOf(P, "splitViewPinnedWide")
 	check(pw ~= nil and pw.text.text == "Full-Width Pinned" and tag(pw) == "Icons view" and pw.box:IsEnabled(), skin .. ": Full-Width Pinned on Pinned Sections, live with Split View")
 	check(pw and top(pw) > top(rowOf(P, "pinnedHighlight")), skin .. ": after Highlight Pinned Sections")
-	check(help(pw) == "Gives each pinned section its own full-width row instead of sharing space with other sections. For Split View and Compact View, in Settings > Style.", skin .. ": its line: " .. tostring(help(pw)))
+	check(help(pw) == "Gives each pinned section its own full-width row instead of sharing space with other sections. Works with Split View and Compact View, under Icons View Layout in Settings > Style.", skin .. ": its line: " .. tostring(help(pw)))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #4)
 	check(more(P, "Pinned Sections").summary == "Not highlighted, sharing rows", skin .. ": the card's line: " .. tostring(more(P, "Pinned Sections").summary))
 	tick(M, pw)
 	check(n.db.splitViewPinnedWide == true and more(P, "Pinned Sections").summary == "Not highlighted, full width", skin .. ": ticked: " .. tostring(more(P, "Pinned Sections").summary))
@@ -229,7 +229,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(help(rowOf(P, "iconLayout")) == "Sections share rows, each as wide as its items need. Works when Sections is set to By Section.", skin .. ": Compact View's line")
 	page(P, "sections", "Keys & Reagent Bag Slot"); M.runTimers()
 	local k, rg = rowOf(P, "keys"), rowOf(P, "reagent")
-	check(k.text.text == "Keys in Their Own Section" and help(k) == "When Sections is set to Combined or By Bag. By Section always gives keys their own section.", skin .. ": Keys in Their Own Section: " .. tostring(help(k)))
+	check(k.text.text == "Keys in Their Own Section" and help(k) == "Applies when Sections is set to Combined or By Bag. By Section always gives keys their own section.", skin .. ": Keys in Their Own Section: " .. tostring(help(k)))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #2)
 	check(rg.text.text == "Reagent Bag Slot (Sections: Combined)" and help(rg) == "When Sections is set to By Section, this slot's items are sorted by type. By Bag shows each bag as a section.", skin .. ": the Reagent Bag Slot row: " .. tostring(help(rg)))
 	page(P, "sections", "Move, Pin and Hide Sections"); M.runTimers()
 	check(hasText(P, "Pin shows a section ahead of your other sections, just under Recent. You can also pin one by right-clicking its title. Pins don't apply when Sections is set to By Bag.")
@@ -241,7 +241,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		for q in code:gmatch('"([^"]*)"') do words[#words + 1] = q end
 	end
 	words = table.concat(words, "\n")
-	check(src:find('"When Sections is set to Combined, the sections above this one in the list show above All Items, and the ones below it show below. The other two choices pass over it."', 1, true) ~= nil
+	check(src:find('"When Sections is set to Combined, the sections above this one in the list show above All Items, and the ones below it show below. With the other two choices, its place doesn\'t matter."', 1, true) ~= nil   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #3)
 		and src:find('When Sections is set to Combined, it sits above or below All Items by its place here."', 1, true) ~= nil, skin .. ": All Items' tip and the Pin column's tip name the switch")
 	-- no help line left that names one of the switch's choices bare
 	for _, bad in ipairs({ "Sections: All", "(All and By Bag)", "By Bag ignores pins", "Works with By Section", "Not shown in By Section", "With Sections: All" }) do
@@ -267,11 +267,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n:Set("sizeMode", "auto"); M.runTimers(); page(P, "window"); M.runTimers()
 	check(help(rowOf(P, "sizeMode")) == "Shrinks to fit your items, up to the max size under Width & Height. Dragging the corner sets the max size.", skin .. ": Window Size's line names Width & Height")
 	-- Item Icons
+	-- (by design since 2.3.0-beta4: Frames and Junk & Unusable Items are At a Glance now, so their old names land there)
 	local _, yFrames = P:Open("icons", "Frames")
 	local _, yAppear = P:Open("icons", "Appearance")
-	check(yFrames ~= nil and yFrames == yAppear, skin .. ": Item Icons' first card is Frames; a link to Appearance lands there")
-	page(P, "icons", "Size and Dimming"); M.runTimers()
-	check(more(P, "Icon Size & Dimming") and more(P, "Icon Size & Dimming").open == true and rowOf(P, "iconSize") ~= nil, skin .. ": Icon Size & Dimming (a link to Size and Dimming opens it)")
+	local _, yGlance = P:Open("icons", "At a Glance")
+	check(yFrames ~= nil and yFrames == yAppear and yFrames == yGlance, skin .. ": a link to Frames or Appearance lands on At a Glance")
+	local _, ySize = P:Open("icons", "Size and Dimming"); M.runTimers()
+	check(ySize == yGlance and P.page == "icons" and rowOf(P, "__dimJunk") ~= nil, skin .. ": and so does Size and Dimming, with Dim Junk under it")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 
@@ -471,13 +473,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	end
 	local pages = 0
 	for _ in pairs(n.SettingsPanel.MOVED) do pages = pages + 1 end
-	check(n.SettingsPanel.MOVED.look and pages == 1, skin .. ": only Style's headings moved")
+	-- (by design since 2.3.0-beta4: Item Icons' too, to its two pages, Corners & Marks and Special Bags)
+	check(n.SettingsPanel.MOVED.look and n.SettingsPanel.MOVED.icons and pages == 2, skin .. ": only Style's and Item Icons' headings moved")
 	-- a search by a card's old name finds the card under its new name, with its settings
 	local function heads() local t = {}; for _, w in ipairs(sorted(shown(P, "head"))) do t[#t + 1] = w.text.text end; return "," .. table.concat(t, ",") .. "," end
 	for _, it in ipairs({
 		{ "size and text", "Scale, Text Size & Font", "scale" },
-		{ "appearance", "Frames", "border" },
-		{ "size and dimming", "Icon Size & Dimming", "iconSize" },
+		{ "appearance", "At a Glance", "border" },   -- (by design since 2.3.0-beta4: the card was Frames; its rows are under At a Glance)
+		{ "size and dimming", "At a Glance", "__dimJunk" },   -- (by design since 2.3.0-beta4: and Junk & Unusable Items' too)   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 		{ "bag cleanup", "Cleanup & Junk", "cleanOnOpen" },
 		{ "auto-close", "Opening & Closing", "closeOnLeave" },
 		{ "size limits", "Width & Height", "fixW" },

@@ -1,8 +1,23 @@
 -- Minimal mock of the WoW client API, enough to load BagSmith and drive it.
 local M = { childrenStartShown = true, allStartShown = true, combat = false, log = {}, frames = {}, hooks = {}, cvars = { combinedBags = "1" } }
 _G.MOCK = M
+M.itemButtonsProtected = rawget(_G, "MOCK_PROTECTED_ITEMS") and true or false   -- (2.3.0-beta5) set before require to model a client that protects item buttons
 
 local function noop() end
+-- (2.3.0-beta5) Protection as the game has it: a frame is protected when it is (a secure template) or when it holds a
+-- protected frame somewhere below it. In combat the game blocks showing, hiding, moving, sizing and re-parenting a
+-- protected frame. On Forever ContainerFrameItemButtonTemplate is not protected (Shweep, in game: IsProtected printed
+-- "false false"), so the item buttons and the bags window are free; M.itemButtonsProtected models a client that
+-- protects them, where BagSmith keeps its old freeze.
+local function protectedTree(f, depth)
+	if f.protected then return true end
+	depth = depth or 0
+	if depth > 16 then return false end
+	for _, c in ipairs(f.children or {}) do if protectedTree(c, depth + 1) then return true end end
+	return false
+end
+M.ProtectedTree = protectedTree
+local function blocked(self, what) if M.combat and protectedTree(self) then error("ADDON_ACTION_BLOCKED " .. what) end end
 local function frameMethods(f)
 	local shown = f.startShown or false
 	f.scripts, f.events, f.points, f.children = {}, {}, {}, {}
@@ -17,30 +32,39 @@ local function frameMethods(f)
 	-- frame actually becomes visible or stops being visible (a frame hidden
 	-- while its window is closed gets no OnHide). Off by default.
 	f.Show = function(self)
-		if M.combat and self.protected then error("ADDON_ACTION_BLOCKED Show") end
+		blocked(self, "Show")
 		local was = M.faithfulVisibility and self:IsVisible()
 		shown = true; self.lookHidden = false
 		if self.scripts.OnShow and (not M.faithfulVisibility or (not was and self:IsVisible())) then self.scripts.OnShow(self) end
 	end
 	f.Hide = function(self)
-		if M.combat and self.protected then error("ADDON_ACTION_BLOCKED Hide") end
+		blocked(self, "Hide")
 		local was = M.faithfulVisibility and self:IsVisible()
 		shown = false; self.lookHidden = true
 		if self.scripts.OnHide and (not M.faithfulVisibility or was) then self.scripts.OnHide(self) end
 	end
 	f.IsShown = function() return shown end
-	f.SetPoint = function(self, ...) if M.combat and self.protected then error("ADDON_ACTION_BLOCKED SetPoint") end self.points[#self.points + 1] = { ... } end
-	f.ClearAllPoints = function(self) if M.combat and self.protected then error("ADDON_ACTION_BLOCKED ClearAllPoints") end self.points = {} end
+	f.SetPoint = function(self, ...) blocked(self, "SetPoint"); self.points[#self.points + 1] = { ... } end
+	f.ClearAllPoints = function(self) blocked(self, "ClearAllPoints"); self.points = {} end
 	f.GetPoint = function(self, i) local p = self.points[i or 1]; if p then return unpack(p) end end
 	f.GetNumPoints = function(self) return #self.points end
 	f.IsVisible = function(self) local x = self; while x do if x.IsShown and not x:IsShown() then return false end x = x.parent end return true end
-	f.SetSize = function(self, w, h) if M.combat and self.protected then error("ADDON_ACTION_BLOCKED SetSize") end self.w, self.h = w, h end
+	f.SetSize = function(self, w, h) blocked(self, "SetSize"); self.w, self.h = w, h end
 	f.SetWidth = function(self, w) self.w = w end
 	f.SetHeight = function(self, h) self.h = h end
 	f.GetWidth = function(self) return self.w or 600 end
 	f.GetHeight = function(self) return self.h or 500 end
 	f.SetAllPoints = noop
-	f.SetParent = function(self, p) if M.combat and self.protected then error("ADDON_ACTION_BLOCKED SetParent") end self.parent = p end
+	f.SetParent = function(self, p)
+		blocked(self, "SetParent")
+		local old = self.parent
+		if old ~= p then
+			if old and old.children then for i, c in ipairs(old.children) do if c == self then table.remove(old.children, i); break end end end
+			if p and p.children then p.children[#p.children + 1] = self end
+		end
+		self.parent = p
+	end
+	f.IsProtected = function(self) return protectedTree(self), self.protected and true or false end   -- (2.3.0-beta5)
 	f.GetParent = function(self) return self.parent end
 	f.SetID = function(self, id) self.id = id end
 	f.GetID = function(self) return self.id or 0 end
@@ -169,7 +193,8 @@ function _G.CreateFrame(kind, name, parent, template)
 	local startShown = M.allStartShown or (M.childrenStartShown and parent ~= nil and parent ~= _G.UIParent) or nil
 	local f = frameMethods({ kind = kind, name = name, parent = parent, template = template, startShown = startShown })
 	if parent and parent.children then parent.children[#parent.children + 1] = f end
-	if template == "ContainerFrameItemButtonTemplate" then f.protected = true end
+	if template == "ContainerFrameItemButtonTemplate" and M.itemButtonsProtected then f.protected = true end   -- (2.3.0-beta5) not on Forever
+	if template and tostring(template):find("SecureActionButtonTemplate", 1, true) then f.protected = true end   -- (2.3.0-beta5)
 	if kind == "ScrollFrame" then f.ScrollBar = frameMethods({ kind = "Slider" }); f.ScrollBar.GetName = function() return nil end; f.ScrollBar.SetShown = function(self, v) if v then self:Show() else self:Hide() end end end
 	if name then _G[name] = f end
 	M.frames[#M.frames + 1] = f

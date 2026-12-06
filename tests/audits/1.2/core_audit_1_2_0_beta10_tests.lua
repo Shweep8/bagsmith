@@ -61,13 +61,13 @@
 	-- the instance cannot be read: fail closed
 	local realGUID = C_Item.GetItemGUID; C_Item.GetItemGUID = function() error("boom") end
 	b:GetScript("PreClick")(b)
-	check(b:GetAttribute("type") == nil and DE.lastDisarm == "that item could not be identified", "an instance that cannot be read fails closed")
+	check(b:GetAttribute("type") == nil and DE.lastDisarm == "that item couldn't be identified", "an instance that cannot be read fails closed")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #16)
 	C_Item.GetItemGUID = realGUID; M.runTimers(); DE:Refresh(); DE:Select(entryOf(7001))
 	-- gear sets whose membership could not be read: fail closed
 	local realAvail, realSetsAt = n.GearSets.Available, n.GearSets.SetsAt
 	n.GearSets.Available = function() return true end; n.GearSets.SetsAt = function() return nil, true end
 	b:GetScript("PreClick")(b)
-	check(b:GetAttribute("type") == nil and DE.lastDisarm == "gear sets could not be checked", "gear sets the game could not report fail closed")
+	check(b:GetAttribute("type") == nil and DE.lastDisarm == "BagSmith couldn't check your gear sets", "gear sets the game could not report fail closed")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #16)
 	n.GearSets.Available = realAvail; n.GearSets.SetsAt = realSetsAt; M.runTimers(); DE:Refresh()
 	-- ---- loot provenance: only what the bracket can produce; two slots of one material are one count
 	DE:Select(entryOf(7002)); b:GetScript("PreClick")(b)
@@ -101,7 +101,7 @@
 	M.bags[0][3].locked = true   -- a generic lock, the window holding nothing
 	D:MoveRest({ itemID = 2592, members = { { bag = 0, slot = 3 }, { bag = 0, slot = 4 }, { bag = 0, slot = 5 } }, name = "Wool Cloth", where = "trade", first = { bag = 0, slot = 3 } })
 	for _ = 1, 10 do M.runTimers() end
-	check(#used == 0 and (M.log[#M.log] or ""):find("nothing moved", 1, true), "a locked first stack with nothing in the trade window moves nothing (" .. tostring(M.log[#M.log]) .. ")")
+	check(#used == 0 and (M.log[#M.log] or ""):find("Nothing moved: BagSmith couldn't confirm where the stack of Wool Cloth you clicked went.", 1, true), "a locked first stack with nothing in the trade window moves nothing (" .. tostring(M.log[#M.log]) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	M.bags[0][3].locked = nil
 	-- ---- a running job and a new gesture: the defined behavior is that the job runs on and a second move is refused;
 	-- the mail or trade session ending cancels it with a note

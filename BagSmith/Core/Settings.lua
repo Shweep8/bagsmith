@@ -107,6 +107,7 @@ local DEFAULTS = {
 	travelLeaveTaxi = true,    -- ... a flight path (back on after landing)
 	travelLeaveTrade = true,   -- ... a trade window
 	dimJunk = false,           -- junk items (grey and marked) shown greyed out and faded
+	dimJunkLook = "sepia",     -- (2.3.0-beta1) how dimmed junk looks: "sepia" (as ever), "gray" or "bw" (black and white)
 	cleanOnOpen = false,       -- run Blizzard's Clean Up Bags each time the bags window opens
 	makeRoom = true,           -- show the Loot Helper when loot won't fit
 	autoSellJunk = false,      -- sell grey and junk-marked items on opening a vendor
@@ -188,6 +189,7 @@ local DEFAULTS = {
 	sectionHide = {},          -- [section id] = { vendor = true, ah = true }: hidden there
 	newdotClearRecent = true,  -- Clear Recent also clears the green dots
 	showEmptySections = true,  -- custom sections show even when empty (each can opt out)
+	showEmptyPinned = true,    -- (2.3.0-beta1) pinned custom sections show even when empty (they always did; each can opt out)
 	itemMenuButton = true,     -- the item menu button (three dots) on list rows
 	sectionNextId = 1,         -- the next custom section number (ids are never reused)
 	favSection = true,         -- the Favorites section at the top
@@ -247,6 +249,10 @@ local DEFAULTS = {
 	-- size
 	textScale = 1.0, fontName = "",   -- (1.8.0) Text Size (80% to 150%) and Font ("" = the game's) for the item windows
 	scale = 1.0, sizeMode = "fixed", maxW = 680, maxH = 720, fixW = 620, fixH = 560,   -- new players start Scalable ("fixed")
+	-- (2.3.0-beta2, the maintainer's design, settled 5 Dec with the mockups) Fit to Items' Auto Width and Auto Height, for
+	-- the bags window: as wide as Icons Across icons (in List view, as its columns need), and as tall as its items need,
+	-- up to the screen (Frames/View.lua, View:AutoSize). Both off for everyone, so an update changes nothing.
+	autoWidth = false, autoHeight = false, iconsAcross = 14,
 	iconSize = 37, rowHeight = 26,
 	iconItemLevel = false,        -- Icons view: the item level in the icon's top-right corner, for weapons and armor (1.0.2)
 	iconItemLevelColor = "3598db", -- hex; its own color so it reads apart from the stack count
@@ -508,6 +514,7 @@ local validators = {
 		return false
 	end,
 	bankSheets = sheetsValidator,
+	dimJunkLook = oneOf("sepia", "gray", "bw"),   -- (2.3.0-beta1)
 	tabStyle = oneOf("text", "both", "icons"), tabIcons = tabIconsValidator,   -- (2.0.0-beta2; beta26: "both", Icons and Names)
 	tabPosition = oneOf("bottom", "left", "right"),   -- (2.0.0-beta3)
 	tabBottom = oneOf("auto", "below", "inside"),   -- (2.0.0-beta4)
@@ -556,6 +563,7 @@ local validators = {
 	sort = oneOf("quality", "name", "newest", "oldest", "ilvl", "off"), sizeMode = oneOf("auto", "fixed"),
 	bankGrp = oneOf("none", "type", "bag"), bankSort = oneOf("quality", "name", "newest", "oldest", "ilvl", "off"), bankView = oneOf("list", "icons"),
 	combatAlpha = num(0.05, 1), bgOpacity = num(0, 1), unusableOverlayOpacity = num(0, 1), pinnedHighlightAlpha = num(0.05, 0.5), movingAlpha = num(0.05, 1), scale = num(0.5, 1.5), textScale = num(0.8, 1.5), footerTextScale = num(0.8, 1.5), fontName = function(v) if type(v) == "string" and #v <= 100 then return v end end, bagCols = num(4, 12, true), bagScale = num(0.5, 1.5), bagMaxH = num(200, 800, true), shardKeep = num(0, 40, true), maxW = num(440, 1400, true), maxH = num(300, 1200, true),
+	iconsAcross = num(8, 40, true),   -- (2.3.0-beta2) 8: the fewest that can be wider than the window's least width (Icon Size 48)
 	fixW = num(440, 1400, true), bankW = num(500, 1400, true), bankH = num(300, 1200, true), fixH = num(300, 1200, true), iconSize = num(24, 48, true), rowHeight = num(20, 32, true),
 	minimapAngle = num(0, 360), point = pointV, bankPoint = pointV, settingsPoint = pointV,
 	makeRoomPos = function(v) if v == false then return false end return pointV(v) end,
@@ -1525,7 +1533,8 @@ ns:On("ADDON_LOADED", function(name)
 	ns.db, ns.profileName = settings, pname
 	validateOwn(cdb)   -- (1.8.0-beta7) this character's own copies of parts its profile doesn't share
 	Own:Apply()
-	if repaired then ns:Print("Some saved settings were invalid and have been reset to defaults.") end
+	-- (2.3.0-beta1, the plain-words pass, batch 2 #10)
+	if repaired then ns:Print("Some saved settings weren't valid, so they're back to their defaults.") end
 	ns.loaded = true
 	ns:Fire("ADDON_READY")
 	ns:Fire("PROFILE_ACTIVATED")
@@ -1537,7 +1546,7 @@ end)
 -- sections (they belong to one character). Swapped in for the call only and always put back, even on an error.
 local GLOBAL_SECTIONS = { splitCons = false, splitGear = false, keys = true, reagent = "lane", customSections = {},
 	sectionMoves = {}, pinnedSections = {}, favSection = false, recentSection = false, gearSetSections = false,
-	showEmptySections = false, pinnedHighlight = false }
+	showEmptySections = false, showEmptyPinned = false, pinnedHighlight = false }
 function ns:WithDefaultSections(fn, ...)
 	local db = ns.db
 	if type(db) ~= "table" or ns.inDefaultSections then return fn(...) end

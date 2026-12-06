@@ -315,7 +315,7 @@ end
 do
 	local M, n = boot()
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[7]   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e = (function() for _, x in ipairs(WN.ENTRIES) do if x.v == "1.10.1" then return x end end return { items = {} } end)()   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the entry found by its version, not its place)
 	check(e.v == "1.10.1" and #e.items == 3 and not e.opens, "What's New: 1.10.1's update has three bullets and doesn't open the card")
 	check(plain(e.items[1]) == "Bags at Vendors: with the game's Use Combined Bags turned off, your bags could stay shut at vendors, the mailbox, trades and the auction house, though the bag key opened them fine. They open there now.",
 		"Bags at Vendors, word for word: " .. plain(e.items[1]))

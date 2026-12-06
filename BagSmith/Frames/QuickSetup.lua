@@ -32,7 +32,7 @@ ns.filesRead = ns.filesRead or {}; ns.filesRead["Frames/QuickSetup.lua"] = true 
 --   * The window takes a shape of its own while Quick Setup runs (QS.WIN_W by QS.WIN_H: wider than Settings and a
 --     good deal shorter), and Settings' own when it ends.
 --   * Nine steps, none taller than two rows of picture cards. (2.0.0-beta31: ten, Collapsible Tabs' own; 2.0.0-beta35:
---     eleven, Helpers.)
+--     eleven, Helpers; 2.1.0-beta1: twelve, Combat; 2.3.0-beta2: thirteen, Auto Size.)
 --   * The first and the last page are a few centered lines, one button that stands out, and plain links under it.
 --   * No Exit button: the X closes it. The count ("Step 2 of 9") sits in the footer beside the buttons that move
 --     you along, and nothing sits beside the title.
@@ -95,10 +95,38 @@ QS.STEPS = {
 		rows = { "view", "iconLayout" }, says = { "view" } },
 	{ name = "Windows", key = "windows", ask = "How big?",
 		rows = { "sizeMode", "side" }, says = { "sizeMode" } },
+	-- (2.3.0-beta2, the maintainer's design, settled 5 Dec: "B but fix wording a bit", then "perfect") Auto Size, under
+	-- Windows as Position and Collapsible are under Tabs: Auto Height and Auto Width as Off and On cards, Settings' own
+	-- numbers beside them (beside: drawn by Panel:RowBeside, behind a soft rule; "I do wan these width and height settings
+	-- also in Quick Setup"). With Window Size on Scalable the rows are greyed, saying why. tell: what Your Setup says.
+	{ name = "Auto Size", key = "autosize", sub = true, ask = "Grow with your items?",
+		rows = { "autoHeight", "autoWidth" }, beside = { autoHeight = { "maxH" }, autoWidth = { "iconsAcross", "maxW" } },
+		tell = function()
+			local db = ns.db or {}
+			if db.sizeMode ~= "auto" then return "" end   -- (greyed: nothing said, as a greyed choice says nothing)
+			if db.autoHeight and db.autoWidth then return QS.TELL.autoBoth end
+			return (db.autoHeight and QS.TELL.autoHeight) or (db.autoWidth and QS.TELL.autoWidth) or QS.TELL.off
+		end },
 	{ name = "Sections", key = "sections", ask = "Group your items?", line = "By type, by bag, or not at all. Your bags and bank both open this way.",
 		rows = { "grp", "reagent" }, says = { "grp" } },
-	{ name = "Item Icons", key = "icons", ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
+	-- (2.3.0-beta5, Shweep: "update finishing touches too as it is kinda odd what it is called and where it is in the order
+	-- of Quick Setup") Finishing Touches' two rows each go under the step they belong to: Highlight Pinned Sections under
+	-- Sections, Icon Frame Weight under Item Icons. Neither fits on its step's page as a third picture row, so each is a
+	-- step of its own under it, as Auto Size is under Windows.
+	{ name = "Pinned Sections", key = "pinned", sub = true, ask = "Highlight your pinned sections?",
+		rows = { "pinnedHighlight" }, says = { "pinnedHighlight" } },
+	-- (2.3.0-beta6, Shweep: "what if Frame Weight and Iconsize was the Item Icons step and then Rarity and Quest was under
+	-- it?"; of the name, "Frame Colors?") Item Icons is how every icon looks: Icon Size, then Icon Frame Weight, Settings'
+	-- own rows. Under it, Frame Colors (Rarity Frames and Quest Item Frame, with the question and line Item Icons had),
+	-- then Junk & Unusable. Frame Weight's own step, beta5's, is gone. tell: the size and the weight.
+	{ name = "Item Icons", key = "icons", ask = "How should your icons look?",
+		rows = { "iconSize", "borderWeight" },
+		tell = function() return ("Size %d, %s"):format(tonumber((ns.db or {}).iconSize) or 37, Panel.RowValue("borderWeight") or "Normal") end },
+	{ name = "Frame Colors", key = "colors", sub = true, ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
 		rows = { "border", "questFrame" }, says = { "border" } },
+	{ name = "Junk & Unusable", key = "junk", sub = true, ask = "Spot junk and what you can't use?",
+		rows = { "dimJunk", "unusableOverlay" }, beside = { unusableOverlay = { "unusableOverlayOpacity" } },
+		tell = function() return Panel.JunkLine(ns.db or {}) end },
 	-- (2.0.0-beta16) Tab Type has a third choice, No Tabs: the question names it
 	-- (2.0.0-beta26) and a fourth, Icons and Names: a question for four choices (it was "Names, icons or no tabs?")
 	{ name = "Tabs", key = "tabs", ask = "How should your tabs look?",
@@ -116,12 +144,11 @@ QS.STEPS = {
 	-- their help fill the room a step has.)
 	{ name = "Collapsible", key = "collapsible", sub = true, ask = "Collapse your tabs?",
 		rows = { "tabsCollapsible", "tabsTravelHide" }, says = { "tabsCollapsible", "tabsTravelHide" }, travel = true },
-	{ name = "Finishing Touches", key = "touches", ask = "Two finishing touches",
-		rows = { "pinnedHighlight", "borderWeight" } },
 	-- (2.0.1-beta1, Shweep: "we should update Quick Setup w/ Combat Fading and Clicks in Combat so players are not surprised
 	-- if they don't want either of those") both are on to start, as ever; this asks. Settings' own rows (Panel.ROWS).
 	{ name = "Combat", key = "combat", ask = "What happens in combat?",
-		line = "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn either one off if you'd rather not.",
+		-- (2.3.0-beta5) the bags work fully in combat with the second off, and the line says so
+		line = "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in a fight.",
 		rows = { "combatFade", "combatLock" },
 		tell = function()
 			local db = ns.db or {}
@@ -160,7 +187,8 @@ QS.WELCOME = {
 QS.DONE = {
 	ask = "You're all set",
 	line = "You can return to Quick Setup anytime from Settings.",   -- (2.0.0-beta11) his words
-	imported = "Your imported profile, %s, is in use.",
+	-- (2.3.0-beta1, the plain-words pass, batch 9 #2)
+	imported = "You're using your imported profile, %s.",
 	working = "BagSmith is working with %s.",   -- (2.0.0-beta35) the addons it found (QS.WorkingWith)
 }
 -- (2.0.0-beta35) the Helpers step: who sees a row (step.only), and what Your Setup says of it
@@ -170,12 +198,15 @@ QS.ONLY = {
 }
 QS.TELL = { loot = "Loot", de = "Disenchant", off = "Off",
 	-- (2.0.1-beta1) the Combat step's
-	fadeLock = "Fades, clicks go to the game", fade = "Fades", solid = "Stays solid" }
+	fadeLock = "Fades, clicks go to the game", fade = "Fades", solid = "Stays solid",
+	-- (2.3.0-beta2) the Auto Size step's: which of the two grow
+	autoBoth = "Height and width", autoHeight = "Height", autoWidth = "Width" }
 -- the Helpers step's line, a sentence for each helper it shows
 QS.HELPERS = {
 	loot = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest.",
 	shards = "It can clear Soul Shards too, and always leaves you the number you keep.",
-	de = "The Disenchant Helper lists the gear in your bags worth disenchanting and takes you through it one click at a time.",
+	-- (2.3.0-beta1, the plain-words pass, batch 6 #3)
+	de = "The Disenchant Helper lists the gear in your bags you could disenchant and takes you through it one click at a time.",
 	-- (2.0.0-beta36, the audit's BS35-01: "Make the consequence of leaving it off clear on the page"; Shweep: "let them know
 	-- while we may not ask again they can always still turn it on in settings anytime")
 	deOff = "If you leave it off, BagSmith won't ask again on this character, but you can turn it on in Settings anytime.",
@@ -282,11 +313,16 @@ function QS:Draw(P, db)
 	QS.drawn = {}
 	if self.step >= 1 and self.step <= n then
 		local s = QS.STEPS[self.step]
-		P:PageTitle(s.ask)
+		P:PageTitle(s.ask, QS.TitleIndent())   -- (2.3.0-beta5) past the Classic portrait
 		local line = s.lineFor and s.lineFor(s) or s.line   -- (2.0.0-beta35) the Helpers step's, by what it shows
 		if line then P:Text(line) end
 		P:Card(s.name)
-		for _, id in ipairs(QS.Rows(s)) do P:Row(id); QS.drawn[id] = true end   -- (2.0.0-beta35) the rows it shows
+		for _, id in ipairs(QS.Rows(s)) do
+			-- (2.3.0-beta2) a row with number rows beside its cards (the Auto Size step)
+			local side = s.beside and s.beside[id]
+			if side then P:RowBeside(id, side); for _, sid in ipairs(side) do QS.drawn[sid] = true end else P:Row(id) end
+			QS.drawn[id] = true   -- (2.0.0-beta35) the rows it shows
+		end
 		P:CloseCard()
 		local where = QS.Where(s)
 		if where then P:Text(where) end
@@ -418,6 +454,74 @@ function QS:Build()
 	self.sep = fs(foot, "GameFontNormal", "CENTER"); self.sep:SetText("|")
 end
 
+-- (2.3.0-beta8, Shweep, a screenshot of the last step in Classic: "found a minor bug - only in classic") The progress
+-- bar's width, the same for the bar and its fill: in Classic from the portrait's right (beta6), in Modern across the
+-- list. The fill was worked out from Modern's width in both, so in Classic a full bar ran 50 past the window's edge.
+function QS.BarWidth(classic)
+	if classic == nil then classic = QS.ClassicOn() end
+	return classic and (QS.WIN_W - QS.CLASSIC_LEFT - 12) or (QS.WIN_W - 24)
+end
+-- The fill: as far along as the steps reached (QS:Draw), across the bar's width.
+function QS:FillBar()
+	local bar = self.bar
+	if not (bar and bar.fill) then return end
+	local done, n = bar.done or 0, bar.of or 0
+	local w = bar.GetWidth and bar:GetWidth() or 0
+	if not (w and w > 0) then w = QS.BarWidth() end
+	bar.fill:SetWidth(math.max(0.001, w * ((n > 0) and (done / n) or 0)))
+	bar.fill:SetShown(done > 0)
+end
+-- (2.3.0-beta5, Shweep: "We need to make this fit a little nicer in Quicksetup - we kinda are wasting a ton of space on
+-- top"; "well I gues just in classic we have that problem") In the Classic skin the game's title strip is short, and
+-- Settings starts its list under the portrait (66 down) to leave a row for its profile line and search, which Quick
+-- Setup hides. There Quick Setup starts right under the strip instead: the header's line and the bar from the
+-- portrait's right, a step's question indented past the portrait (QS.TitleIndent), all below it as before. The 32 it
+-- gains is also what Your Setup's fifteen lines need.
+QS.CLASSIC_TOP, QS.CLASSIC_LEFT, QS.CLASSIC_INDENT = -34, 62, 50
+function QS.ClassicOn() return (ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn()) and true or false end
+function QS.TitleIndent() return QS.ClassicOn() and QS.CLASSIC_INDENT or 0 end
+-- Where the page, the column, the bar and the header's line go while Quick Setup runs, for the skin in use (it can
+-- change on the Skin step: QS:Sync places them again).
+function QS:Place()
+	local f = Panel.frame
+	if not (f and self.built) then return end
+	local nav, scroll, shade = Panel.nav, Panel.scroll, f.headShade
+	local FOOT = Panel.FOOT_H + 12
+	local classic = QS.ClassicOn()
+	if self.placedClassic == classic and self.placedFor == f then return end
+	self.placedClassic, self.placedFor = classic, f
+	-- the page starts where the list did (in Classic, right under the title strip); the column takes the right
+	scroll:ClearAllPoints()
+	if classic then scroll:SetPoint("TOPLEFT", f, "TOPLEFT", 12, QS.CLASSIC_TOP) else scroll:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 0) end
+	scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -(34 + QS.SETUP_W + 14), FOOT)
+	self.col:ClearAllPoints()
+	self.col:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 36, 0)
+	self.col:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, FOOT)
+	self.bar:ClearAllPoints()
+	if classic then
+		self.bar:SetPoint("TOPLEFT", f, "TOPLEFT", QS.CLASSIC_LEFT, QS.CLASSIC_TOP)
+	else
+		self.bar:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 0)
+	end
+	self.bar:SetWidth(QS.BarWidth(classic))
+	self:FillBar()   -- (2.3.0-beta8) a skin switched on the Skin step: the fill follows the bar's new width
+	self.bar:SetFrameLevel(scroll:GetFrameLevel() + 55)
+	-- the centered pages lie over the page's own place
+	self.center:ClearAllPoints()
+	self.center:SetPoint("TOPLEFT", scroll, "TOPLEFT", 0, 0)
+	self.center:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 22, 0)
+	self.center:SetFrameLevel(scroll:GetFrameLevel() + 20)
+	if shade then
+		-- the header's line and its shadow span the page and, while Quick Setup runs, the column too
+		shade:ClearAllPoints()
+		if classic then shade:SetPoint("TOPLEFT", f, "TOPLEFT", QS.CLASSIC_LEFT, QS.CLASSIC_TOP + 1) else shade:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 1) end
+		shade:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 36 + QS.SETUP_W, 1)
+		shade.fade:ClearAllPoints()
+		if classic then shade.fade:SetPoint("TOPLEFT", f, "TOPLEFT", QS.CLASSIC_LEFT, QS.CLASSIC_TOP) else shade.fade:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 0) end
+		shade.fade:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 0, 0)
+	end
+end
+
 -- Settings' own pieces step aside while Quick Setup runs, and come back as they were when it ends.
 function QS:Chrome(on)
 	local f = Panel.frame
@@ -430,35 +534,21 @@ function QS:Chrome(on)
 	nav:SetShown(not on)
 	f.search:SetShown(not on)
 	f.version:SetShown(not on); f.whatsNew:SetShown(not on); f.about:SetShown(not on)
-	scroll:ClearAllPoints()
 	if on then
-		-- the page starts where the list did; the column takes the right
-		scroll:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 0)
-		scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -(34 + QS.SETUP_W + 14), FOOT)
-		self.col:ClearAllPoints()
-		self.col:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 36, 0)
-		self.col:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, FOOT)
-		self.bar:ClearAllPoints()
-		self.bar:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 0)
-		self.bar:SetWidth(QS.WIN_W - 24)
-		self.bar:SetFrameLevel(scroll:GetFrameLevel() + 55)
-		-- the centered pages lie over the page's own place
-		self.center:ClearAllPoints()
-		self.center:SetPoint("TOPLEFT", scroll, "TOPLEFT", 0, 0)
-		self.center:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 22, 0)
-		self.center:SetFrameLevel(scroll:GetFrameLevel() + 20)
+		self.placedClassic = nil   -- (placed afresh each time it opens)
+		self:Place()
 	else
+		scroll:ClearAllPoints()
 		scroll:SetPoint("TOPLEFT", nav, "TOPRIGHT", 16, 0)
 		scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -34, FOOT)
-	end
-	if shade then
-		-- the header's line and its shadow span the page and, while Quick Setup runs, the column too
-		shade:ClearAllPoints()
-		shade:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 1)
-		shade:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", on and (36 + QS.SETUP_W) or 22, 1)
-		shade.fade:ClearAllPoints()
-		if on then shade.fade:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 0) else shade.fade:SetPoint("TOPLEFT", nav, "TOPRIGHT", 1, 0) end
-		shade.fade:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 0, 0)
+		if shade then
+			shade:ClearAllPoints()
+			shade:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, 1)
+			shade:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 22, 1)
+			shade.fade:ClearAllPoints()
+			shade.fade:SetPoint("TOPLEFT", nav, "TOPRIGHT", 1, 0)
+			shade.fade:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 0, 0)
+		end
 	end
 	self.col:SetShown(on); self.bar:SetShown(on)
 	if not on then self.center:Hide() end
@@ -541,6 +631,7 @@ end
 -- The column, the bar, the centered pages and the buttons, as the step in hand has them.
 function QS:Sync()
 	if not self.built then return end
+	if Panel.wizard == self then self:Place() end   -- (2.3.0-beta5) the skin may have changed on the Skin step
 	local n = #QS.STEPS
 	local step = self.step
 	local ar, ag, ab = Skins:Accent()
@@ -565,9 +656,8 @@ function QS:Sync()
 	local done = math.max(0, math.min(n, step))
 	self.bar.track:SetVertexColor(1, 1, 1, 0.06)
 	self.bar.fill:SetVertexColor(ar, ag, ab, 1)
-	self.bar.fill:SetWidth(math.max(0.001, (QS.WIN_W - 24) * (done / n)))
-	self.bar.fill:SetShown(done > 0)
 	self.bar.done, self.bar.of = done, n
+	self:FillBar()
 	-- the first and the last page
 	if step <= 0 then
 		local lines = { { QS.WELCOME.lines[1], "text" }, { QS.WELCOME.lines[2] } }

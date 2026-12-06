@@ -19,7 +19,7 @@
 	local API = BagSmith.API
 	API.RegisterCornerWidget("Polestar: a deliberately long upgrade arrow", "ps_arrow", function() return true end, function(b) return b:CreateTexture() end, { corner = "top_right", priority = 9 })
 	API.RegisterCornerWidget("Forever Buddy: bag mark", "fb_mark", function() return true end, function(b) return b:CreateTexture() end)
-	P:Show(); P:ShowPage("icons")
+	P:Show(); P:ShowPage("iconcorners")   -- (by design since 2.3.0-beta4: Icon Corners is on Item Icons > Corners & Marks)
 	local function w() return P.pools.cornerCards[1] end
 	local function rows(k) local t = {}; for _, r in ipairs(w().groups[k].rows) do if r:IsShown() then t[#t + 1] = r end end return t end
 	-- the previews

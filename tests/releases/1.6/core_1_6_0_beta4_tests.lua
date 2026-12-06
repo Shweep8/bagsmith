@@ -304,11 +304,12 @@
 		-- (by design since 2.0.0-beta11: sentence breaks; a line past its width breaks between its sentences, so the widget holds a line break where this space was)
 		{ "general", "Turn off to keep Blizzard's bags on B.\nYou can still open BagSmith from the minimap button or /bs." },
 		-- (by design since 1.10.0-beta9: auction prices have a card on the Other Addons page)
-		{ "addons", "Used for the AH Price column, item tooltips and both Helpers." },
+		{ "addons", "Used for the AH Price column, section headers, item tooltips and both helpers." },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #1 and audit #21)
 		{ "general", "Stops BagSmith's hello in chat when you log in." },
 		{ "look", "Each section spans the full width of the window." },
-		{ "icons", "Clearing your Recent Items also removes the green dots." },
-		{ "icons", "Choose what shows in each corner of your item icons, with a backup for items the first choice doesn't apply to. In List view, item level and stack count have their own columns." },
+		-- (by design since 2.3.0-beta4: the green dot and Icon Corners are on Corners & Marks, under Item Icons)
+		{ "iconcorners", "Clearing your Recent Items also removes the green dots." },
+		{ "iconcorners", "Choose what shows in each corner of your item icons, plus a second choice for items the first one doesn't apply to. In List view, item level and stack count have their own columns." },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #3)
 		-- (by design since 1.9.1-beta5, Shweep: the Automations help lines, shorter)
 		{ "automation", "Sells your grey and junk-marked items whenever you visit a vendor, grey favorites included. You can buy back the last 12." },
 		{ "automation", "Choose when BagSmith answers: always, or only while you hold Shift, Ctrl or a key you pick." },
@@ -321,7 +322,7 @@
 		-- sections whose rules it fits, or its usual section." The last step says "default section" where that said
 		-- "usual section".)
 		-- (by design since 2.0.0-beta11: sentence breaks; a line past its width breaks between its sentences, so the widget holds a line break where this space was)
-		{ "sections", "An item goes to the first one that fits, so it is only ever in one section.\nRecent Items is the one exception: it lists what you just picked up as well." },
+		{ "sections", "An item goes to the first one that fits, so it's only ever in one section.\nRecent Items is the one exception: it lists what you just picked up as well." },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #7)
 		-- (by design since 2.0.0-beta10: the callout's last step "Its default section" is "Default section")
 		{ "sections", "Junk\nFavorites\nMoved by hand\nYour sections\nDefault section" },
 		{ "custom", "Make your own sections. Drag an item onto a section's title, or Alt+Left-click it, to move it there. Every copy of the item moves with it." },

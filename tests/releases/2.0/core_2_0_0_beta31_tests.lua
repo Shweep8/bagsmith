@@ -230,21 +230,21 @@ do
 	local n, M = boot("modern", { sheets = SHEETS, tabStyle = "text", tabPosition = "left", tabBottom = "below" })
 	local P, QS = n.SettingsPanel, n.QuickSetup
 	-- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
-	check(#QS.STEPS == 12, "ten steps")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)
+	check(#QS.STEPS == 15, "ten steps")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: thirteen, Auto Size the fourth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	local names = {}
 	for i, s in ipairs(QS.STEPS) do names[i] = s.name .. (s.sub and "(sub)" or "") end
-	check(table.concat(names, ",") == "Skin,View,Windows,Sections,Item Icons,Tabs,Position(sub),Collapsible(sub),Finishing Touches,Combat,Helpers,A Few More", "the steps: " .. table.concat(names, ","))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)
-	local s8 = QS.STEPS[8]
+	check(table.concat(names, ",") == "Skin,View,Windows,Auto Size(sub),Sections,Pinned Sections(sub),Item Icons,Frame Colors(sub),Junk & Unusable(sub),Tabs,Position(sub),Collapsible(sub),Combat,Helpers,A Few More", "the steps: " .. table.concat(names, ","))   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Auto Size under Windows)   -- (by design since 2.3.0-beta5: fifteen steps; Tabs, Position and Collapsible the tenth, eleventh and twelfth)
+	local s8 = QS.STEPS[12]   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Collapsible is the ninth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	check(s8.ask == "Collapse your tabs?" and s8.line == nil and table.concat(s8.rows, ",") == "tabsCollapsible,tabsTravelHide", "the eighth asks \"Collapse your tabs?\", with Collapsible Tabs and Hide Tabs in Travel Mode")
-	check(QS.STEPS[7].ask == "Where do your tabs go?", "the seventh keeps its question")
+	check(QS.STEPS[11].ask == "Where do your tabs go?", "the seventh keeps its question")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the eighth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	P:Show(); settle(M); P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M)
 	-- the column: under Tabs, one step in, on a guide
 	local col = QS.col
 	-- (by design since 2.0.0-beta32, Shweep: "the indent lines seem not aligned well": one step in is 20 (it was 16), the
 	-- names at 40, so the guide's line can stand under "Tabs" and its ticks end 6 before them)
-	check(QS.SUB_IN == 20 and col.rows[7].name.points[1][2] == 40 and col.rows[8].name.points[1][2] == 40 and col.rows[6].name.points[1][2] == 20 and col.rows[9].name.points[1][2] == 20, "Your Setup: Position and Collapsible one step (20) in under Tabs")
-	check(col.rows[7].guide and col.rows[8].guide and not col.rows[6].guide and col.rows[7].guide:IsShown(), "on a faint guide")
-	check(col.rows[7].name.text == "Position" and col.rows[8].name.text == "Collapsible", "named Position and Collapsible")
+	check(QS.SUB_IN == 20 and col.rows[11].name.points[1][2] == 40 and col.rows[12].name.points[1][2] == 40 and col.rows[10].name.points[1][2] == 20 and col.rows[13].name.points[1][2] == 20, "Your Setup: Position and Collapsible one step (20) in under Tabs")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Tabs, Position, Collapsible and Finishing Touches the seventh to tenth)   -- (by design since 2.3.0-beta5: fifteen steps; Tabs, Position and Collapsible the tenth, eleventh and twelfth)
+	check(col.rows[11].guide and col.rows[12].guide and not col.rows[10].guide and col.rows[11].guide:IsShown(), "on a faint guide")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the eighth and ninth)   -- (by design since 2.3.0-beta5: fifteen steps; Tabs, Position and Collapsible the tenth, eleventh and twelfth)
+	check(col.rows[11].name.text == "Position" and col.rows[12].name.text == "Collapsible", "named Position and Collapsible")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the eighth and ninth)   -- (by design since 2.3.0-beta5: fifteen steps; Tabs, Position and Collapsible the tenth, eleventh and twelfth)
 	-- what Collapsible says
 	check(QS.Says(s8) == "Off", "with the handle off: Off")
 	n:Set("tabsCollapsible", true); n:Set("tabsTravelHide", true); settle(M)
@@ -252,23 +252,23 @@ do
 	n:Set("tabsCollapsible", false)
 	check(QS.Says(s8) == "Off, hidden in Travel", "the handle off, hidden in Travel: " .. QS.Says(s8))
 	-- the step itself: Settings' rows, the signpost before the second's name
-	QS:Go(8); settle(M)
+	QS:Go(12); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Collapsible is the ninth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	local c, t = row(P, "pick", "tabsCollapsible"), row(P, "pick", "tabsTravelHide")
 	check(c and t and t.text.text == P.IconText(P.SIGNPOST, 16) .. " Hide Tabs in Travel Mode", "the step's rows, the signpost before Hide Tabs in Travel Mode's name")
-	check(QS.count.text == "Step 8 of 12", "Step 8 of 10")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
+	check(QS.count.text == "Step 12 of 15", "Step 8 of 10")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the ninth of thirteen)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	-- the tabs inside: Collapsible Tabs greyed, its reason in view; Hide Tabs in Travel Mode can be picked
-	n:Set("tabBottom", "inside"); settle(M); QS:Go(8); settle(M)
+	n:Set("tabBottom", "inside"); settle(M); QS:Go(12); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the ninth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	c, t = row(P, "pick", "tabsCollapsible"), row(P, "pick", "tabsTravelHide")
 	check(cards(c):gsub("%*", "") == "Off(off)|On(off)" and c.help:IsShown() and c.help.text:gsub("\n", " ") == "Only tabs outside the window can collapse. Set Tab Placement to Outside the Window to use this.", "tabs inside: Collapsible Tabs greyed, the reason in view: " .. c.help.text)
 	check(not cards(t):find("(off)", 1, true), "Hide Tabs in Travel Mode still to pick")
 	check(QS.Says(s8) == "hidden in Travel", "the column: nothing for the greyed handle: " .. QS.Says(s8))
 	-- No Tabs: both greyed, the step still shown
-	n:Set("tabsHidden", true); settle(M); QS:Go(8); settle(M)
+	n:Set("tabsHidden", true); settle(M); QS:Go(12); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the ninth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	c, t = row(P, "pick", "tabsCollapsible"), row(P, "pick", "tabsTravelHide")
-	check(QS.step == 8 and cards(c):gsub("%*", "") == "Off(off)|On(off)" and cards(t):gsub("%*", "") == "Off(off)|On(off)", "No Tabs: the step shows, both rows greyed")
+	check(QS.step == 12 and cards(c):gsub("%*", "") == "Off(off)|On(off)" and cards(t):gsub("%*", "") == "Off(off)|On(off)", "No Tabs: the step shows, both rows greyed")   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the ninth)   -- (by design since 2.3.0-beta5: fifteen steps; Collapsible the twelfth, the last page the sixteenth)
 	n:Set("tabsHidden", false); settle(M)
 	QS:Go(99); settle(M)
-	check(QS.step == 13, "the last page is the eleventh")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)
+	check(QS.step == 16, "the last page is the eleventh")   -- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat": twelve steps, Combat the tenth)   -- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: the fourteenth)   -- (by design since 2.3.0-beta5: fifteen steps; Collapsible the twelfth, the last page the sixteenth)
 	P:Hide()
 	check((n.errors or 0) == 0, "no errors")
 end
@@ -279,7 +279,7 @@ do
 		local P, QS = n.SettingsPanel, n.QuickSetup
 		P:Show(); settle(M); P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M)
 		local room = 520 - (skin == "classic" and 66 or 50) - 46
-		QS:Go(8); settle(M)
+		QS:Go(12); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Collapsible is the ninth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 		check(P.frame.child:GetHeight() <= room, skin .. ": the Collapsible step fits: " .. P.frame.child:GetHeight() .. " of " .. room)
 	end
 end
@@ -362,7 +362,7 @@ do
 	check(AH:Source() == "x:broken" and AH:Price({ itemID = 1 }) == nil, "five errors: it answers no more, still the source until the frame ends")
 	settle(M)
 	check(not AH:Installed("x:broken") and AH:Source() == "x:myprices", "five errors: switched off, the next source in use")
-	check(#M.log == before + 1 and M.log[#M.log]:find("Broken's prices stopped answering", 1, true), "said once in chat: " .. tostring(M.log[#M.log]))
+	check(#M.log == before + 1 and M.log[#M.log]:find("Broken kept failing to give prices, so BagSmith won't ask it again until you reload.", 1, true), "said once in chat: " .. tostring(M.log[#M.log]))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #12)
 	for _ = 1, 5 do AH:Price({ itemID = 1 }) end
 	check(#M.log == before + 1, "and only once")
 	-- PricesChanged: a redraw, and the helpers told, while it is in use
@@ -479,7 +479,7 @@ do
 	check(cols == 1 and n3.AH:Source() == "tsm", "TradeSkillMaster loading late: offered at once")
 	_G.TSM_API = nil
 	-- the texts that named two addons name three
-	check(n.AH.INSTALL_HINT == "Install Auctionator, Blackthornes Tradeskills or TradeSkillMaster to enable this column. It shows the auction house prices they have.", "the install hint names TradeSkillMaster")
+	check(n.AH.INSTALL_HINT == "Shows auction house prices from Auctionator, Blackthornes Tradeskills or TradeSkillMaster. Install one to use this column.", "the install hint names TradeSkillMaster")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #9 and audit #4)
 	local toc = slurp("BagSmith/BagSmith.toc")
 	check(toc:find("## OptionalDeps: Pawn, Auctionator, Blackthornes_TS, TradeSkillMaster, ItemTree, SharpiesGearJudge, ForeverLevelingBiS\n", 1, true), "the TOC loads TradeSkillMaster first when it's there")   -- (by design since 2.2.0-beta1: Sharpie's Gear Judge and Forever Leveling BiS join the optional addons, after ItemTree)
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")
@@ -522,7 +522,7 @@ do
 	for line in (log:match("## 2%.0%.0\n(.-)\n## 1%.") .. "\n"):gmatch("(.-)\n") do if #line > 116 then long = true end end   -- (by design since 2.1.0-beta1: 2.1.0's section is above it now)
 	check(not long and not top:find("\226\128\148", 1, true), "no long line, no em dash")
 	local n = boot("modern")
-	local e = n.WhatsNew.ENTRIES[3]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e = (function() for _, x in ipairs(n.WhatsNew.ENTRIES) do if x.v == "2.0.0" then return x end end return { items = {} } end)()   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.0 card found by its version, not its place)
 	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs": ten bullets)
 	check(e and e.v == "2.0.0" and #e.items == 10 and e.items[10]:find("TradeSkillMaster Prices:|r BagSmith can take auction prices from TradeSkillMaster too. Pick it in Settings > Addon Sources.", 1, true), "What's New: ten, TradeSkillMaster Prices the last")
 	local toc = slurp("BagSmith/BagSmith.toc")

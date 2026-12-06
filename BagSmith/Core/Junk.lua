@@ -142,13 +142,25 @@ local SEPIA = { 0.70, 0.62, 0.50 }
 local DIM_ALPHA = 0.9
 local DIM_TEXT = { 0.58, 0.53, 0.45 }
 J.SEPIA, J.DIM_ALPHA, J.DIM_TEXT = SEPIA, DIM_ALPHA, DIM_TEXT
+-- (2.3.0-beta1, a player's suggestion; Shweep: "sure, I can allow for a choice of B/W, Grayscale and Sepia or something
+-- like that") Dim Junk Look. The game's textures can only be greyed (SetDesaturated), tinted (SetVertexColor) and faded,
+-- so the three are: Sepia, as junk was always dimmed; Grayscale, the same depth of grey without the warm tint; Black
+-- and White, greyed at full brightness and not faded, the color gone and nothing else. Row text follows each.
+J.LOOKS = {
+	sepia = { tint = SEPIA, alpha = DIM_ALPHA, text = DIM_TEXT },
+	gray = { tint = { 0.62, 0.62, 0.62 }, alpha = DIM_ALPHA, text = { 0.55, 0.55, 0.55 } },
+	bw = { tint = { 1, 1, 1 }, alpha = 1, text = { 0.72, 0.72, 0.72 } },
+}
+function J:DimLook() return J.LOOKS[ns.db and ns.db.dimJunkLook or "sepia"] or J.LOOKS.sepia end
+-- The junk coin's size, as a share of the icon's width. (2.3.0-beta2) Settings' Dim Junk cards draw it at the same.
+J.COIN_SCALE = 0.45
 function J:Decorate(b, rec)
 	local junk = rec and J:IsJunk(rec) or false
 	if b.junkCoin then
 		b.junkCoin:SetShown(junk)
 		if junk then
 			local w = b.icon and b.icon:GetWidth() or 24
-			local s = math.max(10, math.floor((w > 0 and w or 24) * 0.45 + 0.5))
+			local s = math.max(10, math.floor((w > 0 and w or 24) * J.COIN_SCALE + 0.5))
 			b.junkCoin:SetSize(s, s)
 			b.junkCoin:ClearAllPoints(); b.junkCoin:SetPoint("TOPLEFT", b.icon, "TOPLEFT", 1, -1)
 		end
@@ -167,16 +179,17 @@ function J:Decorate(b, rec)
 	-- Dim Junk Items: icon greyed and faded, row text faded.
 	local dim = junk and ns.db and ns.db.dimJunk and true or false
 	b.dimmedJunk = dim
+	local look = J:DimLook()   -- (2.3.0-beta1)
 	if b.icon then
-		b.icon:SetAlpha(dim and DIM_ALPHA or 1)
+		b.icon:SetAlpha(dim and look.alpha or 1)
 		if dim then b.icon:SetDesaturated(true) elseif rec then b.icon:SetDesaturated(rec.isLocked and true or false) end
-		if dim then b.icon:SetVertexColor(SEPIA[1], SEPIA[2], SEPIA[3]) else b.icon:SetVertexColor(1, 1, 1) end
+		if dim then b.icon:SetVertexColor(look.tint[1], look.tint[2], look.tint[3]) else b.icon:SetVertexColor(1, 1, 1) end
 	end
 	for _, key in ipairs(ns.Buttons.COL_KEYS or {}) do
 		local fs = b[key]
 		if fs then
 			fs:SetAlpha(1)
-			local c = dim and DIM_TEXT or fs.baseColor
+			local c = dim and look.text or fs.baseColor
 			if c then fs:SetTextColor(c[1], c[2], c[3]) end
 		end
 	end
@@ -184,7 +197,7 @@ function J:Decorate(b, rec)
 	for field in pairs(b.xfields or {}) do
 		local fs = b[field]
 		if fs then
-			local c = dim and DIM_TEXT or fs.baseColor
+			local c = dim and look.text or fs.baseColor
 			if c then fs:SetTextColor(c[1], c[2], c[3]) end
 		end
 	end
@@ -196,9 +209,10 @@ end
 -- Color and fade are set again too: on some clients the game's own helper resets them along with the grey.
 function J:KeepDim(b)
 	if not (b and b.dimmedJunk and b.icon) then return end
+	local look = J:DimLook()   -- (2.3.0-beta1)
 	b.icon:SetDesaturated(true)
-	b.icon:SetVertexColor(SEPIA[1], SEPIA[2], SEPIA[3])
-	b.icon:SetAlpha(DIM_ALPHA)
+	b.icon:SetVertexColor(look.tint[1], look.tint[2], look.tint[3])
+	b.icon:SetAlpha(look.alpha)
 end
 function J:RowHover(b, on) b.rowHover = on and true or false; J:PaintCell(b) end
 function J:CellEnter(jc)
@@ -397,8 +411,10 @@ function J:Watched(bag)
 	if bag == ns.BACKPACK then return J.watchPack ~= false end
 	return J.watchBags ~= false
 end
-J.UNWATCHED = "BagSmith can't see changes to your bags' Sell Junk settings here, so it won't sell from them automatically. The pouch still sells, going by what the game says right now."
-J.HOLD_HINT = "The game hasn't confirmed that change yet. To sell from that bag anyway, untick Sell Junk under Ignore this bag in its menu."
+-- (2.3.0-beta1, the plain-words pass, batch 2 #16)
+J.UNWATCHED = "BagSmith can't see when your bags' Sell Junk settings change, so it won't sell from those bags automatically. The pouch still sells, using the game's current settings."
+-- (2.3.0-beta1, the plain-words pass, batch 5 #8 and audit #14)
+J.HOLD_HINT = "The game hasn't confirmed that change yet. To sell from that bag anyway, uncheck Sell Junk under Ignore this bag in its menu."
 function J:SaleState(bag)
 	if not self:ClientHasIgnoreSellJunk(bag) then return "sell" end
 	if self:Unanswered(bag) then return "keep" end   -- (beta24; beta25: the one rule for both menus)
@@ -541,8 +557,10 @@ function J:Sell(kind, how, retried)
 		tries = tries + 1
 		if tries == 1 and J.blocked > before then
 			J.needsClick = true
-			if how == "auto" then J.autoBlocked = true; ns:Print("The game needs a click to sell: use Sell All Junk.")
-			else ns:Print("The game wants a click to sell marked items: use the Sell Marked button on the vendor window.") end
+			-- (2.3.0-beta1, the plain-words pass, batch 2 #14)
+			if how == "auto" then J.autoBlocked = true; ns:Print("The game only sells on a click, so use Sell All Junk.")
+			-- (2.3.0-beta1, the plain-words pass, batch 2 #14 and audit #5)
+			else ns:Print("The game only sells marked items on a click, so use the %s button on the vendor window.", J:ButtonTitle()) end
 			J:UpdateSellButton()
 			return
 		end
@@ -586,8 +604,9 @@ function J:Sell(kind, how, retried)
 			local more = #still - #names
 			local junk = kind == "all"
 			J.retry, J.retryJunk = true, junk
-			ns:Print("Didn't sell: %s%s. Click %s (the pouch on the vendor window) to try again.", table.concat(names, ", "),
-				more > 0 and (", and %d more"):format(more) or "", junk and "Sell Junk" or "Sell Marked")
+			-- (2.3.0-beta1, the plain-words pass, batch 2 #15 and audit #5)
+			ns:Print("Didn't sell: %s%s. Click %s, the pouch on the vendor window, to try again.", table.concat(names, ", "),
+				more > 0 and (", and %d more"):format(more) or "", J:ButtonTitle())
 		end
 		J:UpdateSellButton()
 	end

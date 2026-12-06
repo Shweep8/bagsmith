@@ -219,6 +219,7 @@ function View:WatchRowWidth()
 		-- 200 px floor), so a narrow list can't keep asking for rebuilds.
 		local made = self.trustedRowWidth
 		if self.sizing or not made or not w or w < 100 then return end
+		if self.autoWide then return end   -- (2.3.0-beta2) Auto Width: the list's width is not the list area's
 		if math.abs(math.floor(w) - made) > 1 then
 			-- (2.2.1-beta1) a redraw the window asks for itself (View:Refresh, "layout")
 			ns:NextFrame("rowwidth:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true, "layout") end end)
@@ -300,21 +301,30 @@ function View:OfferedColumns(order)
 end
 function View:OffersColumn(key) return ns.IndexOf(self:OfferedColumns(), key) ~= nil end
 
+-- (2.3.0-beta2) A column's width but Item's, as View:ColumnPlan gives it: its own (dragged), the icon columns' 30, a
+-- registered column's asked-for width, or its share of a row this wide (row). Apart so that Auto Width counts it the same.
+function View:ColumnWidth(key, row, narrow)
+	-- (1.12.0-beta1) a registered column starts at the width it asked for, in pixels
+	return self:Pref("colWidths")[key] or ((key == "jk" or key == "fv" or key == "cc") and 30) or ns.Columns:Width(key)
+		or math.floor(row * (narrow and 0.18 or COLW[key]))
+end
 -- Column plan, left to right. Item ("n") can sit anywhere in the order and
 -- takes whatever width the fixed columns leave; every other column uses its
 -- saved pixel width or a default fraction of the row, squeezed to fit when
 -- the window is too narrow for them.
 function View:ColumnPlan()
-	local width = self:RowWidth()
+	-- (2.3.0-beta2) Auto Width: the list's width comes from the settings (View:AutoListWidth), not from the list area, and
+	-- a column with no width of its own takes its share of View.AUTO_COL_ROW, as View:AutoColumnsWidth counted it
+	local auto = self:AutoListWidth()
+	self.autoWide = auto and true or nil
+	local width = auto or self:RowWidth()
 	local narrow = not self.big and width < 360
 	local order = self:OfferedColumns(narrow and { "n", "c" } or nil)
 	local global = self.isMain and ns.ui.global
 	local widths, fixed = {}, 0
 	for _, key in ipairs(order) do
 		if key ~= "n" then
-			-- (1.12.0-beta1) a registered column starts at the width it asked for, in pixels
-			local w = self:Pref("colWidths")[key] or ((key == "jk" or key == "fv" or key == "cc") and 30) or ns.Columns:Width(key)
-				or math.floor(width * (narrow and 0.18 or COLW[key]))
+			local w = self:ColumnWidth(key, auto and View.AUTO_COL_ROW or width, narrow)
 			widths[key] = w
 			fixed = fixed + w
 		end
@@ -529,7 +539,8 @@ end
 -- Section header values, in one format for the whole window. The item count
 -- sits beside the section's name ("Trade Goods (11)"); the right side holds
 -- only values: "V:" for the vendor value and "AH:" for the Auctionator total
--- (while that window's AH Price column is on), exact amounts, "-" for a
+-- (while a price addon is installed; 2.3.0-beta1, the maintainer's pick A: it
+-- used to need that window's AH Price column too), exact amounts, "-" for a
 -- missing value. One line when every header has room; otherwise every header
 -- stacks them as a small table:
 --     V:  6s 27c
@@ -708,6 +719,7 @@ end
 -- Refill the rows already on screen without moving anything. With
 -- blankGone, a row whose item has left becomes an empty gap.
 function View:RefreshInPlace(bank, blankGone)
+	local frozen = self:CombatLocked()   -- (2.3.0-beta5) buttons can be shown and hidden unless the game protects the window
 	local fp = ns:FilterPredicate(self.st.filters, self.st.sheet)
 	local live = bank and ns.bankItems or ns.items
 	-- Hidden at this vendor or auction house (the same rule as a full layout).
@@ -740,7 +752,7 @@ function View:RefreshInPlace(bank, blankGone)
 			-- total returns with the next full layout.
 			if old.merged and not r then
 				Buttons:Blank(b, { bag = old.bag, slot = old.slot, empty = true })
-				if not b:IsShown() and not InCombatLockdown() then b:Show() end
+				if not b:IsShown() and not frozen then b:Show() end
 			elseif r then
 				local rec = r
 				if old.merged and r.itemID == old.itemID and r.quality == old.quality then
@@ -759,18 +771,18 @@ function View:RefreshInPlace(bank, blankGone)
 				if hidden(r) then
 					-- A hidden item never shows as an active row: its button is
 					-- hidden (in combat that's blocked, so it's dimmed instead).
-					if InCombatLockdown() then Buttons:Fill(b, rec, { dim = true }) else b:Hide() end
+					if frozen then Buttons:Fill(b, rec, { dim = true }) else b:Hide() end
 				else
 					Buttons:Fill(b, rec, { dim = not fp(r) })
 					-- Hidden earlier for a hidden item: show it again now its slot
 					-- holds something visible.
-					if not b:IsShown() and not InCombatLockdown() then b:Show() end
+					if not b:IsShown() and not frozen then b:Show() end
 				end
-			elseif r == nil and (blankGone or InCombatLockdown()) then
+			elseif r == nil and (blankGone or frozen) then
 				-- (In combat the row can't be removed, but it mustn't keep showing the old item.)
 				Buttons:Blank(b, { bag = old.bag, slot = old.slot, empty = true })
-				if not b:IsShown() and not InCombatLockdown() then b:Show() end
-			elseif r == false and not b:IsShown() and not InCombatLockdown() then
+				if not b:IsShown() and not frozen then b:Show() end
+			elseif r == false and not b:IsShown() and not frozen then
 				-- An empty cell hidden while a hidden item sat in it: the slot is
 				-- empty again, so the empty cell shows again.
 				Buttons:Blank(b, { bag = old.bag, slot = old.slot, empty = true })
@@ -851,7 +863,16 @@ function View:SelfLayoutAllowed()
 	end
 	return true
 end
+local refresh   -- the redraw itself, below
+-- (2.3.0-beta1, the maintainer's pick A: AH on section headers) Each redraw asks the price addon at most once per item:
+-- the headers, the AH Price column, the Total row and a sort by AH Price share one memo, started fresh here and
+-- dropped when the redraw ends (Core/AH.lua, AH:BeginPass), so no redraw reads another's prices.
 function View:Refresh(force, reason)
+	local memo = ns.AH:BeginPass()
+	refresh(self, force, reason)
+	ns.AH:EndPass(memo)
+end
+refresh = function(self, force, reason)
 	if not self.frame:IsShown() or not Buttons.created then return end
 	-- No layout while the grip is held (1.7.3-beta2: the outline is being sized, not the window); letting go lays
 	-- out once, then again when sizes settle.
@@ -872,7 +893,7 @@ function View:Refresh(force, reason)
 	-- (1.4.1) ...except while a Clean Up you asked for is rearranging the bags: then everything lays out at once,
 	-- so no item shows in its new slot and its old place together until the pointer leaves.
 	local cleaning = ns.cleanupUntil and GetTime() < ns.cleanupUntil
-	if reason == "items" and not force and not bagsChanged and self.big and not cached and not InCombatLockdown()
+	if reason == "items" and not force and not bagsChanged and self.big and not cached and not self:CombatLocked()
 		and not cleaning and self.frame:IsMouseOver() and self.used and #self.used > 0 then
 		self:RefreshInPlace(bank, true)
 		self:UpdateFooter(bagInfo)
@@ -896,7 +917,9 @@ function View:Refresh(force, reason)
 		return
 	end
 
-	if InCombatLockdown() then
+	-- (2.3.0-beta5) Only where the game protects the window (View:CombatLocked): Forever's bags window is laid out in
+	-- combat as out of it, so tabs, search, sections and new loot work during a fight.
+	if self:CombatLocked() then
 		-- Visual-only refresh: refill frames already on screen, dim non-matches.
 		self:RefreshInPlace(bank, false)
 		local waiting = false
@@ -947,6 +970,7 @@ function View:Refresh(force, reason)
 	self:UpdateChrome(shown, total, bagInfo, cached)
 	self:UpdateFooter(bagInfo)
 	local tabsFor = self.frame:GetHeight() or 0   -- (2.2.0-beta2) the height the tabs are laid out for, just below
+	local tabsForW = self.frame:GetWidth() or 0   -- (2.3.0-beta2) and the width: Auto Width can set it just below
 	if self.big then self:UpdateTabs(); self:SyncTools() end
 	-- Auto size: content height plus chrome, capped by maxH.
 	-- (2.0.0-beta30) a list the game hasn't placed yet (just moved by the tabs above) reads no height: the chrome it
@@ -969,17 +993,26 @@ function View:Refresh(force, reason)
 	-- (2.2.0-beta2, Shweep: "Choice A") Fit to Items sized the window after the tabs were laid out: on a side they were
 	-- planned for the old height and ran past the window's foot when it shrank (a tab with few items, a search with no
 	-- results, Travel Mode). A height that changed lays them out again, so the ones that don't fit fold into "more".
-	if self.big and math.abs((self.frame:GetHeight() or 0) - tabsFor) > 0.5 then self:UpdateTabs() end
+	if self.big and (math.abs((self.frame:GetHeight() or 0) - tabsFor) > 0.5 or math.abs((self.frame:GetWidth() or 0) - tabsForW) > 0.5) then self:UpdateTabs() end
+	-- (2.3.0-beta2) Auto Width: the tabs just laid out can change what the list's width is kept within (a sidebar of
+	-- tabs, a strip outside at the screen's edge); the list is laid out again at the new width, once
+	if self.autoWide and math.abs((self:AutoListWidth() or width) - width) > 0.5 then
+		ns:NextFrame("autoWidth:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true, "layout") end end)
+	end
 	-- Only now is the final scroll height known; show the bar only if the
 	-- content still overflows it.
 	if self.scroll.ScrollBar then
 		local visible = self.scroll:GetHeight()
-		if self.isMain and ns.db.sizeMode == "auto" then visible = math.min(select(2, self:SizeLimits()), self.autoHeight) - chrome - 4
+		-- (2.3.0-beta2) with Auto Height, the screen's room is the cap (View:FitHeightCap)
+		-- (2.3.0-beta3) and while a search holds the window's size, its held height (View:FitHeight)
+		if self.isMain and ns.db.sizeMode == "auto" then visible = self:FitHeight() - chrome - 4
 		elseif self.kind == "bag" then visible = math.min(ns.db.bagMaxH, self.autoHeight) - chrome - 4 end
 		self:UpdateBarSpace(height, visible)
 		self:SyncScrollBar()
 		self:RestoreScroll(savedScroll, height, visible)
 	end
+	-- (2.3.0-beta3) a redraw with nothing narrowed notes the fit a search will hold (View:NoteFullFit)
+	if self.isMain then self:NoteFullFit() end
 	ns:Fire("VIEW_LAYOUT", self)   -- geometry is valid from here (the plugin API coalesces this into VIEW_UPDATED)
 end
 
@@ -1145,7 +1178,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 				-- can't be sold or used and doesn't look like room. In combat the
 				-- button can't be hidden, so it's only dimmed there.
 				local locked = r and not cached and ns.Sections and ns.Sections:HiddenNow(r, self.st.sheet)
-				if locked and not InCombatLockdown() then
+				if locked and not self:CombatLocked() then
 					b:Hide()
 					locks = locks + 1
 					self:LockCell(host, locks, r, x, yy, cell)
@@ -1357,7 +1390,8 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		for _, l in ipairs(pinLanes or {}) do have[l.id] = true end
 		for _, c in ipairs(ns.Sections:Customs()) do
 			local pinnedHere = pins[c.id] == true
-			local eligible = not have[c.id] and (pinnedHere or (grp == "type" and db.showEmptySections and ns.Sections:ShowsEmpty(c.id)))
+			-- (2.3.0-beta1) a pinned one follows Show Empty Pinned Sections and its own choice (it always showed)
+			local eligible = not have[c.id] and ((pinnedHere and ns.Sections:ShowsEmptyPinned(c.id)) or (not pinnedHere and grp == "type" and db.showEmptySections and ns.Sections:ShowsEmpty(c.id)))
 				-- hidden here (vendor or auction house), unless Show Hidden
 				and not (where and not ns.ui.showHidden and not ns.Sections:Shown(c.id, where))
 				-- (1.10.0-beta5) a section set to show on some sheets only: never elsewhere; on a category tab it was set
@@ -1576,6 +1610,9 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	-- fit MIN_HALF_ICONS icons. Recent pairs like any other section.
 	local COL_GAP, MIN_HALF_ICONS = 16, 4
 	local halfW = math.floor((width - COL_GAP) / 2)
+	-- (2.3.0-beta2, the maintainer's word on Auto Width: Icons Across counts the whole window) both halves keep halfW, and
+	-- under Auto Width the right one stands against the list's right edge, any spare room going in the gap between them
+	local rightX = self.autoWide and (width - halfW) or (halfW + COL_GAP)
 	local twoCol = not compact and iconMode and self.big and grp ~= "none" and db.splitView
 		and math.floor((halfW + GAP) / (cell + GAP)) >= MIN_HALF_ICONS
 	self.twoColumn = twoCol and true or false
@@ -1661,7 +1698,11 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			local info = { h = h, colW = colW, recent = lane.recent, emptyCustom = lane.emptyCustom, emptyHint = lane.emptyCustom and iconMode, emptySet = lane.noteOnly, setNote = lane.setNote, compact = compact }
 			if not lane.recent then
 				info.v = value > 0 and ns.Money(value) or "-"
-				if ns.AH:Available() and ns.IndexOf(self:Pref("cols"), "ah") then
+				-- (2.3.0-beta1, the maintainer's pick A: AH on section headers) AH whenever a price addon is installed,
+				-- in every window and view, whatever the window's columns (it used to need the AH Price column too, which
+				-- the default columns leave out). "AH: -" for a section with nothing to sell there stays. Show Section
+				-- Values off still hides them on the header (writeHeaderValues); the name's hover still shows them.
+				if ns.AH:Available() then
 					h.showAH = true
 					local total = 0
 					for _, r in ipairs(lane.items) do if not r.empty then total = total + (ns.AH:StackValue(r) or 0) end end
@@ -1949,7 +1990,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 						rowBottom = placeLane(lane, 0, halfW, rowTop)
 						inRow = true
 					else
-						rowBottom = math.max(rowBottom, placeLane(lane, halfW + COL_GAP, halfW, rowTop))
+						rowBottom = math.max(rowBottom, placeLane(lane, rightX, halfW, rowTop))
 						y = rowBottom
 						inRow = false
 					end
@@ -1961,7 +2002,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 					rowBottom = placeLane(lane, 0, halfW, rowTop)
 					inRow = true
 				else
-					rowBottom = math.max(rowBottom, placeLane(lane, halfW + COL_GAP, halfW, rowTop))
+					rowBottom = math.max(rowBottom, placeLane(lane, rightX, halfW, rowTop))
 					y = rowBottom
 					inRow = false
 				end
@@ -2000,7 +2041,8 @@ function View:PlaceGearSetsNote(host, y, width, show, lanes)
 		note.text:SetPoint("TOP", note, "TOP", 0, -10); note.text:SetJustifyH("CENTER")
 		note.btn = ns.TextButton(note, "Create Gear Set", 130, function() if ns.GearSets then ns.GearSets:PromptNew() end end)
 		note.btn:SetHeight(22); note.btn:SetPoint("TOP", note.text, "BOTTOM", 0, -10)
-		note.btn.tip = "Saves what you're wearing now as a gear set (shirt and tabard left out)."
+		-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 5 #6)
+		note.btn.tip = "Saves what you're wearing now as a gear set, except your shirt and tabard."
 		-- (1.11.0-beta5) the count, on a line of its own under the note when no set is showing
 		note.count = note:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall"))
 		note.count:SetPoint("TOP", note.text, "BOTTOM", 0, -4); note.count:SetJustifyH("CENTER"); note.count:Hide()

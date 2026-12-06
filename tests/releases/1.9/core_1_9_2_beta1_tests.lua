@@ -99,10 +99,12 @@ end)()
 	local P = n.SettingsPanel
 	P:Show(); P:ShowPage("icons"); M.runTimers()
 	local c, s
-	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == "unusableOverlay" then c = w end end
+	-- (by design since 2.3.0-beta4: Unusable Items, a choice of Red Overlay or Off as two picture cards, with Opacity
+	-- beside it; it was the switch Unusable Item Overlay, with Unusable Item Opacity under it)
+	for _, w in ipairs(P.pools.pick) do if w:IsShown() and w.key == "unusableOverlay" then c = w end end
 	for _, w in ipairs(P.pools.step) do if w:IsShown() and w.key == "unusableOverlayOpacity" then s = w end end
-	check(c and c.text.text == "Unusable Item Overlay" and c.help.text == "Marks equipment, recipes and consumables whose requirements your current character does not meet with a translucent red overlay.", "the switch, with Jeor's description")
-	check(s and s.text.text == "Unusable Item Opacity", "its opacity: \"Unusable Item Opacity\"")
+	check(c and c.text.text == "Unusable Items" and c.help.text == "Puts a see-through red overlay on gear, recipes and consumables whose requirements this character doesn't meet.", "the choice, with Jeor's description")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #1)
+	check(s and s.text.text == "Opacity", "its opacity, beside it: \"Opacity\"")
 	check(P:InRelease("keys", "unusableOverlay"), "on the NEW list for 1.9.2")
 	P:Hide()
 	check((n.errors or 0) == 0, "no errors")

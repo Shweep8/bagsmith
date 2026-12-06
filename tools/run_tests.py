@@ -22,7 +22,7 @@ Exit status is non-zero if anything failed. The core suite (tests/run.lua) began
 by-design updates since are listed in docs/plugins/TEST-RESULTS.md and the handoff. These are mock results: the harness models
 the client (tests/mock.lua) and is not evidence of behavior in the actual game.
 """
-import sys, os, re, time, argparse
+import sys, os, re, time, argparse, json
 try:
     from lupa.lua51 import LuaRuntime
 except ImportError:
@@ -148,11 +148,41 @@ def resolve(arg):
 _COUNT = re.compile(rb"^(\d+) passed, (\d+) failed\s*$", re.M)
 
 
+def secs_in(output):
+    """A set's time in seconds from its last line ("path: ok (12s)"), or None."""
+    m = None
+    for m in _SECS.finditer(output.decode("utf-8", "replace") if isinstance(output, bytes) else output): pass
+    return float(m.group(1)) if m else None
+
+
 def checks_in(output):
     """The checks a set reported ("N passed, M failed"; the last such line), or None."""
     m = None
     for m in _COUNT.finditer(output): pass
     return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+TIMINGS = "tests/.timings"
+_SECS = re.compile(r": (?:ok|FAILED) \((\d+)s\)\s*$", re.M)
+
+
+def load_timings():
+    """(2.3.0-beta3) Each set's time on the last run on this machine, to start the longest first. Not in git; a
+    missing or unreadable file only means the default order."""
+    try:
+        with open(TIMINGS, encoding="utf-8") as f: return {k: float(v) for k, v in json.load(f).items()}
+    except Exception:
+        return {}
+
+
+def save_timings(results):
+    t = load_timings()
+    for path, (fails, c, secs) in results.items():
+        if secs is not None: t[path] = secs
+    try:
+        with open(TIMINGS, "w", encoding="utf-8") as f: json.dump(t, f, indent=0, sort_keys=True)
+    except Exception:
+        pass
 
 
 def run_sets(jobs, workers):
@@ -164,17 +194,19 @@ def run_sets(jobs, workers):
         out.write(("== %s\n" % path).encode()); out.write(data)
         if data and not data.endswith(b"\n"): out.write(b"\n")
         out.flush()
-        results[path] = (fails, checks_in(data))
+        results[path] = (fails, checks_in(data), secs_in(data))
     if workers <= 1:
         for path, prelude in jobs:
             print("==", path); sys.stdout.flush()
             p, fails, data = run_captured((path, prelude))
             out.write(data); out.flush()
-            results[path] = (fails, checks_in(data))
+            results[path] = (fails, checks_in(data), secs_in(data))
     else:
         from concurrent.futures import ProcessPoolExecutor
-        # the longest first (the core suite), so it isn't left running alone at the end
-        order = sorted(range(len(jobs)), key=lambda i: jobs[i][0] != CORE)
+        # the longest first, so none is left running alone at the end: by each set's time on the last run here
+        # (tests/.timings), else the core suite first as before
+        last = load_timings()
+        order = sorted(range(len(jobs)), key=lambda i: (-(last.get(jobs[i][0]) or (10 ** 6 if jobs[i][0] == CORE else 0)), i))
         done = {}
         with ProcessPoolExecutor(max_workers=workers) as ex:
             futures = {i: ex.submit(run_captured, jobs[i]) for i in order}
@@ -189,9 +221,10 @@ def run_sets(jobs, workers):
                     done[i] = (jobs[i][0], 1, ("ERROR: the worker running this set stopped: %r\n%s: FAILED\n" % (e, jobs[i][0])).encode())
                 while nxt in done:
                     show(*done.pop(nxt)); nxt += 1
-    bad = sum(1 for f, _ in results.values() if f)
-    passed = sum(c[0] for _, c in results.values() if c)
-    failed = sum(c[1] for _, c in results.values() if c)
+    save_timings(results)
+    bad = sum(1 for f, _, _ in results.values() if f)
+    passed = sum(c[0] for _, c, _ in results.values() if c)
+    failed = sum(c[1] for _, c, _ in results.values() if c)
     return bad, passed, failed, results
 
 
@@ -261,7 +294,7 @@ def main(argv):
     if a.results:
         with open(a.results, "w", encoding="utf-8") as f:
             for path, _ in jobs:
-                fails, c = results[path]
+                fails, c, _ = results[path]
                 f.write("%s\t%s\t%s\t%s\n" % (path, "FAILED" if fails else "ok", c[0] if c else "-", c[1] if c else "-"))
     print("%d set(s), %s checks passed, %d failed, in %.0fs (%d at once)" % (len(jobs), format(passed, ","), failed, time.time() - t, workers))
     print("ALL OK" if not bad else "FAILURES: %d set(s)" % bad)

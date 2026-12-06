@@ -73,14 +73,16 @@ local NEW18 = { release = "1.8", pages = { look = true, icons = true, profile = 
 
 	-- a click opens Settings on the page, at the heading
 	f.content.scripts.OnHyperlinkClick(f.content, "bagsmith:settings:icons:Special Bag Slot Indicators", "Settings > Item Icons", "LeftButton")
-	check(P.frame and P.frame:IsShown() and P.page == "icons", "the link opens Settings on Item Icons")
+	-- (by design since 2.3.0-beta4: the indicators have a page of their own, Special Bags, under Item Icons; a link that
+	-- names them by their old heading lands there, at the top of its settings)
+	check(P.frame and P.frame:IsShown() and P.page == "specialbags", "the link opens Settings on Item Icons > Special Bags")
 	local ok, y = P:Open("icons", "Special Bag Slot Indicators")
-	check(ok and type(y) == "number" and y > 0, "Open finds the heading lower on the page: " .. tostring(y))
-	local headAt
-	-- (by design since 2.0.0-beta5: on the redone Item Icons page Special Bag Slot Indicators is a folded More card, and
-	-- the card's line is its heading; it was a headed card. The link opens the card and goes to its line.)
-	for _, h in ipairs(P.pools.more) do if h:IsShown() and h.text.text == "Special Bag Slot Indicators" and h.open then headAt = h.points[1] and -h.points[1][5] end end
-	check(headAt == y, "the heading's place is the one scrolled to: " .. tostring(headAt))
+	check(ok and type(y) == "number" and P.page == "specialbags", "Open finds where its settings start: " .. tostring(y))
+	-- (by design since 2.3.0-beta4: the indicators' card, Special Bag Slot Indicators, opens its page under the page's
+	-- line, the Special Bag list first; the place Open names is that card's, below the line)
+	local pick
+	for _, w in ipairs(P.pools.dropdown or {}) do if w:IsShown() and w.key == "bagKindPick" then pick = w end end
+	check(pick and y > 0 and math.abs(y - (pick.rowY or -999)) <= 12, "the card's place is the one named, where the Special Bag list stands: " .. tostring(y) .. ", " .. tostring(pick and pick.rowY))
 	check(P.scroll:GetVerticalScroll() >= 0, "the page scrolls there, within its room")
 	ok, y = P:Open("look", "No Such Heading")
 	check(ok and y == nil and P.page == "look" and P.scroll:GetVerticalScroll() == 0, "a heading the page doesn't have: the top of the page")
@@ -123,10 +125,12 @@ end)()
 	-- cards; they were headed cards. A More card's line wears no NEW tag (Panel:More has drawn none since 2.0.0-beta1),
 	-- so on the page this heading's tag is gone. The new settings inside a card still wear theirs, as Gold Frame for
 	-- Quest Items does just below, and in search results, where a card's name is a heading again, it wears it still.)
-	check(rowTag("more", function(w) return w.text.text == "Special Bag Slot Indicators" end) == false, "Special Bag Slot Indicators, a More card now: no NEW on its line")
+	-- (by design since 2.3.0-beta4: Special Bag Slot Indicators and Marks left Item Icons for its two pages, Special Bags
+	-- and Corners & Marks, so neither has a line here)
+	check(rowTag("more", function(w) return w.text.text == "Special Bag Slot Indicators" end) == nil, "Special Bag Slot Indicators: no line on Item Icons now")
 	-- (by design since 2.0.0-beta6: Gold Frame for Quest Items is a row of picture cards on the plain card; it was a switch)
 	check(rowTag("pick", function(w) return w.key == "questFrame" end) == true, "Gold Frame for Quest Items: NEW")
-	check(rowTag("more", function(w) return w.text.text == "Marks" end) == false, "Marks: no NEW")
+	check(rowTag("more", function(w) return w.text.text == "Marks" end) == nil, "Marks: no line on Item Icons now")
 	P:SetQuery("special bag slot")
 	check(rowTag("head", function(w) return w.text.text == "Special Bag Slot Indicators" end) == true, "Special Bag Slot Indicators: NEW where it is a heading, in search results")
 	check(rowTag("head", function(w) return w.text.text == "Marks" end) == nil, "(and Marks is not among them)")

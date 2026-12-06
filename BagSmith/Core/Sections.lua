@@ -371,7 +371,8 @@ function S:SheetDeleted(name)
 			for i = #c.sheets, 1, -1 do if c.sheets[i] == name then table.remove(c.sheets, i); changed = true end end
 			if #c.sheets == 0 then
 				c.sheets = nil
-				ns:Print("The section \"%s\" was only shown on the tab %s; it now shows on every tab.", c.name, name)
+				-- (2.3.0-beta1, the plain-words pass, batch 2 #11)
+				ns:Print("The section \"%s\" was only shown on the tab %s. It now shows on every tab.", c.name, name)
 			end
 		end
 	end
@@ -487,7 +488,8 @@ function S:Rules(id) local c = self:Custom(id); return c and c.rules or nil end
 -- A new section with rules, last in priority.
 function S:CreateWithRules(name, rules)
 	local clean = ns.Rules and ns.Rules.Clean(rules)
-	if not clean then return nil, "Tick at least one thing for the items to have in common." end
+	-- (2.3.0-beta1, the plain-words pass, batch 5 #8 and audit #14)
+	if not clean then return nil, "Check at least one thing for the items to have in common." end
 	local id, why = self:Create(name)
 	if not id then return nil, why end
 	self:SetRules(id, clean)
@@ -628,7 +630,8 @@ function S:Delete(id)
 	for _, key in ipairs({ "sheets", "bankSheets" }) do
 		for _, sh in ipairs(ns.db[key] or {}) do
 			if type(sh.f) == "table" and ns.DropFilterSection(sh.f, id) then
-				ns:Print("The tab \"%s\" was filtered by the section %s; it now shows every category.", sh.n or "?", label)
+				-- (2.3.0-beta1, the plain-words pass, batch 2 #11 and audit #23)
+				ns:Print("The tab \"%s\" was filtered by the section %s. It now shows every section.", sh.n or "?", label)
 			end
 		end
 	end
@@ -640,6 +643,13 @@ end
 function S:ShowsEmpty(id)
 	local c = self:Custom(id)
 	return (ns.db.showEmptySections and c and c.showEmpty ~= false) and true or false
+end
+-- (2.3.0-beta1, Shweep: "we need to make sure pinned sections is understood and that under Pinned Sections we offer a
+-- way to change that behavior") A pinned section always showed while empty. Now Show Empty Pinned Sections (on, as
+-- before) is its master switch, as Show Empty Custom Sections is the others'; each section's own choice counts for both.
+function S:ShowsEmptyPinned(id)
+	local c = self:Custom(id)
+	return (ns.db.showEmptyPinned ~= false and c and c.showEmpty ~= false) and true or false
 end
 function S:SetShowEmpty(id, on)
 	local c = self:Custom(id)

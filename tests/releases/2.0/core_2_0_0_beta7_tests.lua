@@ -109,13 +109,16 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:Show(); M.runTimers()
 	P:ShowPage("icons"); M.runTimers()
 	local texts = shown(P, "text")
-	check(#texts == 1 and texts[1].text.text == "Frames, marks and corners on your item icons.", skin .. ": Item Icons opens with: " .. tostring(texts[1] and texts[1].text.text))
+	-- (by design since 2.3.0-beta4: the marks and corners have a page of their own, Corners & Marks, so the page's line
+	-- says what it is for now; it was "Frames, marks and corners on your item icons.")
+	check(#texts == 1 and texts[1].text.text == "How your item icons look, and what they tell you.", skin .. ": Item Icons opens with: " .. tostring(texts[1] and texts[1].text.text))
 	local b, q, w = row(P, "pick", "border"), row(P, "pick", "questFrame"), row(P, "pick", "borderWeight")
 	-- (2.0.0-beta11 gave Rarity Frames a line of help and 2.0.0-beta12 took it out again, by design both times, on
 	-- Shweep's word: this check is as it was before the two)
 	check(b and b.text.text == "Rarity Frames" and cardNames(b) == "All*|Green and Up|Off" and not b.help:IsShown(), skin .. ": Rarity Borders is named Rarity Frames, its three choices as they were: " .. tostring(b and b.text.text))
 	check(w and w.text.text == "Icon Frame Weight" and cardNames(w) == "Normal*|Bold" and w.help:IsShown() and w.help.text == WEIGHT_HELP, skin .. ": Icon Border Weight is named Icon Frame Weight, and its help says frames: " .. tostring(w and w.help.text))
-	check(q and q.text.text == "Gold Frame for Quest Items" and cardNames(q) == "Gold Frame*|Off" and q.help:IsShown() and q.help.text == QUEST_HELP, skin .. ": Gold Frame for Quest Items keeps its name, and its help is the line he chose: " .. tostring(q and q.help.text))
+	-- (by design since 2.3.0-beta4, Shweep: "think that is backwards for ease of skimming": Quest Item Frame)
+	check(q and q.text.text == "Quest Item Frame" and cardNames(q) == "Gold Frame*|Off" and q.help:IsShown() and q.help.text == QUEST_HELP, skin .. ": Quest Item Frame, and its help is the line he chose: " .. tostring(q and q.help.text))
 	check(top(b) < top(q) and top(q) < top(w), skin .. ": the three rows in the order they had")
 	-- the keys are as they were: what a card saves, and where
 	click(M, card(P, "border", "unc"))
@@ -141,7 +144,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(pagesRead >= 24 and #said == 0, skin .. ": with every card open, none of Settings' " .. pagesRead .. " pages says border (" .. table.concat(said, ",") .. ")")
 	-- (2.0.0-beta11 gave Rarity Frames a line of help and 2.0.0-beta12 took it out again, by design both times, on
 	-- Shweep's word: this check is as it was before the two)
-	check(frames == 7, skin .. ": and Item Icons says frame where it means an icon's edge: its line, three names, a card and two help lines (" .. frames .. " times)")
+	-- (by design since 2.3.0-beta4: six; the page's new line names no frame)
+	check(frames == 6, skin .. ": and Item Icons says frame where it means an icon's edge: three names, a card and two help lines (" .. frames .. " times)")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 do
@@ -178,7 +182,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- the old names find the renamed rows
 	local k = find("rarity borders")
 	-- (by design since 2.0.0-beta18: the card Rarity Frames is on is named Frames; it was Appearance)
-	check(k.border == "pick" and count(k) == 1 and row(P, "pick", "border").text.text == "Rarity Frames" and under(P, row(P, "pick", "border")) == "Frames" and titles(P) == "Results:|Item Icons",
+	check(k.border == "pick" and count(k) == 1 and row(P, "pick", "border").text.text == "Rarity Frames" and under(P, row(P, "pick", "border")) == "At a Glance" and titles(P) == "Results:|Item Icons",   -- (by design since 2.3.0-beta4: its heading is At a Glance)
 		skin .. ": rarity borders finds Rarity Frames, alone, under Item Icons: " .. titles(P))
 	k = find("icon border weight")
 	-- (2.0.0-beta11 gave Rarity Frames a line of help and 2.0.0-beta12 took it out again, by design both times, on
@@ -206,8 +210,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta18: the card that holds the three is named Frames, so "frames", and "borders" with it, name the
 	-- card and find it whole, Gold Frame for Quest Items too; they found the two rows that say frames. "frame" and
 	-- "border", above, still find the three by their own words.)
-	check(kb.border == "pick" and kb.borderWeight == "pick" and kb.questFrame == "pick" and count(kb) == count(kf) and kf.border == "pick" and kf.borderWeight == "pick" and kf.questFrame == "pick" and under(P, row(P, "pick", "questFrame")) == "Frames",
-		skin .. ": borders and frames name the Frames card and find its three rows")
+	-- (by design since 2.3.0-beta4: no card is named Frames now; At a Glance holds the three, so "frames" and "borders"
+	-- find the two rows that say frames, as they did before 2.0.0-beta18, under At a Glance)
+	check(kb.border == "pick" and kb.borderWeight == "pick" and not kb.questFrame and count(kb) == count(kf) and kf.border == "pick" and kf.borderWeight == "pick" and not kf.questFrame and under(P, row(P, "pick", "border")) == "At a Glance",
+		skin .. ": borders and frames find the two rows that say frames")
 	-- while the word is being typed: nothing from three letters, the rows from four
 	k = find("bor")
 	check(not k.border and not k.borderWeight and not k.questFrame, skin .. ": bor is not yet looking for frames")
@@ -239,7 +245,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	k = find("rarity")
 	check(k.border == "pick" and k.rtext == "check", skin .. ": rarity finds Rarity Frames and Color Item Names by Rarity, as before")
 	k = find("dim junk")
-	check(k.dimJunk == "check" and count(k) == 1, skin .. ": dim junk finds Dim Junk alone, as before")
+	-- (by design since 2.3.0-beta4: At a Glance's search words are only the old headings' names, so a search for a row
+	-- finds that row: Dim Junk, alone; it found the three rows of Junk & Unusable Items)
+	check(k.__dimJunk == "pick" and not k.iconSize and count(k) == 1, skin .. ": dim junk finds Dim Junk, alone")   -- (by design since 2.3.0-beta1: Dim Junk Look's name holds the words too)   -- (by design since 2.3.0-beta2: Dim Junk as four cards, one row in place of the switch and Dim Junk Look)   -- (by design since 2.3.0-beta3: the card is named for junk, so its name finds its three rows)
 	-- a picture drawn in a text is not words: Show Section Values has a coin in its help, whose file is "...MoneyFrame..."
 	k = find("gold frame")
 	check(k.questFrame == "pick" and not k.sectionValues and count(k) == 1, skin .. ": gold frame finds Gold Frame for Quest Items, and not Show Section Values by its coin's file name")
@@ -640,7 +648,7 @@ end
 for _, skin in ipairs({ "modern", "classic" }) do
 	-- Global Inventory's three pages: that their settings live outside your profiles is the page's opening line, and in
 	-- search results the first line of the card, as it was when they led with a heading (Shweep, 1.9.0-beta6)
-	local GLOBAL = "For Global Inventory (the globe), on every character. These settings live outside your profiles: switching profile or character doesn't change them."
+	local GLOBAL = "These apply to Global Inventory, the globe button, on every character. They aren't part of any profile, so switching profile or character doesn't change them."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #6)
 	local n, M, P = boot(skin)
 	P:Show(); M.runTimers()
 	local function texts() local t = {}; for _, w in ipairs(shown(P, "text")) do t[#t + 1] = w end; table.sort(t, function(a, b) return top(a) < top(b) end); return t end

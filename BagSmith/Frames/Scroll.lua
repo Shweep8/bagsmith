@@ -94,7 +94,7 @@ function View:RefreshCanvas(why)
 	if self.sizing then return end
 	local sf, child = self.scroll, self.child
 	if not (sf and child and sf.SetScrollChild and self.frame:IsShown()) then return end
-	ns:Safely("canvas" .. self.name, function()
+	ns:SafelyIf(self:CombatLocked(), "canvas" .. self.name, function()   -- (2.3.0-beta5)
 		if self.sizing or not self.frame:IsShown() then return end
 		-- (the log line can never stop the fix: it's shielded)
 		if ns.db and ns.db.debug then pcall(function()
@@ -158,7 +158,7 @@ function View:EnsureListPlaced(check)
 		end
 		return
 	end
-	ns:Safely("place" .. self.name, function()
+	ns:SafelyIf(self:CombatLocked(), "place" .. self.name, function()   -- (2.3.0-beta5)
 		if not (self.frame:IsShown() and unplaced(sf)) then return end
 		self.placeTries = (self.placeTries or 0) + 1
 		self.placeReported = false
@@ -173,7 +173,7 @@ function View:EnsureListPlaced(check)
 		self.placeNudge = 1
 		self:PlaceScroll()
 		ns:NextFrame("placeback:" .. self.name, function()
-			ns:Safely("placeback" .. self.name, function()
+			ns:SafelyIf(self:CombatLocked(), "placeback" .. self.name, function()
 				self.placeNudge = nil
 				self:PlaceScroll()
 				ns:Guard("Refresh " .. (self.name or "window"), self.Refresh, self, true, "placed")
@@ -263,7 +263,14 @@ function View:SetupScroll(scroll, child)
 		if ns.Buttons and ns.Buttons.WakeModernBorders then ns.Buttons:WakeModernBorders() end
 	end)
 	-- The template resets the bar's range whenever the game's range changes.
-	scroll:HookScript("OnScrollRangeChanged", function() self:SyncScrollBar() end)
+	-- (2.3.0-beta7) and shows the bar whenever there's anything to scroll: put away, it goes back away (View:ShowBar)
+	scroll:HookScript("OnScrollRangeChanged", function() self:SyncScrollBar(); self:KeepBarAway() end)
+end
+-- The bar put away (View:ShowBar) and the template just showed it: away again, before it is ever drawn. Whether it is
+-- needed now is the next redraw's to decide (View:UpdateBarSpace), with the list's lane.
+function View:KeepBarAway()
+	local bar = self.scroll and self.scroll.ScrollBar
+	if bar and self.barOn == false and bar:IsShown() then bar:Hide() end
 end
 
 -- Rule 5: after a rebuild, back to the trusted position (clamped to the
@@ -295,7 +302,7 @@ end
 -- Finish the release layout before repairing the scroll canvas.
 function View:FinishResizeLayout()
 	if self.sizing or not self.frame:IsShown() then return end
-	ns:Safely("resizefinish:" .. self.name, function()
+	ns:SafelyIf(self:CombatLocked(), "resizefinish:" .. self.name, function()   -- (2.3.0-beta5)
 		if self.sizing or not self.frame:IsShown() then return end
 		self:PlaceScroll()
 		local ok = ns:Guard("Resize " .. self.name, self.Refresh, self, true)

@@ -182,7 +182,8 @@ function ns.ShareWindow(mode, mode2)
 	elseif mode == "share" then
 		local code, err = ns.Share:Export()
 		f.title:SetText("Share Profile: " .. ns.profileName); if ns.Classic then ns.Classic:RefreshTitle(f) end
-		f.help:SetText("This code holds the profile's settings and saved tabs. Copy it to keep it, or give it to someone; they import it in Settings > Profile.")
+		-- (2.3.0-beta1, the plain-words pass, batch 10 #5)
+		f.help:SetText("This code holds the profile's settings and saved tabs. Copy it to keep it, or give it to someone. They can import it in Settings > Profile.")
 		f.locked = code or ""
 		f.edit:SetText(code or "")
 		f.hint:SetText(code and ((IsMacClient and IsMacClient()) and "Press Cmd+C to copy" or "Press Ctrl+C to copy") or ("|cffff6060" .. tostring(err) .. "|r"))
@@ -191,7 +192,8 @@ function ns.ShareWindow(mode, mode2)
 		f.close:ClearAllPoints(); f.close:SetPoint("BOTTOMRIGHT", -14, 12)
 	else
 		f.title:SetText("Import Profile"); if ns.Classic then ns.Classic:RefreshTitle(f) end
-		f.help:SetText("Paste a BagSmith profile code. It's added as a new profile; nothing you have now is changed.")
+		-- (2.3.0-beta1, the plain-words pass, batch 10 #6)
+		f.help:SetText("Paste a BagSmith profile code. It's added as a new profile, and nothing you have now changes.")
 		f.locked = nil
 		f.edit:SetText("")
 		f.name:SetText("")
@@ -484,7 +486,8 @@ function Popups:BuildFilters(view)
 		return ns.Rules:Options(k)
 	end
 	f.add = ns.TextButton(f.rulesChild, "+ Add a Rule", 104, function(b) L:AddMenu(b) end); f.add:SetHeight(22)
-	f.hint = fs(f.rulesChild); f.hint:SetText("Pick two or more on one line and either one counts."); tint(f.hint, "muted")
+	-- (2.3.0-beta1, the plain-words pass, batch 10 #2)
+	f.hint = fs(f.rulesChild); f.hint:SetText("Pick two or more on one line and any of them counts."); tint(f.hint, "muted")
 	-- (1.10.0-beta13, the beta12 audit's F3) conditions from an older version that couldn't become rules here
 	f.older = fs(f.rulesChild); f.older:SetWidth(RULES_W - 4); f.older:SetJustifyH("LEFT"); f.older:SetWordWrap(true); f.older:Hide()
 
@@ -680,6 +683,7 @@ function Popups:SaveAsSection(f)
 	if f.list and f.list.Commit then f.list:Commit() end   -- (1.10.0-beta11)
 	local rules, note = self:SectionRules(v.st.filters)
 	local name = f.sheetBox:GetText() or ""
+	f.sheetBox:SetText("")   -- (2.3.0-beta1) handed on to the section editor, it isn't kept here for next time
 	ns.SectionEditor:Open(nil, { name = name, rules = rules, note = note })
 end
 
@@ -763,7 +767,10 @@ function Popups:OpenFilters(view, mode, sheetName)
 		local list = view.isBank and ns.db.bankSheets or ns.db.sheets
 		for _, s in ipairs(list) do if s.n == sheetName then view.st.filters = ns.CleanFilters(s.f); if view.search then view.search:SetText(view.st.filters.text) end end end
 		f.sheetBox:SetText(sheetName)
-	elseif mode == "new" then
+	else
+		-- (2.3.0-beta1, Shweep: "when you go back into Filter it seems to keep ur last entered value under \"Keep these
+		-- filters\"") opened to make a new tab or from the Filter button, the name starts empty: it kept an edited
+		-- tab's name, a name typed and never saved, or the one given to Save as Section...
 		f.sheetBox:SetText("")
 	end
 	self:SyncFilters()

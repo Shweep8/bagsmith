@@ -218,9 +218,10 @@ check(not ns.ui.owner, "reopening resets to own character")
 M.combat = true; M.fire("PLAYER_REGEN_DISABLED")
 local ok = pcall(function() ns:Set("grp", "bag"); M.fire("BAG_UPDATE_DELAYED"); M.runTimers(); ns.ui.filters.text = "staff"; ns:RefreshViews(true) end)
 check(ok, "no protected calls in combat")
-check(main.statusText.text == "Layout locked in combat", "combat status")
+-- (by design since 2.3.0-beta5, Shweep: players "can't click through the tabs or anything" in combat; in game, BagSmithItem0_1:IsProtected() printed "false false": on Forever the item buttons are free in combat, so the bags window is laid out as out of it; the old freeze, on a client that protects them, is checked in core_2_3_0_beta5_tests.lua)
+check(main.statusText.text == "" and shownButtons() == 1, "in combat the layout runs at once, no \"locked\" line: " .. shownButtons())
 M.combat = false; M.fire("PLAYER_REGEN_ENABLED")
-check(main.statusText.text == "" and shownButtons() == 1, "deferred layout ran after combat: " .. shownButtons())
+check(main.statusText.text == "" and shownButtons() == 1, "and is as it was after combat: " .. shownButtons())
 ns.ui.filters.text = ""; ns:Set("grp", "type")
 
 -- Settings panel and drawer build without errors
@@ -524,7 +525,7 @@ M.put(3, 20, { id = 3002, name = "Late Item", q = 1, class = 15, subclass = 4, t
 M.combat = true; M.fire("PLAYER_REGEN_DISABLED")
 local okc = pcall(function() M.fire("BAG_UPDATE_DELAYED"); M.runTimers() end)
 check(okc and #ns.Buttons.byBag[3] == 18, "no buttons created in combat")
-check(main.statusText.text:find("new bag slots"), "status explains the wait: " .. tostring(main.statusText.text))
+check(main.statusText.text:lower():find("new bag slots"), "status explains the wait: " .. tostring(main.statusText.text))   -- (by design since 2.3.0-beta5: the window is laid out in combat, and its line, "New bag slots appear after combat", starts the sentence)
 M.combat = false; M.fire("PLAYER_REGEN_ENABLED")
 check(#ns.Buttons.byBag[3] == 20 and ns.Buttons:Get(3, 20):IsShown(), "buttons created after combat and the item appears")
 -- the Filters window's bags follow the bag set
@@ -2208,7 +2209,7 @@ end)()
 		-- (by design since 2.0.0-beta29, from 1.12.4: the bank's broom stands between the search box and Filter, 4 px
 		-- either side; it was the search box, 6 px, then Filter, in the bank as in the bags)
 		local after = v.btnCleanBank and (4 + v.btnCleanBank:GetWidth() + 4) or 6
-		local filterRight = sp[4] - (v.belowShift or 0) + after + v.btnFilter:GetWidth()
+		local filterRight = sp[4] - (v.belowShift or 0) + (v.noteRoom or 0) + after + v.btnFilter:GetWidth()   -- (by design since 2.3.0-beta1: the search row: Filter (and the bank's broom) hang after the room the box keeps for its note)
 		return math.abs(filterRight - boxRight) < 0.01 and math.abs(v.toolsEnd - boxRight) < 0.01, filterRight, boxRight
 	end
 	for _, skin in ipairs({ "modern", "classic", "modern" }) do
@@ -3004,7 +3005,7 @@ end)()
 	P:Show(); P:ShowPage("bagcols")
 	local ahRow
 	for _, l in ipairs(P.pools.list) do for _, r in ipairs(l.rows) do if r:IsShown() and r.id == "ah" then ahRow = r end end end
-	check(ahRow and not ahRow.box:IsEnabled() and ahRow.tip and ahRow.tip:find("Install Auctionator"), "Columns page: AH Price is greyed out with a tooltip saying to install Auctionator")
+	check(ahRow and not ahRow.box:IsEnabled() and ahRow.tip and ahRow.tip:find("from Auctionator, Blackthornes Tradeskills or TradeSkillMaster. Install one to use this column.", 1, true), "Columns page: AH Price is greyed out with a tooltip saying to install Auctionator")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #9 and audit #4)
 	P:Hide()
 	local prices = { [9001] = 25000, [9003] = 40 }
 	_G.Auctionator = { API = { v1 = {
@@ -3864,7 +3865,7 @@ end)()
 	nT:Set("recentSection", false); nT:Set("keys", false); nT:Set("reagent", "inline"); P:ShowPage("sections")
 	rec, keys, rb = orderRow("Recent Items"), orderRow("Keys"), orderRow("Reagent Bag Slot")
 	local muted = { nT.Skins:Color("muted") }
-	check(rec.text.text == "Recent Items (off)" and rec.text.textColor[1] == muted[1] and rec.tip:find("Tick Recent Items in Settings > Dynamic Sections", 1, true),
+	check(rec.text.text == "Recent Items (off)" and rec.text.textColor[1] == muted[1] and rec.tip == "Recent Items is off. Turn it on in Settings > Dynamic Sections.",   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #8)
 		"Recent off: dimmed, (off), and the tooltip says how to turn it on")
 	check(keys.text.text == "Keys" and not keys.tip, "Keys off: not dimmed (By Type always gives keys their section)")
 	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: "Reagent Bag Slot (off)", and "Your reagent bag slot's items")
@@ -4238,10 +4239,10 @@ end)()
 	check(n.ui.owner == "Elsewhere" and main.charReset:IsShown(), "browsing another character (setup)")
 	main.btnTravel:GetScript("OnClick")(main.btnTravel); M.runTimers()
 	check(n.ui.owner == nil and travelState(), "entering Travel Mode while browsing another character goes back to your own bags, picker hidden")
-	-- Combat: the switch waits for combat to end.
+	-- Combat: (by design since 2.3.0-beta5, Shweep: players "can't click through the tabs or anything" in combat; in game, BagSmithItem0_1:IsProtected() printed "false false": on Forever the item buttons are free in combat, so the bags window is laid out as out of it; the old freeze, on a client that protects them, is checked in core_2_3_0_beta5_tests.lua)
 	M.combat = true
 	main.btnTravel:GetScript("OnClick")(main.btnTravel)
-	check(not n.db.travelMode and main.titleText.text ~= "Bags", "in combat the setting changes at once, the layout waits")
+	check(not n.db.travelMode and normalState(), "in combat the setting and the layout change at once")
 	M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); M.runTimers()
 	check(normalState(), "after combat the layout catches up")
 	-- Classic.
@@ -4736,7 +4737,7 @@ end)()
 	-- read under each is its first line of text, by its first 30 letters as readPage() keeps it.)
 	grouped("loothelper", "Loot Exclusion List | Protected Items | What Shows Up First", {   -- (1.7.0-beta1, by design: Protected Items)
 		[("Items the Loot Helper won't make room for. This list only affects the Loot Helper."):sub(1, 30)] = "Loot Exclusion List",
-		[("Items in your bags the Loot Helper won't suggest destroying, without making them favorites."):sub(1, 30)] = "Protected Items",
+		[("Items in your bags the Loot Helper won't suggest destroying. Unlike favorites, they're treated normally everywhere else."):sub(1, 30)] = "Protected Items",   -- (by design since 2.3.0-beta1: the plain-words pass, batch 6 #2)
 		[("It makes room for the most valuable item waiting, or the one you click."):sub(1, 30)] = "What Shows Up First",
 		[("Junk always shows up, even when it's worth more than what you're looting."):sub(1, 30)] = "What Shows Up First",
 		[("Favorites, gear-set items, quest items and items you protect are never suggested for destroying."):sub(1, 30)] = "What Shows Up First",
@@ -4798,7 +4799,8 @@ end)()
 	-- group starts at Keybindings)
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the pages Sheets, Bag Sheets, Bank Sheets and Global Inv
 	-- Sheets are Tabs, Bag Tabs, Bank Tabs and Global Inv Tabs)
-	check(table.concat(order, "|") == "General|Style|Item Icons|Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns|Bag Columns|Bank Columns|Global Inv Columns|Tabs|Bag Tabs|Bank Tabs|Global Inv Tabs|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced",
+	-- (by design since 2.3.0-beta4: two pages under Item Icons, Corners & Marks and Special Bags)
+	check(table.concat(order, "|") == "General|Style|Item Icons|Corners & Marks|Special Bags|Windows|Sections|Dynamic Sections|Custom Sections|Global Inv Sections|Columns|Bag Columns|Bank Columns|Global Inv Columns|Tabs|Bag Tabs|Bank Tabs|Global Inv Tabs|Sorting & Filters|Automations|Loot Helper|Disenchant Helper|Keybindings|Addon Sources|Profile|Plugins|Advanced",
 		"Settings pages: General first, then Style with Item Icons right after it (1.5.0), the two Helpers after Automations, Keybindings first of the last group, Plugins just above Advanced")
 	local stray = false
 	for _, it in ipairs(items) do if it.kind == "text" and it.label:find("^Taller bags") then stray = true end end
@@ -5540,7 +5542,7 @@ end)()
 	C_Container.UseContainerItem = function() MA.fire("ADDON_ACTION_BLOCKED", "BagSmith", "UseContainerItem") end
 	before = #MA.log
 	MerchantFrame:Show(); MA.fire("MERCHANT_SHOW"); MA.runTimers(); MA.elapse(); MA.runTimers()
-	check(n.Junk.autoBlocked and table.concat(MA.log, " ", before + 1):find("needs a click to sell"), "if the game blocks it: one message, and no more tries this visit")
+	check(n.Junk.autoBlocked and table.concat(MA.log, " ", before + 1):find("The game only sells on a click, so use Sell All Junk.", 1, true), "if the game blocks it: one message, and no more tries this visit")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #14)
 	MA.fire("MERCHANT_CLOSED"); MA.reopenBags(); MerchantFrame:Hide()
 	check(not n.Junk.autoBlocked, "the next visit tries again")
 	-- Never in combat.
@@ -6801,7 +6803,7 @@ end)()
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
 -- (by design since 2.0.0: the version pin moves on, to the release itself)
-check(toc:find("## Version: 2%.2%.1\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.2.1, with a release date in YYYY-MM-DD form")   -- (by design since 2.1.0: the version pin moves on, to the release itself)   -- (by design since 2.2.0-beta1: on to the new beta)   -- (by design since 2.2.0: on to the release itself)   -- (by design since 2.2.1-beta1: on to the hotfix beta)   -- (by design since 2.2.1: on to the release itself)
+check(toc:find("## Version: 2%.3%.0\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.3.0, with a release date in YYYY-MM-DD form")   -- (by design since 2.1.0: the version pin moves on, to the release itself)   -- (by design since 2.2.0-beta1: on to the new beta)   -- (by design since 2.2.0: on to the release itself)   -- (by design since 2.2.1-beta1: on to the hotfix beta)   -- (by design since 2.2.1: on to the release itself)   -- (by design since 2.3.0-beta1: on to the new beta)   -- (by design since 2.3.0-beta2: on to the next beta)   -- (by design since 2.3.0-beta3: on to the next beta)   -- (by design since 2.3.0-beta4: on to the next beta)   -- (by design since 2.3.0-beta5: on to the next beta)   -- (by design since 2.3.0-beta6: on to the next beta)   -- (by design since 2.3.0-beta7: on to the next beta)   -- (by design since 2.3.0-beta8: on to the next beta)   -- (by design since 2.3.0: on to the release itself)
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -7607,7 +7609,7 @@ end)()
 	-- (by design since 2.0.0-beta11: sentence breaks; a line past its width breaks between its sentences, so the widget
 	-- holds a line break where the space between the callout's two sentences was)
 	check(ruleTitle == "How an Item Finds Its Section" and table.concat(ruleSteps, " > ") == "Junk > Favorites > Moved by hand > Your sections > Default section"
-		and ruleText == "An item goes to the first one that fits, so it is only ever in one section.\nRecent Items is the one exception: it lists what you just picked up as well."
+		and ruleText == "An item goes to the first one that fits, so it's only ever in one section.\nRecent Items is the one exception: it lists what you just picked up as well."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #7)
 		and not alltxt:find("usual section", 1, true) and movedText:find(("moved %d item"):format(S:MoveCount())),
 		"Settings explains how an item finds its section, and counts the moved items (" .. tostring(ruleTitle) .. ": " .. table.concat(ruleSteps, " > ") .. " / " .. tostring(ruleText) .. ")")
 	P:Hide()
@@ -7762,11 +7764,11 @@ end)()
 	local txt = {}
 	for _, w in ipairs(P.pools.text) do if w:IsShown() then txt[#txt + 1] = w.text.text end end
 	local all = table.concat(txt, " ")
-	check(all:find("Alt%+Left%-click an item opens BagSmith's item menu") and all:find("Your Dress Up modifier is also Alt"), "Keybindings explains Alt+Left-click and flags the game's Dress Up modifier on Alt")
+	check(all:find("Alt%+Left%-click an item for BagSmith's item menu") and all:find("In your game, Alt%+Left%-click also tries the item on"), "Keybindings explains Alt+Left-click and flags the game's Dress Up modifier on Alt")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 8 #1 and #2, audit #18)
 	_G.GetModifiedClick = nil
 	-- Green dots: Clear Recent can clear them too (on by default).
 	check(n.db.newdotClearRecent == true, "Clear Recent Also Clears Green Dots is on by default")
-	P:ShowPage("icons")   -- (1.5.0: the green dot moved to Item Icons)
+	P:ShowPage("iconcorners")   -- (1.5.0: the green dot moved to Item Icons; by design since 2.3.0-beta4: to Corners & Marks, under it)
 	local sub
 	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == "newdotClearRecent" then sub = w end end
 	check(sub and sub.text.text == "Clear Recent Also Clears Green Dots", "it sits under the green dot setting")
@@ -8353,7 +8355,7 @@ end)()
 	M.bags[0][5] = nil
 	n.Drop:MoveRest({ itemID = 2593, members = { { bag = 0, slot = 5 }, { bag = 0, slot = 6 }, { bag = 0, slot = 7 } }, fromBank = false, name = "Silk Cloth", first = { bag = 0, slot = 5 } })
 	for _ = 1, 20 do M.runTimers() end
-	check((M.log[#M.log] or ""):find("Moved 1 of 3 stacks of Silk Cloth; the rest stayed"), "when a stack won't move, it stops and says so: " .. tostring(M.log[#M.log]))
+	check((M.log[#M.log] or ""):find("Moved 1 of 3 stacks of Silk Cloth. The rest stayed. Your bank may be full, or the game may want a click for each stack.", 1, true), "when a stack won't move, it stops and says so: " .. tostring(M.log[#M.log]))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	C_Container.UseContainerItem = realUse
 	n.atBank = false
 	n:Set("mergeStacks", false); M.runTimers()
@@ -8451,7 +8453,7 @@ end)()
 	for i = #M.log, 1, -1 do M.log[i] = nil end
 	D:Place(bankView)
 	for _ = 1, 20 do M.runTimers() end
-	check(#calls == 0 and (M.log[#M.log] or ""):find("didn't settle, so the rest weren't moved"), "a first stack that never settles: nothing else moves, and chat says so")
+	check(#calls == 0 and (M.log[#M.log] or ""):find("didn't finish moving, so the rest stayed put", 1, true), "a first stack that never settles: nothing else moves, and chat says so")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #17)
 	M.cursorItem = nil; locked["0:3"] = nil; locked["0:4"] = nil
 	-- F4: outcomes. A rejected first click: "Moved 0 of 2".
 	n:Scan()
@@ -8460,7 +8462,7 @@ end)()
 	C_Container.UseContainerItem = use({ ["0:4"] = true })
 	D:MoveRest({ itemID = 2592, members = { { bag = 0, slot = 3 }, { bag = 0, slot = 4 } }, fromBank = false, name = "Wool Cloth", first = { bag = 0, slot = 3 } })
 	for _ = 1, 20 do M.runTimers() end
-	check((M.log[#M.log] or ""):find("Moved 0 of 2 stacks of Wool Cloth; nothing moved") and #calls == 0, "a first click that didn't move: \"Moved 0 of 2\", and nothing more is tried: " .. tostring(M.log[#M.log]))
+	check((M.log[#M.log] or ""):find("Nothing moved: your bank may be full.", 1, true) and not (M.log[#M.log] or ""):find("Moved 0", 1, true) and #calls == 0, "a first click that didn't move: \"Nothing moved\" on its own line, and nothing more is tried: " .. tostring(M.log[#M.log]))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2: said on its own, without "Moved 0 of 2 stacks" in front)
 	-- A locked stack is waited on, then moved; only confirmed moves count.
 	M.bags[0][3] = nil
 	locked["0:4"] = true
@@ -8483,7 +8485,7 @@ end)()
 	for i = #M.log, 1, -1 do M.log[i] = nil end
 	D:MoveRest({ itemID = 2592, members = { { bag = 0, slot = 3 }, { bag = 0, slot = 4 } }, fromBank = false, name = "Wool Cloth", first = { bag = 0, slot = 3 } })
 	for _ = 1, 40 do M.runTimers() end
-	check(#calls == 0 and (M.log[#M.log] or ""):find("Moved 1 of 2 stacks of Wool Cloth; the rest stayed %(a stack stayed locked%)"), "a stack that stays locked is never counted as moved: " .. tostring(M.log[#M.log]))
+	check(#calls == 0 and (M.log[#M.log] or ""):find("Moved 1 of 2 stacks of Wool Cloth. The rest stayed because a stack stayed locked.", 1, true), "a stack that stays locked is never counted as moved: " .. tostring(M.log[#M.log]))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19 and audit #2)
 	locked["0:4"] = nil
 	C_Container.UseContainerItem = realUse
 	C_Container.GetContainerItemInfo = realInfo
@@ -8525,7 +8527,7 @@ end)()
 	local said = table.concat(M.log, " ")
 	-- (by design since 2.0.0-beta10: sheets are called tabs, so the chat line starts "The tab"; "Herb Sheet" is the name
 	-- this test gave its saved tab)
-	check(said:find('The tab "Herb Sheet" was filtered by the section Herbs; it now shows every category') and not said:find('"Mixed"'), "chat names a tab that now shows every category (not one with other filters left)")
+	check(said:find('The tab "Herb Sheet" was filtered by the section Herbs. It now shows every section.', 1, true) and not said:find('"Mixed"'), "chat names a tab that now shows every category (not one with other filters left)")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #11 and audit #23)
 	-- F7: the menu budgets wrapped rows by their real height.
 	local ids = {}
 	for i = 1, 30 do ids[i] = S:Create(string.rep("W", 38) .. ("%02d"):format(i)) end
@@ -9310,10 +9312,10 @@ end)()
 	check(c1 and c1.fill.color[1] == 0 and c1.fill.color[4] > 0.1, "Classic: the card is a darker fill")
 	n:Set("skin", "modern"); M.runTimers()
 	-- (1.5.0) the green dot moved to Item Icons: its sub-setting is indented further there, the same way
-	P:ShowPage("icons")
+	P:ShowPage("iconcorners")   -- (by design since 2.3.0-beta4: on Corners & Marks, under Item Icons)
 	local iconChecks = {}
 	for _, w in ipairs(shown("check")) do iconChecks[w.key] = w end
-	check(iconChecks.newdot and iconChecks.newdot.points[1][4] == 10 and iconChecks.newdotClearRecent and iconChecks.newdotClearRecent.points[1][4] == 28, "Item Icons: Clear Recent Also Clears Green Dots is indented under the green dot")
+	check(iconChecks.newdot and iconChecks.newdot.points[1][4] == 10 and iconChecks.newdotClearRecent and iconChecks.newdotClearRecent.points[1][4] == 28, "Corners & Marks: Clear Recent Also Clears Green Dots is indented under the green dot")
 	P:Hide()
 end)()
 
@@ -10170,7 +10172,7 @@ end)()
 	-- (and the help is two sentences, which Settings sets on lines of their own: read as one line)
 	keysHelp = keysHelp and keysHelp:gsub("\n", " ")
 	reagentHelp = reagentHelp and reagentHelp:gsub("\n", " ")
-	check(keysLabel == "Keys in Their Own Section" and keysHelp == "When Sections is set to Combined or By Bag. By Section always gives keys their own section.", "the Keys setting says where it applies")
+	check(keysLabel == "Keys in Their Own Section" and keysHelp == "Applies when Sections is set to Combined or By Bag. By Section always gives keys their own section.", "the Keys setting says where it applies")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #2)
 	-- (by design since 2.0.0-beta10: the Reagent Bag Slot: the row is "Reagent Bag Slot (Sections: All)", and its help
 	-- says "this slot's items"; it said "reagent-bag items")
 	-- (by design since 2.0.0-beta18, as for Keys just above: "Reagent Bag Slot (Sections: Combined)", and the help
@@ -10477,7 +10479,7 @@ end)()
 	for _, w in ipairs(P.pools.list) do if w:IsShown() then list = w end end
 	local recentRow
 	for _, r in ipairs(list.rows) do if r:IsShown() and r.text.text == "Recent Items (off)" then recentRow = r end end
-	check(recentRow and recentRow.tip == "Recent Items is off. Tick Recent Items in Settings > Dynamic Sections to turn it on.", "Section Order's (off) tips point to the right page")
+	check(recentRow and recentRow.tip == "Recent Items is off. Turn it on in Settings > Dynamic Sections.", "Section Order's (off) tips point to the right page")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #8)
 	P:ShowPage("dynamic")
 	-- (by design since 2.0.0-beta7, as above; it was heads() == "Dynamic Sections|Gear Sets". Recent Items is off in
 	-- this profile, so its folded card, Recent Items Options, is not there: Gear Sets is the only one.)
@@ -10805,7 +10807,7 @@ end)()
 	-- with the keys as it always did. What Alt+Left-click does is a callout now, Item Menu, a heading of that name
 	-- while searching, with its line under it; that much is read too.)
 	check(not text:find("Make your own sections", 1, true) and text:find("Keybindings | Keybindings | Click Set Key", 1, true)
-		and text:find("Item Menu | Alt+Left-click an item opens BagSmith's item menu", 1, true) and text:find("Disenchant Helper", 1, true),   -- (1.6.0-beta4) a help line naming its keybinding: Disenchant Helper's now (Favorites' no longer does)
+		and text:find("Item Menu | Alt+Left-click an item for BagSmith's item menu", 1, true) and text:find("Disenchant Helper", 1, true),   -- (1.6.0-beta4) a help line naming its keybinding: Disenchant Helper's now (Favorites' no longer does)   -- (by design since 2.3.0-beta1: the plain-words pass, batch 8 #1)
 		"explanations show only with their whole card (no stray Custom Sections note): " .. text)
 	list = visible()
 	-- (by design since 1.9.0-beta22, Shweep: "rename to Automations"; was "Automations & Actions")
@@ -11012,32 +11014,32 @@ end)()
 	-- (1.8.0-beta2, by design) the 1.8 card leads now; every older card one place down (each check kept)
 	-- (1.9.0-beta9, by design) the 1.9 card leads now; every older card one place down (each check kept)
 	-- (by design since 1.10.0-beta12: the 1.10 card leads What's New, so every older entry is one place further down)
-	local e17 = WN.ENTRIES[19]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local at17 = (function() for i, x in ipairs(WN.ENTRIES) do if x.v == "1.7.0" then return i end end return 0 end)(); local e17 = WN.ENTRIES[at17] or { items = {} }   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 1.7 card found by its version, and each older card counted down from it)
 	-- (1.7.0-beta12, by design: Shweep's review) the 1.7 card has nine bullets (its body scrolls): up to nine
 	check(e17.v == "1.7.0" and e17.heading == "BagSmith 1.7" and #e17.items >= 2 and #e17.items <= 9 and table.concat(e17.items, " "):find("Split Gear by Binding:", 1, true), "What's New leads with a 1.7 entry: Split Gear by Binding among its bullets")
-	local e = WN.ENTRIES[20]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e = WN.ENTRIES[at17 + 1]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 1.7 card found by its version, and each older card counted down from it)
 	local text = table.concat(e.items, " ")
 	check(e.v == "1.6.0" and e.heading == "BagSmith 1.6" and #e.items >= 2 and #e.items <= 8 and text:find("Blackthornes Tradeskills Prices:", 1, true) and text:find("Quest Starters:", 1, true), "What's New leads with a 1.6 entry: Blackthornes prices and Quest Starters among its bullets")
 	-- (1.5.1) the 1.5.1 entry: the Loot Helper's new destroy default and its two settings
-	e = WN.ENTRIES[21]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	e = WN.ENTRIES[at17 + 2]   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 1.7 card found by its version, and each older card counted down from it)
 	text = table.concat(e.items, " ")
 	check(e.v == "1.5.1" and e.heading == "BagSmith 1.5.1" and #e.items >= 2 and #e.items <= 8 and text:find("Faster Destroying:", 1, true) and text:find("Ask Before Destroying", 1, true) and text:find("Always Ask for Rare or Better", 1, true) and not text:find("\226\128\148"), "What's New leads with a 1.5.1 entry: the destroy default and its two settings")
 	-- (1.5.0) the 1.5 entry: Icon Corners and marks from other addons
-	e = WN.ENTRIES[22]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	e = WN.ENTRIES[at17 + 3]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 1.7 card found by its version, and each older card counted down from it)
 	check(e.v == "1.5.0" and e.heading == "BagSmith 1.5" and #e.items >= 2 and #e.items <= 8 and text:find("Icon Corners:", 1, true) and text:find("Marks from Other Addons:", 1, true) and not text:find("\226\128\148"), "What's New leads with a 1.5 entry: Icon Corners, marks from other addons")
-	e = WN.ENTRIES[23]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	e = WN.ENTRIES[at17 + 4]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 1.7 card found by its version, and each older card counted down from it)
 	check(e.v == "1.4.0" and e.heading == "BagSmith 1.4" and #e.items >= 3 and #e.items <= 8 and text:find("Sort: Off:", 1, true) and text:find("Pinned Sections:", 1, true) and text:find("By Section:", 1, true), "What's New leads with a 1.4 entry: Sort Off, pinned sections, By Section")
-	e = WN.ENTRIES[24]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	e = WN.ENTRIES[at17 + 5]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 1.7 card found by its version, and each older card counted down from it)
 	check(e.v == "1.3.0" and e.heading == "BagSmith 1.3" and #e.items >= 3 and #e.items <= 8 and text:find("Loot Helper:", 1, true) and text:find("Why Things Are Left Out:", 1, true) and text:find("Exclusion Lists:", 1, true), "What's New leads with a 1.3 entry: the Loot Helper, why things are left out, the Exclusion Lists")
-	e = WN.ENTRIES[25]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	e = WN.ENTRIES[at17 + 6]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 1.7 card found by its version, and each older card counted down from it)
 	check(e.v == "1.2.0" and e.heading == "BagSmith 1.2" and #e.items >= 3 and #e.items <= 8 and text:find("Disenchant Helper:", 1, true) and text:find("Fewer Yes/No Boxes:", 1, true) and text:find("Mail and Trade:", 1, true), "What's New leads with a 1.2 entry: the Disenchant Helper, fewer yes/no boxes, mail and trade")
-	e = WN.ENTRIES[26]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	e = WN.ENTRIES[at17 + 7]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 1.7 card found by its version, and each older card counted down from it)
 	check(e.v == "1.1.0" and e.heading == "BagSmith 1.1" and #e.items >= 3 and #e.items <= 8 and text:find("Item Level on Icons:", 1, true) and text:find("List View:", 1, true) and text:find("Classic Style:", 1, true) and text:find("Smoother Scrolling:", 1, true) and text:find("Pawn Arrow:", 1, true), "the 1.1 entry follows: the item level feature, List view, Classic style, smoother scrolling, the Pawn arrow")
-	e = WN.ENTRIES[27]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	e = WN.ENTRIES[at17 + 8]; text = table.concat(e.items, " ")   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 1.7 card found by its version, and each older card counted down from it)
 	check(e.v == "1.0.0" and e.heading == "BagSmith 1.0" and #e.items >= 2 and #e.items <= 8, "the 1.0 entry follows")
 	check(text:find("Thank you:", 1, true) and text:find("Discord", 1, true) and text:find("Plugins:", 1, true) and text:find("Coming soon, BagSmith Gamepad Plugin:", 1, true) and text:find("alpha testing", 1, true) and text:find("testers", 1, true),
 		"it thanks the players, invites them to the Discord, introduces plugins, and announces the Gamepad companion as coming soon with testers wanted at beta")
-	local e15 = WN.ENTRIES[28]   -- (1.9.0-beta9, by design: one place down)   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e15 = WN.ENTRIES[at17 + 9]   -- (1.9.0-beta9, by design: one place down)   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 1.7 card found by its version, and each older card counted down from it)
 	local text15 = table.concat(e15.items, " ")
 	check(e15.v == "0.15.0" and e15.heading == "BagSmith 0.15" and #e15.items >= 5 and #e15.items <= 8 and text15:find("Gear Sets:", 1, true) and text15:find("Settings Search:", 1, true) and text15:find("Recent Items:", 1, true) and text15:find("Tidier Settings:", 1, true),
 		"the 0.15 entry follows, covering gear sets, Settings search, Recent Items and the reorganized Settings")
@@ -11552,7 +11554,7 @@ end)()
 ;(function()
 	-- 0.15.0 (prod): one clean 0.15.0 changelog section; the sword-and-shield replaces the helmet everywhere.
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
-	check(log:find("^## 2%.2%.1\n") and log:find("\n## 2%.2%.0\n") and log:find("\n## 2%.1%.0\n") and log:find("\n## 2%.0%.0\n") and log:find("\n## 1%.12%.3\n") and log:find("\n## 1%.12%.2\n") and log:find("\n## 1%.12%.1\n") and log:find("\n## 1%.12%.0\n") and log:find("\n## 1%.11%.0\n") and log:find("\n## 1%.10%.1\n") and log:find("\n## 1%.10%.0\n") and log:find("\n## 1%.9%.8\n") and log:find("\n## 1%.9%.7\n") and log:find("\n## 1%.9%.6\n") and log:find("\n## 1%.9%.5\n") and log:find("\n## 1%.9%.4\n") and log:find("\n## 1%.9%.3\n") and log:find("\n## 1%.9%.2\n") and log:find("\n## 1%.9%.1\n") and log:find("\n## 1%.9%.0\n") and log:find("\n## 1%.8%.0\n") and log:find("\n## 1%.7%.5\n") and log:find("\n## 1%.7%.4\n") and log:find("\n## 1%.7%.3\n") and log:find("\n## 1%.7%.2\n") and log:find("\n## 1%.7%.1\n") and log:find("\n## 1%.7%.0\n") and log:find("\n## 1%.6%.3\n") and log:find("\n## 1%.6%.2\n") and log:find("\n## 1%.6%.1\n") and log:find("\n## 1%.6%.0\n") and log:find("\n## 1%.5%.8\n") and log:find("\n## 1%.5%.7\n") and log:find("\n## 1%.5%.6\n") and log:find("\n## 1%.5%.5\n") and log:find("\n## 1%.5%.4\n") and log:find("\n## 1%.5%.3\n") and log:find("\n## 1%.5%.2\n") and log:find("\n## 1%.5%.1\n") and log:find("\n## 1%.5%.0\n") and log:find("\n## 1%.4%.2\n") and log:find("\n## 1%.4%.1\n") and log:find("\n## 1%.4%.0\n") and log:find("\n## 1%.3%.1\n") and log:find("\n## 1%.3%.0\n") and log:find("\n## 1%.2%.0\n") and log:find("\n## 1%.1%.0\n") and log:find("\n## 1%.0%.1\n") and log:find("\n## 1%.0%.0\n") and log:find("\n## 0%.15%.0\n") and not log:find("## 0%.15%.0%-beta") and not log:find("## 0%.15%.0%-rc"), "the changelog leads with 2.2.1 (the hotfix, by design since 2.2.1-beta1), then 2.2.0 (published 5 Dec), then 2.1.0 (published 4 Dec), then 2.0.0 (published 3 Dec), then 1.12.2 (by design since it was published, 30 Nov), 1.12.1, 1.12.0, 1.11.0, 1.10.1, 1.10.0, 1.9.8, 1.9.7, 1.9.6, 1.9.5, 1.9.4, 1.9.3, 1.9.2, 1.9.1, 1.9.0, 1.8.0, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.3, 1.6.2, 1.6.1, 1.6.0, 1.5.8, 1.5.7, 1.5.6, 1.5.5, 1.5.4, 1.5.3, 1.5.2, 1.5.1, 1.5.0, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.0, 1.1.0, 1.0.1 and 1.0.0, then one 0.15.0 section (the beta and rc entries folded in)")
+	check(log:find("^## 2%.3%.0\n") and log:find("\n## 2%.2%.1\n") and log:find("\n## 2%.2%.0\n") and log:find("\n## 2%.1%.0\n") and log:find("\n## 2%.0%.0\n") and log:find("\n## 1%.12%.3\n") and log:find("\n## 1%.12%.2\n") and log:find("\n## 1%.12%.1\n") and log:find("\n## 1%.12%.0\n") and log:find("\n## 1%.11%.0\n") and log:find("\n## 1%.10%.1\n") and log:find("\n## 1%.10%.0\n") and log:find("\n## 1%.9%.8\n") and log:find("\n## 1%.9%.7\n") and log:find("\n## 1%.9%.6\n") and log:find("\n## 1%.9%.5\n") and log:find("\n## 1%.9%.4\n") and log:find("\n## 1%.9%.3\n") and log:find("\n## 1%.9%.2\n") and log:find("\n## 1%.9%.1\n") and log:find("\n## 1%.9%.0\n") and log:find("\n## 1%.8%.0\n") and log:find("\n## 1%.7%.5\n") and log:find("\n## 1%.7%.4\n") and log:find("\n## 1%.7%.3\n") and log:find("\n## 1%.7%.2\n") and log:find("\n## 1%.7%.1\n") and log:find("\n## 1%.7%.0\n") and log:find("\n## 1%.6%.3\n") and log:find("\n## 1%.6%.2\n") and log:find("\n## 1%.6%.1\n") and log:find("\n## 1%.6%.0\n") and log:find("\n## 1%.5%.8\n") and log:find("\n## 1%.5%.7\n") and log:find("\n## 1%.5%.6\n") and log:find("\n## 1%.5%.5\n") and log:find("\n## 1%.5%.4\n") and log:find("\n## 1%.5%.3\n") and log:find("\n## 1%.5%.2\n") and log:find("\n## 1%.5%.1\n") and log:find("\n## 1%.5%.0\n") and log:find("\n## 1%.4%.2\n") and log:find("\n## 1%.4%.1\n") and log:find("\n## 1%.4%.0\n") and log:find("\n## 1%.3%.1\n") and log:find("\n## 1%.3%.0\n") and log:find("\n## 1%.2%.0\n") and log:find("\n## 1%.1%.0\n") and log:find("\n## 1%.0%.1\n") and log:find("\n## 1%.0%.0\n") and log:find("\n## 0%.15%.0\n") and not log:find("## 0%.15%.0%-beta") and not log:find("## 0%.15%.0%-rc"), "the changelog leads with 2.3.0 (the release in progress, by design since 2.3.0-beta1), then 2.2.1 (published 5 Dec), then 2.2.0 (published 5 Dec), then 2.1.0 (published 4 Dec), then 2.0.0 (published 3 Dec), then 1.12.2 (by design since it was published, 30 Nov), 1.12.1, 1.12.0, 1.11.0, 1.10.1, 1.10.0, 1.9.8, 1.9.7, 1.9.6, 1.9.5, 1.9.4, 1.9.3, 1.9.2, 1.9.1, 1.9.0, 1.8.0, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.3, 1.6.2, 1.6.1, 1.6.0, 1.5.8, 1.5.7, 1.5.6, 1.5.5, 1.5.4, 1.5.3, 1.5.2, 1.5.1, 1.5.0, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.0, 1.1.0, 1.0.1 and 1.0.0, then one 0.15.0 section (the beta and rc entries folded in)")
 	local section = log:match("(## 0%.15%.0\n.-)\n## ") or ""
 	local bad = false
 	for _, w in ipairs({ "colour", "favourite", "behaviour", "cancelled", "helmet", "\226\128\148" }) do if section:find(w) then bad = true end end
@@ -11612,12 +11614,12 @@ end)()
 	check(calls >= 1 and sf.child == child and child:GetHeight() == h0 and vis() == before,
 		("after a Scale change the list's canvas is re-attached and laid out again, nothing else changes (%d calls, %d items)"):format(calls, vis()))
 	check(table.concat(M.log, "\n", logN + 1):find("BagSmithFrame canvas (scale): list area", 1, true), "/bs debug logs the list area and canvas sizes and whether they were stale")
-	-- in combat: nothing moves until combat ends
+	-- in combat: (by design since 2.3.0-beta5, Shweep: players "can't click through the tabs or anything" in combat; in game, BagSmithItem0_1:IsProtected() printed "false false": on Forever the item buttons are free in combat, so the bags window is laid out as out of it; the old freeze, on a client that protects them, is checked in core_2_3_0_beta5_tests.lua)
 	calls = 0; M.combat = true
 	n:Set("scale", 1.0); M.runTimers(); M.runTimers(); M.runTimers()
-	check(calls == 0, "in combat the canvas is left alone (it holds secure item buttons)")
+	check(calls >= 1, "in combat the canvas is laid out again at once")
 	M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); M.runTimers()
-	check(calls >= 1, "and laid out again once combat ends")
+	check(calls >= 1, "and stays so once combat ends")
 	-- the list area changing size (Travel Mode switching off at the bank, say)
 	calls = 0
 	sf:GetScript("OnSizeChanged")(sf); M.runTimers()

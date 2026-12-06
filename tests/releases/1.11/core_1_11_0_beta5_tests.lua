@@ -92,7 +92,7 @@ do
 	local said
 	-- (by design since 2.0.0-beta10: sheets are called tabs; the chat line names the tab and says "every tab", and the
 	-- window's line says "The tab". names() answers "every sheet" in this file's own words, not the addon's.)
-	for i = from, #M.log do if plain(M.log[i]):find("The section \"Cloth\" was only shown on the tab Raid Night; it now shows on every tab.", 1, true) then said = true end end
+	for i = from, #M.log do if plain(M.log[i]):find("The section \"Cloth\" was only shown on the tab Raid Night. It now shows on every tab.", 1, true) then said = true end end   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #11)
 	check(names(S, a) == "every sheet" and said, "its tab deleted: the section shows on every tab again and chat says so, as before")
 	check(f.sheet == "All" and f.err.text == "The tab \"Raid Night\" is gone. Now on \"All\"." and not rowFor(f, a).check:GetChecked(), "and the window has moved off it, saying so")
 	check((n.errors or 0) == 0, "no errors")

@@ -173,9 +173,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin)
 	P:ShowPage("icons"); M.runTimers()
 	local b, q, w = row(P, "pick", "border"), row(P, "pick", "questFrame"), row(P, "pick", "borderWeight")
-	check(b and q and w and #shown(P, "pick") == 3 and #shown(P, "check") == 0 and #shown(P, "card") == 1, skin .. ": the plain card holds three picture rows, and no switch")
-	check(top(b) < top(q) and top(q) < top(w) and top(q) == top(b) + b:GetHeight() and left(q) == left(b) and top(w) == top(q) + q:GetHeight(), skin .. ": Gold Frame for Quest Items right under Rarity Borders, Icon Border Weight under it")
-	check(q.text.text == "Gold Frame for Quest Items" and q.help:IsShown() and q.help.text == QUEST_HELP, skin .. ": with the name it always had, and its help")
+	-- (by design since 2.3.0-beta4, Shweep: "Rarity, Gold Frame for Quest Items (btw think that is backwards for ease of
+	-- skimming), Junk Dimming and Unsable Items all kinda go together": At a Glance holds five picture rows, the quest
+	-- frame still right under Rarity Frames, then Dim Junk and Unusable Items, a line, and Icon Frame Weight. Its name is
+	-- Quest Item Frame, its subject first; its help and cards are as they were.)
+	local dim = row(P, "pick", "__dimJunk")
+	check(b and q and w and #shown(P, "pick") == 5 and #shown(P, "check") == 0, skin .. ": At a Glance holds five picture rows, and no switch")
+	check(top(b) < top(q) and top(q) < top(w) and top(q) == top(b) + b:GetHeight() and left(q) == left(b) and top(dim) == top(q) + q:GetHeight() and top(w) > top(dim), skin .. ": the quest frame right under Rarity Frames, Dim Junk under it, Icon Frame Weight lower down")
+	check(q.text.text == "Quest Item Frame" and q.help:IsShown() and q.help.text == QUEST_HELP, skin .. ": named Quest Item Frame now, with its help")
 	check(cardNames(q) == "Gold Frame*|Off" and #q.cards == 2 and q.cards[1].value == true and q.cards[2].value == false, skin .. ": two cards, Gold Frame and Off, whose values are the setting's own true and false: " .. cardNames(q))
 	check(q.cards[1]:GetWidth() == 132 and q.cards[2].points[1][4] == 140 and q.cards[1].canvas:GetWidth() == 120 and q.cards[1].canvas:GetHeight() == 56 and q.cards[1].points[1][5] == q.cards[2].points[1][5],
 		skin .. ": the cards side by side, the size Rarity Borders' are")
@@ -194,28 +199,26 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(n.db.questFrame == true and card(P, "questFrame", true).active, skin .. ": pressing the one in use leaves it on")
 	-- the other two rows are untouched by it
 	check(n.db.border == "all" and n.db.borderWeight == "normal" and cardNames(row(P, "pick", "border")) == "All*|Green and Up|Off" and cardNames(row(P, "pick", "borderWeight")) == "Normal*|Bold", skin .. ": Rarity Borders and Icon Border Weight are as they were")
-	-- Marks: the green dot and the item level, and its line names no gold frame
-	check(more(P, "Marks").summary == "Green dot on new items", skin .. ": Marks' line, a fresh profile: " .. tostring(more(P, "Marks").summary))
-	n:Set("iconItemLevel", true); M.runTimers()
-	check(more(P, "Marks").summary == "Green dot on new items, item level on gear", skin .. ": with the item level on: " .. tostring(more(P, "Marks").summary))
-	n:Set("newdot", false); n:Set("iconItemLevel", false); M.runTimers()
-	check(n.db.questFrame == true and more(P, "Marks").summary == "None on", skin .. ": and with both off it says None on, the gold frame still on")
-	n:Set("newdot", true); M.runTimers()
-	click(M, more(P, "Marks"))
+	-- Marks: the green dot and the item level, not the gold frame
+	-- (by design since 2.3.0-beta4: Marks is on Corners & Marks, under Item Icons, and has no folded line to read)
+	P:ShowPage("iconcorners"); M.runTimers()
 	local names = {}
 	for _, c in ipairs(shown(P, "check")) do names[#names + 1] = c.key end
 	table.sort(names)
 	check(table.concat(names, ",") == "iconItemLevel,newdot,newdotClearRecent" and row(P, "color", "iconItemLevelColor") ~= nil, skin .. ": Marks opens to the green dot, Clear Recent, the item level and its color: " .. table.concat(names, ","))
 	local seen = 0
 	for _, pool in ipairs(POOLS) do for _, r in ipairs(shown(P, pool)) do if r.key == "questFrame" then seen = seen + 1 end end end
-	check(seen == 1, skin .. ": the gold frame is on the page once")
+	P:ShowPage("icons"); M.runTimers()
+	for _, pool in ipairs(POOLS) do for _, r in ipairs(shown(P, pool)) do if r.key == "questFrame" then seen = seen + 1 end end end
+	check(seen == 1, skin .. ": the gold frame is on Item Icons once, and not under Marks")
 	-- search
 	P:ShowPage("look"); M.runTimers()
 	local function find(s) P:SetQuery(s); M.runTimers(); return keysShown(P) end
 	local k = find("gold frame for quest items")
 -- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": the card is Frames, was Appearance, and
 -- that is the heading in results; "appearance" still finds the card, below)
-	check(k.questFrame == "pick" and under(P, row(P, "pick", "questFrame")) == "Frames" and not k.border and not k.newdot, skin .. ": searched by name it is found alone, under its card's name: " .. heads(P))
+	-- (by design since 2.3.0-beta4: its heading is At a Glance, and its old name still finds it)
+	check(k.questFrame == "pick" and under(P, row(P, "pick", "questFrame")) == "At a Glance" and not k.border and not k.newdot, skin .. ": searched by its old name it is found alone, under At a Glance: " .. heads(P))
 	check(cardNames(row(P, "pick", "questFrame")) == "Gold Frame*|Off" and row(P, "pick", "questFrame").cards[1].drawn == 9, skin .. ": in the results it is the same two cards")
 	click(M, card(P, "questFrame", false))
 	check(n.db.questFrame == false and P:Searching(), skin .. ": and a card in the results works")
@@ -230,7 +233,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- a link to Appearance lands on the card it is on
 	local ok, y = P:Open("icons", "Appearance")
 	M.runTimers()
-	check(ok and y and y == top(shown(P, "card")[1]) and y < top(row(P, "pick", "questFrame")), skin .. ": a link to Item Icons > Appearance lands on the card that holds it")
+	-- (by design since 2.3.0-beta4: Appearance's rows are under At a Glance, and the link lands on that heading)
+	local glance
+	for _, h in ipairs(shown(P, "head")) do if h.text.text == "At a Glance" then glance = h end end
+	check(ok and y and glance and y == top(glance) and y < top(row(P, "pick", "questFrame")), skin .. ": a link to Item Icons > Appearance lands on At a Glance, which holds it")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 do
@@ -618,8 +624,9 @@ do
 	check(#shown(P, "more") == 5 and row(P, "check", "lockWindows") ~= nil, "so is Windows")
 	P:ShowPage("icons"); M.runTimers()
 -- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": Icon Size & Dimming, was Size and Dimming)
-	check(mores(P) == "Special Bag Slot Indicators = None on | Icon Size & Dimming = Icons at 37, junk not dimmed | Marks = Green dot on new items | Icon Corners = Choose what shows in each corner of an icon",
-		"Item Icons' four More cards are the four it had: " .. mores(P))
+	-- (by design since 2.3.0-beta4: Item Icons folds nothing; its More cards became Corners & Marks and Special Bags)
+	check(mores(P) == "" and heads(P) == "At a Glance",   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
+		"Item Icons' More cards: " .. mores(P))   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	P:ShowPage("automation"); M.runTimers()
 	check(#pills(toggles(P, "Open My Bags At")) == 6 and row(P, "seg", "closeOnLeave") ~= nil and row(P, "check", "cleanOnOpen").info:IsShown() and row(P, "check", "autoSellJunk").help:IsShown(), "Automations' other rows are as they were")
 	-- nothing saved changes: the two settings keep their keys, kinds and defaults

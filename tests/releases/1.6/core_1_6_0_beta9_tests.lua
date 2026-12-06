@@ -115,7 +115,7 @@ end)()
 	quests[1] = { questID = 101, isActive = false }
 	local n = bootQ({ skin = "modern" })
 	local P = n.SettingsPanel
-	P:Show(); P:ShowPage("icons")
+	P:Show(); P:ShowPage("iconcorners")   -- (by design since 2.3.0-beta4: Icon Corners is on Item Icons > Corners & Marks)
 	local b = P.pools.cornerCards[1].preview
 	check(b and b.previewShown.top_left == "quest_start" and b.questMark:IsShown() and b.questShade and b.questShade:IsShown(), "the Icon Corners preview shows the mark with its shadow")
 	n.Corners:PlaceAt("quest_start", "top_right"); n.Corners:DrawPreview(b, "cell")

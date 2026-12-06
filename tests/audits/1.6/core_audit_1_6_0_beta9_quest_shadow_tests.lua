@@ -20,7 +20,11 @@ for _,skin in ipairs({'modern','classic'})do for _,view in ipairs({'icons','list
  for _,corner in ipairs({'top_left','top_right','bottom_left','bottom_right'})do
   for _,route in ipairs({'combat_gone','ordinary_gone','grid_gone','replacement','accepted'})do
    caseNo=caseNo+1
+   -- (by design since 2.3.0-beta5: on Forever the item buttons are free in combat and a gone item's slot is laid out as
+   -- out of combat, the ordinary_gone route; combat_gone models a client that protects them, where it is blanked in place)
+   if route=='combat_gone'then _G.MOCK_PROTECTED_ITEMS=true end
    local n,M,quests=boot(skin,view,route=='grid_gone')
+   _G.MOCK_PROTECTED_ITEMS=nil
    n.Corners:PlaceAt('quest_start',corner);M.runTimers();M.runTimers()
    local b=n.Buttons:Get(0,1);n.Corners:Apply(b,true)
    local label=skin..' '..view..' '..corner..' '..route

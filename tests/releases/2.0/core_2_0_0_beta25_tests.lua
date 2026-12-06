@@ -264,8 +264,8 @@ do
 	local at = {}
 	for i, c in ipairs(W.ORDER) do at[c] = i end
 	check(at.bagUnwatched == at.bagUnread + 1, "after a bag that couldn't be read")
-	check(n.Junk.HOLD_HINT == "The game hasn't confirmed that change yet. To sell from that bag anyway, untick Sell Junk under Ignore this bag in its menu."
-		and n.Junk.UNWATCHED == "BagSmith can't see changes to your bags' Sell Junk settings here, so it won't sell from them automatically. The pouch still sells, going by what the game says right now.",
+	check(n.Junk.HOLD_HINT == "The game hasn't confirmed that change yet. To sell from that bag anyway, uncheck Sell Junk under Ignore this bag in its menu."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #8 and audit #14)
+		and n.Junk.UNWATCHED == "BagSmith can't see when your bags' Sell Junk settings change, so it won't sell from those bags automatically. The pouch still sells, using the game's current settings.",   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #16)
 		"the two lines, as shown to Shweep")
 	for _, s in ipairs({ n.Junk.HOLD_HINT, n.Junk.UNWATCHED, W.LABEL.bagUnwatched }) do
 		check(not s:find("\226\128\148") and not s:find("\226\128\147"), "no dashes: " .. s)

@@ -124,7 +124,8 @@ local function heard(n) local t = {}; n:OnSignal("SETTINGS_CHANGED", function(ke
 
 local MEDIA = "Interface\\AddOns\\BagSmith\\Media\\"
 -- every page in the list, top to bottom, with its name
-local PAGES = { { "general", "General" }, { "look", "Style" }, { "icons", "Item Icons" }, { "window", "Windows" },
+-- (by design since 2.3.0-beta4: two pages under Item Icons, Corners & Marks and Special Bags: 27 pages)
+local PAGES = { { "general", "General" }, { "look", "Style" }, { "icons", "Item Icons" }, { "iconcorners", "Corners & Marks" }, { "specialbags", "Special Bags" }, { "window", "Windows" },
 	{ "sections", "Sections" }, { "dynamic", "Dynamic Sections" }, { "custom", "Custom Sections" }, { "globalsections", "Global Inv Sections" },
 	{ "columns", "Columns" }, { "bagcols", "Bag Columns" }, { "bankcols", "Bank Columns" }, { "globalcols", "Global Inv Columns" },
 	-- (by design since 2.0.0-beta10: sheets are called tabs: these four pages were named Sheets, Bag Sheets, Bank Sheets
@@ -133,7 +134,8 @@ local PAGES = { { "general", "General" }, { "look", "Style" }, { "icons", "Item 
 	{ "sorting", "Sorting & Filters" }, { "automation", "Automations" }, { "loothelper", "Loot Helper" }, { "dehelper", "Disenchant Helper" },
 	{ "keys", "Keybindings" }, { "addons", "Addon Sources" }, { "profile", "Profile" }, { "plugins", "Plugins" }, { "advanced", "Advanced" } }
 -- the nine pages under another, in the list's order, each with its icon's file
-local SUBS = { { "dynamic", "ui-dynamic.tga" }, { "custom", "ui-sliders.tga" }, { "globalsections", "ui-globe.tga" }, { "bagcols", "mark.tga" }, { "bankcols", "ui-bank.tga" },
+-- (by design since 2.3.0-beta4: eleven, with Item Icons' two)
+local SUBS = { { "iconcorners", "ui-set-corners.tga" }, { "specialbags", "ui-set-specialbag.tga" }, { "dynamic", "ui-dynamic.tga" }, { "custom", "ui-sliders.tga" }, { "globalsections", "ui-globe.tga" }, { "bagcols", "mark.tga" }, { "bankcols", "ui-bank.tga" },
 	{ "globalcols", "ui-globe.tga" }, { "bagsheets", "mark.tga" }, { "banksheets", "ui-bank.tga" }, { "globalsheets", "ui-globe.tga" } }
 -- (by design since 2.0.0-beta8: the Loot Helper and the Disenchant Helper are redone and have the title every page has,
 -- so no page is left out of the count below; until then these two had no title and led with their heading)
@@ -152,17 +154,17 @@ local MENU_HELP = "Adds three dots to each List view row that open the item menu
 -- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, sentences sharing a line while they
 -- fit: the bags' line is shown with a line break after its first sentence, the bank's after its second, each where a
 -- space was; the words are the same)
-local BAG_COLS_TEXT = "Your bags window's columns in List view (its Bank tab uses them too).\nTick a column to show it. Item is always shown, but you can move it."
-local BANK_COLS_TEXT = "Your bank window's columns in List view. Tick a column to show it.\nItem is always shown, but you can move it."
+local BAG_COLS_TEXT = "Your bags window's columns in List view. Its Bank tab uses them too.\nCheck a column to show it. Item is always shown, but you can move it."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #4 and #5)
+local BANK_COLS_TEXT = "Your bank window's columns in List view. Check a column to show it.\nItem is always shown, but you can move it."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #5)
 local RESIZE_TEXT = "To resize columns, drag the line between two headers: the two columns beside it trade width, and Item fills the rest of the row. Double-click a line to reset both."
-local NARROW_TEXT = "When the window is too narrow for every column, the ticked ones are set aside first, top to bottom. The rest shrink to fit."
+local NARROW_TEXT = "When the window is too narrow for every column, the checked ones are set aside first, top to bottom. The rest shrink to fit."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #6)
 local ALWAYS_TEXT = "Item and Qty are always shown."
-local GLOBAL_TEXT = "For Global Inventory (the globe), on every character. These settings live outside your profiles: switching profile or character doesn't change them."
+local GLOBAL_TEXT = "These apply to Global Inventory, the globe button, on every character. They aren't part of any profile, so switching profile or character doesn't change them."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #6)
 -- (by design since 2.0.0-beta11: a line past its width breaks between its sentences, so the card shows this text with a
 -- line break where the space between its two sentences was; the words are the same)
-local GLOBAL_COLS_TEXT = "Item, Who, Where and Vendor always show, in that order.\nTick other columns to show them after; the arrows reorder them."
+local GLOBAL_COLS_TEXT = "Item, Who, Where and Vendor always show, in that order.\nCheck other columns to show them after. The arrows reorder them."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #5)
 -- (by design since 2.0.0-beta10: sheets are called tabs: it said "your own sheets belong to your profile")
-local GLOBAL_SHEETS_TEXT = "Tick a tab to show it in Global Inventory. All is always shown, but you can move it. Only these built-in tabs show there: tabs of your own belong to your profile. Bank shows what's in your characters' banks."
+local GLOBAL_SHEETS_TEXT = "Check a tab to show it in Global Inventory. All is always shown, but you can move it. Only the built-in tabs show there, since tabs you make belong to your profile. Bank shows what's in your characters' banks."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 4 #5 and audit #12)
 local GLOBAL_ICONS_TEXT = "Global Inventory's tabs wear the same icons as your bags' tabs."
 local GLOBAL_SECTIONS_TEXT = "Global Inventory always uses BagSmith's standard sections in their standard order. Consumables and Gear aren't split, and custom sections, moved items, pinned sections, Favorites, Recent and gear sets don't appear there. Your own section settings apply to your bags and bank."
 -- (by design since 2.0.0-beta10: sheets are called tabs: the pages are Bag Tabs and Bank Tabs, Style's card is Tabs,
@@ -174,8 +176,8 @@ local SHEETS_TEXT = "How your tabs look and where they sit.\nChoose and order ea
 local VIEWS_HELP = "Each tab keeps its own view, sort and sections. The All tab uses the window's."
 local NAMES_TEXT = "Want icons instead of names? Settings > Style > Tabs."
 local ICONS_TEXT = "Your tabs show icons. To change one, click its icon in Bag Tabs or Bank Tabs, or right-click the tab itself."
-local BAG_SHEETS_TEXT = "Your bags window's tabs. Tick a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
-local BANK_SHEETS_TEXT = "Your bank window's tabs. Tick a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."
+local BAG_SHEETS_TEXT = "Your bags window's tabs. Check a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."   -- (by design since 2.3.0-beta1: the plain-words pass, audit #14)
+local BANK_SHEETS_TEXT = "Your bank window's tabs. Check a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."   -- (by design since 2.3.0-beta1: the plain-words pass, audit #14)
 local ICON_SENTENCE = " Click a tab's icon to change it."
 local SORTING_TEXT = "How your items are sorted and filtered."
 local SORT_HELP = "Off keeps items in bag order, where they sit in your bags."
@@ -191,7 +193,7 @@ local function callout(P, title) for _, w in ipairs(P.pools.note or {}) do if w:
 local ITEM_TIP = "Item is always shown. You can still move it, like the other columns."
 -- (by design since 2.0.0-beta31: TradeSkillMaster is the third price addon; its prices come from its Desktop App, not
 -- scans, so the hint says "the auction house prices they have")
-local AH_HINT = "Install Auctionator, Blackthornes Tradeskills or TradeSkillMaster to enable this column. It shows the auction house prices they have."
+local AH_HINT = "Shows auction house prices from Auctionator, Blackthornes Tradeskills or TradeSkillMaster. Install one to use this column."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #9 and audit #4)
 local AH_TIP = "Prices from Auctionator's last auction house scan. Shows the stack's value, or \"-\" when an item hasn't been scanned. Auction Price Source is in Settings > Addon Sources."
 -- a fresh profile's columns, as the list shows them, and the columns its Narrow Windows list holds
 local FRESH_COLS = "c+v n+~^v pawn-~^v t+^v bd+^v v+^v w+^v age+^v fv+^v cc+^v jk+^v il-^v rq-^v sl-^v ah-~^"
@@ -247,7 +249,7 @@ for _, skin in ipairs(LOOKS) do
 	for _, b in ipairs(P.navButtons) do listed[#listed + 1] = b.page .. "=" .. tostring(b.text.text) end
 	local mine = {}
 	for _, p in ipairs(PAGES) do mine[#mine + 1] = p[1] .. "=" .. p[2] end
-	check(#PAGES == 25 and table.concat(listed, ",") == table.concat(mine, ","), skin .. ": (the 25 pages of the list, by name)")
+	check(#PAGES == 27 and table.concat(listed, ",") == table.concat(mine, ","), skin .. ": (the 27 pages of the list, by name)")
 	-- General's title: the row, and where it is
 	go(P, M, "general")
 	local first = shown(P, "pagetitle")[1]
@@ -276,7 +278,7 @@ for _, skin in ipairs(LOOKS) do
 	-- (by design since 2.0.0-beta8: all 25 pages are counted, the two Helpers among them, each with exactly one title.
 	-- It was "each of the 23 other pages has exactly one title...; the two Helpers have none and lead with their
 	-- heading and its dimmed icon". The branch above that read a Helper's heading is not taken any more.)
-	check(#bad == 0 and counted == 25 and next(HELPERS) == nil, skin .. ": each of the 25 pages has exactly one title, its name with its icon in the accent at full strength, in the one row and place; the two Helpers too (" .. table.concat(bad, ",") .. ")")
+	check(#bad == 0 and counted == 27 and next(HELPERS) == nil, skin .. ": each of the 27 pages has exactly one title, its name with its icon in the accent at full strength, in the one row and place; the two Helpers too (" .. table.concat(bad, ",") .. ")")
 	for _, page in ipairs({ "loothelper", "dehelper" }) do
 		go(P, M, page)
 		local t = shown(P, "pagetitle")
@@ -285,6 +287,8 @@ for _, skin in ipairs(LOOKS) do
 	end
 	check(P.ICON_DIM == 0.65, skin .. ": (a heading's icon is dimmed to 65%; a title's is not dimmed)")
 	-- the nine pages under another: the title every page has, their own icon, and no heading at all
+	-- (by design since 2.3.0-beta4: but Corners & Marks, whose two parts, Icon Corners and Marks, have headings, as the
+	-- drawing Shweep settled showed them)
 	for _, s in ipairs(SUBS) do
 		local page, file = s[1], s[2]
 		go(P, M, page)
@@ -292,7 +296,7 @@ for _, skin in ipairs(LOOKS) do
 		local w, line = t[1], shown(P, "text")[1]
 		local name
 		for _, p in ipairs(PAGES) do if p[1] == page then name = p[2] end end
-		check(#t == 1 and w.page == page and w.text.text == name and w.icon.texture == MEDIA .. file and w.icon.color[4] == 1 and same(w.icon.color, ar, ag, ab) and #shown(P, "head") == 0
+		check(#t == 1 and w.page == page and w.text.text == name and w.icon.texture == MEDIA .. file and w.icon.color[4] == 1 and same(w.icon.color, ar, ag, ab) and (#shown(P, "head") == 0 or page == "iconcorners")
 			and line and top(w) == 4 and top(line) == top(w) + 18 and left(line) == 0,
 			skin .. ": " .. name .. " has its title, with its own icon (" .. file .. ") at full strength, no heading, and its opening line 18 under the title's top")
 	end
@@ -1050,8 +1054,8 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 	n.db.colWidths.t = nil
 	-- a page's name finds the whole page
 	k = find("bank columns")
-	check(titles(P) == "Results:|Bank Columns" and heads(P) == "Bank Columns|Column Widths|Narrow Windows" and #shown(P, "list") == 2 and btns(P) == "Reset Bank Column Widths" and said(P) == RESIZE_TEXT .. " // " .. NARROW_TEXT .. " // " .. ALWAYS_TEXT,
-		"Bank Columns, the page's name, finds all of it under its three headings: " .. heads(P))
+	check(titles(P) == "Results:|Bank Columns|Style" and heads(P) == "Bank Columns|Column Widths|Narrow Windows|Scale, Text Size & Font" and #shown(P, "list") == 2 and btns(P) == "Reset Bank Column Widths" and said(P) == RESIZE_TEXT .. " // " .. NARROW_TEXT .. " // " .. ALWAYS_TEXT,   -- (by design since 2.3.0-beta1: the plain-words pass, batch 3 #4: Item Text Size's help now names columns and the bank, so Style's card is found too)
+		"Bank Columns, the page's name, finds all of it under its three headings (and Style's card, whose Item Text Size help names columns and the bank): " .. heads(P))
 	-- Sheets
 	k = find("sheets remember")
 	w = row(P, "check", "sheetViews")

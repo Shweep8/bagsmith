@@ -22,8 +22,13 @@ handled, so yours gets in smoothly.
 
 ## House style
 
-- **Text players see:** plain and warm, short sentences, no em dashes. Settings labels are in Title Case; a setting's
-  help line is one sentence.
+- **Text players see:** plain and warm, in short sentences.
+  - No em or en dashes, no semicolons, and no parentheses to explain things.
+  - Say "turn on" or "turn off" for a setting, and "check" or "uncheck" for a box in a list. Never "tick".
+  - Name settings exactly as Settings shows them, in Title Case. A help line says what the setting does in a sentence
+    or two.
+  - Check every line against what the code really does, and don't describe an improvement as if it were new.
+  - What's New titles are short and name the benefit, and the line under each says what to do.
 - **Code:** follow the file you're in. A few things that have cost us time on this client:
   - Use `HookScript` on frames, not `hooksecurefunc` on a frame's methods (it breaks here).
   - Anchor a window that can move to the screen, not to another frame.

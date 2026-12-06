@@ -151,7 +151,7 @@
 	texts = {}; for _, w in ipairs(SP.pools.text) do if w:IsShown() then texts[#texts + 1] = w.text.text end end
 	-- (1.6.0-beta4, by design) the approved wording (item 21) no longer mentions the profession window's enchant box (still
 	-- always left for you: core_prompts_1_2_0_tests.lua); the intro says what Prompts do and how to answer yourself
-	check(table.concat(texts, "|"):find("Some actions ask yes or no first, like equipping gear that binds or replacing an enchant. BagSmith can answer Yes for you on the kinds you choose. Hold Shift to answer yourself.", 1, true), "the Prompts help says what it does and how to answer yourself")
+	check(table.concat(texts, "|"):find("Some actions ask yes or no first, like equipping gear that binds or replacing an enchant. BagSmith can answer Yes for you on the kinds you choose. With Confirm set to Always, hold Shift to answer yourself.", 1, true), "the Prompts help says what it does and how to answer yourself")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 6 #1)
 	SP:Hide()
 
 	-- ---- junk kept out of a sale is said

@@ -50,7 +50,7 @@
 	members = {}; for _, m in ipairs(rec.members) do members[#members + 1] = { bag = m.bag, slot = m.slot, itemID = m.itemID, count = m.count } end
 	D:MoveRest({ itemID = 2592, members = members, name = "Wool Cloth", where = "mail", first = { bag = 0, slot = 1 } })
 	for _ = 1, 14 do M.runTimers() end
-	check(#used == 1 and said():find("3 more would not fit in the mail", 1, true), "with one slot left, one stack follows and chat says three did not fit (" .. said() .. ")")
+	check(#used == 1 and said():find("3 more wouldn't fit in the mail.", 1, true), "with one slot left, one stack follows and chat says three did not fit (" .. said() .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #19)
 	-- the mail closing mid-way stops it
 	MailFrame:Hide(); SendMailFrame:Hide()
 	check(D:Where() == nil, "the send form closed: no destination")

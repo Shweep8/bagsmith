@@ -94,7 +94,7 @@ end
 	local function armed(DE) return DE.button:GetAttribute("type") ~= nil end
 	local function press(DE) DE.button:GetScript("PreClick")(DE.button) end
 	local function entryFor(rec) return { rec = rec, bag = rec.bag, slot = rec.slot, itemID = rec.itemID, link = rec.link } end
-	local WAIT = "ItemTree couldn't be asked about that item just now (try again in a moment, or untick its Hold Back in the Disenchant Helper in Settings > Addon Sources)"
+	local WAIT = "ItemTree didn't answer about that item. Try again in a moment, or turn off Hold Back in the Disenchant Helper on ItemTree's card in Settings > Addon Sources"   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #21)
 
 	-- the audit's sequence: no link, then a link with a Keep, then no link again
 	local it = { facts = {}, answer = keepsByLink }
@@ -187,7 +187,7 @@ end
 	check(changed ~= old, "(the slot now reads a different link)")
 	local e = DE.current
 	ok, why = DE:LiveCheck(e)
-	check(ok == false and why == "that item's link changed and it couldn't be confirmed as the same piece", "a different link under the armed piece, with no instance to confirm it: refused (" .. tostring(why) .. ")")
+	check(ok == false and why == "that item's link changed, and BagSmith couldn't confirm it's the same item", "a different link under the armed piece, with no instance to confirm it: refused (" .. tostring(why) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, audit #16)
 	check(e.link == old and e.rec.link == old, "and the armed piece's link is left as it was")
 	check(n.rescanPending == true, "the bags are set to be read again")
 	pump(M)
@@ -379,7 +379,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		return n, M, n.WhatsNew
 	end
 	local n, M, WN = boot("1.9.8")
-	local e = WN.ENTRIES[8]   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e = (function() for _, x in ipairs(WN.ENTRIES) do if x.v == "1.10.0" then return x end end return { items = {} } end)()   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the entry found by its version, not its place)
 	check(e.v == "1.10.0" and #e.items == 7, S0 .. "the 1.10 card has seven bullets")
 	for i, want in ipairs(CARD) do check(e.items[i] == want, S0 .. "bullet " .. i .. ", word for word, as Shweep approved it: " .. (want:match("^|cfffac775(.-):|r") or "?")) end
 	local text = table.concat(e.items, " ")
@@ -427,7 +427,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- the reminder is not lost
 	check(e.remind and e.remind.before == "1.9.8" and e.remind.text == REMINDER and #WN:Items(e) == 7, S0 .. "the reminder is still on the entry; someone coming from 1.9.8 doesn't get it")
 	local n2, M2, WN2 = boot("1.9.7")
-	local items = WN2:Items(WN2.ENTRIES[8])   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local items = WN2:Items((function() for _, x in ipairs(WN2.ENTRIES) do if x.v == "1.10.0" then return x end end return { items = {} } end)())   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the entry found by its version, not its place)
 	check(#items == 8 and items[8] == REMINDER and items[7] == CARD[7], S0 .. "someone coming from 1.9.7 gets it as the eighth and last bullet")
 	n2.Window:Show(); M2.runTimers(); M2.runTimers()
 	local c2 = WN2.Card()

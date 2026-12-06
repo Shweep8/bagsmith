@@ -179,7 +179,8 @@ function Drop:Place(view)
 		elseif tries < 15 then
 			C_Timer.After(0.1, poll)
 		elseif CursorHasItem and CursorHasItem() then
-			ns:Print("The first stack of %s didn't settle, so the rest weren't moved.", from.name or "that item")
+			-- (2.3.0-beta1, the plain-words pass, batch 2 #17)
+			ns:Print("The first stack of %s didn't finish moving, so the rest stayed put.", from.name or "that item")
 		end
 		-- (otherwise: returned, or only partly moved: nothing else moves, quietly)
 	end
@@ -353,7 +354,8 @@ function Drop:MoveRestJob(job)
 	if where ~= "bank" and self:Where() ~= where then return end
 	if job.token and job.token ~= self.gesture then return end   -- an older gesture
 	if self.active then
-		ns:Print("Still moving %s; try again in a moment.", self.active.name or "the last item")
+		-- (2.3.0-beta1, the plain-words pass, batch 2 #18)
+		ns:Print("Still moving %s. Try again in a moment.", self.active.name or "the last item")
 		return
 	end
 	local first = job.first or {}
@@ -380,12 +382,16 @@ function Drop:MoveRestJob(job)
 	if holds then base = self.tradeBaseline; self.tradeBaseline = nil end
 	local name = job.name or "that item"
 	local total, moved, why = #todo + 1, 0, nil
+	-- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2) why is a whole sentence ("The rest stayed because
+	-- combat started."); nothing, when nothing moved at all, is said on its own, without "Moved 0 of 5 stacks" in front
+	local nothing = nil
 	local session = self.session[where]   -- (nil for the bank)
 	self.active = { name = name, token = token, where = where }
 	local function finish()
 		if self.active and self.active.token == token then self.active = nil end
-		if moved < total then ns:Print("Moved %d of %d stacks of %s; %s", moved, total, name, why or "the rest stayed.")
-		elseif left > 0 then ns:Print("Moved %d stacks of %s; %d more would not fit in %s.", moved, name, left, self.WHERE_NAME[where]) end
+		if nothing then ns:Print("%s", nothing)
+		elseif moved < total then ns:Print("Moved %d of %d stacks of %s. %s", moved, total, name, why or "The rest stayed.")
+		elseif left > 0 then ns:Print("Moved %d %s of %s. %d more wouldn't fit in %s.", moved, moved == 1 and "stack" or "stacks", name, left, self.WHERE_NAME[where]) end
 	end
 	-- (1.7.0-beta14, R2) every scheduled step of this job, protected: an error ends this job (if it's still the current
 	-- one), once
@@ -395,7 +401,7 @@ function Drop:MoveRestJob(job)
 			if ns:Guard(MOVE_LABEL, fn, ...) then return end
 			if ended or token ~= self.moveToken then return end
 			ended = true
-			why = "the rest stayed (something went wrong while moving the stacks; see /bs errors)."
+			why = "The rest stayed because something went wrong. Type /bs errors to see what."   -- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
 			finish()
 		end
 	end
@@ -417,13 +423,14 @@ function Drop:MoveRestJob(job)
 		return not here(after)
 	end
 	-- The guard before any action, after any wait.
+	-- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
 	local function ok()
 		if token ~= self.moveToken then return false end
-		if where == "bank" and not ns.atBank then why = "the rest stayed (the bank closed)."; return false end
-		if where ~= "bank" and self:Where() ~= where then why = ("the rest stayed (%s closed)."):format(self.WHERE_NAME[where]); return false end
-		if session ~= nil and self.session[where] ~= session then why = ("the rest stayed (%s was closed and reopened)."):format(self.WHERE_NAME[where]); return false end
-		if InCombatLockdown() then why = "the rest stayed (combat started)."; return false end
-		if CursorHasItem and CursorHasItem() then why = "the rest stayed (something is on your cursor)."; return false end
+		if where == "bank" and not ns.atBank then why = "The rest stayed because the bank closed."; return false end
+		if where ~= "bank" and self:Where() ~= where then why = ("The rest stayed because %s closed."):format(self.WHERE_NAME[where]); return false end
+		if session ~= nil and self.session[where] ~= session then why = ("The rest stayed because %s was closed and reopened."):format(self.WHERE_NAME[where]); return false end
+		if InCombatLockdown() then why = "The rest stayed because combat started."; return false end
+		if CursorHasItem and CursorHasItem() then why = "The rest stayed because something was on your cursor."; return false end
 		return true
 	end
 	local function settle(it, fn, n)
@@ -450,7 +457,7 @@ function Drop:MoveRestJob(job)
 			if not here(info) then total = total - 1; return later(0, step) end   -- gone already: not ours to count
 			if info.isLocked then
 				if holds then total = total - 1; return later(0, step) end   -- already in the trade window or the mail
-				why = "the rest stayed (a stack stayed locked)."; return finish()
+				why = "The rest stayed because a stack stayed locked."; return finish()   -- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
 			end
 			if holds then heldBefore = held() end
 			pcall(C_Container.UseContainerItem, it.bag, it.slot)
@@ -459,12 +466,13 @@ function Drop:MoveRestJob(job)
 				settle(it, function(after)
 					if token ~= self.moveToken then return end
 					if not went(after) then
-						why = (holds and not here(after) and "the rest stayed (a stack could not be found after its click).")
-							or (after and after.isLocked and "the rest stayed (a stack stayed locked).")
-							or (where == "mail" and "the rest stayed (the mail may be full, or the game wants a click for each).")
-							or (where == "trade" and "the rest stayed (the trade window may be full, or the game wants a click for each).")
-							or (job.fromBank and "the rest stayed (your bags may be full, or the game wants a click for each)."
-							or "the rest stayed (your bank may be full, or the game wants a click for each).")
+						-- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
+						why = (holds and not here(after) and "The rest stayed because a stack couldn't be found after its click.")
+							or (after and after.isLocked and "The rest stayed because a stack stayed locked.")
+							or (where == "mail" and "The rest stayed. The mail may be full, or the game may want a click for each stack.")
+							or (where == "trade" and "The rest stayed. The trade window may be full, or the game may want a click for each stack.")
+							or (job.fromBank and "The rest stayed. Your bags may be full, or the game may want a click for each stack."
+							or "The rest stayed. Your bank may be full, or the game may want a click for each stack.")
 						return finish()
 					end
 					moved = moved + 1
@@ -487,16 +495,19 @@ function Drop:MoveRestJob(job)
 				-- ends the job; at the mail one that left its slot counts only when the mail's count grew
 				local placed
 				if holds then
-					if not (info and here(info)) and where == "trade" then why = "nothing moved (the clicked stack could not be found)."; return finish() end
+					-- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2) said on their own, without "Moved 0 of 5
+					-- stacks" in front
+					if not (info and here(info)) and where == "trade" then nothing = ("Nothing moved: BagSmith couldn't find the stack of %s you clicked."):format(name); return finish() end
 					-- the window's count of this item before the click, from mouse-down; without it nothing can be told
-					if not (base and base.itemID == job.itemID and (base.where or "trade") == where and (GetTime() - (base.at or 0)) < 10) then why = "nothing moved (the clicked stack's placement could not be confirmed)."; return finish() end
+					if not (base and base.itemID == job.itemID and (base.where or "trade") == where and (GetTime() - (base.at or 0)) < 10) then nothing = ("Nothing moved: BagSmith couldn't confirm where the stack of %s you clicked went."):format(name); return finish() end
 					local grew = (held() or 0) > (base.count or 0)
 					if info and here(info) then placed = info.isLocked == true and grew else placed = grew end
 				else placed = went(info) end
 				if not placed then
-					why = (info and here(info) and info.isLocked) and "nothing moved (the stack stayed locked)."
-						or (holds and ("nothing moved (%s may be full)."):format(self.WHERE_NAME[where]))
-						or (job.fromBank and "nothing moved (your bags may be full)." or "nothing moved (your bank may be full).")
+					-- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
+					nothing = (info and here(info) and info.isLocked) and ("Nothing moved: the stack of %s stayed locked."):format(name)
+						or (holds and ("Nothing moved: %s may be full."):format(self.WHERE_NAME[where]))
+						or (job.fromBank and "Nothing moved: your bags may be full." or "Nothing moved: your bank may be full.")
 					return finish()
 				end
 				moved = 1
@@ -506,7 +517,7 @@ function Drop:MoveRestJob(job)
 				self:TidyStacks(job.itemID, name, todo, ok, protect(function(failed)
 					if token ~= self.moveToken then return end
 					-- (1.7.0-beta13, A1) an error while tidying ends the job: nothing else moves
-					if failed then why = "the rest stayed (something went wrong while topping up the stacks; see /bs errors)."; return finish() end
+					if failed then why = "The rest stayed because something went wrong. Type /bs errors to see what."; return finish() end   -- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
 					-- (1.7.0-beta14, R1) the job's guard before reading the bags again: a job that's over reads nothing
 					if not ok() then return finish() end
 					local rest = {}
@@ -562,7 +573,7 @@ function Drop:TidyStacks(itemID, name, slots, guard, done)
 	local function fail() pcall(putBack); finish(true) end
 	local function refused()
 		putBack()
-		ns:Print("Couldn't top up the stacks of %s; the rest go as they are.", name or "that item")
+		ns:Print("Couldn't top up the stacks of %s, so the rest go as they are.", name or "that item")   -- (2.3.0-beta1, the plain-words pass, batch 2 #20)
 	end
 	local function live(it)
 		local info = C_Container.GetContainerItemInfo(it.bag, it.slot)

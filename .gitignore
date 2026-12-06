@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 # macOS folder metadata
 .DS_Store
+# Each test set's time on the last run here (tools/run_tests.py starts the longest first)
+tests/.timings

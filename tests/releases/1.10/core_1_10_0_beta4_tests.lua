@@ -223,7 +223,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- Section: a list of your sections; Bag: the bags this window shows; Time in Bags: hours
 	local mine = n.Sections:Create("Keepsakes"); M.runTimers()
 	click(f.add); pick(menu, "Section").onClick(); M.runTimers()
-	check(p:IsShown() and p.head.text == "Section" and p.ask.text == "Tick every section you want:" and not p.note:IsShown() and entry(p, "Gear") and entry(p, "Trade Goods") and entry(p, "Keepsakes"), S0 .. "Section: BagSmith's sections and yours, to tick")
+	check(p:IsShown() and p.head.text == "Section" and p.ask.text == "Check every section you want:" and not p.note:IsShown() and entry(p, "Gear") and entry(p, "Trade Goods") and entry(p, "Keepsakes"), S0 .. "Section: BagSmith's sections and yours, to tick")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 10 #1)
 	L:PickerClick(entry(p, "Trade Goods")); L:PickerClick(entry(p, "Keepsakes"))
 	check(p.say.text == "Section is Trade Goods or Keepsakes", S0 .. "Your rule will say: Section is Trade Goods or Keepsakes")
 	click(p.ok); M.runTimers()
@@ -342,7 +342,7 @@ end
 	local r4, note4 = P:SectionRules({ text = "x", new = true })
 	check(r4 == nil and note4 == "Left out, since a section's rules are about the item itself: the search and New.", "nothing a section can use: no rules, and it says why")
 	-- saved as a sheet too
-	click(f.saveBtn); M.runTimers()
+	f.sheetBox:SetText("Cloth"); click(f.saveBtn); M.runTimers()   -- (by design since 2.3.0-beta1: Save as Section... empties the name box, so the name is typed again)
 	local sheet = n.db.sheets[2]
 	check(sheet and sheet.n == "Cloth" and sheet.f.q[1] and sheet.f.new == true and sheet.f.text == "cloth" and sheet.f.w.Backpack and sheet.f.rules and #sheet.f.rules.rows == 1 and sheet.f.rules.rows[1].k == "type",
 		"Save as Sheet: the chips and the search as before, Bag in the older form, the Type rule as a rule")

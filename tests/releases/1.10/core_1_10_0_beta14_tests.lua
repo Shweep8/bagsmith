@@ -436,7 +436,7 @@ end)()
 	check(cloak and DE:LiveCheck(cloak) == true, "(the cloak is offered and passes at the click)")
 	it.silent = true
 	local ok, why = DE:LiveCheck(cloak)
-	check(ok == false and tostring(why):find("ItemTree couldn't be asked about that item just now", 1, true) ~= nil, "ItemTree fails at the click: refused")
+	check(ok == false and tostring(why):find("ItemTree didn't answer about that item.", 1, true) ~= nil, "ItemTree fails at the click: refused")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #21)
 	check(IT:Facts(recOf(n, 5387)) ~= nil and IT:Facts(recOf(n, 5387)).kept == false, "the answer held before is kept for the rules")
 	DE:Refresh()
 	check(entry(DE, 5387) == nil and names(DE.held.by.itemtreewait) == "Enchanted Moonstalker Cloak", "the list drawn again doesn't offer the cloak on the strength of the old answer: it waits (" .. offeredNames(DE) .. ")")
@@ -627,9 +627,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:Show(); P:ShowPage("addons"); M.runTimers()
 	local function row(key) for _, w in ipairs(P.pools.check or {}) do if w:IsShown() and w.key == key then return w end end end
 	local lootRow, deRow, rulesRow = row("makeRoomHoldItemTree"), row("deHoldItemTree"), row("useItemTree")
-	check(lootRow and lootRow.help.text == "Won't offer an item ItemTree says to keep, or one it hasn't answered about yet. Your junk is still offered, and Clear Soul Shards doesn't ask ItemTree.",
+	check(lootRow and lootRow.help.text == "Won't suggest an item ItemTree says to keep, or one BagSmith hasn't heard back about yet. Your junk can still be suggested, and Clear Soul Shards doesn't ask ItemTree.",   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20)
 		S0 .. "Hold Back in the Loot Helper says what waits, that junk is still offered, and that Clear Soul Shards is separate")
-	check(deRow and deRow.help.text == "Won't offer a piece ItemTree says to keep, or one it hasn't answered about yet. Gear it keeps for its dust is still offered.",
+	check(deRow and deRow.help.text == "Holds back gear ItemTree says to keep, or gear BagSmith hasn't heard back about yet. Gear it keeps for its dust can still be disenchanted.",   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20)
 		S0 .. "Hold Back in the Disenchant Helper says what waits, and the dust exception")
 	check(not (lootRow.help.text .. deRow.help.text):find("\226\128\148"), S0 .. "with no dashes")
 	-- the longer lines keep the rows apart

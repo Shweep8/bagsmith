@@ -116,10 +116,12 @@ do
 	local n, M = boot("classic", nil, "2.1.0")
 	local P, QS = n.SettingsPanel, n.QuickSetup
 	check(n.db.combatFade == true and n.db.combatLock == true, "to start, as ever: both on")
-	local it = stepOf(QS, "Finishing Touches")
+	-- (by design since 2.3.0-beta5: Finishing Touches is gone, its rows under Sections and Item Icons, so Combat follows
+	-- the tab steps, Collapsible the last of them)
+	local it = stepOf(QS, "Collapsible")
 	local ic, sc = stepOf(QS, "Combat")
-	check(ic == it + 1 and stepOf(QS, "Helpers") == ic + 1, "the Combat step comes after Finishing Touches, before Helpers")
-	check(sc.ask == "What happens in combat?" and sc.line == "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn either one off if you'd rather not.", "its question and its line")
+	check(ic == it + 1 and stepOf(QS, "Helpers") == ic + 1, "the Combat step comes after Collapsible, before Helpers")
+	check(sc.ask == "What happens in combat?" and sc.line == "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in a fight.", "its question and its line")   -- (by design since 2.3.0-beta5, Shweep: "inform that those with it turned off have more they can do in combat now")
 	check(#sc.rows == 2 and sc.rows[1] == "combatFade" and sc.rows[2] == "combatLock", "its two rows: Fade in Combat, Prevent Accidental Clicks in Combat")
 	check(QS.Where(sc) == "Find these later in Settings > Windows.", "it says where they are in Settings: " .. tostring(QS.Where(sc)))
 	P:Show(); settle(M); click(M, P.frame.quick)
@@ -335,7 +337,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:Show(); settle(M); P:ShowPage("look"); settle(M)
 	local r = rowOf(P, "hideCleanBtn")
 	check(r and r.text.text == "Hide the Clean Up Button" and flat(r.help.text) == "You can always right-click the bag icon at the top left to clean up. Hiding the button gives the search box more room.", skin .. ": on Style, its name and help")
-	check(r.info and r.info:IsShown() and r.info.lines[1] == "The button's right-click menu goes with it. Each bag's choices stay on its own window and its By Bag heading.", skin .. ": and the note behind its (i)")
+	check(r.info and r.info:IsShown() and r.info.lines[1] == "The button's right-click menu goes too. Each bag's own options are still on that bag's window and its By Bag heading.", skin .. ": and the note behind its (i)")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 3 #2 and audit #17)
 	r.box:SetChecked(true); click(M, r.box)
 	check(n.db.hideCleanBtn == true and not V.btnClean:IsShown() and not B.btnCleanBank:IsShown(), skin .. ": ticked: both brooms go")
 	-- the bags window: what stood beside the broom stands against what it sat against
@@ -344,10 +346,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(pointTo(vt, beside) ~= nil and pointTo(vt, beside)[4] == -2, skin .. ": Travel Mode's List / Icons button moves up to it")
 	-- the bank window: the search box takes the room, Filter beside it again, ending with the toolbar
 	local fp = B.btnFilter.points[1]
-	check(fp[2] == B.search and fp[1] == "LEFT" and fp[4] == 6, skin .. ": the bank's Filter sits beside the search box, 6 apart")
+	check(fp[2] == B.noteSlot and fp[1] == "LEFT" and fp[4] == 6, skin .. ": the bank's Filter sits beside the search box, after the room it keeps for its note, 6 apart")   -- (by design since 2.3.0-beta1: the search row: Filter hangs after the room the box keeps for its note (noteSlot), not the box itself)
 	local sp = B.search.points[2]
-	check(sp and sp[4] == (B.toolsEnd or 400) - B.btnFilter:GetWidth() - 6 + (B.belowShift or 0), skin .. ": the search box takes the broom's room: " .. tostring(sp and sp[4]) .. " (was " .. tostring(sp0) .. ")")
-	check(sp[4] + 6 + B.btnFilter:GetWidth() == (B.toolsEnd or 400) + (B.belowShift or 0), skin .. ": so Filter still ends with the toolbar")
+	check(sp and sp[4] == (B.toolsEnd or 400) - B.btnFilter:GetWidth() - 6 + (B.belowShift or 0) - (B.noteRoom or 0), skin .. ": the search box takes the broom's room: " .. tostring(sp and sp[4]) .. " (was " .. tostring(sp0) .. ")")   -- (by design since 2.3.0-beta1: the search row: the box ends earlier by the room it keeps for its note)
+	check(sp[4] + (B.noteRoom or 0) + 6 + B.btnFilter:GetWidth() == (B.toolsEnd or 400) + (B.belowShift or 0), skin .. ": so Filter still ends with the toolbar")   -- (by design since 2.3.0-beta1: the search row: the note's room after the box, then Filter)
 	-- the icon still cleans up
 	click(M, V.cleanIcon, "RightButton")
 	check(table.concat(sorts, ",") == "bags,bank", skin .. ": the icon's right-click still cleans up (at the bank: bags, then bank): " .. table.concat(sorts, ","))
@@ -393,14 +395,14 @@ do
 	-- What's New: a 2.1 card, shown once to someone coming from 2.0
 	local n = select(1, boot("modern", nil, "2.0.0"))
 	n.version = ver   -- (the mock's own version is a stand-in; What's New and NEW go by the running one)
-	local e = n.WhatsNew.ENTRIES[2]   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e = (function() for _, x in ipairs(n.WhatsNew.ENTRIES) do if x.v == "2.1.0" then return x end end return { items = {} } end)()   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.1 card found by its version, not its place)
 	check(e.v == "2.1.0" and e.heading == "BagSmith 2.1" and #e.items == 3, "What's New: the 2.1 card, three bullets")
 	check(n.WhatsNew:Pending(), "it is waiting for someone who saw 2.0's")
-	local n2 = select(1, boot("modern", nil, "2.2.0"))
+	local n2 = select(1, boot("modern", nil, "2.3.0"))   -- (by design since 2.3.0-beta1: under 2.3 someone who saw only 2.2's card has 2.3's waiting; seen 2.3 here)
 	n2.version = ver
 	check(not n2.WhatsNew:Pending(), "and not for someone who has seen it")   -- (by design since 2.2.0-beta1: under 2.2 someone who saw only 2.1's card has 2.2's waiting; seen 2.2 here)
 	-- Settings' NEW tags: 2.1's
 	local P = n.SettingsPanel
-	check(P.NEW.release == "2.2" and P.NEW.keys.hideCleanBtn == nil and next(P.NEW.buttons) == nil, "Settings' NEW list is 2.2's now, which no longer names Hide the Clean Up Button")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last)
+	check(P.NEW.release == "2.3" and P.NEW.keys.hideCleanBtn == nil and next(P.NEW.buttons) == nil, "Settings' NEW list is 2.3's now, which no longer names Hide the Clean Up Button")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now)
 	check(P:InRelease("keys", "hideCleanBtn") == false and P:InRelease("keys", "tabStyle") == false, "2.0's and 2.1's tags are no longer new")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last)
 end

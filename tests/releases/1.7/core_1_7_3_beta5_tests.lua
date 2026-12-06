@@ -16,7 +16,7 @@
 	C_Item.GetItemInfo = function(link)
 		local id = tonumber(tostring(link):match("item:(%d+)")) or link
 		if id == 10940 then return "Strange Dust", "item:10940", 1 end
-		if id == 10939 or id == 10978 then return nil end
+		if id == 10998 or id == 10978 then return nil end   -- (by design since 2.3.0-beta8: item level 21 to 25 gives Lesser Astral on Forever)
 		return realInfo(link)
 	end
 	local n = M.loadAddon("BagSmith")
@@ -26,13 +26,13 @@
 	local f = DE.frame
 	local rows = {}
 	for _, r in ipairs(f.cur.likelyRows or {}) do if r:IsShown() then rows[r.id] = r end end
-	local dust, ess, shard = rows[10940], rows[10939], rows[10978]
-	check(dust and ess and shard, "one row per likely material (Strange Dust, Greater Magic Essence, Small Glimmering Shard)")
-	check(dust and dust.name.text == "Strange Dust" and dust.rest.text:find("^: ") and dust.rest.text:find("about 75%%"), "the name, then the amount and odds")
+	local dust, ess, shard = rows[10940], rows[10998], rows[10978]
+	check(dust and ess and shard, "one row per likely material (Strange Dust, Lesser Astral Essence, Small Glimmering Shard)")
+	check(dust and dust.name.text == "Strange Dust" and dust.rest.text:find("^: ") and dust.rest.text:find("about 65%%"), "the name, then the amount and odds")   -- (by design since 2.3.0-beta8: 65% on Forever)
 	check(dust and dust.c[1] == 1 and dust.c[2] == 1 and dust.c[3] == 1, "Strange Dust in its quality's color (common, from the game)")
 	check(ess and math.abs(ess.c[1] - 0.12) < 1e-9 and ess.c[2] == 1, "an essence the game hasn't loaded: uncommon green, from BagSmith's own table")
 	check(shard and shard.c[3] == 0.87, "a shard: rare blue")
-	check(ess and ess.name.text == "item 10939", "(its name waits for the game, as before)")
+	check(ess and ess.name.text == "item 10998", "(its name waits for the game, as before)")
 	check(n.Disenchant.MAT_QUALITY[n.Disenchant.MATS.nexusCrystal] == 4 and n.Disenchant.MAT_QUALITY[n.Disenchant.MATS.greaterEternal] == 2
 		and n.Disenchant.MAT_QUALITY[n.Disenchant.MATS.illusionDust] == 1 and n.Disenchant.MAT_QUALITY[n.Disenchant.MATS.largeBrilliant] == 3,
 		"every material has a quality: dust common, essences uncommon, shards rare, the Nexus Crystal epic")

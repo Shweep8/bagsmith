@@ -265,7 +265,7 @@ do
 	-- name and the reason, with no cards; Quick Setup keeps the greyed cards, so what pointing at one says is read there)
 	check(S.cards("tabsCollapsible") == "" and S.row("tabsCollapsible").compact and S.help("tabsCollapsible") == n.SettingsPanel.COLLAPSE_WHY:format("Outside the Window"), "Settings: Collapsible Tabs is one line while the tabs are inside, its reason: " .. S.cards("tabsCollapsible") .. ", " .. S.help("tabsCollapsible"))
 	n.db.helpTips = false
-	P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M); n.QuickSetup:Go(8); settle(M)
+	P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M); n.QuickSetup:Go(12); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Collapsible is the ninth, after Auto Size)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	local c = S.card("tabsCollapsible", true)
 	check(c and c.off, "(Quick Setup's Collapsible step: the greyed cards)")
 	c:GetScript("OnEnter")(c)
@@ -362,12 +362,12 @@ do
 	check(S.cards("tabsTravelHide") == "" and S.help("tabsTravelHide") == why and S.cards("tabPosition") == "" and S.help("tabPosition") == why and S.cards("tabBottom") == "" and S.help("tabBottom") == why,
 		"No Tabs, in Settings: Hide Tabs in Travel Mode, Tab Position and Tab Placement one line each, saying why")
 	n.db.helpTips = false
-	P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M); n.QuickSetup:Go(8); settle(M)
+	P.frame.quick:GetScript("OnClick")(P.frame.quick); settle(M); n.QuickSetup:Go(12); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Collapsible is the ninth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	local tc = S.card("tabsTravelHide", true)
 	tc:GetScript("OnEnter")(tc)
 	check(S.cards("tabsTravelHide"):gsub("%*", "") == "Off(off)|On(off)" and GameTooltip.owner == tc and lines():find("Your tabs are turned off. Set Tab Type to Names, Icons and Names, or Icons to use this.", 1, true), "No Tabs: greyed, and pointed at it says why: " .. lines())
 	tc:GetScript("OnLeave")(tc)
-	n.QuickSetup:Go(7); settle(M)
+	n.QuickSetup:Go(11); settle(M)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Position is the eighth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	local c = S.card("tabPosition", "left"); c:GetScript("OnEnter")(c)
 	check(GameTooltip.owner == c and lines():find("Your tabs are turned off.", 1, true), "Tab Position's greyed cards say it too")
 	c:GetScript("OnLeave")(c)
@@ -493,7 +493,7 @@ do
 	check(flat:find("\n- Greyed-out choices in Settings say why when you point at them, and what to change to use them.\n", 1, true) and flat:find("\n- Tabs Remember Their View is now called Tabs Remember Their Setup, since each tab keeps its view, sort and sections.\n", 1, true), "Changed: greyed choices say why; the rename")
 	check(not top:find("\226\128\148", 1, true), "no em dashes in 2.0.0's section")
 	local n = boot("modern")
-	local e = n.WhatsNew.ENTRIES[3]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e = (function() for _, x in ipairs(n.WhatsNew.ENTRIES) do if x.v == "2.0.0" then return x end end return { items = {} } end)()   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.0 card found by its version, not its place)
 	local all = (e and e.v == "2.0.0") and table.concat(e.items, "\n") or ""
 	-- (by design since 2.0.0-beta32, Shweep: "can we somewhat condense the what's new verbage on tabs especially about
 	-- sides and inside and outside": where the tabs stand is one bullet, and Collapsible Tabs is said in fewer words)

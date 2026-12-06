@@ -57,7 +57,7 @@ do
 	-- someone updating from 1.12.4
 	local n = boot("1.12.4", "2.0.0")
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[3]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e = (function() for _, x in ipairs(WN.ENTRIES) do if x.v == "2.0.0" then return x end end return { items = {} } end)()   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.0 card found by its version, not its place)
 	check(e.v == "2.0.0" and e.heading == "BagSmith 2.0" and #e.items == 10, "the 2.0 card leads What's New, ten bullets")
 	check(plain(e.items[1]):find("^A New Look for Settings: ") and plain(e.items[2]):find("^Quick Setup: "), "its first bullets, as he wrote them")
 	check(WN:Pending() and WN:UnseenReleases()[1].v == "2.0.0", "running 2.0.0 after 1.12.4: the card is waiting")

@@ -396,7 +396,7 @@ do
 	stamp = 200
 	click(f.offer)
 	local pop = n.Popups.confirm
-	check(pop:IsShown() and pop.text.text == "Blade of Ages is an epic.\nDisenchant this one anyway? Nothing is disenchanted until you click Disenchant.", "an epic asks first, in the new words: " .. tostring(pop.text.text))
+	check(pop:IsShown() and pop.text.text == "Blade of Ages is an epic.\nDisenchant this one anyway? Nothing happens until you click Disenchant.", "an epic asks first, in the new words: " .. tostring(pop.text.text))   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #4)
 	click(pop.yes)
 	check(DE.current.itemID == 7010 and not armed(b) and not b:IsEnabled(), "Yes: the epic is in the panel, the button not live yet")
 	stamp = 200.6; pump(M)
@@ -405,9 +405,9 @@ do
 	local it2 = { facts = {}, ready = false }
 	local n2, M2, DE2, f2, b2 = hBoot(function(M) put(M, 1, BOOTS) end, { it = it2 })
 	click(f2.empty.heldShow)
-	check(f2.offer:IsShown() and not f2.offer:IsEnabled() and f2.offer.offName == "Disenchant Anyway" and f2.offer.offReason == "ItemTree hasn't answered about it yet. This clears by itself in a moment.", "a piece that can't be chosen greys Disenchant Anyway, with the reason")
+	check(f2.offer:IsShown() and not f2.offer:IsEnabled() and f2.offer.offName == "Disenchant Anyway" and f2.offer.offReason == "Waiting to hear from ItemTree. Try again in a moment.", "a piece that can't be chosen greys Disenchant Anyway, with the reason")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 1 #2 and audit #25)
 	-- What's New's bullet names the button
-	local items = n2.WhatsNew.ENTRIES[6].items   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local items = (function() for _, x in ipairs(n2.WhatsNew.ENTRIES) do if x.v == "1.11.0" then return x end end return { items = {} } end)().items   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the entry found by its version, not its place)
 	check(items[8]:find("Disenchant Anyway puts one in the list", 1, true) and not items[8]:find("Offer Anyway", 1, true), "the What's New bullet names Disenchant Anyway")
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")
 end

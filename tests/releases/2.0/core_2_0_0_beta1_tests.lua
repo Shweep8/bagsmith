@@ -160,7 +160,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(c1:GetWidth() <= 132 and c2.points[1][4] == c1:GetWidth() + 8 and c1.points[1][5] == c2.points[1][5], skin .. ": the cards sit side by side under the name")
 	-- Accent Color: its help behind an (i)
 	local a = row(P, "color", "accent")
-	check(a and a.info and a.info:IsShown() and a.info.lines[1] == "Highlights, selected buttons and section titles" and a.info.title == "Accent Color" and not a.help:IsShown(), skin .. ": Accent Color's help is behind an (i), not a line under it")
+	check(a and a.info and a.info:IsShown() and a.info.lines[1] == "Used for highlights, selected buttons and section titles." and a.info.title == "Accent Color" and not a.help:IsShown(), skin .. ": Accent Color's help is behind an (i), not a line under it")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 3 #1)
 	-- (by design since 2.0.0-beta2, Shweep on this beta: Reload Interface "just after the instructions explaining to use
 	-- it - but aligned right": a small button at the right end of Skin's help line; it had a row of its own)
 	local rl = row(P, "pick", "skin").extraBtn
@@ -229,7 +229,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(z and z.text.text == "Window Size" and card(P, "sizeMode", "auto").active and card(P, "sizeMode", "auto").label.text == "Fit to Items" and card(P, "sizeMode", "fixed").label.text == "Scalable"
 		and z.help.text == "Shrinks to fit your items, up to the max size under Width & Height.\nDragging the corner sets the max size.", skin .. ": Window Size is two picture cards, its help saying where the max size is now")
 	local lock = row(P, "check", "lockWindows")
-	check(lock and lock.info and lock.info:IsShown() and lock.info.lines[1] == "Your bags, bank and individual bag windows and the Loot and Disenchant Helpers can't be moved or resized." and not lock.help:IsShown(), skin .. ": Lock Windows' help is behind an (i)")
+	check(lock and lock.info and lock.info:IsShown() and lock.info.lines[1] == "Stops your bags, bank, bag windows and both helpers from being moved or resized." and not lock.help:IsShown(), skin .. ": Lock Windows' help is behind an (i)")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 3 #7)
 	check(mores(P) == "Width & Height = Up to 720 wide and 600 tall | Opacity, Fading & Combat = Solid, and no fading | Individual Bag Windows = Open Main Window Only | Currency Drawer = Opens to the left | Free Slot Count = Exclude Special Bags",
 		skin .. ": five More cards and what each holds: " .. mores(P))
 	click(M, card(P, "sizeMode", "fixed"))
@@ -326,7 +326,10 @@ do
 	-- was laid out as it had been: three or more headed cards, written buttons, no More cards. General, just below,
 	-- is still a page not yet redone.)
 	-- (by design since 2.0.0-beta6: three picture rows; Gold Frame for Quest Items is one, under Rarity Borders. It was two.)
-	check(#shown(P, "head") == 0 and #shown(P, "more") == 4 and #shown(P, "pick") == 3 and #shown(P, "seg") == 0, "Item Icons is redone too, since beta5")
+	-- (by design since 2.3.0-beta4, Shweep: "Item Icons needs to become multiple sections w/ some goals": Icon Size on a card
+	-- of its own, then At a Glance, a heading, over five picture rows: Rarity Frames, Quest Item Frame, Dim Junk, Unusable
+	-- Items and Icon Frame Weight; nothing folded. The rest went to two pages under it, Corners & Marks and Special Bags.)
+	check(#shown(P, "head") == 1 and #shown(P, "more") == 0 and #shown(P, "pick") == 5 and #shown(P, "seg") == 0, "Item Icons is redone too, since beta5")   -- (by design since 2.3.0-beta3: Icon Size & Dimming is two cards, Icon Size and Junk & Unusable Items)
 	P:ShowPage("general"); M.runTimers()
 	-- (by design since 2.0.0-beta8: General's turn came. It is redone as the others are: no headed card, how BagSmith
 	-- opens on a plain card under a line saying what the page is for, and three More cards, read in
@@ -412,12 +415,12 @@ do
 	local WN = n.WhatsNew
 	-- (by design since 2.0.0-beta11: What's New has a 2.0 card on top; until then 1.12.1's entry led, the 2.0 card
 	-- being left for the candidate)
-	check(WN.ENTRIES[3].v == "2.0.0", "What's New has its 2.0 card, on top")   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	check(WN:Latest()[1].v == "2.0.0", "What's New has its 2.0 card, on top")   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top of the list; the 2.0 card leads what this 2.0 build shows)
 	-- (by design since 2.0.0-beta11: with the 2.0 card there, it is the one release unseen by someone updating from
 	-- 1.12, as this boot is, and it is waiting to open; until then none was)
 	check(#WN:UnseenReleases() == 1 and WN:Pending(), "so it is waiting to open for someone updating from 1.12")
 	-- (by design since 2.0.0-beta11: Settings' NEW list is 2.0's; it was still 1.11's)
-	check(P.NEW.release == "2.2", "and Settings' NEW list is 2.2's")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)   -- (by design since 2.1.0-beta1: each release's list replaces the last; it was 2.0's)
+	check(P.NEW.release == "2.3", "and Settings' NEW list is 2.3's")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)   -- (by design since 2.1.0-beta1: each release's list replaces the last; it was 2.0's)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now)
 	local toc = slurp("BagSmith/BagSmith.toc")
 	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
 	check(toc:find("\n## Version: 2%.0%.0") or (toc:find("\n## Version: 2%.0%.[1-9]") or toc:find("\n## Version: 2%.[1-9]") or toc:find("\n## Version: [3-9]%.")), "the TOC version is 2.0.0's (the exact one is pinned in tests/run.lua)")

@@ -259,29 +259,29 @@ local MINIMAP_HELP = "With it off, you can still open BagSmith with /bs or from 
 local FADE_HELP = "The button only appears when you point at the minimap."
 local TIP_INV_HELP = "Any item's tooltip lists how many your characters on this realm have, in their bags, bank and gear, with the total."
 -- (by design since 2.0.0-beta31: TradeSkillMaster is the third price addon)
-local TIP_AH_HELP = "Your items' tooltips show their auction house price each, and how old it is. Needs Auctionator, Blackthornes Tradeskills or TradeSkillMaster."
+local TIP_AH_HELP = "Your items' tooltips show what one sells for at the auction house, and how old that price is. Needs Auctionator, Blackthornes Tradeskills or TradeSkillMaster."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #2)
 local HELP_TIPS_HELP = "Explains BagSmith's buttons, columns and marks when you point at them.\nItem tooltips always show."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local BANK_HELP = "Opens your bank in a BagSmith window instead of Blizzard's."
 local NO_BANK_TEXT = "This game version can't replace the bank window. Your bank opens in Blizzard's window, and you can still see it on BagSmith's Bank tab."
-local BAR_HELP = "Hides the game's row of bag buttons.\nBagSmith's bag strip, the button beside your slot count, does the same job."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
+local BAR_HELP = "Hides the game's row of bag buttons. BagSmith's own bag bar, from the button at the bottom right of your bags, does the same job."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #3: the new help is shown as one text, without that break)
 local QUIET_HELP = "Stops BagSmith's hello in chat when you log in."
 -- (by design since 2.0.0-beta16, Shweep: "\"anytime\" not \"any time\"", and "yes fix \"anytime\" everywhere")
 local WHATSNEW_HELP = "After a big update, shows what's new the first time you open your bags.\nThe What's New button shows it anytime."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local KEYS_TEXT = "Click Set Key and press a key. Shift, Ctrl and Alt combinations work, and Esc cancels. These are also in the game's Keybindings under BagSmith."
-local MENU_TEXT = "Alt+Left-click an item opens BagSmith's item menu (Move to Section, Favorite, Mark as Junk, Track as Currency)."
+local MENU_TEXT = "Alt+Left-click an item for BagSmith's item menu: move it to a section, favorite it, mark it as junk or track it as a currency."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 8 #1)
 local ADDONS_TEXT = "BagSmith works with these addons when you have them. None are required."
-local PRICES_TEXT = "Used for the AH Price column, item tooltips and both Helpers."
+local PRICES_TEXT = "Used for the AH Price column, section headers, item tooltips and both helpers."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #1 and audit #21)
 local SOURCE_HELP = "Automatic uses the first one you have, in the order listed."
 local TREE_TEXT = "Knows what your items are for on this character."
 local RULES_HELP = "Adds rules such as Used by My Professions and Needed for a Quest."
-local TREE_LOOT_HELP = "Won't offer an item ItemTree says to keep, or one it hasn't answered about yet. Your junk is still offered, and Clear Soul Shards doesn't ask ItemTree."
-local TREE_DE_HELP = "Won't offer a piece ItemTree says to keep, or one it hasn't answered about yet. Gear it keeps for its dust is still offered."
-local PAWN_TEXT = "Used for the upgrade arrow on your icons, the Upgrade column in List view and both Helpers."   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
+local TREE_LOOT_HELP = "Won't suggest an item ItemTree says to keep, or one BagSmith hasn't heard back about yet. Your junk can still be suggested, and Clear Soul Shards doesn't ask ItemTree."   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20)
+local TREE_DE_HELP = "Holds back gear ItemTree says to keep, or gear BagSmith hasn't heard back about yet. Gear it keeps for its dust can still be disenchanted."   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20)
+local PAWN_TEXT = "Used for the upgrade arrow on your icons, the Upgrade column in List view and both helpers."   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)   -- (by design since 2.3.0-beta1: the plain-words pass, audit #21)
 local UPG_SOURCE_HELP = "Automatic uses the first one you have with its bag arrows on, in the order listed."
 local UPG_WORKS_NONE = "Works with: Pawn (not installed), Sharpie's Gear Judge (not installed), Forever Leveling BiS (not installed)"
 local UPG_WORKS_PAWN = "Works with: Pawn (installed), Sharpie's Gear Judge (not installed), Forever Leveling BiS (not installed)"
 local PAWN_OFF_TEXT = "Pawn's bag upgrade advisor is off, so it marks no upgrades for now.\nYou can turn it on in Pawn's options."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
-local PAWN_HELP = "Won't offer a piece any of your upgrade addons says is an upgrade."   -- (by design since 2.2.0-beta1: any upgrade addon that is on)
+local PAWN_HELP, PAWN_DE_HELP = "Won't suggest an item any of your upgrade addons says is an upgrade.", "Holds back gear any of your upgrade addons says is an upgrade."   -- (by design since 2.2.0-beta1: any upgrade addon that is on)   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20: the two rows' help differ now)
 local PROFILE_TEXT = "A profile is a saved set of settings.\nEvery character uses Default unless you pick another."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local ASSIGN_TEXT = "Assign gives this character that profile's settings.\nCopy brings another profile's settings into the one this character uses.\nDeleting a profile moves anyone using it back to Default."   -- (by design since 2.0.0-beta11: sentence breaks: each of the three sentences on a line of its own)
 local SHARED_TEXT = "Characters on this profile share everything checked below.\nUncheck something to let each character keep its own."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
@@ -297,7 +297,7 @@ local FEATURED_TEXT = "Browse your bags from a gamepad or controller: friendly a
 local BUILD_TEXT = "Want to build on BagSmith?\nThe guide and a starter plugin are in the docs folder on GitHub."   -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local WHAT_TEXTS = { "T: Add marks to your item icons, like an upgrade arrow or a badge.", "T: Add a column of their own to List view.", "T: Bring auction prices from another addon.", "T: Add their own options on this page, and their own /bs commands." }
 local ADVANCED_TEXT = "For when something looks wrong, or you want to start over."
-local RESET_TEXT = "Puts every setting in this profile back the way BagSmith came, including columns, tabs, and colors."   -- (by design since 2.0.0-beta10: sheets are called tabs: it said "including columns, sheets, and colors")
+local RESET_TEXT = "Puts every setting in this profile back the way BagSmith came, including columns, tabs and colors."   -- (by design since 2.0.0-beta10: sheets are called tabs: it said "including columns, sheets, and colors")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 8 #3)
 
 -- ---- the six pages as outlines: what stands on each, folded, on a fresh profile with no other addon and no plugin
 local G_BAG = "[x] replaceBlizzardBags: " .. BAG_NAME .. " // " .. BAG_HELP
@@ -752,7 +752,7 @@ do
 	local top3 = { "<Addon Sources>", "T: " .. ADDONS_TEXT }
 	local PRICES = { "T: " .. PRICES_TEXT, "[v] priceSource: Auction Price Source = Automatic // " .. SOURCE_HELP, "T: Works with: Auctionator (installed), Blackthornes Tradeskills (not installed), TradeSkillMaster (not installed)" }   -- (by design since 2.0.0-beta31: TradeSkillMaster too)
 	local TREE = { "T: " .. TREE_TEXT, "[x] useItemTree: Section and Filter Rules // " .. RULES_HELP, "[x] makeRoomHoldItemTree: Hold Back in the Loot Helper // " .. TREE_LOOT_HELP, "[x] deHoldItemTree: Hold Back in the Disenchant Helper // " .. TREE_DE_HELP }
-	local PAWN = { "T: " .. PAWN_TEXT, "[v] upgradeSource: Upgrade Source = Automatic // " .. UPG_SOURCE_HELP, "[x] makeRoomHoldPawn: Hold Back in the Loot Helper // " .. PAWN_HELP, "[ ] deHoldPawn: Hold Back in the Disenchant Helper // " .. PAWN_HELP, "T: " .. UPG_WORKS_PAWN }
+	local PAWN = { "T: " .. PAWN_TEXT, "[v] upgradeSource: Upgrade Source = Automatic // " .. UPG_SOURCE_HELP, "[x] makeRoomHoldPawn: Hold Back in the Loot Helper // " .. PAWN_HELP, "[ ] deHoldPawn: Hold Back in the Disenchant Helper // " .. PAWN_DE_HELP, "T: " .. UPG_WORKS_PAWN }   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20)
 	local function page(open) return L(top3, folded(open, { "Auction Prices = Using Auctionator", PRICES }, { "Gear Upgrades = Using Pawn", PAWN }, { "ItemTree = Installed", TREE })) end   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	check(outline(P) == page(), "everything installed, folded: three lines and none of their rows" .. parts(outline(P), page()))
 	for _, title in ipairs({ "Auction Prices", "ItemTree", "Gear Upgrades" }) do   -- (Gear Upgrades, which was Pawn's card, last, as Pawn's was)
@@ -800,8 +800,8 @@ local WAS = {
 	{ "addons", rows = {
 		{ "dropdown", "priceSource", "Auction Price Source", SOURCE_HELP }, { "check", "useItemTree", "Section and Filter Rules", RULES_HELP },
 		{ "check", "makeRoomHoldItemTree", "Hold Back in the Loot Helper", TREE_LOOT_HELP }, { "check", "deHoldItemTree", "Hold Back in the Disenchant Helper", TREE_DE_HELP },
-		{ "check", "makeRoomHoldPawn", "Hold Back in the Loot Helper", PAWN_HELP }, { "check", "deHoldPawn", "Hold Back in the Disenchant Helper", PAWN_HELP },
-		{ "dropdown", "upgradeSource", "Upgrade Source", UPG_SOURCE_HELP } }, btns = "" },   -- (by design since 2.2.0-beta1: Gear Upgrades' Upgrade Source joins the page)
+		{ "check", "makeRoomHoldPawn", "Hold Back in the Loot Helper", PAWN_HELP }, { "check", "deHoldPawn", "Hold Back in the Disenchant Helper", PAWN_DE_HELP },
+		{ "dropdown", "upgradeSource", "Upgrade Source", UPG_SOURCE_HELP } }, btns = "" },   -- (by design since 2.2.0-beta1: Gear Upgrades' Upgrade Source joins the page)   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20)
 	{ "profile", rows = {
 		{ "check", "shareFavorites", "Favorites", "The items you've starred." }, { "check", "shareSections", "Custom Sections", "Your own sections, and the items you've moved from one section to another." },
 		{ "check", "sharePinnedSections", "Pinned Sections", "Which sections are pinned to the top." }, { "check", "shareSectionOrder", "Section Order and Hidden Sections", "The order of your sections, and the ones you've hidden." },
@@ -1020,15 +1020,15 @@ for _, skin in ipairs(LOOKS) do
 	P:Refresh(); M.runTimers()
 	local box
 	inBox, box = callout()
-	check(#inBox == 2 and inBox[2].text.text == "Your Dress Up modifier is also Alt, so Alt+Left-click will do that too." and left(inBox[2]) == 13 and inBox[2]:GetWidth() == 490 and top(inBox[2]) == bottom(inBox[1]) and bottom(box) == bottom(inBox[2]) + 6,
+	check(#inBox == 2 and inBox[2].text.text == "In your game, Alt+Left-click also tries the item on, so that click does that too." and left(inBox[2]) == 13 and inBox[2]:GetWidth() == 490 and top(inBox[2]) == bottom(inBox[1]) and bottom(box) == bottom(inBox[2]) + 6,   -- (by design since 2.3.0-beta1: the plain-words pass, batch 8 #2 and audit #18)
 		skin .. ": Dress Up on Alt: the callout says Alt+Left-click will do that too, on a second line inside its box")
 	_G.GetModifiedClick = function() return "ALT" end
 	P:Refresh(); M.runTimers()
 	inBox = callout()
 	local got = {}
 	for i, w in ipairs(inBox) do got[i] = w.text.text end
-	check(table.concat(got, " // ") == MENU_TEXT .. " // Your Link to Chat modifier is also Alt, so Alt+Left-click will do that too. // Your Dress Up modifier is also Alt, so Alt+Left-click will do that too."
-		.. " // Your Split Stack modifier is also Alt, so Alt+Left-click will do that too. // Your Expand Item modifier is also Alt, so Alt+Left-click will do that too. // Your Socket Item modifier is also Alt, so Alt+Left-click will do that too.",
+	check(table.concat(got, " // ") == MENU_TEXT .. " // In your game, Alt+Left-click also links the item in chat, so that click does that too. // In your game, Alt+Left-click also tries the item on, so that click does that too."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 8 #2 and audit #18)
+		.. " // In your game, Alt+Left-click also splits the stack, so that click does that too. // In your game, Alt+Left-click also expands the item, so that click does that too. // In your game, Alt+Left-click also opens the item's sockets, so that click does that too.",   -- (by design since 2.3.0-beta1: the plain-words pass, batch 8 #2 and audit #18)
 		skin .. ": all five on Alt: a line for each, in the game's order: " .. table.concat(got, " // "))
 	check(#shown(P, "notebox") == 1 and #shown(P, "note") == 1 and #shown(P, "card") == 1 and #shown(P, "sep") == 7 + 5 and P.frame.child:GetHeight() == bottom(shown(P, "notebox")[1]) + 8 + 10,
 		skin .. ": they are all in the one callout, a hairline between each, and the page ends under it")
@@ -1152,7 +1152,7 @@ for _, skin in ipairs(LOOKS) do
 	-- a client with no way to switch addons on and off says so instead
 	_G.C_AddOns.EnableAddOn = nil
 	n.API:RefreshPlugins(); P:Refresh(); M.runTimers()
-	check(texts(P)[2] == "This client offers no addon enable controls here: use the game's AddOns screen to enable or disable plugins. Their status is shown below." and #shown(P, "plug") == 1 and captions(P) == "Featured plugins",
+	check(texts(P)[2] == "This version of the game offers no addon enable controls here: use the game's AddOns screen to enable or disable plugins. Their status is shown below." and #shown(P, "plug") == 1 and captions(P) == "Featured plugins",   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20, as batch 5 #5)
 		skin .. ": where the game offers no addon switches, the first card says to use the game's AddOns screen")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 	-- the Gamepad plugin installed: its row, and no Featured caption or card
@@ -1236,10 +1236,10 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 		{ "show minimap button", "minimap", "Opening BagSmith" }, { "game's addon list", "minimap", "Opening BagSmith" },
 		{ "fade minimap button", "minimapFade", "Opening BagSmith" }, { "point at the minimap", "minimapFade", "Opening BagSmith" },
 		{ "show inventory in item tooltips", "tipInventory", "Tooltips" }, { "bags, bank and gear", "tipInventory", "Tooltips" },
-		{ "show ah price in item tooltips", "tipAHPrice", "Tooltips" }, { "how old it is", "tipAHPrice", "Tooltips" },
+		{ "show ah price in item tooltips", "tipAHPrice", "Tooltips" }, { "how old that price is", "tipAHPrice", "Tooltips" },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #2)
 		{ "show help tooltips", "helpTips", "Tooltips" }, { "columns and marks", "helpTips", "Tooltips" },
 		{ "replace the bank window", "replaceBank", "Blizzard's Interface" }, { "instead of blizzard's", "replaceBank", "Blizzard's Interface" },
-		{ "hide blizzard's bag bar", "hideBlizzBagBar", "Blizzard's Interface" }, { "bag strip", "hideBlizzBagBar", "Blizzard's Interface" },
+		{ "hide blizzard's bag bar", "hideBlizzBagBar", "Blizzard's Interface" }, { "own bag bar", "hideBlizzBagBar", "Blizzard's Interface" },   -- (by design since 2.3.0-beta1: the plain-words pass, batch 7 #3)
 		{ "hide the login message", "quiet", "Notices" }, { "hello in chat", "quiet", "Notices" },
 		{ "show what's new after updates", "whatsNew", "Notices" }, { "after a big update", "whatsNew", "Notices" },
 	}
@@ -1299,7 +1299,7 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 	check(resultsOf(P, "Keybindings") == keysWhole and titles(P):find("^Results:|Keybindings|") ~= nil, "a search for keybind, a part of the page's name, finds the same, how to set a key with it, and lists Keybindings first: " .. titles(P))
 	_G.GetModifiedClick = function(a) if a == "SPLITSTACK" then return "ALT" end end
 	k = find("item menu")
-	check(resultsOf(P, "Keybindings") == L("== Item Menu", "T: " .. MENU_TEXT, "T: Your Split Stack modifier is also Alt, so Alt+Left-click will do that too."), "with Split Stack on Alt, the callout's second line comes with it")
+	check(resultsOf(P, "Keybindings") == L("== Item Menu", "T: " .. MENU_TEXT, "T: In your game, Alt+Left-click also splits the stack, so that click does that too."), "with Split Stack on Alt, the callout's second line comes with it")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 8 #2 and audit #18)
 	_G.GetModifiedClick = nil
 
 	-- Addon Sources, nothing installed: each card by its name, as a heading with its state
@@ -1431,7 +1431,7 @@ do
 	k = find("addon sources")
 	-- (by design since 2.0.0-beta31: the Works with line names TradeSkillMaster too)
 	local whole = L("== Auction Prices :: Using Auctionator", "T: " .. PRICES_TEXT, "[v] priceSource: Auction Price Source = Automatic // " .. SOURCE_HELP, "T: Works with: Auctionator (installed), Blackthornes Tradeskills (not installed), TradeSkillMaster (not installed)",
-		"== Gear Upgrades :: Using Pawn, arrows off", "T: " .. PAWN_TEXT, "[v] upgradeSource: Upgrade Source = Automatic // " .. UPG_SOURCE_HELP, "T: " .. PAWN_OFF_TEXT, "[x] makeRoomHoldPawn: Hold Back in the Loot Helper // " .. PAWN_HELP, "[ ] deHoldPawn: Hold Back in the Disenchant Helper // " .. PAWN_HELP, "T: " .. UPG_WORKS_PAWN,
+		"== Gear Upgrades :: Using Pawn, arrows off", "T: " .. PAWN_TEXT, "[v] upgradeSource: Upgrade Source = Automatic // " .. UPG_SOURCE_HELP, "T: " .. PAWN_OFF_TEXT, "[x] makeRoomHoldPawn: Hold Back in the Loot Helper // " .. PAWN_HELP, "[ ] deHoldPawn: Hold Back in the Disenchant Helper // " .. PAWN_DE_HELP, "T: " .. UPG_WORKS_PAWN,   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20)
 		"== ItemTree :: Installed", "T: " .. TREE_TEXT, "[x] useItemTree: Section and Filter Rules // " .. RULES_HELP, "[x] makeRoomHoldItemTree: Hold Back in the Loot Helper // " .. TREE_LOOT_HELP, "[x] deHoldItemTree: Hold Back in the Disenchant Helper // " .. TREE_DE_HELP)   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	check(resultsOf(P, "Addon Sources") == whole, "Addon Sources, the page's name, finds all of it: three headings with their states, every text and row" .. parts(resultsOf(P, "Addon Sources"), whole))
 	-- a row in the results is the real thing

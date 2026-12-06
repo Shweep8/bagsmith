@@ -20,7 +20,7 @@
 	C_Item.GetItemInfo = function(link)
 		local id = tonumber(tostring(link):match("item:(%d+)")) or link
 		if loaded[id] then return loaded[id][1], "item:" .. id, loaded[id][2] end
-		if id == 10939 or id == 10978 or id == 20725 then return nil end
+		if id == 10998 or id == 10978 or id == 20725 then return nil end   -- (by design since 2.3.0-beta8: item level 21 to 25 gives Lesser Astral on Forever)
 		return realInfo(link)
 	end
 	C_Item.RequestLoadItemDataByID = function(id) requested[id] = (requested[id] or 0) + 1 end
@@ -36,7 +36,7 @@
 	end
 	local shard = rows()[10978]
 	check(shard and shard.name.text == "item 10978", "(setup) the shard isn't loaded yet: \"item 10978\", as in the screenshot")
-	check(requested[10978] == 1 and requested[10939] == 1, "its data is asked for (once each): " .. tostring(requested[10978]) .. ", " .. tostring(requested[10939]))
+	check(requested[10978] == 1 and requested[10998] == 1, "its data is asked for (once each): " .. tostring(requested[10978]) .. ", " .. tostring(requested[10998]))
 	DE:Refresh(); M.runTimers()
 	check(requested[10978] == 1, "and not again on the next paint: " .. tostring(requested[10978]))
 
@@ -46,10 +46,10 @@
 	shard = rows()[10978]
 	check(shard and shard.name.text == "Small Glimmering Shard", "once it's loaded the row shows its name: " .. tostring(shard and shard.name.text))
 	check(shard and shard.c[3] == 0.87, "in its rarity color")
-	check(rows()[10939].name.text == "item 10939", "the essence still waits for its own data")
-	loaded[10939] = { "Greater Magic Essence", 2 }
-	M.fire("GET_ITEM_INFO_RECEIVED", 10939, true); M.runTimers(); M.runTimers()
-	check(rows()[10939].name.text == "Greater Magic Essence", "then it shows too")
+	check(rows()[10998].name.text == "item 10998", "the essence still waits for its own data")
+	loaded[10998] = { "Lesser Astral Essence", 2 }
+	M.fire("GET_ITEM_INFO_RECEIVED", 10998, true); M.runTimers(); M.runTimers()
+	check(rows()[10998].name.text == "Lesser Astral Essence", "then it shows too")
 
 	-- an item that isn't one BagSmith waited for doesn't repaint anything
 	local paints = 0

@@ -382,7 +382,7 @@ function C:WidgetOn(b, id, w, mode)
 	b[key] = b[key] or {}
 	local got = b[key][id]
 	if got == nil then
-		if InCombatLockdown and InCombatLockdown() then C.pendingInit = true; return nil end
+		if ns.Buttons and ns.Buttons:Locked() then C.pendingInit = true; return nil end   -- (2.3.0-beta5) a frame on an item button, made in combat where the game allows it
 		if not b.cornerHolder then
 			b.cornerHolder = CreateFrame("Frame", nil, b)
 			b.cornerHolder:SetAllPoints(b)

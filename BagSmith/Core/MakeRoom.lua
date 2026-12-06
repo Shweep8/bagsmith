@@ -125,7 +125,8 @@ local LISTS = {
 		empty = "Your Loot Exclusion List is empty. Use Exclude in the Loot Helper to add items." },
 	protect = { frameKey = "protectFrame", global = "BagSmithProtected", title = "Protected Items",
 		list = function() return MR:ProtectedList() end, remove = function(id) MR:Unprotect(id) end,
-		removeTip = "Stop protecting it: the Loot Helper can suggest it again",
+		-- (2.3.0-beta1, the plain-words pass, batch 2 #1)
+		removeTip = "Stop protecting it, so the Loot Helper can suggest it again",
 		count = function(n) return n == 1 and "1 item the Loot Helper won't suggest destroying." or ("%d items the Loot Helper won't suggest destroying."):format(n) end,
 		empty = "Nothing is protected yet. Use Protect in the Loot Helper to add items." },
 }
@@ -1080,7 +1081,8 @@ local REFUSED = {
 	pawn = "%s hasn't decided yet whether that item is an upgrade. Try again in a moment.",
 	itemtree = "ItemTree says to keep that item, so nothing was destroyed.",   -- (1.10.0-beta7)
 	-- (1.10.0-beta13) it says how to go on, since ItemTree may stay silent
-	itemtreeunknown = "ItemTree couldn't be asked about that item just now, so nothing was destroyed. Try again in a moment, or untick its Hold Back in the Loot Helper in Settings > Addon Sources.",
+	-- (2.3.0-beta1, the plain-words pass, batch 2 #3)
+	itemtreeunknown = "ItemTree didn't answer about that item, so nothing was destroyed. Try again in a moment, or turn off Hold Back in the Loot Helper on ItemTree's card in Settings > Addon Sources.",
 	stale = "That offer was for a different loot window, so nothing was destroyed.",
 	nohelp = "Destroying that wouldn't make room for what's waiting now, so nothing was destroyed.",
 	unknown = "BagSmith couldn't check your gear sets just now, so nothing was destroyed. Try again in a moment.",
@@ -1089,7 +1091,8 @@ local REFUSED = {
 	basis = "What's waiting changed since that was offered, so nothing was destroyed. The Loot Helper has updated.",
 	price = "That item's price changed since it was offered, so nothing was destroyed. The Loot Helper has updated.",   -- (1.6.0-beta6, Shweep's wording)
 	novalue = "That item has no vendor price, so it's kept. Nothing was destroyed.",
-	ask = "Your settings say to ask before destroying that, so nothing was destroyed. Click it again to be asked.",
+	-- (2.3.0-beta1, the plain-words pass, batch 2 #2 and audit #22)
+	ask = "BagSmith is set to ask before destroying that, so nothing was destroyed. Click it again and BagSmith will ask first.",
 	-- (1.7.0-beta9, the beta8 audit's A1; Shweep's wording) the game refused the delete
 	blocked = "The game wouldn't let BagSmith destroy that, so it's back in your bags. You can still drag it out of your bags to destroy it yourself.",
 }
@@ -1134,7 +1137,7 @@ function MR:Combine(c)
 	ClearCursor()
 end
 function MR:CleanUp()
-	if InCombatLockdown() then ns:Print("Can't clean up during combat."); return end
+	if InCombatLockdown() then ns:Print(ns.CLEAN_IN_COMBAT); return end   -- (2.3.0-beta5) the same words as the broom's
 	if ns.NoteCleanup then ns:NoteCleanup() end   -- (1.4.1) the bags window redraws as it goes, even under the pointer
 	if C_Container.SortBags then C_Container.SortBags() end
 end
@@ -1654,13 +1657,15 @@ function MR:Paint()
 			end
 		elseif n > 0 then
 			local need = math.max(1, q.minNeed or 1)
-			f.sub:SetText(("Your bags are full. Accepting %s gives you at least %d %s, so you need at least %d free %s. The game doesn't say how many items. Make room, then %s.")
+			-- (2.3.0-beta1, the plain-words pass, batch 2 #6)
+			f.sub:SetText(("Your bags are full. Accepting %s gives you at least %d %s, so you need at least %d free %s. The game doesn't say exactly how many. Make room, then %s.")
 				:format(from, need, need == 1 and "item" or "items", need, slots(need), how))
 		elseif q.kind == "complete" then
 			f.sub:SetText(("There's room now: %s."):format(how))
 		else
 			local need = math.max(1, q.minNeed or 1)
-			f.sub:SetText(("There's room now: %s. If the game still says your bags are full, the quest gives more than %d %s, and this will say how many more free slots you need.")
+			-- (2.3.0-beta1, the plain-words pass, batch 2 #5)
+			f.sub:SetText(("There's room now: %s. If the game still says your bags are full, the quest gives more than %d %s, and BagSmith will tell you how many more slots to free.")
 				:format(how, need, need == 1 and "item" or "items"))
 		end
 	else
@@ -1757,10 +1762,11 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 	if noPrice then
 		f.note:ClearAllPoints(); f.note:SetPoint("TOPLEFT", 12, -(y + 2))
 		-- (1.7.0-beta12, Shweep) a quest item will never have a price: "yet" would promise one
+		-- (2.3.0-beta1, the plain-words pass, batch 2 #4)
 		f.note:SetText(target and target.id and (self:IsQuestItem(target)
-				and ("%s is a quest item, so it has no price. These are simply your cheapest items."):format(target.name)
-				or ("%s has no price yet, so these are simply your cheapest items."):format(target.name))
-			or "There's no price to compare with, so these are simply your cheapest items.")
+				and ("%s is a quest item, so it has no price. These are just your cheapest items."):format(target.name)
+				or ("%s has no price yet, so these are just your cheapest items."):format(target.name))
+			or "There's no price to compare with, so these are just your cheapest items.")
 		f.note:Show()
 		y = y + (f.note:GetStringHeight() or 12) + 4
 	elseif target and target.id and not quest and (pricier or 0) > 0 then

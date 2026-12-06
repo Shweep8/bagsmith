@@ -53,18 +53,22 @@
 		-- we could move this to Settings > Columns"; Full-Width Recent and Pinned to the sections they act on; Show Empty
 		-- Slots under Icons View Layout; "Size and Text" renamed, "#3 and can use an ampersand": one folded card is left)
 		check(styleHeads == "Scale, Text Size & Font", skin .. ": Style keeps the window: " .. styleHeads)
-		check(not styleKeys.border and not styleKeys.iconSize and not styleKeys.dimJunk and not styleKeys.newdot and not styleKeys.iconItemLevel and styleKeys.scale and not styleKeys.rowHeight and styleKeys.iconLayout and styleKeys.emptySlots, skin .. ": the item-picture settings left Style (and, by design since 2.0.0-beta18, the rows went to Columns); scale, rows and layout stayed")
+		check(not styleKeys.border and not styleKeys.iconSize and not styleKeys.__dimJunk and not styleKeys.dimJunk and not styleKeys.newdot and not styleKeys.iconItemLevel and styleKeys.scale and not styleKeys.rowHeight and styleKeys.iconLayout and styleKeys.emptySlots, skin .. ": the item-picture settings left Style (and, by design since 2.0.0-beta18, the rows went to Columns); scale, rows and layout stayed")   -- (by design since 2.3.0-beta2: Dim Junk as four cards, a picture row under the key __dimJunk; it was the switch dimJunk)
 		local iconHeads, iconKeys, iconText = page("icons")
 		-- (1.8.0-beta5, by design) Special Bag Slot Indicators (the glow per kind of bag; beta7: renamed) joins before Icon Corners
 		-- (by design since 2.0.0-beta5: Item Icons is redone like Style. Rarity Borders and Icon Border Weight sit on a plain
 		-- card with no heading, and the rest in four More cards, whose names count as headings here; it had four headed
 		-- cards, Appearance > Marks > Special Bag Slot Indicators > Icon Corners)
 		-- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": Icon Size & Dimming, was Size and Dimming)
-		check(iconHeads == "Special Bag Slot Indicators > Icon Size & Dimming > Marks > Icon Corners", skin .. ": Item Icons: " .. iconHeads)
-		check(iconKeys.border and iconKeys.iconSize and iconKeys.dimJunk and iconKeys.newdot and iconKeys.iconItemLevel, skin .. ": Rarity Borders, Icon Size, Dim Junk, Green Dot and Item Level are on Item Icons")
+		-- (by design since 2.3.0-beta4, Shweep: "Item Icons needs to become multiple sections w/ some goals"; of the drawing, "what
+		-- you shared originally was fine": Icon Size on a card of its own, then At a Glance; Icon Corners, Item Level and the
+		-- green dot on Corners & Marks, and the special bag indicators on Special Bags, two pages under Item Icons)
+		local cornerHeads, cornerKeys, cornerText = page("iconcorners")
+		check(iconHeads == "At a Glance" and cornerHeads == "Icon Corners > Marks", skin .. ": Item Icons: " .. iconHeads .. "; Corners & Marks: " .. cornerHeads)
+		check(iconKeys.border and iconKeys.iconSize and iconKeys.__dimJunk and cornerKeys.newdot and cornerKeys.iconItemLevel, skin .. ": Rarity Borders, Icon Size and Dim Junk are on Item Icons, Green Dot and Item Level under it on Corners & Marks")   -- (by design since 2.3.0-beta2: Dim Junk as four cards, a picture row under the key __dimJunk; it was the switch dimJunk)
 		check(n.db.border == "unc" and n.db.iconSize == 40 and n.db.dimJunk == false and n.db.iconItemLevel == true, skin .. ": moving them changed no value")
 		-- the words
-		local all = styleText .. " || " .. iconText
+		local all = styleText .. " || " .. iconText .. " || " .. cornerText
 		check(not all:find("Icon View", 1, true) and not all:find("icon view", 1, true) and not all:find("Icon view", 1, true), skin .. ": no \"Icon View\" or \"icon view\" left: it's Icons view")
 		-- (by design since 2.0.0-beta2, Shweep's choice: Icon Layout is named Icons View Layout, since it changes Icons view only)
 		-- (by design since 2.0.0-beta7, Shweep: "let's use the word frame": Rarity Borders is named Rarity Frames)

@@ -104,14 +104,14 @@
 		local realText = n.TipText
 		n.TipText = function(tip, text, ...) shown = text; return realText(tip, text, ...) end
 		box(rows.Gear, "vendor"):GetScript("OnEnter")(box(rows.Gear, "vendor"))
-		check(shown == "Shown at vendors. Untick to hide it while a vendor is open.", S .. "the Vendor box's tooltip (" .. tostring(shown) .. ")")
+		check(shown == "Shown at vendors. Uncheck to hide it while a vendor is open.", S .. "the Vendor box's tooltip (" .. tostring(shown) .. ")")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #8)
 		n.TipText = realText; GameTooltip:Hide()
 		-- the explanation, and the highlight setting after the table
 		local txt = {}
 		for _, w in ipairs(P.pools.text) do if w:IsShown() then txt[#txt + 1] = w.text.text end end
 		local all = table.concat(txt, "\n")
 		-- (by design since 1.10.0-beta10: with All Items in Section Order a pinned section can sit below it, so "at the top" went)
-		check(all:find("Pin shows a section ahead of your other sections, just under Recent.", 1, true) and all:find("Untick Vendor or AH to hide a section while you're at a vendor or the auction house.", 1, true), S .. "the card says what Pin, Vendor and AH do")
+		check(all:find("Pin shows a section ahead of your other sections, just under Recent.", 1, true) and all:find("Uncheck Vendor or AH to hide a section while you're at a vendor or the auction house.", 1, true), S .. "the card says what Pin, Vendor and AH do")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #8)
 		-- (by design since 2.0.0-beta8: Highlight Pinned Sections is a picture row, pool pick, in the folded card Pinned
 		-- Sections above the table's card; it was a tick box, pool check, after the table)
 		local hl

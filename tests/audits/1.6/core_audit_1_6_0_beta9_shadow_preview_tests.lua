@@ -19,7 +19,7 @@ for _,skin in ipairs({'modern','classic'})do
  if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta5: every More card open; the note at the top of this file)
  C_Container.GetContainerItemQuestInfo=function()return {questID=101,isActive=false}end
  M.fire('ADDON_LOADED','BagSmith');M.fire('PLAYER_ENTERING_WORLD');M.runTimers();M.runTimers();n.Window:Show();M.runTimers();M.runTimers()
- local C=n.Corners;local P=n.SettingsPanel;P:Show();P:ShowPage('icons')
+ local C=n.Corners;local P=n.SettingsPanel;P:Show();P:ShowPage('iconcorners')  -- (by design since 2.3.0-beta4: Icon Corners is on Item Icons > Corners & Marks)
  local b=P.pools.cornerCards[1].preview
  local mark,shade=b.questMark,b.questShade
  local regions=#b.regions

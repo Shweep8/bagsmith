@@ -168,11 +168,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	if r then r.box:SetChecked(true); r.box:GetScript("OnClick")(r.box); settle(M) end
 	check(n.db.movingHover == true, skin .. ": ticking it turns it on")
 	n.version = "2.2.0-beta4"
-	check(P:InRelease("keys", "movingHover") and P:InRelease("heads", "window/Opacity, Fading & Combat"), skin .. ": the row and its folded card are listed NEW this release")
+	check(P.NEW.release == "2.3" and P.NEW.keys.movingHover == nil and P.NEW.heads["window/Opacity, Fading & Combat"] == nil and not P:InRelease("keys", "movingHover"), skin .. ": the row and its folded card were listed NEW in 2.2; 2.3's list does not carry them")   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now)
 	P.moreOpen = {}
 	P:Refresh(); settle(M)
 	local m = more(P, "Opacity, Fading & Combat")
-	check(m and m.newTag and m.newTag:IsShown(), skin .. ": folded, the card's line says NEW")
+	check(m and ((m.newTag and m.newTag:IsShown()) and true or false) == P:IsNew("heads", "window/Opacity, Fading & Combat"), skin .. ": folded, the card's line says NEW exactly while it is listed and new (2.3's list does not carry it)")   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now; that it wears NEW exactly while listed and new is still checked)
 	P:Hide()
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
@@ -194,7 +194,7 @@ do
 	check(new:find("Brighten on Mouseover, under Fade While Moving", 1, true) ~= nil, "2.2.0's New list tells of it")
 	check(not sec:find("\226\128\148", 1, true), "no em dash")
 	local n = boot({})
-	local e = n.WhatsNew.ENTRIES[1]
+	local e = (function() for _, x in ipairs(n.WhatsNew.ENTRIES) do if x.v == "2.2.0" then return x end end return { items = {} } end)()   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.2 card found by its version, not its place)
 	check(e.v == "2.2.0" and #e.items == 4, "the 2.2 card has four bullets now")
 	check(e.items[4]:find("Brighten on Mouseover:", 1, true) and e.items[4]:find("Settings > Windows > Opacity, Fading & Combat", 1, true) and not e.items[4]:find("\226\128\148", 1, true), "the fourth: Brighten on Mouseover, and where to find it")
 	check((n.errors or 0) == 0, "no errors")

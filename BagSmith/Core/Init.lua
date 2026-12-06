@@ -715,6 +715,21 @@ function ns:Safely(key, fn)
 	fn()
 	return true
 end
+-- (2.3.0-beta5, his reply to two players: "Clean Up and sorting, will still wait until the fight ends, and I'll have
+-- messages explaining that") What Clean Up says when it's asked for during a fight: in chat, and under its button.
+ns.CLEAN_IN_COMBAT = "Clean Up can't run during a fight. Try again once it's over."
+ns.CLEAN_IN_COMBAT_TIP = "Can't run during a fight"
+-- (2.3.0-beta5) As Safely, for work the game blocks only while `locked` says so: a bag window's layout, which waits
+-- for the end of a fight only when the game protects that window (View:CombatLocked). Otherwise it runs at once.
+function ns:SafelyIf(locked, key, fn)
+	if locked then
+		if not queue[key] then order[#order + 1] = key end
+		queue[key] = fn
+		return false
+	end
+	fn()
+	return true
+end
 ns:On("PLAYER_REGEN_ENABLED", function()
 	local pending, keys = queue, order
 	queue, order = {}, {}
@@ -810,7 +825,8 @@ end
 local LC = { FILES = { "Core/BagSorting.lua", "Core/TabIcons.lua", "Frames/IconPicker.lua", "Frames/QuickSetup.lua" } }
 ns.LoadCheck = LC
 ns.filesRead = ns.filesRead or {}
-LC.TEXT = "BagSmith was updated while the game was running, so part of it has not loaded yet. Please exit the game fully and start it again."
+-- (2.3.0-beta1, the plain-words pass, batch 2 #9)
+LC.TEXT = "BagSmith was updated while the game was running, so part of it hasn't loaded. Exit the game fully and start it again."
 LC.BUTTON = "Okay"
 LC.DELAY = 1     -- seconds after the loading screen: the line is then the last thing in chat
 LC.WIDTH = 380

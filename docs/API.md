@@ -341,9 +341,11 @@ Each accepts a dot or a colon call.
   price of **one** item in copper. Anything that isn't a number above zero (nil, 0, a string, NaN, infinity) is "no
   price". A second return, optional, is how old the price is, in days (0 or more); older than 21 days counts as
   old, as for BagSmith's own sources. Without it, the tooltip says where the price is from instead of its age.
-- **Nothing is remembered.** BagSmith asks again whenever it needs a price (a redraw, a sort, a tooltip), so answer
-  quickly from what you already have; don't scan or query the server from `getPrice`. Within one sort each item is
-  asked once; a tooltip asks once for an item's price and its age together.
+- **Nothing is kept past a redraw.** BagSmith asks again whenever it needs a price (a redraw, a sort, a tooltip), so
+  answer quickly from what you already have; don't scan or query the server from `getPrice`. Within one redraw of a
+  window each item is asked once, for everything there that shows its price (the section totals, the AH Price column,
+  a sort by AH price), and the next redraw asks again. Within one sort each item is asked once; a tooltip asks once
+  for an item's price and its age together.
 - **The player chooses.** Registering doesn't make your source the one in use: on Automatic, BagSmith's own sources
   come first, then registered ones in the order they registered. The choice is saved as `x:<id>`; when your addon
   isn't loaded, Automatic is used until it is.

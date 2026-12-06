@@ -400,7 +400,8 @@ end
 -- Saves what you're wearing as a new set (shirt and tabard left out, as the
 -- game's own New Set does). Returns true, or nil and why not.
 function GS:Create(name)
-	if not self:Available() then return nil, "This game client doesn't have equipment sets." end
+	-- (2.3.0-beta1, the plain-words pass, batch 5 #5)
+	if not self:Available() then return nil, "This version of the game doesn't have equipment sets." end
 	local why
 	name, why = cleanName(name)
 	if not name then return nil, why end

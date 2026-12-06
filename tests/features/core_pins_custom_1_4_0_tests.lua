@@ -18,16 +18,16 @@
 	local function catOf(id) for _, r in ipairs(n.items) do if r.itemID == id then return r.cat end end end
 	local function said(pat) for _, l in ipairs(M.log) do if l:find(pat, 1, true) then return true end end end
 
-	-- ---- an empty pinned custom section shows, with Show When Empty off everywhere
+	-- ---- an empty pinned custom section shows, with Show Empty Custom Sections off   -- (by design since 2.3.0-beta1: empty pinned sections: its own choice and Show Empty Pinned Sections, both on, rule a pinned one)
 	local farm = S:Create("Farm")
-	S:SetShowEmpty(farm, false)
+	S:SetShowEmpty(farm, true)   -- (by design since 2.3.0-beta1: empty pinned sections: its own choice counts for a pinned one now, so it is left on; Show Empty Custom Sections stays off)
 	S:SetPinned(farm, true)
 	V:SetPref("grp", "none"); V:SetPref("view", "list"); refresh()
 	check(lanes():find("^" .. farm .. ",~all"), "All view (List): the empty pinned custom section shows at the top, then All Items (" .. lanes() .. ")")
 	V:SetPref("view", "icons"); refresh()
 	check(lanes():find("^" .. farm), "All view (Icons) too (" .. lanes() .. ")")
 	V:SetPref("grp", "type"); refresh()
-	check((V.laneIds or {})[1] == farm, "By Section: first, even with Show When Empty off (" .. lanes() .. ")")
+	check((V.laneIds or {})[1] == farm, "By Section: first, even with Show Empty Custom Sections off (" .. lanes() .. ")")   -- (by design since 2.3.0-beta1: empty pinned sections: the section's own choice is on; the switch for unpinned ones is off)
 	-- a search that narrows the window puts it aside, as for any section
 	V:SetPref("grp", "none"); V.st.filters.text = "jerky"; refresh()
 	check(not lanes():find(farm, 1, true), "a search puts the empty pinned section aside (" .. lanes() .. ")")

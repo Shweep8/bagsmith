@@ -169,8 +169,8 @@ do
 	local ver = toc:match("\n## Version: ([^\n]+)\n") or ""
 	check(ver == "2.2.1-beta1" or ver == "2.2.1" or (tonumber(ver:match("^2%.(%d+)%.")) or 0) * 100 + (tonumber(ver:match("^2%.%d+%.(%d+)")) or 0) > 201, "the TOC says 2.2.1-beta1 or later: " .. ver)   -- (by design since 2.2.1: the version moves on, to the release)
 	f = io.open("BagSmith/CHANGELOG.md"); local log = f:read("*a"); f:close()
-	local sec = log:match("^## 2%.2%.1\n(.-)\n## 2%.2%.0\n") or ""
-	check(sec:find("Fit to Items", 1, true) ~= nil and sec:find("settle", 1, true) ~= nil, "the changelog opens with 2.2.1, telling of the fix")
+	local sec = ("\n" .. log):match("\n## 2%.2%.1\n(.-)\n## 2%.2%.0\n") or ""   -- (by design since 2.3.0-beta1: the 2.3.0 section goes above 2.2.1's; the section found wherever it is)
+	check(sec:find("Fit to Items", 1, true) ~= nil and sec:find("settle", 1, true) ~= nil, "the changelog's 2.2.1 section (it opened the changelog until 2.3.0) tells of the fix")   -- (by design since 2.3.0-beta1: the 2.3.0 section goes above 2.2.1's)
 	local long = false
 	for line in (sec .. "\n"):gmatch("(.-)\n") do if #line > 116 then long = true end end
 	check(not long and not sec:find("\226\128\148", 1, true) and not sec:find(";", 1, true), "no line over 116 characters, no em dash, no semicolon")

@@ -86,12 +86,22 @@ end)()
 end)()
 
 ;(function()
-	-- in combat: it waits for combat's end
+	-- in combat: (by design since 2.3.0-beta5) on Forever its own size at once, the window being free in combat; on a
+	-- client that protects the item buttons, it waits for combat's end, as before
 	local n, M, V = boot()
 	M.combat = true; M.fire("PLAYER_REGEN_DISABLED"); M.runTimers()
 	globe(V, M)
 	local w = size(V)
-	check(n.ui.global and w == 620, "opened in combat: Global Inventory, at your size for now")
+	check(n.ui.global and w == 750, "opened in combat: Global Inventory, at its own size at once (" .. tostring(w) .. ")")
+	M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); M.runTimers()
+	check((n.errors or 0) == 0, "no errors")
+	_G.MOCK_PROTECTED_ITEMS = true
+	n, M, V = boot()
+	_G.MOCK_PROTECTED_ITEMS = nil
+	M.combat = true; M.fire("PLAYER_REGEN_DISABLED"); M.runTimers()
+	globe(V, M)
+	w = size(V)
+	check(n.ui.global and w == 620, "protected item buttons: opened in combat, Global Inventory at your size for now")
 	M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); M.runTimers(); M.runTimers()
 	w = size(V)
 	check(w == 750, "combat over: 750 wide")

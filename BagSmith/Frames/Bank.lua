@@ -169,7 +169,8 @@ local function slotClick(btn, button)
 		-- No Blizzard purchase button to delegate to: show Blizzard's bank so the
 		-- player can buy there, and say so.
 		Bank:Reveal()
-		ns:Print("Buy the bank slot in Blizzard's bank window, shown now.")
+		-- (2.3.0-beta1, the plain-words pass, batch 2 #13)
+		ns:Print("Blizzard's bank window is open now. Buy the bank slot there.")
 		return
 	end
 	if not btn.invID then return end

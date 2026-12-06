@@ -59,7 +59,7 @@ do
 	-- someone updating from 2.0.0
 	local n = boot("2.0.0", "2.1.0")
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[2]   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e = (function() for _, x in ipairs(WN.ENTRIES) do if x.v == "2.1.0" then return x end end return { items = {} } end)()   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.1 card found by its version, not its place)
 	check(e.v == "2.1.0" and e.heading == "BagSmith 2.1" and #e.items == 3, "the 2.1 card leads What's New, three bullets")
 	check(plain(e.items[1]) == "Clean Up From the Bag Icon: right-click the bag icon at the top left of your bags or bank to clean up. Rather not see the header's dedicated Clean Up button? Hide it in Settings > Style.",
 		"its first bullet, in his words: " .. plain(e.items[1]))

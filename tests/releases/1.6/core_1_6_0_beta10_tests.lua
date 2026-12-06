@@ -45,8 +45,13 @@
 		mk, sh = shows(c)
 		check(not mk and not sh, skin .. " icons: (and the cloth beside it never did)")
 		-- blanked in combat, in both views
+		-- (by design since 2.3.0-beta5: on Forever the item buttons are free in combat and the window is laid out as out
+		-- of it; this block models a client that protects them, where a gone item's slot is blanked in place as before.
+		-- Forever's way is checked in core_2_3_0_beta5_tests.lua.)
 		for _, view in ipairs({ "icons", "list" }) do
+			_G.MOCK_PROTECTED_ITEMS = true
 			n, M = boot(skin, view, false)
+			_G.MOCK_PROTECTED_ITEMS = nil
 			b = n.Buttons:Get(0, 1); n.Corners:Apply(b, true)
 			mk, sh = shows(b)
 			check(mk and sh, skin .. " " .. view .. ": (setup) the mark and its shadow")
@@ -136,7 +141,7 @@ end)()
 	-- What's New: the sixth bullet
 	-- (1.8.0-beta2, by design) the 1.8 card leads now; every older card one place down (each check kept)
 	-- (1.9.0-beta9, by design) the 1.9 card leads now; every older card one place down (each check kept)
-	local e = n.WhatsNew.ENTRIES[20]   -- (1.7.0-beta6, by design) the 1.7 card leads now   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e = (function() for _, x in ipairs(n.WhatsNew.ENTRIES) do if x.v == "1.6.0" then return x end end return { items = {} } end)()   -- (1.7.0-beta6, by design) the 1.7 card leads now   -- (by design since 1.9.8: eight places down, after 1.9.8's, 1.9.7's, 1.9.6's, 1.9.5's, 1.9.4's, 1.9.3's, 1.9.2's and 1.9.1's entries)   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 1.6 card found by its version, not its place)
 	check(e.v == "1.6.0" and #e.items == 6 and e.items[6] == "|cfffac775Smarter Disenchant Advice:|r the Disenchant Helper counts the AH's cut and leans toward disenchanting while you level Enchanting (Settings > Disenchant Helper).",
 		"What's New: the 1.6 card's sixth bullet, Smarter Disenchant Advice")
 end)()

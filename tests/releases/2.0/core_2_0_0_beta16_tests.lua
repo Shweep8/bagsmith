@@ -340,18 +340,18 @@ do
 	local P, QS = n.SettingsPanel, n.QuickSetup
 	P:Show(); M.runTimers(); click(M, P.frame.quick)
 	-- (by design since 2.0.0-beta26: a question for four choices, and Tab Type's fourth card; the column says where and how)
-	check(QS.STEPS[6].name == "Tabs" and QS.STEPS[6].ask == "How should your tabs look?", "Quick Setup's Tabs step asks: " .. tostring(QS.STEPS[6].ask))
-	QS:Go(6); M.runTimers()
+	check(QS.STEPS[10].name == "Tabs" and QS.STEPS[10].ask == "How should your tabs look?", "Quick Setup's Tabs step asks: " .. tostring(QS.STEPS[10].ask))   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Tabs is the seventh, after Auto Size)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
+	QS:Go(10); M.runTimers()   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Tabs is the seventh)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	local r = rowOf(P, "tabStyle")
 	check(cards(r) == "Names|Icons and Names|Icons*|No Tabs", "its row has the four pictures: " .. cards(r))
 	click(M, card(r, "No Tabs"))
 	local col = QS.col
-	check(n.db.tabsHidden == true and col.rows[6].value.text == "No Tabs" and (col.rows[7].value.text or "") == "", "No Tabs picked there: the column says so, and says nothing for Tab Position: " .. tostring(col.rows[6].value.text) .. " / " .. tostring(col.rows[7].value.text))
-	QS:Go(7); M.runTimers()
+	check(n.db.tabsHidden == true and col.rows[10].value.text == "No Tabs" and (col.rows[11].value.text or "") == "", "No Tabs picked there: the column says so, and says nothing for Tab Position: " .. tostring(col.rows[10].value.text) .. " / " .. tostring(col.rows[8].value.text))   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Tabs and Position the seventh and eighth)   -- (by design since 2.3.0-beta5: Tabs and Position the tenth and eleventh)
+	QS:Go(11); M.runTimers()   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Position is the eighth)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	check(cards(rowOf(P, "tabPosition")) == "(Bottom)|(Left)|(Right)" and rowOf(P, "tabPosition").help.text == "This applies when your tabs are shown." and rowOf(P, "tabBottom").text.text == "Tab Placement", "the Tab Position step's rows are greyed, and say why")
-	QS:Go(6); M.runTimers()
+	QS:Go(10); M.runTimers()   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Tabs is the seventh)   -- (by design since 2.3.0-beta5: fifteen steps; Pinned Sections, Frame Weight and Junk & Unusable came in, Finishing Touches went: steps renumbered)
 	click(M, card(rowOf(P, "tabStyle"), "Icons"))
-	check(n.db.tabsHidden == false and col.rows[6].value.text == "Icons" and col.rows[7].value.text == "Left, outside", "Icons picked again: Icons, Left, outside")
+	check(n.db.tabsHidden == false and col.rows[10].value.text == "Icons" and col.rows[11].value.text == "Left, outside", "Icons picked again: Icons, Left, outside")   -- (by design since 2.3.0-beta5: Tabs and Position the tenth and eleventh)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: Tabs and Position the seventh and eighth)
 	-- (by design since 2.1.0-beta1, Shweep's pick A on a player's report: the line says the bank opens that way too; still "anytime")
 	check(QS.STEPS[2].line == "Your bags and bank both open this way. You can switch either one anytime at the top of its window.", "the View step's line says anytime")
 	check((n.errors or 0) == 0, "no errors")
@@ -508,7 +508,7 @@ do
 	P:SetQuery(""); M.runTimers()
 	-- What's New: the 2.0 card's two lines, and the 1.11 card's
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[3]   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)
+	local e = (function() for _, x in ipairs(WN.ENTRIES) do if x.v == "2.0.0" then return x end end return { items = {} } end)()   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.0 card found by its version, not its place)
 	local function plain(s) return (tostring(s):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 	-- (by design since 2.0.0-beta28: ten, with Collapsible Tabs)
 	-- (by design since 2.0.0-beta31: eleven, with TradeSkillMaster Prices the eleventh)

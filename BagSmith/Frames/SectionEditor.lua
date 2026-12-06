@@ -71,14 +71,22 @@ function E:Window()
 	-- the rule list's own parts (Frames/RuleList.lua): where its rows go, and the window its second one belongs to
 	self.rows, self.parent, self.width, self.host, self.pickerName = f.rows, f.rulesChild, RULES_W, f, "BagSmithSectionPicker"
 	f.add = ns.TextButton(f.rulesChild, "+ Add a Rule", 104, function(b) E:AddMenu(b) end); f.add:SetHeight(22)
-	f.hint = text(f.rulesChild, nil, RULES_W - 4); f.hint:SetText("Pick two or more on one line and either one counts.")
+	-- (2.3.0-beta1, the plain-words pass, batch 10 #2)
+	f.hint = text(f.rulesChild, nil, RULES_W - 4); f.hint:SetText("Pick two or more on one line and any of them counts.")
 	f.order = text(f.rulesChild, nil, RULES_W - 4)
 	-- (1.10.0-beta5) Show this section on [every sheet] [only some sheets], then the tabs to tick
 	f.scopeLabel = text(f.rulesChild); f.scopeLabel:SetText("Show this section on")
 	f.scopeAll = ns.TextButton(f.rulesChild, "every tab", 84, function() E:SetScoped(false) end); f.scopeAll:SetHeight(20)
 	f.scopeSome = ns.TextButton(f.rulesChild, "only some tabs", 116, function() E:SetScoped(true) end); f.scopeSome:SetHeight(20)
+	-- (2.3.0-beta1, Shweep: "also want a new setting for sections (hide if empty)") the section's own Show When Empty,
+	-- the same choice as its box in Settings > Custom Sections
+	f.emptyLabel = text(f.rulesChild); f.emptyLabel:SetText("When it's empty")
+	f.emptyShow = ns.TextButton(f.rulesChild, "show it", 70, function() E:SetShowEmpty(true) end); f.emptyShow:SetHeight(20)
+	f.emptyHide = ns.TextButton(f.rulesChild, "hide it", 64, function() E:SetShowEmpty(false) end); f.emptyHide:SetHeight(20)
+	f.emptyNote = text(f.rulesChild, nil, RULES_W - 4)
 	f.scopeAll.tip = "This section is on every tab."
-	f.scopeSome.tip = "This section is only on the tabs you tick. Everywhere else, its items stay in their default section."
+	-- (2.3.0-beta1, the plain-words pass, batch 10 #1)
+	f.scopeSome.tip = "This section is only on the tabs you check. Everywhere else, its items stay in their default section."
 	f.sheetChips = {}
 	f.scopeNote = text(f.rulesChild, nil, RULES_W - 4)
 	-- the line between the two sides
@@ -375,13 +383,28 @@ function E:Refresh()
 		end
 		y = y + 26
 		local sheets = self:Sheets()
-		f.scopeNote:SetText(sheets and "On your other tabs, these items stay in their default section." or "Tick at least one, or this section shows on every tab.")
+		-- (2.3.0-beta1, the plain-words pass, batch 10 #1)
+		f.scopeNote:SetText(sheets and "On your other tabs, these items stay in their default section." or "Check at least one, or this section shows on every tab.")
 		if sheets then f.scopeNote:SetTextColor(unpack(s.muted)) else f.scopeNote:SetTextColor(0.95, 0.6, 0.45) end
 		f.scopeNote:ClearAllPoints(); f.scopeNote:SetPoint("TOPLEFT", f.rulesChild, "TOPLEFT", 0, -y)
 		y = y + 4 + math.max(13, math.ceil(f.scopeNote:GetStringHeight() or 13))
 	end
 	f.scopeNote:SetShown(d.scoped and true or false)
 	for i = used + 1, #f.sheetChips do f.sheetChips[i]:Hide() end
+	-- (2.3.0-beta1) whether it shows while empty, and when the switch over it in Settings keeps it hidden anyway
+	y = y + 8
+	f.emptyLabel:ClearAllPoints(); f.emptyLabel:SetPoint("TOPLEFT", f.rulesChild, "TOPLEFT", 0, -(y + 4))
+	f.emptyShow:ClearAllPoints(); f.emptyShow:SetPoint("TOPLEFT", f.rulesChild, "TOPLEFT", 124, -y)
+	f.emptyHide:ClearAllPoints(); f.emptyHide:SetPoint("LEFT", f.emptyShow, "RIGHT", 6, 0)
+	f.emptyShow:SetActive(d.showEmpty ~= false); f.emptyHide:SetActive(d.showEmpty == false)
+	y = y + 26
+	local emptyNote = self:EmptyNote(d)
+	f.emptyNote:SetShown(emptyNote ~= nil)
+	if emptyNote then
+		f.emptyNote:SetText(emptyNote); f.emptyNote:SetTextColor(unpack(s.muted))
+		f.emptyNote:ClearAllPoints(); f.emptyNote:SetPoint("TOPLEFT", f.rulesChild, "TOPLEFT", 0, -y)
+		y = y + 4 + math.max(13, math.ceil(f.emptyNote:GetStringHeight() or 13))
+	end
 	local note = orderNote(d)
 	f.order:SetShown(note ~= "")
 	if note ~= "" then
@@ -413,6 +436,7 @@ function E:Open(id, start)
 	d.id = c and c.id or nil
 	-- (1.10.0-beta5) the sheets it's set to show on
 	d.sheets, d.scoped = {}, false
+	d.showEmpty = not (c and c.showEmpty == false)   -- (2.3.0-beta1)
 	if c and c.sheets then
 		for i, name in ipairs(c.sheets) do d.sheets[i] = name end
 		d.scoped = true
@@ -431,6 +455,19 @@ function E:Open(id, start)
 	if not c then f.edit:SetFocus() end
 	self:Refresh()
 	return f
+end
+function E:SetShowEmpty(on)
+	if not self.draft then return end
+	self.draft.showEmpty = on and true or false
+	self:Refresh()
+end
+-- What the switch over this one in Settings means for it, when that keeps it hidden while empty anyway.
+function E:EmptyNote(d)
+	if d.showEmpty == false then return nil end
+	local pinned = d.id and S:Pinned(d.id)
+	if pinned and ns.db.showEmptyPinned == false then return "Show Empty Pinned Sections is off in Settings, so it stays hidden while it's empty." end
+	if not pinned and not ns.db.showEmptySections then return "Show Empty Custom Sections is off in Settings, so it stays hidden while it's empty." end
+	return nil
 end
 function E:Save()
 	local f, d = self.frame, self.draft
@@ -452,6 +489,9 @@ function E:Save()
 	local sheets = self:Sheets()
 	local now = S:Sheets(id)
 	if table.concat(sheets or {}, "\1") ~= table.concat(now or {}, "\1") then S:SetSheets(id, sheets) end
+	-- (2.3.0-beta1) Show When Empty: only written when it changes
+	local c = S:Custom(id)
+	if c and (c.showEmpty ~= false) ~= (d.showEmpty ~= false) then S:SetShowEmpty(id, d.showEmpty ~= false) end
 	f:Hide()
 	return id
 end

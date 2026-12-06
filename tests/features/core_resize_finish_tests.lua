@@ -2,6 +2,9 @@ local ns={View={},db={}}
 function ns:OnSignal() end
 local deferred
 function ns:Safely(_,fn) if self.combat then deferred=fn else fn() end end
+-- (by design since 2.3.0-beta5: the layout waits only where the game protects the window, View:CombatLocked; here a
+-- window in combat is taken as protected, so the check below is as it was)
+function ns:SafelyIf(locked,_,fn) if locked then deferred=fn else fn() end end
 function ns:Guard(_,fn,...) return pcall(fn,...) end
 assert(loadfile('BagSmith/Frames/Scroll.lua'))('BagSmith',ns)
 local calls={}
@@ -12,6 +15,7 @@ v.scroll={SetScrollChild=function() record('canvas') end}
 v.child={GetWidth=function() return 300 end,GetHeight=function() return 200 end,SetSize=function() end}
 v.ScrollRange=function() return 0 end
 v.ClampScroll=function() end
+v.CombatLocked=function() return ns.combat and true or false end
 v.sizing=true
 v:RefreshCanvas('resize')
 assert(#calls==0,'Canvas must not be reattached while the user is resizing')
