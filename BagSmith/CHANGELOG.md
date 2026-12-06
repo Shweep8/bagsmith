@@ -31,6 +31,8 @@ Changed:
 - Gold Frame for Quest Items is called Quest Item Frame, and Unusable Items is a choice of Red Overlay or Off, with
   its opacity beside it.
 - Point at the item at the top of the Disenchant Helper to see its tooltip, as you can with its row in the list.
+- The Disenchant Helper's likely results for green items up to item level 25 now follow real disenchants on WoW
+  Forever.
 - Quick Setup's Item Icons step now sets Icon Size and Icon Frame Weight. Under it, Frame Colors has Rarity Frames
   and Quest Item Frame, and Junk & Unusable has Dim Junk and Unusable Items. Highlight Pinned Sections has a step
   under Sections, in place of Finishing Touches.

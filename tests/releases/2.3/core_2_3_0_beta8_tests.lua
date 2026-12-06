@@ -104,3 +104,15 @@ do
 	check(#bad == 0, "every green bracket's chances add up to 100% (" .. table.concat(bad, ", ") .. ")")
 	check((n.errors or 0) == 0, "disenchant: no errors")
 end
+
+------------------------------------------------------------------------
+-- 3. The changelog says so, plainly
+------------------------------------------------------------------------
+do
+	local f = io.open("BagSmith/CHANGELOG.md"); local log = f:read("*a"); f:close()
+	local sec = log:match("## 2%.3%.0\n(.-)\n## ") or ""
+	local changed = sec:match("\nChanged:\n(.-)\n\nFixed:") or ""
+	check(changed:find("- The Disenchant Helper's likely results for green items up to item level 25 now follow real disenchants on WoW\n  Forever.\n", 1, true) ~= nil,
+		"2.3.0's Changed: the Disenchant Helper's odds from Forever")
+	check(not sec:find("Quick Setup's progress bar", 1, true), "no 2.3.0 line for the progress bar: it never shipped in a release")
+end
