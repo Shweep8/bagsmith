@@ -3412,10 +3412,10 @@ Panel.AUTO = {
 	-- (2.3.0-beta3, Shweep: "maybe we refrmae some of the language for auto width and height to it smartly changing those
 	-- things based on xyz etc"; the drafts, his "go") what each adjusts the size from
 	widthCheck = "Adjusts the width for you: to your Icons Across in Icons view, or to your columns and longest item name in List view.",
-	heightCheck = "Adjusts the height for you: to the items on your first tab, up to the top of your screen.",
+	heightCheck = "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen.",
 	widthOn = "Adjusts the width for you: to your Icons Across in Icons view, or to your columns and longest item name in List view.",
 	widthOff = "You set the width with Max Width.",
-	heightOn = "Adjusts the height for you: to the items on your first tab, up to the top of your screen.",
+	heightOn = "Adjusts the height for you: to the items on your first tab. It grows upward, then downward once it reaches the top of your screen.",
 	heightOff = "You set the height with Max Height. Longer lists scroll.",
 	acrossOff = "Works only while Auto Width is on.",
 	maxWOff = "Not used while Auto Width is on.",

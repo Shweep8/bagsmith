@@ -1812,6 +1812,7 @@ function View:ApplySize()
 	f:SetScale(db.scale)
 	if self.isMain then
 		local mw, mh = self:SizeLimits()
+		self.autoDrop = nil   -- (2.3.1) Auto Height's lowering, below; none for a fixed size
 		if db.sizeMode == "fixed" then f:SetSize(mw, mh) else
 			-- Convert old saved top/center anchors before changing height. On
 			-- first use of a profile, use its full height like a fresh login:
@@ -1822,7 +1823,7 @@ function View:ApplySize()
 			-- (2.3.0-beta2) Auto Height: up to the screen's top above the window's bottom edge instead of Max Height; Auto
 			-- Width: the list's width from the settings (View:AutoListWidth), its chrome, and the scrollbar's lane while the
 			-- bar shows (the list never gives the lane back: the bar showing widens the window, it doesn't re-pack the list)
-			local aw = self:AutoSize()
+			local aw, ah = self:AutoSize()
 			mh = self:FitHeightCap()
 			-- (2.3.0-beta3) while a search or a filter narrows the list, the fit everything needed (View:HeldFit): its
 			-- height, and the lane while the bar showed for everything (or shows now)
@@ -1837,10 +1838,17 @@ function View:ApplySize()
 			-- tab on the side, within the cap: a short first tab doesn't fold the others away
 			if self.tabAllHeight and height < self.tabAllHeight then height = math.min(mh, self.tabAllHeight) end
 			f:SetSize(mw, height)
+			-- (2.3.1) Auto Height taller than the room above its bottom edge: the rest goes below it, the window lowered by
+			-- that much for now. The saved place (its bottom edge) stays as it is, so it comes back up when it shrinks.
+			if ah then
+				local _, up = self:AutoRoom()
+				local drop = height - math.max(0, up)
+				if drop > 0 then self.autoDrop = drop end
+			end
 		end
 		f:ClearAllPoints()
 		local p = db.point
-		f:SetPoint(p[1], UIParent, p[3], p[4], p[5])
+		f:SetPoint(p[1], UIParent, p[3], p[4], p[5] - (self.autoDrop or 0))
 		self.sizeProfile = db
 	elseif self.isBank then
 		f:SetSize(db.bankW, db.bankH)
@@ -1967,6 +1975,7 @@ end
 -- from the side it is anchored at to the screen's far edge (both ways from its middle when centered), less a strip of
 -- tabs standing outside it on the side it grows toward; up, from its bottom edge to the screen's top. From the saved
 -- place, not from where the window stands.
+-- (2.3.1) And down, from its bottom edge to the screen's bottom, less a strip of tabs hanging below it: the third value.
 function View:AutoRoom()
 	local db = ns.db
 	local s = math.max(0.05, tonumber(db.scale) or 1)
@@ -1989,15 +1998,20 @@ function View:AutoRoom()
 	if point:find("LEFT") then roomW = UW - ax - past("right") - m
 	elseif point:find("RIGHT") then roomW = ax - past("left") - m
 	else roomW = 2 * (math.min(ax - past("left"), UW - ax - past("right")) - m) end
-	return math.floor(roomW), math.floor(UH - bottom - m)
+	local hang = (self.tabsOut and not self.tabsSide and not self.tabsAway and self.tabs and self.tabs.IsShown and self.tabs:IsShown()) and (self.tabs:GetHeight() or 0) or 0
+	return math.floor(roomW), math.floor(UH - bottom - m), math.floor(bottom - hang - m)
 end
 -- The height Fit to Items stops at: the screen's room with Auto Height, else Max Height (or Global Inventory's own).
+-- (2.3.1, Shweep: "what if top edge is at top of their monitor screen"; of the proposal, "I like what you propose there,
+-- let's put that in beta 1") With Auto Height, the room above the window's bottom edge first, then the room below it:
+-- a window that reaches the top of the screen keeps growing downward (View:ApplySize lowers it for the moment, its
+-- saved place untouched), and only a list taller than the whole screen scrolls.
 function View:FitHeightCap()
 	local _, mh = self:SizeLimits()
 	local _, ah = self:AutoSize()
 	if not ah then return mh end
-	local _, roomH = self:AutoRoom()
-	return math.max(View.AUTO_LEAST_H, roomH)
+	local _, up, down = self:AutoRoom()
+	return math.max(View.AUTO_LEAST_H, up + math.max(0, down))
 end
 -- The window's width beside its list: the margins, a sidebar of tabs inside it and the handle's step (View:ListSteps).
 -- Not the scrollbar's lane (View:BarLane), which is added while the bar shows.
