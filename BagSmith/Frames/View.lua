@@ -1479,6 +1479,108 @@ end
 function View:Narrowing()
 	return (ns.FilterCount(self.st.filters) > 0 or (self.search and (self.search:GetText() or "") ~= "")) and true or false
 end
+
+-- (2.3.0-beta3, Shweep on beta2: "Searching feels terrible w/ fit to items. I think we need to maintain size while
+-- searching as if everything is there. so the window should not change size at all") In Fit to Items the bags window
+-- keeps the size it had with everything showing while a search or a filter narrows the list: its width and its height,
+-- from the first letter until the search and filters are cleared (the x, Escape, the last letter deleted), and across a
+-- tab switch that keeps the search. Then it fits its items again. What it holds is the fit everything needed
+-- (View:NoteFullFit), not a size read from the frame, so a setting changed meanwhile (Max Width or Max Height, Auto
+-- Width or Auto Height, Icons Across, Scale, the window moved) still applies at once. With Auto Width, the scrollbar's
+-- lane stays in the width while the bar showed for everything: the bar hiding for fewer items doesn't narrow it. The
+-- bank, Scalable and Global Inventory at its own size are as they were.
+-- A tab of your own is its filters: as saved with it, they are what the tab shows, not a narrowing of it, or the window
+-- would keep the size of whichever tab came before. A search typed there, or a filter changed, narrows it.
+-- (2.3.0-beta3, Shweep, during the build: "Fit to items is for the first tab only when bags load and all tab changes keep
+-- to that same size even if that means some scrolling.. otherwise the window jumps all around and/or tabs disappear on
+-- selecting a new one if nothing ore listtle is inside it"; "this applies then to height too, when tabs are on the
+-- side"; "list view still widens it tho") Fit to Items measures the FIRST tab, with nothing narrowing it: on opening,
+-- and on that tab as items come and go. Every other tab, and a search or a filter on any tab, keeps that width and
+-- height: a crowded tab scrolls, an empty one leaves the window as it was. A tab in List view where the first is in Icons
+-- view (or the other way, sheetViews) lays out in the first tab's width: its columns squeeze or step aside as at any
+-- narrow width, the window doesn't widen. Opened on another tab with no first tab measured yet: that tab's fit once,
+-- held until the first tab is shown. What is held is the first tab's height and view, the width worked out from the
+-- settings as ever, so a size setting changed on any tab (Max Width, Icons Across, Max Height...) applies at once.
+-- The first tab: the first in the tab strip's order the strip shows (Global Inventory's own order there); with no tabs
+-- (No Tabs) the one view there is.
+function View:FirstTab()
+	local db = ns.db
+	local G = self.isMain and ns.ui.global and ns.Inventory and ns.Inventory:Settings()
+	local hidden = {}
+	for _, t in ipairs(G and G.hiddenTabs or (self.isBank and db.bankHiddenTabs or db.hiddenTabs) or {}) do hidden[t] = true end
+	if not (ns.GearSets and ns.GearSets:Available()) then hidden.GearSets = true end
+	for _, id in ipairs(G and G.tabOrder or (self.isBank and db.bankTabOrder or db.tabOrder) or {}) do
+		if not hidden[id] then return id end
+	end
+	return nil
+end
+function View:OnFirstTab()
+	if View.TabsHidden and View.TabsHidden() then return true end
+	local first = self:FirstTab()
+	return first == nil or self.st.sheet == first
+end
+local function plain(v)   -- a table as text, its keys in order: two filters compared by what they hold
+	if type(v) ~= "table" then return tostring(v) end
+	local keys, out = {}, {}
+	for k in pairs(v) do keys[#keys + 1] = k end
+	table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+	for i, k in ipairs(keys) do out[i] = tostring(k) .. "=" .. plain(v[k]) end
+	return "{" .. table.concat(out, ",") .. "}"
+end
+-- what filters let through, their text aside (a clean copy folded, so the older fields and their rules read alike)
+local function meaning(f)
+	local c = ns.FoldFilters(ns.CleanFilters(f))
+	c.text = nil
+	return plain(c)
+end
+function View:NarrowsTab()
+	if not self:Narrowing() then return false end
+	local sheet = self.st.sheet
+	if ns.TAB_LABEL[sheet] then return true end
+	local own
+	for _, s in ipairs((self.isBank and ns.db.bankSheets or ns.db.sheets) or {}) do if s.n == sheet then own = s end end
+	if not own then return true end
+	local saved = ns.CleanFilters(own.f)
+	if ((self.search and self.search:GetText()) or "") ~= saved.text then return true end
+	return meaning(self.st.filters) ~= meaning(saved)
+end
+-- Whether the bags window holds its size now: Fit to Items (not Global Inventory at its own size), the list narrowed.
+function View:HoldsSize()
+	if not (self.isMain and ns.db and ns.db.sizeMode == "auto") or self:GlobalSize() then return false end
+	return (not self:OnFirstTab()) or self:NarrowsTab()   -- (2.3.0-beta3) another tab, or a narrowing on the first
+end
+-- The fit everything needed, noted at the end of each redraw that narrowed nothing (View:Refresh): the window's height
+-- (self.autoHeight) and whether the scrollbar's lane was in its width, for this profile and this list (the bags', or
+-- Global Inventory's at the bags' size). With none noted for them yet (the window first opened mid-search, another
+-- profile), the first redraw's: the size the window has.
+local function fitKey() return (ns.ui and ns.ui.global) and "global" or "bags" end
+function View:NoteFullFit()
+	if not self.isMain then return end
+	self.fullFits = self.fullFits or {}
+	local key = fitKey()
+	local fit = self.fullFits[key]
+	local measuring = self:OnFirstTab() and not self:NarrowsTab()
+	if fit and fit.db == ns.db and not measuring then return end
+	fit = fit or {}
+	fit.h, fit.lane, fit.db = self.autoHeight, not self.barHidden, ns.db
+	-- (2.3.0-beta3) and its view, so Auto Width gives another tab in another view the first tab's width; a fit taken off
+	-- the first tab (opened elsewhere) stands only until the first tab is measured
+	fit.view = self:Pref("view")
+	fit.provisional = not measuring
+	self.fullFits[key] = fit
+end
+-- The fit the window holds now (View:NoteFullFit), or nil when it holds none.
+function View:HeldFit()
+	if not self:HoldsSize() then return nil end
+	local fit = self.fullFits and self.fullFits[fitKey()]
+	return (fit and fit.db == ns.db and fit.h) and fit or nil
+end
+-- The height Fit to Items gives the bags window (before the side tabs' least, View:ApplySize): what its items need, or
+-- what everything needed while it holds its size, up to its cap.
+function View:FitHeight()
+	local fit, cap = self:HeldFit(), self:FitHeightCap()
+	return math.min(cap, (fit and fit.h) or self.autoHeight or cap)
+end
 function View:PlaceNote()
 	if not (self.countNote and self.search) then return end
 	local here = not self:TravelOn() and self.search:IsShown()
@@ -1701,10 +1803,18 @@ function View:ApplySize()
 			-- bar shows (the list never gives the lane back: the bar showing widens the window, it doesn't re-pack the list)
 			local aw = self:AutoSize()
 			mh = self:FitHeightCap()
-			if aw then mw = self:AutoListWidth() + self:AutoChrome() + (self.barHidden and 0 or self:BarLane()) end
-			local height = math.min(mh, self.autoHeight or mh)
+			-- (2.3.0-beta3) while a search or a filter narrows the list, the fit everything needed (View:HeldFit): its
+			-- height, and the lane while the bar showed for everything (or shows now)
+			local held = self:HeldFit()
+			-- (the list's width already gives up the bar's lane on a crowded held tab, View:AutoListWidth: the window keeps
+			-- the first tab's width either way)
+			if aw then mw = self:AutoListWidth() + self:AutoChrome() + ((not self.barHidden) and self:BarLane() or 0) end
+			local height = self:FitHeight()
 			-- (2.2.0-beta2) never shorter than the side tabs' least (View:UpdateTabs: one tab, "more" and a pencil)
 			if self.tabMinHeight and height < self.tabMinHeight then height = math.min(mh, self.tabMinHeight) end
+			-- (2.3.0-beta3, Shweep: "this applies then to height too, when tabs are on the side") and tall enough for every
+			-- tab on the side, within the cap: a short first tab doesn't fold the others away
+			if self.tabAllHeight and height < self.tabAllHeight then height = math.min(mh, self.tabAllHeight) end
 			f:SetSize(mw, height)
 		end
 		f:ClearAllPoints()
@@ -1856,9 +1966,12 @@ end
 function View:AutoListWidth()
 	local aw = self:AutoSize()
 	if not aw then return nil end
+	-- (2.3.0-beta3) holding the first tab's size: the width its view gives, whatever view this tab is in (View:HeldFit)
+	local held = self:HeldFit()
+	local view = (held and held.view) or self:Pref("view")
 	local db = ns.db
 	local want
-	if self:Pref("view") == "icons" then
+	if view == "icons" then
 		-- as Frames/ViewList.lua's View:Layout lays icons out: Icons Across of them, the gaps between, Classic's gutters
 		local gutter = (db.skin == "classic") and 3 * Buttons.PixelSize(self.frame) or 0
 		want = db.iconsAcross * (db.iconSize + GAP) - GAP + 2 * gutter
@@ -1869,6 +1982,11 @@ function View:AutoListWidth()
 	local roomW = self:AutoRoom()
 	want = math.min(want, roomW - chrome - lane)
 	want = math.max(want, self:MinWidthNow() - chrome - lane)   -- (the least width wins over a small screen)
+	-- (2.3.0-beta3) holding the first tab's size, the window keeps its width: the first tab's list and its bar's lane if it
+	-- had one. A tab here whose bar shows where the first tab's didn't gives the lane up from its list (a narrower list
+	-- only needs the bar more, so it doesn't flip back); one whose bar is hidden where the first tab's showed keeps the
+	-- lane as room.
+	if held then want = want + (held.lane and lane or 0) - ((not self.barHidden) and lane or 0) end
 	return math.ceil(want)
 end
 -- List view: the Item column as wide as the longest name in your bags (all of them, not just the tab shown, so the
@@ -2515,6 +2633,7 @@ end
 function View:UpdateTabs()
 	local db = ns.db
 	self.tabMinHeight = nil   -- (2.2.0-beta2) set below while the tabs stand on a side (View:ApplySize keeps to it)
+	self.tabAllHeight = nil   -- (2.3.0-beta3) the same, for every tab shown
 	-- (2.0.0-beta16) No Tabs: the bar is not drawn at all; shown again, it is laid out afresh below
 	if View.TabsHidden() then return self:TabsGone() end
 	if self.tabsGone then self.tabsGone = nil; self.tabs:Show() end
@@ -3516,10 +3635,16 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below, inside)
 	if side and self.isMain then
 		local need = len + gap + 2 * (TL + gap)
 		self.tabNeed = need   -- (the strip's least length, for the tests and /bs debug)
+		-- (2.3.0-beta3) every tab, the "more" tab and a pencil's room (View:ApplySize keeps to it in Fit to Items)
+		local needAll = #widths * (len + gap) + 2 * (TL + gap)
+		self.tabNeedAll = needAll
 		if inside then
 			self.tabMinHeight = self.sidebarChrome and math.ceil(need + self.sidebarChrome) or nil
+			self.tabAllHeight = self.sidebarChrome and math.ceil(needAll + self.sidebarChrome) or nil
 		else
-			self.tabMinHeight = math.ceil(need + View.TAB_SIDE_TOP[classic and "classic" or "modern"] + View.TAB_SIDE_BOTTOM + 2 * pad)
+			local margins = View.TAB_SIDE_TOP[classic and "classic" or "modern"] + View.TAB_SIDE_BOTTOM + 2 * pad
+			self.tabMinHeight = math.ceil(need + margins)
+			self.tabAllHeight = math.ceil(needAll + margins)
 		end
 	end
 	local shown, folded
@@ -4504,7 +4629,7 @@ function View:UpdateBarSpace(height, visible)
 	if not visible then
 		local chrome = self.lastChrome or 0
 		visible = self.scroll:GetHeight()
-		if self.isMain and ns.db.sizeMode == "auto" and self.autoHeight then visible = math.min(self:FitHeightCap(), self.autoHeight) - chrome - 4   -- (2.3.0-beta2: Auto Height's cap)
+		if self.isMain and ns.db.sizeMode == "auto" and self.autoHeight then visible = self:FitHeight() - chrome - 4   -- (2.3.0-beta2: Auto Height's cap; beta3: a search's hold)
 		elseif self.kind == "bag" and self.autoHeight then visible = math.min(ns.db.bagMaxH, self.autoHeight) - chrome - 4 end
 	end
 	if height <= 0 then visible = math.max(visible or 0, 1)   -- an empty list fits (not "not laid out yet")
