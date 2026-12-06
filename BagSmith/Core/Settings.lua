@@ -88,6 +88,7 @@ local DEFAULTS = {
 	recentWindow = "session",  -- session | 1h | 15m
 	recentMax = 0,             -- how many recent items (0 = all)
 	sheetViews = false,        -- each sheet tab remembers its own view (Sheets page)
+	allCombined = false,       -- All Tab Shows Combined: the All tab lays out as Combined while the window is By Section (Sections page)
 	sheetPrefs = {},           -- { bags = { [sheet] = { grp, sort, view, mergeStacks, collapsed } }, bank = { ... } }
 	whatsNew = true,           -- show the What's New card after notable updates
 	travelMode = false,        -- Travel Mode (the signpost beside the close button): toolbar hidden, search in the title row

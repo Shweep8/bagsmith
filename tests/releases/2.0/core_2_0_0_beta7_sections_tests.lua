@@ -241,9 +241,9 @@ for _, skin in ipairs(SKINS) do
 		skin .. ": it opens with one line saying what the page is for, under its title: " .. tostring(lines[1] and lines[1].text.text))
 	-- the plain card: Open with Sections as picture cards, and two switches
 	local c = plain(P)
-	check(#shown(P, "card") == 1 and c and top(c) > top(lines[1]) and left(c) == 0 and c:GetWidth() == 513 and rowsOn(P, c) == "pick:grp > check:remember > check:sectionValues",
-		skin .. ": one plain card under the line, holding Open with Sections, Remember Which Sections Are Collapsed and Show Section Values, in that order: " .. rowsOn(P, c))
-	check(keyList(P) == "grp,remember,sectionValues" and #shown(P, "pick") == 1 and #shown(P, "check") == 2 and #shown(P, "seg") == 0, skin .. ": and no other setting is on the page while its cards are folded: " .. keyList(P))
+	check(#shown(P, "card") == 1 and c and top(c) > top(lines[1]) and left(c) == 0 and c:GetWidth() == 513 and rowsOn(P, c) == "pick:grp > check:allCombined > check:remember > check:sectionValues",
+		skin .. ": one plain card under the line, holding Open with Sections, All Tab Shows Combined, Remember Which Sections Are Collapsed and Show Section Values, in that order: " .. rowsOn(P, c))
+	check(keyList(P) == "allCombined,grp,remember,sectionValues" and #shown(P, "pick") == 1 and #shown(P, "check") == 3 and #shown(P, "seg") == 0, skin .. ": and no other setting is on the page while its cards are folded: " .. keyList(P))
 	local g, rem, val = row(P, "pick", "grp"), row(P, "check", "remember"), row(P, "check", "sectionValues")
 	-- (by design since 2.0.0-beta18: the first picture is Combined; it was None)
 	-- (by design since 2.1.0-beta1, Shweep's pick A on a player's report: in Settings it says it is for your bags, the bank keeping its own)
@@ -253,11 +253,12 @@ for _, skin in ipairs(SKINS) do
 	check(val.text.text == "Show Section Values" and val.info and val.info:IsShown() and val.info.title == "Show Section Values" and #val.info.lines == 1 and val.info.lines[1] == VALUES_HELP
 		and not val.help:IsShown() and val.box:GetChecked() == true and left(val) == 10, skin .. ": Show Section Values, its help behind an (i), not a line under it")
 	check(val.info.points[1][1] == "LEFT" and val.info.points[1][2] == val.text and val.info.points[1][4] == #"Show Section Values" * 6 + 6, skin .. ": the (i) sits right after the row's name")
+	-- (by design since issue #35: All Tab Shows Combined, under Open with Sections, adds a row and its hairline to the card)
 	-- (by design since 2.0.0-beta8: the page has a third hairline, between the two rows of the callout at its foot; the
 	-- card's own two are counted by where they are. The page had two in all.)
 	local inCard = 0
 	for _, s in ipairs(shown(P, "sep")) do if top(s) > top(c) and top(s) < top(c) + c:GetHeight() then inCard = inCard + 1 end end
-	check(top(c) + c:GetHeight() >= top(val) + val:GetHeight() and inCard == 2 and #shown(P, "sep") == 3, skin .. ": the three rows are inside the card, a hairline between one and the next")
+	check(top(c) + c:GetHeight() >= top(val) + val:GetHeight() and inCard == 3 and #shown(P, "sep") == 4, skin .. ": the four rows are inside the card, a hairline between one and the next")
 	tick(M, rem, false)
 	check(n.db.remember == false and row(P, "check", "remember").box:GetChecked() == false, skin .. ": unticking Remember turns it off")
 	tick(M, row(P, "check", "sectionValues"), false)
@@ -423,7 +424,7 @@ for _, skin in ipairs(SKINS) do
 	-- for word inside its box, and that what is under an open card moves down, the callout with it.)
 	local nt = note(P, FINDS)
 	local nb = noteBox(P, nt)
-	check(openOnes(P) == "" and nt and nb and nt.icon.texture:find("ui%-info%.tga$") and #shown(P, "card") == 1 and #shown(P, "notebox") == 1 and rowsOn(P, nb) == "note > steps > text" and keyList(P) == "grp,remember,sectionValues",
+	check(openOnes(P) == "" and nt and nb and nt.icon.texture:find("ui%-info%.tga$") and #shown(P, "card") == 1 and #shown(P, "notebox") == 1 and rowsOn(P, nb) == "note > steps > text" and keyList(P) == "allCombined,grp,remember,sectionValues",
 		skin .. ": How an Item Finds Its Section shows with every card folded: a row of steps and one text, in a box of its own: " .. rowsOn(P, nb))
 	local t = hasText(P, WHICH_TEXT)
 	check(t and top(t) > top(shown(P, "steps")[1]) and top(shown(P, "steps")[1]) == top(nt) + 26 and left(t) == 13 and #shown(P, "text") == 2 and stepsSaid(P) == STEPS, skin .. ": its sentence, word for word, inside the box, under the steps")
@@ -444,7 +445,7 @@ for _, skin in ipairs(SKINS) do
 	-- (by design since 2.0.0-beta8: two texts stay on the page, its opening line and the callout's; it was one, with the
 	-- first card's text folded away)
 	-- (by design since 2.0.0-beta10: the order of More on Sections, and Reagent Bag Slot: the card is TITLES[3], named Keys & Reagent Bag Slot)
-	check(openOnes(P) == TITLES[3] and rowsOn(P, hung(P, m)) == "check:keys > pick:reagent" and keyList(P) == "grp,keys,reagent,remember,sectionValues" and #shown(P, "text") == 2,
+	check(openOnes(P) == TITLES[3] and rowsOn(P, hung(P, m)) == "check:keys > pick:reagent" and keyList(P) == "allCombined,grp,keys,reagent,remember,sectionValues" and #shown(P, "text") == 2,
 		skin .. ": Keys & Reagent Bag Slot opens to its two rows, on a card hanging from its line: " .. rowsOn(P, hung(P, m)) .. " / " .. openOnes(P))
 	local ky, rb = row(P, "check", "keys"), row(P, "pick", "reagent")
 	check(ky.text.text == "Keys in Their Own Section" and ky.help:IsShown() and ky.help.text == KEYS_HELP and ky.box:GetChecked() == true and left(ky) == 10 and top(ky) == top(m) + 36,
@@ -463,7 +464,7 @@ for _, skin in ipairs(SKINS) do
 	-- (by design since 2.0.0-beta10: the order of More on Sections: Consumables is TITLES[4] in the four lines that name it; it was TITLES[2])
 	click(M, more(P, TITLES[4]))
 	m = more(P, TITLES[4])
-	check(openOnes(P) == TITLES[4] and rowsOn(P, hung(P, m)) == "check:splitCons" and keyList(P) == "grp,remember,sectionValues,splitCons", skin .. ": Consumables opens to its switch alone while it is off: " .. rowsOn(P, hung(P, m)))
+	check(openOnes(P) == TITLES[4] and rowsOn(P, hung(P, m)) == "check:splitCons" and keyList(P) == "allCombined,grp,remember,sectionValues,splitCons", skin .. ": Consumables opens to its switch alone while it is off: " .. rowsOn(P, hung(P, m)))
 	local sc = row(P, "check", "splitCons")
 	check(sc.text.text == "Split Consumables by Type" and sc.help:IsShown() and sc.help.text == CONS_HELP and sc.box:GetChecked() == false and left(sc) == 10 and top(sc) == top(m) + 36, skin .. ": Split Consumables by Type, with its help, off as it starts")
 	tick(M, sc, true)
@@ -471,13 +472,13 @@ for _, skin in ipairs(SKINS) do
 	local so = toggles(P, "Split Out")
 	check(n.db.splitCons == true and m.open and rowsOn(P, hung(P, m)) == "check:splitCons > toggles:Split Out" and so and left(so) == 28 and so:GetWidth() == 475 and top(so) > top(row(P, "check", "splitCons")),
 		skin .. ": ticked, a row of round toggles named Split Out comes under it, indented: " .. rowsOn(P, hung(P, m)))
-	check(#shown(P, "toggles") == 1 and #shown(P, "check") == 3, skin .. ": one row of pills, not a line for each type")
+	check(#shown(P, "toggles") == 1 and #shown(P, "check") == 4, skin .. ": one row of pills, not a line for each type")
 
 	-- Gear: the same
 	-- (by design since 2.0.0-beta10: the order of More on Sections: Gear is TITLES[5] in the four lines that name it; it was TITLES[3])
 	click(M, more(P, TITLES[5]))
 	m = more(P, TITLES[5])
-	check(openOnes(P) == TITLES[5] and rowsOn(P, hung(P, m)) == "check:splitGear" and keyList(P) == "grp,remember,sectionValues,splitGear" and #shown(P, "toggles") == 0, skin .. ": Gear opens to its switch, and Consumables folds with its pills: " .. rowsOn(P, hung(P, m)))
+	check(openOnes(P) == TITLES[5] and rowsOn(P, hung(P, m)) == "check:splitGear" and keyList(P) == "allCombined,grp,remember,sectionValues,splitGear" and #shown(P, "toggles") == 0, skin .. ": Gear opens to its switch, and Consumables folds with its pills: " .. rowsOn(P, hung(P, m)))
 	local sg = row(P, "check", "splitGear")
 	check(sg.text.text == "Split Gear by Binding" and sg.help:IsShown() and sg.help.text == GEAR_HELP and sg.box:GetChecked() == false and left(sg) == 10, skin .. ": Split Gear by Binding, with its help, off as it starts")
 	tick(M, sg, true)
@@ -495,7 +496,7 @@ for _, skin in ipairs(SKINS) do
 	-- lines that name it, down to the list's arrows; it was TITLES[5])
 	click(M, more(P, TITLES[1]))
 	m = more(P, TITLES[1])
-	check(openOnes(P) == TITLES[1] and rowsOn(P, hung(P, m)) == "text > text > text > text > listhead > list" and keyList(P) == "grp,remember,sectionValues",
+	check(openOnes(P) == TITLES[1] and rowsOn(P, hung(P, m)) == "text > text > text > text > listhead > list" and keyList(P) == "allCombined,grp,remember,sectionValues",
 		skin .. ": Move, Pin and Hide Sections opens to its texts and the list under its headings: " .. rowsOn(P, hung(P, m)))
 	local got = texts(P)
 	-- (by design since 2.0.0-beta8: a sixth text follows them on the page, the callout's line; there were five)
@@ -525,7 +526,7 @@ for _, skin in ipairs(SKINS) do
 	-- (by design since 2.0.0-beta18, Shweep: "Should full width pinned go into Sections > Pinned Sections?" Yes: Full-Width
 	-- Pinned is the card's last row, under the highlight and its opacity, and the card's line says it while it applies)
 	local pinLine = function(hl) return (hl and "Highlighted" or "Not highlighted") .. (P.IconLayout() == "full" and "" or (n.db.splitViewPinnedWide and ", full width" or ", sharing rows")) end
-	check(openOnes(P) == TITLES[2] and rowsOn(P, hung(P, m)) == "pick:pinnedHighlight > check:showEmptyPinned > check:splitViewPinnedWide" and keyList(P) == "grp,pinnedHighlight,remember,sectionValues,showEmptyPinned,splitViewPinnedWide" and row(P, "check", "pinnedHighlight") == nil and #shown(P, "list") == 0   -- (by design since 2.3.0-beta1: Show Empty Pinned Sections joins the Pinned Sections card, before Full-Width Pinned)
+	check(openOnes(P) == TITLES[2] and rowsOn(P, hung(P, m)) == "pick:pinnedHighlight > check:showEmptyPinned > check:splitViewPinnedWide" and keyList(P) == "allCombined,grp,pinnedHighlight,remember,sectionValues,showEmptyPinned,splitViewPinnedWide" and row(P, "check", "pinnedHighlight") == nil and #shown(P, "list") == 0   -- (by design since 2.3.0-beta1: Show Empty Pinned Sections joins the Pinned Sections card, before Full-Width Pinned)
 		and hl.text.text == "Highlight Pinned Sections" and hl.help:IsShown() and hl.help.text == HIGHLIGHT_HELP and left(hl) == 10 and top(hl) == top(m) + 36 and cardNames(hl) == "Highlighted|Off*" and options(hl) == "true=Highlighted,false=Off" and #shown(P, "step") == 0,
 		skin .. ": Highlight Pinned Sections, with its help, and no opacity while it is off")
 	click(M, card(P, "pinnedHighlight", true))
@@ -553,7 +554,7 @@ for _, skin in ipairs(SKINS) do
 	-- TITLES[1] here and in the click after it; it was TITLES[5])
 	check(openOnes(P) == TITLES[1] and #shown(P, "list") == 1 and box(listRows(P).Gear, "pin") ~= nil and hasText(P, ORDER_TEXTS[4]) ~= nil and row(P, "step", "pinnedHighlightAlpha") == nil, skin .. ": coming back to the page, the card left open is still the open one")
 	click(M, more(P, TITLES[1]))
-	check(openOnes(P) == "" and keyList(P) == "grp,remember,sectionValues" and #shown(P, "card") == 1 and #shown(P, "list") == 0 and #shown(P, "text") == 2 and note(P, FINDS) ~= nil, skin .. ": pressed again, it folds: " .. keyList(P))
+	check(openOnes(P) == "" and keyList(P) == "allCombined,grp,remember,sectionValues" and #shown(P, "card") == 1 and #shown(P, "list") == 0 and #shown(P, "text") == 2 and note(P, FINDS) ~= nil, skin .. ": pressed again, it folds: " .. keyList(P))
 	-- a card open on another page is left alone: the fold is each page's own
 	-- (by design since 2.0.0-beta18: Style's one card is Scale, Text Size & Font; List View Rows went to Settings > Columns)
 	P:ShowPage("look"); M.runTimers()
@@ -1406,6 +1407,8 @@ end
 local WAS = {
 	{ "sections", {
 		{ "grp", "seg", "Open with Sections" },
+		-- (by design since issue #35: All Tab Shows Combined, right under Open with Sections)
+		{ "allCombined", "check", "All Tab Shows Combined", "Your All tab shows every item in one grid, and your other tabs keep their sections." },
 		{ "remember", "check", "Remember Which Sections Are Collapsed" },
 		{ "sectionValues", "check", "Show Section Values", VALUES_HELP },
 		-- (by design since 2.0.0-beta18: the switch named in its line, and its name without "(All and By Bag)"; the reagent row
@@ -1769,7 +1772,7 @@ for _, skin in ipairs(SKINS) do
 	P:ShowPage("sections"); M.runTimers()
 	find("highlight opacity")
 	P:SetQuery(""); M.runTimers()
-	check(P.page == "sections" and openOnes(P) == "" and keyList(P) == "grp,remember,sectionValues" and #shown(P, "more") == 5 and #shown(P, "caption") == 1 and #shown(P, "head") == 0 and titled(n, P, "sections", "Sections"),
+	check(P.page == "sections" and openOnes(P) == "" and keyList(P) == "allCombined,grp,remember,sectionValues" and #shown(P, "more") == 5 and #shown(P, "caption") == 1 and #shown(P, "head") == 0 and titled(n, P, "sections", "Sections"),
 		skin .. ": a search from Sections opens nothing: over, the page is folded as before: " .. keyList(P))
 	click(M, more(P, "Gear"))
 	find("recent items")

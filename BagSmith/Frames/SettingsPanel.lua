@@ -4589,6 +4589,11 @@ pages.sections = function(self, db)
 	self:Text("Group your items into sections. Click a header to collapse it, and drag headers to reorder them.")
 	self:Card("Sections")   -- (the heading these sat under: a search or a link that names it still lands here)
 	self:Row("grp")   -- (2.0.0-beta9) written once, in Panel.ROWS: Quick Setup shows it too
+	-- (issue #35) All Tab Shows Combined: right under the choice it changes, so it reads as a part of it. It only means
+	-- something while that choice is By Section, so it's greyed otherwise and says why.
+	local bySection = db.grp == "type"
+	self:Check("allCombined", "All Tab Shows Combined", "Your All tab shows every item in one grid, and your other tabs keep their sections.",
+		not bySection and { disabled = true, checked = db.allCombined, why = "Works when Open with Sections is By Section." } or nil)
 	self:Check("remember", "Remember Which Sections Are Collapsed")
 	-- (1.9.4-beta2, Shweep: "let's make that a setting to turn showing V and AH in section headers")
 	-- (1.9.4, Shweep: "add one sentence to end ... At smaller widths this is displayed as a coin (show coin icon)") the
