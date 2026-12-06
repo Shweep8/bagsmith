@@ -136,6 +136,31 @@ do
 end
 
 ------------------------------------------------------------------------
+-- And on a profile switch, a new ranking, new prices: each on its own (one doesn't stand in for another)
+------------------------------------------------------------------------
+do
+	local n, M = boot(fullPack)
+	local MR, f = open(n, M)
+	pick(f, "Linen Belt"); click(f)
+	check(MR.armed and f.act.armed, "(setup) waiting for the second click")
+	n.Profiles:Use("Twin")   -- a new profile, copied from this one: it ranks the same way
+	check(not MR.armed and f.act.label.text ~= "Click Again to Destroy Linen Belt", "switching profile ends the wait, even to one that ranks the same")
+
+	n, M = boot(fullPack)
+	MR, f = open(n, M)
+	pick(f, "Linen Belt"); click(f)
+	n.db.makeRoomValue = "ah"; MR:Paint()   -- the ranking changed with no settings signal (a price addon, say)
+	check(not MR.armed and not f.act.armed, "a new ranking ends the wait, whatever changed it")
+
+	n, M = boot(fullPack)
+	MR, f = open(n, M)
+	pick(f, "Linen Belt"); click(f)
+	n:Fire("PRICE_SOURCE_CHANGED")   -- new prices, the same ranking
+	check(not MR.armed and not f.act.armed, "new prices end the wait: it was offered at the old values")
+	check(#deleted == 0 and blocked == 0, "nothing was destroyed along the way")
+end
+
+------------------------------------------------------------------------
 -- What doesn't ask: junk, and anything with Ask Before Destroying off
 ------------------------------------------------------------------------
 do
