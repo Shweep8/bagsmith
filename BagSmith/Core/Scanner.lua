@@ -220,7 +220,12 @@ local function readSlot(bag, slot, now, bagIndex, firstStamp)
 	rec.memo = memo
 	if memo and ns.cdb then
 		local seen = ns.cdb.firstSeen
-		if not seen[memo] then seen[memo] = firstStamp or now end
+		-- (2.4.0-beta2, a tester's first login on beta1: every key in Recent) a key with no memory yet takes the time its
+		-- unique ID had (saved before 2.4), else, while the session is settling or the keyring hasn't been read since
+		-- 2.4 came in, the session's start (ns.keyStamp: a key you had when you logged in is yours already, as the bank's
+		-- and what you're wearing are), else now
+		if not seen[memo] then seen[memo] = (guid and seen[guid]) or ns.keyStamp or firstStamp or now end
+		if guid and ns.cdb.seen[guid] and not ns.cdb.seen[memo] then ns.cdb.seen[memo] = ns.cdb.seen[guid] end   -- (a dismissed dot carries over)
 		rec.firstSeen = seen[memo]
 	elseif guid and ns.cdb then
 		local seen = ns.cdb.firstSeen
@@ -326,8 +331,16 @@ function ns:Scan()
 	-- Recent never includes.
 	local since = ns.cdb and ns.cdb.recentSince
 	local owned = (since and since > 0) and math.min(now, since) or now
+	-- (2.4.0-beta2) keys first seen now count as already yours: in the first 15 seconds of a session (what's on the
+	-- keyring can arrive a moment after login), and until the keyring has been read once since 2.4 came in (the keys a
+	-- 2.3 save holds by unique ID only, whose IDs Forever can change)
+	ns.loginTime = ns.loginTime or now
+	ns.keyStamp = (ns.cdb and (not ns.cdb.keyMemos or (now - ns.loginTime) <= 15)) and owned or nil
 	local items = {}
 	scanBags(ns.BAGS, now, items, seen)
+	-- (2.4.0-beta2) keys read since 2.4 came in: each now has its memory, so from the next scan a key first seen is new
+	-- (after the session's first 15 seconds)
+	if ns.cdb and not ns.cdb.keyMemos then for _, r in ipairs(items) do if r.memo then ns.cdb.keyMemos = true; break end end end
 	local bankNow
 	if ns.atBank then bankNow = {}; scanBags(ns.BANK_BAGS, now, bankNow, seen, owned) end
 	-- A stack that just appeared while another stack of the same item shrank by
@@ -526,6 +539,10 @@ function ns:Scan()
 		-- keyring would forget every key (each coming back as new)
 		local keysRead = false
 		for _, rec in ipairs(items) do if rec.memo then keysRead = true; break end end
+		-- (2.4.0-beta2) an empty keyring a minute into a session since 2.4 came in (a character with no keys): from now
+		-- on a key first seen is new. (A minute: on the first login with 2.4 the keys can arrive after the settle.)
+		local kinfo = ns.KEYRING and ns.bagInfo[ns.KEYRING]
+		if kinfo and (kinfo.size or 0) > 0 and (now - ns.loginTime) > 60 then ns.cdb.keyMemos = true end
 		local function gone(k) return not seen[k] and (keysRead or not tostring(k):find("^key:")) end
 		for guid in pairs(ns.cdb.firstSeen) do if gone(guid) then ns.cdb.firstSeen[guid] = nil end end
 		for guid in pairs(ns.cdb.seen) do if gone(guid) then ns.cdb.seen[guid] = nil end end
