@@ -83,3 +83,19 @@ M.put(-1, 3, copy({ id = 6893, name = "Workshop Key", q = 1, class = 13, subclas
 check(inRecent(n, 6893), "one first seen after them is new")
 check(n.cdb.keyMemos ~= nil and type(n.cdb.keyMemos) == "boolean", "the flag is kept with the character's saved data")
 check((n.errors or 0) == 0, "no errors")
+
+------------------------------------------------------------------------
+-- The beta's notes and version (2.4.0-beta2, "build"): keys on the first load and the split's two ways are covered by
+-- 2.4.0's own entries (no beta entries in the changelog); the Modern looting stutter (on 2.3.2 too) has its own.
+------------------------------------------------------------------------
+do
+	local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
+	local log = slurp("BagSmith/CHANGELOG.md")
+	local top = (("\n" .. log):match("\n## 2%.4%.0\n(.-)\n## 2%.3%.2\n") or ""):gsub("\n  ", " ")
+	local fx = top:find("\nFixed:\n", 1, true)
+	local at = top:find("\n- With your bags open in the Modern look, each item you looted could make the game stutter for a moment.", 1, true)
+	check(fx and at and at > fx, "2.4.0's Fixed list has the Modern looting stutter")
+	local ver = slurp("BagSmith/BagSmith.toc"):match("\n## Version: ([^\n]+)\n") or ""
+	check(ver == "2.4.0-beta2" or ver:find("^2%.4%.0%-beta%d+$") and ver ~= "2.4.0-beta1" or ver:find("^2%.4%.%d+$") or ver:find("^2%.[5-9]"),
+		"the TOC's version is 2.4.0-beta2 or later: " .. ver)
+end

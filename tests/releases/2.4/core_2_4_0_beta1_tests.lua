@@ -20,7 +20,8 @@ do
 	check(nw and fx and nw < fx, "New, then Fixed")
 	local entries = 0
 	for _ in top:gmatch("\n%- ") do entries = entries + 1 end
-	check(entries == 5, "five entries: two new, three fixed (" .. entries .. ")")
+	-- (2.4.0-beta2, by design: the Modern looting stutter's entry makes four fixed)
+	check(entries == 6, "six entries: two new, four fixed (" .. entries .. ")")
 	local long, dash = false, false
 	for line in (top .. "\n"):gmatch("(.-)\n") do
 		if #line > 116 then long = true end

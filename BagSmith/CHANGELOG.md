@@ -13,6 +13,8 @@ Fixed:
   its own spot until you close your bags or clean up.
 - Sections on a Tab and Moved Items opened behind Settings, and on top of each other. They now open in front, and so
   do the other lists you open from Settings.
+- With your bags open in the Modern look, each item you looted could make the game stutter for a moment. Your bags
+  now do much less work each time they update.
 
 ## 2.3.2
 
