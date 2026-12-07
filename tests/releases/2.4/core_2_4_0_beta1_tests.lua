@@ -30,7 +30,7 @@ do
 	check(not log:find("## 2%.4%.0%-beta"), "one 2.4.0 section, no beta entries")
 	local flat = top:gsub("\n  ", " ")
 	check(flat:find("\n- The bag bar now shows your free slots by kind of bag", 1, true)
-		and flat:find("\n- Keys in Recent Items, in Settings > Sections > Dynamic Sections, under Recent Items Options.", 1, true)
+		and flat:find("\n- Keys in Recent Items, in Settings > Dynamic Sections > Recent Items Options.", 1, true)
 		and flat:find("\n- Keys you already had could show up in Recent Items again", 1, true)
 		and flat:find("\n- With Merge Stacks on, a stack you split was merged right back", 1, true)
 		and flat:find("\n- Sections on a Tab and Moved Items opened behind Settings, and on top of each other.", 1, true),
@@ -62,7 +62,9 @@ do
 	check(items:find("Free Slots by Kind of Bag:", 1, true) and items:find("Keys Stay Put in Recent Items:", 1, true)
 		and items:find("Split Stacks With Merge Stacks On:", 1, true) and items:find("Windows That Open From Settings:", 1, true),
 		"free slots by kind, keys, split stacks, the windows")
-	check(items:find("Settings > Sections > Dynamic Sections, under Recent Items Options", 1, true), "it says where Keys in Recent Items is")
+	check(items:find("Settings > Dynamic Sections > Recent Items Options", 1, true), "it says where Keys in Recent Items is, as a link to that card")
+	local link = n.WhatsNew.Linkify(items):match("|Hbagsmith:settings:dynamic:([^|]*)|h")
+	check(link == "Recent Items Options", "the link opens Dynamic Sections with Recent Items Options unfolded (" .. tostring(link) .. ")")
 	check(not items:find("\226\128\148") and not items:find("\226\128\147"), "no em or en dashes")
 	check((n.errors or 0) == 0, "no errors")
 	-- Settings' NEW list is 2.4's

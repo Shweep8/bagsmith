@@ -4,8 +4,8 @@ New:
 - The bag bar now shows your free slots by kind of bag: your ordinary bags first, then a Reagent Bag, a quiver or
   any other special bag in its own color. Each bag's picture shows its own free slots, and hovering the words tells
   you what each special bag holds.
-- Keys in Recent Items, in Settings > Sections > Dynamic Sections, under Recent Items Options. Turn it off to keep
-  your keyring out of Recent Items.
+- Keys in Recent Items, in Settings > Dynamic Sections > Recent Items Options. Turn it off to keep your keyring out
+  of Recent Items.
 
 Fixed:
 - Keys you already had could show up in Recent Items again each time you logged in.

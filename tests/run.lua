@@ -7181,9 +7181,12 @@ end)()
 	main.btnBags:GetScript("OnClick")(main.btnBags); M.runTimers()
 	-- P3: held updates keep the strip's free-slot count (and the key's dimming) current.
 	main.frame.IsMouseOver = function() return true end
-	local before = main.bagBar.hint.text
+	-- (by design since 2.4.0-beta1: with a special bag, here the Reagent Bag, your ordinary bags' free slots are the
+	-- strip's first line, line1; the second is the special bags')
+	local function freeWords() local b = main.bagBar; return (b.line1 and b.line1:IsShown()) and b.line1.text or b.hint.text end
+	local before = freeWords()
 	M.bags[0][1] = nil; M.fire("BAG_UPDATE_DELAYED"); M.runTimers()
-	check(main.held and main.bagBar.hint.text ~= before, "rows holding under the pointer: the strip's free-slot count still updates (" .. tostring(before) .. " -> " .. tostring(main.bagBar.hint.text) .. ")")
+	check(main.held and freeWords() ~= before, "rows holding under the pointer: the strip's free-slot count still updates (" .. tostring(before) .. " -> " .. tostring(freeWords()) .. ")")
 	check(main.bagBar.keySlot.icon.alpha == 0.5, "and the Keys slot dims when the last key is gone")
 	-- A change in the bag set (a bag equipped) refreshes everything at once, even under the pointer.
 	local layouts = 0
