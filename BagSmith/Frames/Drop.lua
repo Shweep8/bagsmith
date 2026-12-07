@@ -690,7 +690,7 @@ local function overlayFor(view)
 	return o
 end
 
-function Drop:Fill(view, o, own)
+function Drop:Fill(view, o, own, split)
 	local r, g, b = Skins:Accent()
 	o:SetBackdropColor(r, g, b, 0.14)
 	o:SetBackdropBorderColor(r, g, b, 0.75)
@@ -705,7 +705,7 @@ function Drop:Fill(view, o, own)
 	if own then
 		if itemID and Drop:Target(view, itemID, true) then
 			o.label:SetText("Drop to put it in a free slot"); o.label:SetTextColor(r, g, b)
-			o.sub:SetText("It goes to an empty slot, not back onto its stack")
+			o.sub:SetText(split and "Or click its stack to put it back" or "It goes to an empty slot, not back onto its stack")
 		else
 			o.label:SetText("No free slot"); o.label:SetTextColor(0.94, 0.58, 0.58)
 			o.sub:SetText(view.isBank and "Your bank has no empty slot that can hold it" or "Your bags have no empty slot that can hold it")
@@ -767,6 +767,18 @@ local function overSlot(view)
 	end
 	return false
 end
+-- (2.4.0-beta3, Wim on Discord: "how do I split stacks in the list view? When splitting there is a tiny, probably 1 or
+-- 2 pixel, space where I can click") A split held from this window, in a view that shows no empty slot: the whole list
+-- takes it, rows, icons and section titles too, except a stack of the same item, where the game's own click puts the
+-- split back (or onto that stack). A split can't swap with another item, so nothing else is lost.
+local function overSameItem(view, itemID)
+	for _, b in ipairs(view.used or {}) do
+		if b:IsShown() and b.IsMouseOver and b:IsMouseOver() then
+			return (b.rec and not b.rec.empty and b.rec.itemID == itemID) and true or false
+		end
+	end
+	return false
+end
 
 ------------------------------------------------------------------------
 -- Watching the cursor: only while an item is on it.
@@ -783,16 +795,24 @@ local function tick(_, elapsed)
 			-- An item from another window, as before; or (1.4.0-beta2) one from this window's own bags while the view
 			-- shows no empty slots (By Section, List view), so a split stack has somewhere to go.
 			local own = itemID and viewHasBag(view, from)
+			local split = own and ns.splitPending and ns.splitPending.itemID == itemID   -- (2.4.0-beta3) a split held from here
 			if itemID and canTake(view) and (not own or not view.emptyShown) and not InCombatLockdown() then
 				local o = overlayFor(view)
 				local over = view.scroll.IsMouseOver and view.scroll:IsMouseOver()
-				show = over and not overSlot(view) and not (own and (overItem(view) or overHeader(view)))
-				if show then Drop:Fill(view, o, own) end
+				if split then
+					show = over and not overSameItem(view, itemID)
+				else
+					show = over and not overSlot(view) and not (own and (overItem(view) or overHeader(view)))
+				end
+				if show then Drop:Fill(view, o, own, split) end
 			end
 			local o = view.dropOverlay
 			if o then
 				o.want = show and 1 or 0
 				if o.want > 0 then o:Show() end
+				-- (2.4.0-beta3) while it fades out it lets clicks through, so a quick click on the stack it stepped aside
+				-- for reaches that stack
+				if o.takesClicks ~= (o.want > 0) then o.takesClicks = o.want > 0; o:EnableMouse(o.takesClicks) end
 				if o.alpha ~= o.want then
 					local step = FADE * elapsed
 					o.alpha = o.want > o.alpha and math.min(o.want, o.alpha + step) or math.max(o.want, o.alpha - step)

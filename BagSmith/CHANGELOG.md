@@ -6,6 +6,8 @@ New:
   you what each special bag holds. The bags in your bank show theirs too.
 - Keys in Recent Items, in Settings > Dynamic Sections > Recent Items Options. Turn it off to keep your keyring out
   of Recent Items.
+- In List view, or wherever your bags show no empty slots, you can drop a stack you split anywhere in the window and
+  it goes to a free slot. Click its own stack to put it back.
 
 Fixed:
 - Keys you already had could show up in Recent Items again each time you logged in.
