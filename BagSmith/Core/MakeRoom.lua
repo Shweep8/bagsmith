@@ -212,7 +212,7 @@ end
 local function manage(kind)
 	local f = listWindow(kind)
 	f.search:SetText("")
-	f:Show()
+	ns:OpenDialog(f, 0, 40)   -- (2.4.0-beta1) in front of Settings, never over another list
 	MR:RefreshListWindow(kind)
 end
 function MR:NeverWindow() return listWindow("never") end

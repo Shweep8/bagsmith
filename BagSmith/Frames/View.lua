@@ -1216,6 +1216,8 @@ function View:Build()
 		self.sizing = false; self.refreshWanted = nil; self:CancelOutlineResize()
 		if ns.ready then PlaySound(SOUNDKIT.IG_BACKPACK_CLOSE) end
 		if self.isBank and ns.Bank then ns.Bank:OnWindowHidden() end
+		-- (2.4.0-beta1) the next time the bags open, split-off stacks are merged again
+		if (self.isMain or self.isBank) and ns.ClearSplitApart then ns:ClearSplitApart() end
 		-- (1.9.0-beta2, Shweep) closing BagSmith leaves Global Inventory: the bags come back as they were
 		if self.isMain and ns.ui.global then self:SetGlobal(false) end
 		if self.isMain then ns:OnMainHidden() end
@@ -4469,6 +4471,7 @@ end)
 ns.CLEANUP_SECONDS = 6
 function ns:NoteCleanup()
 	ns.cleanupUntil = GetTime() + ns.CLEANUP_SECONDS
+	if ns.ClearSplitApart then ns:ClearSplitApart() end   -- (2.4.0-beta1) split-off stacks merge again
 	for _, v in pairs(ns.views or {}) do v.held = false; if v.FreshLayout then v:FreshLayout() end end
 	ns.cleanupToken = (ns.cleanupToken or 0) + 1
 	local token = ns.cleanupToken

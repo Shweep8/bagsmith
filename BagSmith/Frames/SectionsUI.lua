@@ -843,7 +843,7 @@ function S:ManageMoves()
 	local f = self:MovedWindow()
 	self.movedDB = ns.db
 	f.search:SetText("")
-	f:Show()
+	ns:OpenDialog(f, 0, 40)   -- (2.4.0-beta1) in front of Settings, never over Sections on a Tab
 	self:RefreshMovedWindow()
 end
 
@@ -998,8 +998,7 @@ function S:OpenSheetSections(sheet)
 	f.err:SetText("")
 	f.scroll:SetVerticalScroll(0)
 	if ns.Classic then ns.Classic:RefreshTitle(f) end
-	f:Show()
-	if f.Raise then f:Raise() end
+	ns:OpenDialog(f, 0, 40)   -- (2.4.0-beta1) in front of Settings, never over Moved Items
 	self:RefreshSheetSections()
 	return f
 end
@@ -1181,7 +1180,7 @@ function S:PromptFromItem(rec)
 	f.err:SetText("")
 	f.edit:SetText(start)
 	if ns.Classic then ns.Classic:RefreshTitle(f) end
-	f:Show(); f.edit:SetFocus(); f.edit:HighlightText()
+	ns:OpenDialog(f, 0, 60); f.edit:SetFocus(); f.edit:HighlightText()   -- (2.4.0-beta1) in front, as the others
 	self:RefreshFromItem()
 	return f
 end

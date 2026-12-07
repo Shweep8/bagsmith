@@ -87,7 +87,8 @@ end
 local function mergeStacks(list, fullest)
 	local byId, out, groups = {}, {}, {}
 	for _, r in ipairs(list) do
-		local key = not r.display and ns.MergeKey(r)
+		-- (2.4.0-beta1) a stack you just split off keeps a row of its own (ns:SplitApart, Core/Scanner.lua)
+		local key = not r.display and not (ns.SplitApart and ns:SplitApart(r)) and ns.MergeKey(r)
 		local g = key and byId[key]
 		if not key then
 			out[#out + 1] = r   -- display-only rows (the Gear Sets sheet) are never merged

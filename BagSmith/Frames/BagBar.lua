@@ -53,11 +53,127 @@ local function bags()
 	for _, b in ipairs(normal) do reagent[#reagent + 1] = b end
 	return reagent
 end
+-- (2.4.0-beta1, a player's report: "6 of 90 slots free" when all six were in the Reagent Bag) The free slots by kind of
+-- bag. What each special bag holds, in a few words (the strip's second line) and a sentence (the tooltips). Forever's
+-- own Reagent, Cooking and Trinket Bags get their names and free slots only (Shweep: "name and slots is perfectly fine").
+BB.HOLDS = {
+	quiver = { "arrows only", "Holds arrows only." },
+	ammo = { "bullets only", "Holds bullets only." },
+	soul = { "Soul Shards only", "Holds Soul Shards only." },
+	herb = { "herbs only", "Holds herbs only." },
+	enchanting = { "enchanting only", "Holds enchanting materials only." },
+	engineering = { "engineering only", "Holds engineering parts and tools only." },
+	mining = { "mining only", "Holds ore, stone, bars and gems only." },
+	leatherworking = { "leather only", "Holds leather and hides only." },
+	fishing = { "fishing gear only", "Holds fishing gear only." },
+}
+BB.TEXT_MAX = 170   -- the widest the strip's words may grow before they take a shorter form
+BB.LOOT_NOTE = "Loot that isn't one of these needs a free slot in your ordinary bags."
+local function hexOf(key)
+	local r, g, b = ns:BagKindColor(key)
+	return ("|cff%02x%02x%02x"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
+end
+BB.HexOf = hexOf
 local function invFor(bag)
 	if bag == 0 then return nil end
 	return C_Container.ContainerIDToInventoryID and C_Container.ContainerIDToInventoryID(bag) or nil
 end
 local function bagName(bag) return ns:BagName(bag) or ("Bag " .. bag) end
+-- The kind of a bag in the strip: "reagent", a special kind's key, or nil for an ordinary bag.
+local function kindOf(bag)
+	if ns:IsReagentBag(bag) then return "reagent" end
+	local info = ns.bagInfo[bag]
+	return info and info.kind or nil
+end
+BB.KindOf = kindOf
+-- Your ordinary bags' free and total slots, and each special kind you carry ({ key, free, total }), in Settings' order.
+function BB:FreeKinds()
+	local g, gt, r, rt, special = ns:FreeSlots(bags())
+	local kinds = {}
+	if (rt or 0) > 0 then kinds[#kinds + 1] = { key = "reagent", free = r, total = rt } end
+	for _, k in ipairs(ns:BagKindsSorted()) do
+		local v = k.key ~= "reagent" and special and special[k.key]
+		if v and (v.total or 0) > 0 then kinds[#kinds + 1] = { key = k.key, free = v.free or 0, total = v.total } end
+	end
+	return g or 0, gt or 0, kinds
+end
+-- The words beside the bags. Only ordinary bags: "Bags" and their free slots, as before. With a special bag: your
+-- ordinary bags' free slots, then the special bags' in their colors: one kind, its free slots and what it holds (or its
+-- name); more, each one's name and free slots. Too wide for the strip: a shorter form (the tooltip has it all).
+function BB:FreeLines(bar)
+	local g, gt, kinds = self:FreeKinds()
+	bar.freeKinds = #kinds
+	if #kinds == 0 then
+		bar.line1:Hide(); bar.label:Show()
+		bar.label:SetText("Bags")
+		bar.label:SetTextColor(ns.Skins:Color("accent"))
+		bar.hint:SetText(("%d of %d slots free"):format(g, gt))
+		bar.hint:SetTextColor(ns.Skins:Color("muted"))
+		return math.max(bar.label:GetStringWidth(), bar.hint:GetStringWidth())
+	end
+	bar.label:Hide(); bar.line1:Show()
+	bar.line1:SetText(("%d of %d slots free"):format(g, gt))
+	bar.line1:SetTextColor(1, 1, 1)
+	bar.hint:SetTextColor(1, 1, 1)
+	-- each form as { plain words, the words in color }: measured plain, shown in color
+	local forms = {}
+	if #kinds == 1 then
+		local k = kinds[1]
+		local holds = BB.HOLDS[k.key]
+		local words = holds and ("%d of %d free, %s"):format(k.free, k.total, holds[1]) or ("%d of %d free in %s"):format(k.free, k.total, ns:BagKindName(k.key))
+		forms[1] = { words, hexOf(k.key) .. words .. "|r" }
+		local short = ("%d of %d free"):format(k.free, k.total)
+		forms[2] = { short, hexOf(k.key) .. short .. "|r" }
+	else
+		local plainParts, parts, total = {}, {}, 0
+		for _, k in ipairs(kinds) do
+			local words = ("%d %s"):format(k.free, ns:BagKindName(k.key))
+			plainParts[#plainParts + 1] = words; parts[#parts + 1] = hexOf(k.key) .. words .. "|r"; total = total + k.free
+		end
+		forms[1] = { table.concat(plainParts, ", "), table.concat(parts, ", ") }
+		local short = ("%d free in special bags"):format(total)
+		forms[2] = { short, short }
+	end
+	local width = 0
+	for i, f in ipairs(forms) do
+		bar.hint:SetText(f[1]); width = bar.hint:GetStringWidth()
+		if i == #forms or width <= BB.TEXT_MAX then bar.hint:SetText(f[2]); break end
+	end
+	return math.max(bar.line1:GetStringWidth(), width)
+end
+-- Hovering the words: every kind of bag you carry, its free slots, and what it holds.
+function BB:FreeTooltip(owner)
+	if not ns.TooltipsOK() then return end
+	local g, gt, kinds = self:FreeKinds()
+	GameTooltip:SetOwner(owner, "ANCHOR_TOP")
+	ns.TipText(GameTooltip, "Free slots", 1, 0.82, 0)
+	GameTooltip:AddDoubleLine(#kinds > 0 and "Bags (anything fits)" or "Bags", ("%d / %d"):format(g, gt), 1, 1, 1, 1, 1, 1)
+	for _, k in ipairs(kinds) do
+		local r, gg, b = ns:BagKindColor(k.key)
+		GameTooltip:AddDoubleLine(ns:BagKindName(k.key), ("%d / %d"):format(k.free, k.total), r, gg, b, 1, 1, 1)
+		local holds = BB.HOLDS[k.key]
+		if holds then ns.TipLine(GameTooltip, holds[2], 0.66, 0.65, 0.59, true) end
+	end
+	if #kinds > 0 then ns.TipLine(GameTooltip, BB.LOOT_NOTE, 0.55, 0.54, 0.5, true) end
+	GameTooltip:Show()
+end
+-- Each bag's own free slots, on its picture: white for an ordinary bag, the bag's color for a special one. In the
+-- corner a stack count uses; the top corner when the bag wears the picture of what it's assigned to there.
+function BB:SlotCount(b)
+	local info = b.bag and ns.bagInfo[b.bag]
+	if not (info and (info.size or 0) > 0) then if b.freeCount then b.freeCount:Hide() end; return end
+	if not b.freeCount then
+		b.freeCount = b:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+		if b.freeCount.SetJustifyH then b.freeCount:SetJustifyH("RIGHT") end
+	end
+	local fc = b.freeCount
+	fc:ClearAllPoints()
+	if b.sortMark and b.sortMark:IsShown() then fc:SetPoint("TOPRIGHT", -2, -2) else fc:SetPoint("BOTTOMRIGHT", -2, 2) end
+	fc:SetText(tostring(info.free or 0))
+	local kind = kindOf(b.bag)
+	if kind then fc:SetTextColor(ns:BagKindColor(kind)) else fc:SetTextColor(1, 1, 1) end
+	fc:Show()
+end
 
 function BB:Open() return ns.db and ns.db.bagBar and not ns.db.hideBagBarBtn and true or false end   -- in Travel Mode too
 -- (2.2.0-beta1) not with Hide the Bag Bar Button: nothing else would close it
@@ -98,6 +214,9 @@ local function tooltip(btn)
 	end
 	if info and (info.size or 0) > 0 then
 		ns.TipLine(GameTooltip, ("%d of %d slots free"):format(info.free or 0, info.size), 0.6, 0.6, 0.6)
+		-- (2.4.0-beta1) a special bag: what goes in it
+		local holds = BB.HOLDS[kindOf(btn.bag) or ""]
+		if holds then ns.TipLine(GameTooltip, holds[2], 0.66, 0.65, 0.59, true) end
 		-- (2.0.0-beta12) what the game is told about this bag: "Assigned To: Equipment", "Ignore this bag: Cleanup"
 		if ns.BagSorting then for _, line in ipairs(ns.BagSorting:TipLines(btn.bag)) do ns.TipLine(GameTooltip, line, 1, 0.82, 0) end end
 		ns.TipLine(GameTooltip, "Click to open or close its own window", 0.6, 0.6, 0.6)
@@ -251,12 +370,7 @@ end
 -- borders), with no layout: used while rows hold still under the pointer.
 function BB:UpdateStatus(bar)
 	if not (bar and bar.label and bar:IsShown()) then return end
-	local free, total = 0, 0
-	for _, bag in ipairs(bags()) do
-		local info = ns.bagInfo[bag]
-		if info then free, total = free + (info.free or 0), total + (info.size or 0) end
-	end
-	bar.hint:SetText(("%d of %d slots free"):format(free, total))
+	BB:FreeLines(bar)   -- (2.4.0-beta1) by kind of bag
 	local ks = bar.keySlot
 	if ks then ks.icon:SetAlpha(#keys() > 0 and 1 or 0.5); if not ks.drawn then ks.icon:SetDesaturated(#keys() == 0) end end
 	for _, b in ipairs(bar.slots or {}) do
@@ -264,6 +378,7 @@ function BB:UpdateStatus(bar)
 			b.inv = invFor(b.bag)
 			local tex = b.bag == 0 and BACKPACK or (b.inv and GetInventoryItemTexture("player", b.inv))
 			b.icon:SetTexture(tex or EMPTY); b.icon:SetDesaturated(tex == nil); b.icon:SetAlpha(tex and 1 or 0.5)
+			BB:SlotCount(b)
 		end
 	end
 end
@@ -273,7 +388,7 @@ function BB:FillBar(bar)
 	if not self:Open() or ns.ui.owner or ns.ui.global or ns.ui.sheet == "Bank" then   -- (1.9.0-beta3) not in Global Inventory
 		for _, b in ipairs(bar.slots or {}) do b:Hide() end
 		if bar.keySlot then bar.keySlot:Hide() end
-		if bar.label then bar.label:Hide(); bar.hint:Hide() end
+		if bar.label then bar.label:Hide(); bar.hint:Hide(); bar.line1:Hide(); bar.freeHover:Hide() end
 		return 0
 	end
 	bar.slots = bar.slots or {}
@@ -282,18 +397,20 @@ function BB:FillBar(bar)
 		bar.label:SetPoint("LEFT", 10, 6)
 		bar.hint = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		bar.hint:SetPoint("LEFT", 10, -8)
+		-- (2.4.0-beta1) with a special bag, the first line is your ordinary bags' free slots, in the small font
+		bar.line1 = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		bar.line1:SetPoint("LEFT", 10, 6)
+		-- and hovering the words tells the whole of it
+		bar.freeHover = CreateFrame("Frame", nil, bar)
+		bar.freeHover:SetPoint("LEFT", 6, 0)
+		bar.freeHover:EnableMouse(true)
+		bar.freeHover:SetScript("OnEnter", function(h) BB:FreeTooltip(h) end)
+		bar.freeHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	end
-	local free, total = 0, 0
-	for _, bag in ipairs(bags()) do
-		local info = ns.bagInfo[bag]
-		if info then free, total = free + (info.free or 0), total + (info.size or 0) end
-	end
-	bar.label:SetText("Bags")
-	bar.label:SetTextColor(ns.Skins:Color("accent"))
-	bar.hint:SetText(("%d of %d slots free"):format(free, total))
-	bar.hint:SetTextColor(ns.Skins:Color("muted"))
-	bar.label:Show(); bar.hint:Show()
-	local x = math.max(bar.label:GetStringWidth(), bar.hint:GetStringWidth()) + 24
+	local textW = BB:FreeLines(bar)
+	bar.hint:Show()
+	bar.freeHover:SetSize(textW + 8, SLOT); bar.freeHover:Show()
+	local x = textW + 24
 	-- The narrow Keys slot first, then the bags.
 	bar.keySlot = bar.keySlot or makeKeySlot(bar)
 	local ks = bar.keySlot
@@ -340,6 +457,7 @@ function BB:FillBar(bar)
 			if atlas then b.sortMark:SetAtlas(atlas); b.sortMark:Show() else b.sortMark:Hide() end
 		end
 		b.sortAtlas = atlas
+		BB:SlotCount(b)   -- (2.4.0-beta1) its own free slots
 		b:ClearAllPoints(); b:SetPoint("LEFT", bar, "LEFT", x, 0)
 		b:Show()
 		x = x + SLOT + 4

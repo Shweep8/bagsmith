@@ -706,6 +706,40 @@ function ns:CloseOnEscape(frame, close)
 	table.insert(UISpecialFrames, name)
 	frame.bsEscape = proxy
 end
+
+-- (2.4.0-beta1, a player's report on 2.3.2: Sections on a Tab and Moved Items opened behind Settings, and on top of each
+-- other) Opens a window that opens from Settings or from another BagSmith window: in front, coming forward when clicked
+-- as Settings does (the same layer, so a window without this stayed under it), at its spot (x, y from the screen's
+-- center), and never exactly over another of these that's open there: it steps down and right until the spot is free.
+-- A window you've dragged stays where you put it.
+ns.DIALOGS = {}
+ns.DIALOG_STEP = 30
+function ns:OpenDialog(f, x, y)
+	if not f then return end
+	ns.DIALOGS[f] = true
+	if f.SetToplevel then f:SetToplevel(true) end
+	if not f.dialogHooked and f.HookScript then
+		f.dialogHooked = true
+		f:HookScript("OnDragStop", function(w) w.userMoved = true end)
+	end
+	if not f.userMoved then
+		local dx, dy = 0, 0
+		for _ = 1, 8 do
+			local taken = false
+			for o in pairs(ns.DIALOGS) do
+				local at = o.dialogAt
+				if o ~= f and at and not o.userMoved and o:IsShown() and at[1] == (x or 0) + dx and at[2] == (y or 0) + dy then taken = true end
+			end
+			if not taken then break end
+			dx, dy = dx + ns.DIALOG_STEP, dy - ns.DIALOG_STEP
+		end
+		f.dialogAt = { (x or 0) + dx, (y or 0) + dy }
+		f:ClearAllPoints(); f:SetPoint("CENTER", UIParent, "CENTER", f.dialogAt[1], f.dialogAt[2])
+	end
+	f:Show()
+	if f.Raise then f:Raise() end
+	return f
+end
 function ns:Safely(key, fn)
 	if InCombatLockdown() then
 		if not queue[key] then order[#order + 1] = key end

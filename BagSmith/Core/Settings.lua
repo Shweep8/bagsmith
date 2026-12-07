@@ -87,6 +87,7 @@ local DEFAULTS = {
 	recentSection = true,      -- a Recent section pinned at the top of the bags window (Sections page)
 	recentWindow = "session",  -- session | 1h | 15m
 	recentMax = 0,             -- how many recent items (0 = all)
+	recentKeys = true,         -- (2.4.0-beta1) keys from the keyring show in Recent Items (off: they stay out)
 	sheetViews = false,        -- each sheet tab remembers its own view (Sheets page)
 	sheetPrefs = {},           -- { bags = { [sheet] = { grp, sort, view, mergeStacks, collapsed } }, bank = { ... } }
 	whatsNew = true,           -- show the What's New card after notable updates

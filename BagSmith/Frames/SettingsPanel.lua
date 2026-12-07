@@ -142,13 +142,16 @@ Panel.NEW = {
 	-- Sections inside the folded Pinned Sections card on Sections. (2.2's: the Gear Upgrades card and Upgrade Source,
 	-- Hide the Free Slot Counts, Hide the Bag Bar Button, Brighten on Mouseover and its Opacity, Fading & Combat card.)
 	-- (2.3.0-beta2) Dim Junk's four cards (their key, __dimJunk) in place of Dim Junk Look, in the same card.
-	release = "2.3",
-	pages = { iconcorners = true, specialbags = true },
 	-- (2.3.0-beta2) and Auto Width, Icons Across and Auto Height inside the folded Width & Height card on Windows
 	-- (2.3.0-beta3) Dim Junk's card is Junk & Unusable Items now (Icon Size & Dimming became two cards); (2.3.0-beta4) and
 	-- Item Icons' At a Glance now, open on the page, so the row carries the tag; Item Icons' two sub-pages are new
-	heads = { ["sections/Pinned Sections"] = "sections", ["window/Width & Height"] = "window" },
-	keys = { __dimJunk = "icons", showEmptyPinned = "sections", autoWidth = "window", autoHeight = "window", iconsAcross = "window" },
+	-- (2.4.0-beta1) 2.4's: Keys in Recent Items, inside the folded Recent Items Options card on Dynamic Sections. (2.3's:
+	-- Item Icons' two sub-pages; the Pinned Sections and Width & Height cards; Dim Junk's cards, Show Empty Pinned
+	-- Sections, Auto Width, Auto Height, Icons Across.)
+	release = "2.4",
+	pages = {},
+	heads = { ["dynamic/Recent Items Options"] = "dynamic" },
+	keys = { recentKeys = "dynamic" },
 	buttons = {},
 	added = {},
 }
@@ -4816,6 +4819,10 @@ pages.dynamic = function(self, db)
 			self:Seg("recentWindow", "Recent Items From", { { "session", "Since Login" }, { "1h", "Last Hour" }, { "15m", "Last 15 Min" } },
 				"Since Login: everything you've picked up since you logged in on this character. A /reload doesn't reset it. Use Clear Recent in the section's header to start it over.")
 			self:Seg("recentMax", "Recent Items Shown", { { 0, "All" }, { 8, "8" }, { 16, "16" }, { 32, "32" } })
+			-- (2.4.0-beta1, a player's report: keys kept showing in Recent) only on a client with a keyring
+			if ns.KEYRING then
+				self:Check("recentKeys", "Keys in Recent Items", "Shows a key in Recent Items when you get one. Turn it off to keep your keyring out of Recent Items.")
+			end
 			-- (2.3.0-beta1, the plain-words pass, batch 5 #4)
 			self:Check("splitViewRecentWide", "Full-Width Recent", "Gives Recent Items its own full-width row instead of sharing space with other sections. Works with Split View and Compact View, under Icons View Layout in Settings > Style.",
 				layout == "full" and { disabled = true, checked = db.splitViewRecentWide, view = "Icons view" } or { view = "Icons view" })

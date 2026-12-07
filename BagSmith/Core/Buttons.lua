@@ -1420,7 +1420,11 @@ local function decorateMirror(b)
 				local count = info and info.stackCount or 0
 				if count > 1 and not info.isLocked then
 					self.SplitStack = function(btn, split)
-						if split and split > 0 and btn.bag then C_Container.SplitContainerItem(btn.bag, btn:GetID(), split) end
+						if split and split > 0 and btn.bag then
+							-- (2.4.0-beta1) remembered first: with Merge Stacks on, the stack you split off keeps its own row
+							if ns.NoteSplit then ns:NoteSplit(btn.bag, btn:GetID(), btn.rec and btn.rec.itemID) end
+							C_Container.SplitContainerItem(btn.bag, btn:GetID(), split)
+						end
 					end
 					if StackSplitFrame and StackSplitFrame.OpenStackSplitFrame then StackSplitFrame:OpenStackSplitFrame(count, self, "BOTTOMLEFT", "TOPLEFT")
 					elseif OpenStackSplitFrame then OpenStackSplitFrame(count, self, "BOTTOMLEFT", "TOPLEFT") end
