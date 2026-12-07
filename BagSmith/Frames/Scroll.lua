@@ -322,6 +322,10 @@ local function restoreContentSnapping()
 	end
 end
 local function smoothContentTextures(frame)
+	-- (2.4.0-beta2, a tester's frame drop on each looted item in Modern, much less in Classic, where this doesn't run) A
+	-- hidden frame and what it holds wait for the redraw that shows them: the content keeps a pool of hidden buttons
+	-- (in their bags, 510 of the 602 frames this walked), and walking them all on every redraw was most of the cost.
+	if frame.IsShown and not frame:IsShown() then return end
 	if frame.GetRegions then
 		for _, texture in ipairs({ frame:GetRegions() }) do
 			if texture.SetSnapToPixelGrid and texture.SetTexelSnappingBias
@@ -339,7 +343,7 @@ local function smoothContentTextures(frame)
 end
 ns:OnSignal("VIEW_LAYOUT", function(view)
 	if not ns.db or ns.db.skin == "classic" then restoreContentSnapping(); return end
-	if ns.Buttons and ns.Buttons.WakeModernBorders then ns.Buttons:WakeModernBorders() end   -- (1.7.3) icons moved
+	if ns.Buttons and ns.Buttons.WakeModernBorders then ns.Buttons:WakeModernBorders(ns.Buttons.LAYOUT_SETTLE) end   -- (1.7.3) icons moved; (2.4.0-beta2) a few frames
 	if view.child then smoothContentTextures(view.child) end
 end)
 ns:OnSignal("SETTINGS_CHANGED", function(key)

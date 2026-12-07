@@ -12,6 +12,12 @@ local M = require("mock")
 local function linen(count) return { id = 2589, name = "Linen Cloth", q = 1, count = count, stack = 20, class = 7, subclass = 5, type = "Tradeskill", sub = "Cloth", price = 13 } end
 M.put(0, 1, linen(20)); M.put(0, 2, linen(7))
 M.put(0, 3, { id = 2592, name = "Wool Cloth", q = 1, count = 4, stack = 20, class = 7, subclass = 5, type = "Tradeskill", sub = "Cloth", price = 33 })
+-- the game's split: the split-off part goes onto the cursor (set before loading, as the game's own function is there
+-- when BagSmith loads and watches it, 2.4.0-beta2)
+C_Container.SplitContainerItem = function(bag, slot, count)
+	local it = M.bags[bag][slot]; it.count = it.count - count
+	M.cursorItem = it.id; M.cursorCount = count
+end
 _G.BagSmithCharDB = { version = 1, firstSeen = {} }
 _G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", mergeStacks = true } }, whatsNewSeen = "2.4.0" }
 local n = M.loadAddon("BagSmith")
@@ -19,12 +25,7 @@ M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers
 local V = n.Window.main
 check(V and V:Pref("mergeStacks"), "(setup) Merge Stacks on")
 
--- the game's split: the split-off part goes onto the cursor
 _G.StackSplitFrame = { OpenStackSplitFrame = function(_, max, parent) parent:SplitStack(5) end }
-C_Container.SplitContainerItem = function(bag, slot, count)
-	local it = M.bags[bag][slot]; it.count = it.count - count
-	M.cursorItem = it.id; M.cursorCount = count
-end
 local mods = {}
 _G.IsModifiedClick = function(k) return mods[k] == true end
 _G.ChatEdit_InsertLink = function() return false end
@@ -97,6 +98,23 @@ M.bags[0][6] = nil; M.bags[0][1].count = 20; n:Scan()
 split()
 M.bags[0][1].count = 20; M.cursorItem, M.cursorCount = nil, nil; n:Scan()
 check(not n.splitPending and next(n.splitApart) == nil and #rows() == 1, "putting the 5 back on their stack: nothing is kept apart")
+
+------------------------------------------------------------------------
+-- (2.4.0-beta2, the tester on beta1: "still doesn't seem to work") The bags window's slots are the game's own item
+-- buttons: their Shift+click splits through the game's code, never BagSmith's. Watched where it happens, it works too.
+------------------------------------------------------------------------
+check(n.splitsWatched == true, "BagSmith watches the game's own split")
+M.bags[0][1].count = 20; n:Scan()
+check(#rows() == 1 and next(n.splitApart) == nil, "(setup) one merged row")
+C_Container.SplitContainerItem(0, 1, 5)   -- the game's own Shift+click on the bags window's button
+n:Scan()
+check(n.splitPending and n.splitPending.itemID == 2589, "a split made by the game is noticed")
+putDown(8)
+r = rows()
+check(n.splitApart["0:8"] == 2589 and #r == 2 and not r[2].merged and r[2].count == 5, "and the stack put down keeps its own row (" .. #r .. " rows)")
+V:CleanUp()
+check(#rows() == 1, "Clean Up merges it again")
+M.bags[0][8] = nil; M.bags[0][1].count = 20; n:Scan()
 
 ------------------------------------------------------------------------
 -- A split-off stack that's used up, or replaced, is forgotten

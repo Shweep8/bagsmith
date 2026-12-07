@@ -84,6 +84,12 @@ end
 -- re-checking on every frame (Jeor's first version, 1.7.3-beta1 PR #5).
 local bordered = setmetatable({}, { __mode = "k" })   -- icons in either skin, including uncolored items
 local SETTLE_FRAMES = 10
+-- (2.4.0-beta2, the same tester's frame drop) After a redraw that didn't move the window, the borders settle in a few
+-- frames (the client can place an icon a frame or two late); the full ten are for moving, resizing and scale changes.
+-- Every visible bordered icon is measured on each of those frames, so ten after every looted item was a run of heavy
+-- frames.
+local LAYOUT_SETTLE = 4
+Buttons.LAYOUT_SETTLE, Buttons.SETTLE_FRAMES = LAYOUT_SETTLE, SETTLE_FRAMES
 local settleLeft, driver = 0, nil
 
 local function windowMoving()
@@ -112,8 +118,8 @@ local function driverTick()
 end
 
 -- Realign now and for the next few frames (and for as long as a window is being moved or resized).
-function Buttons:WakeModernBorders()
-	settleLeft = SETTLE_FRAMES
+function Buttons:WakeModernBorders(frames)
+	settleLeft = math.max(settleLeft, frames or SETTLE_FRAMES)
 	if not driver then
 		if not CreateFrame then return self:RealignModernBorders() end
 		driver = CreateFrame("Frame")
@@ -202,7 +208,7 @@ function Buttons.AddFrame(b)
 	if b.HookScript and not b.iconGeometryHooks then
 		local function changed()
 			b.iconSnapX = nil
-			Buttons:WakeModernBorders()
+			Buttons:WakeModernBorders(LAYOUT_SETTLE)
 		end
 		b:HookScript("OnShow", changed)
 		b:HookScript("OnSizeChanged", changed)
@@ -320,7 +326,7 @@ function Buttons:DrawModernBorder(b, r, g, bl, a)
 	b.modernBorderActive = true
 	bordered[b] = true
 	self:UpdateModernBorderGeometry(b)
-	self:WakeModernBorders()
+	self:WakeModernBorders(LAYOUT_SETTLE)
 	for _, edge in ipairs(b.modernBorder) do
 		edge:SetVertexColor(r, g, bl, a or 0.95)
 		edge:Show()
@@ -470,7 +476,7 @@ function Buttons:ApplyFrame(b)
 	b.iconSnapX = nil
 	bordered[b] = true
 	self:UpdateIconGeometry(b)
-	self:WakeModernBorders()
+	self:WakeModernBorders(LAYOUT_SETTLE)
 	local normal = b.GetNormalTexture and b:GetNormalTexture()
 	if modern then
 		-- Shaded frame. In cells the icon is inset so the frame stays inside
@@ -891,7 +897,7 @@ function Buttons:ApplyColumns(b, plan, rowH)
 	-- The icon's own count is redundant next to a Qty column; show it only when Qty is hidden.
 	b.countOnIcon = not inPlan.colQty
 	self:UpdateIconGeometry(b)
-	self:WakeModernBorders()
+	self:WakeModernBorders(LAYOUT_SETTLE)
 	b.colSig = (not Buttons:Locked()) and sig or nil
 end
 

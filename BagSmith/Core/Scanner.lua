@@ -597,6 +597,21 @@ function ns:NoteSplit(bag, slot, itemID)
 	end
 	ns.splitPending = { itemID = itemID, held = held }
 end
+-- (2.4.0-beta2, the tester on beta1: "still doesn't seem to work") The bags window's slots are the game's own item
+-- buttons, and their Shift+click splits through the game's code, not BagSmith's (only the single bag windows' buttons
+-- are BagSmith's own). So every split is noticed where it happens: after the game's own split call, watched the way
+-- addons safely watch the game's functions (hooksecurefunc), whoever made it.
+function ns:WatchSplits()
+	if ns.splitsWatched or type(hooksecurefunc) ~= "function" then return end
+	if not (C_Container and type(C_Container.SplitContainerItem) == "function") then return end
+	ns.splitsWatched = true
+	hooksecurefunc(C_Container, "SplitContainerItem", function(bag, slot)
+		local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
+		ns:NoteSplit(bag, slot, ok and info and info.itemID or nil)
+	end)
+end
+ns:WatchSplits()
+ns:OnSignal("ADDON_READY", function() ns:WatchSplits() end)
 function ns:SettleSplits(...)
 	local bySlot = {}
 	for i = 1, select("#", ...) do
