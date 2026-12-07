@@ -18,6 +18,21 @@ package.loaded.mock = nil
 local M = require("mock")
 M.sizes[0] = 12
 for b = 1, 5 do M.sizes[b] = 0 end
+-- bag 1, a herb pouch: herbs only (its empty slots can't take Linen Cloth)
+M.sizes[1] = 4; M.bagNames[1] = "Herb Pouch"
+local realInstant = C_Item.GetItemInfoInstant
+C_Item.GetItemInfoInstant = function(item)
+	local name = type(item) == "string" and item:match("%[(.-)%]")
+	if name == "Herb Pouch" then return 1, "Container", "", "INVTYPE_BAG", 1, 1, 2 end
+	return realInstant(item)
+end
+-- and, as the game does, its bag family: herbs (32)
+local realFree = C_Container.GetContainerNumFreeSlots
+C_Container.GetContainerNumFreeSlots = function(bag)
+	local free, family = realFree(bag)
+	if bag == 1 then family = 32 end
+	return free, family
+end
 local function linen(c) return { id = 2589, name = "Linen Cloth", q = 1, count = c, stack = 20, class = 7, subclass = 5, type = "Tradeskill", sub = "Cloth", price = 13 } end
 M.put(0, 1, linen(20)); M.put(0, 2, linen(7))
 M.put(0, 3, { id = 2592, name = "Wool Cloth", q = 1, count = 4, stack = 20, class = 7, subclass = 5, type = "Tradeskill", sub = "Cloth", price = 33 })
@@ -89,6 +104,16 @@ check(n.splitPending ~= nil, "a scan between the cursor emptying and the stack s
 M.put(0, 6, linen(5)); M.bags[0][1].locked = nil; n:Scan(); n:RefreshViews(true); settle()
 check(n.splitApart["0:6"] == 2589 and drawn() == "5@0:6, merged 22@0:1", "so when it shows, it keeps its own place (" .. drawn() .. ")")
 
+-- held on the cursor a while (scans meanwhile, from loot, say): the few seconds start only when the cursor empties
+reset("icons", "type")
+split()
+n:Scan()
+M.gameTime = M.gameTime + n.SPLIT_GRACE + 1
+n:Scan()
+check(n.splitPending ~= nil, "held on the cursor longer than " .. n.SPLIT_GRACE .. " seconds, it's still remembered")
+landAt(6); n:RefreshViews(true); settle()
+check(n.splitApart["0:6"] == 2589, "and kept apart when it's put down")
+
 -- put back: forgotten once its stack has its count again and the game lets go of it
 reset("icons", "type")
 split()
@@ -134,6 +159,14 @@ check(o:IsShown() and o.want == 1 and o.label.text == "Drop to put it here", "ov
 local before = #M.pickups
 o:GetScript("OnMouseUp")(o)
 check(M.pickups[before + 1] == "0:8", "and it goes exactly there (" .. tostring(M.pickups[before + 1]) .. ")")
+check(n.bagInfo[1] and n.bagInfo[1].kind == "herb", "(setup) bag 1 is a herb pouch")
+local function emptyIn(bag) for _, b in ipairs(V.used or {}) do if b:IsShown() and b.rec and b.rec.empty and b.rec.bag == bag then return b end end end
+hover(emptyIn(1)); settle()
+check(o:IsShown() and o.label.text == "Drop to put it in a free slot", "over an empty herb pouch slot, which can't take Linen Cloth: a free slot elsewhere")
+before = #M.pickups
+o:GetScript("OnMouseUp")(o)
+local to = M.pickups[before + 1]
+check(to and to:find("^0:") ~= nil, "so it goes to a slot in a bag that can hold it (" .. tostring(to) .. ")")
 hover(buttonOf(2589)); settle()
 check(not o:IsShown(), "over its own stack it steps aside, so a click puts it back")
 reset("icons", "none")
@@ -155,10 +188,10 @@ check((n.errors or 0) == 0, "no errors")
 do
 	package.loaded.mock = nil
 	local M2 = require("mock")
-	M2.sizes[0] = 16; M2.sizes[1] = 6; M2.sizes[2] = 6; M2.sizes[3] = 6; M2.sizes[4] = 4; M2.sizes[5] = 0
+	M2.sizes[0] = 16; M2.sizes[1] = 6; M2.sizes[2] = 6; M2.sizes[3] = 6; M2.sizes[4] = 4; M2.sizes[5] = 0; M2.sizes[6] = 10
 	M2.names = M2.names or {}
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
-	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true } }, whatsNewSeen = "2.4.0" }
+	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", bagBar = true, replaceBank = true } }, whatsNewSeen = "2.4.0" }
 	local n2 = M2.loadAddon("BagSmith")
 	M2.fire("ADDON_LOADED", "BagSmith"); M2.fire("PLAYER_ENTERING_WORLD"); M2.runTimers(); M2.runTimers()
 	local V2 = n2.Window.main
@@ -180,6 +213,13 @@ do
 	n2.bagInfo[1].kind = "quiver"
 	n2.BagBar:HoldsLine(1)
 	check(brown(colorOf("Holds arrows only")), "what a special bag holds, in soft brown too")
+	-- a bank bag's, in the bank window's strip
+	colors = {}
+	M2.fire("BANKFRAME_OPENED"); M2.runTimers(); M2.runTimers()
+	local bk = n2.Window.bank and n2.Window.bank.bankBar
+	local bs = bk and bk.slots and bk.slots[1]
+	if bs then bs:GetScript("OnEnter")(bs) end
+	check(bs and brown(colorOf("10 of 10 slots free")), "a bank bag's free slots, in soft brown")
 	GameTooltip.AddLine = add
 	check((n2.errors or 0) == 0, "no errors")
 end
