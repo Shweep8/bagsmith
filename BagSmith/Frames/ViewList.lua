@@ -899,6 +899,8 @@ refresh = function(self, force, reason)
 		self:RefreshInPlace(bank, true)
 		self:UpdateFooter(bagInfo)
 		if self.bagBar and ns.BagBar then ns.BagBar:UpdateStatus(self.bagBar) end
+		-- (2.4.0-beta1) and the bank strip's counts on its bag pictures
+		if self.bankBar and ns.BagBar then for _, b in ipairs(self.bankBar.slots or {}) do if b:IsShown() then ns.BagBar:SlotCount(b) end end end
 		self.held = true
 		watchHeld()
 		-- Something new arrived (dropped in, looted): show it shortly, even if

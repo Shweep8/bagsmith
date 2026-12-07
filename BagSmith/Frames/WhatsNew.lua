@@ -27,7 +27,7 @@ WN.ENTRIES = {
 	-- (2.4.0-beta1) the 2.4 card, drafted in the voice of 2.3's for Shweep to keep, change or strike: a small release of
 	-- four players' reports. A new minor release: it opens by itself once for someone updating, as 2.3's did.
 	{ v = "2.4.0", heading = "BagSmith 2.4", items = {
-		"|cfffac775Free Slots by Kind of Bag:|r the bag bar now shows how many free slots your ordinary bags have, apart from a Reagent Bag, a quiver or another special bag. Each bag's picture shows its own free slots, and hovering the words tells you what each special bag holds.",
+		"|cfffac775Free Slots by Kind of Bag:|r the bag bar now shows how many free slots your ordinary bags have, apart from a Reagent Bag, a quiver or another special bag. Each bag's picture shows its own free slots, in your bank too, and hovering the words tells you what each special bag holds.",
 		"|cfffac775Keys Stay Put in Recent Items:|r keys you already have no longer turn up in Recent Items. Rather keep keys out of it entirely? Turn off Keys in Recent Items in Settings > Dynamic Sections > Recent Items Options.",
 		"|cfffac775Split Stacks With Merge Stacks On:|r a stack you split off keeps its own spot until you close your bags or clean up, so you can pick it up on its own.",
 		"|cfffac775Windows That Open From Settings:|r Sections on a Tab, Moved Items and the item lists now open in front of Settings, and never on top of each other.",

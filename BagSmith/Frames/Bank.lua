@@ -153,6 +153,12 @@ local function slotTooltip(btn)
 			ns.TipText(GameTooltip, "Empty Bank Bag Slot", 1, 1, 1)
 			ns.TipLine(GameTooltip, "Drop a bag here", 0.6, 0.6, 0.6)
 		end
+		-- (2.4.0-beta1, as the bags strip) its free slots, and what a special bag holds
+		local info = btn.bag and ns.bagInfo[btn.bag]
+		if info and (info.size or 0) > 0 then
+			ns.TipLine(GameTooltip, ("%d of %d slots free"):format(info.free or 0, info.size), 0.6, 0.6, 0.6)
+			if ns.BagBar then ns.BagBar:HoldsLine(btn.bag) end
+		end
 	elseif btn.forSale then
 		ns.TipText(GameTooltip, "Bank Bag Slot for Sale", 1, 1, 1)
 		ns.TipLine(GameTooltip, "Click to buy for " .. (btn.cost and GetMoneyString(btn.cost, true) or "?"), 0.6, 0.6, 0.6)
@@ -221,7 +227,7 @@ end
 function Bank:FillBar(bar)
 	if not (self.supported and ns.atBank and not ns.ui.owner and self:Replacing()) then
 		for _, b in ipairs(bar.slots or {}) do b:Hide() end
-		if bar.label then bar.label:Hide(); bar.hint:Hide() end
+		if bar.label then bar.label:Hide(); bar.hint:Hide(); bar.freeHover:Hide() end
 		return 0
 	end
 	bar.slots = bar.slots or {}
@@ -230,6 +236,12 @@ function Bank:FillBar(bar)
 		bar.label:SetPoint("LEFT", 10, 6)
 		bar.hint = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		bar.hint:SetPoint("LEFT", 10, -8)
+		-- (2.4.0-beta1, as the bags strip) hovering the words: the bank's free slots by kind of bag
+		bar.freeHover = CreateFrame("Frame", nil, bar)
+		bar.freeHover:SetPoint("LEFT", 6, 0)
+		bar.freeHover:EnableMouse(true)
+		bar.freeHover:SetScript("OnEnter", function(h) if ns.BagBar then ns.BagBar:FreeTooltip(h, true) end end)
+		bar.freeHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	end
 	local purchased, max, cost, canBuy = self:Info()
 	bar.label:SetText("Bank Bags")
@@ -238,6 +250,7 @@ function Bank:FillBar(bar)
 	bar.hint:SetTextColor(Skins:Color("muted"))
 	bar.label:Show(); bar.hint:Show()
 	local x = math.max(bar.label:GetStringWidth(), bar.hint:GetStringWidth()) + 24
+	bar.freeHover:SetSize(x - 16, SLOT); bar.freeHover:Show()
 	for i = 1, max do
 		local b = bar.slots[i]
 		if not b then b = makeSlot(bar, i); bar.slots[i] = b end
@@ -245,6 +258,7 @@ function Bank:FillBar(bar)
 		b.forSale = (i == purchased + 1) and canBuy
 		b.cost = cost
 		b.invID = b.purchased and self:InvSlot(i) or nil
+		b.bag = b.purchased and (ns.NUM_BAGS + i) or nil   -- (2.4.0-beta1) the bank bag this slot holds, for its free slots
 		local tex = b.invID and GetInventoryItemTexture("player", b.invID)
 		-- Classic: Blizzard's bag-slot frame, like the bags strip, instead of
 		-- the flat border (under the plus on the slot for sale); an empty
@@ -276,6 +290,7 @@ function Bank:FillBar(bar)
 		else
 			b.secureBuy:Hide()
 		end
+		if ns.BagBar then ns.BagBar:SlotCount(b) end   -- (2.4.0-beta1) its own free slots, as the bags strip
 		b:ClearAllPoints(); b:SetPoint("LEFT", bar, "LEFT", x, 0)
 		b:Show()
 		x = x + SLOT + 4

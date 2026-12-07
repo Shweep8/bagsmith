@@ -86,9 +86,14 @@ local function kindOf(bag)
 	return info and info.kind or nil
 end
 BB.KindOf = kindOf
+-- (2.4.0-beta1) a special bag's tooltip line: what goes in it (nothing for an ordinary bag, or a kind not described)
+function BB:HoldsLine(bag)
+	local holds = BB.HOLDS[kindOf(bag) or ""]
+	if holds then ns.TipLine(GameTooltip, holds[2], 0.66, 0.65, 0.59, true) end
+end
 -- Your ordinary bags' free and total slots, and each special kind you carry ({ key, free, total }), in Settings' order.
-function BB:FreeKinds()
-	local g, gt, r, rt, special = ns:FreeSlots(bags())
+function BB:FreeKinds(list)
+	local g, gt, r, rt, special = ns:FreeSlots(list or bags())
 	local kinds = {}
 	if (rt or 0) > 0 then kinds[#kinds + 1] = { key = "reagent", free = r, total = rt } end
 	for _, k in ipairs(ns:BagKindsSorted()) do
@@ -141,24 +146,27 @@ function BB:FreeLines(bar)
 	end
 	return math.max(bar.line1:GetStringWidth(), width)
 end
--- Hovering the words: every kind of bag you carry, its free slots, and what it holds.
-function BB:FreeTooltip(owner)
+-- Hovering the words: every kind of bag you carry, its free slots, and what it holds. bank: the bank window's strip,
+-- for the bags in your bank (2.4.0-beta1, Shweep: "yes add bank as suggested"), without the note about loot.
+function BB:FreeTooltip(owner, bank)
 	if not ns.TooltipsOK() then return end
-	local g, gt, kinds = self:FreeKinds()
+	local g, gt, kinds = self:FreeKinds(bank and ns.BANK_BAGS or nil)
 	GameTooltip:SetOwner(owner, "ANCHOR_TOP")
 	ns.TipText(GameTooltip, "Free slots", 1, 0.82, 0)
-	GameTooltip:AddDoubleLine(#kinds > 0 and "Bags (anything fits)" or "Bags", ("%d / %d"):format(g, gt), 1, 1, 1, 1, 1, 1)
+	local name = bank and "Bank" or "Bags"
+	GameTooltip:AddDoubleLine(#kinds > 0 and (name .. " (anything fits)") or name, ("%d / %d"):format(g, gt), 1, 1, 1, 1, 1, 1)
 	for _, k in ipairs(kinds) do
 		local r, gg, b = ns:BagKindColor(k.key)
 		GameTooltip:AddDoubleLine(ns:BagKindName(k.key), ("%d / %d"):format(k.free, k.total), r, gg, b, 1, 1, 1)
 		local holds = BB.HOLDS[k.key]
 		if holds then ns.TipLine(GameTooltip, holds[2], 0.66, 0.65, 0.59, true) end
 	end
-	if #kinds > 0 then ns.TipLine(GameTooltip, BB.LOOT_NOTE, 0.55, 0.54, 0.5, true) end
+	if #kinds > 0 and not bank then ns.TipLine(GameTooltip, BB.LOOT_NOTE, 0.55, 0.54, 0.5, true) end
 	GameTooltip:Show()
 end
 -- Each bag's own free slots, on its picture: white for an ordinary bag, the bag's color for a special one. In the
--- corner a stack count uses; the top corner when the bag wears the picture of what it's assigned to there.
+-- corner a stack count uses; the top corner when the bag wears the picture of what it's assigned to there. (The bank
+-- window's strip uses it too, for the bags in your bank.)
 function BB:SlotCount(b)
 	local info = b.bag and ns.bagInfo[b.bag]
 	if not (info and (info.size or 0) > 0) then if b.freeCount then b.freeCount:Hide() end; return end
@@ -214,9 +222,7 @@ local function tooltip(btn)
 	end
 	if info and (info.size or 0) > 0 then
 		ns.TipLine(GameTooltip, ("%d of %d slots free"):format(info.free or 0, info.size), 0.6, 0.6, 0.6)
-		-- (2.4.0-beta1) a special bag: what goes in it
-		local holds = BB.HOLDS[kindOf(btn.bag) or ""]
-		if holds then ns.TipLine(GameTooltip, holds[2], 0.66, 0.65, 0.59, true) end
+		BB:HoldsLine(btn.bag)   -- (2.4.0-beta1) a special bag: what goes in it
 		-- (2.0.0-beta12) what the game is told about this bag: "Assigned To: Equipment", "Ignore this bag: Cleanup"
 		if ns.BagSorting then for _, line in ipairs(ns.BagSorting:TipLines(btn.bag)) do ns.TipLine(GameTooltip, line, 1, 0.82, 0) end end
 		ns.TipLine(GameTooltip, "Click to open or close its own window", 0.6, 0.6, 0.6)

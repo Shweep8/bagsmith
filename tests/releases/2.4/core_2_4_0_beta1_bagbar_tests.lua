@@ -10,6 +10,8 @@
 --  - hovering the words: every kind, its free slots, what it holds, and that other loot needs your ordinary bags;
 --  - hovering a special bag: what it holds. Forever's own Reagent, Cooking and Trinket Bags: name and slots only
 --    (Shweep: "name and slots is perfectly fine").
+--  - and the bank window's strip (Shweep: "yes add bank as suggested to the beta"): the counts on its bag pictures and
+--    the same tooltips; its words stay about buying bank slots, and its hover leaves out the note about loot.
 
 local TYPES = { ["Herb Pouch"] = { 1, 2 }, ["Light Quiver"] = { 11, 2 }, ["Linen Bag"] = { 1, 0 } }
 local function boot(o)
@@ -26,7 +28,7 @@ local function boot(o)
 		return realInstant(item)
 	end
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
-	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = o.skin or "modern", bagBar = true } }, whatsNewSeen = "2.4.0" }
+	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = o.skin or "modern", bagBar = true, replaceBank = true } }, whatsNewSeen = "2.4.0" }
 	local n = M.loadAddon("BagSmith")
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local V = n.Window.main
@@ -116,6 +118,36 @@ n, M, bar = boot({ skin = "classic", sizes = { [0] = 16, [1] = 6, [2] = 6, [3] =
 check(bar.line1:IsShown() and bar.line1.text == "33 of 34 slots free" or bar.line1.text == "34 of 34 slots free", "Classic: the same two lines")
 n.db.bagBar = false; n:RefreshViews(true); M.runTimers()
 check(not bar.line1:IsShown() and not bar.hint:IsShown() and not bar.freeHover:IsShown(), "the strip closed: its words and their hover go with it")
+check((n.errors or 0) == 0, "no errors")
+
+------------------------------------------------------------------------
+-- The bank window's strip (Shweep: "yes add bank as suggested to the beta"): the same counts on its bag pictures and
+-- the same tooltips, for the bags in your bank; its words stay about buying bank slots, without the note about loot
+------------------------------------------------------------------------
+n, M, bar = boot({ sizes = { [0] = 16, [1] = 6, [2] = 6, [3] = 6, [4] = 0, [5] = 0, [6] = 10, [7] = 12 }, names = { [7] = "Herb Pouch" } })
+M.put(6, 1, { id = 2589, name = "Linen Cloth", q = 1, count = 4, class = 7, subclass = 5, price = 1 })
+n.Window:Show(); M.runTimers()
+M.fire("BANKFRAME_OPENED"); M.runTimers(); M.runTimers()
+local bk = n.Window.bank and n.Window.bank.bankBar
+check(bk and bk.hint.text:find("2 of 8 slots", 1, true), "(setup) the bank window's strip: 2 of 8 bank bag slots bought (" .. tostring(bk and bk.hint.text) .. ")")
+check(n.bagInfo[7] and n.bagInfo[7].kind == "herb", "(setup) the second bank bag is a herb bag")
+local s1, s2, s3 = bk.slots[1], bk.slots[2], bk.slots[3]
+check(s1.bag == 6 and s1.freeCount and s1.freeCount:IsShown() and s1.freeCount.text == "9", "a bank bag's picture shows its own free slots: 9 (" .. tostring(s1.freeCount and s1.freeCount.text) .. ")")
+local hr, hg, hb2 = n:BagKindColor("herb")
+local c2 = s2.freeCount and s2.freeCount.textColor or {}
+check(s2.freeCount and s2.freeCount.text == "12" and c2[1] == hr and c2[2] == hg and c2[3] == hb2, "the herb bag's: 12, in its color")
+check(not (s3.freeCount and s3.freeCount:IsShown()), "a slot not bought yet shows no count")
+s2:GetScript("OnEnter")(s2)
+check(tipLines():find("12 of 12 slots free", 1, true) and tipLines():find("Holds herbs only.", 1, true), "hovering the herb bag: its free slots and what it holds")
+s1:GetScript("OnEnter")(s1)
+check(tipLines():find("9 of 10 slots free", 1, true) and not tipLines():find("Holds", 1, true), "hovering an ordinary bank bag: its free slots only")
+check(bk.freeHover and bk.freeHover:IsShown(), "the strip's words can be hovered")
+bk.freeHover:GetScript("OnEnter")(bk.freeHover)
+lines = tipLines()
+check(lines:find("Bank (anything fits)", 1, true) and lines:find("Herb Bag 12 / 12", 1, true) and lines:find("Holds herbs only.", 1, true),
+	"hovering the words: the bank's free slots by kind, and what each special bag holds (" .. lines .. ")")
+check(not lines:find("Loot that isn't", 1, true), "without the note about loot: loot never goes to the bank")
+M.fire("BANKFRAME_CLOSED"); M.runTimers()
 check((n.errors or 0) == 0, "no errors")
 
 ------------------------------------------------------------------------
