@@ -120,6 +120,7 @@
 # starts where the note starts, 2 px into it (it followed the note, 10 px after it); and the frames built after the slot
 # are numbered one higher. Both scenarios checked against 2.2.1's snapshot with the slot left out of the numbering:
 # they differ in those lines only. Then re-recorded.
+# 2.4.0-beta1: the bank strip (bank.7) gains a hover area over its words (bank.7.1, w=152 at LEFT 6,0; its bag slots are numbered one later); nothing else moved or changed
 == classic
 look main bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=620 h=560 at=BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-80,140
 look main.1 w=nil h=54 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
@@ -499,26 +500,27 @@ look bank.6.4.r3 w=nil h=nil at= layer=BACKGROUND/nil
 look bank.7 bg=1.00,1.00,1.00,0.04 border=1.00,1.00,1.00,0.08 w=nil h=48 at=TOPLEFT,bank.6,BOTTOMLEFT,0,-10;TOPRIGHT,bank.6,BOTTOMRIGHT,0,-10
 look bank.7.r1 text=0.98,0.78,0.46,1.00
 look bank.7.r2 text=0.60,0.55,0.45,1.00
-look bank.7.1 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.00 w=34 h=34 at=LEFT,bank.7,LEFT,168,0
-look bank.7.1.r1 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,2,-2;BOTTOMRIGHT,parent,BOTTOMRIGHT,-2,2 layer=ARTWORK/nil
-look bank.7.1.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
-look bank.7.2 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.00 w=34 h=34 at=LEFT,bank.7,LEFT,206,0
-look bank.7.2.r1 alpha=0.50 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,2,-2;BOTTOMRIGHT,parent,BOTTOMRIGHT,-2,2 layer=ARTWORK/nil
+look bank.7.1 w=152 h=34 at=LEFT,parent,LEFT,6,0
+look bank.7.2 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.00 w=34 h=34 at=LEFT,bank.7,LEFT,168,0
+look bank.7.2.r1 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,2,-2;BOTTOMRIGHT,parent,BOTTOMRIGHT,-2,2 layer=ARTWORK/nil
 look bank.7.2.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
-look bank.7.3 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 w=34 h=34 at=LEFT,bank.7,LEFT,244,0
-look bank.7.3.r2 color=0.62,0.60,0.55,1.00 w=12 h=12 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/nil
+look bank.7.3 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.00 w=34 h=34 at=LEFT,bank.7,LEFT,206,0
+look bank.7.3.r1 alpha=0.50 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,2,-2;BOTTOMRIGHT,parent,BOTTOMRIGHT,-2,2 layer=ARTWORK/nil
 look bank.7.3.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
-look bank.7.3.1 w=nil h=nil at=
-look bank.7.4 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,282,0
+look bank.7.4 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 w=34 h=34 at=LEFT,bank.7,LEFT,244,0
+look bank.7.4.r2 color=0.62,0.60,0.55,1.00 w=12 h=12 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/nil
 look bank.7.4.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
-look bank.7.5 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,320,0
+look bank.7.4.1 w=nil h=nil at=
+look bank.7.5 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,282,0
 look bank.7.5.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
-look bank.7.6 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,358,0
+look bank.7.6 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,320,0
 look bank.7.6.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
-look bank.7.7 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,396,0
+look bank.7.7 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,358,0
 look bank.7.7.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
-look bank.7.8 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,434,0
+look bank.7.8 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,396,0
 look bank.7.8.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
+look bank.7.9 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,434,0
+look bank.7.9.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
 look bank.8 w=nil h=20 at=TOPLEFT,bank.7,BOTTOMLEFT,0,-4;TOPRIGHT,bank.7,BOTTOMRIGHT,0,-4
 look bank.8.r1 color=0.32,0.25,0.12,1.00 w=nil h=nil at=BOTTOMLEFT,parent,BOTTOMLEFT,0,0;BOTTOMRIGHT,parent,BOTTOMRIGHT,0,0 layer=ARTWORK/nil
 look bank.8.r2 color=1.00,1.00,1.00,0.08 w=nil h=nil at=TOP,bank.8,TOPLEFT,42,0;BOTTOM,bank.8,BOTTOMLEFT,42,0 layer=ARTWORK/nil
@@ -1002,26 +1004,27 @@ look bank.6.4.r3 w=nil h=nil at= layer=BACKGROUND/nil
 look bank.7 bg=1.00,1.00,1.00,0.04 border=1.00,1.00,1.00,0.08 w=nil h=48 at=TOPLEFT,bank.6,BOTTOMLEFT,0,-10;TOPRIGHT,bank.6,BOTTOMRIGHT,0,-10
 look bank.7.r1 text=0.98,0.78,0.46,1.00
 look bank.7.r2 text=0.60,0.55,0.45,1.00
-look bank.7.1 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.00 w=34 h=34 at=LEFT,bank.7,LEFT,168,0
-look bank.7.1.r1 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,2,-2;BOTTOMRIGHT,parent,BOTTOMRIGHT,-2,2 layer=ARTWORK/nil
-look bank.7.1.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
-look bank.7.2 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.00 w=34 h=34 at=LEFT,bank.7,LEFT,206,0
-look bank.7.2.r1 alpha=0.50 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,2,-2;BOTTOMRIGHT,parent,BOTTOMRIGHT,-2,2 layer=ARTWORK/nil
+look bank.7.1 w=152 h=34 at=LEFT,parent,LEFT,6,0
+look bank.7.2 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.00 w=34 h=34 at=LEFT,bank.7,LEFT,168,0
+look bank.7.2.r1 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,2,-2;BOTTOMRIGHT,parent,BOTTOMRIGHT,-2,2 layer=ARTWORK/nil
 look bank.7.2.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
-look bank.7.3 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 w=34 h=34 at=LEFT,bank.7,LEFT,244,0
-look bank.7.3.r2 color=0.62,0.60,0.55,1.00 w=12 h=12 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/nil
+look bank.7.3 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.00 w=34 h=34 at=LEFT,bank.7,LEFT,206,0
+look bank.7.3.r1 alpha=0.50 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,2,-2;BOTTOMRIGHT,parent,BOTTOMRIGHT,-2,2 layer=ARTWORK/nil
 look bank.7.3.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
-look bank.7.3.1 w=nil h=nil at=
-look bank.7.4 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,282,0
+look bank.7.4 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 w=34 h=34 at=LEFT,bank.7,LEFT,244,0
+look bank.7.4.r2 color=0.62,0.60,0.55,1.00 w=12 h=12 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/nil
 look bank.7.4.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
-look bank.7.5 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,320,0
+look bank.7.4.1 w=nil h=nil at=
+look bank.7.5 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,282,0
 look bank.7.5.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
-look bank.7.6 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,358,0
+look bank.7.6 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,320,0
 look bank.7.6.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
-look bank.7.7 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,396,0
+look bank.7.7 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,358,0
 look bank.7.7.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
-look bank.7.8 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,434,0
+look bank.7.8 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,396,0
 look bank.7.8.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
+look bank.7.9 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.00 alpha=0.40 w=34 h=34 at=LEFT,bank.7,LEFT,434,0
+look bank.7.9.r4 w=58.810810810811 h=58.810810810811 at=CENTER,parent,CENTER,0,0 layer=OVERLAY/-1
 look bank.8 w=nil h=20 at=TOPLEFT,bank.7,BOTTOMLEFT,0,-4;TOPRIGHT,bank.7,BOTTOMRIGHT,0,-4
 look bank.8.r1 color=0.32,0.25,0.12,1.00 w=nil h=nil at=BOTTOMLEFT,parent,BOTTOMLEFT,0,0;BOTTOMRIGHT,parent,BOTTOMRIGHT,0,0 layer=ARTWORK/nil
 look bank.8.r2 color=1.00,1.00,1.00,0.08 w=nil h=nil at=TOP,bank.8,TOPLEFT,42,0;BOTTOM,bank.8,BOTTOMLEFT,42,0 layer=ARTWORK/nil
