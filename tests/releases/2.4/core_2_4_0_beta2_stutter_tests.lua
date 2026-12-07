@@ -69,6 +69,10 @@ do
 		ticks = 0
 		while B.BorderDriverRunning() and ticks < 100 do driver.scripts.OnUpdate(driver, 0.016); ticks = ticks + 1 end
 		check(ticks == 10, "a move during it still gets all ten (" .. ticks .. ")")
+		B:WakeModernBorders(); B:WakeModernBorders(B.LAYOUT_SETTLE)
+		ticks = 0
+		while B.BorderDriverRunning() and ticks < 100 do driver.scripts.OnUpdate(driver, 0.016); ticks = ticks + 1 end
+		check(ticks == 10, "a redraw during a move doesn't cut the move's ten short (" .. ticks .. ")")
 	else
 		check(B.BorderDriverRunning ~= nil, "(the driver frame isn't reachable in this harness; the 1.7.3 set times it)")
 	end

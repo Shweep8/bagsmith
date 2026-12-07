@@ -76,12 +76,25 @@ check(inRecent(n, 5396), "so the first key it gets shows in Recent Items")
 ------------------------------------------------------------------------
 save = n.cdb
 n, M = session(save, { { KEY1, "again" } }, T0 + 3600, true)
+M.now = T0 + 3600 + 5
 M.put(-1, 2, copy(KEY2, "fresh")); n:Scan()
 check(not inRecent(n, 7146), "a key first seen in a session's first 15 seconds counts as already yours")
 M.now = T0 + 3600 + 60
 M.put(-1, 3, copy({ id = 6893, name = "Workshop Key", q = 1, class = 13, subclass = 0, type = "Key", sub = "Key", bind = 1 }, "w")); n:Scan()
 check(inRecent(n, 6893), "one first seen after them is new")
 check(n.cdb.keyMemos ~= nil and type(n.cdb.keyMemos) == "boolean", "the flag is kept with the character's saved data")
+check((n.errors or 0) == 0, "no errors")
+
+------------------------------------------------------------------------
+-- The flag lasts: the next session, with nothing on the keyring when it starts, still knows the keyring was read since
+-- 2.4 came in, so a key that comes after its first 15 seconds is new
+------------------------------------------------------------------------
+save = n.cdb
+n, M = session(save, {}, T0 + 7200, true)
+check(n.cdb.keyMemos == true, "the next session still knows the keyring was read since 2.4 came in")
+M.now = T0 + 7200 + 20
+M.put(-1, 1, copy({ id = 6894, name = "Thelsamar Key", q = 1, class = 13, subclass = 0, type = "Key", sub = "Key", bind = 1 }, "t")); n:Scan()
+check(inRecent(n, 6894), "so a key that comes 20 seconds in is new")
 check((n.errors or 0) == 0, "no errors")
 
 ------------------------------------------------------------------------
