@@ -117,6 +117,24 @@ check(#rows() == 1, "Clean Up merges it again")
 M.bags[0][8] = nil; M.bags[0][1].count = 20; n:Scan()
 
 ------------------------------------------------------------------------
+-- (2.4.0-beta2, the tester: "I split it, drop it in an open area, and it just immediately stacks again") Dropped on the
+-- window's open space, the split goes to an empty slot, never back onto a stack of its own kind, even before the game
+-- has marked the stack it came from as in use.
+------------------------------------------------------------------------
+C_Container.SplitContainerItem(0, 1, 5)
+check(n.splitPending and n.splitPending.bag == 0, "(setup) the split is noticed, with the bag it came from")
+M.pickups = {}
+local placed = n.Drop:Place(V)
+local to = M.pickups[#M.pickups]
+check(placed and to and to ~= "0:1" and to ~= "0:2", "dropped on open space, it goes to an empty slot, not back onto the Linen Cloth (" .. tostring(to) .. ")")
+putDown(tonumber(to:match(":(%d+)$")))
+r = rows()
+check(#r == 2 and not r[2].merged and r[2].count == 5, "and keeps its own row (" .. #r .. " rows)")
+V:CleanUp()
+M.bags[0][tonumber(to:match(":(%d+)$"))] = nil; M.bags[0][1].count = 20; n:Scan()
+check(#rows() == 1, "(reset) one merged row")
+
+------------------------------------------------------------------------
 -- A split-off stack that's used up, or replaced, is forgotten
 ------------------------------------------------------------------------
 split(); putDown(7)

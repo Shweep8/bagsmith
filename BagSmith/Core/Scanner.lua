@@ -595,7 +595,7 @@ function ns:NoteSplit(bag, slot, itemID)
 	for _, list in ipairs({ ns.items or {}, ns.bankItems or {} }) do
 		for _, r in ipairs(list) do if r.itemID == itemID and r.bag and r.slot then held[slotKey(r.bag, r.slot)] = true end end
 	end
-	ns.splitPending = { itemID = itemID, held = held }
+	ns.splitPending = { itemID = itemID, held = held, bag = bag }
 end
 -- (2.4.0-beta2, the tester on beta1: "still doesn't seem to work") The bags window's slots are the game's own item
 -- buttons, and their Shift+click splits through the game's code, not BagSmith's (only the single bag windows' buttons

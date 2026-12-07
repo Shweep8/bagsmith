@@ -44,12 +44,17 @@ end
 
 -- The bag the carried item was picked up from (its slot is locked while
 -- it is on the cursor), or nil if it came from outside the bags.
+-- (2.4.0-beta2, the tester: "I split it, drop it in an open area, and it just immediately stacks again") A stack just
+-- split off came from the bag it was split in, even before the game marks the stack it came from as in use, so it goes
+-- to an empty slot and never back onto that stack.
 local function sourceBag(itemID)
 	for _, list in ipairs({ ns.items or {}, ns.bankItems or {} }) do
 		for _, r in ipairs(list) do
 			if r.itemID == itemID and r.isLocked then return r.bag end
 		end
 	end
+	local p = ns.splitPending
+	if p and p.itemID == itemID then return p.bag end
 end
 
 local function viewHasBag(view, bag)
