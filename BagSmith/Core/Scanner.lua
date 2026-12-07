@@ -595,8 +595,19 @@ function ns:NoteSplit(bag, slot, itemID)
 	for _, list in ipairs({ ns.items or {}, ns.bankItems or {} }) do
 		for _, r in ipairs(list) do if r.itemID == itemID and r.bag and r.slot then held[slotKey(r.bag, r.slot)] = true end end
 	end
-	ns.splitPending = { itemID = itemID, held = held, bag = bag }
+	-- (2.4.0-beta4) the slot it came from and the count it had, to tell a split put back from one still on its way
+	local before
+	for _, r in ipairs(ns.items or {}) do if r.bag == bag and r.slot == slot then before = r.count end end
+	for _, r in ipairs(ns.bankItems or {}) do if r.bag == bag and r.slot == slot then before = r.count end end
+	ns.splitPending = { itemID = itemID, held = held, bag = bag, from = slotKey(bag, slot), before = before }
+	ns:Debug("Split: item %d from %d:%d (%s held)", itemID, bag, slot, tostring(before))
 end
+-- (2.4.0-beta4, Shweep on beta3: "after splitting they are remerging again") A split was forgotten whenever a scan
+-- found the cursor empty, and in the game the cursor empties a moment before the stack put down shows in its slot: a
+-- scan in between forgot it, and the stack merged back. Now it's forgotten only when it was put back where it came
+-- from (that stack has its count again and the game has let go of it), or when the cursor has been empty this long
+-- with nowhere new for it.
+ns.SPLIT_GRACE = 3
 -- (2.4.0-beta2, the tester on beta1: "still doesn't seem to work") The bags window's slots are the game's own item
 -- buttons, and their Shift+click splits through the game's code, not BagSmith's (only the single bag windows' buttons
 -- are BagSmith's own). So every split is noticed where it happens: after the game's own split call, watched the way
@@ -613,15 +624,33 @@ end
 ns:WatchSplits()
 ns:OnSignal("ADDON_READY", function() ns:WatchSplits() end)
 function ns:SettleSplits(...)
-	local bySlot = {}
+	local bySlot, counts, locked = {}, {}, {}
 	for i = 1, select("#", ...) do
-		for _, r in ipairs(select(i, ...) or {}) do if r.bag and r.slot and r.itemID then bySlot[slotKey(r.bag, r.slot)] = r.itemID end end
+		for _, r in ipairs(select(i, ...) or {}) do
+			if r.bag and r.slot and r.itemID then
+				local k = slotKey(r.bag, r.slot)
+				bySlot[k], counts[k], locked[k] = r.itemID, r.count or 1, r.isLocked
+			end
+		end
 	end
 	local p = ns.splitPending
 	if p then
-		local found = false
-		for k, id in pairs(bySlot) do if id == p.itemID and not p.held[k] then ns.splitApart[k] = id; found = true end end
-		if found or not (CursorHasItem and CursorHasItem()) then ns.splitPending = nil end
+		local holding = CursorHasItem and CursorHasItem()
+		local now = GetTime()
+		if holding then p.emptySince = nil else p.emptySince = p.emptySince or now end
+		if not holding and now - p.emptySince > ns.SPLIT_GRACE then
+			ns.splitPending = nil
+			ns:Debug("Split: forgotten (put down nowhere new)")
+		else
+			local found = false
+			for k, id in pairs(bySlot) do if id == p.itemID and not p.held[k] then ns.splitApart[k] = id; found = true; ns:Debug("Split: kept apart at %s", k) end end
+			if found then
+				ns.splitPending = nil
+			elseif not holding and p.from and p.before and counts[p.from] == p.before and not locked[p.from] then
+				ns.splitPending = nil
+				ns:Debug("Split: put back on its stack")
+			end
+		end
 	end
 	-- a slot that no longer holds that item has nothing to keep apart
 	for k, id in pairs(ns.splitApart) do if bySlot[k] ~= id then ns.splitApart[k] = nil end end

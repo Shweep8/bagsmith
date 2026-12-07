@@ -87,9 +87,14 @@ local function kindOf(bag)
 end
 BB.KindOf = kindOf
 -- (2.4.0-beta1) a special bag's tooltip line: what goes in it (nothing for an ordinary bag, or a kind not described)
+-- (2.4.0-beta4, Shweep: "a nice soft brown font for the bag info in tooltip ... so it stands out better"; "#D4B48C is
+-- fine") A bag's own information in its tooltip, its free slots and what it holds, in a soft brown; the click hint
+-- stays grey.
+BB.INFO = { 212 / 255, 180 / 255, 140 / 255 }
+function BB:InfoLine(text, wrap) ns.TipLine(GameTooltip, text, BB.INFO[1], BB.INFO[2], BB.INFO[3], wrap) end
 function BB:HoldsLine(bag)
 	local holds = BB.HOLDS[kindOf(bag) or ""]
-	if holds then ns.TipLine(GameTooltip, holds[2], 0.66, 0.65, 0.59, true) end
+	if holds then BB:InfoLine(holds[2], true) end
 end
 -- Your ordinary bags' free and total slots, and each special kind you carry ({ key, free, total }), in Settings' order.
 function BB:FreeKinds(list)
@@ -159,7 +164,7 @@ function BB:FreeTooltip(owner, bank)
 		local r, gg, b = ns:BagKindColor(k.key)
 		GameTooltip:AddDoubleLine(ns:BagKindName(k.key), ("%d / %d"):format(k.free, k.total), r, gg, b, 1, 1, 1)
 		local holds = BB.HOLDS[k.key]
-		if holds then ns.TipLine(GameTooltip, holds[2], 0.66, 0.65, 0.59, true) end
+		if holds then BB:InfoLine(holds[2], true) end
 	end
 	if #kinds > 0 and not bank then ns.TipLine(GameTooltip, BB.LOOT_NOTE, 0.55, 0.54, 0.5, true) end
 	GameTooltip:Show()
@@ -221,7 +226,7 @@ local function tooltip(btn)
 		ns.TipLine(GameTooltip, "Drop a bag here", 0.6, 0.6, 0.6)
 	end
 	if info and (info.size or 0) > 0 then
-		ns.TipLine(GameTooltip, ("%d of %d slots free"):format(info.free or 0, info.size), 0.6, 0.6, 0.6)
+		BB:InfoLine(("%d of %d slots free"):format(info.free or 0, info.size))
 		BB:HoldsLine(btn.bag)   -- (2.4.0-beta1) a special bag: what goes in it
 		-- (2.0.0-beta12) what the game is told about this bag: "Assigned To: Equipment", "Ignore this bag: Cleanup"
 		if ns.BagSorting then for _, line in ipairs(ns.BagSorting:TipLines(btn.bag)) do ns.TipLine(GameTooltip, line, 1, 0.82, 0) end end

@@ -133,13 +133,37 @@ function Drop:Target(view, itemID, emptyOnly)
 	return nil
 end
 
+-- (2.4.0-beta4) Whether a bag can take this item: a reagent bag only reagents, a quiver or profession bag only its kind.
+local function canHold(b, itemID)
+	local info = ns.bagInfo[b]
+	if not info or b == ns.KEYRING then return false end
+	if ns:IsReagentBag(b) then return select(17, C_Item.GetItemInfo(itemID)) and true or false end
+	local bf = info.family or 0
+	if bf == 0 then return true end
+	local family = (C_Item.GetItemFamily and C_Item.GetItemFamily(itemID)) or 0
+	return band(bf, family) ~= 0
+end
+-- (2.4.0-beta4, Shweep on beta3: "can we just always allow it to work and be less restrictive other than having no
+-- space") The empty slot under the pointer, when it can take the item: a split dropped there goes exactly there.
+local function hoveredEmpty(view, itemID)
+	for _, b in ipairs(view.used or {}) do
+		local r = b.rec
+		if r and r.empty and r.bag and r.slot and b:IsShown() and b.IsMouseOver and b:IsMouseOver() then
+			if viewHasBag(view, r.bag) and canHold(r.bag, itemID) and not C_Container.GetContainerItemInfo(r.bag, r.slot) then return r.bag, r.slot end
+			return nil
+		end
+	end
+end
+
 function Drop:Place(view)
 	-- (1.5.0-beta5, audit F5) a drop on the overlay is a gesture too: it cancels older pending section-drop checks
 	if ns.Sections and ns.Sections.NoteGesture then ns.Sections:NoteGesture() end
 	local itemID = cursorItem()
 	if not itemID then return false end
 	local own = viewHasBag(view, sourceBag(itemID))
-	local bag, slot = self:Target(view, itemID, own)
+	local bag, slot
+	if own then bag, slot = hoveredEmpty(view, itemID) end
+	if not bag then bag, slot = self:Target(view, itemID, own) end
 	if not bag then
 		ns:Print(own and (view.isBank and "No free slot in your bank." or "No free slot in your bags.") or (view.isBank and "Your bank is full." or "Your bags are full."))
 		return false
@@ -690,7 +714,7 @@ local function overlayFor(view)
 	return o
 end
 
-function Drop:Fill(view, o, own, split)
+function Drop:Fill(view, o, own, split, here)
 	local r, g, b = Skins:Accent()
 	o:SetBackdropColor(r, g, b, 0.14)
 	o:SetBackdropBorderColor(r, g, b, 0.75)
@@ -704,7 +728,7 @@ function Drop:Fill(view, o, own, split)
 	-- From this window's own bags (1.4.0-beta2): an empty slot or nothing.
 	if own then
 		if itemID and Drop:Target(view, itemID, true) then
-			o.label:SetText("Drop to put it in a free slot"); o.label:SetTextColor(r, g, b)
+			o.label:SetText(here and "Drop to put it here" or "Drop to put it in a free slot"); o.label:SetTextColor(r, g, b)
 			o.sub:SetText(split and "Or click its stack to put it back" or "It goes to an empty slot, not back onto its stack")
 		else
 			o.label:SetText("No free slot"); o.label:SetTextColor(0.94, 0.58, 0.58)
@@ -796,7 +820,8 @@ local function tick(_, elapsed)
 			-- shows no empty slots (By Section, List view), so a split stack has somewhere to go.
 			local own = itemID and viewHasBag(view, from)
 			local split = own and ns.splitPending and ns.splitPending.itemID == itemID   -- (2.4.0-beta3) a split held from here
-			if itemID and canTake(view) and (not own or not view.emptyShown) and not InCombatLockdown() then
+			-- (2.4.0-beta4) a split in every view, empty slots showing or not: over an empty slot it goes there
+			if itemID and canTake(view) and (not own or not view.emptyShown or split) and not InCombatLockdown() then
 				local o = overlayFor(view)
 				local over = view.scroll.IsMouseOver and view.scroll:IsMouseOver()
 				if split then
@@ -804,7 +829,7 @@ local function tick(_, elapsed)
 				else
 					show = over and not overSlot(view) and not (own and (overItem(view) or overHeader(view)))
 				end
-				if show then Drop:Fill(view, o, own, split) end
+				if show then Drop:Fill(view, o, own, split, split and hoveredEmpty(view, itemID) ~= nil) end
 			end
 			local o = view.dropOverlay
 			if o then

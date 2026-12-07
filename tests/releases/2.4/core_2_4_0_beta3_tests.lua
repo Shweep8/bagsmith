@@ -101,13 +101,15 @@ hover(buttonOf(2589)); settle()
 check(not o:IsShown(), "over the Linen Cloth icon it steps aside")
 
 ------------------------------------------------------------------------
--- Empty slots showing: you drop into the one you want, as before
+-- Empty slots showing: a split is taken there too (by design since 2.4.0-beta4)
 ------------------------------------------------------------------------
 show("icons", "none")
 check(V.emptyShown == true, "(All in Icons shows empty slots)")
 split()
 hover(buttonOf(2592)); settle()
-check(not (o:IsShown() and o.want == 1), "with empty slots showing it stays away: you click the empty slot you want")
+-- (by design since 2.4.0-beta4, Shweep on beta3: "can we just always allow it to work and be less restrictive other than
+-- having no space") a split is taken in every view now; over an empty slot it goes exactly there (the beta4 set)
+check(o:IsShown() and o.want == 1, "with empty slots showing too, a split over another item gets the drop area")
 
 ------------------------------------------------------------------------
 -- A whole stack picked up (no split): as before

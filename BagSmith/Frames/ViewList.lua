@@ -763,7 +763,9 @@ function View:RefreshInPlace(bank, blankGone)
 					rec.count, rec.merged, rec.where, rec.stacks, rec.members = 0, true, old.where, 0, {}
 					local mk = ns.MergeKey(r)
 					for _, o in ipairs(mergePool()) do
-						if ns.MergeKey(o) == mk then
+						-- (2.4.0-beta4, Shweep on beta3: "they are remerging again") not a stack you split off: it has its own
+						-- place, and with the pointer over the window this total read as if it had merged back
+						if ns.MergeKey(o) == mk and not (ns.SplitApart and ns:SplitApart(o)) then
 							rec.count = rec.count + (o.count or 1); rec.stacks = rec.stacks + 1
 							rec.members[#rec.members + 1] = { bag = o.bag, slot = o.slot, itemID = o.itemID, count = o.count or 1 }
 						end

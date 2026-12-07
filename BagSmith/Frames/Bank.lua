@@ -156,7 +156,8 @@ local function slotTooltip(btn)
 		-- (2.4.0-beta1, as the bags strip) its free slots, and what a special bag holds
 		local info = btn.bag and ns.bagInfo[btn.bag]
 		if info and (info.size or 0) > 0 then
-			ns.TipLine(GameTooltip, ("%d of %d slots free"):format(info.free or 0, info.size), 0.6, 0.6, 0.6)
+			local text = ("%d of %d slots free"):format(info.free or 0, info.size)
+			if ns.BagBar then ns.BagBar:InfoLine(text) else ns.TipLine(GameTooltip, text, 0.6, 0.6, 0.6) end   -- (2.4.0-beta4) soft brown
 			if ns.BagBar then ns.BagBar:HoldsLine(btn.bag) end
 		end
 	elseif btn.forSale then
