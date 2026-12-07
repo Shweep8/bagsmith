@@ -140,11 +140,12 @@ do
 	local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 	local top = ((("\n" .. slurp("BagSmith/CHANGELOG.md")):match("\n## 2%.4%.0\n(.-)\n## 2%.3%.2\n")) or ""):gsub("\n  ", " ")
 	local nw, fx = top:find("\nNew:\n", 1, true), top:find("\nFixed:\n", 1, true)
-	local at = top:find("\n- In List view, or wherever your bags show no empty slots, you can drop a stack you split anywhere in the window", 1, true)
+	-- (by design since 2.4.0-beta4: every view, so the entry no longer names List view)
+	local at = top:find("\n- You can drop a stack you split anywhere in your bags and it goes to a free slot", 1, true)
 	check(nw and fx and at and nw < at and at < fx, "2.4.0's New list says a split can be dropped anywhere")
 	local entry; for _, e in ipairs(n.WhatsNew.ENTRIES) do if e.v == "2.4.0" then entry = e end end
 	local card = table.concat((entry or {}).items or {}, "\n")
-	check(card:find("Split Stacks With Merge Stacks On:|r", 1, true) and card:find("In List view, drop it anywhere in your bags and it goes to a free slot.", 1, true), "the 2.4 card's split bullet says it too")
+	check(card:find("Split Stacks With Merge Stacks On:|r", 1, true) and card:find("Drop it anywhere in your bags and it goes to a free slot.", 1, true), "the 2.4 card's split bullet says it too")
 	local ver = slurp("BagSmith/BagSmith.toc"):match("\n## Version: ([^\n]+)\n") or ""
 	check(ver == "2.4.0-beta3" or (ver:find("^2%.4%.0%-beta%d+$") and tonumber(ver:match("beta(%d+)$")) > 3) or ver:find("^2%.4%.%d+$") or ver:find("^2%.[5-9]"),
 		"the TOC's version is 2.4.0-beta3 or later: " .. ver)

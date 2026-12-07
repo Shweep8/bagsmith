@@ -183,3 +183,18 @@ do
 	GameTooltip.AddLine = add
 	check((n2.errors or 0) == 0, "no errors")
 end
+
+------------------------------------------------------------------------
+-- The beta's notes, card and version
+------------------------------------------------------------------------
+do
+	local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
+	local top = ((("\n" .. slurp("BagSmith/CHANGELOG.md")):match("\n## 2%.4%.0\n(.-)\n## 2%.3%.2\n")) or ""):gsub("\n  ", " ")
+	check(top:find("\n- You can drop a stack you split anywhere in your bags and it goes to a free slot, or exactly where you drop it on an empty slot. Click its own stack to put it back.", 1, true)
+		and not top:find("In List view, or wherever", 1, true), "2.4.0's entry: a split dropped anywhere, in every view")
+	local wn = slurp("BagSmith/Frames/WhatsNew.lua")
+	check(wn:find("so you can pick it up on its own. Drop it anywhere in your bags and it goes to a free slot.", 1, true) ~= nil, "the 2.4 card's split bullet: anywhere in your bags")
+	local ver = slurp("BagSmith/BagSmith.toc"):match("\n## Version: ([^\n]+)\n") or ""
+	check(ver == "2.4.0-beta4" or (ver:find("^2%.4%.0%-beta%d+$") and tonumber(ver:match("beta(%d+)$")) > 4) or ver:find("^2%.4%.%d+$") or ver:find("^2%.[5-9]"),
+		"the TOC's version is 2.4.0-beta4 or later: " .. ver)
+end
