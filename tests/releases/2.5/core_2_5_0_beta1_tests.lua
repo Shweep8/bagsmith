@@ -1,0 +1,57 @@
+-- ======== 2.5.0-beta1: the build ========
+-- The first beta of 2.5 (Shweep, 7 Dec US Eastern: "yes to all your picks, build beta1"; and "in beta 1 also remove info
+-- about gamepad plug within plugin area"): controller support, built in (its sets: core_2_5_0_beta1_controller_tests.lua
+-- and core_2_5_0_beta1_controller_grid_tests.lua). This set pins the build: the version, the changelog's 2.5.0
+-- section (a Heads up for the new file), and the Gamepad companion's retirement in Settings > Plugins and /bs gamepad.
+
+local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
+
+------------------------------------------------------------------------
+-- The version
+------------------------------------------------------------------------
+local toc = slurp("BagSmith/BagSmith.toc")
+local ver = toc:match("\n## Version: ([^\n]+)\n") or ""
+check(ver == "2.5.0-beta1" or ver:find("^2%.5%.0%-beta[2-9]") or ver:find("^2%.5%.0%-beta%d%d") or ver:find("^2%.5%.%d+$") or ver:find("^2%.[6-9]"), "the TOC's version is 2.5.0-beta1 (or later): " .. ver)
+check(toc:find("\nCore\\Hooks.lua\nCore\\Controller.lua\n", 1, true) ~= nil, "the new file in the TOC, right after Core\\Hooks.lua")
+
+------------------------------------------------------------------------
+-- The changelog's 2.5.0 section
+------------------------------------------------------------------------
+local log = slurp("BagSmith/CHANGELOG.md")
+local top = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## 2%.4%.0\n")
+check(top ~= nil and log:find("^## 2%.5%.0\n") and not log:find("## 2%.5%.0%-beta"), "one 2.5.0 section, at the top, right above 2.4.0, no beta sections")
+top = "\n" .. (top or "")
+check(top:find("\n*Heads up:*\n- *Restart the game fully after updating, not just /reload. 2.5 adds a new file.*\n", 1, true) ~= nil,
+	"a Heads up: restart the game fully, 2.5 adds a new file")
+local nw = top:find("\nNew:\n", 1, true)
+local count = 0
+if nw then for _ in top:sub(nw):gmatch("\n%- ") do count = count + 1 end end
+check(nw and count == 2, "New: two entries (" .. count .. ")")
+local flat = top:gsub("\n  ", " ")
+check(flat:find("\n- Controller support, built in. Turn on the game's Controller UI", 1, true) and flat:find("The BagSmith Gamepad add-on is no longer needed.", 1, true),
+	"the entry: controller support, built in; the companion no longer needed")
+check(flat:find("\n- With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a controller in combat.", 1, true) ~= nil,
+	"the entry: why the bags close in a fight with a controller (Shweep's callout words)")
+local long, dash = false, false
+for line in (top .. "\n"):gmatch("(.-)\n") do
+	if #line > 116 then long = true end
+	if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
+end
+check(not long and not dash, "no line over 116 characters, no em or en dashes")
+
+------------------------------------------------------------------------
+-- The companion, retired: Settings > Plugins and /bs gamepad
+------------------------------------------------------------------------
+local panel = slurp("BagSmith/Frames/SettingsPanel.lua")
+check(not panel:find("coming soon", 1, true) and panel:find('"No plugins installed yet."', 1, true), "Settings > Plugins: no \"coming soon\" card for the companion; with none installed, \"No plugins installed yet.\"")
+package.loaded.mock = nil
+local M = require("mock")
+_G.BagSmithCharDB = { version = 1, firstSeen = {} }
+_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } }, whatsNewSeen = "2.4.0" }
+local n = M.loadAddon("BagSmith")
+M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
+local before = #M.log
+SlashCmdList.BAGSMITH("gamepad")
+local said = table.concat(M.log, "\n", before + 1)
+check(said:find("Controller support is built into BagSmith now. Turn on the game's Controller UI, and your bags work with your controller.", 1, true) ~= nil, "/bs gamepad: controller support is built in")
+check((n.errors or 0) == 0, "no errors")

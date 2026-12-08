@@ -41,7 +41,8 @@ SET_DIRS = ["features", "releases", "audits", "plugins"]
 HELPERS = {"mock.lua", "look.lua", "lifecycle.lua", "invariants.lua", "modern_check.lua", "classic_check.lua",
            "companion_loader.lua", "prod_0112_savedvars.lua", "prod_0919_savedvars.lua", "tga.lua",
            "layout.lua",   # (2.0.0-beta30) the layout model for the mock
-           "lootask.lua"}   # (2.3.2) stands in for the Loot Helper's question, asked on its own button
+           "lootask.lua",   # (2.3.2) stands in for the Loot Helper's question, asked on its own button
+           "controller.lua"}   # (2.5.0-beta1) stands in for the game's Controller UI
 
 
 def run_file(path, prelude=True, quiet=False):

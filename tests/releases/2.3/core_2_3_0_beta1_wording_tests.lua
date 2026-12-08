@@ -261,8 +261,9 @@ pin("B10 #6", PU, "Paste a BagSmith profile code. It's added as a new profile, a
 ------------------------------------------------------------------------
 pin("B11 #1", "BagSmith/Core/Slash.lua", [[ns:Print("This version of the game doesn't report addon CPU time, so /bs cpu can't measure it.")]], "This game client doesn't report")
 pin("B11 #2", "BagSmith/Core/Slash.lua", [[ns:Print("Already measuring. The result comes in a moment.")]], "Already measuring;")
-pin("B11 #3, audit #19", "BagSmith/Core/Slash.lua", [[ns:Print("The BagSmith Gamepad companion isn't installed or isn't running. See Settings > Plugins.")]],
-	{ "is not installed or not active", "isn't turned on" })
+-- (by design since 2.5.0-beta1: the companion is retired, controller support is built in)
+pin("B11 #3, audit #19", "BagSmith/Core/Slash.lua", [[ns:Print("Controller support is built into BagSmith now. Turn on the game's Controller UI, and your bags work with your controller.")]],
+	{ "is not installed or not active", "isn't turned on", "companion isn't installed" })
 
 ------------------------------------------------------------------------
 -- The audit's fixes outside a batch's own lines

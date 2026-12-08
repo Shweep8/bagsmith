@@ -1,3 +1,14 @@
+## 2.5.0
+
+*Heads up:*
+- *Restart the game fully after updating, not just /reload. 2.5 adds a new file.*
+
+New:
+- Controller support, built in. Turn on the game's Controller UI, and your controller moves through your bags and
+  bank: pick up and put down items, and open or close sections. The BagSmith Gamepad add-on is no longer needed.
+- With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a
+  controller in combat. You can open them again once the fight is over.
+
 ## 2.4.0
 
 New:

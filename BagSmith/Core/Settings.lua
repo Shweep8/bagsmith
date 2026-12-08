@@ -1184,6 +1184,12 @@ local function loadDB(saved)
 	if type(saved) == "table" and type(saved.whatsNewButtonSeen) == "string" and #saved.whatsNewButtonSeen <= 16 and saved.whatsNewButtonSeen:find("^%d+%.%d+%.%d+$") then
 		db.whatsNewButtonSeen = saved.whatsNewButtonSeen
 	end
+	-- (2.5.0-beta1) controller support's one-time chat lines, said once per account: why the bags close in a fight
+	-- with a controller, and that the Gamepad companion is retired (Core/Controller.lua)
+	if type(saved) == "table" then
+		if saved.controllerCombatNoted == true then db.controllerCombatNoted = true end
+		if saved.companionRetiredNoted == true then db.companionRetiredNoted = true end
+	end
 	-- (1.8.0-beta18) The Settings pages whose "NEW" tags this account has opened, per release ({ ["1.8"] = { look = true } }).
 	-- (1.9.0-beta1) The Disenchant Helper's log, shared by your characters: results and learned materials, checked as the
 	-- per-character ones are.

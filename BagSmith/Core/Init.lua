@@ -854,9 +854,9 @@ end
 -- All of it lives here, in the first of BagSmith's own files, and uses nothing from any other, since the file that
 -- was not read could be any of them: the window wears the game's plain dialog art in both skins. It takes no key
 -- and no controller button (Escape closes it, as it closes any window), and What's New waits (Frames/WhatsNew.lua).
--- A FILE ADDED TO THE TOC GOES IN LoadCheck.FILES AND MARKS ITSELF, as the four below do.
+-- A FILE ADDED TO THE TOC GOES IN LoadCheck.FILES AND MARKS ITSELF, as the five below do.
 -- tests/releases/2.0/core_2_0_0_beta17_tests.lua holds the TOC as 1.12.3 had it and fails for a file in neither.
-local LC = { FILES = { "Core/BagSorting.lua", "Core/TabIcons.lua", "Frames/IconPicker.lua", "Frames/QuickSetup.lua" } }
+local LC = { FILES = { "Core/BagSorting.lua", "Core/TabIcons.lua", "Frames/IconPicker.lua", "Frames/QuickSetup.lua", "Core/Controller.lua" } }   -- (2.5.0-beta1: and Controller)
 ns.LoadCheck = LC
 ns.filesRead = ns.filesRead or {}
 -- (2.3.0-beta1, the plain-words pass, batch 2 #9)

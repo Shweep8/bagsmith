@@ -98,6 +98,8 @@ function Hooks:Install()
 		C_Timer.After(0, function() handled = false; frameWasOpen, frameWasAuto = nil, nil end)
 	end
 	ns:OnSignal("MAIN_HIDDEN", function() autoOpened = false end)
+	-- (2.5.0-beta1) for controller support (Core/Controller.lua): bags opened for a window don't take the controller's focus
+	function ns:BagsAutoOpened() return autoOpened end
 	-- (1.11.0-beta2, Shweep: "auto open with, and then list out all the places that BagSmith auto opens when you go
 	-- to and default them all to true", the lighter form) Each place BagSmith opens the bags at has its own switch
 	-- (Settings > Automations), and the game's window for each is known by name, so that window's OpenAllBags and

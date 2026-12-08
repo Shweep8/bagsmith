@@ -10,6 +10,10 @@ local function loadCompanion(M, root, name)
 			chunk(name, ns)
 		end
 	end
+	-- (2.5.0-beta1) and the game knows it's loaded, as BagSmith's controller support asks (Core/Controller.lua)
+	_G.C_AddOns = _G.C_AddOns or {}
+	local real = _G.C_AddOns.IsAddOnLoaded
+	_G.C_AddOns.IsAddOnLoaded = function(n) if n == name then return true end if real then return real(n) end return false end
 	return ns
 end
 return loadCompanion
