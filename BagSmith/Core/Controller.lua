@@ -41,6 +41,8 @@ C.pendingHide = {}  -- view -> true: hidden in a fight, to be announced hidden o
 C.links = setmetatable({}, { __mode = "k" })   -- button -> { UP = target, ... } as last set (ours, never on the button)
 C.lastPos = setmetatable({}, { __mode = "k" })  -- button -> { x, y } where it was at the last link
 C.linked = setmetatable({}, { __mode = "k" })   -- view -> { [button] = true } linked last time
+C.edgeLinked = setmetatable({}, { __mode = "k" })   -- view -> { [button] = true }: the tabs, their handle, the footer's buttons linked last time
+C.back = setmetatable({}, { __mode = "k" })     -- view -> the list's button selected last: where the tabs and handle lead back to
 
 -- The game's pieces, or nil on a client without them.
 local function fcm() return GamepadMode and GamepadMode.FrameControlsManager or nil end
@@ -103,7 +105,7 @@ function C:Setup(view)
 	-- B: put back what you're holding; otherwise close the window (the game's own bags do the same)
 	f.SmartNavigationCloseHandler = function() return C:Back(view) end
 	-- a selection the game made: keep it in view in BagSmith's scroll area (the game's links never scroll it)
-	f.SmartNavigationOnSelect = function(_, btn) C:ScrollIntoView(view, btn) end
+	f.SmartNavigationOnSelect = function(_, btn) C:ScrollIntoView(view, btn); C:NoteSelected(view, btn) end
 	-- the game asks for its navigation info when it first focuses the window: start on the first item
 	local SN = nav()
 	if SN and type(SN.SetSmartNavPanelInfoAddedCallback) == "function" then
@@ -315,6 +317,13 @@ function C:Link(view, refresh)
 	if type(add) ~= "function" then return end
 	local els = self:Elements(view)
 	local want = self:Neighbours(els)
+	-- (2.5.0-beta2) a row's first (tabs on the left) or last (on the right) button leads out to the tabs' handle, or the
+	-- current tab, instead of wrapping within the list
+	local side, door = self:EdgeDoor(view)
+	if door and (side == "left" or side == "right") then
+		local dir = side == "left" and "LEFT" or "RIGHT"
+		for _, e in ipairs(els) do if self:AtRowEdge(els, e, side) then want[e.b][dir] = door end end
+	end
 	local changed = false
 	local now = {}
 	for _, e in ipairs(els) do
@@ -338,6 +347,7 @@ function C:Link(view, refresh)
 		end
 	end
 	self.linked[view] = now
+	if self:LinkEdges(view, els, now) then changed = true end
 	local SN = nav()
 	if SN and (changed or refresh) and type(SN.RefreshButtonGroups) == "function" then pcall(SN.RefreshButtonGroups, SN, view.frame) end
 	-- the selection: its button gone, the nearest one where it was
@@ -356,6 +366,110 @@ function C:Link(view, refresh)
 		end
 	end
 	for _, e in ipairs(els) do self.lastPos[e.b] = { e.x, e.y } end
+end
+------------------------------------------------------------------------
+-- The tabs and their handle (2.5.0-beta2, Shweep on beta1: "moving to the collapsed tab handle wasn't easy")
+------------------------------------------------------------------------
+-- The collapse handle sits on the window's edge, partly outside it, and the tabs outside the window beyond it. The list's
+-- own links never left the list (a row's first button wrapped to the row above), and the game's own guess passed the
+-- small handle by. So: the list's edge leads to the handle (or the current tab, with no handle), the handle on to the
+-- current tab when the tabs are out, and both back to the list's button selected last; with the tabs below, the
+-- footer's buttons lead down to them.
+-- The side ("left", "right" or "bottom"), the handle if shown, the current tab (else the first) and the tabs shown.
+function C:EdgePieces(view)
+	local h = view.tabHandle
+	if not (h and h.IsShown and h:IsShown()) then h = nil end
+	local tabs, current = {}, nil
+	if view.tabsOut and not view.tabsAway and view.tabs and view.tabs.IsShown and view.tabs:IsShown() then
+		for _, b in ipairs(view.tabButtons or {}) do
+			if b:IsShown() then
+				tabs[#tabs + 1] = b
+				if view.st and b.sheet ~= nil and b.sheet == view.st.sheet then current = b end
+			end
+		end
+	end
+	local side = (h and view.tabsHandleAt) or (#tabs > 0 and (view.tabsSide or "bottom")) or nil
+	if not side then return nil end
+	return side, h, current or tabs[1], tabs
+end
+-- The first piece out from the list: the handle, else the current tab.
+function C:EdgeDoor(view)
+	local side, h, tab = self:EdgePieces(view)
+	return side, h or tab
+end
+-- A button at the start (left) or end (right) of its row: nothing beside it on that side.
+function C:AtRowEdge(els, e, side)
+	for _, o in ipairs(els) do
+		if o ~= e and overlapsV(e, o) then
+			if side == "left" and o.x < e.x - TOL then return false end
+			if side == "right" and o.x > e.x + TOL then return false end
+		end
+	end
+	return true
+end
+-- Where the tabs and handle lead back to: the list's button selected last, while it's still shown there; else the first
+-- item.
+function C:BackTarget(view, now)
+	local b = self.back[view]
+	if b and b.IsShown and b:IsShown() and (not now or now[b]) then return b end
+	return self:FirstItem(view)
+end
+function C:NoteSelected(view, btn)
+	if not (btn and self.linked[view] and self.linked[view][btn]) then return end
+	if self.back[view] == btn then return end
+	self.back[view] = btn
+	if not self:Locked() then self:LinkEdges(view, nil, self.linked[view]) end
+end
+-- One link on a button outside the list, set only when it changed. True when it did.
+local function setEdge(b, d, target)
+	local had = C.links[b] or {}
+	if had[d] == target then return false end
+	if target then
+		if type(SmartNavigation_AddJumpNavigationOverride) == "function" then pcall(SmartNavigation_AddJumpNavigationOverride, b, dirKey(d), target) end
+	elseif type(SmartNavigation_ClearJumpNavigationOverridesInDirection) == "function" then
+		pcall(SmartNavigation_ClearJumpNavigationOverridesInDirection, b, dirKey(d))
+	end
+	had[d] = target; C.links[b] = had
+	return true
+end
+-- The handle's, the tabs' and (tabs below) the footer's links. True when any changed.
+function C:LinkEdges(view, els, now)
+	if type(SmartNavigation_AddJumpNavigationOverride) ~= "function" then return false end
+	local side, h, tab, tabs = self:EdgePieces(view)
+	local changed, seen = false, {}
+	if side then
+		local toList = (side == "left" and "RIGHT") or (side == "right" and "LEFT") or "UP"
+		local away = (side == "left" and "LEFT") or (side == "right" and "RIGHT") or "DOWN"
+		local back = self:BackTarget(view, now)
+		if h then
+			seen[h] = true
+			if setEdge(h, toList, back) then changed = true end
+			if setEdge(h, away, tab) then changed = true end
+		end
+		for _, t in ipairs(tabs or {}) do
+			seen[t] = true
+			if setEdge(t, toList, h or back) then changed = true end
+		end
+		-- tabs below the window: the footer's buttons lead down to them (the list's own bottom row goes to the footer)
+		if side == "bottom" and view.footer and view.footer.GetChildren then
+			for _, c in ipairs({ view.footer:GetChildren() }) do
+				if c.IsShown and c:IsShown() and isButton(c) then
+					seen[c] = true
+					if setEdge(c, "DOWN", h or tab) then changed = true end
+				end
+			end
+		end
+	end
+	-- pieces no longer there (the tabs folded, moved or hidden) lose their links
+	for b in pairs(self.edgeLinked[view] or {}) do
+		if not seen[b] then
+			if type(SmartNavigation_ClearJumpNavigationOverrides) == "function" then pcall(SmartNavigation_ClearJumpNavigationOverrides, b) end
+			self.links[b] = nil
+			changed = true
+		end
+	end
+	self.edgeLinked[view] = seen
+	return changed
 end
 function C:Target(view, btn)
 	local SN = nav()
