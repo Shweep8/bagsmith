@@ -786,7 +786,8 @@ end
 -- Tooltips are suppressed while BagSmith is faded for combat.
 ------------------------------------------------------------------------
 function ns.TooltipsOK()
-	return not (InCombatLockdown() and ns.db and ns.db.combatFade)
+	-- (2.4.1) with Brighten on Mouseover in combat, the window under the pointer is back to normal: its tooltips show
+	return not (InCombatLockdown() and ns.db and ns.db.combatFade and not ns.db.combatHover)
 end
 -- (1.6.0) Tooltips that explain BagSmith's own controls (buttons, the toolbar, column headers, the star, wallet and pouch
 -- cells, the item menu's dots, section headers' numbers): off with Show Help Tips. Item, bag and currency tooltips, the

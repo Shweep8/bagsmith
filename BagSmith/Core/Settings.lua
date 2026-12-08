@@ -145,7 +145,9 @@ local DEFAULTS = {
 	bankCollapsed = {},   -- the bank window's own collapsed sections
 	hideJunk = false, minimap = true, animations = true,
 	combatFade = true, combatAlpha = 0.15,   -- fade every BagSmith window during combat
-	combatLock = true,                       -- and ignore clicks while faded
+	combatLock = true,                       -- and ignore clicks (2.4.1: in combat, faded or not)
+	combatHover = false,   -- (2.4.1) Brighten on Mouseover in combat: while faded in a fight, the window pointed at shows at its normal opacity
+	combatLockOwn = true,  -- (2.4.1) Prevent Accidental Clicks in Combat works on its own; a profile from before has been brought along once
 	lockWindows = false,                     -- (1.7.0-beta2) BagSmith's windows can't be moved or resized
 	bgOpacity = 1,                           -- (1.6.0) the bag windows' frame and backdrop (items and text stay crisp)
 	bgWhole = false,                         -- (1.6.0) Whole Window: the bag windows' items, text and buttons follow it too
@@ -931,6 +933,15 @@ local function validateProfile(saved)
 			if saved.deHoldItemTree == nil then saved.deHoldItemTree = false end
 		end
 		saved.itemTreeHold = nil
+	end
+	-- (2.4.1, Shweep: "Can't they work independently from each other?") Prevent Accidental Clicks in Combat works on its
+	-- own now; until 2.4.1 it worked only while Fade in Combat was on. A profile from before, an old share code too, with
+	-- the fade off had no clicks blocked whatever the box said (on, as it comes, unless unticked first), so it is
+	-- turned off once: the bags work in a fight just as they did. Done once (combatLockOwn), so ticking it again later,
+	-- fade or no fade, is kept.
+	if type(saved) == "table" and saved.combatLockOwn == nil then
+		if saved.combatFade == false then saved.combatLock = false end
+		saved.combatLockOwn = true
 	end
 	-- 0.13: the Favorite and Currency columns join once, just before Junk.
 	if type(saved) == "table" and saved.fvccCols == nil then

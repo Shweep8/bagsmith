@@ -9,6 +9,20 @@ New:
 - With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a
   controller in combat. You can open them again once the fight is over.
 
+## 2.4.1
+
+New:
+- Brighten on Mouseover for combat, in Settings > Windows > Opacity, Fading & Combat and in Quick Setup. While your
+  windows are faded in a fight, pointing at one brings it back to normal.
+
+Changed:
+- Prevent Accidental Clicks in Combat now works on its own, with or without Fade in Combat. If you had the fade off,
+  it's turned off too, so your bags work just as before.
+
+Fixed:
+- Some keys, like the Shadowforge Key, showed in Quest instead of Keys.
+- Keys could be moved into other sections. They now always stay in Keys.
+
 ## 2.4.0
 
 New:

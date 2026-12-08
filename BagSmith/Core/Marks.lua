@@ -38,10 +38,15 @@ local function refresh()
 	ns:Fire("SETTINGS_CHANGED", "marks")
 	if ns.Drawer and ns.Drawer.Refresh then ns.Drawer:Refresh() end
 end
+-- (2.4.1) A key stays in Keys: it can't be starred (a star it had before 2.4.1 can be taken off).
+function M:IsKeyRec(rec)
+	return (ns.IsKey and ns:IsKey(rec)) or (rec.classID == nil and rec.bag == nil and ns.Sections and ns.Sections.IsKeyItem and ns.Sections:IsKeyItem(rec.itemID)) or false
+end
 function M:ToggleFavorite(rec)
 	if not (rec and rec.itemID and not rec.empty and not rec.cached) then return end
 	local l = list("favItems")
 	local i = ns.IndexOf(l, rec.itemID)
+	if not i and M:IsKeyRec(rec) then return end
 	if i then table.remove(l, i) else l[#l + 1] = rec.itemID end
 	M:RedecorateItem(rec.itemID)
 	refresh()
@@ -78,6 +83,7 @@ local KINDS = {
 		state = function(rec)
 			if not rec or rec.empty then return "none" end
 			if rec.cached then return "blocked", "Favorites are your own items: switch to that character to favorite theirs." end
+			if not M:IsFavorite(rec.itemID) and M:IsKeyRec(rec) then return "blocked", "Keys always stay in Keys." end   -- (2.4.1)
 			return M:IsFavorite(rec.itemID) and "on" or "eligible"
 		end,
 		toggle = function(rec) M:ToggleFavorite(rec) end,

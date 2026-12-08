@@ -156,7 +156,9 @@ end
 do
 	local n, M = boot()
 	local P = n.SettingsPanel
-	check(P.ROWS.combatLock.help == "While your windows are faded in combat, clicks on them go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully during a fight.",
+	-- (by design since 2.4.1, Shweep: "Can't they work independently from each other?": it works faded or not, so its line
+	-- no longer says "faded"; what turning it off gives is unchanged)
+	check(P.ROWS.combatLock.help == "In combat, clicks on your windows go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully during a fight.",
 		"Prevent Accidental Clicks in Combat's help says what turning it off gives")
 	local step
 	for _, s in ipairs(n.QuickSetup.STEPS or {}) do if s.key == "combat" then step = s end end

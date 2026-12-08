@@ -18,8 +18,8 @@ check(toc:find("\nCore\\Hooks.lua\nCore\\Controller.lua\n", 1, true) ~= nil, "th
 -- The changelog's 2.5.0 section
 ------------------------------------------------------------------------
 local log = slurp("BagSmith/CHANGELOG.md")
-local top = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## 2%.4%.0\n")
-check(top ~= nil and log:find("^## 2%.5%.0\n") and not log:find("## 2%.5%.0%-beta"), "one 2.5.0 section, at the top, right above 2.4.0, no beta sections")
+local top = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## 2%.4%.1\n")   -- (by design since 2.4.1 came into dev: the hotfix sits between)
+check(top ~= nil and log:find("^## 2%.5%.0\n") and not log:find("## 2%.5%.0%-beta"), "one 2.5.0 section, at the top, right above 2.4.1, no beta sections")
 top = "\n" .. (top or "")
 check(top:find("\n*Heads up:*\n- *Restart the game fully after updating, not just /reload. 2.5 adds a new file.*\n", 1, true) ~= nil,
 	"a Heads up: restart the game fully, 2.5 adds a new file")
