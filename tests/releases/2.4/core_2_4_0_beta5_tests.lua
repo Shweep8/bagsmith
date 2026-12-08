@@ -175,3 +175,20 @@ do
 	check(order() == "Linen*22 Heavy*4 Silk *9 Wool *3 Linen5", "By Bag with Sort: Off: true bag order, the 5 in slot 8 (" .. order() .. ")")
 	check((n.errors or 0) == 0, "no errors")
 end
+
+------------------------------------------------------------------------
+-- The beta's notes and version
+------------------------------------------------------------------------
+do
+	local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
+	local top = ((("\n" .. slurp("BagSmith/CHANGELOG.md")):match("\n## 2%.4%.0\n(.-)\n## 2%.3%.2\n")) or ""):gsub("\n  ", " ")
+	local nw, ch, fx = top:find("\nNew:\n", 1, true), top:find("\nChanged:\n", 1, true), top:find("\nFixed:\n", 1, true)
+	check(nw and ch and fx and nw < ch and ch < fx, "2.4.0: New, Changed, Fixed")
+	local at = top:find("\n- The drop area you see when you carry an item over your bags is easier to read: your items dim behind it, and its words sit on a dark plate.", 1, true)
+	check(at and at > ch and at < fx, "Changed: the drop area easier to read")
+	check(top:find("\n- A stack you split could show up in Recent Items as if it were new.", 1, true) and top:find("its own spot, beside the rest of that item, until", 1, true),
+		"Fixed: a split in Recent Items; the split entry says beside the rest of that item")
+	local ver = slurp("BagSmith/BagSmith.toc"):match("\n## Version: ([^\n]+)\n") or ""
+	check(ver == "2.4.0-beta5" or (ver:find("^2%.4%.0%-beta%d+$") and tonumber(ver:match("beta(%d+)$")) > 5) or ver:find("^2%.4%.%d+$") or ver:find("^2%.[5-9]"),
+		"the TOC's version is 2.4.0-beta5 or later: " .. ver)
+end
