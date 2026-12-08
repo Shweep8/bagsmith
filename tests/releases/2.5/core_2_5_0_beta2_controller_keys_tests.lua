@@ -111,6 +111,48 @@ n.Window:Hide(); settle(M)
 check((n.errors or 0) == 0, "no errors")
 
 ------------------------------------------------------------------------
+-- 4b. The edges of letting go and of binding
+------------------------------------------------------------------------
+do
+	local n4, M4, pad4 = boot({ grp = "bag" })
+	local C4, V4 = n4.Controller, n4.Window.main
+	n4.Window:Show(); settle(M4)
+	local empty
+	for _, b in ipairs(V4.used) do if b:IsShown() and b.rec and b.rec.empty and b.GetName and b:GetName() then empty = b; break end end
+	check(empty ~= nil, "(setup) By Bag shows an empty slot")
+	if empty then pad4.select(V4.frame, empty) end
+	check(pad4.bindings.PAD3 == nil, "on an empty slot: Use is not bound")
+	-- the game hiding the window without unfocusing it first: let go all the same
+	pad4.skipEndFocus = true
+	n4.Window:Hide(); settle(M4)
+	check(next(pad4.bindings) == nil, "hidden without the game unfocusing it: still let go")
+	pad4.skipEndFocus = nil
+	-- asked to bind in a fight (the game focusing the window then): nothing set, nothing refused
+	n4.Window:Show(); settle(M4)
+	C4:UnbindKeys()
+	pad4.calls = {}
+	M4.combat = true
+	C4:BindKeys(V4)
+	local refused
+	for _, c in ipairs(pad4.calls) do if c:find("^BLOCKED") then refused = c end end
+	check(next(pad4.bindings) == nil and not refused, "in a fight: nothing bound, nothing refused")
+	M4.combat = false
+	check((n4.errors or 0) == 0, "no errors")
+end
+do
+	-- the order of the sections, worked out from where they are: top first, then left (two side by side, one under)
+	local realEls = C.Elements
+	local function head(id) return { b = { laneId = id }, item = false } end
+	local A, B, Cc = head("A"), head("B"), head("C")
+	A.x, A.y, B.x, B.y, Cc.x, Cc.y = 300, 0, 0, 100, 0, 0
+	C.Elements = function() return { A, B, Cc } end
+	local order = {}
+	for _, e in ipairs(C:SectionHeads(V)) do order[#order + 1] = e.b.laneId end
+	C.Elements = realEls
+	check(table.concat(order, ",") == "C,A,B", "the sections in reading order: the top row left to right, then below (" .. table.concat(order, ",") .. ")")
+end
+
+------------------------------------------------------------------------
 -- 5. By Bag and All
 ------------------------------------------------------------------------
 do

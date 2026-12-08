@@ -53,7 +53,7 @@ return function(M, opts)
 		if blocked("FrameHidden") then return end
 		for i, f in ipairs(pad.shown) do if f == frame then table.remove(pad.shown, i); log("hidden " .. tostring(frame.GetName and frame:GetName() or frame)) break end end
 		if pad.focused == frame then
-			if frame.EndFocus then frame:EndFocus() end
+			if frame.EndFocus and not pad.skipEndFocus then frame:EndFocus() end
 			pad.focused = pad.shown[1]; pad.active = pad.focused
 			if not pad.focused then FCM.isUIFocused = false end
 		end

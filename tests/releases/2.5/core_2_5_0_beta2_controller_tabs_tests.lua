@@ -43,6 +43,18 @@ do
 	local allToHandle = #starts > 0
 	for _, b in ipairs(starts) do if pad.go(b, "left") ~= h then allToHandle = false end end
 	check(allToHandle, "each row's first button: left goes to the handle (" .. #starts .. " rows)")
+	-- worked out here from the layout, not by the code's own test: the first row with two items or more, its leftmost
+	-- item and the one right of it
+	local rows = {}
+	for _, e in ipairs(els) do if e.item then local k = math.floor(e.y + 0.5); rows[k] = rows[k] or {}; table.insert(rows[k], e) end end
+	local lead, nextTo, best
+	for y, r in pairs(rows) do
+		if #r >= 2 and (not best or y < best) then
+			table.sort(r, function(a, b) return a.x < b.x end)
+			best, lead, nextTo = y, r[1].b, r[2].b
+		end
+	end
+	check(lead and pad.go(lead, "left") == h and pad.go(nextTo, "left") == lead, "a row's first item: left to the handle; the item right of it: left to that first item")
 	local inner = 0
 	for _, e in ipairs(els) do if not C:AtRowEdge(els, e, "left") and pad.go(e.b, "left") == h then inner = inner + 1 end end
 	check(inner == 0, "a button with another to its left goes to that one, not the handle")
@@ -61,6 +73,11 @@ do
 	local tabsBack = true
 	for _, b in ipairs(V.tabButtons) do if b:IsShown() and pad.go(b, "right") ~= h then tabsBack = false end end
 	check(tabsBack, "and every tab's right comes back to the handle")
+	-- another tab chosen: the handle leads to that one
+	local second
+	for _, b in ipairs(V.tabButtons) do if b:IsShown() and b ~= tab and b.sheet ~= nil then second = b; break end end
+	V:SetSheet(second.sheet); settle(M)
+	check(V.st.sheet == second.sheet and pad.go(h, "left") == second, "another tab chosen: the handle's left goes to that tab, the current one")
 	-- fold again: the tabs lose their links
 	n:Set("tabsFolded", true); settle(M)
 	local stale = false
