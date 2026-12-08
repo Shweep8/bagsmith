@@ -107,6 +107,7 @@ do
 	M.now = M.now + 60
 	M.put(0, 8, linen(3)); n:Scan()
 	check(inRecent(0, 8), "Linen Cloth you loot later is new, as ever")
+	check(not inRecent(0, 6), "and after later scans the stack you split off still isn't: its age is kept with your saved data")
 	check((n.errors or 0) == 0, "no errors")
 end
 
