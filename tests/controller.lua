@@ -8,7 +8,7 @@ return function(M, opts)
 	opts = opts or {}
 	-- { uninstall = true }: none of the game's controller pieces (an older client), and none left from an earlier boot
 	if opts.uninstall then
-		for _, k in ipairs({ "InputUtil", "GamepadMode", "SmartNavigation", "SMART_NAV_INPUT_DIRECTION", "SmartNavigation_AddJumpNavigationOverride",
+		for _, k in ipairs({ "InputUtil", "GamepadMode", "SmartNavigation", "SMART_NAV_INPUT_DIRECTION", "SmartNavigation_AddJumpNavigationOverride", "SetOverrideBindingClick", "SetOverrideBinding", "ClearOverrideBindings",
 			"SmartNavigation_ClearJumpNavigationOverridesInDirection", "SmartNavigation_ClearJumpNavigationOverrides", "SmartNavigation_MarkFrameIgnored" }) do _G[k] = nil end
 		return nil
 	end
@@ -99,6 +99,31 @@ return function(M, opts)
 	function pad.fight(on)
 		if on then M.fire("PLAYER_REGEN_DISABLED"); M.combat = true
 		else M.combat = false; M.fire("PLAYER_REGEN_ENABLED") end
+	end
+	-- (2.5.0-beta2) override bindings, as BagSmith sets them for the shoulder buttons and Use: by key, the button clicked
+	-- and with which mouse button; press(key) clicks it as the game would
+	pad.bindings = {}
+	pad.bindCalls = 0
+	_G.SetOverrideBindingClick = function(owner, prio, key, name, mouse)
+		if InCombatLockdown() then log("BLOCKED SetOverrideBindingClick"); return end
+		pad.bindCalls = pad.bindCalls + 1
+		pad.bindings[key] = { owner = owner, name = name, mouse = mouse or "LeftButton" }
+	end
+	_G.SetOverrideBinding = function(owner, prio, key, cmd)
+		if InCombatLockdown() then log("BLOCKED SetOverrideBinding"); return end
+		pad.bindCalls = pad.bindCalls + 1
+		pad.bindings[key] = cmd and { owner = owner, cmd = cmd } or nil
+	end
+	_G.ClearOverrideBindings = function(owner)
+		if InCombatLockdown() then log("BLOCKED ClearOverrideBindings"); return end
+		for k, v in pairs(pad.bindings) do if v.owner == owner then pad.bindings[k] = nil end end
+	end
+	_G.GAMEPAD_SHOULDER_LEFT, _G.GAMEPAD_SHOULDER_RIGHT, _G.GAMEPAD_FACE_LEFT = "PADLSHOULDER", "PADRSHOULDER", "PAD3"
+	function pad.press(key)
+		local b = pad.bindings[key]
+		local f = b and b.name and _G[b.name]
+		if f and f.GetScript and f:GetScript("OnClick") then f:GetScript("OnClick")(f, b.mouse, true); return true end
+		return false
 	end
 	_G.ClearCursor = function() M.cursorItem, M.cursorCount = nil, nil end
 	_G.UIErrorsFrame = _G.UIErrorsFrame or { messages = {} }

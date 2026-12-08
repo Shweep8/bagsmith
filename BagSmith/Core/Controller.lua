@@ -100,8 +100,8 @@ function C:Setup(view)
 	local f = view.frame
 	makeGlow(view)
 	-- what the game's frame manager calls on the window it focuses and unfocuses: the glow
-	f.StartFocus = function() if view.ctlGlow then view.ctlGlow:Show() end end
-	f.EndFocus = function() if view.ctlGlow then view.ctlGlow:Hide() end end
+	f.StartFocus = function() if view.ctlGlow then view.ctlGlow:Show() end; C:BindKeys(view) end
+	f.EndFocus = function() if view.ctlGlow then view.ctlGlow:Hide() end; C:UnbindKeys(view) end
 	-- B: put back what you're holding; otherwise close the window (the game's own bags do the same)
 	f.SmartNavigationCloseHandler = function() return C:Back(view) end
 	-- a selection the game made: keep it in view in BagSmith's scroll area (the game's links never scroll it)
@@ -180,6 +180,7 @@ function C:Hidden(view)
 	self:Unannounce(view)
 end
 function C:Unannounce(view)
+	self:UnbindKeys(view)
 	local M = fcm()
 	self.registered[view], self.pendingHide[view] = nil, nil
 	if view.ctlGlow then view.ctlGlow:Hide() end
@@ -415,6 +416,7 @@ function C:BackTarget(view, now)
 	return self:FirstItem(view)
 end
 function C:NoteSelected(view, btn)
+	self:BindUse(view, btn)
 	if not (btn and self.linked[view] and self.linked[view][btn]) then return end
 	if self.back[view] == btn then return end
 	self.back[view] = btn
@@ -471,6 +473,88 @@ function C:LinkEdges(view, els, now)
 	self.edgeLinked[view] = seen
 	return changed
 end
+------------------------------------------------------------------------
+-- The shoulder buttons and Use (2.5.0-beta2; the plan, item 14: "LB / RB: agreed": the previous / next section inside the
+-- window you're in; X Use, as the game's own bags)
+------------------------------------------------------------------------
+-- The game's own bags take these through the game's binding groups, and its Use is a click the game makes on the item
+-- button. Neither is open to an addon without risk: switching a group off sets the game's own A and B handling again from
+-- addon code, and the game's click is its own (read in the client's UI code, 8 Dec). So BagSmith binds the keys itself,
+-- to buttons of its own, only while one of its windows has the controller's focus and never in a fight (with a
+-- controller the bags close then anyway): the shoulders to two hidden buttons that move the selection
+-- (SetTargetButtonForFrame), and Use straight to the item button chosen, as a right-click, the same click a mouse makes.
+C.KEY_PREV = GAMEPAD_SHOULDER_LEFT or "PADLSHOULDER"
+C.KEY_NEXT = GAMEPAD_SHOULDER_RIGHT or "PADRSHOULDER"
+C.KEY_USE = GAMEPAD_FACE_LEFT or "PAD3"
+local function canBind() return type(SetOverrideBindingClick) == "function" and type(SetOverrideBinding) == "function" and type(ClearOverrideBindings) == "function" end
+function C:BindOwner()
+	if self.bindOwner then return self.bindOwner end
+	self.bindOwner = CreateFrame("Frame", "BagSmithControllerKeys", UIParent)
+	for _, j in ipairs({ { "BagSmithControllerPrevSection", -1 }, { "BagSmithControllerNextSection", 1 } }) do
+		local b = CreateFrame("Button", j[1], UIParent)
+		b:Hide()
+		local step = j[2]
+		b:SetScript("OnClick", function() C:JumpSection(step) end)
+	end
+	return self.bindOwner
+end
+function C:BindKeys(view)
+	if not (self.enabled and canBind()) or self:Locked() then return end
+	local o = self:BindOwner()
+	pcall(ClearOverrideBindings, o)
+	pcall(SetOverrideBindingClick, o, true, C.KEY_PREV, "BagSmithControllerPrevSection")
+	pcall(SetOverrideBindingClick, o, true, C.KEY_NEXT, "BagSmithControllerNextSection")
+	self.boundView, self.useBound = view, nil
+	local SN = nav()
+	local cur = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
+	self:BindUse(view, cur)
+end
+-- view nil: whichever window has them
+function C:UnbindKeys(view)
+	if view and self.boundView ~= view then return end
+	if not (self.boundView or self.useBound) then return end
+	if canBind() and self.bindOwner and not self:Locked() then pcall(ClearOverrideBindings, self.bindOwner) end
+	self.boundView, self.useBound = nil, nil
+end
+-- Use follows the chosen button: an item's own button, else nothing of ours (the game's own handling)
+function C:BindUse(view, btn)
+	if self.boundView ~= view or not canBind() or self:Locked() then return end
+	local name = btn and btn.rec and not btn.rec.empty and btn.GetName and btn:GetName() or nil
+	if name == self.useBound then return end
+	if name then pcall(SetOverrideBindingClick, self.bindOwner, true, C.KEY_USE, name, "RightButton")
+	else pcall(SetOverrideBinding, self.bindOwner, true, C.KEY_USE, nil) end
+	self.useBound = name
+end
+-- The sections' headers in reading order (top first, then left).
+function C:SectionHeads(view)
+	local heads = {}
+	for _, e in ipairs(self:Elements(view)) do
+		if not e.item and e.b.laneId ~= nil then heads[#heads + 1] = e end
+	end
+	table.sort(heads, function(a, b) if math.abs(a.y - b.y) > 0.5 then return a.y < b.y end return a.x < b.x end)
+	return heads
+end
+-- The shoulders: the previous / next section's header, round from the last to the first; brought into view first.
+function C:JumpSection(step)
+	local view = self.boundView
+	if not (view and self.enabled) or self:Locked() then return end
+	local heads = self:SectionHeads(view)
+	if #heads == 0 then return end
+	local SN = nav()
+	local cur = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
+	local lane = cur and (cur.rec and cur.inLane or cur.laneId)
+	local at
+	for i, e in ipairs(heads) do if lane ~= nil and e.b.laneId == lane then at = i end end
+	local i
+	if not at then i = step > 0 and 1 or #heads
+	elseif cur and not cur.rec and step < 0 then i = at - 1   -- on a header: the one before it
+	elseif cur and cur.rec and step < 0 then i = at           -- inside a section: back to its own header first
+	else i = at + step end
+	if i < 1 then i = #heads elseif i > #heads then i = 1 end
+	local target = heads[i].b
+	self:ScrollIntoView(view, target)
+	self:Target(view, target)
+end
 function C:Target(view, btn)
 	local SN = nav()
 	if btn and SN and type(SN.SetTargetButtonForFrame) == "function" and not self:Locked() then pcall(SN.SetTargetButtonForFrame, SN, view.frame, btn) end
@@ -502,6 +586,7 @@ end
 -- Combat, with a controller
 ------------------------------------------------------------------------
 function C:CombatStarted()
+	self:UnbindKeys()   -- (2.5.0-beta2) before the fight's lock: bindings can't be changed in it
 	if not self.enabled then return end
 	local closed = false
 	for _, view in ipairs(self:Views()) do
@@ -533,6 +618,7 @@ function C:Enable()
 	end
 end
 function C:Disable()
+	self:UnbindKeys()
 	self.enabled = false
 	-- the game's frame manager and navigation forget everything themselves when controller mode goes off
 	for view in pairs(self.registered) do if view.ctlGlow then view.ctlGlow:Hide() end end
