@@ -87,7 +87,8 @@ end
 local function mergeStacks(list, fullest)
 	local byId, out, groups = {}, {}, {}
 	for _, r in ipairs(list) do
-		local key = not r.display and ns.MergeKey(r)
+		-- (2.4.0-beta1) a stack you just split off keeps a row of its own (ns:SplitApart, Core/Scanner.lua)
+		local key = not r.display and not (ns.SplitApart and ns:SplitApart(r)) and ns.MergeKey(r)
 		local g = key and byId[key]
 		if not key then
 			out[#out + 1] = r   -- display-only rows (the Gear Sets sheet) are never merged
@@ -762,7 +763,9 @@ function View:RefreshInPlace(bank, blankGone)
 					rec.count, rec.merged, rec.where, rec.stacks, rec.members = 0, true, old.where, 0, {}
 					local mk = ns.MergeKey(r)
 					for _, o in ipairs(mergePool()) do
-						if ns.MergeKey(o) == mk then
+						-- (2.4.0-beta4, Shweep on beta3: "they are remerging again") not a stack you split off: it has its own
+						-- place, and with the pointer over the window this total read as if it had merged back
+						if ns.MergeKey(o) == mk and not (ns.SplitApart and ns:SplitApart(o)) then
 							rec.count = rec.count + (o.count or 1); rec.stacks = rec.stacks + 1
 							rec.members[#rec.members + 1] = { bag = o.bag, slot = o.slot, itemID = o.itemID, count = o.count or 1 }
 						end
@@ -898,6 +901,8 @@ refresh = function(self, force, reason)
 		self:RefreshInPlace(bank, true)
 		self:UpdateFooter(bagInfo)
 		if self.bagBar and ns.BagBar then ns.BagBar:UpdateStatus(self.bagBar) end
+		-- (2.4.0-beta1) and the bank strip's counts on its bag pictures
+		if self.bankBar and ns.BagBar then for _, b in ipairs(self.bankBar.slots or {}) do if b:IsShown() then ns.BagBar:SlotCount(b) end end end
 		self.held = true
 		watchHeld()
 		-- Something new arrived (dropped in, looted): show it shortly, even if
@@ -1268,6 +1273,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			setLanes = {}
 			for _, name in ipairs(setOrder) do
 				table.sort(bySet[name], onSheet and bySlot or sorter)
+				if not onSheet then ns:SplitsBeside(bySet[name]) end   -- (2.4.0-beta5)
 				setLanes[#setLanes + 1] = { id = GS.LaneId(name), orderId = "~gs", label = name, items = bySet[name], gearSet = name, canEquip = not cached }
 			end
 			table.sort(setLanes, nameOrder)
@@ -1306,6 +1312,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		end
 		if #favs > 0 then
 			table.sort(favs, ns:CurrentSorter(self.st, self:Pref("sort"), self))
+			ns:SplitsBeside(favs)   -- (2.4.0-beta5)
 			favLane = { id = "~fav", label = "Favorites", items = favs, favorites = true }
 			shown = rest
 		end
@@ -1325,6 +1332,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			local sorter = ns:CurrentSorter(self.st, self:Pref("sort"), self)
 			for id, items in pairs(byPin) do
 				table.sort(items, sorter)
+				ns:SplitsBeside(items)   -- (2.4.0-beta5)
 				pinLanes[#pinLanes + 1] = { id = id, label = ns.Sections:Label(id) or id, items = items, pinnedSection = true }
 			end
 			shown = rest

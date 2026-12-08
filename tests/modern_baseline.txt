@@ -91,6 +91,7 @@
 #   so the window's children from main.4 and bank.4 on are numbered one higher. All three scenarios checked against
 #   2.2.1's snapshot with the slot left out of the numbering: they differ in those lines only. Then re-recorded.
 #   2.3.0-beta2  search, main and bank: full width at rest (the note's room, 118, is held only while a search or filter narrows the list, or a note stands); the room's slot 0.1 wide, 0.1 inside the box's end
+# 2.4.0-beta1: the bank strip (bank.7) gains a hover area over its words (its first child, so its bag slots are numbered one later: bank.7.2 on); nothing moved or changed color
 title | w=nil h=26 shown=true | TOPLEFT,window,TOPLEFT,12,-12 ; TOPRIGHT,window,TOPRIGHT,-12,-12
 scroll | w=nil h=nil shown=true | TOPLEFT,header,BOTTOMLEFT,0,-2 ; BOTTOMRIGHT,tabs,TOPRIGHT,0,4
 tabs | w=nil h=38 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,40 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,40
@@ -371,15 +372,15 @@ look bank.6.4.r1 color=0.62,0.60,0.55,1.00
 look bank.7 bg=1.00,1.00,1.00,0.04 border=1.00,1.00,1.00,0.08
 look bank.7.r1 text=0.98,0.78,0.46,1.00
 look bank.7.r2 text=0.56,0.55,0.51,1.00
-look bank.7.1 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.12
 look bank.7.2 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.12
-look bank.7.3 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06
-look bank.7.3.r2 color=0.62,0.60,0.55,1.00
-look bank.7.4 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
+look bank.7.3 bg=0.00,0.00,0.00,0.35 border=1.00,1.00,1.00,0.12
+look bank.7.4 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06
+look bank.7.4.r2 color=0.62,0.60,0.55,1.00
 look bank.7.5 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
 look bank.7.6 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
 look bank.7.7 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
 look bank.7.8 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
+look bank.7.9 bg=0.00,0.00,0.00,0.15 border=1.00,1.00,1.00,0.06 alpha=0.40
 look bank.8.r1 color=0.23,0.22,0.20,1.00
 look bank.8.r2 color=1.00,1.00,1.00,0.08
 look bank.8.r3 color=1.00,1.00,1.00,0.08

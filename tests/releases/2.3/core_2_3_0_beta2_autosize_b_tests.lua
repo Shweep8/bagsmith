@@ -380,9 +380,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(found and #shownIn(P, "groupline") == 0, skin .. ": a search for icons across finds it (no group lines while searching)")
 	P:SetQuery(""); settle(M)
 	-- NEW
-	check(P.NEW.release == "2.3" and P.NEW.keys.autoWidth == "window" and P.NEW.keys.autoHeight == "window" and P.NEW.keys.iconsAcross == "window"
-		and P.NEW.heads["window/Width & Height"] == "window" and P.NEW.keys.__dimJunk == "icons" and P.NEW.keys.showEmptyPinned == "sections",
-		skin .. ": NEW on Auto Width, Auto Height and Icons Across, and on the card's line; 2.3's others kept")
+	check(P.NEW.release == "2.4" and P.NEW.keys.autoWidth == nil and P.NEW.keys.autoHeight == nil and P.NEW.keys.iconsAcross == nil
+		and P.NEW.heads["window/Width & Height"] == nil,
+		skin .. ": Auto Width, Auto Height, Icons Across and the card were NEW in 2.3; 2.4's list does not carry them")   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; 2.4's no longer carries 2.3's)
 	P:Hide()
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end

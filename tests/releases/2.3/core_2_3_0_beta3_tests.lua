@@ -131,7 +131,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	P:SetQuery("unusable"); M.runTimers()
 	check(row(P, "pick", "unusableOverlay") ~= nil, skin .. ": a search for \"unusable\" finds the overlay")
 	P:SetQuery(""); M.runTimers()
-	check(P.NEW.heads["icons/Junk & Unusable Items"] == nil and P.NEW.heads["icons/Icon Size & Dimming"] == nil and P.NEW.keys.__dimJunk == "icons", skin .. ": 2.3's NEW tag on Dim Junk itself, no card left to tag")
+	check(P.NEW.heads["icons/Junk & Unusable Items"] == nil and P.NEW.heads["icons/Icon Size & Dimming"] == nil and P.NEW.keys.__dimJunk == nil, skin .. ": no card left to tag, and Dim Junk was 2.3's NEW, which 2.4's list does not carry")   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; 2.4's no longer carries 2.3's)
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 

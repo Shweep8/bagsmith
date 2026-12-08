@@ -29,6 +29,8 @@ local band = (bit and bit.band) or function(a, b)
 end
 
 local FADE = 8   -- alpha per second
+-- (2.4.0-beta5) how dark the list goes under the drop area, and its plate
+Drop.VEIL_ALPHA, Drop.PLATE_ALPHA, Drop.PLATE_HEIGHT = 0.45, 0.92, 70
 
 ------------------------------------------------------------------------
 -- What is on the cursor, and where it came from
@@ -44,12 +46,17 @@ end
 
 -- The bag the carried item was picked up from (its slot is locked while
 -- it is on the cursor), or nil if it came from outside the bags.
+-- (2.4.0-beta2, the tester: "I split it, drop it in an open area, and it just immediately stacks again") A stack just
+-- split off came from the bag it was split in, even before the game marks the stack it came from as in use, so it goes
+-- to an empty slot and never back onto that stack.
 local function sourceBag(itemID)
 	for _, list in ipairs({ ns.items or {}, ns.bankItems or {} }) do
 		for _, r in ipairs(list) do
 			if r.itemID == itemID and r.isLocked then return r.bag end
 		end
 	end
+	local p = ns.splitPending
+	if p and p.itemID == itemID then return p.bag end
 end
 
 local function viewHasBag(view, bag)
@@ -128,13 +135,37 @@ function Drop:Target(view, itemID, emptyOnly)
 	return nil
 end
 
+-- (2.4.0-beta4) Whether a bag can take this item: a reagent bag only reagents, a quiver or profession bag only its kind.
+local function canHold(b, itemID)
+	local info = ns.bagInfo[b]
+	if not info or b == ns.KEYRING then return false end
+	if ns:IsReagentBag(b) then return select(17, C_Item.GetItemInfo(itemID)) and true or false end
+	local bf = info.family or 0
+	if bf == 0 then return true end
+	local family = (C_Item.GetItemFamily and C_Item.GetItemFamily(itemID)) or 0
+	return band(bf, family) ~= 0
+end
+-- (2.4.0-beta4, Shweep on beta3: "can we just always allow it to work and be less restrictive other than having no
+-- space") The empty slot under the pointer, when it can take the item: a split dropped there goes exactly there.
+local function hoveredEmpty(view, itemID)
+	for _, b in ipairs(view.used or {}) do
+		local r = b.rec
+		if r and r.empty and r.bag and r.slot and b:IsShown() and b.IsMouseOver and b:IsMouseOver() then
+			if viewHasBag(view, r.bag) and canHold(r.bag, itemID) and not C_Container.GetContainerItemInfo(r.bag, r.slot) then return r.bag, r.slot end
+			return nil
+		end
+	end
+end
+
 function Drop:Place(view)
 	-- (1.5.0-beta5, audit F5) a drop on the overlay is a gesture too: it cancels older pending section-drop checks
 	if ns.Sections and ns.Sections.NoteGesture then ns.Sections:NoteGesture() end
 	local itemID = cursorItem()
 	if not itemID then return false end
 	local own = viewHasBag(view, sourceBag(itemID))
-	local bag, slot = self:Target(view, itemID, own)
+	local bag, slot
+	if own then bag, slot = hoveredEmpty(view, itemID) end
+	if not bag then bag, slot = self:Target(view, itemID, own) end
 	if not bag then
 		ns:Print(own and (view.isBank and "No free slot in your bank." or "No free slot in your bags.") or (view.isBank and "Your bank is full." or "Your bags are full."))
 		return false
@@ -671,10 +702,22 @@ local function overlayFor(view)
 	o:SetPoint("BOTTOMRIGHT", view.scroll, "BOTTOMRIGHT", 2, -2)
 	o:SetFrameLevel((view.scroll:GetFrameLevel() or 1) + 40)
 	o:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
-	o.label = o:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-	o.label:SetPoint("CENTER", 0, 10)
-	o.sub = o:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	-- (2.4.0-beta5, Shweep: "the overlay wherever we show it is really hard to see - the words especially"; his pick, B,
+	-- of two mockups) The list dims under the drop area, and its words sit on a dark plate in the middle, bigger, with a
+	-- shadow, its edge in the look's accent (red when there's no room).
+	o.plate = CreateFrame("Frame", nil, o, "BackdropTemplate")
+	o.plate:SetPoint("CENTER", o, "CENTER", 0, 0)
+	o.plate:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+		tile = true, tileSize = 16, edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+	o.plate:SetBackdropColor(0.05, 0.04, 0.03, Drop.PLATE_ALPHA)
+	o.plate:SetSize(360, Drop.PLATE_HEIGHT)
+	o.label = o.plate:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+	o.label:SetPoint("CENTER", o.plate, "CENTER", 0, 10)
+	o.sub = o.plate:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	o.sub:SetPoint("TOP", o.label, "BOTTOM", 0, -6)
+	for _, fs in ipairs({ o.label, o.sub }) do
+		if fs.SetShadowOffset then fs:SetShadowOffset(2, -2); fs:SetShadowColor(0, 0, 0, 1) end
+	end
 	o:EnableMouse(true)
 	o:SetScript("OnReceiveDrag", function() if Drop:Place(view) then Drop:Hide(view, true) end end)
 	o:SetScript("OnMouseUp", function() if Drop:Place(view) then Drop:Hide(view, true) end end)
@@ -685,10 +728,22 @@ local function overlayFor(view)
 	return o
 end
 
-function Drop:Fill(view, o, own)
+local fillText   -- the words, below
+-- (2.4.0-beta5) The plate fits its words, and its edge takes their color: the accent, or red when there's no room.
+function Drop:Fill(view, o, own, split, here)
+	fillText(view, o, own, split, here)
+	if o.plate then
+		local lw = o.label.GetStringWidth and o.label:GetStringWidth() or 0
+		local sw = o.sub.GetStringWidth and o.sub:GetStringWidth() or 0
+		o.plate:SetSize(math.max(lw, sw, 200) + 48, Drop.PLATE_HEIGHT)
+		local r, g, b = o.label:GetTextColor()
+		o.plate:SetBackdropBorderColor(r, g, b, 1)
+	end
+end
+fillText = function(view, o, own, split, here)
 	local r, g, b = Skins:Accent()
-	o:SetBackdropColor(r, g, b, 0.14)
-	o:SetBackdropBorderColor(r, g, b, 0.75)
+	o:SetBackdropColor(0, 0, 0, Drop.VEIL_ALPHA)
+	o:SetBackdropBorderColor(r, g, b, 0.9)
 	local free, total, rfree, _, special = ns:FreeSlots(view:Bags())
 	free = free + (rfree or 0)
 	for _, k in pairs(special or {}) do free = free + k.free end   -- (1.8.0-beta5) every free slot, whatever bag it's in
@@ -699,8 +754,8 @@ function Drop:Fill(view, o, own)
 	-- From this window's own bags (1.4.0-beta2): an empty slot or nothing.
 	if own then
 		if itemID and Drop:Target(view, itemID, true) then
-			o.label:SetText("Drop to put it in a free slot"); o.label:SetTextColor(r, g, b)
-			o.sub:SetText("It goes to an empty slot, not back onto its stack")
+			o.label:SetText(here and "Drop to put it here" or "Drop to put it in a free slot"); o.label:SetTextColor(r, g, b)
+			o.sub:SetText(split and "Or click its stack to put it back" or "It goes to an empty slot, not back onto its stack")
 		else
 			o.label:SetText("No free slot"); o.label:SetTextColor(0.94, 0.58, 0.58)
 			o.sub:SetText(view.isBank and "Your bank has no empty slot that can hold it" or "Your bags have no empty slot that can hold it")
@@ -762,6 +817,18 @@ local function overSlot(view)
 	end
 	return false
 end
+-- (2.4.0-beta3, Wim on Discord: "how do I split stacks in the list view? When splitting there is a tiny, probably 1 or
+-- 2 pixel, space where I can click") A split held from this window, in a view that shows no empty slot: the whole list
+-- takes it, rows, icons and section titles too, except a stack of the same item, where the game's own click puts the
+-- split back (or onto that stack). A split can't swap with another item, so nothing else is lost.
+local function overSameItem(view, itemID)
+	for _, b in ipairs(view.used or {}) do
+		if b:IsShown() and b.IsMouseOver and b:IsMouseOver() then
+			return (b.rec and not b.rec.empty and b.rec.itemID == itemID) and true or false
+		end
+	end
+	return false
+end
 
 ------------------------------------------------------------------------
 -- Watching the cursor: only while an item is on it.
@@ -778,16 +845,25 @@ local function tick(_, elapsed)
 			-- An item from another window, as before; or (1.4.0-beta2) one from this window's own bags while the view
 			-- shows no empty slots (By Section, List view), so a split stack has somewhere to go.
 			local own = itemID and viewHasBag(view, from)
-			if itemID and canTake(view) and (not own or not view.emptyShown) and not InCombatLockdown() then
+			local split = own and ns.splitPending and ns.splitPending.itemID == itemID   -- (2.4.0-beta3) a split held from here
+			-- (2.4.0-beta4) a split in every view, empty slots showing or not: over an empty slot it goes there
+			if itemID and canTake(view) and (not own or not view.emptyShown or split) and not InCombatLockdown() then
 				local o = overlayFor(view)
 				local over = view.scroll.IsMouseOver and view.scroll:IsMouseOver()
-				show = over and not overSlot(view) and not (own and (overItem(view) or overHeader(view)))
-				if show then Drop:Fill(view, o, own) end
+				if split then
+					show = over and not overSameItem(view, itemID)
+				else
+					show = over and not overSlot(view) and not (own and (overItem(view) or overHeader(view)))
+				end
+				if show then Drop:Fill(view, o, own, split, split and hoveredEmpty(view, itemID) ~= nil) end
 			end
 			local o = view.dropOverlay
 			if o then
 				o.want = show and 1 or 0
 				if o.want > 0 then o:Show() end
+				-- (2.4.0-beta3) while it fades out it lets clicks through, so a quick click on the stack it stepped aside
+				-- for reaches that stack
+				if o.takesClicks ~= (o.want > 0) then o.takesClicks = o.want > 0; o:EnableMouse(o.takesClicks) end
 				if o.alpha ~= o.want then
 					local step = FADE * elapsed
 					o.alpha = o.want > o.alpha and math.min(o.want, o.alpha + step) or math.max(o.want, o.alpha - step)

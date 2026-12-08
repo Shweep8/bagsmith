@@ -450,8 +450,7 @@ function E:Open(id, start)
 	if start and start.note then self:Info(start.note) end
 	f.rules:SetVerticalScroll(0); f.shown:SetVerticalScroll(0)
 	if ns.Classic then ns.Classic:RefreshTitle(f) end
-	f:Show()
-	if f.Raise then f:Raise() end   -- in front of Settings, where it was opened from
+	ns:OpenDialog(f, 0, 40)   -- in front of Settings, where it was opened from; (2.4.0-beta1) never over another window there
 	if not c then f.edit:SetFocus() end
 	self:Refresh()
 	return f

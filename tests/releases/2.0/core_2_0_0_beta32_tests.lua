@@ -257,7 +257,7 @@ do
 	local P = n.SettingsPanel
 	-- (by design since 2.1.0-beta1: each release's NEW list replaces the last; 2.0's listed the folded card, 2.1's does not. That it
 	-- wears NEW exactly while listed and new is still checked just below)
-	check(P.NEW.release == "2.3" and P.NEW.heads["sheets/" .. FOLD] == nil and P.NEW.keys.tabBottom == nil, "the folded card was listed as new on Tabs in 2.0; 2.3's list does not carry it")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.3's now)
+	check(P.NEW.release == "2.4" and P.NEW.heads["sheets/" .. FOLD] == nil and P.NEW.keys.tabBottom == nil, "the folded card was listed as new on Tabs in 2.0; 2.4's list does not carry it")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; it is 2.4's now)
 	P.moreOpen = {}
 	P:Show(); settle(M); P:ShowPage("sheets"); settle(M)
 	local f = fold(P)

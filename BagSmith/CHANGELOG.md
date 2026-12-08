@@ -1,3 +1,30 @@
+## 2.4.0
+
+New:
+- The bag bar now shows your free slots by kind of bag: your ordinary bags first, then a Reagent Bag, a quiver or
+  any other special bag in its own color. Each bag's picture shows its own free slots, and hovering the words tells
+  you what each special bag holds. The bags in your bank show theirs too.
+- Keys in Recent Items, in Settings > Dynamic Sections > Recent Items Options. Turn it off to keep your keyring out
+  of Recent Items.
+- You can drop a stack you split anywhere in your bags and it goes to a free slot, or exactly where you drop it on
+  an empty slot. Click its own stack to put it back.
+
+Changed:
+- The drop area you see when you carry an item over your bags is easier to read: your items dim behind it, and its
+  words sit on a dark plate.
+
+Fixed:
+- Keys you already had could show up in Recent Items again each time you logged in.
+- With Merge Stacks on, a stack you split was merged right back, so you couldn't pick it up on its own. It now keeps
+  its own spot, beside the rest of that item, until you close your bags or clean up.
+- A stack you split could show up in Recent Items as if it were new.
+- In List view, the window for splitting a stack opened at the far right of your bags. It now opens beside the
+  item's icon.
+- Sections on a Tab and Moved Items opened behind Settings, and on top of each other. They now open in front, and so
+  do the other lists you open from Settings.
+- With your bags open in the Modern look, each item you looted could make the game stutter for a moment. Your bags
+  now do much less work each time they update.
+
 ## 2.3.2
 
 Fixed:

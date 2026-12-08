@@ -87,6 +87,7 @@ local DEFAULTS = {
 	recentSection = true,      -- a Recent section pinned at the top of the bags window (Sections page)
 	recentWindow = "session",  -- session | 1h | 15m
 	recentMax = 0,             -- how many recent items (0 = all)
+	recentKeys = true,         -- (2.4.0-beta1) keys from the keyring show in Recent Items (off: they stay out)
 	sheetViews = false,        -- each sheet tab remembers its own view (Sheets page)
 	sheetPrefs = {},           -- { bags = { [sheet] = { grp, sort, view, mergeStacks, collapsed } }, bank = { ... } }
 	whatsNew = true,           -- show the What's New card after notable updates
@@ -269,6 +270,7 @@ local DEFAULTS = {
 }
 local CHAR_DEFAULTS = { version = 1, realm = "", realmFor = "", own = {}, firstSeen = {}, seen = {}, seenSlots = {}, recentSince = 0, recentSticky = {}, junkMarks = {}, makeRoomNever = {}, makeRoomProtect = {}, professionMats = {},
 	deNever = {}, deResults = {}, deResultsVersion = 0, deOfferDeclined = false,
+	keyMemos = false,   -- (2.4.0-beta2) the keyring read once since 2.4 came in: a key first seen after that is new (Core/Scanner.lua)
 	deOfferSetup = false,   -- (2.0.0-beta35) the Disenchant Helper left off in Quick Setup's Helpers step: its offer answered
 	quickResume = false,   -- (2.0.0-beta10) where Quick Setup was when the interface reloaded: false, or { at, done } (2.0.0-beta36; was { step, picked })
 	deMaterials = {},   -- (1.8.0) the Disenchant Helper's learned materials: item ID -> true

@@ -51,7 +51,9 @@ check(driver and driver.events.UI_SCALE_CHANGED and driver.events.DISPLAY_SIZE_C
 b1.icon.rx = 11.9
 local ticks = 0
 while B.BorderDriverRunning() and ticks < 100 do driver.scripts.OnUpdate(driver, 0.016); ticks = ticks + 1 end
-check(ticks == 10, "the driver stops itself after 10 quiet frames: " .. ticks)
+-- (by design since 2.4.0-beta2: a drawn border settles in B.LAYOUT_SETTLE frames, 4; moving, resizing and scale changes
+-- keep the full 10, below. Ten after every redraw cost a tester a frame drop on each looted item in Modern.)
+check(ticks == (B.LAYOUT_SETTLE or 10), "the driver stops itself after a few quiet frames: " .. ticks)
 check(b1.borderX == 11.9, "a moved icon was realigned while the driver ran")
 
 -- 3. while a window is moved or resized it keeps running, then settles

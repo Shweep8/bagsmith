@@ -24,6 +24,14 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
+	-- (2.4.0-beta1) the 2.4 card, drafted in the voice of 2.3's for Shweep to keep, change or strike: a small release of
+	-- four players' reports. A new minor release: it opens by itself once for someone updating, as 2.3's did.
+	{ v = "2.4.0", heading = "BagSmith 2.4", items = {
+		"|cfffac775Free Slots by Kind of Bag:|r the bag bar now shows how many free slots your ordinary bags have, apart from a Reagent Bag, a quiver or another special bag. Each bag's picture shows its own free slots, in your bank too, and hovering the words tells you what each special bag holds.",
+		"|cfffac775Keys Stay Put in Recent Items:|r keys you already have no longer turn up in Recent Items. Rather keep keys out of it entirely? Turn off Keys in Recent Items in Settings > Dynamic Sections > Recent Items Options.",
+		"|cfffac775Split Stacks With Merge Stacks On:|r a stack you split off keeps its own spot until you close your bags or clean up, so you can pick it up on its own. Drop it anywhere in your bags and it goes to a free slot.",
+		"|cfffac775Windows That Open From Settings:|r Sections on a Tab, Moved Items and the item lists now open in front of Settings, and never on top of each other.",
+	} },
 	-- (2.3.0-beta1) the 2.3 card, drafted; (2.3.0-beta2) in Shweep's words after his tweaks ("learn from my tweaks"):
 	-- titles short and naming the benefit, bodies saying the action straight, nothing that was there worded as new. The
 	-- first bullet, Auto Width and Auto Height (beta2), drafted in that voice for him to keep or change.

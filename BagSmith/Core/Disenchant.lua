@@ -747,7 +747,7 @@ end
 function DE:ManageNever()
 	local f = self:NeverWindow()
 	f.search:SetText("")
-	f:Show()
+	ns:OpenDialog(f, 0, 40)   -- (2.4.0-beta1) in front of Settings, never over another list
 	self:RefreshNeverWindow()
 end
 function DE:ClearNever() local t = self:Never(); for id in pairs(t) do t[id] = nil end; if self.frame and self.frame:IsShown() then self:Refresh() end; self:RefreshNeverWindow() end

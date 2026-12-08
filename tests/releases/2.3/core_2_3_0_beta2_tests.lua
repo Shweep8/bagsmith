@@ -30,7 +30,7 @@ do
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local card
 	for _, e in ipairs(n.WhatsNew.ENTRIES) do if e.v == "2.3.0" then card = e end end
-	check(card and card.heading == "BagSmith 2.3" and n.WhatsNew.ENTRIES[1] == card, "the 2.3 card, on top")
+	check(card and card.heading == "BagSmith 2.3" and (n.WhatsNew.ENTRIES[1] == card or n.WhatsNew.ENTRIES[2] == card), "the 2.3 card, on top, or right under a later release's")   -- (by design since 2.4.0-beta1: the 2.4 card goes above it)
 	local WANT = {
 		-- (by design since 2.3.0-beta5, Shweep: "inform that those with it turned off have more they can do in combat now")
 		{ "More You Can Do in Combat", "with Prevent Accidental Clicks in Combat turned off, your bags now work during a fight just as they do out of one. Switch tabs, search, and use items you just looted. Find it in Settings > Windows > Opacity, Fading & Combat." },
@@ -66,7 +66,7 @@ end
 ------------------------------------------------------------------------
 do
 	local log = slurp("BagSmith/CHANGELOG.md")
-	check(log:sub(1, 10) == "## 2.3.0\n\n" or (log:match("^## 2%.3%.[1-9]%d*") ~= nil and log:find("\n## 2.3.0\n\n", 1, true) ~= nil), "the changelog opens with 2.3.0, or with a 2.3 patch above it")   -- (by design since 2.3.1-beta1: the 2.3.1 section goes above it)
+	check(log:sub(1, 10) == "## 2.3.0\n\n" or ((log:match("^## 2%.3%.[1-9]%d*") ~= nil or log:match("^## 2%.[4-9]%.") ~= nil) and log:find("\n## 2.3.0\n\n", 1, true) ~= nil), "the changelog opens with 2.3.0, or with a later release above it")   -- (by design since 2.4.0-beta1: and 2.4.0 above those)   -- (by design since 2.3.1-beta1: the 2.3.1 section goes above it)
 	local top = ("\n" .. log):match("\n## 2%.3%.0\n(.-)\n## 2%.2%.1\n")
 	check(top ~= nil, "2.3.0, right above 2.2.1")
 	top = "\n" .. (top or "")

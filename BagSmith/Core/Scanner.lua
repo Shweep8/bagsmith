@@ -96,7 +96,7 @@ end
 
 function ns:DismissNew(rec)
 	if not rec or rec.cached then return end
-	local key = rec.guid or (rec.bag and rec.slot and slotKey(rec.bag, rec.slot))
+	local key = rec.memo or rec.guid or (rec.bag and rec.slot and slotKey(rec.bag, rec.slot))
 	if key then ns.newFlags[key] = nil end
 	-- A merged row's count is the total of all its stacks: remember this
 	-- slot's own stack size, not the total.
@@ -107,7 +107,7 @@ function ns:DismissNew(rec)
 		end
 	end
 	if ns.cdb then
-		if rec.guid then ns.cdb.seen[rec.guid] = count end
+		if rec.memo or rec.guid then ns.cdb.seen[rec.memo or rec.guid] = count end
 		if rec.bag and rec.slot and rec.itemID then ns.cdb.seenSlots[slotKey(rec.bag, rec.slot)] = slotValue(rec.itemID, count) end
 	end
 	if C_NewItems and C_NewItems.RemoveNewItem and rec.bag and rec.slot then pcall(C_NewItems.RemoveNewItem, rec.bag, rec.slot) end
@@ -122,10 +122,10 @@ function ns:DismissNew(rec)
 			local same = (r.bag == rec.bag and r.slot == rec.slot) or (rec.merged and ns.MergeKey(r) == ns.MergeKey(rec))
 			if same and r.isNew then
 				r.isNew = false
-				local k = r.guid or slotKey(r.bag, r.slot)
+				local k = r.memo or r.guid or slotKey(r.bag, r.slot)
 				ns.newFlags[k] = nil
 				if ns.cdb then
-					if r.guid then ns.cdb.seen[r.guid] = r.count or 1 end
+					if r.memo or r.guid then ns.cdb.seen[r.memo or r.guid] = r.count or 1 end
 					ns.cdb.seenSlots[slotKey(r.bag, r.slot)] = slotValue(r.itemID, r.count or 1)
 				end
 				if C_NewItems and C_NewItems.RemoveNewItem then pcall(C_NewItems.RemoveNewItem, r.bag, r.slot) end
@@ -213,15 +213,30 @@ local function readSlot(bag, slot, now, bagIndex, firstStamp)
 	-- it's known whether you hold more of the item than before.
 	local prev = ns.lastCounts[guid or slotKey(bag, slot)]
 	if prev and rec.count > prev then rec.grewFrom = prev end
-	if guid and ns.cdb then
+	-- (2.4.0-beta1, a player's report: keys kept showing in Recent) The keyring's items are remembered by item, not by
+	-- their unique ID ("key:<item ID>", rec.memo): first seen, and a dismissed new dot. A key you already hold never
+	-- looks new again, whatever ID the game gives it from one session to the next.
+	local memo = (bag == ns.KEYRING and ns.KEYRING ~= nil) and ("key:" .. info.itemID) or nil
+	rec.memo = memo
+	if memo and ns.cdb then
+		local seen = ns.cdb.firstSeen
+		-- (2.4.0-beta2, a tester's first login on beta1: every key in Recent) a key with no memory yet takes the time its
+		-- unique ID had (saved before 2.4), else, while the session is settling or the keyring hasn't been read since
+		-- 2.4 came in, the session's start (ns.keyStamp: a key you had when you logged in is yours already, as the bank's
+		-- and what you're wearing are), else now
+		if not seen[memo] then seen[memo] = (guid and seen[guid]) or ns.keyStamp or firstStamp or now end
+		if guid and ns.cdb.seen[guid] and not ns.cdb.seen[memo] then ns.cdb.seen[memo] = ns.cdb.seen[guid] end   -- (a dismissed dot carries over)
+		rec.firstSeen = seen[memo]
+	elseif guid and ns.cdb then
 		local seen = ns.cdb.firstSeen
 		if not seen[guid] then
-			seen[guid] = firstStamp or now
+			-- (2.4.0-beta1) a key taken off the keyring keeps the time it had there
+			seen[guid] = seen["key:" .. info.itemID] or firstStamp or now
 			rec.freshStamp = true      -- candidate for inheriting a split stack's age
 		end
 		rec.firstSeen = seen[guid]
 	end
-	rec.isNew = isNew(bag, slot, guid, rec.count, rec.itemID, false)
+	rec.isNew = isNew(bag, slot, memo or guid, rec.count, rec.itemID, false)
 	return rec
 end
 
@@ -295,7 +310,7 @@ local function scanBags(list, now, into, seenGuids, firstStamp)
 			local rec = readSlot(bag, slot, now, index, firstStamp)
 			if rec then
 				into[#into + 1] = rec
-				if rec.guid then seenGuids[rec.guid] = true end
+				if rec.memo or rec.guid then seenGuids[rec.memo or rec.guid] = true end
 			end
 		end
 	end
@@ -316,8 +331,16 @@ function ns:Scan()
 	-- Recent never includes.
 	local since = ns.cdb and ns.cdb.recentSince
 	local owned = (since and since > 0) and math.min(now, since) or now
+	-- (2.4.0-beta2) keys first seen now count as already yours: in the first 15 seconds of a session (what's on the
+	-- keyring can arrive a moment after login), and until the keyring has been read once since 2.4 came in (the keys a
+	-- 2.3 save holds by unique ID only, whose IDs Forever can change)
+	ns.loginTime = ns.loginTime or now
+	ns.keyStamp = (ns.cdb and (not ns.cdb.keyMemos or (now - ns.loginTime) <= 15)) and owned or nil
 	local items = {}
 	scanBags(ns.BAGS, now, items, seen)
+	-- (2.4.0-beta2) keys read since 2.4 came in: each now has its memory, so from the next scan a key first seen is new
+	-- (after the session's first 15 seconds)
+	if ns.cdb and not ns.cdb.keyMemos then for _, r in ipairs(items) do if r.memo then ns.cdb.keyMemos = true; break end end end
 	local bankNow
 	if ns.atBank then bankNow = {}; scanBags(ns.BANK_BAGS, now, bankNow, seen, owned) end
 	-- A stack that just appeared while another stack of the same item shrank by
@@ -435,15 +458,15 @@ function ns:Scan()
 				local key = keyOf(rec)
 				if rec.grewFrom or (rec.stampedNow and not w.s0[key]) then w.gainAt[key] = w.gainAt[key] or now end
 				rec.grewFrom = nil
-				if rec.stampedNow and rec.guid and ns.cdb then
+				if rec.stampedNow and (rec.memo or rec.guid) and ns.cdb then
 					local older = oldestIn(w.s0) or owned   -- your other stacks' age, for now
-					ns.cdb.firstSeen[rec.guid] = older; rec.firstSeen = older
+					ns.cdb.firstSeen[rec.memo or rec.guid] = older; rec.firstSeen = older
 				end
 			elseif rec.grewFrom then
 				rec.grewFrom = nil
 				if not before or (totals[rec.itemID] or 0) > (before[rec.itemID] or 0) then
-					if rec.guid and ns.cdb then ns.cdb.firstSeen[rec.guid] = now; rec.firstSeen = now end
-					rec.isNew = isNew(rec.bag, rec.slot, rec.guid, rec.count, rec.itemID, true)
+					if (rec.memo or rec.guid) and ns.cdb then ns.cdb.firstSeen[rec.memo or rec.guid] = now; rec.firstSeen = now end
+					rec.isNew = isNew(rec.bag, rec.slot, rec.memo or rec.guid, rec.count, rec.itemID, true)
 				end
 			end
 			rec.stampedNow = nil
@@ -493,11 +516,11 @@ function ns:Scan()
 				if r then
 					if g.left > 0 and not g.bank then
 						-- (some of) this stack's gain came from outside: new
-						if r.guid and ns.cdb then ns.cdb.firstSeen[r.guid] = g.at; r.firstSeen = g.at end
-						r.isNew = isNew(r.bag, r.slot, r.guid, r.count, r.itemID, true)
-					elseif g.newStack and r.guid and ns.cdb then
+						if (r.memo or r.guid) and ns.cdb then ns.cdb.firstSeen[r.memo or r.guid] = g.at; r.firstSeen = g.at end
+						r.isNew = isNew(r.bag, r.slot, r.memo or r.guid, r.count, r.itemID, true)
+					elseif g.newStack and (r.memo or r.guid) and ns.cdb then
 						local age = g.from or fallback   -- moved or split: its source's age
-						ns.cdb.firstSeen[r.guid] = age; r.firstSeen = age
+						ns.cdb.firstSeen[r.memo or r.guid] = age; r.firstSeen = age
 					end
 				end
 			end
@@ -511,13 +534,28 @@ function ns:Scan()
 	ns.loginTime = ns.loginTime or now
 	local settled = (now - ns.loginTime) > 15 and #items > 0 and not bankUnknown
 	if ns.cdb and settled then
-		for guid in pairs(ns.cdb.firstSeen) do if not seen[guid] then ns.cdb.firstSeen[guid] = nil end end
-		for guid in pairs(ns.cdb.seen) do if not seen[guid] then ns.cdb.seen[guid] = nil end end
+		-- (2.4.0-beta1) the keyring's memories go only when a scan that read the keyring finds no such key. Read means a
+		-- key was found in it: right after login its slots can be there before what's in them, and an empty-looking
+		-- keyring would forget every key (each coming back as new)
+		local keysRead = false
+		for _, rec in ipairs(items) do if rec.memo then keysRead = true; break end end
+		-- (2.4.0-beta2) an empty keyring a minute into a session since 2.4 came in (a character with no keys): from now
+		-- on a key first seen is new. (A minute: on the first login with 2.4 the keys can arrive after the settle.)
+		local kinfo = ns.KEYRING and ns.bagInfo[ns.KEYRING]
+		if kinfo and (kinfo.size or 0) > 0 and (now - ns.loginTime) > 60 then ns.cdb.keyMemos = true end
+		local function gone(k) return not seen[k] and (keysRead or not tostring(k):find("^key:")) end
+		for guid in pairs(ns.cdb.firstSeen) do if gone(guid) then ns.cdb.firstSeen[guid] = nil end end
+		for guid in pairs(ns.cdb.seen) do if gone(guid) then ns.cdb.seen[guid] = nil end end
 	end
 	local live = {}
 	for _, rec in ipairs(items) do live[rec.guid or slotKey(rec.bag, rec.slot)] = rec end
 	for _, rec in ipairs(ns.bankItems) do live[rec.guid or slotKey(rec.bag, rec.slot)] = rec end
 	for key in pairs(ns.lastCounts) do if not live[key] then ns.lastCounts[key] = nil; ns.newFlags[key] = nil end end
+	do   -- (2.4.0-beta1) a key's new dot is kept by item: it goes when no such key is held
+		local keys = {}
+		for _, rec in ipairs(items) do if rec.memo then keys[rec.memo] = true end end
+		for key in pairs(ns.newFlags) do if type(key) == "string" and key:find("^key:") and not keys[key] then ns.newFlags[key] = nil end end
+	end
 	for key, rec in pairs(live) do ns.lastCounts[key] = rec.count end
 	if ns.cdb then
 		-- Forget slot memory once the slot holds a different item (or nothing).
@@ -538,10 +576,106 @@ function ns:Scan()
 		end
 		for g in pairs(ns.instanceLinks) do if not held[g] then ns.instanceLinks[g] = nil end end
 	end
+	ns:SettleSplits(items, ns.bankItems or {})   -- (2.4.0-beta1) a stack you just split off, and where it went
 	-- Recount token items before the windows redraw (they read the totals).
 	if ns.Currency then ns.Currency:Invalidate() end
 	ns:Fire("ITEMS_CHANGED")
 	return items
+end
+
+-- (2.4.0-beta1, a player's report: with Merge Stacks on, a stack you split was drawn merged straight back into its row,
+-- so it couldn't be picked up on its own) A stack you split off keeps a row of its own until the bags close or Clean Up
+-- runs; then it merges again. ns:NoteSplit remembers which slots held the item when you split it; the first scan that
+-- finds the item in a slot that wasn't among them has found the split-off stack (ns.splitApart, slot -> item). Putting
+-- the split back where it came from (the cursor empties, no new slot) forgets it.
+ns.splitApart = {}
+function ns:NoteSplit(bag, slot, itemID)
+	if not (bag and slot and itemID) then return end
+	local held = {}
+	for _, list in ipairs({ ns.items or {}, ns.bankItems or {} }) do
+		for _, r in ipairs(list) do if r.itemID == itemID and r.bag and r.slot then held[slotKey(r.bag, r.slot)] = true end end
+	end
+	-- (2.4.0-beta4) the slot it came from and the count it had, to tell a split put back from one still on its way
+	-- (2.4.0-beta5) and its age, which the stack split off keeps
+	local before, age
+	for _, r in ipairs(ns.items or {}) do if r.bag == bag and r.slot == slot then before, age = r.count, r.firstSeen end end
+	for _, r in ipairs(ns.bankItems or {}) do if r.bag == bag and r.slot == slot then before, age = r.count, r.firstSeen end end
+	ns.splitPending = { itemID = itemID, held = held, bag = bag, from = slotKey(bag, slot), before = before, age = age }
+	ns:Debug("Split: item %d from %d:%d (%s held)", itemID, bag, slot, tostring(before))
+end
+-- (2.4.0-beta4, Shweep on beta3: "after splitting they are remerging again") A split was forgotten whenever a scan
+-- found the cursor empty, and in the game the cursor empties a moment before the stack put down shows in its slot: a
+-- scan in between forgot it, and the stack merged back. Now it's forgotten only when it was put back where it came
+-- from (that stack has its count again and the game has let go of it), or when the cursor has been empty this long
+-- with nowhere new for it.
+ns.SPLIT_GRACE = 3
+-- (2.4.0-beta2, the tester on beta1: "still doesn't seem to work") The bags window's slots are the game's own item
+-- buttons, and their Shift+click splits through the game's code, not BagSmith's (only the single bag windows' buttons
+-- are BagSmith's own). So every split is noticed where it happens: after the game's own split call, watched the way
+-- addons safely watch the game's functions (hooksecurefunc), whoever made it.
+function ns:WatchSplits()
+	if ns.splitsWatched or type(hooksecurefunc) ~= "function" then return end
+	if not (C_Container and type(C_Container.SplitContainerItem) == "function") then return end
+	ns.splitsWatched = true
+	hooksecurefunc(C_Container, "SplitContainerItem", function(bag, slot)
+		local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
+		ns:NoteSplit(bag, slot, ok and info and info.itemID or nil)
+	end)
+end
+ns:WatchSplits()
+ns:OnSignal("ADDON_READY", function() ns:WatchSplits() end)
+function ns:SettleSplits(...)
+	local bySlot, counts, locked, recs = {}, {}, {}, {}
+	for i = 1, select("#", ...) do
+		for _, r in ipairs(select(i, ...) or {}) do
+			if r.bag and r.slot and r.itemID then
+				local k = slotKey(r.bag, r.slot)
+				bySlot[k], counts[k], locked[k], recs[k] = r.itemID, r.count or 1, r.isLocked, r
+			end
+		end
+	end
+	local p = ns.splitPending
+	if p then
+		local holding = CursorHasItem and CursorHasItem()
+		local now = GetTime()
+		if holding then p.emptySince = nil else p.emptySince = p.emptySince or now end
+		if not holding and now - p.emptySince > ns.SPLIT_GRACE then
+			ns.splitPending = nil
+			ns:Debug("Split: forgotten (put down nowhere new)")
+		else
+			local found = false
+			for k, id in pairs(bySlot) do
+				if id == p.itemID and not p.held[k] then
+					ns.splitApart[k] = id; found = true
+					ns:Debug("Split: kept apart at %s", k)
+					-- (2.4.0-beta5, Shweep: "can recent be less sensative and care about new to the bag not new in other ways,
+					-- like splitting") not new: it keeps the age of the stack it came from, so it stays out of Recent Items.
+					-- (The scan's own check, a stack that shrank by as much since the last scan, misses in the game: the
+					-- stack you split from shrinks while the split is on your cursor, and a scan then has counted it.)
+					local r = recs[k]
+					if r and p.age then
+						r.firstSeen, r.stampedNow = p.age, nil
+						if ns.cdb and r.guid then ns.cdb.firstSeen[r.guid] = p.age end
+					end
+				end
+			end
+			if found then
+				ns.splitPending = nil
+			elseif not holding and p.from and p.before and counts[p.from] == p.before and not locked[p.from] then
+				ns.splitPending = nil
+				ns:Debug("Split: put back on its stack")
+			end
+		end
+	end
+	-- a slot that no longer holds that item has nothing to keep apart
+	for k, id in pairs(ns.splitApart) do if bySlot[k] ~= id then ns.splitApart[k] = nil end end
+end
+function ns:SplitApart(r) return r and r.bag and r.slot and r.itemID and ns.splitApart[slotKey(r.bag, r.slot)] == r.itemID or false end
+function ns:ClearSplitApart()
+	ns.splitPending = nil
+	if next(ns.splitApart) == nil then return false end
+	ns.splitApart = {}
+	return true
 end
 -- (1.10.0-beta16, B15-1) The link of the item a record stands for, read from its slot now. Only when the slot still
 -- holds that item and, where the client gives instances, that same instance; a record with no instance is not matched
@@ -860,8 +994,10 @@ function ns:RecentRecords(records)
 	for k in pairs(sticky) do if not held[k] then sticky[k] = nil end end   -- gone entirely
 	local when = {}
 	local out = {}
+	-- (2.4.0-beta1) Keys in Recent Items off: what's on the keyring stays out
+	local noKeys = ns.db and ns.db.recentKeys == false
 	for _, r in ipairs(records or {}) do
-		if not r.empty and r.firstSeen then
+		if not r.empty and r.firstSeen and not (noKeys and r.memo) then
 			local t = r.firstSeen
 			if r.merged and r.itemID then
 				local k = key(r)

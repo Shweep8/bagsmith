@@ -724,8 +724,37 @@ function ns:BuildLanes(records, grp, opts)
 		return a.bagIndex < b.bagIndex
 	end)
 	local sorter = opts.sorter or ns:CurrentSorter()
-	for _, lane in ipairs(lanes) do table.sort(lane.items, sorter) end
+	for _, lane in ipairs(lanes) do table.sort(lane.items, sorter); ns:SplitsBeside(lane.items) end
 	return lanes
+end
+
+-- (2.4.0-beta5, Shweep: "at least visually for 'by section' especially can we show a split beside it's matching item")
+-- A stack you split off (ns.splitApart) follows its own item's row in a sorted list, whatever the sort: with Sort: Off
+-- or a header sort (Qty, Value, AH Price) a stack of 5 sorted away from the 22 it came from. Right after the last row
+-- of its item in the same list; where its item has no other row there, it keeps its sorted place. In place.
+function ns:SplitsBeside(items)
+	if not (items and ns.splitApart and next(ns.splitApart)) then return end
+	local function keyOf(r) return not r.empty and r.itemID and ns.MergeKey(r) or nil end
+	local homeAt, any = {}, false
+	for i, r in ipairs(items) do
+		local k = keyOf(r)
+		if k then if ns:SplitApart(r) then any = true else homeAt[k] = i end end
+	end
+	if not any then return end
+	local follow = {}
+	for _, r in ipairs(items) do
+		local k = keyOf(r)
+		if k and homeAt[k] and ns:SplitApart(r) then follow[k] = follow[k] or {}; table.insert(follow[k], r) end
+	end
+	local out = {}
+	for i, r in ipairs(items) do
+		local k = keyOf(r)
+		if not (k and homeAt[k] and ns:SplitApart(r)) then
+			out[#out + 1] = r
+			if k and homeAt[k] == i and follow[k] then for _, f in ipairs(follow[k]) do out[#out + 1] = f end end
+		end
+	end
+	for i = 1, #out do items[i] = out[i] end
 end
 
 -- Merge Stacks joins stacks of the same stackable item. Items that don't

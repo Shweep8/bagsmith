@@ -61,11 +61,11 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(not corners:IsShown() and not bags:IsShown(), skin .. ": folded away while another page is open")
 	P:ShowPage("icons"); M.runTimers()
 	check(corners:IsShown() and bags:IsShown() and icons.arrow ~= nil, skin .. ": shown, indented, while Item Icons is open")
-	check(P.NEW.pages.iconcorners and P.NEW.pages.specialbags and P:NewPage("iconcorners") and P:NewPage("specialbags"), skin .. ": 2.3's NEW on both")
+	-- (by design since 2.4.0-beta1: both were NEW in 2.3; 2.4's list does not carry them, so no tag shows, and where it
+	-- sat, after the name with room, is no longer checked here)
+	check(not P.NEW.pages.iconcorners and not P.NEW.pages.specialbags and not P:NewPage("iconcorners") and not P:NewPage("specialbags"), skin .. ": no longer NEW on either (2.3's)")
 	for _, b in ipairs({ corners, bags }) do
-		local x = b.newTag and b.newTag.points[1][4]
-		local textEnd = 18 + 14 + 4 + #b.text.text * 6   -- (the mock measures 6 a letter)
-		check(tagOn(b) and x and textEnd + 6 <= x, skin .. ": " .. b.text.text .. ": NEW shows after the name, with room (" .. textEnd .. ", tag at " .. tostring(x) .. ")")
+		check(not tagOn(b), skin .. ": " .. b.text.text .. ": no NEW tag")
 	end
 
 	------------------------------------------------------------------------

@@ -80,7 +80,7 @@ do
 	-- someone who saw it during the betas (a beta counts as its release for this) is not shown it again
 	local n2 = boot("2.3.0", "2.3.0")
 	check(not n2.WhatsNew:Pending(), "a beta tester who has seen the card does not get it again from the release")
-	check(n.SettingsPanel.NEW.release == "2.3", "Settings' NEW tags are 2.3's")
+	check(n.SettingsPanel.NEW.release == "2.4", "Settings' NEW tags are 2.4's now")   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; it is 2.4's now)
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")
 end
 
