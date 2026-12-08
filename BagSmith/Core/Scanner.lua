@@ -596,10 +596,11 @@ function ns:NoteSplit(bag, slot, itemID)
 		for _, r in ipairs(list) do if r.itemID == itemID and r.bag and r.slot then held[slotKey(r.bag, r.slot)] = true end end
 	end
 	-- (2.4.0-beta4) the slot it came from and the count it had, to tell a split put back from one still on its way
-	local before
-	for _, r in ipairs(ns.items or {}) do if r.bag == bag and r.slot == slot then before = r.count end end
-	for _, r in ipairs(ns.bankItems or {}) do if r.bag == bag and r.slot == slot then before = r.count end end
-	ns.splitPending = { itemID = itemID, held = held, bag = bag, from = slotKey(bag, slot), before = before }
+	-- (2.4.0-beta5) and its age, which the stack split off keeps
+	local before, age
+	for _, r in ipairs(ns.items or {}) do if r.bag == bag and r.slot == slot then before, age = r.count, r.firstSeen end end
+	for _, r in ipairs(ns.bankItems or {}) do if r.bag == bag and r.slot == slot then before, age = r.count, r.firstSeen end end
+	ns.splitPending = { itemID = itemID, held = held, bag = bag, from = slotKey(bag, slot), before = before, age = age }
 	ns:Debug("Split: item %d from %d:%d (%s held)", itemID, bag, slot, tostring(before))
 end
 -- (2.4.0-beta4, Shweep on beta3: "after splitting they are remerging again") A split was forgotten whenever a scan
@@ -624,12 +625,12 @@ end
 ns:WatchSplits()
 ns:OnSignal("ADDON_READY", function() ns:WatchSplits() end)
 function ns:SettleSplits(...)
-	local bySlot, counts, locked = {}, {}, {}
+	local bySlot, counts, locked, recs = {}, {}, {}, {}
 	for i = 1, select("#", ...) do
 		for _, r in ipairs(select(i, ...) or {}) do
 			if r.bag and r.slot and r.itemID then
 				local k = slotKey(r.bag, r.slot)
-				bySlot[k], counts[k], locked[k] = r.itemID, r.count or 1, r.isLocked
+				bySlot[k], counts[k], locked[k], recs[k] = r.itemID, r.count or 1, r.isLocked, r
 			end
 		end
 	end
@@ -643,7 +644,21 @@ function ns:SettleSplits(...)
 			ns:Debug("Split: forgotten (put down nowhere new)")
 		else
 			local found = false
-			for k, id in pairs(bySlot) do if id == p.itemID and not p.held[k] then ns.splitApart[k] = id; found = true; ns:Debug("Split: kept apart at %s", k) end end
+			for k, id in pairs(bySlot) do
+				if id == p.itemID and not p.held[k] then
+					ns.splitApart[k] = id; found = true
+					ns:Debug("Split: kept apart at %s", k)
+					-- (2.4.0-beta5, Shweep: "can recent be less sensative and care about new to the bag not new in other ways,
+					-- like splitting") not new: it keeps the age of the stack it came from, so it stays out of Recent Items.
+					-- (The scan's own check, a stack that shrank by as much since the last scan, misses in the game: the
+					-- stack you split from shrinks while the split is on your cursor, and a scan then has counted it.)
+					local r = recs[k]
+					if r and p.age then
+						r.firstSeen, r.stampedNow = p.age, nil
+						if ns.cdb and r.guid then ns.cdb.firstSeen[r.guid] = p.age end
+					end
+				end
+			end
 			if found then
 				ns.splitPending = nil
 			elseif not holding and p.from and p.before and counts[p.from] == p.before and not locked[p.from] then

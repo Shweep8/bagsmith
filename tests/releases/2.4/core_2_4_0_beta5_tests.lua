@@ -65,3 +65,47 @@ do
 	check(same(o.plate.borderColor, { 0.94, 0.58, 0.58 }), "the plate's edge turns red with the words")
 	check((n.errors or 0) == 0, "no errors")
 end
+
+------------------------------------------------------------------------
+-- (Shweep: "can recent be less sensative and care about new to the bag not new in other ways, like splitting") A stack
+-- you split off isn't new: it keeps the age of the stack it came from, so it stays out of Recent Items. The scanner's
+-- own check (a new stack while another shrank by that much since the last scan) misses in the game, where the stack
+-- you split from shrinks while the split is still on your cursor and a scan in between has already counted it; the
+-- split BagSmith watched (ns.splitPending) now hands its age on (Core/Scanner.lua ns:SettleSplits).
+------------------------------------------------------------------------
+do
+	package.loaded.mock = nil
+	local M = require("mock")
+	M.sizes[0] = 10
+	for b = 1, 5 do M.sizes[b] = 0 end
+	local function linen(c) return { id = 2589, name = "Linen Cloth", q = 1, count = c, stack = 20, class = 7, subclass = 5, type = "Tradeskill", sub = "Cloth", price = 13 } end
+	M.put(0, 1, linen(20)); M.put(0, 2, linen(7))
+	C_Container.SplitContainerItem = function(bag, slot, count)
+		local it = M.bags[bag][slot]; it.count = it.count - count; it.locked = true
+		M.cursorItem = it.id; M.cursorCount = count
+	end
+	M.now = 1790000000
+	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
+	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", mergeStacks = true, recentSection = true } }, whatsNewSeen = "2.4.0" }
+	local n = M.loadAddon("BagSmith")
+	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD", true, false); M.runTimers(); M.runTimers()
+	local function inRecent(bag, slot) for _, r in ipairs(n:RecentRecords(n.items)) do if r.bag == bag and r.slot == slot then return true end end return false end
+	local function recentLinen() for _, r in ipairs(n:RecentRecords(n.items)) do if r.itemID == 2589 then return true end end return false end
+	check(not recentLinen(), "(setup) the Linen Cloth you logged in with isn't in Recent Items")
+	M.now = M.now + 120
+	-- the game's order: split, a scan while it's on the cursor (the stack it came from already shows 15), then it lands
+	C_Container.SplitContainerItem(0, 1, 5); M.fire("ITEM_LOCK_CHANGED", 0, 1); n:Scan()
+	M.now = M.now + 2
+	M.cursorItem, M.cursorCount = nil, nil
+	M.put(0, 6, linen(5)); M.bags[0][1].locked = nil; n:Scan()
+	check(n.splitApart["0:6"] == 2589, "(setup) the split landed in slot 6")
+	check(not inRecent(0, 6) and not recentLinen(), "the stack you split off isn't new: it stays out of Recent Items")
+	local src; for _, r in ipairs(n.items) do if r.bag == 0 and r.slot == 1 then src = r end end
+	local split6; for _, r in ipairs(n.items) do if r.bag == 0 and r.slot == 6 then split6 = r end end
+	check(src and split6 and split6.firstSeen == src.firstSeen, "it keeps the age of the stack it came from")
+	-- new Linen Cloth from loot still is new
+	M.now = M.now + 60
+	M.put(0, 8, linen(3)); n:Scan()
+	check(inRecent(0, 8), "Linen Cloth you loot later is new, as ever")
+	check((n.errors or 0) == 0, "no errors")
+end
