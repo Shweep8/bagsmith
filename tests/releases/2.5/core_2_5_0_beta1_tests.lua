@@ -2,7 +2,7 @@
 -- The first beta of 2.5 (Shweep, 7 Dec US Eastern: "yes to all your picks, build beta1"; and "in beta 1 also remove info
 -- about gamepad plug within plugin area"): controller support, built in (its sets: core_2_5_0_beta1_controller_tests.lua
 -- and core_2_5_0_beta1_controller_grid_tests.lua). This set pins the build: the version, the changelog's 2.5.0
--- section (a Heads up for the new file), and the Gamepad companion's retirement in Settings > Plugins and /bs gamepad.
+-- section (no Heads up: Forever reads new files on /reload, found 8 Dec), and the Gamepad companion's retirement in Settings > Plugins and /bs gamepad.
 
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 
@@ -21,8 +21,9 @@ local log = slurp("BagSmith/CHANGELOG.md")
 local top = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## 2%.4%.1\n")   -- (by design since 2.4.1 came into dev: the hotfix sits between)
 check(top ~= nil and log:find("^## 2%.5%.0\n") and not log:find("## 2%.5%.0%-beta"), "one 2.5.0 section, at the top, right above 2.4.1, no beta sections")
 top = "\n" .. (top or "")
-check(top:find("\n*Heads up:*\n- *Restart the game fully after updating, not just /reload. 2.5 adds a new file.*\n", 1, true) ~= nil,
-	"a Heads up: restart the game fully, 2.5 adds a new file")
+-- (by design since 8 Dec: Shweep's test, 2.5.0-beta1 dropped over 2.4.1 in a running game and only reloaded, found the
+-- new file read ("Files not read: none"): Forever reads an addon's new files on /reload, so no restart to ask for)
+check(not top:find("Heads up", 1, true) and not top:find("Restart the game", 1, true), "no Heads up: a new file needs no restart on Forever")
 local nw = top:find("\nNew:\n", 1, true)
 local count = 0
 if nw then for _ in top:sub(nw):gmatch("\n%- ") do count = count + 1 end end
