@@ -1,3 +1,4 @@
+-- (by design since 2.5.0-beta3, Shweep: "Rarity everywhere": BagSmith's own word for an item's quality is Rarity: the sort button, the Filters window's heading and its note, a rule's name)
 -- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
 -- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 -- ======== 1.10.0-beta3 (Shweep, 22 Nov) ========
@@ -167,12 +168,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local texts = {}
 	for i, it in ipairs(menu) do texts[i] = it.text end
 	-- (by design since 1.10.0-beta6: one quiet line after them says the optional ItemTree addon adds more)
-	check(anchor == f.add and table.concat(texts, " | ") == "What should the rule look at? | About the item | Type | Slot | Quality | Binding | Item Level | Name | What it is for | Food, Drink and Potions | Quest Item | Crafting Material | Usable by Me | Value | Vendor Value | Optional: the ItemTree addon adds more rules here."
+	check(anchor == f.add and table.concat(texts, " | ") == "What should the rule look at? | About the item | Type | Slot | Rarity | Binding | Item Level | Name | What it is for | Food, Drink and Potions | Quest Item | Crafting Material | Usable by Me | Value | Vendor Value | Optional: the ItemTree addon adds more rules here."
 		and menu[1].title and pick(menu, "Type").tip:find("Cloth", 1, true) and menu[#menu].disabled, S0 .. "the menu: the kinds of rule, each with a hint")
 	-- Quality: every choice on the row
-	pick(menu, "Quality").onClick(); M.runTimers()
+	pick(menu, "Rarity").onClick(); M.runTimers()
 	local r1 = f.rows[1]
-	check(#E.draft.rows == 1 and r1:IsShown() and r1.label.text == "Quality" and r1.verb.label.text == "is" and not r1.verb.active, S0 .. "Quality: a row that says Quality is")
+	check(#E.draft.rows == 1 and r1:IsShown() and r1.label.text == "Rarity" and r1.verb.label.text == "is" and not r1.verb.active, S0 .. "Quality: a row that says Quality is")
 	check(chipTexts(r1) == "Poor, Common, Uncommon, Rare, Epic, Legendary" and not r1.choose:IsShown(), S0 .. "its six choices on the row, none picked (" .. chipTexts(r1) .. ")")
 	check(r1.note:IsShown() and r1.note.text == "Pick at least one, or this rule is ignored." and f.hint:IsShown() and f.hint.text == "Pick two or more on one line and any of them counts.", S0 .. "nothing picked: the row says it's ignored; the hint about picking two appears")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 10 #2)
 	check(shownLines(f)[2].name.text == "Nothing goes here yet. Pick something on a rule.", S0 .. "and the list says to pick something")
@@ -442,7 +443,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(f.save); M.runTimers()
 	row = nil
 	for _, w in ipairs(P.pools.csec or {}) do if w:IsShown() and w.id == cloth then row = w end end
-	check(row and row.sub.text == "Fits all: Type is Trade Goods: Cloth; Quality is Common", S0 .. "saved: Settings shows the new rules in words (" .. tostring(row and row.sub.text) .. ")")
+	check(row and row.sub.text == "Fits all: Type is Trade Goods: Cloth; Rarity is Common", S0 .. "saved: Settings shows the new rules in words (" .. tostring(row and row.sub.text) .. ")")
 	check(newBtn ~= nil, S0 .. "(New Section... is on the page)")
 	click(newBtn); M.runTimers()
 	check(f:IsShown() and E.draft.id == nil and f.title.text == "New Section" and #E.draft.rows == 0, S0 .. "New Section... opens the editor for a new one")

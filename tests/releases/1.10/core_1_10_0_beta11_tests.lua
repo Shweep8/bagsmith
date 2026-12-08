@@ -1,3 +1,4 @@
+-- (by design since 2.5.0-beta3, Shweep: "Rarity everywhere": BagSmith's own word for an item's quality is Rarity: the sort button, the Filters window's heading and its note, a rule's name)
 -- (by design since 2.0.0-beta7: Settings' Sections pages are redone, the cards this set reads are folded More cards
 -- there. This set is about the settings, the fold is the beta7 sets'; so every More card is opened after each load.)
 -- ======== 1.10.0-beta11 (Shweep, 22 Nov: "build beta 11"; in scope by his "I think 5 and 6 should be done too") ========
@@ -214,7 +215,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(f.add)
 	local texts = {}
 	for i, item in ipairs(menu) do texts[i] = item.text end
-	check(table.concat(texts, " | ") == "What should the rule look at? | About the item | Type | Slot | Quality | Binding | Item Level | Name | What it is for | Food, Drink and Potions | Quest Item | Crafting Material | Usable by Me | Value | Vendor Value | Optional: the ItemTree addon adds more rules here.",
+	check(table.concat(texts, " | ") == "What should the rule look at? | About the item | Type | Slot | Rarity | Binding | Item Level | Name | What it is for | Food, Drink and Potions | Quest Item | Crafting Material | Usable by Me | Value | Vendor Value | Optional: the ItemTree addon adds more rules here.",
 		S0 .. "+ Add a Rule, in groups (" .. table.concat(texts, " | ") .. ")")
 	local function entry(text) for _, item in ipairs(menu) do if item.text == text then return item end end end
 	check(entry("About the item").disabled and not entry("About the item").onClick and entry("What it is for").disabled and entry("Value").disabled, S0 .. "each group's name is a quiet line, not a choice")

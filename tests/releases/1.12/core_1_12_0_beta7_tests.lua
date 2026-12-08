@@ -1,3 +1,4 @@
+-- (by design since 2.5.0-beta3, Shweep: "Rarity everywhere": BagSmith's own word for an item's quality is Rarity: the sort button, the Filters window's heading and its note, a rule's name)
 -- ======== 1.12.0-beta7 (Shweep, 28 Nov: "build beta  7") ========
 -- The third audit (of beta6) cleared the code: both beta5 blockers closed, no new blocker, "advance to the Forever
 -- release check". Its one note, Low, B6-A1: a window sorted by a registered column that then becomes unavailable kept
@@ -89,7 +90,7 @@ do
 	local n, M, V = boot()
 	n:Set("grp", "none"); n:Set("sort", "quality"); n:RefreshViews(true); M.runTimers()
 	local normal = names(V)
-	check(normal == "Better Belt | First Ring | Level Only | Slight Gloves | Linen Cloth | Old Belt" and label(V) == "Sort: Quality", "(the configured sort, by quality: " .. normal .. ")")
+	check(normal == "Better Belt | First Ring | Level Only | Slight Gloves | Linen Cloth | Old Belt" and label(V) == "Sort: Rarity", "(the configured sort, by quality: " .. normal .. ")")
 	local fail, calls = false, 0
 	BagSmith.API.RegisterColumn("External Rank", "rank", function(d) calls = calls + 1; if fail then error("no") end; return "r", d.itemID end)
 	local key = "x:rank"
@@ -102,7 +103,7 @@ do
 	n:RefreshViews(true); M.runTimers(); M.runTimers()
 	check(d.off == true and not col(V, key), "(the column failed five times and has left the row)")
 	check(n:ActiveColSort(V.st) == nil and V.st.colSort ~= nil and V.st.colSort.key == key, "the window is no longer sorted by it, though the choice is kept")
-	check(label(V) == "Sort: Quality" and V.btnSort.active == false, "the Sort button names the sort in use and is no longer lit: " .. label(V))
+	check(label(V) == "Sort: Rarity" and V.btnSort.active == false, "the Sort button names the sort in use and is no longer lit: " .. label(V))
 	check(names(V) == normal, "and the list is in that order, not by name: " .. names(V))
 	local stopped = calls
 	n:RefreshViews(true); M.runTimers()
@@ -130,7 +131,7 @@ do
 	_G.PawnCommon.ShowBagUpgradeAdvisor = false
 	n.Pawn:OnPawnRefresh("advisor off"); M.runTimers(); M.runTimers(); M.runTimers()
 	check(not col(V, "pawn") and n:ActiveColSort(V.st) == nil and V.st.colSort.key == "pawn", "Pawn's advisor off: the column is away and so is its sort; the choice is kept")
-	check(label(V) == "Sort: Quality" and names(V) == normal, "the list is in its configured order and the button says so: " .. label(V) .. " / " .. names(V))
+	check(label(V) == "Sort: Rarity" and names(V) == normal, "the list is in its configured order and the button says so: " .. label(V) .. " / " .. names(V))
 	_G.PawnCommon.ShowBagUpgradeAdvisor = true
 	n.Pawn:OnPawnRefresh("advisor on"); M.runTimers(); M.runTimers(); M.runTimers()
 	check(col(V, "pawn") ~= nil and n:ActiveColSort(V.st) == V.st.colSort and label(V) == "Sort: Upgrade", "the advisor on again: the column is back, and the window is sorted by it again")   -- (by design since 2.2.0-beta1: the column is Upgrade now, from whichever upgrade addon is in use; its key stays pawn)

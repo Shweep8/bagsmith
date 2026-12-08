@@ -1,3 +1,4 @@
+-- (by design since 2.5.0-beta3, Shweep: "Rarity everywhere": BagSmith's own word for an item's quality is Rarity: the sort button, the Filters window's heading and its note, a rule's name)
 -- (by design since 2.0.0-beta1) Settings was redesigned in 2.0: on Style and Windows the settings beyond the essentials
 -- sit in folded More cards. This set is about those settings, not the fold, so wherever it loads the addon it reads
 -- Settings with every More card open (SettingsPanel.moreOpen). The fold itself, closed by default, is tested in
@@ -108,17 +109,17 @@ local QUALITY = "Better Belt | First Ring | Level Only | Slight Gloves | Linen C
 ------------------------------------------------------------------------
 do
 	local n, M, V = start()
-	check(keys(V) == "c,n,pawn,t,bd,v,w,age,fv,cc,jk" and names(V) == QUALITY and label(V) == "Sort: Quality" and not lit(V), "(the bags as they start: by quality, no header sort)")
+	check(keys(V) == "c,n,pawn,t,bd,v,w,age,fv,cc,jk" and names(V) == QUALITY and label(V) == "Sort: Rarity" and not lit(V), "(the bags as they start: by quality, no header sort)")
 	V:SetGlobal(true); settle(M)
 	local globalQuality = names(V)
-	check(keys(V) == "c,n,who,w,v,t,bd" and label(V) == "Sort: Quality" and not lit(V), "(Global Inventory as it starts: its own columns, by quality)")
+	check(keys(V) == "c,n,who,w,v,t,bd" and label(V) == "Sort: Rarity" and not lit(V), "(Global Inventory as it starts: its own columns, by quality)")
 	V:SetGlobal(false); settle(M)
 	-- Pawn's: the auditor's case
 	click(M, V, "pawn")
 	check(label(V) == "Sort: Upgrade" and lit(V) and names(V):find("^Better Belt | Slight Gloves") ~= nil, "the bags sorted by Pawn's heading: " .. names(V))   -- (by design since 2.2.0-beta1: the column is Upgrade now, from whichever upgrade addon is in use; its key stays pawn)
 	V:SetGlobal(true); settle(M)
 	check(not col(V, "pawn") and not V:OffersColumn("pawn") and n:ActiveColSort(V.st, V) == nil, "Global Inventory has no Pawn column, so the bags' sort by it is not in use there")
-	check(label(V) == "Sort: Quality" and not lit(V), "its Sort button names its own sort and is not lit: " .. label(V))
+	check(label(V) == "Sort: Rarity" and not lit(V), "its Sort button names its own sort and is not lit: " .. label(V))
 	check(names(V) == globalQuality, "and its list is in that order, not by name: " .. names(V))
 	check(V.st.colSort and V.st.colSort.key == "pawn" and V.st.colSort.dir == "desc", "the bags' choice is kept")
 	V:SetGlobal(false); settle(M)
@@ -129,7 +130,7 @@ do
 		click(M, V, c[1])
 		local inBags = label(V)
 		V:SetGlobal(true); settle(M)
-		check(inBags == "Sort: " .. c[2] and label(V) == "Sort: Quality" and not lit(V) and names(V) == globalQuality and V.st.colSort.key == c[1],
+		check(inBags == "Sort: " .. c[2] and label(V) == "Sort: Rarity" and not lit(V) and names(V) == globalQuality and V.st.colSort.key == c[1],
 			c[2] .. ": named on the bags' button, not on Global Inventory's, which keeps its own order")
 		V:SetGlobal(false); settle(M)
 		check(label(V) == "Sort: " .. c[2] and lit(V), c[2] .. ": back in the bags, still the sort")
@@ -140,11 +141,11 @@ do
 	click(M, V, "sl")
 	V:SetGlobal(true); settle(M)
 	local G = n.Inventory:Settings()
-	check(not n.IndexOf(G.cols, "sl") and not col(V, "sl") and label(V) == "Sort: Quality" and not lit(V) and names(V) == globalQuality, "Slot, unticked in Global Inv Columns: the bags' sort by it is not in use there")
+	check(not n.IndexOf(G.cols, "sl") and not col(V, "sl") and label(V) == "Sort: Rarity" and not lit(V) and names(V) == globalQuality, "Slot, unticked in Global Inv Columns: the bags' sort by it is not in use there")
 	table.insert(G.cols, "sl"); n:RefreshViews(true); settle(M)
 	check(col(V, "sl") ~= nil and label(V) == "Sort: Slot" and lit(V), "ticked there, the column shows and the sort is in use: " .. label(V))
 	table.remove(G.cols, n.IndexOf(G.cols, "sl")); n:RefreshViews(true); settle(M)
-	check(label(V) == "Sort: Quality" and not lit(V), "unticked again, it steps aside again")
+	check(label(V) == "Sort: Rarity" and not lit(V), "unticked again, it steps aside again")
 	V:SetGlobal(false); settle(M)
 	-- a column both sides show carries over, as it always has
 	V.st.colSort = nil
@@ -165,7 +166,7 @@ do
 	click(M, V, "who")
 	check(label(V) == "Sort: Who" and lit(V) and V.st.colSort.global == true, "Global Inventory sorted by Who's heading")
 	V:SetGlobal(false); settle(M)
-	check(not col(V, "who") and not V:OffersColumn("who") and label(V) == "Sort: Quality" and not lit(V) and names(V) == QUALITY, "the bags have no Who column: their button names their own sort, not lit, the list in that order: " .. label(V))
+	check(not col(V, "who") and not V:OffersColumn("who") and label(V) == "Sort: Rarity" and not lit(V) and names(V) == QUALITY, "the bags have no Who column: their button names their own sort, not lit, the list in that order: " .. label(V))
 	check(V.st.colSort and V.st.colSort.key == "who", "Global Inventory's choice is kept")
 	V:SetGlobal(true); settle(M)
 	check(label(V) == "Sort: Who" and lit(V), "and is in use again when it shows")
@@ -226,7 +227,7 @@ do
 	local byType = names(V)
 	check(label(V) == "Sort: Type" and lit(V) and byType ~= QUALITY, "(the bags sorted by Type's heading: " .. byType .. ")")
 	tick(n, M, "t", false); settle(M)
-	check(not col(V, "t") and label(V) == "Sort: Quality" and not lit(V) and names(V) == QUALITY, "Type unticked in Bag Columns: the list is back on its usual sort and the button says so: " .. label(V))
+	check(not col(V, "t") and label(V) == "Sort: Rarity" and not lit(V) and names(V) == QUALITY, "Type unticked in Bag Columns: the list is back on its usual sort and the button says so: " .. label(V))
 	check(V.st.colSort and V.st.colSort.key == "t", "the choice is kept")
 	tick(n, M, "t", true); settle(M)
 	check(label(V) == "Sort: Type" and lit(V) and names(V) == byType, "ticked again: sorted by Type again")
@@ -239,12 +240,12 @@ do
 	local B = n.Window.bank
 	B.RowWidth = function() return 900 end
 	n:RefreshViews(true); settle(M)
-	check(names(B) == "Rare Unrated | Linen Cloth" and label(B) == "Sort: Quality", "(the bank by quality)")
+	check(names(B) == "Rare Unrated | Linen Cloth" and label(B) == "Sort: Rarity", "(the bank by quality)")
 	click(M, B, "c")
 	check(label(B) == "Sort: Qty" and lit(B) and names(B) == "Linen Cloth | Rare Unrated", "(the bank sorted by Qty's heading)")
 	check(label(V) == "Sort: Type" and lit(V), "(the bags' sort is its own)")
 	tick(n, M, "c", false, n.db.bankCols); settle(M)
-	check(label(B) == "Sort: Quality" and not lit(B) and names(B) == "Rare Unrated | Linen Cloth" and B.st.colSort.key == "c", "Qty unticked in Bank Columns: the bank is back on its usual sort, the choice kept")
+	check(label(B) == "Sort: Rarity" and not lit(B) and names(B) == "Rare Unrated | Linen Cloth" and B.st.colSort.key == "c", "Qty unticked in Bank Columns: the bank is back on its usual sort, the choice kept")
 	check(n.IndexOf(n.db.cols, "c") and label(V) == "Sort: Type", "(Bag Columns still has Qty, and the bags are untouched)")
 	tick(n, M, "c", true, n.db.bankCols); settle(M)
 	check(label(B) == "Sort: Qty" and lit(B) and names(B) == "Linen Cloth | Rare Unrated", "ticked again: by Qty again")

@@ -9457,13 +9457,13 @@ end)()
 	local function scan(frame)
 		for _, c in ipairs(frame.children or {}) do scan(c) end
 		for _, r in ipairs(frame.regions or {}) do
-			if r.text == "Quality" then found = true end
+			if r.text == "Rarity" then found = true end   -- (by design since 2.5.0-beta3, Shweep: "Rarity everywhere")
 			if r.text == "Quick picks" then picks = true end
 			if r.text == "Type / Sections" or r.text == "Category" then oldName = true end
 		end
 	end
 	scan(f)
-	check(found and picks and not oldName, "the Filters window is headed Quality and Quick picks; the old category row is a rule now")
+	check(found and picks and not oldName, "the Filters window is headed Rarity and Quick picks; the old category row is a rule now")
 	f:Hide()
 end)()
 

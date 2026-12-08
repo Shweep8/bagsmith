@@ -1,3 +1,4 @@
+-- (by design since 2.5.0-beta3, Shweep: "Rarity everywhere": BagSmith's own word for an item's quality is Rarity: the sort button, the Filters window's heading and its note, a rule's name)
 -- ======== 1.10.0-beta1 (Shweep, 20 Nov) ========
 -- Custom sections that fill themselves (a player's idea, built Shweep's way: "rules on custom sections", "an item can
 -- only appear in one category", "incredibly user-friendly"). Core/Rules.lua: a section's rules, { mode, rows }; the
@@ -93,7 +94,7 @@ end)()
 	check(not R:Fits(typeRule(CLOTH), blank) and not R:Fits(row("type", { CLOTH }, true), blank) and not R:Fits(row("bind", { "bop" }, true), blank), "a detail not known yet never fits, even with \"is not\"")
 	-- words
 	check(R:RowText({ k = "bind", v = { "bop" }, n = true }) == "Binding is not Soulbound", "in words: Binding is not Soulbound")
-	check(R:RowText({ k = "quality", v = { 1, 2, 3 } }) == "Quality is Common, Uncommon or Rare", "Quality is Common, Uncommon or Rare")
+	check(R:RowText({ k = "quality", v = { 1, 2, 3 } }) == "Rarity is Common, Uncommon or Rare", "Quality is Common, Uncommon or Rare")
 	check(R:Summary(typeRule(CLOTH)) == "Type is Trade Goods: Cloth", "a type named from an item in your bags: " .. R:Summary(typeRule(CLOTH)))
 	check(R:Summary(both):find("^Fits all: Type is Armor; Binding is Binds when equipped$"), "more than one row: \"Fits all: ...\" (" .. R:Summary(both) .. ")")
 	check(R:Summary(either):find("^Fits any: "), "or \"Fits any: ...\"")

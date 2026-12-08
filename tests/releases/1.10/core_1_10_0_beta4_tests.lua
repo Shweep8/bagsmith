@@ -1,3 +1,4 @@
+-- (by design since 2.5.0-beta3, Shweep: "Rarity everywhere": BagSmith's own word for an item's quality is Rarity: the sort button, the Filters window's heading and its note, a rule's name)
 -- ======== 1.10.0-beta4 (Shweep, 22 Nov: "go ahead w/ next beta") ========
 -- The Filters window, rebuilt on the rules a custom section has: Search, Quality and Quick picks at the top, then
 -- "Only show items that fit [all of these | any one of these]" with the same rule rows as the section editor
@@ -202,7 +203,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local texts = {}
 	for i, it in ipairs(menu) do texts[i] = it.text end
 	-- (by design since 1.10.0-beta6: one quiet line after them says the optional ItemTree addon adds more)
-	check(table.concat(texts, " | ") == "What should the rule look at? | About the item | Type | Slot | Quality | Binding | Item Level | Name | What it is for | Food, Drink and Potions | Quest Item | Crafting Material | Usable by Me | Value | Vendor Value | Where it is | Section | Bag | Time in Bags | Optional: the ItemTree addon adds more rules here."
+	check(table.concat(texts, " | ") == "What should the rule look at? | About the item | Type | Slot | Rarity | Binding | Item Level | Name | What it is for | Food, Drink and Potions | Quest Item | Crafting Material | Usable by Me | Value | Vendor Value | Where it is | Section | Bag | Time in Bags | Optional: the ItemTree addon adds more rules here."
 		and menu[#menu].disabled, S0 .. "the kinds of rule: a section's, then Section, Bag and Time in Bags")
 	-- Binding: every choice on the row, live
 	pick(menu, "Binding").onClick(); M.runTimers()
@@ -336,7 +337,7 @@ end
 	check(f:IsShown() and #n.db.sheets == 1, "the Filters window is still there, and no sheet was made")
 	-- "any one of these" with the Quality chips: they can't be one more rule, so they're left out and named
 	local r2, note2 = P:SectionRules({ q = { [2] = true }, rules = { mode = "any", rows = { { k = "type", v = { CLOTH } }, { k = "bind", v = { "boe" } } } } })
-	check(r2 and r2.mode == "any" and #r2.rows == 2 and note2 == "Left out, since a section's rules are about the item itself: Quality.", "under \"any one of these\" the Quality chips can't join the rules: left out, and said so")
+	check(r2 and r2.mode == "any" and #r2.rows == 2 and note2 == "Left out, since a section's rules are about the item itself: Rarity.", "under \"any one of these\" the Quality chips can't join the rules: left out, and said so")
 	local r3 = P:SectionRules({ q = { [2] = true, [3] = true } })
 	check(r3 and #r3.rows == 1 and r3.rows[1].k == "quality" and #r3.rows[1].v == 2, "the chips alone make a Quality rule")
 	local r4, note4 = P:SectionRules({ text = "x", new = true })

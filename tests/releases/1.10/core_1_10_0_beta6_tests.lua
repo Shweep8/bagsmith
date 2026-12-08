@@ -1,3 +1,4 @@
+-- (by design since 2.5.0-beta3, Shweep: "Rarity everywhere": BagSmith's own word for an item's quality is Rarity: the sort button, the Filters window's heading and its note, a rule's name)
 -- (by design since 2.0.0-beta8) Settings is being redesigned in 2.0, and Addon Sources is redone in this beta: each of
 -- its cards (Auction Prices, ItemTree, Pawn) is a folded More card, whose line says the state its heading carried. This
 -- set is about the settings on those cards, not the fold, so wherever it loads the addon it reads Settings with every
@@ -354,7 +355,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(f.add)
 	local texts = {}
 	for i, item in ipairs(menu) do texts[i] = item.text end
-	check(table.concat(texts, " | ") == "What should the rule look at? | About the item | Type | Slot | Quality | Binding | Item Level | Name | What it is for | Food, Drink and Potions | Quest Item | Crafting Material | Usable by Me | Value | Vendor Value | What ItemTree knows | Used by My Professions | Needed for a Quest | An Upgrade for Me | Sold by Vendors"
+	check(table.concat(texts, " | ") == "What should the rule look at? | About the item | Type | Slot | Rarity | Binding | Item Level | Name | What it is for | Food, Drink and Potions | Quest Item | Crafting Material | Usable by Me | Value | Vendor Value | What ItemTree knows | Used by My Professions | Needed for a Quest | An Upgrade for Me | Sold by Vendors"
 		and pick(menu, "What ItemTree knows").title and pick(menu, "Used by My Professions").tip:find("professions", 1, true), S0 .. "the section editor's + Add a Rule: What ItemTree knows, four rules (its advice isn't a section's)")
 	pick(menu, "Used by My Professions").onClick(); M.runTimers()
 	local r1 = f.rows[1]
