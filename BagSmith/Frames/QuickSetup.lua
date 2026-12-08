@@ -209,9 +209,10 @@ QS.ONLY = {
 QS.TELL = { loot = "Loot", de = "Disenchant", off = "Off",
 	-- (2.0.1-beta1) the Combat step's
 	fadeLock = "Fades, clicks go to the game", fade = "Fades", solid = "Stays solid",
-	-- (2.4.1) the click lock on its own, and Brighten on Mouseover in combat
-	solidLock = "Stays solid, clicks go to the game", fadeHover = "Fades, brightens on mouseover",
-	fadeHoverLock = "Fades, brightens on mouseover, clicks go to the game",
+	-- (2.4.1) the click lock on its own, and Brighten on Mouseover in combat; short enough for the column beside the
+	-- step's name, as "Fades, clicks go to the game" is (a longer one is cut off with "...")
+	solidLock = "Solid, clicks go to the game", fadeHover = "Fades, brightens on mouseover",
+	fadeHoverLock = "Fades, brightens, no clicks",
 	-- (2.3.0-beta2) the Auto Size step's: which of the two grow
 	autoBoth = "Height and width", autoHeight = "Height", autoWidth = "Width" }
 -- the Helpers step's line, a sentence for each helper it shows

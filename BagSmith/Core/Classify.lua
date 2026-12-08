@@ -125,6 +125,8 @@ local catCache, catCount = {}, 0
 -- check used to come first.
 function ns:IsKey(rec)
 	if not rec or rec.empty then return false end
+	-- a grey one stays junk, as before (Sell All Junk sells greys: one shown in Keys would be sold from there)
+	if rec.quality == 0 then return false end
 	if ns.KEYRING and rec.bag == ns.KEYRING then return true end
 	return rec.classID ~= nil and rec.classID == CLASS.Key
 end

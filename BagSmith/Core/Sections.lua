@@ -438,7 +438,8 @@ function S:ClearAll()
 	for id in pairs(moves) do moves[id] = nil end
 	self:Reapply(); self:RefreshManager()
 end
-function S:MoveCount() local n = 0; for id, to in pairs(self:Moves()) do if self:CanTake(to) then n = n + 1 end end; return n end
+-- (2.4.1) a move saved for a key before 2.4.1 is passed by (keys stay in Keys), so it isn't counted or listed
+function S:MoveCount() local n = 0; for id, to in pairs(self:Moves()) do if self:CanTake(to) and not (self.IsKeyItem and self:IsKeyItem(id)) then n = n + 1 end end; return n end
 
 ------------------------------------------------------------------------
 -- Custom sections
@@ -529,6 +530,7 @@ function S:PreviewRules(rules, skip, sheets)
 		local own = rec.ownCat or ns:Categorize(rec)
 		if ns.Junk and ns.Junk:Marked(rec.itemID) then return "You marked it as junk" end
 		if own == "Junk" or rec.quality == 0 then return "Grey items always go to Junk" end
+		if own == "Keys" then return "Keys always stay in Keys" end   -- (2.4.1)
 		if ns.db.favSection and ns.Marks and ns.Marks:IsFavorite(rec.itemID) then return "You starred it, so it stays in Favorites" end
 		if ns.GearSets and ns.GearSets:Showing() and ns.GearSets:SetsOf(rec) then return "It's in a gear set" end
 		local moved = self:MovedTo(rec.itemID)
@@ -693,7 +695,8 @@ end
 function S:EffectiveSection(rec, sheet)
 	local GS = ns.GearSets
 	if GS and GS:Showing() and GS:SetsOf(rec) then return "~gs" end
-	if rec.cat ~= "Junk" and ns.db.favSection and ns.Marks and rec.itemID and ns.Marks:IsFavorite(rec.itemID) then return "~fav" end
+	-- (2.4.1) a key starred before 2.4.1 is in Keys, not Favorites, so Favorites' hiding doesn't hide it
+	if rec.cat ~= "Junk" and rec.cat ~= "Keys" and ns.db.favSection and ns.Marks and rec.itemID and ns.Marks:IsFavorite(rec.itemID) then return "~fav" end
 	return self:CatOn(rec, sheet)
 end
 -- In a section hidden where you are (whether or not Show Them is on).

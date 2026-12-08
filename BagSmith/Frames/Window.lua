@@ -582,9 +582,14 @@ local function hoverStep(self, elapsed)
 	local inCombat = ns.fightFaded or (InCombatLockdown and InCombatLockdown()) or false
 	if not hoverWanted(inCombat) then self:SetScript("OnUpdate", nil); return end
 	-- (2.4.1) in combat, every window that fades then; moving, the bag windows
-	local frames = {}
-	if inCombat then frames = combatFrames() else for _, v in pairs(ns.views or {}) do frames[#frames + 1] = v.frame end end
-	for _, f in ipairs(frames) do
+	if inCombat then
+		for _, f in ipairs(combatFrames()) do
+			if f and not f.bsSoftClosed and pointedAt(f) ~= (f.bsHoverBright or false) then ns:ApplyCombatFade(inCombat); return end
+		end
+		return
+	end
+	for _, v in pairs(ns.views or {}) do
+		local f = v.frame
 		if f and not f.bsSoftClosed and pointedAt(f) ~= (f.bsHoverBright or false) then ns:ApplyCombatFade(inCombat); return end
 	end
 end

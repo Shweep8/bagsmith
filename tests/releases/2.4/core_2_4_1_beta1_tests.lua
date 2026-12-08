@@ -53,6 +53,9 @@ do
 	check(head.cat == "Quest" and cloth.cat == "TradeGoods", "a real quest item stays in Quest; cloth in Trade Goods")
 	check(laneOf(n, M, 11000) == "~ky" and laneOf(n, M, 7146) == "~ky", "both drawn in the Keys section (By Section)")
 	check(n.Sections:OwnCategory({ itemID = 11000, classID = 13, ownCat = "Quest", bag = 0 }) == "Keys", "another character's saved key, saved as Quest by 2.4.0, reads as Keys")
+	check(n:IsKey({ empty = true, bag = -1 }) == false and n:IsKey({ itemID = 1, quality = 0, classID = 13, bag = 0, sellPrice = 5 }) == false,
+		"an empty keyring slot is no key; a grey key stays junk, as before (Sell All Junk sells greys)")
+	check(n:Categorize({ itemID = 99010, quality = 0, classID = 13, bag = 0, sellPrice = 5 }) == "Junk", "a grey key's section: Junk")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -63,6 +66,7 @@ do
 	-- a move saved before 2.4.1, for a key and for cloth
 	local n, M = boot({ sectionMoves = { [11000] = "Consumables", [7146] = "Consumables", [2589] = "Consumables" } })
 	check(rec(n, 2589).cat == "Consumables", "(setup) the saved moves are read: cloth is in Consumables")
+	check(n.Sections:MoveCount() == 1 and #n.Sections:MovedList() == 1 and n.Sections:MovedList()[1].id == 2589, "Moved Items lists and counts cloth's move only: a key's old move is passed by")
 	check(rec(n, 11000).cat == "Keys" and rec(n, 7146).cat == "Keys", "a move saved for a key is passed by: it stays in Keys")
 	check(laneOf(n, M, 11000) == "~ky", "and is drawn there")
 	check(n.Sections:CatOn(rec(n, 11000), "All") == "Keys", "on any tab too")
@@ -84,12 +88,27 @@ do
 	n.Sections:Clear(2589)
 	redraw(n, M)
 	check(cid2 and rec(n, 2589).cat == cid2, "while cloth goes to a section whose rules it fits, as before")
-	-- Favorites
+	-- Favorites: a key can't be starred now; one starred under 2.4.0 still shows in Keys
 	n.db.favSection = true
-	n.Marks:ToggleFavorite({ itemID = 11000 }); n.Marks:ToggleFavorite({ itemID = 2589 })
+	n.Marks:ToggleFavorite(rec(n, 11000))
+	check(not n.Marks:IsFavorite(11000), "starring a key does nothing")
+	local st, why = n.Marks.KINDS.fv.state(rec(n, 11000))
+	check(st == "blocked" and why == "Keys always stay in Keys.", "the Favorite column: a key's star is blocked, saying why")
+	check(n.Marks.KINDS.fv.state(rec(n, 2589)) == "eligible", "cloth's can be starred as before")
+	n.Marks:ToggleFavorite({ itemID = 7146 })
+	check(not n.Marks:IsFavorite(7146), "nor by its item alone (the favorite key, a bare record)")
+	table.insert(n.db.favItems, 11000)   -- as 2.4.0 left it
+	n.Marks:ToggleFavorite(rec(n, 2589))
 	redraw(n, M)
-	check(n.Marks:IsFavorite(11000) and laneOf(n, M, 11000) == "~ky", "a key marked as a favorite still shows in Keys")
+	check(n.Marks:IsFavorite(11000) and laneOf(n, M, 11000) == "~ky", "a key starred under 2.4.0 still shows in Keys")
 	check(laneOf(n, M, 2589) == "~fav", "while cloth marked as a favorite shows in Favorites")
+	check(n.Sections:EffectiveSection(rec(n, 11000)) == "Keys" and n.Sections:EffectiveSection(rec(n, 2589)) == "~fav", "hiding at a vendor goes by Keys for that key, not Favorites")
+	-- the section editor's preview: a key isn't counted in
+	local here, elsewhere = n.Sections:PreviewRules({ mode = "all", rows = { { k = "type", v = { "13:0" } } } })
+	local inHere, why = false, nil
+	for _, r in ipairs(here) do if r.itemID == 11000 then inHere = true end end
+	for _, e in ipairs(elsewhere) do if e.rec.itemID == 11000 then why = e.why end end
+	check(not inHere and why == "Keys always stay in Keys", "the section editor's preview: a key is listed as staying in Keys (" .. tostring(why) .. ")")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -131,11 +150,17 @@ do
 	local texts = {}
 	for _, it in ipairs(shown or {}) do texts[#texts + 1] = it.text end
 	local flat = table.concat(texts, " | ")
-	check(shown and #shown == 2 and shown[1].text == "Shadowforge Key" and shown[2].text == S.KEY_NOTE and shown[2].disabled, "a key's menu: its name and \"Keys always stay in Keys.\" (" .. flat .. ")")
+	local function has(t) for _, it in ipairs(shown or {}) do if it.text == t then return it end end end
+	check(shown and shown[1].text == "Shadowforge Key" and shown[2].text == S.KEY_NOTE and shown[2].disabled, "a key's menu: its name, then \"Keys always stay in Keys.\" (" .. flat .. ")")
+	check(not has("Move to Section:") and not has("   New Section...") and not has("   New Section From This Item...") and not has("Favorite"), "no section choices, no new sections, no star")
+	check(has("Mark as Junk") and has("Track as Currency"), "its junk and currency marks, as for any item (a key with a vendor price can be sold)")
 	check(S.KEY_NOTE == "Keys always stay in Keys.", "the line, word for word")
-	n.Marks:ToggleFavorite({ itemID = 11000 })
+	table.insert(n.db.favItems, 11000)   -- starred under 2.4.0
 	S:ItemMenu(rec(n, 11000), n.Window.main.frame)
-	check(shown and #shown == 3 and shown[3].text == "Remove from Favorites", "a key starred before 2.4.1: its star can still be taken off")
+	local rm = has("Remove from Favorites")
+	check(rm ~= nil, "a key starred before 2.4.1: its star can still be taken off")
+	if rm then rm.onClick() end
+	check(not n.Marks:IsFavorite(11000), "and taking it off works")
 	S:ItemMenu(rec(n, 2589), n.Window.main.frame)
 	local hasMove = false
 	for _, it in ipairs(shown or {}) do if it.text == "Move to Section:" then hasMove = true end end
@@ -171,6 +196,13 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n:Fire("COMBAT_STARTED"); settle(M)
 	check(not GameTooltip:IsShown(), S .. "fade off, clicks blocked: a tooltip on the bags goes when the fight starts")
 	n:Fire("COMBAT_ENDED"); settle(M)
+	-- item tooltips in a fight: off while faded, unless Brighten on Mouseover brings the window back
+	M.combat = true
+	n.db.combatFade, n.db.combatHover = true, false
+	check(n.TooltipsOK() == false, S .. "faded in a fight: no item tooltips, as before")
+	n.db.combatHover = true
+	check(n.TooltipsOK() == true, S .. "with Brighten on Mouseover: tooltips on the window under the pointer")
+	n.db.combatHover = false; M.combat = false
 	check((n.errors or 0) == 0, S .. "no errors")
 end
 
@@ -220,14 +252,17 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(f.bsShield:IsShown(), S .. "clicks stay blocked while brightened (Prevent Accidental Clicks says so)")
 	over = false; steps()
 	check(math.abs(f:GetAlpha() - 0.15) < 1e-6, S .. "pointer away: faded again")
-	-- a helper window brightens too
-	local d = n.Drawer and n.Drawer.frame
-	if d then
-		d:Show(); local dOver = false; d.IsMouseOver = function() return dOver end
-		n:ApplyCombatFade(true); dOver = true; steps()
-		check(math.abs(d:GetAlpha() - 1) < 1e-6, S .. "another BagSmith window (the currency drawer) brightens the same way")
-		dOver = false; steps()
-	end
+	-- another BagSmith window (a helper's) brightens too
+	local d = CreateFrame("Frame", "BagSmithTestHelper", UIParent)
+	n:CombatWindow(d); d:Show()
+	local dOver = false; d.IsMouseOver = function() return dOver end
+	n:ApplyCombatFade(true); steps()
+	check(math.abs(d:GetAlpha() - 0.15) < 1e-6, S .. "(setup) a helper window, faded in the fight")
+	dOver = true; steps()
+	check(math.abs(d:GetAlpha() - 1) < 1e-6, S .. "another BagSmith window (a helper's) brightens the same way")
+	dOver = false; steps()
+	check(math.abs(d:GetAlpha() - 0.15) < 1e-6, S .. "and fades again")
+	d:Hide()
 	-- the fight over: the pointer no longer followed (unless moving)
 	n:Fire("COMBAT_ENDED"); M.combat = false; settle(M)
 	check(not n:HoverFollowing() and math.abs(f:GetAlpha() - 1) < 1e-6, S .. "the fight over: solid, the pointer not followed")
@@ -248,7 +283,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	n.moving = true; n:ApplyCombatFade(false); steps()
 	check(math.abs(f:GetAlpha() - 0.4) < 1e-6, S .. "after a fight, moving: faded for moving")
 	over = true; steps()
-	check(math.abs(f:GetAlpha() - 1) < 1e-6, S .. "and pointing brings it back, as Fade While Moving's own mouseover does")
+	check(math.abs(f:GetAlpha() - 1) < 1e-6 and not f.bsShield:IsShown(), S .. "and pointing brings it back, as Fade While Moving's own mouseover does (no fight's click block)")
+	over = false; steps()
+	check(math.abs(f:GetAlpha() - 0.4) < 1e-6 and not f.bsShield:IsShown(), S .. "pointer away: back to the moving fade, not the fight's")
 	n.moving = false; over = false; n.db.fadeMoving, n.db.movingHover = false, false; n:ApplyCombatFade(false); steps()
 	-- the fade off: nothing to brighten
 	n:Set("combatFade", false); settle(M)
@@ -289,13 +326,16 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(step and table.concat(step.rows, ",") == "combatFade,combatLock,combatHover", S .. "Quick Setup's Combat step: three rows, the mouseover third")
 	local T = QS.TELL
 	for _, case in ipairs({
-		{ false, false, false, "Stays solid" }, { false, true, false, "Stays solid, clicks go to the game" },
-		{ false, true, true, "Stays solid, clicks go to the game" },
+		{ false, false, false, "Stays solid" }, { false, true, false, "Solid, clicks go to the game" },
+		{ false, true, true, "Solid, clicks go to the game" },
 		{ true, false, false, "Fades" }, { true, true, false, "Fades, clicks go to the game" },
-		{ true, false, true, "Fades, brightens on mouseover" }, { true, true, true, "Fades, brightens on mouseover, clicks go to the game" },
+		{ true, false, true, "Fades, brightens on mouseover" }, { true, true, true, "Fades, brightens, no clicks" },
 	}) do
 		n.db.combatFade, n.db.combatLock, n.db.combatHover = case[1], case[2], case[3]
 		check(step.tell() == case[4], S .. ("Your Setup, fade %s, clicks %s, mouseover %s: %s (%s)"):format(tostring(case[1]), tostring(case[2]), tostring(case[3]), case[4], tostring(step.tell())))
+		-- the column beside the step's name has room for about as much as "Fades, clicks go to the game" (28), the
+		-- longest before; a longer one is cut off with "..."
+		check(#step.tell() <= 29, S .. "short enough for Your Setup's column: " .. step.tell())
 	end
 	check((n.errors or 0) == 0, S .. "no errors")
 end
