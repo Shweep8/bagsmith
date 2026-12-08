@@ -1,4 +1,4 @@
--- ======== 2.4.0-beta6: the split window beside the row's icon in List view ========
+-- ======== 2.4.0 (production, no beta of its own): the split window beside the row's icon in List view ========
 -- Shweep on beta5, with a screenshot of List view, the split window at the window's far right for Melon Juice: "in
 -- list view i noticed the split window tends to always show up on the far right of the window and not near the icon
 -- which is prob where someone will expect it". The game opens it at the item button's top right corner

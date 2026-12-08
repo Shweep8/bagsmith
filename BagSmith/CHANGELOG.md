@@ -18,6 +18,8 @@ Fixed:
 - With Merge Stacks on, a stack you split was merged right back, so you couldn't pick it up on its own. It now keeps
   its own spot, beside the rest of that item, until you close your bags or clean up.
 - A stack you split could show up in Recent Items as if it were new.
+- In List view, the window for splitting a stack opened at the far right of your bags. It now opens beside the
+  item's icon.
 - Sections on a Tab and Moved Items opened behind Settings, and on top of each other. They now open in front, and so
   do the other lists you open from Settings.
 - With your bags open in the Modern look, each item you looted could make the game stutter for a moment. Your bags

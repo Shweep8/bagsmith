@@ -944,7 +944,7 @@ function Buttons.InstallTooltipHook()
 	end
 end
 
--- (2.4.0-beta6, Shweep: "in list view i noticed the split window tends to always show up on the far right of the window
+-- (2.4.0, Shweep on beta5: "in list view i noticed the split window tends to always show up on the far right of the window
 -- and not near the icon which is prob where someone will expect it") The game opens its split window at the item
 -- button's top right corner (StackSplitFrame, its owner the button), and a List view row is one wide button, so it
 -- opened at the window's far right. Right after the click that opened it, it moves to sit above the row's icon. Only
@@ -960,7 +960,7 @@ end
 
 local function decorateSecure(b)
 	b.bsItem = true   -- tooltips owned by this button get BagSmith's lines
-	b:HookScript("OnClick", function(self) Buttons.SplitBesideIcon(self) end)   -- (2.4.0-beta6) a split opened from a row
+	b:HookScript("OnClick", function(self) Buttons.SplitBesideIcon(self) end)   -- (2.4.0) a split opened from a row
 	-- Alt+Left-click: BagSmith's item menu (Move to Section and the marks).
 	-- Left, not right: the game turns a modified right-click into a normal one
 	-- (using the item) when the auto-loot key is held over a lootable item,
@@ -1449,7 +1449,7 @@ local function decorateMirror(b)
 					end
 					if StackSplitFrame and StackSplitFrame.OpenStackSplitFrame then StackSplitFrame:OpenStackSplitFrame(count, self, "BOTTOMLEFT", "TOPLEFT")
 					elseif OpenStackSplitFrame then OpenStackSplitFrame(count, self, "BOTTOMLEFT", "TOPLEFT") end
-					Buttons.SplitBesideIcon(self)   -- (2.4.0-beta6) in List view, above the row's icon
+					Buttons.SplitBesideIcon(self)   -- (2.4.0) in List view, above the row's icon
 				end
 			end
 			return

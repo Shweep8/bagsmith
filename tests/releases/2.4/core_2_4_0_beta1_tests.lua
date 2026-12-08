@@ -21,8 +21,9 @@ do
 	local entries = 0
 	for _ in top:gmatch("\n%- ") do entries = entries + 1 end
 	-- (2.4.0-beta2, by design: the Modern looting stutter's entry makes four fixed; 2.4.0-beta3: the split dropped
-	-- anywhere makes three new; 2.4.0-beta5: the drop area under Changed, and a split in Recent Items fixed)
-	check(entries == 9, "nine entries: three new, one changed, five fixed (" .. entries .. ")")
+	-- anywhere makes three new; 2.4.0-beta5: the drop area under Changed, and a split in Recent Items fixed; 2.4.0: the
+	-- split window in List view fixed)
+	check(entries == 10, "ten entries: three new, one changed, six fixed (" .. entries .. ")")
 	local long, dash = false, false
 	for line in (top .. "\n"):gmatch("(.-)\n") do
 		if #line > 116 then long = true end
