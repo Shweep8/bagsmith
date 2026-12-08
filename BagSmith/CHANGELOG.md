@@ -9,6 +9,10 @@ New:
 - With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a
   controller in combat. You can open them again once the fight is over.
 
+Changed:
+- Rarity everywhere: the Sort button, the Filters window, rules and /bs sort now say Rarity, as Settings and Quick
+  Setup already did.
+
 ## 2.4.1
 
 New:
