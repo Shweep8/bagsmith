@@ -109,3 +109,69 @@ do
 	check(inRecent(0, 8), "Linen Cloth you loot later is new, as ever")
 	check((n.errors or 0) == 0, "no errors")
 end
+
+------------------------------------------------------------------------
+-- (Shweep: "at least visually for 'by section' especially can we show a split beside it's matching item") A stack you
+-- split off follows its own item's row whatever the sort (ns:SplitsBeside): by name it already did (every sort breaks
+-- ties by name); with Sort: Off or a header sort by Qty the 5 sorted away from the 22. By Bag with Sort: Off and empty
+-- slots keeps true bag order: that grid shows the bags as they are.
+------------------------------------------------------------------------
+do
+	package.loaded.mock = nil
+	local M = require("mock")
+	M.sizes[0] = 12
+	for b = 1, 5 do M.sizes[b] = 0 end
+	local function it(id, name, c) return { id = id, name = name, q = 1, count = c, stack = 20, class = 7, subclass = 5, type = "Tradeskill", sub = "Cloth", price = 13 } end
+	M.put(0, 1, it(2589, "Linen Cloth", 20)); M.put(0, 2, it(2589, "Linen Cloth", 7))
+	M.put(0, 3, it(4234, "Heavy Leather", 4)); M.put(0, 4, it(4306, "Silk Cloth", 9)); M.put(0, 5, it(2592, "Wool Cloth", 3))
+	C_Container.SplitContainerItem = function(bag, slot, count) local x = M.bags[bag][slot]; x.count = x.count - count; x.locked = true; M.cursorItem = x.id; M.cursorCount = count end
+	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
+	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", mergeStacks = true, emptySlots = true } }, whatsNewSeen = "2.4.0" }
+	local n = M.loadAddon("BagSmith")
+	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
+	n.Window:Show(); M.runTimers(); M.runTimers()
+	local V = n.Window.main
+	local function settle() for _ = 1, 3 do M.runTimers(); for _ = 1, 5 do M.tick() end end end
+	local function order()
+		local shown = {}
+		for _, b in ipairs(V.used or {}) do if b:IsShown() and b.rec and not b.rec.empty then shown[#shown + 1] = b end end
+		table.sort(shown, function(a, b)
+			local ay, by = (a.points[1] or {})[5] or 0, (b.points[1] or {})[5] or 0
+			if ay ~= by then return ay > by end
+			return ((a.points[1] or {})[4] or 0) < ((b.points[1] or {})[4] or 0)
+		end)
+		local out = {}
+		for _, b in ipairs(shown) do out[#out + 1] = b.rec.name:sub(1, 5) .. (b.rec.merged and "*" or "") .. b.rec.count end
+		return table.concat(out, " ")
+	end
+	local function splitTo(slot)
+		C_Container.SplitContainerItem(0, 1, 5); M.fire("ITEM_LOCK_CHANGED", 0, 1); n:Scan()
+		M.cursorItem, M.cursorCount = nil, nil; M.put(0, slot, it(2589, "Linen Cloth", 5)); M.bags[0][1].locked = nil
+		n:Scan(); n:RefreshViews(true); settle()
+	end
+	local function undo(slot) M.bags[0][slot] = nil; M.bags[0][1].count = 20; n:ClearSplitApart(); n:Scan(); n:RefreshViews(true); settle() end
+
+	V:SetPref("view", "icons"); V:SetPref("grp", "type"); V:SetPref("sort", "quality"); n:RefreshViews(true); settle()
+	splitTo(8)
+	check(order() == "Heavy*4 Linen*22 Linen5 Silk *9 Wool *3", "Sort: Quality, By Section: the 5 beside the 22, as before (" .. order() .. ")")
+	undo(8)
+	V:SetPref("sort", "off"); n:RefreshViews(true); settle()
+	splitTo(8)
+	check(order() == "Linen*22 Linen5 Heavy*4 Silk *9 Wool *3", "Sort: Off, By Section: the 5 right after the 22, not after the Wool in bag order (" .. order() .. ")")
+	undo(8)
+	-- List view, a header sort by Qty, most first
+	V:SetPref("view", "list"); V:SetPref("sort", "quality"); V.st.colSort = { key = "c", dir = "desc" }; n:RefreshViews(true); settle()
+	local sorted = n:ActiveColSort(V.st, V)
+	splitTo(8)
+	if sorted then
+		check(order() == "Linen*22 Linen5 Silk *9 Heavy*4 Wool *3", "List view sorted by Qty: the 5 beside the 22, not after the 9 and the 4 (" .. order() .. ")")
+	else
+		check(false, "(setup) List view sorted by Qty")
+	end
+	V.st.colSort = nil; undo(8)
+	-- By Bag, Sort: Off, empty slots showing: the bags as they are
+	V:SetPref("view", "icons"); V:SetPref("grp", "bag"); V:SetPref("sort", "off"); n:RefreshViews(true); settle()
+	splitTo(8)
+	check(order() == "Linen*22 Heavy*4 Silk *9 Wool *3 Linen5", "By Bag with Sort: Off: true bag order, the 5 in slot 8 (" .. order() .. ")")
+	check((n.errors or 0) == 0, "no errors")
+end

@@ -1273,6 +1273,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			setLanes = {}
 			for _, name in ipairs(setOrder) do
 				table.sort(bySet[name], onSheet and bySlot or sorter)
+				if not onSheet then ns:SplitsBeside(bySet[name]) end   -- (2.4.0-beta5)
 				setLanes[#setLanes + 1] = { id = GS.LaneId(name), orderId = "~gs", label = name, items = bySet[name], gearSet = name, canEquip = not cached }
 			end
 			table.sort(setLanes, nameOrder)
@@ -1311,6 +1312,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		end
 		if #favs > 0 then
 			table.sort(favs, ns:CurrentSorter(self.st, self:Pref("sort"), self))
+			ns:SplitsBeside(favs)   -- (2.4.0-beta5)
 			favLane = { id = "~fav", label = "Favorites", items = favs, favorites = true }
 			shown = rest
 		end
@@ -1330,6 +1332,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			local sorter = ns:CurrentSorter(self.st, self:Pref("sort"), self)
 			for id, items in pairs(byPin) do
 				table.sort(items, sorter)
+				ns:SplitsBeside(items)   -- (2.4.0-beta5)
 				pinLanes[#pinLanes + 1] = { id = id, label = ns.Sections:Label(id) or id, items = items, pinnedSection = true }
 			end
 			shown = rest
