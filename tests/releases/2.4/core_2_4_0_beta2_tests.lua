@@ -109,6 +109,6 @@ do
 	local at = top:find("\n- With your bags open in the Modern look, each item you looted could make the game stutter for a moment.", 1, true)
 	check(fx and at and at > fx, "2.4.0's Fixed list has the Modern looting stutter")
 	local ver = slurp("BagSmith/BagSmith.toc"):match("\n## Version: ([^\n]+)\n") or ""
-	check(ver == "2.4.0-beta2" or ver:find("^2%.4%.0%-beta%d+$") and ver ~= "2.4.0-beta1" or ver:find("^2%.4%.%d+$") or ver:find("^2%.[5-9]"),
+	check(ver == "2.4.0-beta2" or ver:find("^2%.4%.0%-beta%d+$") and ver ~= "2.4.0-beta1" or ver:find("^2%.4%.%d+$") or ver:find("^2%.4%.[1-9]%d*%-beta%d+$") or ver:find("^2%.[5-9]"),   -- (by design since 2.4.1-beta1: a patch's beta comes after 2.4.0)
 		"the TOC's version is 2.4.0-beta2 or later: " .. ver)
 end

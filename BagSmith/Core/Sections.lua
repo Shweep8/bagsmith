@@ -146,6 +146,7 @@ end
 -- saved one is kept.
 local FLAG_ONLY = { Quest = true, TradeGoods = true }
 function S:OwnCategory(rec)
+	if ns:IsKey(rec) then return "Keys" end   -- (2.4.1) a key's own section is Keys, whatever an older save says
 	-- (1.5.0-beta9) a consumable's own section follows this profile's Split Consumables (other characters' saved bags too)
 	-- (1.7.0-beta6) and a piece of gear's follows its Split Gear by Binding
 	if rec.ownCat and (rec.ownCat == "Consumables" or rec.ownCat == "Gear" or ns.PARENT_CAT[rec.ownCat]) and rec.classID ~= nil then return ns:Categorize(rec) end
@@ -172,6 +173,9 @@ end
 -- everywhere, the one a record carries as rec.cat; with one, its section on that tab (see S:CatOn).
 function S:Apply(rec, own, sheet)
 	own = own or rec.ownCat or ns:Categorize(rec)
+	-- (2.4.1, Shweep: "you can swap keys into other sections which makes no sense") keys always stay in Keys: a move
+	-- saved for one, or a section whose rules it fits, is passed by
+	if own == "Keys" then return own end
 	local moved = self:MovedTo(rec.itemID)
 	if moved then
 		local c = self:Custom(moved)
@@ -265,7 +269,7 @@ end
 -- The section a record is in on one tab. The same as rec.cat unless one of your sections only shows on some sheets.
 function S:CatOn(rec, sheet)
 	local cat = rec.cat
-	if not sheet or cat == "Junk" or rec.empty or not rec.itemID or rec.global or rec.display or not self:AnyScoped() then return cat end
+	if not sheet or cat == "Junk" or cat == "Keys" or rec.empty or not rec.itemID or rec.global or rec.display or not self:AnyScoped() then return cat end
 	-- where you put it, when that section is shown here
 	local moved = self:MovedTo(rec.itemID)
 	if moved then
@@ -434,7 +438,8 @@ function S:ClearAll()
 	for id in pairs(moves) do moves[id] = nil end
 	self:Reapply(); self:RefreshManager()
 end
-function S:MoveCount() local n = 0; for id, to in pairs(self:Moves()) do if self:CanTake(to) then n = n + 1 end end; return n end
+-- (2.4.1) a move saved for a key before 2.4.1 is passed by (keys stay in Keys), so it isn't counted or listed
+function S:MoveCount() local n = 0; for id, to in pairs(self:Moves()) do if self:CanTake(to) and not (self.IsKeyItem and self:IsKeyItem(id)) then n = n + 1 end end; return n end
 
 ------------------------------------------------------------------------
 -- Custom sections
@@ -525,6 +530,7 @@ function S:PreviewRules(rules, skip, sheets)
 		local own = rec.ownCat or ns:Categorize(rec)
 		if ns.Junk and ns.Junk:Marked(rec.itemID) then return "You marked it as junk" end
 		if own == "Junk" or rec.quality == 0 then return "Grey items always go to Junk" end
+		if own == "Keys" then return "Keys always stay in Keys" end   -- (2.4.1)
 		if ns.db.favSection and ns.Marks and ns.Marks:IsFavorite(rec.itemID) then return "You starred it, so it stays in Favorites" end
 		if ns.GearSets and ns.GearSets:Showing() and ns.GearSets:SetsOf(rec) then return "It's in a gear set" end
 		local moved = self:MovedTo(rec.itemID)
@@ -689,7 +695,8 @@ end
 function S:EffectiveSection(rec, sheet)
 	local GS = ns.GearSets
 	if GS and GS:Showing() and GS:SetsOf(rec) then return "~gs" end
-	if rec.cat ~= "Junk" and ns.db.favSection and ns.Marks and rec.itemID and ns.Marks:IsFavorite(rec.itemID) then return "~fav" end
+	-- (2.4.1) a key starred before 2.4.1 is in Keys, not Favorites, so Favorites' hiding doesn't hide it
+	if rec.cat ~= "Junk" and rec.cat ~= "Keys" and ns.db.favSection and ns.Marks and rec.itemID and ns.Marks:IsFavorite(rec.itemID) then return "~fav" end
 	return self:CatOn(rec, sheet)
 end
 -- In a section hidden where you are (whether or not Show Them is on).

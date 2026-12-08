@@ -13,7 +13,7 @@ local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a
 ------------------------------------------------------------------------
 local toc = slurp("BagSmith/BagSmith.toc")
 local ver = toc:match("\n## Version: ([^\n]+)\n") or ""
-check(ver == "2.4.0" or ver:find("^2%.4%.[1-9]%d*$") or ver:find("^2%.[5-9]"), "the TOC's version is 2.4.0, not a beta (or a later release): " .. ver)
+check(ver == "2.4.0" or ver:find("^2%.4%.[1-9]%d*$") or ver:find("^2%.4%.[1-9]%d*%-beta%d+$") or ver:find("^2%.[5-9]"), "the TOC's version is 2.4.0, not a beta (or a later release, or a later patch's beta): " .. ver)   -- (by design since 2.4.1-beta1: a patch's beta comes after 2.4.0)
 check(toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "a release date")
 
 ------------------------------------------------------------------------

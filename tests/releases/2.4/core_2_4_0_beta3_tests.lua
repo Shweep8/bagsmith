@@ -147,6 +147,6 @@ do
 	local card = table.concat((entry or {}).items or {}, "\n")
 	check(card:find("Split Stacks With Merge Stacks On:|r", 1, true) and card:find("Drop it anywhere in your bags and it goes to a free slot.", 1, true), "the 2.4 card's split bullet says it too")
 	local ver = slurp("BagSmith/BagSmith.toc"):match("\n## Version: ([^\n]+)\n") or ""
-	check(ver == "2.4.0-beta3" or (ver:find("^2%.4%.0%-beta%d+$") and tonumber(ver:match("beta(%d+)$")) > 3) or ver:find("^2%.4%.%d+$") or ver:find("^2%.[5-9]"),
+	check(ver == "2.4.0-beta3" or (ver:find("^2%.4%.0%-beta%d+$") and tonumber(ver:match("beta(%d+)$")) > 3) or ver:find("^2%.4%.%d+$") or ver:find("^2%.4%.[1-9]%d*%-beta%d+$") or ver:find("^2%.[5-9]"),   -- (by design since 2.4.1-beta1: a patch's beta comes after 2.4.0)
 		"the TOC's version is 2.4.0-beta3 or later: " .. ver)
 end

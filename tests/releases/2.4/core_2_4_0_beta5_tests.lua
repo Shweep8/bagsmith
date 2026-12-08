@@ -190,6 +190,6 @@ do
 	check(top:find("\n- A stack you split could show up in Recent Items as if it were new.", 1, true) and top:find("its own spot, beside the rest of that item, until", 1, true),
 		"Fixed: a split in Recent Items; the split entry says beside the rest of that item")
 	local ver = slurp("BagSmith/BagSmith.toc"):match("\n## Version: ([^\n]+)\n") or ""
-	check(ver == "2.4.0-beta5" or (ver:find("^2%.4%.0%-beta%d+$") and tonumber(ver:match("beta(%d+)$")) > 5) or ver:find("^2%.4%.%d+$") or ver:find("^2%.[5-9]"),
+	check(ver == "2.4.0-beta5" or (ver:find("^2%.4%.0%-beta%d+$") and tonumber(ver:match("beta(%d+)$")) > 5) or ver:find("^2%.4%.%d+$") or ver:find("^2%.4%.[1-9]%d*%-beta%d+$") or ver:find("^2%.[5-9]"),   -- (by design since 2.4.1-beta1: a patch's beta comes after 2.4.0)
 		"the TOC's version is 2.4.0-beta5 or later: " .. ver)
 end

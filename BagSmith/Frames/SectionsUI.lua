@@ -442,6 +442,7 @@ local UNDO = "Interface\\AddOns\\BagSmith\\Media\\ui-undo.tga"
 local STAR = "Interface\\AddOns\\BagSmith\\Media\\ui-star.tga"
 local POUCH = "Interface\\AddOns\\BagSmith\\Media\\ui-pouch.tga"
 local WALLET = "Interface\\AddOns\\BagSmith\\Media\\ui-wallet.tga"
+S.KEY_NOTE = "Keys always stay in Keys."
 function S:ItemMenu(rec, owner)
 	if not (rec and rec.itemID) then return end
 	local id = rec.itemID
@@ -462,6 +463,13 @@ function S:ItemMenu(rec, owner)
 	local q = rec.quality or 1
 	local qc = (ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]) or nil
 	local items = { { text = rec.name or ("Item " .. id), title = true, big = true, gap = not moved, color = qc and { qc.r, qc.g, qc.b } or nil } }
+	-- (2.4.1) a key stays in Keys: no section choices, no new sections from it, no new star (one it already has can still
+	-- be taken off); its junk and currency marks as for any item
+	local isKey = own == "Keys"
+	if isKey then
+		items[1].gap = false
+		items[#items + 1] = { text = S.KEY_NOTE, disabled = true, gap = true }
+	end
 	-- In a gear set: it shows in the set's section whatever its section is,
 	-- so say so right under the name.
 	local sets = ns.GearSets and ns.GearSets:SetsOf(rec)
@@ -471,25 +479,29 @@ function S:ItemMenu(rec, owner)
 		items[#items + 1] = { text = (#sets == 1 and "In gear set %s" or "In gear sets %s"):format(names), disabled = true, gap = not moved }
 	end
 	-- Moved: the way back comes first, right under the name.
-	if moved then
+	if moved and not isKey then
 		items[#items + 1] = { text = ("Reset to Its Original Section (%s)"):format(S:Label(own)), icon = UNDO, onClick = guard(function() S:Clear(id) end), gap = true }
 	end
-	items[#items + 1] = { text = "Move to Section:", title = true }
-	for _, sec in ipairs(S:Targets()) do
-		-- The item's default section is marked; picking it moves the item back.
-		local label = S:Label(sec) .. (sec == own and " (default)" or "")
-		-- (1.10.0-beta5) a section that isn't shown on this tab says where it is
-		local sc = S:Custom(sec)
-		if sc and sc.sheets and not S:OnSheet(sc, sheet) then label = ("%s (on %s)"):format(label, S:SheetsText(sc.sheets)) end
-		-- (2.0.0-beta14, Shweep: "Round marks on the four pick-one lists") one section holds the item: a round mark
-		items[#items + 1] = { text = "   " .. label, radio = true, checked = sec == current, group = true, onClick = guard(function() S:Move(id, sec) end) }
+	if not isKey then
+		items[#items + 1] = { text = "Move to Section:", title = true }
+		for _, sec in ipairs(S:Targets()) do
+			-- The item's default section is marked; picking it moves the item back.
+			local label = S:Label(sec) .. (sec == own and " (default)" or "")
+			-- (1.10.0-beta5) a section that isn't shown on this tab says where it is
+			local sc = S:Custom(sec)
+			if sc and sc.sheets and not S:OnSheet(sc, sheet) then label = ("%s (on %s)"):format(label, S:SheetsText(sc.sheets)) end
+			-- (2.0.0-beta14, Shweep: "Round marks on the four pick-one lists") one section holds the item: a round mark
+			items[#items + 1] = { text = "   " .. label, radio = true, checked = sec == current, group = true, onClick = guard(function() S:Move(id, sec) end) }
+		end
+		items[#items + 1] = { text = "   New Section...", onClick = guard(function() S:PromptNew(id) end) }
+		-- (1.10.0-beta1) a section that fills itself with items like this one
+		items[#items + 1] = { text = "   New Section From This Item...", onClick = guard(function() S:PromptFromItem(rec) end), gap = true }
 	end
-	items[#items + 1] = { text = "   New Section...", onClick = guard(function() S:PromptNew(id) end) }
-	-- (1.10.0-beta1) a section that fills itself with items like this one
-	items[#items + 1] = { text = "   New Section From This Item...", onClick = guard(function() S:PromptFromItem(rec) end), gap = true }
 	if ns.Marks then
 		local fav = ns.Marks:IsFavorite(id)
-		items[#items + 1] = { text = fav and "Remove from Favorites" or "Favorite", icon = STAR, iconTint = fav and { 1, 0.82, 0 } or nil, onClick = guard(function() ns.Marks:ToggleFavorite(rec) end) }
+		if fav or not isKey then
+			items[#items + 1] = { text = fav and "Remove from Favorites" or "Favorite", icon = STAR, iconTint = fav and { 1, 0.82, 0 } or nil, onClick = guard(function() ns.Marks:ToggleFavorite(rec) end) }
+		end
 	end
 	if ns.Junk then
 		local marked = ns.Junk:Marked(id)
@@ -534,8 +546,19 @@ local function cursorItem()
 	if kind == "item" and id then return id, link end
 end
 S.CursorItem = cursorItem
+-- (2.4.1) Whether an item is a key (it stays in Keys: no section takes it): asked of the item in your bags or bank,
+-- else of the game's item class.
+function S:IsKeyItem(id)
+	if not id then return false end
+	for _, list in ipairs({ ns.items or {}, ns.bankItems or {} }) do
+		for _, r in ipairs(list) do if r.itemID == id and not r.empty then return ns:IsKey(r) end end
+	end
+	local classID = C_Item and C_Item.GetItemInfoInstant and select(6, C_Item.GetItemInfoInstant(id))
+	return classID ~= nil and ns:IsKey({ classID = classID })
+end
 function S:DropHint(laneId)
 	local id, link = cursorItem()
+	if id and self:IsKeyItem(id) then return nil end   -- (2.4.1) a key: no section takes it
 	local kind = id and self:DropKind(laneId)
 	if not kind then return end
 	local name = (link and link:match("%[(.-)%]")) or (C_Item.GetItemInfo and C_Item.GetItemInfo(id)) or "this item"
@@ -547,6 +570,9 @@ end
 -- Returns true if it took the item (which goes straight back to its slot).
 function S:DropOnSection(laneId)
 	local id = cursorItem()
+	-- (2.4.1, Shweep: "you can swap keys into other sections which makes no sense") a key dropped on a section's title:
+	-- nothing happens (the click is taken, so the section doesn't fold either); the key stays on the cursor
+	if id and self:IsKeyItem(id) then return true end
 	local kind = id and self:DropKind(laneId)
 	if not kind then return false end
 	local rec
@@ -786,7 +812,7 @@ end
 function S:MovedList()
 	local out = {}
 	for id, to in pairs(self:Moves()) do
-		if self:CanTake(to) then out[#out + 1] = { id = id, name = itemName(id), to = to, own = ownOf(id) } end
+		if self:CanTake(to) and not self:IsKeyItem(id) then out[#out + 1] = { id = id, name = itemName(id), to = to, own = ownOf(id) } end   -- (2.4.1) not a key's
 	end
 	table.sort(out, function(a, b) return a.name < b.name end)
 	return out

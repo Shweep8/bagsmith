@@ -119,7 +119,19 @@ end
 -- Category results are cached per item and every detail the answer uses
 -- (quality, quest flag, class, subclass, binding, crafting reagent).
 local catCache, catCount = {}, 0
+-- (2.4.1, Shweep: "shadowforge key is showing under quests - not the keyring section") A key: anything on the keyring
+-- (only keys go there, whatever else the game says of them), or an item of the game's Key class anywhere. Its section
+-- is Keys, before every other answer: the game also calls some keys quest items (the Shadowforge Key), and the quest
+-- check used to come first.
+function ns:IsKey(rec)
+	if not rec or rec.empty then return false end
+	-- a grey one stays junk, as before (Sell All Junk sells greys: one shown in Keys would be sold from there)
+	if rec.quality == 0 then return false end
+	if ns.KEYRING and rec.bag == ns.KEYRING then return true end
+	return rec.classID ~= nil and rec.classID == CLASS.Key
+end
 function ns:Categorize(rec)
+	if ns:IsKey(rec) then return "Keys" end
 	if rec.quality == 0 then return "Junk" end
 	local class, sub = rec.classID, rec.subclassID
 	-- The key holds everything the answer uses, so an item first seen before

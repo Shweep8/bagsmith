@@ -3530,15 +3530,21 @@ Panel.ROWS = {
 	-- General
 	-- (2.0.1-beta1, Shweep: "we should update Quick Setup w/ Combat Fading and Clicks in Combat so players are not surprised
 	-- if they don't want either of those") Settings' own two rows, word for word, written once here: Quick Setup's Combat step
-	-- shows them too. The click lock works only while faded (Window.lua: lock = fade and db.combatLock), so it is greyed,
-	-- its box as saved, while Fade in Combat is off (opts as a function of the settings).
+	-- shows them too. (2.4.1, Shweep: "Can't they work independently from each other?") The click lock works on its own,
+	-- faded or not (Window.lua: lock = inCombat and db.combatLock), so it is never greyed now; before, it worked only while
+	-- faded and sat greyed, its box ticked as saved, while Fade in Combat was off ("it gets locked into place and
+	-- disabled"). (2.4.1, Shweep: "can we also add a mouseover for the combat as a new setting", "and that should be in
+	-- Quick Setup") Brighten on Mouseover for combat, a third row: it only brightens a faded window, so it is greyed while
+	-- Fade in Combat is off.
 	combatFade = { page = "window", kind = "Check", key = "combatFade", label = "Fade in Combat", help = "Dims every BagSmith window during combat, including the helpers." },
 	combatLock = { page = "window", kind = "Check", key = "combatLock", label = "Prevent Accidental Clicks in Combat",
 		-- (2.3.0-beta1, the plain-words pass, batch 3 #11)
 		-- (2.3.0-beta5, Shweep: "keep people with the settings they have and inform that those with it turned off have more
 		-- they can do in combat now") the bags work fully in combat with it off
-		help = "While your windows are faded in combat, clicks on them go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully during a fight.",
-		opts = function(db) if not db.combatFade then return { disabled = true, checked = db.combatLock, why = "Works only while Fade in Combat is on." } end end },
+		help = "In combat, clicks on your windows go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully during a fight." },
+	combatHover = { page = "window", kind = "Check", key = "combatHover", label = "Brighten on Mouseover",
+		help = "In combat, pointing at a window brings it back to normal until you move the pointer away.",
+		opts = function(db) if not db.combatFade then return { disabled = true, checked = db.combatHover, why = "Works only while Fade in Combat is on." } end end },
 	minimap = { page = "general", kind = "Check", key = "minimap", label = "Show Minimap Button",
 		help = "With it off, you can still open BagSmith with /bs or from the game's addon list.", opts = { info = true } },
 	-- Style
@@ -4577,7 +4583,10 @@ pages.window = function(self, db)
 		end)
 		self:Sub("In Combat")
 		self:Row("combatFade")   -- (2.0.1-beta1) these two are written once, in Panel.ROWS: Quick Setup shows them too
-		self:Indented(function() self:Step("combatAlpha", "Opacity in Combat", 0.05, "%d%%") end)
+		self:Indented(function()
+			self:Step("combatAlpha", "Opacity in Combat", 0.05, "%d%%")
+			self:Row("combatHover")   -- (2.4.1) under the fade it goes with, as Fade While Moving's
+		end)
 		-- (1.8.0-beta5, Shweep) a plainer name (was "Ignore Clicks While Faded"); it still works with the combat fade
 		-- (Window.lua: ApplyCombatFade), as before. (2.0.0-beta1) here, beside the fade it goes with; it had a card of its own
 		self:Row("combatLock")

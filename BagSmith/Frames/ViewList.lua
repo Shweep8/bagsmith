@@ -1308,7 +1308,8 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	if not cached and db.favSection and ns.Marks and (self.kind == "main" or self.isBank) then
 		local favs, rest = {}, {}
 		for _, r in ipairs(shown) do
-			if not r.empty and r.itemID and r.cat ~= "Junk" and ns.Marks:IsFavorite(r.itemID) then favs[#favs + 1] = r else rest[#rest + 1] = r end
+			-- (2.4.1) keys stay in Keys, a favorite or not
+			if not r.empty and r.itemID and r.cat ~= "Junk" and r.cat ~= "Keys" and ns.Marks:IsFavorite(r.itemID) then favs[#favs + 1] = r else rest[#rest + 1] = r end
 		end
 		if #favs > 0 then
 			table.sort(favs, ns:CurrentSorter(self.st, self:Pref("sort"), self))
