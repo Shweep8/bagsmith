@@ -83,6 +83,6 @@ end
 do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	local ver = toc:match("\n## Version: ([^\n]+)\n") or ""
-	check(ver == "2.4.0-beta1" or ver:find("^2%.4%.0%-beta%d+$") or ver:find("^2%.4%.%d+$") or ver:find("^2%.[5-9]"), "the TOC's version is 2.4.0-beta1 or later: " .. ver)
+	check(ver == "2.4.0-beta1" or ver:find("^2%.4%.0%-beta%d+$") or ver:find("^2%.4%.%d+$") or ver:find("^2%.4%.[1-9]%d*%-beta%d+$") or ver:find("^2%.[5-9]"), "the TOC's version is 2.4.0-beta1 or later: " .. ver)   -- (by design since 2.4.1-beta1: a patch's beta comes after 2.4.0)
 	check(toc:find("\n## X%-Date: %d%d%d%d%-%d%d%-%d%d\n") ~= nil, "a release date")
 end
