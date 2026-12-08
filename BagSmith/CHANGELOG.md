@@ -3,7 +3,9 @@
 New:
 - Controller support, built in. Turn on the game's Controller UI, and your controller moves through your bags and
   bank: pick up, put down and use items, jump from section to section with the shoulder buttons, reach your tabs,
-  and open or close sections. The BagSmith Gamepad add-on is no longer needed.
+  and open or close sections. More Actions opens an item's menu, to move it to another section, favorite it, mark
+  it as junk, track it as currency or share it in chat. Prompts under the window show what each button does. The
+  BagSmith Gamepad add-on is no longer needed.
 - With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a
   controller in combat. You can open them again once the fight is over.
 

@@ -5,7 +5,8 @@
 	- a small menu (ns.ShowMenu) and a name prompt (ns.Prompt);
 	- the item menu: Alt+Left-click an item, or the Move to Section
 	  keybinding (Move to Section, Reset to Its Original Section, Favorite, Mark as
-	  Junk, Track as Currency);
+	  Junk, Track as Currency); with a controller, More Actions (Core/Controller.lua)
+	  opens it too, with Share in Chat;
 	- section titles (Sections By Section): drop a dragged item on one to move it
 	  there (the item goes straight back to its slot); right-click one for Show
 	  at Vendor / Show at AH, and Rename / Delete for your own sections;
@@ -223,8 +224,10 @@ function ns.ShowMenu(items, anchor, keepPlace)
 					ns.ShowMenu(m.items, nil, true)
 					return
 				end
-				if not self.fn and self.tipText then return end   -- (1.9.0-beta17) a greyed entry with a tip: nothing to do
-				local fn = self.fn; m:Hide(); if fn then fn() end
+				-- (1.9.0-beta17) a greyed entry with a tip: nothing to do. (2.5.0-beta3) Nor any row with nothing to do (a
+				-- title, a greyed entry, a spent arrow): a controller's A reaches rows the mouse can't, and leaves the menu open.
+				if not self.fn then return end
+				local fn = self.fn; m:Hide(); fn()
 			end)
 			-- (1.9.0-beta17) an entry's tip on hover (it.tip, with it.tipNote above it), greyed entries included
 			r:SetScript("OnEnter", function(self)
@@ -357,6 +360,8 @@ function ns.ShowMenu(items, anchor, keepPlace)
 		m:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / sc + 4, cy / sc - 4)
 	end
 	m.catcher:Show(); m:Show()
+	-- (2.5.0-beta3) opened with a controller: its rows drawn again (a scroll arrow), the game's navigation finds them again
+	if m.ctlOpen and ns.Controller and ns.Controller.MenuDrawn then ns.Controller:MenuDrawn(m) end
 	return m
 end
 
@@ -443,7 +448,29 @@ local STAR = "Interface\\AddOns\\BagSmith\\Media\\ui-star.tga"
 local POUCH = "Interface\\AddOns\\BagSmith\\Media\\ui-pouch.tga"
 local WALLET = "Interface\\AddOns\\BagSmith\\Media\\ui-wallet.tga"
 S.KEY_NOTE = "Keys always stay in Keys."
-function S:ItemMenu(rec, owner)
+S.SHARE = "Share in Chat"
+-- (2.5.0-beta3) An item's link into the chat box being typed in, else a new one (as the game's own bags do).
+function S:ShareInChat(rec)
+	local link = rec and rec.link
+	if not link and rec and rec.bag and rec.slot and C_Container and C_Container.GetContainerItemLink then
+		link = C_Container.GetContainerItemLink(rec.bag, rec.slot)
+	end
+	if not link then return false end
+	local U = ChatFrameUtil
+	if U and type(U.InsertLink) == "function" then
+		if not U.InsertLink(link) and type(U.OpenChat) == "function" then U.OpenChat(link) end
+		return true
+	end
+	if type(ChatEdit_InsertLink) == "function" then
+		if not ChatEdit_InsertLink(link) and type(ChatFrame_OpenChat) == "function" then ChatFrame_OpenChat(link) end
+		return true
+	end
+	return false
+end
+-- opts.controller (2.5.0-beta3, More Actions on a controller): no entries that need typing (a new section's name), and
+-- Share in Chat at the end (a mouse shift-clicks for that)
+function S:ItemMenu(rec, owner, opts)
+	local ctl = opts and opts.controller
 	if not (rec and rec.itemID) then return end
 	local id = rec.itemID
 	local db = ns.db
@@ -493,9 +520,13 @@ function S:ItemMenu(rec, owner)
 			-- (2.0.0-beta14, Shweep: "Round marks on the four pick-one lists") one section holds the item: a round mark
 			items[#items + 1] = { text = "   " .. label, radio = true, checked = sec == current, group = true, onClick = guard(function() S:Move(id, sec) end) }
 		end
-		items[#items + 1] = { text = "   New Section...", onClick = guard(function() S:PromptNew(id) end) }
-		-- (1.10.0-beta1) a section that fills itself with items like this one
-		items[#items + 1] = { text = "   New Section From This Item...", onClick = guard(function() S:PromptFromItem(rec) end), gap = true }
+		if ctl then
+			items[#items].gap = true
+		else
+			items[#items + 1] = { text = "   New Section...", onClick = guard(function() S:PromptNew(id) end) }
+			-- (1.10.0-beta1) a section that fills itself with items like this one
+			items[#items + 1] = { text = "   New Section From This Item...", onClick = guard(function() S:PromptFromItem(rec) end), gap = true }
+		end
 	end
 	if ns.Marks then
 		local fav = ns.Marks:IsFavorite(id)
@@ -512,6 +543,7 @@ function S:ItemMenu(rec, owner)
 		local tracked = ns.Marks:IsTracked(id)
 		items[#items + 1] = { text = tracked and "Stop Tracking as Currency" or "Track as Currency", icon = WALLET, onClick = guard(function() ns.Marks:ToggleCurrency(rec) end) }
 	end
+	if ctl then items[#items + 1] = { text = S.SHARE, onClick = function() S:ShareInChat(rec) end } end
 	return ns.ShowMenu(items, owner)
 end
 

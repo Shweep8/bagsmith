@@ -100,8 +100,9 @@ function C:Setup(view)
 	local f = view.frame
 	makeGlow(view)
 	-- what the game's frame manager calls on the window it focuses and unfocuses: the glow
-	f.StartFocus = function() if view.ctlGlow then view.ctlGlow:Show() end; C:BindKeys(view) end
-	f.EndFocus = function() if view.ctlGlow then view.ctlGlow:Hide() end; C:UnbindKeys(view) end
+	-- (2.5.0-beta2) its keys; (2.5.0-beta3) its button prompts
+	f.StartFocus = function() if view.ctlGlow then view.ctlGlow:Show() end; C:BindKeys(view); C:ShowPrompts(view) end
+	f.EndFocus = function() if view.ctlGlow then view.ctlGlow:Hide() end; C:UnbindKeys(view); C:HidePrompts(view) end
 	-- B: put back what you're holding; otherwise close the window (the game's own bags do the same)
 	f.SmartNavigationCloseHandler = function() return C:Back(view) end
 	-- a selection the game made: keep it in view in BagSmith's scroll area (the game's links never scroll it)
@@ -181,6 +182,7 @@ function C:Hidden(view)
 end
 function C:Unannounce(view)
 	self:UnbindKeys(view)
+	self:HidePrompts(view)
 	local M = fcm()
 	self.registered[view], self.pendingHide[view] = nil, nil
 	if view.ctlGlow then view.ctlGlow:Hide() end
@@ -367,6 +369,9 @@ function C:Link(view, refresh)
 		end
 	end
 	for _, e in ipairs(els) do self.lastPos[e.b] = { e.x, e.y } end
+	-- (2.5.0-beta3) the prompts: under whatever hangs below the window now, and for the button chosen now
+	self:PlacePrompts(view)
+	self:RefreshPrompts(view)
 end
 ------------------------------------------------------------------------
 -- The tabs and their handle (2.5.0-beta2, Shweep on beta1: "moving to the collapsed tab handle wasn't easy")
@@ -483,9 +488,15 @@ end
 -- to buttons of its own, only while one of its windows has the controller's focus and never in a fight (with a
 -- controller the bags close then anyway): the shoulders to two hidden buttons that move the selection
 -- (SetTargetButtonForFrame), and Use straight to the item button chosen, as a right-click, the same click a mouse makes.
+-- (2.5.0-beta3) More Actions the same way: to a hidden button that opens BagSmith's own item menu (the game's More
+-- Actions menu is its own: it suspends the window with a call the game refuses from an addon).
 C.KEY_PREV = GAMEPAD_SHOULDER_LEFT or "PADLSHOULDER"
 C.KEY_NEXT = GAMEPAD_SHOULDER_RIGHT or "PADRSHOULDER"
 C.KEY_USE = GAMEPAD_FACE_LEFT or "PAD3"
+C.KEY_MORE = GAMEPAD_FACE_TOP or "PAD4"
+C.KEY_SELECT = GAMEPAD_FACE_BOTTOM or "PAD1"
+C.KEY_BACK = GAMEPAD_FACE_RIGHT or "PAD2"
+C.MORE_BUTTON = "BagSmithControllerMoreActions"
 local function canBind() return type(SetOverrideBindingClick) == "function" and type(SetOverrideBinding) == "function" and type(ClearOverrideBindings) == "function" end
 function C:BindOwner()
 	if self.bindOwner then return self.bindOwner end
@@ -496,6 +507,9 @@ function C:BindOwner()
 		local step = j[2]
 		b:SetScript("OnClick", function() C:JumpSection(step) end)
 	end
+	local more = CreateFrame("Button", C.MORE_BUTTON, UIParent)
+	more:Hide()
+	more:SetScript("OnClick", function() C:MoreActions() end)
 	return self.bindOwner
 end
 function C:BindKeys(view)
@@ -516,13 +530,23 @@ function C:UnbindKeys(view)
 	if canBind() and self.bindOwner and not self:Locked() then pcall(ClearOverrideBindings, self.bindOwner) end
 	self.boundView, self.useBound = nil, nil
 end
--- Use follows the chosen button: an item's own button, else nothing of ours (the game's own handling)
+-- The chosen button's item button name, when it holds an item (not an empty slot, a header, a tab).
+function C:ItemName(btn)
+	return btn and btn.rec and not btn.rec.empty and btn.GetName and btn:GetName() or nil
+end
+-- Use and (2.5.0-beta3) More Actions follow the chosen button: on an item, Use is that item's own button and More
+-- Actions BagSmith's menu for it; elsewhere nothing of ours (the game's own handling)
 function C:BindUse(view, btn)
 	if self.boundView ~= view or not canBind() or self:Locked() then return end
-	local name = btn and btn.rec and not btn.rec.empty and btn.GetName and btn:GetName() or nil
+	local name = self:ItemName(btn)
 	if name == self.useBound then return end
-	if name then pcall(SetOverrideBindingClick, self.bindOwner, true, C.KEY_USE, name, "RightButton")
-	else pcall(SetOverrideBinding, self.bindOwner, true, C.KEY_USE, nil) end
+	if name then
+		pcall(SetOverrideBindingClick, self.bindOwner, true, C.KEY_USE, name, "RightButton")
+		pcall(SetOverrideBindingClick, self.bindOwner, true, C.KEY_MORE, C.MORE_BUTTON)
+	else
+		pcall(SetOverrideBinding, self.bindOwner, true, C.KEY_USE, nil)
+		pcall(SetOverrideBinding, self.bindOwner, true, C.KEY_MORE, nil)
+	end
 	self.useBound = name
 end
 -- The sections' headers in reading order (top first, then left).
@@ -561,6 +585,202 @@ function C:Target(view, btn)
 end
 
 ------------------------------------------------------------------------
+-- More Actions (2.5.0-beta3; Shweep: "Y opens More Actions using BagSmith's own item menu")
+------------------------------------------------------------------------
+-- BagSmith's item menu (Move to Section, Favorite, Mark as Junk, Track as Currency, Reset to Its Original Section, and
+-- Share in Chat), opened beside the chosen item and handed to the game as a pop-up: the controller moves through its
+-- entries, A picks one, B closes it, and either way the selection goes back to the item. The rows with nothing to do
+-- (titles, greyed entries) are passed over.
+function C:MoreActions()
+	local view = self.boundView
+	if not (view and self.enabled) or self:Locked() then return end
+	local SN = nav()
+	local btn = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
+	if not self:ItemName(btn) then return end
+	local S = ns.Sections
+	if not (S and S.ItemMenu) then return end
+	local m = S:ItemMenu(btn.rec, btn, { controller = true })
+	if not m then return end
+	self:PlaceMenu(m, btn)
+	self:MenuOpened(m, view)
+	return m
+end
+-- Beside the item, on the side with more room (the game's own menus do the same).
+function C:PlaceMenu(m, btn)
+	m:ClearAllPoints()
+	local right = false
+	local ok, x = pcall(btn.GetCenter, btn)
+	if ok and x and UIParent then
+		local sw = (UIParent:GetWidth() or 0) * (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1)
+		right = x * (btn.GetEffectiveScale and btn:GetEffectiveScale() or 1) > sw / 2
+	end
+	if right then m:SetPoint("TOPRIGHT", btn, "TOPLEFT", -4, 0) else m:SetPoint("TOPLEFT", btn, "TOPRIGHT", 4, 0) end
+end
+local function liveRow(r) return r:IsShown() and (r.fn ~= nil or r.arrowDir ~= nil) end
+function C:MarkMenuRows(m)
+	local mark, clear = SmartNavigation_MarkFrameIgnored, SmartNavigation_ClearIgnoreStatus
+	if type(mark) ~= "function" or type(clear) ~= "function" then return end
+	for _, r in ipairs(m.rows or {}) do
+		if liveRow(r) then pcall(clear, r) else pcall(mark, r) end
+	end
+end
+function C:MenuOpened(m, view)
+	self.menu = m
+	m.ctlOpen = true
+	m.SmartNavigationCloseHandler = function() m:Hide(); return true end
+	if not m.ctlHooked then
+		m.ctlHooked = true
+		m:HookScript("OnHide", function(fr) C:MenuClosed(fr) end)
+	end
+	self:MarkMenuRows(m)
+	local M = fcm()
+	if M and type(M.HandlePopupShown) == "function" then pcall(M.HandlePopupShown, M, m)
+	elseif M and type(M.FrameShown) == "function" then pcall(M.FrameShown, M, m, true) end
+	-- start on its first entry
+	for _, r in ipairs(m.rows or {}) do
+		if r:IsShown() and r.fn then self:TargetIn(m, r); break end
+	end
+end
+-- Drawn again while open (a scroll arrow): the rows found again; a selection on an arrow that is spent moves to the
+-- nearest entry.
+function C:MenuDrawn(m)
+	if not (m.ctlOpen and self.enabled) or self:Locked() then return end
+	self:MarkMenuRows(m)
+	local SN = nav()
+	if SN and type(SN.RefreshButtonGroups) == "function" then pcall(SN.RefreshButtonGroups, SN, m) end
+	local cur = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
+	local rows = m.rows or {}
+	local at
+	for i, r in ipairs(rows) do if r == cur then at = i end end
+	if not at or liveRow(rows[at]) then return end
+	for d = 1, #rows do
+		for _, i in ipairs({ at + d, at - d }) do
+			if rows[i] and liveRow(rows[i]) then self:TargetIn(m, rows[i]); return end
+		end
+	end
+end
+function C:MenuClosed(m)
+	if not m.ctlOpen then return end
+	m.ctlOpen = nil
+	if self:Locked() then self.menuPending = m; return end
+	self:ForgetMenu(m)
+end
+-- The game told the pop-up is gone (it gives the controller back to the window it came from), and forgets its place.
+function C:ForgetMenu(m)
+	local M = fcm()
+	if M and type(M.HandlePopupHide) == "function" then pcall(M.HandlePopupHide, M, m)
+	elseif M and type(M.FrameHidden) == "function" then pcall(M.FrameHidden, M, m) end
+	local SN = nav()
+	if SN and type(SN.HandlePanelClose) == "function" then pcall(SN.HandlePanelClose, SN, m) end
+end
+function C:TargetIn(frame, btn)
+	local SN = nav()
+	if btn and SN and type(SN.SetTargetButtonForFrame) == "function" and not self:Locked() then pcall(SN.SetTargetButtonForFrame, SN, frame, btn) end
+end
+
+------------------------------------------------------------------------
+-- Button prompts (2.5.0-beta3): what the buttons do, under the window
+------------------------------------------------------------------------
+-- The game's own prompt strip, with its own pictures of the controller's buttons, showing only: Select, Use, More
+-- Actions, the shoulders for the sections, Back or Close. None of them binds a key (the game's own handling, and
+-- BagSmith's own bindings above, do the work), so the strip never changes the game's A and B. With the tabs hanging
+-- below the window it sits under them (Shweep: a custom anchor), else under the window (or the tabs' handle).
+C.PROMPT_GAP = 4
+C.SECTIONS_LABEL = "Sections"
+local function useLabel()
+	if MerchantFrame and MerchantFrame.IsShown and MerchantFrame:IsShown() then return CONTEXT_ACTION_LABEL_SELL or "Sell" end
+	local W = ns.Window
+	if W and W.bank and W.bank.frame and W.bank.frame:IsShown() then return CONTEXT_ACTION_LABEL_MOVE or "Move" end
+	local SN = nav()
+	local b = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
+	local id = b and b.rec and b.rec.itemID
+	local eq = (C_Item and C_Item.IsEquippableItem) or IsEquippableItem
+	if id and type(eq) == "function" then
+		local ok, yes = pcall(eq, id)
+		if ok and yes then return CONTEXT_ACTION_LABEL_EQUIP or "Equip" end
+	end
+	return CONTEXT_ACTION_LABEL_USE or "Use"
+end
+C.UseLabel = useLabel
+local function backLabel()
+	if CursorHasItem and CursorHasItem() then return FRAME_ACTION_BACK or "Back" end
+	return FRAME_ACTION_CLOSE or "Close"
+end
+C.BackLabel = backLabel
+local function onItem()
+	local SN = nav()
+	local b = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
+	return C:ItemName(b) ~= nil
+end
+function C:MakePrompts(view)
+	if view.ctlPrompts ~= nil then return view.ctlPrompts end
+	view.ctlPrompts = false
+	local G = GamepadSharedUtility
+	if not (G and type(G.CreatePromptedBindingFooter) == "function" and type(G.CreateExtensiblePromptedBinding) == "function") then return false end
+	local VIS = PromptedBindingMixin and PromptedBindingMixin.VISIBILITY_TYPE or {}
+	local always, ifUsable = VIS.ALWAYS or 1, VIS.ONLY_IF_USABLE or 2
+	local ok, footer = pcall(function()
+		local ft = G.CreatePromptedBindingFooter(view.frame, view.isBank and "BagSmithBankPrompts" or "BagSmithBagsPrompts")
+		local function prompt(keys, name, label, cond, vis)
+			local p = G.CreateExtensiblePromptedBinding(keys, name)
+			p:AddFooterBinding({ label = label, conditions = cond, visibilityType = vis })
+			ft:AddPromptedBinding(p)
+		end
+		local clickable = type(SmartNavigation_IsCurrentButtonClickable) == "function" and SmartNavigation_IsCurrentButtonClickable or nil
+		prompt(C.KEY_SELECT, "BagSmithSelectPrompt", ACTION_LABEL_SELECT or "Select", clickable, always)
+		prompt(C.KEY_USE, "BagSmithUsePrompt", useLabel, onItem, ifUsable)
+		prompt(C.KEY_MORE, "BagSmithMoreActionsPrompt", CONTEXT_ACTION_LABEL_MORE_ACTIONS or "More Actions", onItem, ifUsable)
+		prompt({ C.KEY_PREV, C.KEY_NEXT }, "BagSmithSectionsPrompt", C.SECTIONS_LABEL, function() return #C:SectionHeads(view) > 0 end, ifUsable)
+		prompt(C.KEY_BACK, "BagSmithBackPrompt", backLabel, nil, always)
+		ft:Finalize()
+		return ft
+	end)
+	if ok and footer then view.ctlPrompts = footer end
+	return view.ctlPrompts
+end
+-- How far a piece hangs below the window's bottom edge.
+local function dropBelow(f, piece)
+	local okF, fb = pcall(f.GetBottom, f)
+	local okP, pb = pcall(piece.GetBottom, piece)
+	if okF and okP and fb and pb then return math.max(0, fb - pb) end
+	return 0
+end
+function C:PlacePrompts(view)
+	local ft = view.ctlPrompts
+	if not ft then return end
+	local f = view.frame
+	local rel, y = f, -C.PROMPT_GAP
+	if view.tabsOut and not view.tabsSide and not view.tabsAway and view.tabs and view.tabs:IsShown() then
+		rel = view.tabs   -- the tabs hang below the window: under them
+	elseif view.tabsHandleAt == "bottom" and view.tabHandle and view.tabHandle:IsShown() then
+		y = -(dropBelow(f, view.tabHandle) + C.PROMPT_GAP)   -- their handle does: under it
+	end
+	if view.ctlPromptsRel == rel and view.ctlPromptsY == y then return end
+	view.ctlPromptsRel, view.ctlPromptsY = rel, y
+	pcall(ft.SetCustomAnchor, ft, { SetPoint = function(_, region) region:SetPoint("TOPLEFT", rel, "BOTTOMLEFT", 0, y) end })
+	pcall(ft.ApplyInputLegendAttachment, ft)
+end
+function C:ShowPrompts(view)
+	if not self.enabled or self:Locked() then return end
+	local ft = self:MakePrompts(view)
+	if not ft then return end
+	self:PlacePrompts(view)
+	if pcall(ft.ShowAndActivateBindings, ft) then view.ctlPromptsShown = true end
+end
+function C:HidePrompts(view)
+	local ft = view.ctlPrompts
+	if not (ft and view.ctlPromptsShown) then return end
+	view.ctlPromptsShown = nil
+	pcall(ft.HideAndDeactivateBindings, ft)
+end
+-- view nil: every window's
+function C:RefreshPrompts(view)
+	for _, v in ipairs(view and { view } or self:Views()) do
+		if v.ctlPromptsShown and v.ctlPrompts then pcall(v.ctlPrompts.Refresh, v.ctlPrompts) end
+	end
+end
+
+------------------------------------------------------------------------
 -- Keep the selection in view (the game's links don't scroll BagSmith's list)
 ------------------------------------------------------------------------
 function C:ScrollIntoView(view, btn)
@@ -586,6 +806,8 @@ end
 -- Combat, with a controller
 ------------------------------------------------------------------------
 function C:CombatStarted()
+	-- (2.5.0-beta3) the item menu first, while the game still takes the news (its window closes just after)
+	if self.menu and self.menu.ctlOpen and self.menu:IsShown() then self.menu:Hide() end
 	self:UnbindKeys()   -- (2.5.0-beta2) before the fight's lock: bindings can't be changed in it
 	if not self.enabled then return end
 	local closed = false
@@ -598,6 +820,7 @@ function C:CombatStarted()
 	end
 end
 function C:CombatEnded()
+	if self.menuPending then local m = self.menuPending; self.menuPending = nil; self:ForgetMenu(m) end
 	for view in pairs(self.pendingHide) do
 		if not view.frame:IsShown() then self:Unannounce(view) else self.pendingHide[view] = nil end
 	end
@@ -619,6 +842,9 @@ function C:Enable()
 end
 function C:Disable()
 	self:UnbindKeys()
+	for _, view in ipairs(self:Views()) do self:HidePrompts(view) end
+	if self.menu then self.menu.ctlOpen = nil end
+	self.menuPending = nil
 	self.enabled = false
 	-- the game's frame manager and navigation forget everything themselves when controller mode goes off
 	for view in pairs(self.registered) do if view.ctlGlow then view.ctlGlow:Hide() end end
@@ -651,6 +877,8 @@ function C:Start()
 		ns:NextFrame("controller:link:" .. tostring(view.name), function() C:Link(view) end)
 	end)
 	ns:On("PLAYER_REGEN_DISABLED", function() C:CombatStarted() end)
+	-- (2.5.0-beta3) B's prompt says Back while you hold an item, Close otherwise
+	ns:On("CURSOR_CHANGED", function() C:RefreshPrompts() end)
 	ns:On("PLAYER_REGEN_ENABLED", function() C:CombatEnded() end)
 	local IU = InputUtil
 	if IU and type(IU.RegisterForInterfaceTransitions) == "function" and type(IU.RegisterGamepadInit) == "function" then

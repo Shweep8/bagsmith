@@ -9,7 +9,8 @@ return function(M, opts)
 	-- { uninstall = true }: none of the game's controller pieces (an older client), and none left from an earlier boot
 	if opts.uninstall then
 		for _, k in ipairs({ "InputUtil", "GamepadMode", "SmartNavigation", "SMART_NAV_INPUT_DIRECTION", "SmartNavigation_AddJumpNavigationOverride", "SetOverrideBindingClick", "SetOverrideBinding", "ClearOverrideBindings",
-			"SmartNavigation_ClearJumpNavigationOverridesInDirection", "SmartNavigation_ClearJumpNavigationOverrides", "SmartNavigation_MarkFrameIgnored" }) do _G[k] = nil end
+			"SmartNavigation_ClearJumpNavigationOverridesInDirection", "SmartNavigation_ClearJumpNavigationOverrides", "SmartNavigation_MarkFrameIgnored",
+			"SmartNavigation_ClearIgnoreStatus", "SmartNavigation_IsCurrentButtonClickable", "GamepadSharedUtility", "PromptedBindingMixin" }) do _G[k] = nil end
 		return nil
 	end
 	local pad = { on = opts.on and true or false, shown = {}, focused = nil, calls = {}, current = nil, active = nil, refreshes = 0 }
@@ -35,14 +36,19 @@ return function(M, opts)
 	local function blocked(what) if InCombatLockdown() then log("BLOCKED " .. what); return true end end
 	local FCM = { isUIFocused = false }
 	FCM.shownFrames = pad.shown
+	-- (2.5.0-beta3) the selection each window had when another took the focus: it gets it back on its return
+	pad.lastButton = setmetatable({}, { __mode = "k" })
+	pad.popupReturn = setmetatable({}, { __mode = "k" })
 	function FCM:FrameShown(frame, isPopup, shouldFocus)
 		if blocked("FrameShown") or not pad.on then return end
 		for _, f in ipairs(pad.shown) do if f == frame then return false end end
 		pad.shown[#pad.shown + 1] = frame
 		FCM.shownFrames = pad.shown
-		log("shown " .. tostring(frame.GetName and frame:GetName() or frame) .. (shouldFocus == false and " nofocus" or ""))
+		log("shown " .. tostring(frame.GetName and frame:GetName() or frame) .. (shouldFocus == false and " nofocus" or "") .. (isPopup and " popup" or ""))
 		if shouldFocus ~= false then
 			if pad.focused and pad.focused.EndFocus then pad.focused:EndFocus() end
+			if pad.active then pad.lastButton[pad.active] = pad.current end
+			pad.current = nil
 			pad.focused = frame; FCM.isUIFocused = true; pad.active = frame
 			if pad.panelCb and pad.panelCb[frame] then pad.panelCb[frame]({}) end
 			if frame.StartFocus then frame:StartFocus() end
@@ -51,13 +57,33 @@ return function(M, opts)
 	end
 	function FCM:FrameHidden(frame)
 		if blocked("FrameHidden") then return end
-		for i, f in ipairs(pad.shown) do if f == frame then table.remove(pad.shown, i); log("hidden " .. tostring(frame.GetName and frame:GetName() or frame)) break end end
-		if pad.focused == frame then
+		local was = false
+		for i, f in ipairs(pad.shown) do if f == frame then table.remove(pad.shown, i); was = true; log("hidden " .. tostring(frame.GetName and frame:GetName() or frame)) break end end
+		local ret = pad.popupReturn[frame]
+		pad.popupReturn[frame] = nil
+		if was and pad.focused == frame then
 			if frame.EndFocus and not pad.skipEndFocus then frame:EndFocus() end
-			pad.focused = pad.shown[1]; pad.active = pad.focused
-			if not pad.focused then FCM.isUIFocused = false end
+			-- a pop-up gives the focus back to the window it came from, still shown; else the first window shown
+			local back
+			for _, f in ipairs(pad.shown) do if f == ret then back = ret end end
+			pad.focused, pad.active, pad.current = nil, nil, nil
+			back = back or pad.shown[1]
+			if back then
+				pad.focused, pad.active, FCM.isUIFocused = back, back, true
+				pad.current = pad.lastButton[back]
+				if back.StartFocus then back:StartFocus() end
+			else
+				FCM.isUIFocused = false
+			end
 		end
 	end
+	-- (2.5.0-beta3) pop-ups: they take the focus, and give it back to the window focused before them when they go
+	function FCM:HandlePopupShown(popup)
+		if blocked("HandlePopupShown") then return end
+		local ret = pad.focused
+		if FCM:FrameShown(popup, true) then pad.popupReturn[popup] = ret end
+	end
+	function FCM:HandlePopupHide(popup) if blocked("HandlePopupHide") then return end FCM:FrameHidden(popup) end
 	_G.GamepadMode = { FrameControlsManager = FCM }
 	pad.fcm = FCM
 	pad.panelCb = {}
@@ -67,7 +93,11 @@ return function(M, opts)
 	function SN:SetTargetButtonForFrame(frame, btn) if blocked("SetTargetButtonForFrame") then return end pad.target = btn; if pad.active == frame then pad.current = btn end end
 	function SN:GetCurrentButton() return pad.current end
 	function SN:GetActiveFrame() return pad.active end
-	function SN:HandlePanelClose(frame) if pad.active == frame then pad.active = nil; pad.current = nil end end
+	function SN:HandlePanelClose(frame)
+		pad.panelsClosed = (pad.panelsClosed or 0) + 1
+		pad.lastButton[frame] = nil
+		if pad.active == frame then pad.active = nil; pad.current = nil end
+	end
 	_G.SmartNavigation = SN
 	pad.sn = SN
 	-- links, stored where the game keeps them (on the button, through its secure helper): here a table of our own
@@ -86,6 +116,8 @@ return function(M, opts)
 	_G.SmartNavigation_ClearJumpNavigationOverrides = function(b) if blocked("ClearJumpNavigationOverrides") then return end pad.links[b] = nil end
 	pad.ignored = {}
 	_G.SmartNavigation_MarkFrameIgnored = function(f) pad.ignored[f] = true end
+	_G.SmartNavigation_ClearIgnoreStatus = function(f) pad.ignored[f] = nil end
+	_G.SmartNavigation_IsCurrentButtonClickable = function() return pad.current ~= nil end
 	-- where a direction goes from a button
 	function pad.go(b, dir) return pad.links[b] and pad.links[b][dir] or nil end
 	-- the game selects a button (focus moves there): the panel's own select handler runs
@@ -119,6 +151,64 @@ return function(M, opts)
 		for k, v in pairs(pad.bindings) do if v.owner == owner then pad.bindings[k] = nil end end
 	end
 	_G.GAMEPAD_SHOULDER_LEFT, _G.GAMEPAD_SHOULDER_RIGHT, _G.GAMEPAD_FACE_LEFT = "PADLSHOULDER", "PADRSHOULDER", "PAD3"
+	_G.GAMEPAD_FACE_TOP, _G.GAMEPAD_FACE_BOTTOM, _G.GAMEPAD_FACE_RIGHT = "PAD4", "PAD1", "PAD2"
+	-- (2.5.0-beta3) the game's prompt strip (GamepadSharedUtility's prompted-binding footer): what BagSmith adds to it,
+	-- where it is placed, whether it shows, and whether anything in it would bind a key (none should)
+	pad.footers = {}
+	_G.PromptedBindingMixin = { VISIBILITY_TYPE = { ALWAYS = 1, ONLY_IF_USABLE = 2, NEVER = 3 } }
+	local function legend()
+		return { points = {}, SetPoint = function(l, ...) l.points[#l.points + 1] = { ... } end, ClearAllPoints = function(l) l.points = {} end }
+	end
+	_G.GamepadSharedUtility = {
+		CreatePromptedBindingFooter = function(parent, name)
+			local ft = { parent = parent, name = name, prompts = {}, shown = false, refreshes = 0, functionBindings = 0 }
+			function ft:AddPromptedBinding(p) self.prompts[#self.prompts + 1] = p end
+			function ft:AddFunctionBinding() self.functionBindings = self.functionBindings + 1 end
+			function ft:SetCustomAnchor(a) self.customAnchor = a end
+			ft.applies = 0
+			function ft:ApplyInputLegendAttachment()
+				if not self.legend then return end
+				self.applies = self.applies + 1
+				self.legend:ClearAllPoints()
+				if self.customAnchor then self.customAnchor:SetPoint(self.legend) else self.legend:SetPoint("TOPLEFT", self.parent, "BOTTOMLEFT", 0, 0) end
+			end
+			function ft:Finalize()
+				self.finalized = true
+				for _, p in ipairs(self.prompts) do if p.functions > 0 then self.requiresBindingGroup = true end end
+				self.legend = legend(); self:ApplyInputLegendAttachment(); self:Refresh()
+			end
+			function ft:Refresh() self.refreshes = self.refreshes + 1 end
+			function ft:ShowAndActivateBindings() if not self.shown then self.shown = true; self:Refresh() end end
+			function ft:HideAndDeactivateBindings() self.shown = false end
+			pad.footers[#pad.footers + 1] = ft
+			return ft
+		end,
+		CreateExtensiblePromptedBinding = function(keys, name)
+			if type(keys) ~= "table" then keys = { keys } end
+			local p = { keys = keys, name = name, functions = 0, conditions = {} }
+			function p:AddFooterBinding(o)
+				o = o or {}
+				self.label, self.vis = o.label, o.visibilityType or 1
+				self.conditions = type(o.conditions) == "function" and { o.conditions } or o.conditions or {}
+			end
+			function p:AddFooterFunction() self.functions = self.functions + 1 end
+			return p
+		end,
+	}
+	-- the strip as the game would draw it now: each prompt that shows ("ALWAYS", or usable now), "KEY[/KEY] Label"
+	function pad.prompts(ft)
+		local out = {}
+		if not ft then return out end
+		for _, p in ipairs(ft.prompts) do
+			local usable = true
+			for _, c in ipairs(p.conditions) do if not c() then usable = false end end
+			if p.vis == 1 or (p.vis == 2 and usable) then
+				local label = type(p.label) == "function" and p.label() or p.label
+				out[#out + 1] = table.concat(p.keys, "/") .. " " .. tostring(label)
+			end
+		end
+		return out
+	end
 	function pad.press(key)
 		local b = pad.bindings[key]
 		local f = b and b.name and _G[b.name]
