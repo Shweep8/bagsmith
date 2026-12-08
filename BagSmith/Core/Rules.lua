@@ -57,7 +57,7 @@ R.KEYS = {
 		end,
 	},
 	quality = {
-		label = "Quality",
+		label = "Rarity",   -- (2.5.0-beta3, Shweep: "Rarity everywhere")
 		valid = function(v) return type(v) == "number" and v >= 0 and v <= 7 and v == math.floor(v) end,
 		-- (1.10.0-beta13, the beta12 audit's F5) a quality filled in for display while the game hasn't said is no answer
 		of = function(rec) if R.QualityKnown(rec) then return { rec.quality } end end,

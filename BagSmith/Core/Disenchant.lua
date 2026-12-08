@@ -1529,7 +1529,7 @@ function DE:Frame()
 	f.cur.info:SetPoint("LEFT", f.cur.basis, "RIGHT", 4, 0)
 	f.cur.info.title = "Your Disenchant Results"
 	f.cur.info.lines = {
-		"Items of the same quality and level range share this count. Uncommon weapons and armor count separately.",
+		"Items of the same rarity and level range share this count. Uncommon weapons and armor count separately.",   -- (2.5.0-beta3: "Rarity everywhere")
 		-- (2.3.0-beta1, the plain-words pass, batch 1 #5 and audit #26)
 		("After %d disenchants, the estimates come from your own results."):format(DE.CALIBRATE_AT),
 	}
@@ -2033,7 +2033,7 @@ end
 -- parent); the Disenchant button is disarmed while the view is up.
 ------------------------------------------------------------------------
 local QUALITY_NAME = { [2] = "Uncommon", [3] = "Rare", [4] = "Epic", [5] = "Legendary" }
-function DE.QualityName(q) return _G["ITEM_QUALITY" .. tostring(q) .. "_DESC"] or QUALITY_NAME[q] or ("Quality " .. tostring(q)) end
+function DE.QualityName(q) return _G["ITEM_QUALITY" .. tostring(q) .. "_DESC"] or QUALITY_NAME[q] or ("Rarity " .. tostring(q)) end
 local function ahPrice(id)
 	if not (ns.AH and ns.AH:Available()) then return nil end
 	return ns.AH:Price({ itemID = id, link = "item:" .. id })

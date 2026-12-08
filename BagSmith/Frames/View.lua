@@ -854,7 +854,7 @@ function View:Build()
 		self.btnGrpMenu.chev:SetVertexColor(MUTED[1], MUTED[2], MUTED[3])
 		self.btnGrpMenu.riders = { self.btnGrpMenu.chev }
 		self.toolItems[#self.toolItems + 1] = { frame = self.btnGrpMenu, width = 88, gap = 14, onlyAt = 3 }
-		self.btnSort = textButton(tools, "Sort: quality", 96, function()
+		self.btnSort = textButton(tools, "Sort: Rarity", 96, function()
 			local modes, cur = { "quality", "name", "ilvl", "newest", "oldest", "off" }, self:Pref("sort")
 			local i = ns.IndexOf(modes, cur) or 1
 			-- A header sort is let go of, as always. (1.12.1-beta1) With one exception: a choice made on the other side
@@ -1336,7 +1336,8 @@ function View:LayoutTools()
 end
 
 -- (1.6.0) The toolbar's narrowest step: the Sort button without "Sort:", the Sections button naming the choice.
-local SORT_NAME = { quality = "Quality", name = "Name", ilvl = "iLvl", newest = "Newest", oldest = "Oldest", off = "Off" }
+-- (2.5.0-beta3, Shweep: "Rarity everywhere") the toolbar says Rarity, as Settings' Open Sorted By does
+local SORT_NAME = { quality = "Rarity", name = "Name", ilvl = "iLvl", newest = "Newest", oldest = "Oldest", off = "Off" }
 function View:SyncSortLabel()
 	local cs = ns:ActiveColSort(self.st, self)   -- (1.12.0-beta7, B6-A1: not a column that has left the row; 1.12.1-beta1: nor one this window doesn't have)
 	local name = cs and (ns.COL_LABEL[cs.key] or "Item") or (SORT_NAME[self:Pref("sort")] or self:Pref("sort"))

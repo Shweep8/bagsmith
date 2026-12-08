@@ -204,10 +204,12 @@ local commands = {
 		ns:Print("Debug output %s.", ns.db.debug and "on" or "off")
 	end,
 	sort = function(arg)
-		if ns:Set("sort", arg) then
-			ns:Print("Sorting by %s.", arg)
+		-- (2.5.0-beta3, Shweep: "Rarity everywhere") rarity, the word players read; quality, the setting's own value, still works
+		local key = (arg == "rarity") and "quality" or arg
+		if ns:Set("sort", key) then
+			ns:Print("Sorting by %s.", key == "quality" and "rarity" or arg)
 		else
-			ns:Print("Sort options: quality, name, ilvl, newest, oldest.")
+			ns:Print("Sort options: rarity, name, ilvl, newest, oldest.")
 		end
 	end,
 	scale = function(arg)

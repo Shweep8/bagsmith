@@ -417,7 +417,7 @@ function Popups:BuildFilters(view)
 	end
 	local function filters() return f.view.st.filters end
 	-- Quality: any of the ones lit
-	heading("Quality")
+	heading("Rarity")   -- (2.5.0-beta3, Shweep: "Rarity everywhere")
 	local chips = {}
 	for _, q in ipairs(QUALITY) do
 		local c = chip(f, q[2], function(on) filters().q[q[1]] = on or nil; ns:RefreshViews(true) end)
@@ -645,7 +645,7 @@ function Popups:SectionRules(filters)
 			table.insert(rows, 1, { k = "quality", v = v })
 			if #rows == 1 then rules.mode = "all" end
 		else
-			leave("Quality")
+			leave("Rarity")
 		end
 	end
 	if f.new then leave("New") end
