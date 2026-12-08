@@ -54,11 +54,10 @@ check(select(2, at()) == juice.icon, "a click on another row leaves Melon Juice'
 -- opened again from Linen Cloth: beside Linen Cloth's icon
 shiftClick(linen)
 check(select(2, at()) == linen.icon, "opened for Linen Cloth, it moves to Linen Cloth's icon")
--- closed: a click does nothing to it
-SSF:Hide()
-local before = select(2, at())
-shiftClick(juice, false)
-check(select(2, at()) == before, "closed, the split window isn't touched")
+-- closed: a click on the row it last opened from does nothing to it
+SSF:Hide(); SSF:ClearAllPoints(); SSF:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+shiftClick(linen, false)
+check(at() == "CENTER", "closed, the split window isn't touched, even by the row it last opened from")
 
 ------------------------------------------------------------------------
 -- Icons view: as the game puts it
