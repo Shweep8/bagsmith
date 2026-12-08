@@ -534,7 +534,11 @@ end
 ns.HOVER_STEP = 0.1
 local function hoverWanted(inCombat)
 	local db = ns.db
-	return (db and db.fadeMoving and db.movingHover and ns.moving and not inCombat) and true or false
+	if not db then return false end
+	-- (2.4.1, Shweep: "can we also add a mouseover for the combat as a new setting") in combat, Brighten on Mouseover
+	-- under Fade in Combat: every window that fades in combat, helpers too
+	if inCombat then return (db.combatFade and db.combatHover) and true or false end
+	return (db.fadeMoving and db.movingHover and ns.moving) and true or false
 end
 local function pointedAt(f)
 	return (f.IsShown and f:IsShown() and f.IsMouseOver and f:IsMouseOver()) and true or false
@@ -542,7 +546,9 @@ end
 function ns:ApplyCombatFade(inCombat)
 	local db = ns.db
 	local fade = inCombat and db.combatFade
-	local lock = fade and db.combatLock
+	-- (2.4.1, Shweep: "Can't they work independently from each other?") Prevent Accidental Clicks in Combat works on its
+	-- own, faded or not (before, only while faded: with the fade off its box sat greyed and ticked, doing nothing)
+	local lock = inCombat and db.combatLock
 	local moving = not inCombat and ns.moving and db.fadeMoving and true or false
 	local hover = hoverWanted(inCombat)
 	local whole = db.bgWhole and (tonumber(db.bgOpacity) or 1) or 1
@@ -551,7 +557,9 @@ function ns:ApplyCombatFade(inCombat)
 			local base = f.view and whole or 1
 			local a = base
 			f.bsHoverBright = nil
-			if fade then a = math.min(base, db.combatAlpha or 1)
+			if fade then
+				if hover and pointedAt(f) then f.bsHoverBright = true   -- (2.4.1) pointed at in combat: its normal opacity
+				else a = math.min(base, db.combatAlpha or 1) end
 			elseif moving and f.view then
 				if hover and pointedAt(f) then f.bsHoverBright = true   -- (2.2.0-beta4) pointed at: its normal opacity
 				else a = math.min(base, db.movingAlpha or 0.5) end
@@ -570,10 +578,13 @@ local function hoverStep(self, elapsed)
 	self.wait = (self.wait or 0) - (elapsed or 0)
 	if self.wait > 0 then return end
 	self.wait = ns.HOVER_STEP
-	local inCombat = InCombatLockdown and InCombatLockdown() or false
+	-- (2.4.1) a fight as the fade has it (from the game's combat events: PLAYER_REGEN_DISABLED comes just before the lock)
+	local inCombat = ns.fightFaded or (InCombatLockdown and InCombatLockdown()) or false
 	if not hoverWanted(inCombat) then self:SetScript("OnUpdate", nil); return end
-	for _, v in pairs(ns.views or {}) do
-		local f = v.frame
+	-- (2.4.1) in combat, every window that fades then; moving, the bag windows
+	local frames = {}
+	if inCombat then frames = combatFrames() else for _, v in pairs(ns.views or {}) do frames[#frames + 1] = v.frame end end
+	for _, f in ipairs(frames) do
 		if f and not f.bsSoftClosed and pointedAt(f) ~= (f.bsHoverBright or false) then ns:ApplyCombatFade(inCombat); return end
 	end
 end
@@ -630,8 +641,10 @@ function ns:CombatWindow(f)
 	f:HookScript("OnShow", function() if InCombatLockdown() and not f.bsSoftClosed then ns:ApplyCombatFade(true) end end)
 end
 ns:OnSignal("COMBAT_STARTED", function()
+	ns.fightFaded = true   -- (2.4.1) for Brighten on Mouseover's check in a fight
 	ns:ApplyCombatFade(true)
-	if ns.db.combatFade and GameTooltip:IsShown() then
+	-- (2.4.1) faded, or not taking the pointer (Prevent Accidental Clicks now works on its own): a tooltip of theirs goes
+	if (ns.db.combatFade or ns.db.combatLock) and GameTooltip:IsShown() then
 		local owner = GameTooltip:GetOwner()
 		local f = owner
 		while f do
@@ -640,10 +653,10 @@ ns:OnSignal("COMBAT_STARTED", function()
 		end
 	end
 end)
-ns:OnSignal("COMBAT_ENDED", function() ns:ApplyCombatFade(false) end)
+ns:OnSignal("COMBAT_ENDED", function() ns.fightFaded = false; ns:ApplyCombatFade(false) end)
 ns:OnSignal("SETTINGS_CHANGED", function(key)
 	if key == nil or key == "combatFade" or key == "combatAlpha" or key == "combatLock" or key == "fadeMoving" or key == "movingAlpha"
-		or key == "movingHover" or key == "bgOpacity" or key == "bgWhole" then ns:ApplyCombatFade(InCombatLockdown()) end
+		or key == "movingHover" or key == "combatHover" or key == "bgOpacity" or key == "bgWhole" then ns:ApplyCombatFade(InCombatLockdown()) end
 	-- (1.6.0) Background Opacity, now and after a skin change re-dresses the windows
 	if key == nil or key == "bgOpacity" or key == "bgWhole" then ns:ApplyBgOpacity() end
 	if key == "skin" and ns.NextFrame then ns:NextFrame("bgOpacity:skin", function() ns:ApplyBgOpacity() end) end

@@ -146,6 +146,7 @@ end
 -- saved one is kept.
 local FLAG_ONLY = { Quest = true, TradeGoods = true }
 function S:OwnCategory(rec)
+	if ns:IsKey(rec) then return "Keys" end   -- (2.4.1) a key's own section is Keys, whatever an older save says
 	-- (1.5.0-beta9) a consumable's own section follows this profile's Split Consumables (other characters' saved bags too)
 	-- (1.7.0-beta6) and a piece of gear's follows its Split Gear by Binding
 	if rec.ownCat and (rec.ownCat == "Consumables" or rec.ownCat == "Gear" or ns.PARENT_CAT[rec.ownCat]) and rec.classID ~= nil then return ns:Categorize(rec) end
@@ -172,6 +173,9 @@ end
 -- everywhere, the one a record carries as rec.cat; with one, its section on that tab (see S:CatOn).
 function S:Apply(rec, own, sheet)
 	own = own or rec.ownCat or ns:Categorize(rec)
+	-- (2.4.1, Shweep: "you can swap keys into other sections which makes no sense") keys always stay in Keys: a move
+	-- saved for one, or a section whose rules it fits, is passed by
+	if own == "Keys" then return own end
 	local moved = self:MovedTo(rec.itemID)
 	if moved then
 		local c = self:Custom(moved)
@@ -265,7 +269,7 @@ end
 -- The section a record is in on one tab. The same as rec.cat unless one of your sections only shows on some sheets.
 function S:CatOn(rec, sheet)
 	local cat = rec.cat
-	if not sheet or cat == "Junk" or rec.empty or not rec.itemID or rec.global or rec.display or not self:AnyScoped() then return cat end
+	if not sheet or cat == "Junk" or cat == "Keys" or rec.empty or not rec.itemID or rec.global or rec.display or not self:AnyScoped() then return cat end
 	-- where you put it, when that section is shown here
 	local moved = self:MovedTo(rec.itemID)
 	if moved then

@@ -18,7 +18,9 @@ for _,skin in ipairs({'modern','classic'}) do
   local want=whole and base or 1
   if combat and fadeCombat then want=math.min(want,0.1) elseif not combat and moving then want=math.min(want,0.3) end
   check(math.abs(f:GetAlpha()-want)<1e-9,'alpha matrix '..skin)
-  check((f.bsShield:IsShown() and true or false)==(combat and fadeCombat and lock),'shield matrix '..skin)
+  -- (by design since 2.4.1, Shweep: "Can't they work independently from each other?": Prevent Accidental Clicks in
+  -- Combat works on its own, faded or not; the audit's rule was combat and fadeCombat and lock)
+  check((f.bsShield:IsShown() and true or false)==(combat and lock and true or false),'shield matrix '..skin)
  end end end end end end
  -- Existing 620 widths retained, malformed/small values clamp to new minima.
  local name=n.Profiles:Import('Widths',{fixW=1,maxW=1,bankW=1,priceSource='unknown'});n.Profiles:Use(name);M.runTimers()

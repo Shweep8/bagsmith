@@ -122,13 +122,13 @@ do
 	local ic, sc = stepOf(QS, "Combat")
 	check(ic == it + 1 and stepOf(QS, "Helpers") == ic + 1, "the Combat step comes after Collapsible, before Helpers")
 	check(sc.ask == "What happens in combat?" and sc.line == "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in a fight.", "its question and its line")   -- (by design since 2.3.0-beta5, Shweep: "inform that those with it turned off have more they can do in combat now")
-	check(#sc.rows == 2 and sc.rows[1] == "combatFade" and sc.rows[2] == "combatLock", "its two rows: Fade in Combat, Prevent Accidental Clicks in Combat")
+	check(#sc.rows == 3 and sc.rows[1] == "combatFade" and sc.rows[2] == "combatLock" and sc.rows[3] == "combatHover", "its rows: Fade in Combat, Prevent Accidental Clicks in Combat (by design since 2.4.1: and Brighten on Mouseover, Shweep: \"and that should be in Quick Setup\")")
 	check(QS.Where(sc) == "Find these later in Settings > Windows.", "it says where they are in Settings: " .. tostring(QS.Where(sc)))
 	P:Show(); settle(M); click(M, P.frame.quick)
 	QS:Go(ic); settle(M)
 	local fade, lock = rowOf(P, "combatFade"), rowOf(P, "combatLock")
 	check(fade and fade.text.text == "Fade in Combat" and flat(fade.help.text) == "Dims every BagSmith window during combat, including the helpers.", "Fade in Combat, word for word as in Settings")
-	check(lock and lock.text.text == "Prevent Accidental Clicks in Combat" and flat(lock.help.text):find("clicks on them go to the game instead", 1, true), "Prevent Accidental Clicks in Combat, word for word")
+	check(lock and lock.text.text == "Prevent Accidental Clicks in Combat" and flat(lock.help.text):find("clicks on your windows go to the game instead", 1, true), "Prevent Accidental Clicks in Combat, word for word")   -- (by design since 2.4.1: it works on its own, faded or not, and its line no longer says "faded")
 	check(fade.box:GetChecked() and lock.box:GetChecked() and lock.box:IsEnabled(), "both ticked, both live")
 	local col = QS.col
 	check(col.rows[ic].value.text == "Fades, clicks go to the game", "Your Setup: " .. tostring(col.rows[ic].value.text))
@@ -136,20 +136,23 @@ do
 	lock.box:SetChecked(false); click(M, lock.box)
 	check(n.db.combatLock == false and col.rows[ic].value.text == "Fades", "clicks off: Fades")
 	lock = rowOf(P, "combatLock"); lock.box:SetChecked(true); click(M, lock.box)
-	-- the fade off: the lock is greyed, as saved, with its reason
+	-- the fade off: (by design since 2.4.1, Shweep: "Can't they work independently from each other?") the lock stays live
+	-- and ticked, working on its own; Brighten on Mouseover, which only brightens a faded window, is greyed with its reason
 	fade = rowOf(P, "combatFade"); fade.box:SetChecked(false); click(M, fade.box)
 	lock = rowOf(P, "combatLock")
 	check(n.db.combatFade == false and n.db.combatLock == true, "fade off: the lock is kept as it was")
-	check(lock and not lock.box:IsEnabled() and lock.box:GetChecked() and lock.box.alpha == 0.5 and lock.why == "Works only while Fade in Combat is on.", "and greyed, ticked as saved, saying why")
-	check(col.rows[ic].value.text == "Stays solid", "Your Setup: Stays solid")
+	local hov = rowOf(P, "combatHover")
+	check(lock and lock.box:IsEnabled() and lock.box:GetChecked() and hov and not hov.box:IsEnabled() and hov.why == "Works only while Fade in Combat is on.", "and live, ticked, on its own; Brighten on Mouseover greyed, saying why")
+	check(col.rows[ic].value.text == "Stays solid, clicks go to the game", "Your Setup: Stays solid, clicks go to the game")
 	fade = rowOf(P, "combatFade"); fade.box:SetChecked(true); click(M, fade.box)
-	check(rowOf(P, "combatLock").box:IsEnabled(), "fade on again: the lock is live again")
+	check(rowOf(P, "combatLock").box:IsEnabled() and rowOf(P, "combatHover").box:IsEnabled(), "fade on again: both live")
 	-- Settings: the same rows, the same greying
 	P:Hide(); settle(M); P:Show(); settle(M); P:ShowPage("window"); settle(M)
 	check(rowOf(P, "combatFade") ~= nil and rowOf(P, "combatLock") ~= nil and rowOf(P, "combatLock").box:IsEnabled(), "Settings > Windows has both, the lock live")
 	n:Set("combatFade", false); settle(M)
 	lock = rowOf(P, "combatLock")
-	check(lock and not lock.box:IsEnabled() and lock.why == "Works only while Fade in Combat is on.", "Settings greys it too while the fade is off")
+	local hov2 = rowOf(P, "combatHover")
+	check(lock and lock.box:IsEnabled() and hov2 and not hov2.box:IsEnabled() and hov2.why == "Works only while Fade in Combat is on.", "Settings alike while the fade is off: the lock live, Brighten on Mouseover greyed (by design since 2.4.1)")
 	check((n.errors or 0) == 0, "no errors")
 end
 

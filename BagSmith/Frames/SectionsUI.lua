@@ -442,6 +442,7 @@ local UNDO = "Interface\\AddOns\\BagSmith\\Media\\ui-undo.tga"
 local STAR = "Interface\\AddOns\\BagSmith\\Media\\ui-star.tga"
 local POUCH = "Interface\\AddOns\\BagSmith\\Media\\ui-pouch.tga"
 local WALLET = "Interface\\AddOns\\BagSmith\\Media\\ui-wallet.tga"
+S.KEY_NOTE = "Keys always stay in Keys."
 function S:ItemMenu(rec, owner)
 	if not (rec and rec.itemID) then return end
 	local id = rec.itemID
@@ -462,6 +463,16 @@ function S:ItemMenu(rec, owner)
 	local q = rec.quality or 1
 	local qc = (ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]) or nil
 	local items = { { text = rec.name or ("Item " .. id), title = true, big = true, gap = not moved, color = qc and { qc.r, qc.g, qc.b } or nil } }
+	-- (2.4.1) a key stays in Keys: no section choices, no new sections from it, no Favorites; a star it already has can
+	-- still be taken off
+	if own == "Keys" then
+		items[1].gap = false
+		items[#items + 1] = { text = S.KEY_NOTE, disabled = true, gap = true }
+		if ns.Marks and ns.Marks:IsFavorite(id) then
+			items[#items + 1] = { text = "Remove from Favorites", icon = STAR, iconTint = { 1, 0.82, 0 }, onClick = guard(function() ns.Marks:ToggleFavorite(rec) end) }
+		end
+		return ns.ShowMenu(items, owner)
+	end
 	-- In a gear set: it shows in the set's section whatever its section is,
 	-- so say so right under the name.
 	local sets = ns.GearSets and ns.GearSets:SetsOf(rec)
@@ -534,8 +545,19 @@ local function cursorItem()
 	if kind == "item" and id then return id, link end
 end
 S.CursorItem = cursorItem
+-- (2.4.1) Whether an item is a key (it stays in Keys: no section takes it): asked of the item in your bags or bank,
+-- else of the game's item class.
+function S:IsKeyItem(id)
+	if not id then return false end
+	for _, list in ipairs({ ns.items or {}, ns.bankItems or {} }) do
+		for _, r in ipairs(list) do if r.itemID == id and not r.empty then return ns:IsKey(r) end end
+	end
+	local classID = C_Item and C_Item.GetItemInfoInstant and select(6, C_Item.GetItemInfoInstant(id))
+	return classID ~= nil and ns:IsKey({ classID = classID })
+end
 function S:DropHint(laneId)
 	local id, link = cursorItem()
+	if id and self:IsKeyItem(id) then return nil end   -- (2.4.1) a key: no section takes it
 	local kind = id and self:DropKind(laneId)
 	if not kind then return end
 	local name = (link and link:match("%[(.-)%]")) or (C_Item.GetItemInfo and C_Item.GetItemInfo(id)) or "this item"
@@ -547,6 +569,9 @@ end
 -- Returns true if it took the item (which goes straight back to its slot).
 function S:DropOnSection(laneId)
 	local id = cursorItem()
+	-- (2.4.1, Shweep: "you can swap keys into other sections which makes no sense") a key dropped on a section's title:
+	-- nothing happens (the click is taken, so the section doesn't fold either); the key stays on the cursor
+	if id and self:IsKeyItem(id) then return true end
 	local kind = id and self:DropKind(laneId)
 	if not kind then return false end
 	local rec

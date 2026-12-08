@@ -156,10 +156,13 @@ QS.STEPS = {
 	{ name = "Combat", key = "combat", ask = "What happens in combat?",
 		-- (2.3.0-beta5) the bags work fully in combat with the second off, and the line says so
 		line = "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in a fight.",
-		rows = { "combatFade", "combatLock" },
+		-- (2.4.1, Shweep: "and that should be in Quick Setup") and Brighten on Mouseover for combat; the click lock works on
+		-- its own now, faded or not, so the summary says so for solid windows too
+		rows = { "combatFade", "combatLock", "combatHover" },
 		tell = function()
 			local db = ns.db or {}
-			if not db.combatFade then return QS.TELL.solid end
+			if not db.combatFade then return db.combatLock and QS.TELL.solidLock or QS.TELL.solid end
+			if db.combatHover then return db.combatLock and QS.TELL.fadeHoverLock or QS.TELL.fadeHover end
 			return db.combatLock and QS.TELL.fadeLock or QS.TELL.fade
 		end },
 	-- (2.0.0-beta35) the two Helpers, and a warlock's shards (which the Loot Helper can clear). only: a row shown only
@@ -206,6 +209,9 @@ QS.ONLY = {
 QS.TELL = { loot = "Loot", de = "Disenchant", off = "Off",
 	-- (2.0.1-beta1) the Combat step's
 	fadeLock = "Fades, clicks go to the game", fade = "Fades", solid = "Stays solid",
+	-- (2.4.1) the click lock on its own, and Brighten on Mouseover in combat
+	solidLock = "Stays solid, clicks go to the game", fadeHover = "Fades, brightens on mouseover",
+	fadeHoverLock = "Fades, brightens on mouseover, clicks go to the game",
 	-- (2.3.0-beta2) the Auto Size step's: which of the two grow
 	autoBoth = "Height and width", autoHeight = "Height", autoWidth = "Width" }
 -- the Helpers step's line, a sentence for each helper it shows
