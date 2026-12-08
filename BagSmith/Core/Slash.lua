@@ -410,6 +410,7 @@ SlashCmdList.BAGSMITH = function(msg)
 	-- name the diagnostics used, and answered with a plain message when the companion is absent
 	if ns.API and ns.API:DispatchCommand(cmd, arg) then return end
 	-- (2.3.0-beta1, the plain-words pass, batch 11 #3 and audit #19)
-	if cmd == "gamepad" then ns:Print("The BagSmith Gamepad companion isn't installed or isn't running. See Settings > Plugins."); return end
+	-- (2.5.0-beta1) the companion is retired: controller support is built in
+	if cmd == "gamepad" then ns:Print("Controller support is built into BagSmith now. Turn on the game's Controller UI, and your bags work with your controller."); return end
 	commands.help()
 end

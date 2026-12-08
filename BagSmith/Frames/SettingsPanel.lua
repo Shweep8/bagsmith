@@ -5482,7 +5482,7 @@ pages.plugins = function(self, db)
 	for _, item in ipairs(list) do if item.status.pending then pending = pending + 1 end end
 	if #list == 0 then
 		-- (2.0.0-beta8) shorter: the page's opening line now says what plugins are
-		self:Text("No plugins installed yet. See Featured plugins below.")
+		self:Text("No plugins installed yet.")
 	else
 		-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 5 #5)
 		if api and not api:CanToggle() then self:Text("This version of the game offers no addon enable controls here: use the game's AddOns screen to enable or disable plugins. Their status is shown below.")
@@ -5490,13 +5490,8 @@ pages.plugins = function(self, db)
 		if pending > 0 then self:PluginNotice(pending) end
 		for _, item in ipairs(list) do self:PluginRow(item) end
 	end
-	-- Featured: the official companion, only while it is not installed (an installed one has its row above)
-	local gpItem = api and api:PluginItemByAddon("BagSmith_Gamepad")   -- the curated addon, not whichever addon claims the ID
-	if not gpItem then
-		self:Caption("Featured plugins")
-		self:Card("Featured plugins")
-		self:FeaturedCard({ title = "BagSmith Gamepad: coming soon", text = "Browse your bags from a gamepad or controller: friendly and easy to use, just like with a keyboard and mouse. It's in alpha testing now; when it reaches beta we'll be looking for testers. Interested? Join the Discord." })
-	end
+	-- (2.5.0-beta1, Shweep: "in beta 1 also remove info about gamepad plug within plugin area") No featured plugin: the
+	-- Gamepad companion is retired, controller support is built into BagSmith itself (Core/Controller.lua).
 	-- (2.0.0-beta31, the 2.1.0 list, Shweep: "can we make sure the plugin page also has a brief outline of what can done
 	-- w/ plugins") what a plugin can do, as a callout: it explains, it isn't a setting. Nothing is said about what one
 	-- can't do: the API gives no item actions, but a plugin is an addon and can call the game itself.

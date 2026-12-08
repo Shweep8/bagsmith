@@ -286,7 +286,8 @@
 	-- the core slash routes unknown words to plugin commands, and answers for the absent gamepad companion
 	chat0 = #S.M.log
 	SlashCmdList.BAGSMITH("gamepad")
-	check(S.M.log[#S.M.log]:find("The BagSmith Gamepad companion isn't installed or isn't running. See Settings > Plugins.", 1, true), "/bs gamepad without the companion gives a plain message")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 11 #3 and audit #19)
+	-- (by design since 2.5.0-beta1: the companion is retired, controller support is built in)
+	check(S.M.log[#S.M.log]:find("Controller support is built into BagSmith now. Turn on the game's Controller UI, and your bags work with your controller.", 1, true), "/bs gamepad says controller support is built in")
 	-- shutdown disposes API-owned things and calls onShutdown
 	check(S.API:Shutdown("good", "test") == true and S.API:Plugin("good").options == nil and S.API:Plugin("good").state == "failed", "shutdown disposes options, subscriptions and commands")
 	cleanup()
@@ -659,8 +660,9 @@
 		EP:Show(); EP:ShowPage("plugins")
 		local empty, reloadLine, feats = 0, 0, 0
 		for _, w in ipairs(EP.pools.text) do if w:IsShown() then if w.text.text:find("No plugins installed yet", 1, true) then empty = empty + 1 end if w.text.text:find("takes effect after you reload", 1, true) then reloadLine = reloadLine + 1 end end end
-		for _, w in ipairs(EP.pools.feat) do if w:IsShown() then feats = feats + 1 end end
-		check(empty == 1 and reloadLine == 0 and feats == 1, "with nothing installed the section is one line without the reload rule, and the coming-soon card shows")
+		for _, w in ipairs(EP.pools.feat or {}) do if w:IsShown() then feats = feats + 1 end end
+		-- (by design since 2.5.0-beta1: no Featured card, the companion retired)
+		check(empty == 1 and reloadLine == 0 and feats == 0, "with nothing installed the section is one line without the reload rule, and no Featured card")
 		EP:Hide(); cleanup()
 	end
 	-- no addon-management API: statuses readable, toggles unavailable
@@ -704,25 +706,15 @@
 	local fcount = 0; for _, w in ipairs(P.pools.feat) do if w:IsShown() then fcount = fcount + 1 end end
 	check(found >= 1 and fcount == 0, "search for controller finds the rows (no featured card while the companion is installed)")
 	P:SetQuery("")
-	-- without the companion installed: the coming-soon card with copyable CurseForge and Discord links, no Options
+	-- (by design since 2.5.0-beta1, Shweep: "in beta 1 also remove info about gamepad plug within plugin area") without the
+	-- companion installed: no Featured card any more (the companion is retired, controller support is built in)
 	do
 		local saved = S.addons[1]; table.remove(S.addons, 1); S.API:RefreshPlugins()
 		P:ShowPage("plugins")
-		local card; for _, w in ipairs(P.pools.feat) do if w:IsShown() then card = w end end
-		check(card and card.text.text == "BagSmith Gamepad: coming soon" and card.help.text:find("from a gamepad or controller", 1, true) and card.help.text:find("just like with a keyboard and mouse", 1, true) and card.help.text:find("alpha testing", 1, true) and card.help.text:find("Join the Discord", 1, true) and not card.help.text:find("works fully without", 1, true),
-			"with the companion absent, the Featured section is the coming-soon card in the agreed wording")
-		check(card.link.linkKey == "gamepad" and card.link.label.text == "CurseForge" and card.discord.linkKey == "discord" and card.discord.label.text == "Discord" and card.link.icon and card.discord.icon, "its two buttons are the About page's CurseForge and Discord link buttons")
-		local shown = {}
-		local realShowLink = S.n.ShowLink; S.n.ShowLink = function(label, url) shown[#shown + 1] = url end
-		card.link:GetScript("OnClick")(card.link); card.discord:GetScript("OnClick")(card.discord)
-		check(shown[1] == "https://www.curseforge.com/wow/addons/bagsmith-gamepad-support" and shown[2] == "https://discord.gg/uYfcHPkcar", "both open the copy-link dialog with the real addresses")
-		S.n.ShowLink = realShowLink
-		-- layout: the description starts below the CurseForge button, the title stops short of it, Discord sits at the bottom right
-		local linkW = card.link:GetWidth()
-		check(card.helpTop >= 4 + 24 + 6 and card.text.width + 2 <= (card:GetWidth() - linkW) - 8 and card.discord.points[1][1] == "BOTTOMRIGHT", "the description begins under the CurseForge button, the title ends before it, and Discord is bottom right")
+		local card; for _, w in ipairs(P.pools.feat or {}) do if w:IsShown() then card = w end end
+		check(card == nil, "with the companion absent, no Featured card: nothing about the Gamepad companion")
 		local empty; for _, w in ipairs(P.pools.text) do if w:IsShown() and w.text.text:find("No plugins installed yet", 1, true) then empty = w end end
 		check(not empty, "(another plugin is still installed here, so no empty-state line)")
-		S.n.ShowLink = realShowLink
 		table.insert(S.addons, 1, saved); S.API:RefreshPlugins()
 	end
 	-- an active plugin with options: the row offers Options and the page renders through the bridge, never during search

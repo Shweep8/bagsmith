@@ -288,7 +288,8 @@ local SHARED_TEXT = "Characters on this profile share everything checked below.\
 -- (by design since 2.0.0-beta11: sentence breaks: the second sentence starts a new line)
 local CODES_TEXT = "A profile code holds all of a profile's settings, including saved tabs.\nShare yours, or import one to add it as a new profile."   -- (by design since 2.0.0-beta10: sheets are called tabs: it said "including saved sheets")
 local PLUGINS_TEXT = "Optional add-ons that build on BagSmith."
-local NO_PLUGINS_TEXT = "No plugins installed yet. See Featured plugins below."   -- (it went on to say what plugins are; the page's opening line says that now)
+-- (by design since 2.5.0-beta1, Shweep: "in beta 1 also remove info about gamepad plug within plugin area": no Featured plugins caption or card; the companion is retired)
+local NO_PLUGINS_TEXT = "No plugins installed yet."   -- (it went on to say what plugins are; the page's opening line says that now)
 local FEATURED_TITLE = "BagSmith Gamepad: coming soon"
 local FEATURED_TEXT = "Browse your bags from a gamepad or controller: friendly and easy to use, just like with a keyboard and mouse. It's in alpha testing now; when it reaches beta we'll be looking for testers. Interested? Join the Discord."
 -- (by design since 2.0.0-beta31, the 2.1.0 list folded into 2.0: a callout says what plugins can do, before Build a
@@ -348,7 +349,7 @@ local function addonsPage(open) return L("<Addon Sources>", "T: " .. ADDONS_TEXT
 local function profilePage(open) return L(P_TOP, folded(open, { P_M1, P_SHARED }, { P_M2, P_CODES })) end
 local function advancedPage(open) return L(V_TOP, folded(open, { V_M1, V_CMDS }, { V_M2, V_RESET })) end
 local KEYS_PAGE = L("<Keybindings>", "T: " .. KEYS_TEXT, KEY_ROWS, "(i) Item Menu", "T: " .. MENU_TEXT)
-local PLUGINS_PAGE = L("<Plugins>", "T: " .. PLUGINS_TEXT, "T: " .. NO_PLUGINS_TEXT, "(Featured plugins)", "* " .. FEATURED_TITLE .. " // " .. FEATURED_TEXT, "(i) What plugins can do", WHAT_TEXTS, "(i) Build a plugin", "T: " .. BUILD_TEXT)
+local PLUGINS_PAGE = L("<Plugins>", "T: " .. PLUGINS_TEXT, "T: " .. NO_PLUGINS_TEXT, "(i) What plugins can do", WHAT_TEXTS, "(i) Build a plugin", "T: " .. BUILD_TEXT)
 -- each page: its name in the list, its icon's file, its opening line, how many plain cards, its caption, its folded
 -- cards with what a fresh profile's say, its callouts, the settings that show while it is folded, and all of it
 local SIX = {
@@ -357,7 +358,7 @@ local SIX = {
 	{ page = "keys", name = "Keybindings", icon = "ui-set-keys.tga", text = KEYS_TEXT, cards = 1, caption = "", mores = "", notes = "Item Menu", keys = "", all = KEYS_PAGE },
 	{ page = "addons", name = "Addon Sources", icon = "ui-set-addons.tga", text = ADDONS_TEXT, cards = 0, caption = "", mores = A_M1 .. " | " .. A_M2 .. " | " .. A_M3, notes = "", keys = "", all = addonsPage() },
 	{ page = "profile", name = "Profile", icon = "ui-set-profile.tga", text = PROFILE_TEXT, cards = 1, caption = "More", mores = P_M1 .. " | " .. P_M2, notes = "", keys = "", all = profilePage() },
-	{ page = "plugins", name = "Plugins", icon = "ui-set-plugins.tga", text = PLUGINS_TEXT, cards = 2, caption = "Featured plugins", mores = "", notes = "What plugins can do|Build a plugin", keys = "", all = PLUGINS_PAGE },
+	{ page = "plugins", name = "Plugins", icon = "ui-set-plugins.tga", text = PLUGINS_TEXT, cards = 1, caption = "", mores = "", notes = "What plugins can do|Build a plugin", keys = "", all = PLUGINS_PAGE },
 	{ page = "advanced", name = "Advanced", icon = "ui-set-advanced.tga", text = ADVANCED_TEXT, cards = 1, caption = "More", mores = V_M1 .. " | " .. V_M2, notes = "", keys = "debug", all = advancedPage() },
 }
 
@@ -479,13 +480,11 @@ for _, skin in ipairs(LOOKS) do
 	inner = shown(P, "text")[7]
 	check(bottom(line) == top(c1) and top(none) == top(c1) + 6 and left(none) == 10 and none.text.text == NO_PLUGINS_TEXT and bottom(c1) == bottom(none) + 6 and #shown(P, "plug") == 0 and #shown(P, "pnotice") == 0,
 		skin .. ": Plugins: the first card says no plugins are installed, and holds nothing else")
-	check(cap.label == "Featured plugins" and cap.text.text == "Featured plugins" and same(cap.text.textColor, mr, mg, mb) and top(cap) == bottom(c1) + 8 and top(c2) == top(cap) + 22 and top(feat) == top(c2) + 6 and left(feat) == 10 and bottom(c2) == bottom(feat) + 6,
-		skin .. ": Plugins: a quiet Featured under it, and the featured plugin on a card of its own")
-	check(#shown(P, "feat") == 1 and feat.text.text == FEATURED_TITLE and feat.help.text == FEATURED_TEXT and feat.link.label.text == "CurseForge" and feat.discord.label.text == "Discord" and feat.link.linkKey == "gamepad" and feat.discord.linkKey == "discord",
-		skin .. ": Plugins: the featured card is the Gamepad plugin's, with its two links")
-	check(wt and top(wt) == bottom(c2) + 8 and top(wbox) == top(wt) and wt.text.text == "What plugins can do" and wt.icon.texture == MEDIA .. "ui-info.tga" and same(wt.icon.color, ar, ag, ab) and wt.icon.color[4] == 1
+	-- (by design since 2.5.0-beta1, Shweep: "in beta 1 also remove info about gamepad plug within plugin area": no Featured plugins caption or card; the companion is retired)
+	check(cap == nil and c2 == nil and feat == nil and #shown(P, "feat") == 0, skin .. ": Plugins: no Featured caption, no featured card")
+	check(wt and top(wt) == bottom(c1) + 8 and top(wbox) == top(wt) and wt.text.text == "What plugins can do" and wt.icon.texture == MEDIA .. "ui-info.tga" and same(wt.icon.color, ar, ag, ab) and wt.icon.color[4] == 1
 		and same(wbox.bar.color, ar, ag, ab) and wbox.bar.color[4] == 0.9 and same(wbox.wash.color, ar, ag, ab) and wbox.wash.color[4] == 0.05 and wash(wbox) and edged(wbox),
-		skin .. ": Plugins: the callout What plugins can do under the featured card, with its (i), its bar and its faint accent")
+		skin .. ": Plugins: the callout What plugins can do under the first card, with its (i), its bar and its faint accent")
 	local four, even = {}, true
 	for i = 3, 6 do
 		local t = shown(P, "text")[i]
@@ -1121,14 +1120,15 @@ local function third() return { name = "Third_Thing", title = "Third Thing", not
 local RELOAD_TEXT = "Enabling or disabling a plugin here applies to Aldren only and takes effect after you reload the interface."
 local THIRD_ROW = "# Third Thing // v1.2.3  |  by Someone // Status: Loaded, not registered with the BagSmith API [x]"
 local GAMEPAD_ROW = "# BagSmith Gamepad // v0.1.1  |  by BagSmith  |  Official // Status: Enabled, not loaded (reload required) [x]"
-local FEATURED = { "(Featured plugins)", "* " .. FEATURED_TITLE .. " // " .. FEATURED_TEXT }
+-- (by design since 2.5.0-beta1, Shweep: "in beta 1 also remove info about gamepad plug within plugin area": no Featured plugins caption or card; the companion is retired)
+local FEATURED = {}
 -- (by design since 2.0.0-beta31: the callouts are What plugins can do, then Build a plugin)
 local BUILD = { "(i) What plugins can do", WHAT_TEXTS[1], WHAT_TEXTS[2], WHAT_TEXTS[3], WHAT_TEXTS[4], "(i) Build a plugin", "T: " .. BUILD_TEXT }
 for _, skin in ipairs(LOOKS) do
 	-- an addon list with no plugin in it: as with no plugins at all
 	local n, M, P = boot(skin, nil, { addons = { { name = "Unrelated", meta = {}, loaded = true, enabled = true } } })
 	go(P, M, "plugins")
-	check(outline(P) == PLUGINS_PAGE and #shown(P, "card") == 2 and captions(P) == "Featured plugins", skin .. ": no plugin among the installed addons: the text that says so, Featured and its card, the callout" .. parts(outline(P), PLUGINS_PAGE))
+	check(outline(P) == PLUGINS_PAGE and #shown(P, "card") == 1 and captions(P) == "", skin .. ": no plugin among the installed addons: the text that says so, the callout" .. parts(outline(P), PLUGINS_PAGE))
 	check((n.errors or 0) == 0, skin .. ": no errors")
 	-- a plugin installed, but not the Gamepad one: its row, and Featured still there
 	n, M, P = boot(skin, nil, { addons = { third() } })
@@ -1139,7 +1139,7 @@ for _, skin in ipairs(LOOKS) do
 	-- (by design since 2.0.0-beta31: two callouts, What plugins can do, then Build a plugin last)
 	local wt, wbox = note(P, "What plugins can do"), shown(P, "notebox")[1]
 	local nt, box = note(P, "Build a plugin"), shown(P, "notebox")[2]
-	check(#shown(P, "card") == 2 and inside(c1, plug) and inside(c1, shown(P, "text")[2]) and left(plug) == 10 and plug:GetWidth() == 493 and top(cap) == bottom(c1) + 8 and inside(c2, feat) and top(wt) == bottom(c2) + 8 and inside(wbox, shown(P, "text")[3])
+	check(#shown(P, "card") == 1 and inside(c1, plug) and inside(c1, shown(P, "text")[2]) and left(plug) == 10 and plug:GetWidth() == 493 and cap == nil and feat == nil and top(wt) == bottom(c1) + 8 and inside(wbox, shown(P, "text")[3])
 		and top(nt) == bottom(wbox) + 8 and inside(box, shown(P, "text")[7]),
 		skin .. ": each on its own card, in that order, the callouts last")
 	-- unticking the row: one notice about reloading, above the rows
@@ -1152,7 +1152,7 @@ for _, skin in ipairs(LOOKS) do
 	-- a client with no way to switch addons on and off says so instead
 	_G.C_AddOns.EnableAddOn = nil
 	n.API:RefreshPlugins(); P:Refresh(); M.runTimers()
-	check(texts(P)[2] == "This version of the game offers no addon enable controls here: use the game's AddOns screen to enable or disable plugins. Their status is shown below." and #shown(P, "plug") == 1 and captions(P) == "Featured plugins",   -- (by design since 2.3.0-beta1: the plain-words pass, audit #20, as batch 5 #5)
+	check(texts(P)[2] == "This version of the game offers no addon enable controls here: use the game's AddOns screen to enable or disable plugins. Their status is shown below." and #shown(P, "plug") == 1 and captions(P) == "",   -- (by design since 2.5.0-beta1: no Featured caption) (by design since 2.3.0-beta1: the plain-words pass, audit #20, as batch 5 #5)
 		skin .. ": where the game offers no addon switches, the first card says to use the game's AddOns screen")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 	-- the Gamepad plugin installed: its row, and no Featured caption or card
@@ -1344,9 +1344,9 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 	check(resultsOf(P, "Profile") == profileWhole, "Profile, the page's name, finds all of it under the four headings it had" .. parts(resultsOf(P, "Profile"), profileWhole))
 
 	-- Plugins: nothing installed
+	-- (by design since 2.5.0-beta1, Shweep: "in beta 1 also remove info about gamepad plug within plugin area": no Featured plugins caption or card; the companion is retired)
 	k = find("gamepad")
-	local f = shown(P, "feat")[1]
-	check(f and under(P, f) == "Featured plugins" and onPage(P, f) == "Plugins" and resultsOf(P, "Plugins") == L("== Featured plugins", FEATURED[2]) and #shown(P, "caption") == 0, "Plugins: the featured plugin is found under Featured plugins, with no caption in the results")
+	check(#shown(P, "feat") == 0 and resultsOf(P, "Plugins") == "", "Plugins: nothing about the Gamepad companion to find")
 	k = find("build a plugin")
 	check(titles(P) == "Results:|Plugins" and resultsOf(P, "Plugins") == L("== Build a plugin", "T: " .. BUILD_TEXT) and #shown(P, "note") == 0, "Build a plugin, the callout's title, finds it as a heading with its text")
 	-- (by design since 2.0.0-beta31: the new callout is found by its title too, whole)
@@ -1356,7 +1356,7 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 	check(resultsOf(P, "Plugins") == L("== Installed plugins", "T: " .. NO_PLUGINS_TEXT), "Installed plugins finds the first card, which says none is installed")
 	k = find("plugins")
 	-- (by design since 2.0.0-beta31: four headings, What plugins can do the third)
-	local pluginsWhole = L("== Installed plugins", "T: " .. NO_PLUGINS_TEXT, "== Featured plugins", FEATURED[2], "== What plugins can do", WHAT_TEXTS, "== Build a plugin", "T: " .. BUILD_TEXT)
+	local pluginsWhole = L("== Installed plugins", "T: " .. NO_PLUGINS_TEXT, "== What plugins can do", WHAT_TEXTS, "== Build a plugin", "T: " .. BUILD_TEXT)
 	check(resultsOf(P, "Plugins") == pluginsWhole, "Plugins, the page's name, finds all of it under its four headings" .. parts(resultsOf(P, "Plugins"), pluginsWhole))
 
 	-- Advanced: the switch, each command, the button
@@ -1444,7 +1444,7 @@ do
 	local plug = shown(P, "plug")[1]
 	check(#shown(P, "plug") == 1 and under(P, plug) == "Installed plugins" and onPage(P, plug) == "Plugins" and resultsOf(P, "Plugins") == L("== Installed plugins", THIRD_ROW), "Plugins: an installed plugin is found by its author, under Installed plugins")
 	k = find("featured plugins")
-	check(resultsOf(P, "Plugins") == L("== Featured plugins", FEATURED[2]), "Featured plugins finds the featured card")
+	check(resultsOf(P, "Plugins") == "", "Featured plugins finds nothing on Plugins: there is no featured card")   -- (by design since 2.5.0-beta1, Shweep: "in beta 1 also remove info about gamepad plug within plugin area": no Featured plugins caption or card; the companion is retired)
 	P:SetQuery(""); M.runTimers()
 	go(P, M, "addons")
 	check(openOnes(P) == "" and keyList(P) == "" and mores(P) == "Auction Prices = Using Auctionator | Gear Upgrades = Using Pawn, arrows off | ItemTree = Installed", "the search over, Addon Sources is folded as before: " .. mores(P))
@@ -1460,7 +1460,7 @@ do
 	local n, M, P = boot("classic")
 	-- a heading that is now a plain card's name: the link lands on the card and opens nothing
 	local PLAIN = { { "general", "Opening BagSmith", 1 }, { "general", "opening bagsmith", 1 }, { "keys", "Keybindings", 1 }, { "profile", "Profile: Default", 1 }, { "profile", "Profile", 1 }, { "profile", "All Profiles", 1 },
-		{ "profile", "all profiles", 1 }, { "plugins", "Installed plugins", 1 }, { "plugins", "Featured plugins", 2 }, { "advanced", "Advanced", 1 } }
+		{ "profile", "all profiles", 1 }, { "plugins", "Installed plugins", 1 }, { "advanced", "Advanced", 1 } }   -- (by design since 2.5.0-beta1: no Featured plugins card to land on)
 	for _, link in ipairs(PLAIN) do
 		go(P, M, "look")
 		local ok, y = P:Open(link[1], link[2])
@@ -1523,7 +1523,7 @@ do
 	ok, y = P:Open("profile", "Profile: Default")
 	check(ok and y == nil, "(and not to another profile's)")
 	ok, y = P:Open("plugins", "Featured plugins")
-	check(ok and y == nil and P.page == "plugins" and #shown(P, "card") == 1, "with the Gamepad plugin installed there is no Featured card for a link to land on: the top of the page")
+	check(ok and y == nil and P.page == "plugins" and #shown(P, "card") == 1, "there is no Featured card for a link to land on: the top of the page (by design since 2.5.0-beta1, the companion retired)")
 	ok, y = P:Open("plugins", "Build a plugin")
 	-- (by design since 2.0.0-beta31: What plugins can do stands between the card and Build a plugin)
 	check(ok and y == top(note(P, "Build a plugin")) and top(note(P, "What plugins can do")) == bottom(shown(P, "card")[1]) + 8 and y == bottom(shown(P, "notebox")[1]) + 8, "the callout is still there, under What plugins can do, under the one card")
