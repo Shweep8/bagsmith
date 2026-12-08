@@ -143,7 +143,7 @@ do
 	check(n.db.combatFade == false and n.db.combatLock == true, "fade off: the lock is kept as it was")
 	local hov = rowOf(P, "combatHover")
 	check(lock and lock.box:IsEnabled() and lock.box:GetChecked() and hov and not hov.box:IsEnabled() and hov.why == "Works only while Fade in Combat is on.", "and live, ticked, on its own; Brighten on Mouseover greyed, saying why")
-	check(col.rows[ic].value.text == "Stays solid, clicks go to the game", "Your Setup: Stays solid, clicks go to the game")
+	check(col.rows[ic].value.text == "Solid, clicks go to the game", "Your Setup: Solid, clicks go to the game")   -- (2.4.1-beta1: short enough for the column)
 	fade = rowOf(P, "combatFade"); fade.box:SetChecked(true); click(M, fade.box)
 	check(rowOf(P, "combatLock").box:IsEnabled() and rowOf(P, "combatHover").box:IsEnabled(), "fade on again: both live")
 	-- Settings: the same rows, the same greying
