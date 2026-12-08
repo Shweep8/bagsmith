@@ -29,6 +29,8 @@ local band = (bit and bit.band) or function(a, b)
 end
 
 local FADE = 8   -- alpha per second
+-- (2.4.0-beta5) how dark the list goes under the drop area, and its plate
+Drop.VEIL_ALPHA, Drop.PLATE_ALPHA, Drop.PLATE_HEIGHT = 0.45, 0.92, 70
 
 ------------------------------------------------------------------------
 -- What is on the cursor, and where it came from
@@ -700,10 +702,22 @@ local function overlayFor(view)
 	o:SetPoint("BOTTOMRIGHT", view.scroll, "BOTTOMRIGHT", 2, -2)
 	o:SetFrameLevel((view.scroll:GetFrameLevel() or 1) + 40)
 	o:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
-	o.label = o:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-	o.label:SetPoint("CENTER", 0, 10)
-	o.sub = o:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	-- (2.4.0-beta5, Shweep: "the overlay wherever we show it is really hard to see - the words especially"; his pick, B,
+	-- of two mockups) The list dims under the drop area, and its words sit on a dark plate in the middle, bigger, with a
+	-- shadow, its edge in the look's accent (red when there's no room).
+	o.plate = CreateFrame("Frame", nil, o, "BackdropTemplate")
+	o.plate:SetPoint("CENTER", o, "CENTER", 0, 0)
+	o.plate:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+		tile = true, tileSize = 16, edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+	o.plate:SetBackdropColor(0.05, 0.04, 0.03, Drop.PLATE_ALPHA)
+	o.plate:SetSize(360, Drop.PLATE_HEIGHT)
+	o.label = o.plate:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+	o.label:SetPoint("CENTER", o.plate, "CENTER", 0, 10)
+	o.sub = o.plate:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	o.sub:SetPoint("TOP", o.label, "BOTTOM", 0, -6)
+	for _, fs in ipairs({ o.label, o.sub }) do
+		if fs.SetShadowOffset then fs:SetShadowOffset(2, -2); fs:SetShadowColor(0, 0, 0, 1) end
+	end
 	o:EnableMouse(true)
 	o:SetScript("OnReceiveDrag", function() if Drop:Place(view) then Drop:Hide(view, true) end end)
 	o:SetScript("OnMouseUp", function() if Drop:Place(view) then Drop:Hide(view, true) end end)
@@ -714,10 +728,22 @@ local function overlayFor(view)
 	return o
 end
 
+local fillText   -- the words, below
+-- (2.4.0-beta5) The plate fits its words, and its edge takes their color: the accent, or red when there's no room.
 function Drop:Fill(view, o, own, split, here)
+	fillText(view, o, own, split, here)
+	if o.plate then
+		local lw = o.label.GetStringWidth and o.label:GetStringWidth() or 0
+		local sw = o.sub.GetStringWidth and o.sub:GetStringWidth() or 0
+		o.plate:SetSize(math.max(lw, sw, 200) + 48, Drop.PLATE_HEIGHT)
+		local r, g, b = o.label:GetTextColor()
+		o.plate:SetBackdropBorderColor(r, g, b, 1)
+	end
+end
+fillText = function(view, o, own, split, here)
 	local r, g, b = Skins:Accent()
-	o:SetBackdropColor(r, g, b, 0.14)
-	o:SetBackdropBorderColor(r, g, b, 0.75)
+	o:SetBackdropColor(0, 0, 0, Drop.VEIL_ALPHA)
+	o:SetBackdropBorderColor(r, g, b, 0.9)
 	local free, total, rfree, _, special = ns:FreeSlots(view:Bags())
 	free = free + (rfree or 0)
 	for _, k in pairs(special or {}) do free = free + k.free end   -- (1.8.0-beta5) every free slot, whatever bag it's in
