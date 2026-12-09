@@ -158,11 +158,12 @@ check((n.errors or 0) == 0, "no errors")
 ------------------------------------------------------------------------
 local P = n.SettingsPanel
 pad.calls = {}
-P:Show(); M.runTimers()
+P:Show()
 local sf = P.frame
-check(sf:IsShown() and sf.ctlOpen and logged(pad, "shown BagSmithSettings popup") and pad.focused == sf, "Settings: handed to the controller")
 local search = sf.search
-check(search and pad.ignored[search] == true, "its search box is passed over (typing comes later)")
+check(search and pad.ignored[search] == true, "its search box is passed over the moment it opens (typing comes later)")
+M.runTimers()
+check(sf:IsShown() and sf.ctlOpen and logged(pad, "shown BagSmithSettings popup") and pad.focused == sf, "Settings: handed to the controller")
 local before = pad.refreshes
 M.runTimers(); M.runTimers()
 check(pad.refreshes > before, "while it has the controller, its buttons are found again as it changes")
