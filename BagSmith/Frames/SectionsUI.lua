@@ -502,6 +502,7 @@ local function spellName(id, fallback)
 	return (ok and type(name) == "string" and name ~= "") and name or fallback
 end
 S.DISENCHANT_SPELL, S.FEED_PET_SPELL = 13262, 6991
+S.ACTION_BAR = "Put on Action Bar"
 function S:ControllerActions(rec, owner)
 	local out = {}
 	if not (rec and rec.bag and rec.slot and not rec.empty) then return out end
@@ -515,6 +516,16 @@ function S:ControllerActions(rec, owner)
 		out[#out + 1] = { text = "Disenchant", icon = DE_ICON,
 			macro = ("/cast %s\n/use %d %d"):format(spellName(S.DISENCHANT_SPELL, "Disenchant"), rec.bag, rec.slot),
 			onClick = function() ns:Print(S.MENU_REFUSED, "Try the Disenchant Helper instead.") end }
+	end
+	-- (2.5.0-beta5) Put on Action Bar: the game's own way for a controller (its action bar edit mode), for an item with
+	-- a use or one to equip; whether the game lets an addon start it is for the game to say (Shweep's beta5 checklist)
+	local bar = GamepadActionBarEditFrame
+	local useful = rec.itemID and ((C_Item and C_Item.GetItemSpell and C_Item.GetItemSpell(rec.itemID)) or (C_Item and C_Item.IsEquippableItem and C_Item.IsEquippableItem(rec.itemID)))
+	if bar and type(bar.BindItem) == "function" and useful then
+		out[#out + 1] = { text = S.ACTION_BAR, onClick = function()
+			local ok = pcall(bar.BindItem, bar, rec.itemID)
+			if not ok then ns:Print(S.MENU_REFUSED, "Drag it to your action bar with the mouse instead.") end
+		end }
 	end
 	local class = UnitClass and select(2, UnitClass("player"))
 	if class == "HUNTER" and UnitExists and UnitExists("pet") and not (UnitIsDead and UnitIsDead("pet")) and rec.classID == 0 and rec.subclassID == 5 then
@@ -913,6 +924,7 @@ function S:MovedWindow()
 	local f = self.movedFrame
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithMovedItems", UIParent, "BackdropTemplate")
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(NW, 380); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
 	f:SetMovable(true); f:RegisterForDrag("LeftButton")
@@ -1029,6 +1041,7 @@ function S:SheetWindow()
 	local f = self.sheetFrame
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithSheetSections", UIParent, "BackdropTemplate")
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(SW, 170 + SVIEW * SROW); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
 	f:SetMovable(true); f:RegisterForDrag("LeftButton")

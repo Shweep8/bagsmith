@@ -200,6 +200,8 @@ end
 function View:OnScrollMoved(offset)
 	local previous = self.lastScroll
 	local recentInput = self.userDragging or (GetTime() - (self.userScrollAt or -10)) < 0.3
+		-- (2.5.0-beta5) the right stick scrolling it with a controller: the player's own move, as a wheel turn
+		or (ns.Controller and ns.Controller.StickScrolling and ns.Controller:StickScrolling(self))
 	local source = self.scrollTag or (recentInput and "you") or "unknown"
 	if not nearly(offset, previous or 0) then
 		ns:Debug("%s scrolled %d -> %d (by %s)", self.name, previous or 0, offset, source)

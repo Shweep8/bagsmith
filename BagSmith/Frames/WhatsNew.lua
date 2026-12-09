@@ -450,6 +450,7 @@ local card
 local function create()
 	if card then return card end
 	local f = CreateFrame("Frame", "BagSmithWhatsNew", UIParent, "BackdropTemplate")
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(WIDTH, 200)
 	f:SetFrameStrata("DIALOG")
 	f:SetToplevel(true)

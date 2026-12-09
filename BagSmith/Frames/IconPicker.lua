@@ -71,6 +71,7 @@ end
 function Picker:Create()
 	if self.frame then return end
 	local f = CreateFrame("Frame", "BagSmithIconPicker", UIParent, "BackdropTemplate")
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(WIN_W, WIN_H)
 	-- (2.0.0-beta3, Shweep on 2.0.0-beta2: the kinds menu opened underneath) DIALOG, like Settings and every other
 	-- BagSmith window that opens a menu: the menu is on FULLSCREEN_DIALOG and its click-catcher on FULLSCREEN, both

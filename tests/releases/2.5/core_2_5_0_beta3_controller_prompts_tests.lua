@@ -51,7 +51,8 @@ check(joined(pad, ft) == "PAD1 Select | PAD3 Use | PAD4 More Actions | PADLSHOUL
 local head
 for _, b in ipairs(V.used) do if b:IsShown() and not b.rec and b.laneId ~= nil then head = b; break end end
 pad.select(V.frame, head)
-check(joined(pad, ft) == "PAD1 Select | PADLSHOULDER/PADRSHOULDER Sections | PAD2 Close", "on a section's header: no Use, no More Actions (" .. joined(pad, ft) .. ")")
+-- (by design since 2.5.0-beta5: on a header, Select says what it does there, and More Actions opens the section's menu)
+check(joined(pad, ft) == "PAD1 Close | PAD4 More Actions | PADLSHOULDER/PADRSHOULDER Sections | PAD2 Close", "on a section's header: no Use; Select says Close, More Actions its menu (" .. joined(pad, ft) .. ")")
 pad.select(V.frame, first)
 -- B says Back while you hold an item
 local before = ft.refreshes

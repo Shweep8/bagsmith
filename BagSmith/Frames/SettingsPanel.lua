@@ -168,6 +168,13 @@ Panel.CONTROLLER_BUTTONS = {
 	{ "Triggers", "Move between your bags, your bank and the game's other open windows." },
 	{ "Back", "Cancels a spell waiting for an item, puts back what you're holding, or closes the window." },
 }
+-- (2.5.0-beta5) The controller's fight rule as a lavender note wherever combat is set (Settings' In Combat group, Quick
+-- Setup's Combat step): only while the Controller UI is on, and not while searching (as every callout).
+function Panel.ControllerCombatNote(P)
+	local ctl = ns.Controller
+	if P.filter or not (ctl and ctl.On and ctl:On()) then return end
+	P:MiniNote("With a Controller", ctl.COMBAT_NOTE or "", { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" })
+end
 Panel.NEW_QUICK = "quicksetup"   -- what Quick Setup's tag is remembered under (not a page of Settings)
 local NEW_KINDS = { "heads", "keys", "buttons" }   -- what a page holds besides itself
 Panel.NEW_COLOR = { 0.55, 0.78, 1 }   -- the soft blue of What's New's links
@@ -349,6 +356,7 @@ local NAV_TOP = 36   -- (2.0.0-beta2) 36 (was 32): 4 px above Quick Setup
 function Panel:Create()
 	if self.frame then return end
 	local f = CreateFrame("Frame", "BagSmithSettings", UIParent, "BackdropTemplate")
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(WIN_W, WIN_H)
 	f:SetFrameStrata("DIALOG")
 	f:SetToplevel(true)
@@ -4609,6 +4617,8 @@ pages.window = function(self, db)
 		-- (1.8.0-beta5, Shweep) a plainer name (was "Ignore Clicks While Faded"); it still works with the combat fade
 		-- (Window.lua: ApplyCombatFade), as before. (2.0.0-beta1) here, beside the fade it goes with; it had a card of its own
 		self:Row("combatLock")
+		-- (2.5.0-beta5, the plan's decisions 2 and 6) with the Controller UI on, the controller's fight rule here too
+		Panel.ControllerCombatNote(self)
 	end, { "Opacity and Fading", "Opacity", "Combat" }, { noIcon = true, keywords = "opacity and fading" })
 	-- (2.5.0-beta4, the plan's decisions 2 and 6) Controller: always here (the one place a mouse player learns BagSmith
 	-- works with one), no switches (controller mode follows the game's Controller UI), its line says whether that's on;

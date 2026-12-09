@@ -9,6 +9,8 @@ New:
 - With a controller, More Actions can also split a stack, disenchant an item, feed your pet or destroy an item, and
   your controller works in all of BagSmith's menus, in Filters and in its questions. The triggers move between your
   bags, your bank and the game's other open windows. Settings > Windows > Controller says what each button does.
+  BagSmith's windows work with your controller too: Settings, Quick Setup, the Disenchant and Loot Helpers and the
+  rest. On a section or a tab, More Actions opens its own menu, and the right stick scrolls your bags.
 - With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a
   controller in combat. You can open them again once the fight is over.
 

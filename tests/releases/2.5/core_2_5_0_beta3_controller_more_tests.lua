@@ -48,8 +48,12 @@ check(pad.bindings.PAD4 and pad.bindings.PAD4.name == C.MORE_BUTTON, "on an item
 local head
 for _, b in ipairs(V.used) do if b:IsShown() and not b.rec and b.laneId ~= nil then head = b; break end end
 pad.select(V.frame, head)
-check(pad.bindings.PAD4 == nil, "on a section's header: Y is not bound (the game's own handling)")
-check(C:MoreActions() == nil and not (n.menuFrame and n.menuFrame:IsShown()), "asked for More Actions on a header all the same: nothing opens")
+-- (by design since 2.5.0-beta5: Y on a section header opens that section's own menu, as its right-click; that set:
+-- core_2_5_0_beta5_controller_tests.lua)
+check(pad.bindings.PAD4 ~= nil, "on a section's header: Y is bound (its section's menu)")
+local secMenu = C:MoreActions()
+check(secMenu and secMenu:IsShown() and secMenu.ctlOpen, "More Actions on a header: the section's menu, handed to the controller")
+pad.back(secMenu)
 pad.select(V.frame, first)
 check(pad.bindings.PAD4 ~= nil, "back on the item: bound again")
 

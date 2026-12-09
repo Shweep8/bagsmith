@@ -338,6 +338,8 @@ function QS:Draw(P, db)
 			QS.drawn[id] = true   -- (2.0.0-beta35) the rows it shows
 		end
 		P:CloseCard()
+		-- (2.5.0-beta5) the Combat step, with the Controller UI on: the controller's fight rule
+		if s.key == "combat" and Panel.ControllerCombatNote then Panel.ControllerCombatNote(P) end
 		local where = (not s.noWhere) and QS.Where(s)
 		if where then P:Text(where) end
 	end

@@ -673,6 +673,7 @@ function DE:NeverWindow()
 	local f = self.neverFrame
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithDisenchantNever", UIParent, "BackdropTemplate")
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(NW, 360); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end
 	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() f:Hide() end)
@@ -1679,6 +1680,9 @@ function DE:Frame()
 	end)
 	self.frame = f
 	self:Layout()
+	-- (2.5.0-beta5) with a controller: watched once its own scripts are set (its OnShow is set above, and a set script
+	-- replaces a hook made before it)
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	return f
 end
 -- (1.6.0-beta6, F4) Ends a move or resize: stops it, saves the spot or size, lays the window out again. Out of combat only
