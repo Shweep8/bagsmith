@@ -4617,7 +4617,8 @@ pages.window = function(self, db)
 	self:More("Controller", (ctl and ctl.On and ctl:On()) and Panel.CONTROLLER_ON or Panel.CONTROLLER_OFF, function()
 		self:Text(Panel.CONTROLLER_INTRO)
 		for _, row in ipairs(Panel.CONTROLLER_BUTTONS) do self:Command(row[1], row[2]) end
-		self:MiniNote("In a Fight", (ctl and ctl.COMBAT_NOTE) or "", { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" })
+		-- (as every callout: not while searching)
+		if not self.filter then self:MiniNote("In a Fight", (ctl and ctl.COMBAT_NOTE) or "", { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" }) end
 	end, { "Controller", "Gamepad" }, { noIcon = true, keywords = "controller gamepad" })
 	-- (1.8.0-beta5, Shweep) was "Bag Windows": each bag in its own small window
 	self:More("Individual Bag Windows", OPEN_WINDOWS[db.bagWindows and "all" or (db.reagentWindow and "reagent" or "main")], function()

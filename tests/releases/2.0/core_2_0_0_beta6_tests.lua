@@ -621,7 +621,7 @@ do
 	-- ("#3 and can use an ampersand"): Style keeps one More card)
 	check(mores(P) == "Scale, Text Size & Font = Scale 100%, text 100%, Default Font", "Style is as it was: " .. mores(P))
 	P:ShowPage("window"); M.runTimers()
-	check(#shown(P, "more") == 5 and row(P, "check", "lockWindows") ~= nil, "so is Windows")
+	check(#shown(P, "more") == 6 and row(P, "check", "lockWindows") ~= nil, "so is Windows")   -- (by design since 2.5.0-beta4: six folded cards, Controller among them)
 	P:ShowPage("icons"); M.runTimers()
 -- (by design since 2.0.0-beta18, Shweep, of the names offered: "all sounds good": Icon Size & Dimming, was Size and Dimming)
 	-- (by design since 2.3.0-beta4: Item Icons folds nothing; its More cards became Corners & Marks and Special Bags)

@@ -752,7 +752,7 @@ do
 	check(card(P, "skin", "modern").drawn == #P.PICTURES.skin.modern() and card(P, "skin", "classic").drawn == #P.PICTURES.skin.classic() and card(P, "iconLayout", "compact").drawn == #P.PICTURES.iconLayout.compact(),
 		"Style's picture cards draw what they drew")
 	P:ShowPage("window"); M.runTimers()
-	check(card(P, "view", "list").drawn == #P.PICTURES.view.list() and card(P, "sizeMode", "fixed").drawn == #P.PICTURES.sizeMode.fixed() and #shown(P, "more") == 5, "so do Windows'")
+	check(card(P, "view", "list").drawn == #P.PICTURES.view.list() and card(P, "sizeMode", "fixed").drawn == #P.PICTURES.sizeMode.fixed() and #shown(P, "more") == 6, "so do Windows'")   -- (by design since 2.5.0-beta4: six folded cards, Controller among them)
 	-- a picture row whose key has no drawings, and is not a special bag's, draws none (and does not fail)
 	P:ShowPage("icons"); M.runTimers()
 	P:Pick("glowless_thing", "A Row With No Drawings", { { "a", "One" }, { "b", "Two" } })

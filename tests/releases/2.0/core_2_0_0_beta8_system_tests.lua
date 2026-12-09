@@ -1288,7 +1288,8 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 	k = find("confirm prompts")
 	check(#shown(P, "bind") == 1 and shown(P, "bind")[1].action == "BAGSMITH_CONFIRMKEY" and under(P, shown(P, "bind")[1]) == "Keybindings", "another likewise")
 	k = find("item menu")
-	check(titles(P) == "Results:|Columns|Keybindings" and resultsOf(P, "Keybindings") == L("== Item Menu", "T: " .. MENU_TEXT) and #shown(P, "note") == 0 and #shown(P, "notebox") == 0,
+	-- (by design since 2.5.0-beta4: Windows too, the Controller card's More Actions line: "Opens the item's menu")
+	check(titles(P) == "Results:|Columns|Keybindings|Windows" and resultsOf(P, "Keybindings") == L("== Item Menu", "T: " .. MENU_TEXT) and #shown(P, "note") == 0 and #shown(P, "notebox") == 0,
 		"Item Menu, the callout's title, finds it as a heading with its text, on a plain card: " .. titles(P))
 	k = find("keybindings")
 	local keysWhole = L("== Keybindings", "T: " .. KEYS_TEXT, KEY_ROWS, "== Item Menu", "T: " .. MENU_TEXT)
