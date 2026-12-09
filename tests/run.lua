@@ -4765,7 +4765,8 @@ end)()
 	-- (by design since 2.0.0-beta18, Shweep: Size Limits is called Width & Height and Opacity and Fading is called
 	-- Opacity, Fading & Combat, and the bag window rows read Scale of Individual Bag Windows and Max Height of
 	-- Individual Bag Windows, the pattern Icons per Row in Individual Bag Windows already had)
-	grouped("window", "Width & Height | Opacity, Fading & Combat | Individual Bag Windows | Currency Drawer | Free Slot Count", {
+	-- (by design since 2.5.0-beta4: Settings' Controller card, after Opacity, Fading & Combat; no settings of its own)
+	grouped("window", "Width & Height | Opacity, Fading & Combat | Controller | Individual Bag Windows | Currency Drawer | Free Slot Count", {
 		__openWindows = "Individual Bag Windows", ["Icons per Row in Individual Bag Windows"] = "Individual Bag Windows", ["Scale of Individual Bag Windows"] = "Individual Bag Windows", ["Max Height of Individual Bag Windows"] = "Individual Bag Windows",
 		side = "Currency Drawer", combatFade = "Opacity, Fading & Combat", fadeMoving = "Opacity, Fading & Combat", combatLock = "Opacity, Fading & Combat", bagSlotCount = "Free Slot Count",
 	})

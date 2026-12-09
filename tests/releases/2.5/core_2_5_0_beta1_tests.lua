@@ -28,7 +28,8 @@ local nw = top:find("\nNew:\n", 1, true)
 local count = 0
 -- (by design since 2.5.0-beta3: a Changed list follows New (Rarity everywhere); only New's own block is counted)
 if nw then for _ in ((top:sub(nw + 1) .. "\n\n"):match("^(.-)\n\n")):gmatch("\n%- ") do count = count + 1 end end
-check(nw and count == 2, "New: two entries (" .. count .. ")")
+-- (by design since 2.5.0-beta4: a third entry, the menu's new entries, every menu, the triggers and the Settings card)
+check(nw and count == 3, "New: three entries (" .. count .. ")")
 local flat = top:gsub("\n  ", " ")
 check(flat:find("\n- Controller support, built in. Turn on the game's Controller UI", 1, true) and flat:find("The BagSmith Gamepad add-on is no longer needed.", 1, true),
 	"the entry: controller support, built in; the companion no longer needed")

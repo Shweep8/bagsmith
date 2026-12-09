@@ -140,6 +140,13 @@ do
 	local cell
 	for _, c in ipairs({ rowA:GetChildren() }) do if c ~= rowA.kebab and c:GetObjectType() == "Button" then cell = c end end
 	check(not cell or pad3.ignored[cell] == true, "and its other small buttons")
+	-- a section header's own small buttons (Clear Recent, say) stay within reach
+	local hdr
+	for _, b in ipairs(V3.used) do if b:IsShown() and not b.rec and b.laneId ~= nil then hdr = b; break end end
+	local hb = CreateFrame("Button", nil, hdr)
+	hb.kind = "Button"
+	n3:RefreshViews(true); settle(M3)
+	check(hdr and not pad3.ignored[hb], "a header's own small button is not passed over")
 	pad3.select(V3.frame, rowA)
 	check(rowA.kebab:GetAlpha() == 0.85, "the row chosen: its dots light up as on a hover")
 	pad3.select(V3.frame, rowB)

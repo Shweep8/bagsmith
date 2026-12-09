@@ -15,6 +15,7 @@ local function boot(opts)
 	M.put(0, 1, { id = 3001, name = "Linen Cloth", q = 1, count = 5, stack = 20, class = 7, subclass = 5, type = "Tradeskill", sub = "Cloth", price = 10 })
 	M.put(0, 2, { id = 2589, name = "Linen Bandage", q = 1, count = 1, stack = 20, class = 0, subclass = 8, type = "Consumable", sub = "Bandage", price = 5 })
 	M.put(0, 3, { id = 2575, name = "Green Shirt", q = 2, count = 1, class = 4, subclass = 1, type = "Armor", sub = "Cloth", price = 50, equipLoc = "INVTYPE_BODY" })
+	M.put(0, 5, { id = 2576, name = "White Shirt", q = 1, count = 1, class = 4, subclass = 1, type = "Armor", sub = "Cloth", price = 5, equipLoc = "INVTYPE_BODY" })
 	M.put(0, 4, { id = 117, name = "Tough Jerky", q = 1, count = 4, stack = 20, class = 0, subclass = 5, type = "Consumable", sub = "Food & Drink", price = 5 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	local p = { skin = "modern", view = "icons", grp = "type" }
@@ -152,11 +153,28 @@ sb:GetScript("OnClick")(sb, "LeftButton", true)
 sb:GetScript("OnClick")(sb, "LeftButton", false)
 M.runTimers()
 check(not n.menuFrame:IsShown() and pad.bindings.PAD1 == nil and pad.focused == V.frame, "pressed: the menu closes after the game's spell, A let go, back on the bags")
+-- the game closing the menu without taking the controller off it first: A let go all the same
+pad.select(V.frame, shirt)
+pad.press("PAD4")
+pad.select(n.menuFrame, row(n.menuFrame, "Disenchant"))
+check(pad.bindings.PAD1 ~= nil, "(setup) Disenchant chosen again")
+pad.skipEndFocus = true
+n.menuFrame:Hide()
+pad.skipEndFocus = nil
+check(pad.bindings.PAD1 == nil, "the menu hidden by the game without unfocusing it: A let go all the same")
 pad.select(V.frame, find(V, 3001))
 pad.press("PAD4")
 check(not row(n.menuFrame, "Disenchant"), "white cloth: no Disenchant")
 pad.back(n.menuFrame)
+pad.select(V.frame, find(V, 2576))
+pad.press("PAD4")
+check(not row(n.menuFrame, "Disenchant"), "a white shirt: no Disenchant (green or better only)")
+pad.back(n.menuFrame)
 _G.IsSpellKnown = nil
+pad.select(V.frame, find(V, 2575))
+pad.press("PAD4")
+check(not row(n.menuFrame, "Disenchant"), "not an enchanter: no Disenchant")
+pad.back(n.menuFrame)
 local realClass, realExists, realDead = _G.UnitClass, _G.UnitExists, _G.UnitIsDead
 _G.UnitClass = function() return "Hunter", "HUNTER" end
 _G.UnitExists = function(u) return u == "pet" end
