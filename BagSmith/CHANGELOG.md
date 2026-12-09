@@ -6,6 +6,9 @@ New:
   and open or close sections. More Actions opens an item's menu, to move it to another section, favorite it, mark
   it as junk, track it as currency or share it in chat. Prompts under the window show what each button does. The
   BagSmith Gamepad add-on is no longer needed.
+- With a controller, More Actions can also split a stack, disenchant an item, feed your pet or destroy an item, and
+  your controller works in all of BagSmith's menus, in Filters and in its questions. The triggers move between your
+  bags, your bank and the game's other open windows. Settings > Windows > Controller says what each button does.
 - With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a
   controller in combat. You can open them again once the fight is over.
 

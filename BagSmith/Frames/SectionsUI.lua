@@ -20,6 +20,7 @@ local Skins = ns.Skins
 -- A small menu. items: { text, onClick, checked, disabled, title, gap }
 ------------------------------------------------------------------------
 local MENU_W, ROW_H, MENU_MAX = 220, 20, 300
+ns.MENU_TWO_STEP = 5   -- (2.5.0-beta4) seconds a two-press entry waits for its second press
 -- (1.8.0) it.font: the row's text in that font file, at the row's size. Without one, the text goes back to its font
 -- object's own face: a face set directly stays until set again (the font object alone doesn't undo it, beta2's bug:
 -- Default Font kept the last font picked), and rows are reused.
@@ -88,7 +89,7 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			if key == "ESCAPE" then self:SetPropagateKeyboardInput(false); self:Hide()
 			else self:SetPropagateKeyboardInput(true) end
 		end)
-		m:SetScript("OnHide", function(self) self.catcher:Hide(); self.owner = nil end)
+		m:SetScript("OnHide", function(self) self.catcher:Hide(); self.owner = nil; self.armed = nil end)
 		-- Opened from an item, its dots or a section title: when that's no
 		-- longer on screen (the window closed), the menu goes too.
 		m:SetScript("OnUpdate", function(self)
@@ -227,6 +228,17 @@ function ns.ShowMenu(items, anchor, keepPlace)
 				-- (1.9.0-beta17) a greyed entry with a tip: nothing to do. (2.5.0-beta3) Nor any row with nothing to do (a
 				-- title, a greyed entry, a spent arrow): a controller's A reaches rows the mouse can't, and leaves the menu open.
 				if not self.fn then return end
+				-- (2.5.0-beta4) a two-press entry (Destroy, with a controller): the first press asks on the row itself, a second
+				-- within ns.MENU_TWO_STEP seconds does it (as the Loot Helper's own Destroy button: the game refuses a delete
+				-- from a pop-up's Yes)
+				if self.twoStep then
+					local now = GetTime and GetTime() or 0
+					if not (m.armed == self.twoItem and now <= (m.armedUntil or 0)) then
+						m.armed, m.armedUntil = self.twoItem, now + ns.MENU_TWO_STEP
+						self.text:SetText(self.twoStep); self.text:SetTextColor(1, 0.35, 0.3)
+						return
+					end
+				end
 				local fn = self.fn; m:Hide(); fn()
 			end)
 			-- (1.9.0-beta17) an entry's tip on hover (it.tip, with it.tipNote above it), greyed entries included
@@ -257,6 +269,7 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			if r.ring then r.ring:Hide() end
 			r.boxed, r.radio, r.ringed = nil, nil, nil
 			r.fn = nil
+			r.listRow, r.twoStep, r.twoItem, r.macro = nil, nil, nil, nil
 			r:SetHeight(16)
 			r:EnableMouse(it.enabled and true or false)
 			r.hl:SetShown(it.enabled and true or false)
@@ -326,6 +339,11 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			end
 			r.boxed = boxed
 			r.fn = (not it.disabled and not it.title) and it.onClick or nil
+			-- (2.5.0-beta4) for a controller: a row of the section list (it scrolls as you move past its ends), a two-press
+			-- entry, and an entry the game must do itself (A is bound to BagSmith's secure button while it's chosen)
+			r.listRow = it.group and true or nil
+			r.twoStep, r.twoItem = it.twoStep, it.twoStep and it or nil
+			r.macro = (r.fn and it.macro) or nil
 			r.tipTitle, r.tipNote, r.tipText = it.text, it.tipNote, it.tip
 			r:EnableMouse(r.fn ~= nil or it.tip ~= nil)
 			if it.color then r.text:SetTextColor(it.color[1], it.color[2], it.color[3])
@@ -360,8 +378,10 @@ function ns.ShowMenu(items, anchor, keepPlace)
 		m:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / sc + 4, cy / sc - 4)
 	end
 	m.catcher:Show(); m:Show()
-	-- (2.5.0-beta3) opened with a controller: its rows drawn again (a scroll arrow), the game's navigation finds them again
-	if m.ctlOpen and ns.Controller and ns.Controller.MenuDrawn then ns.Controller:MenuDrawn(m) end
+	-- (2.5.0-beta3) opened with a controller: its rows drawn again (a scroll arrow), the game's navigation finds them again.
+	-- (2.5.0-beta4, Shweep: "when you open alt dropdown it doesn't keep focus there ... check for similar elsewhere") any
+	-- of BagSmith's menus, however it was opened, is handed to the controller while one of BagSmith's windows has it
+	if ns.Controller and ns.Controller.MenuShown then ns.Controller:MenuShown(m, anchor, keepPlace) end
 	return m
 end
 
@@ -447,6 +467,8 @@ local UNDO = "Interface\\AddOns\\BagSmith\\Media\\ui-undo.tga"
 local STAR = "Interface\\AddOns\\BagSmith\\Media\\ui-star.tga"
 local POUCH = "Interface\\AddOns\\BagSmith\\Media\\ui-pouch.tga"
 local WALLET = "Interface\\AddOns\\BagSmith\\Media\\ui-wallet.tga"
+local CHAT = "Interface\\AddOns\\BagSmith\\Media\\ui-chat.tga"   -- (2.5.0-beta4, Shweep: "Share in Chat needs a Chat bubble icon")
+local DE_ICON = "Interface\\AddOns\\BagSmith\\Media\\ui-disenchant.tga"
 S.KEY_NOTE = "Keys always stay in Keys."
 S.SHARE = "Share in Chat"
 -- (2.5.0-beta3) An item's link into the chat box being typed in, else a new one (as the game's own bags do).
@@ -465,6 +487,81 @@ function S:ShareInChat(rec)
 		if not ChatEdit_InsertLink(link) and type(ChatFrame_OpenChat) == "function" then ChatFrame_OpenChat(link) end
 		return true
 	end
+	return false
+end
+-- (2.5.0-beta4) More Actions' own entries with a controller. What the game must do itself (Disenchant, Feed Pet: spells
+-- on the item) carry a macro: while one is chosen, A is bound to BagSmith's secure button (Core/Controller.lua); the
+-- row's own click is only reached if the game kept A for itself, and says so.
+S.DESTROY = "Destroy"
+S.DESTROY_AGAIN = "Press again to destroy it"
+S.DESTROY_COLOR = { 1, 0.35, 0.3 }
+S.MENU_REFUSED = "The game didn't let BagSmith's menu do that. %s"
+local function spellName(id, fallback)
+	local get = (C_Spell and C_Spell.GetSpellName) or GetSpellInfo
+	local ok, name = pcall(get, id)
+	return (ok and type(name) == "string" and name ~= "") and name or fallback
+end
+S.DISENCHANT_SPELL, S.FEED_PET_SPELL = 13262, 6991
+function S:ControllerActions(rec, owner)
+	local out = {}
+	if not (rec and rec.bag and rec.slot and not rec.empty) then return out end
+	local info = C_Container and C_Container.GetContainerItemInfo and C_Container.GetContainerItemInfo(rec.bag, rec.slot)
+	local count = (info and info.stackCount) or rec.count or 1
+	if count > 1 and not (info and info.isLocked) and owner then
+		out[#out + 1] = { text = "Split Stack", onClick = function() S:OpenSplit(owner) end }
+	end
+	local q = rec.quality or 0
+	if ns.Disenchant and ns.Disenchant.Known and ns.Disenchant:Known() and q >= 2 and q <= 4 and (rec.classID == 2 or rec.classID == 4) then
+		out[#out + 1] = { text = "Disenchant", icon = DE_ICON,
+			macro = ("/cast %s\n/use %d %d"):format(spellName(S.DISENCHANT_SPELL, "Disenchant"), rec.bag, rec.slot),
+			onClick = function() ns:Print(S.MENU_REFUSED, "Try the Disenchant Helper instead.") end }
+	end
+	local class = UnitClass and select(2, UnitClass("player"))
+	if class == "HUNTER" and UnitExists and UnitExists("pet") and not (UnitIsDead and UnitIsDead("pet")) and rec.classID == 0 and rec.subclassID == 5 then
+		out[#out + 1] = { text = "Feed Pet",
+			macro = ("/cast %s\n/use %d %d"):format(spellName(S.FEED_PET_SPELL, "Feed Pet"), rec.bag, rec.slot),
+			onClick = function() ns:Print(S.MENU_REFUSED, "Use Feed Pet from your spellbook or action bar instead.") end }
+	end
+	return out
+end
+-- The game's own split box on the item's button, as Shift+click opens it (it works with a controller itself: the
+-- D-pad sets the amount, A splits, B cancels).
+function S:OpenSplit(btn)
+	if not (btn and btn.rec and btn.rec.bag) or InCombatLockdown() or CursorHasItem() then return false end
+	local bag, slot = btn.rec.bag, btn.rec.slot
+	local info = C_Container.GetContainerItemInfo(bag, slot)
+	local count = info and info.stackCount or 0
+	if count < 2 or info.isLocked then return false end
+	if not btn.SplitStack then
+		btn.SplitStack = function(_, split)
+			if split and split > 0 then
+				if ns.NoteSplit then ns:NoteSplit(bag, slot, info.itemID) end
+				C_Container.SplitContainerItem(bag, slot, split)
+			end
+		end
+	end
+	if StackSplitFrame and StackSplitFrame.OpenStackSplitFrame then StackSplitFrame:OpenStackSplitFrame(count, btn, "BOTTOMLEFT", "TOPLEFT")
+	elseif OpenStackSplitFrame then OpenStackSplitFrame(count, btn, "BOTTOMLEFT", "TOPLEFT") else return false end
+	return true
+end
+-- Destroy, from the controller's menu, on its second press: the item picked up from its slot (still the same item)
+-- and deleted, and checked gone; if the game refuses, it goes back to its slot and chat says so (the Loot Helper's way).
+S.DESTROY_BLOCKED = "The game wouldn't let BagSmith destroy that, so it's back in your bags. You can still drag it out of your bags to destroy it yourself."
+S.DESTROY_MOVED = "That item moved, so nothing was destroyed."
+function S:DestroyFromMenu(rec)
+	if not (rec and rec.bag and rec.slot and rec.itemID) then return false end
+	if InCombatLockdown() then ns:Print("Not during a fight."); return false end
+	local info = C_Container.GetContainerItemInfo(rec.bag, rec.slot)
+	if not (info and info.itemID == rec.itemID) or info.isLocked then ns:Print(S.DESTROY_MOVED); return false end
+	ClearCursor()
+	C_Container.PickupContainerItem(rec.bag, rec.slot)
+	local kind, id = GetCursorInfo()
+	if not (kind == "item" and id == rec.itemID) then ClearCursor(); ns:Print(S.DESTROY_MOVED); return false end
+	local ok = pcall(DeleteCursorItem)
+	kind, id = GetCursorInfo()
+	if ok and not (kind == "item" and id == rec.itemID) then return true end
+	ClearCursor()
+	ns:Print(S.DESTROY_BLOCKED)
 	return false
 end
 -- opts.controller (2.5.0-beta3, More Actions on a controller): no entries that need typing (a new section's name), and
@@ -505,6 +602,15 @@ function S:ItemMenu(rec, owner, opts)
 		local names = #sets == 1 and sets[1] or (table.concat(sets, ", ", 1, #sets - 1) .. " and " .. sets[#sets])
 		items[#items + 1] = { text = (#sets == 1 and "In gear set %s" or "In gear sets %s"):format(names), disabled = true, gap = not moved }
 	end
+	-- (2.5.0-beta4) with a controller, what the game's own bags offer first: Split Stack, Disenchant, Feed Pet
+	if ctl then
+		local acts = S:ControllerActions(rec, owner)
+		if #acts > 0 then
+			items[#items].gap = false
+			for _, a in ipairs(acts) do items[#items + 1] = a end
+			items[#items].gap = true
+		end
+	end
 	-- Moved: the way back comes first, right under the name.
 	if moved and not isKey then
 		items[#items + 1] = { text = ("Reset to Its Original Section (%s)"):format(S:Label(own)), icon = UNDO, onClick = guard(function() S:Clear(id) end), gap = true }
@@ -543,7 +649,14 @@ function S:ItemMenu(rec, owner, opts)
 		local tracked = ns.Marks:IsTracked(id)
 		items[#items + 1] = { text = tracked and "Stop Tracking as Currency" or "Track as Currency", icon = WALLET, onClick = guard(function() ns.Marks:ToggleCurrency(rec) end) }
 	end
-	if ctl then items[#items + 1] = { text = S.SHARE, onClick = function() S:ShareInChat(rec) end } end
+	if ctl then
+		items[#items + 1] = { text = S.SHARE, icon = CHAT, onClick = function() S:ShareInChat(rec) end }
+		-- (2.5.0-beta4) Destroy, last and apart: a press asks on the row, a second does it
+		items[#items].gap = true
+		items[#items + 1] = { text = S.DESTROY, color = S.DESTROY_COLOR, twoStep = S.DESTROY_AGAIN, onClick = function() S:DestroyFromMenu(rec) end }
+		-- the section list shows as many rows as the screen has room for (and scrolls as you move past its ends)
+		items.listRows = 99
+	end
 	return ns.ShowMenu(items, owner)
 end
 

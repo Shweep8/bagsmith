@@ -541,7 +541,10 @@ local function hoverWanted(inCombat)
 	return (db.fadeMoving and db.movingHover and ns.moving) and true or false
 end
 local function pointedAt(f)
-	return (f.IsShown and f:IsShown() and f.IsMouseOver and f:IsMouseOver()) and true or false
+	if not (f.IsShown and f:IsShown()) then return false end
+	-- (2.5.0-beta4) a window with the controller's focus counts as pointed at
+	if ns.Controller and ns.Controller.HasFocus and ns.Controller:HasFocus(f) then return true end
+	return (f.IsMouseOver and f:IsMouseOver()) and true or false
 end
 function ns:ApplyCombatFade(inCombat)
 	local db = ns.db

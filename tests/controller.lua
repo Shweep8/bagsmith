@@ -10,7 +10,8 @@ return function(M, opts)
 	if opts.uninstall then
 		for _, k in ipairs({ "InputUtil", "GamepadMode", "SmartNavigation", "SMART_NAV_INPUT_DIRECTION", "SmartNavigation_AddJumpNavigationOverride", "SetOverrideBindingClick", "SetOverrideBinding", "ClearOverrideBindings",
 			"SmartNavigation_ClearJumpNavigationOverridesInDirection", "SmartNavigation_ClearJumpNavigationOverrides", "SmartNavigation_MarkFrameIgnored",
-			"SmartNavigation_ClearIgnoreStatus", "SmartNavigation_IsCurrentButtonClickable", "GamepadSharedUtility", "PromptedBindingMixin" }) do _G[k] = nil end
+			"SmartNavigation_ClearIgnoreStatus", "SmartNavigation_IsCurrentButtonClickable", "GamepadSharedUtility", "PromptedBindingMixin",
+			"SpellIsTargeting", "SpellStopTargeting" }) do _G[k] = nil end
 		return nil
 	end
 	local pad = { on = opts.on and true or false, shown = {}, focused = nil, calls = {}, current = nil, active = nil, refreshes = 0 }
@@ -152,6 +153,10 @@ return function(M, opts)
 	end
 	_G.GAMEPAD_SHOULDER_LEFT, _G.GAMEPAD_SHOULDER_RIGHT, _G.GAMEPAD_FACE_LEFT = "PADLSHOULDER", "PADRSHOULDER", "PAD3"
 	_G.GAMEPAD_FACE_TOP, _G.GAMEPAD_FACE_BOTTOM, _G.GAMEPAD_FACE_RIGHT = "PAD4", "PAD1", "PAD2"
+	_G.GAMEPAD_TRIGGER_LEFT, _G.GAMEPAD_TRIGGER_RIGHT = "PADLTRIGGER", "PADRTRIGGER"
+	-- (2.5.0-beta4) a spell waiting for an item to be chosen (a sharpening stone, an enchant): pad.targeting
+	_G.SpellIsTargeting = function() return pad.targeting and true or false end
+	_G.SpellStopTargeting = function() pad.targeting = nil; log("SpellStopTargeting") end
 	-- (2.5.0-beta3) the game's prompt strip (GamepadSharedUtility's prompted-binding footer): what BagSmith adds to it,
 	-- where it is placed, whether it shows, and whether anything in it would bind a key (none should)
 	pad.footers = {}

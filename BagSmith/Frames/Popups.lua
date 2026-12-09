@@ -242,6 +242,8 @@ function ns.Confirm(anchor, text, onYes, onNo)
 		end)
 		f:SetScript("OnKeyDown", function(s, key) if key == "ESCAPE" then s:Hide() end end)
 		Popups.confirm = f
+		-- (2.5.0-beta4) with a controller, the question takes it; it starts on Cancel (B cancels too)
+		if ns.Controller and ns.Controller.WatchPopup then ns.Controller:WatchPopup(f, function(fr) return fr.no end) end
 	end
 	if f:IsShown() then f:Hide() end   -- an earlier question closes first (its Cancel runs)
 	f.text:SetText(text)
@@ -396,6 +398,12 @@ function Popups:BuildFilters(view)
 	end)
 	search:SetScript("OnEscapePressed", function(box) box:ClearFocus() end)
 	f.search = search
+	-- (2.5.0-beta4) with a controller, the panel takes it, starting on its first choice; its search box is passed over
+	-- (typing comes later)
+	if ns.Controller and ns.Controller.WatchPopup then
+		ns.Controller:WatchPopup(f, function(fr) return fr.checks and fr.checks[1] end)
+		if type(SmartNavigation_MarkFrameIgnored) == "function" then pcall(SmartNavigation_MarkFrameIgnored, search) end
+	end
 	local shint = fs(f); shint:SetPoint("TOPLEFT", FPAD, y - 28); tint(shint, "muted")
 	shint:SetText("Words match names and types. Shortcuts: boe, bop, new, q:rare, t:herb, il>20. A saved tab keeps its search.")
 	shint:SetWidth(FW - FPAD * 2); shint:SetWordWrap(true)

@@ -596,8 +596,11 @@ local function kebabAlpha(b)
 	local k = b.kebab
 	if not k then return end
 	local function over(f) return f.IsMouseOver and f:IsMouseOver() end
-	k:SetAlpha(over(k) and 1 or (over(b) and 0.85 or 0.35))
+	-- (2.5.0-beta4) the row the controller has chosen counts as hovered
+	local chosen = ns.Controller and ns.Controller.chosen == b
+	k:SetAlpha(over(k) and 1 or ((over(b) or chosen) and 0.85 or 0.35))
 end
+Buttons.KebabAlpha = kebabAlpha
 function Buttons:PlaceKebab(b, x)
 	if Buttons:Locked() then return end   -- (2.3.0-beta5)
 	if not x then

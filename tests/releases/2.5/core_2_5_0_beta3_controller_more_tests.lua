@@ -133,7 +133,10 @@ pad.select(V.frame, bandage)
 pad.press("PAD4")
 local reset
 for _, rr in ipairs(m.rows) do if rr:IsShown() and (rr.text:GetText() or ""):find("^Reset to Its Original Section") then reset = rr end end
-check(reset ~= nil and pad.current == reset, "a moved item: Reset to Its Original Section comes first, and is chosen first")
+-- (by design since 2.5.0-beta4: what the game's own bags offer comes first, Split Stack here; Reset follows it)
+local firstEntry
+for _, rr in ipairs(m.rows) do if rr:IsShown() and rr.fn then firstEntry = rr; break end end
+check(reset ~= nil and pad.current == firstEntry, "a moved item: Reset to Its Original Section is offered, and the first entry is chosen first")
 if reset then click(reset) end
 settle(M)
 check(S:MovedTo(2589) == nil, "and it puts the item back")
@@ -155,28 +158,30 @@ _G.ChatFrameUtil = nil
 -- the mouse's menu is as it was
 S:ItemMenu(jerky.rec, jerky)
 local mouse = texts(n.menuFrame)
-check(has(mouse, "New Section...") and not has(mouse, "Share in Chat") and not n.menuFrame.ctlOpen, "the mouse's menu (Alt+click) is as it was, and not handed to the controller")
+-- (by design since 2.5.0-beta4, Shweep on beta3: "when you open alt dropdown it doesn't keep focus there"): the mouse's
+-- menu keeps its own entries, and is handed to the controller too while the bags have it
+check(has(mouse, "New Section...") and not has(mouse, "Share in Chat") and n.menuFrame.ctlOpen, "the mouse's menu (Alt+click) keeps its entries, and the controller is handed it too")
 n.menuFrame:Hide()
 check((n.errors or 0) == 0, "no errors")
 
 ------------------------------------------------------------------------
--- 5. A long list of sections: its arrows
+-- 5. A long list of sections
 ------------------------------------------------------------------------
+-- (by design since 2.5.0-beta4, Shweep on beta3: "how do you use scroll arrows in dropdowns?") with a controller the
+-- list shows as many sections as the screen has room for, and scrolls as you move past its ends (that set:
+-- core_2_5_0_beta4_controller_menus_tests.lua); its arrows are for the mouse
 do
 	for i = 1, 14 do S:Create("Shelf " .. i) end
 	settle(M)
 	local j = find(117)
 	pad.select(V.frame, j)
 	pad.press("PAD4")
-	local down
-	for _, rr in ipairs(m.rows) do if rr:IsShown() and rr.arrowDir == 1 then down = rr end end
-	check(down ~= nil and not pad.ignored[down], "(setup) the list of sections scrolls: its down arrow can be chosen")
-	pad.current = down
-	local guard = 0
-	while down.arrowDir and guard < 20 do click(down); guard = guard + 1 end
-	check(m:IsShown(), "the arrow scrolls the list and the menu stays open")
-	check(pad.ignored[down] == true, "at the end, the spent arrow is passed over")
-	check(pad.current ~= down and pad.current and pad.current.fn ~= nil, "and the choice moves off it to the nearest entry")
+	local arrows, shelves = 0, 0
+	for _, rr in ipairs(m.rows) do
+		if rr:IsShown() and rr.arrowDir then arrows = arrows + 1 end
+		if rr:IsShown() and rr.listRow then shelves = shelves + 1 end
+	end
+	check(arrows == 0 and shelves >= 22, "with room on the screen, every section shows at once: no arrows (" .. shelves .. " rows)")
 	pad.back(m)
 	check(pad.focused == V.frame, "B: back to the bags")
 end
@@ -191,7 +196,7 @@ pad.calls = {}
 pad.fight(true); settle(M)
 check(not m:IsShown() and not shownIn(pad, m) and not blocked(pad), "a fight starts: the menu closes before the game's lock, nothing refused (" .. tostring(blocked(pad) or "none") .. ")")
 pad.fight(false); settle(M)
-check(C.menuPending == nil, "nothing left over for after the fight")
+check(next(C.pending) == nil, "nothing left over for after the fight")
 -- closed while the game's lock is on all the same (a fight already under way): the game is told once it's over
 n.Window:Show(); settle(M)
 pad.select(V.frame, find(117))
@@ -199,9 +204,10 @@ pad.press("PAD4")
 pad.calls = {}
 M.combat = true
 m:Hide()
-check(not blocked(pad) and C.menuPending == m and shownIn(pad, m), "closed in a fight: the game is not asked then (it would refuse)")
+-- (by design since 2.5.0-beta4: every pop-up waits in C.pending, the menu among them)
+check(not blocked(pad) and C.pending[m] and shownIn(pad, m), "closed in a fight: the game is not asked then (it would refuse)")
 pad.fight(false); settle(M)
-check(C.menuPending == nil and not shownIn(pad, m), "the fight over: the game is told")
+check(not C.pending[m] and not shownIn(pad, m), "the fight over: the game is told")
 -- asked in a fight: nothing
 n.Window:Show(); settle(M)
 pad.select(V.frame, find(117))

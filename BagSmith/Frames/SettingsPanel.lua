@@ -155,6 +155,19 @@ Panel.NEW = {
 	buttons = {},
 	added = {},
 }
+-- (2.5.0-beta4) Settings > Windows > Controller
+Panel.CONTROLLER_COLOR = { 0.70, 0.57, 0.94 }   -- #b392f0, the controller notes' soft lavender (the plan, decision 6)
+Panel.CONTROLLER_ON = "Controller UI is on"
+Panel.CONTROLLER_OFF = "Controller UI is off"
+Panel.CONTROLLER_INTRO = "BagSmith works with the game's Controller UI, which you turn on in the game's Options. Your controller then moves through your bags and bank, and the prompts under the window show which button does what."
+Panel.CONTROLLER_BUTTONS = {
+	{ "Select", "Picks an item up or puts it down, and opens or closes a section." },
+	{ "Use", "Uses the item: eats or drinks it, equips gear, sells at a vendor, moves it to or from the bank." },
+	{ "More Actions", "Opens the item's menu: split it, disenchant it, move it to a section, favorite it, share it in chat and more." },
+	{ "Shoulders", "Jump to the previous or next section." },
+	{ "Triggers", "Move between your bags, your bank and the game's other open windows." },
+	{ "Back", "Cancels a spell waiting for an item, puts back what you're holding, or closes the window." },
+}
 Panel.NEW_QUICK = "quicksetup"   -- what Quick Setup's tag is remembered under (not a page of Settings)
 local NEW_KINDS = { "heads", "keys", "buttons" }   -- what a page holds besides itself
 Panel.NEW_COLOR = { 0.55, 0.78, 1 }   -- the soft blue of What's New's links
@@ -1000,7 +1013,9 @@ end
 -- and faintly over its fill, an (i) and its title in the heading color), then its text. Explanation, not a setting: in
 -- search results it shows only with its whole card, as Panel:Text does.
 Panel.MINI_NOTE_TEXT_GAP = 4
-function Panel:MiniNote(title, text)
+-- (2.5.0-beta4) opts: color { r, g, b } for its bar, wash and title (a controller note's soft lavender), icon (a file in
+-- BagSmith's Media folder) in place of the (i)
+function Panel:MiniNote(title, text, opts)
 	local w = acquire(self, "mininote", function(p)
 		local f = CreateFrame("Frame", nil, p); f:SetSize(ROW_W, 40)
 		f.wash = f:CreateTexture(nil, "BACKGROUND", nil, 2); f.wash:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -1016,10 +1031,14 @@ function Panel:MiniNote(title, text)
 	w.title:ClearAllPoints(); w.title:SetPoint("LEFT", w.icon, "RIGHT", 6, 0)
 	w.text:ClearAllPoints(); w.text:SetPoint("TOPLEFT", inner, -(top + 26))
 	local ar, ag, ab = Skins:Accent()
+	local c = opts and opts.color
+	if c then ar, ag, ab = c[1], c[2], c[3] end
 	w.bar:SetVertexColor(ar, ag, ab, 0.9); w.wash:SetVertexColor(ar, ag, ab, Panel.NOTE_WASH)
-	Panel.IconColor(w.icon, true)
+	w.icon:SetTexture("Interface\\AddOns\\BagSmith\\Media\\" .. ((opts and opts.icon) or "ui-info.tga"))
+	if c then w.icon:SetVertexColor(c[1], c[2], c[3]) else Panel.IconColor(w.icon, true) end
 	w.label = title
-	w.title:SetText(title); w.title:SetTextColor(Skins:Color("heading"))
+	w.title:SetText(title)
+	if c then w.title:SetTextColor(c[1], c[2], c[3]) else w.title:SetTextColor(Skins:Color("heading")) end
 	w.text:SetText(text); w.text:SetTextColor(Skins:Color("text"))
 	local h = wrapText(w.text, rowW - inner - 10)
 	local total = top + 26 + h + 10 + top
@@ -4591,6 +4610,15 @@ pages.window = function(self, db)
 		-- (Window.lua: ApplyCombatFade), as before. (2.0.0-beta1) here, beside the fade it goes with; it had a card of its own
 		self:Row("combatLock")
 	end, { "Opacity and Fading", "Opacity", "Combat" }, { noIcon = true, keywords = "opacity and fading" })
+	-- (2.5.0-beta4, the plan's decisions 2 and 6) Controller: always here (the one place a mouse player learns BagSmith
+	-- works with one), no switches (controller mode follows the game's Controller UI), its line says whether that's on;
+	-- what the buttons do in your bags, and the fight rule in a soft lavender note with a controller picture.
+	local ctl = ns.Controller
+	self:More("Controller", (ctl and ctl.On and ctl:On()) and Panel.CONTROLLER_ON or Panel.CONTROLLER_OFF, function()
+		self:Text(Panel.CONTROLLER_INTRO)
+		for _, row in ipairs(Panel.CONTROLLER_BUTTONS) do self:Command(row[1], row[2]) end
+		self:MiniNote("In a Fight", (ctl and ctl.COMBAT_NOTE) or "", { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" })
+	end, { "Controller", "Gamepad" }, { noIcon = true, keywords = "controller gamepad" })
 	-- (1.8.0-beta5, Shweep) was "Bag Windows": each bag in its own small window
 	self:More("Individual Bag Windows", OPEN_WINDOWS[db.bagWindows and "all" or (db.reagentWindow and "reagent" or "main")], function()
 		self:Seg("__openWindows", "When the Main Window Opens",
