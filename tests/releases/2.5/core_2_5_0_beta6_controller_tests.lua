@@ -154,7 +154,13 @@ pad.select(V.frame, cloth)
 check(pad.bindings.PAD3 and pad.bindings.PAD3.name == cloth:GetName() and pad.bindings.PAD4 and pad.bindings.PAD4.name == C.MORE_BUTTON and says("PAD1") == "Select", "hand empty again: Use, More Actions and Select are back")
 M.cursorItem = 117
 M.combat = true
-check(C:PutDown() == false, "not in a fight")
+local reached = 0
+local realPut = n.Drop.PutDown
+n.Drop.PutDown = function(...) reached = reached + 1; return realPut(...) end
+check(C:PutDown() == false and reached == 0, "not in a fight: the controller doesn't ask")
+n.Drop.PutDown = realPut
+before = #M.pickups
+check(n.Drop:PutDown(V) == false and #M.pickups == before, "nor does the drop code put anything down in one")
 M.combat = false
 M.cursorItem = nil
 _G.C_Container.SplitContainerItem = nil
