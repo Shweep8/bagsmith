@@ -19,7 +19,7 @@ local function boot()
 	local real = C_Container.GetContainerItemInfo
 	_G.C_Container.GetContainerItemInfo = function(bag, slot)
 		local info = real(bag, slot)
-		if info and info.itemID == 9001 then info.isReadable = true end
+		if info then info.isReadable = (info.itemID == 9001) end   -- (the game says false for the rest)
 		return info
 	end
 	local n = M.loadAddon("BagSmith")
@@ -67,6 +67,8 @@ M.fire("CURRENT_SPELL_CAST_CHANGED")
 check(pad.bindings.PAD2 == nil, "the spell stopped waiting: B is the game's again")
 -- the window loses the controller while a spell waits: let go; back: bound again
 pad.targeting = true
+M.fire("CURRENT_SPELL_CAST_CHANGED")
+check(pad.bindings.PAD2 and pad.bindings.PAD2.name == C.STOP_BUTTON, "(a spell waiting again: bound)")
 C:UnbindKeys(V)
 check(pad.bindings.PAD2 == nil, "the bags lose the controller: B let go")
 M.fire("CURRENT_SPELL_CAST_CHANGED")
