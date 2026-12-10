@@ -116,8 +116,9 @@ return function(M, opts)
 	end
 	_G.SmartNavigation_ClearJumpNavigationOverrides = function(b) if blocked("ClearJumpNavigationOverrides") then return end pad.links[b] = nil end
 	pad.ignored = {}
-	_G.SmartNavigation_MarkFrameIgnored = function(f) pad.ignored[f] = true end
-	_G.SmartNavigation_ClearIgnoreStatus = function(f) pad.ignored[f] = nil end
+	-- (2.5.0-beta6) and the flag the game's helper sets on the frame (its navigation reads it, the frame's children too)
+	_G.SmartNavigation_MarkFrameIgnored = function(f) pad.ignored[f] = true; f.smartNavigationIgnored = true end
+	_G.SmartNavigation_ClearIgnoreStatus = function(f) pad.ignored[f] = nil; f.smartNavigationIgnored = nil end
 	_G.SmartNavigation_IsCurrentButtonClickable = function() return pad.current ~= nil end
 	-- where a direction goes from a button
 	function pad.go(b, dir) return pad.links[b] and pad.links[b][dir] or nil end
@@ -218,6 +219,13 @@ return function(M, opts)
 		local b = pad.bindings[key]
 		local f = b and b.name and _G[b.name]
 		if f and f.GetScript and f:GetScript("OnClick") then f:GetScript("OnClick")(f, b.mouse, true); return true end
+		return false
+	end
+	-- (2.5.0-beta6) letting the key go: a button registered for both gets its release too
+	function pad.release(key)
+		local b = pad.bindings[key]
+		local f = b and b.name and _G[b.name]
+		if f and f.GetScript and f:GetScript("OnClick") then f:GetScript("OnClick")(f, b.mouse, false); return true end
 		return false
 	end
 	_G.ClearCursor = function() M.cursorItem, M.cursorCount = nil, nil end

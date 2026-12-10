@@ -300,6 +300,7 @@ local function textButton(parent, text, width, onClick, template, name)
 		if on and not self.classic then
 			local ok, art = pcall(CreateFrame, "Button", nil, self, template or "UIPanelButtonTemplate")
 			if not ok or not art then return end
+			art.bsArt = true   -- (2.5.0-beta6) the look only: a controller passes it over (Core/Controller.lua)
 			art:SetAllPoints(self)
 			art:EnableMouse(false)
 			if art.SetText then art:SetText("") end

@@ -118,7 +118,10 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			m.measure:SetFontObject(it.big and "GameFontNormal" or "GameFontHighlightSmall")
 			ns.MenuFace(m.measure, it.font, it.big and "GameFontNormal" or "GameFontHighlightSmall")
 			m.measure:SetText(it.text)
-			widest = math.max(widest, m.measure:GetStringWidth() + (it.icon and 28 or 22) + 10)
+			local w = m.measure:GetStringWidth()
+			-- (2.5.0-beta6) a value on the row's right (Split Stack's amount): room for it, at its widest
+			if it.value then m.measure:SetText(it.valueWidest or it.value); w = w + m.measure:GetStringWidth() + 12 end
+			widest = math.max(widest, w + (it.icon and 28 or 22) + 10)
 		end
 	end
 	m.measure:SetText("")
@@ -130,6 +133,7 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			m.measure:SetFontObject(it.big and "GameFontNormal" or "GameFontHighlightSmall")
 			ns.MenuFace(m.measure, it.font, it.big and "GameFontNormal" or "GameFontHighlightSmall")
 			m.measure:SetText(it.text); need = m.measure:GetStringWidth()
+			if it.value then m.measure:SetText(it.valueWidest or it.value); need = need + m.measure:GetStringWidth() + 12 end
 		end
 		it.wrap = need > textRoom
 	end
@@ -269,7 +273,8 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			if r.ring then r.ring:Hide() end
 			r.boxed, r.radio, r.ringed = nil, nil, nil
 			r.fn = nil
-			r.listRow, r.twoStep, r.twoItem, r.macro = nil, nil, nil, nil
+			r.listRow, r.twoStep, r.twoItem, r.macro, r.split = nil, nil, nil, nil, nil
+			if r.value then r.value:Hide() end
 			r:SetHeight(16)
 			r:EnableMouse(it.enabled and true or false)
 			r.hl:SetShown(it.enabled and true or false)
@@ -286,7 +291,19 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			else
 				r.icon:Hide()
 			end
-			r.text:ClearAllPoints(); r.text:SetPoint("LEFT", it.icon and 26 or 22, 0); r.text:SetPoint("RIGHT", -6, 0)
+			r.text:ClearAllPoints(); r.text:SetPoint("LEFT", it.icon and 26 or 22, 0)
+			-- (2.5.0-beta6) a value on the right (Split Stack's amount, in the accent's color), the name beside it
+			if it.value then
+				if not r.value then
+					r.value = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.value:SetPoint("RIGHT", -6, 0)
+					r.value:SetJustifyH("RIGHT"); r.value:SetWordWrap(false)
+				end
+				r.value:SetText(it.value); r.value:SetTextColor(Skins:Accent()); r.value:Show()
+				r.text:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
+			else
+				if r.value then r.value:Hide() end
+				r.text:SetPoint("RIGHT", -6, 0)
+			end
 			-- The item's name: one size larger, in its quality color.
 			r.text:SetFontObject(it.big and "GameFontNormal" or "GameFontHighlightSmall")
 			ns.MenuFace(r.text, it.font, it.big and "GameFontNormal" or "GameFontHighlightSmall")   -- (1.8.0) a row in its own face (the Font setting)
@@ -344,6 +361,7 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			r.listRow = it.group and true or nil
 			r.twoStep, r.twoItem = it.twoStep, it.twoStep and it or nil
 			r.macro = (r.fn and it.macro) or nil
+			r.split = (r.fn and it.split) or nil   -- (2.5.0-beta6) Split Stack's amount: the shoulders change it while chosen
 			r.tipTitle, r.tipNote, r.tipText = it.text, it.tipNote, it.tip
 			r:EnableMouse(r.fn ~= nil or it.tip ~= nil)
 			if it.color then r.text:SetTextColor(it.color[1], it.color[2], it.color[3])
@@ -509,7 +527,13 @@ function S:ControllerActions(rec, owner)
 	local info = C_Container and C_Container.GetContainerItemInfo and C_Container.GetContainerItemInfo(rec.bag, rec.slot)
 	local count = (info and info.stackCount) or rec.count or 1
 	if count > 1 and not (info and info.isLocked) and owner then
-		out[#out + 1] = { text = "Split Stack", onClick = function() S:OpenSplit(owner) end }
+		-- (2.5.0-beta6) the amount on the row, from 1; A splits that many off
+		local split = { amount = 1, count = count, max = count - 1 }
+		local it = { text = S.SPLIT, split = split, onClick = function() S:SplitFromMenu(rec, split.amount) end }
+		it.value = S.SplitValue(split)
+		it.valueWidest = S.SplitValue({ amount = split.max, count = count })
+		split.item = it
+		out[#out + 1] = it
 	end
 	local q = rec.quality or 0
 	if ns.Disenchant and ns.Disenchant.Known and ns.Disenchant:Known() and q >= 2 and q <= 4 and (rec.classID == 2 or rec.classID == 4) then
@@ -535,24 +559,26 @@ function S:ControllerActions(rec, owner)
 	end
 	return out
 end
--- The game's own split box on the item's button, as Shift+click opens it (it works with a controller itself: the
--- D-pad sets the amount, A splits, B cancels).
-function S:OpenSplit(btn)
-	if not (btn and btn.rec and btn.rec.bag) or InCombatLockdown() or CursorHasItem() then return false end
-	local bag, slot = btn.rec.bag, btn.rec.slot
-	local info = C_Container.GetContainerItemInfo(bag, slot)
+-- (2.5.0-beta6, a tester on beta5: "any item move in bag ... and then press split on anything", the game "very upset
+-- right when split menu opens") With a controller BagSmith never opens the game's own split box: opened from an addon's
+-- code it left the game's controller handling refusing the D-pad ("Interface action failed") until a /reload. The amount
+-- is chosen on the menu's row (the shoulders, while the row is chosen; Core/Controller.lua) and the split is BagSmith's
+-- own call, which the game allows. From 1 to one less than the stack (all of it is just picking it up).
+S.SPLIT = "Split Stack"
+S.SPLIT_MOVED = "That stack moved, so nothing was split."
+function S.SplitValue(split)
+	local C = ns.Controller
+	local less, more = C and C.KeyName and C:KeyName("PREV") or "LB", C and C.KeyName and C:KeyName("NEXT") or "RB"
+	return ("%s  %d of %d  %s"):format(less, split.amount, split.count, more)
+end
+function S:SplitFromMenu(rec, amount)
+	if not (rec and rec.bag and rec.slot) or InCombatLockdown() or CursorHasItem() then return false end
+	local info = C_Container.GetContainerItemInfo(rec.bag, rec.slot)
 	local count = info and info.stackCount or 0
-	if count < 2 or info.isLocked then return false end
-	if not btn.SplitStack then
-		btn.SplitStack = function(_, split)
-			if split and split > 0 then
-				if ns.NoteSplit then ns:NoteSplit(bag, slot, info.itemID) end
-				C_Container.SplitContainerItem(bag, slot, split)
-			end
-		end
-	end
-	if StackSplitFrame and StackSplitFrame.OpenStackSplitFrame then StackSplitFrame:OpenStackSplitFrame(count, btn, "BOTTOMLEFT", "TOPLEFT")
-	elseif OpenStackSplitFrame then OpenStackSplitFrame(count, btn, "BOTTOMLEFT", "TOPLEFT") else return false end
+	if not info or info.isLocked or count < 2 or (rec.itemID and info.itemID ~= rec.itemID) then ns:Print(S.SPLIT_MOVED); return false end
+	local n = math.max(1, math.min(count - 1, math.floor(amount or 1)))
+	if ns.NoteSplit then ns:NoteSplit(rec.bag, rec.slot, info.itemID) end   -- (2.4.0-beta1) the stack split off keeps its own row
+	C_Container.SplitContainerItem(rec.bag, rec.slot, n)
 	return true
 end
 -- Destroy, from the controller's menu, on its second press: the item picked up from its slot (still the same item)

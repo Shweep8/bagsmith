@@ -54,11 +54,11 @@ pad.select(V.frame, head)
 -- (by design since 2.5.0-beta5: on a header, Select says what it does there, and More Actions opens the section's menu)
 check(joined(pad, ft) == "PAD1 Close | PAD4 More Actions | PADLSHOULDER/PADRSHOULDER Sections | PAD2 Close", "on a section's header: no Use; Select says Close, More Actions its menu (" .. joined(pad, ft) .. ")")
 pad.select(V.frame, first)
--- B says Back while you hold an item
+-- B says Back while you hold an item (by design since 2.5.0-beta6: Put Back, which is what B does then)
 local before = ft.refreshes
 M.cursorItem = 117
 M.fire("CURSOR_CHANGED")
-check(pad.prompts(ft)[#pad.prompts(ft)] == "PAD2 Back" and ft.refreshes > before, "holding an item: B says Back, at once")
+check(pad.prompts(ft)[#pad.prompts(ft)] == "PAD2 Put Back" and ft.refreshes > before, "holding an item: B says Put Back, at once")
 M.cursorItem = nil
 M.fire("CURSOR_CHANGED")
 check(pad.prompts(ft)[#pad.prompts(ft)] == "PAD2 Close", "let go: Close again")

@@ -42,6 +42,7 @@ C.pendingHide = {}  -- view -> true: hidden in a fight, to be announced hidden o
 C.links = setmetatable({}, { __mode = "k" })   -- button -> { UP = target, ... } as last set (ours, never on the button)
 C.lastPos = setmetatable({}, { __mode = "k" })  -- button -> { x, y } where it was at the last link
 C.linked = setmetatable({}, { __mode = "k" })   -- view -> { [button] = true } linked last time
+C.topLinked = setmetatable({}, { __mode = "k" })   -- (2.5.0-beta6) view -> { [button] = true }: the buttons above the list
 C.edgeLinked = setmetatable({}, { __mode = "k" })   -- view -> { [button] = true }: the tabs, their handle, the footer's buttons linked last time
 C.back = setmetatable({}, { __mode = "k" })     -- view -> the list's button selected last: where the tabs and handle lead back to
 
@@ -365,7 +366,8 @@ function C:Link(view, refresh)
 		local dir = side == "left" and "LEFT" or "RIGHT"
 		for _, e in ipairs(els) do if self:AtRowEdge(els, e, side) then want[e.b][dir] = door end end
 	end
-	local changed = false
+	-- (2.5.0-beta6) the buttons above the list, in rows; the list's first row leads up to them
+	local changed = self:LinkTop(view, els, want) and true or false
 	local now = {}
 	local before = self.linked[view] or {}
 	for _, e in ipairs(els) do
@@ -545,6 +547,159 @@ function C:LinkEdges(view, els, now)
 	return changed
 end
 ------------------------------------------------------------------------
+-- The buttons above the list (2.5.0-beta6, a tester on beta5: "dpad right from Sections type buttons move gamepad
+-- cursor down to items"; "'By Section' and 'Sort' just ignores input")
+------------------------------------------------------------------------
+-- The game's own guess took every move up there: from By Section, right went down to a section's coin rather than to
+-- By Bag, and the buttons at the top right could only be reached from the items. And in the Classic look each button
+-- wears its art as a second button laid over it (mouse off), which the game's navigation counted as a place to stop:
+-- A there did nothing. Now the art is passed over, and BagSmith links those buttons in rows, from where they stand:
+-- left and right along a row, stopping at its ends; up and down to the nearest button in the next row; the lowest row
+-- down into the list, and the list's first row back up to it. Plain links only (a button, or "stay"): never a function
+-- on the game's navigation, whose answer the game takes as an addon's.
+C.STAY = true   -- a link that keeps the choice where it is
+C.artPassed = setmetatable({}, { __mode = "k" })
+function C:PassArt(f)
+	if C.artPassed[f] or type(SmartNavigation_MarkFrameIgnored) ~= "function" or self:Locked() then return end
+	C.artPassed[f] = true
+	pcall(SmartNavigation_MarkFrameIgnored, f)
+end
+local function ignoredNav(f)
+	local p, n = f, 0
+	while p and n < 20 do
+		if p.smartNavigationIgnored == true or p.smartNavigationIgnoredDontPropagate == true then return true end
+		p = p.GetParent and p:GetParent() or nil
+		n = n + 1
+	end
+	return false
+end
+local function rectOf(b)
+	if not (b.GetRect and b.IsVisible and b:IsVisible()) then return nil end
+	local ok, l, bt, w, h = pcall(b.GetRect, b)
+	if not (ok and l and bt and w and h) or w <= 0 or h <= 0 then return nil end
+	return l, bt, w, h
+end
+-- The buttons above the list (the title, search and tool rows), in rows from the top, each row left to right. The
+-- list, the tabs, the bottom bar and the button prompts are not among them (only their art is passed over).
+function C:TopRows(view)
+	local f = view.frame
+	local away = {}
+	for _, k in ipairs({ "scroll", "tabs", "footer", "tabHandle", "dropOverlay", "ctlGlow", "ctlPrompts", "grip" }) do
+		if type(view[k]) == "table" then away[view[k]] = true end
+	end
+	for _, h in pairs(view.ctlHints or {}) do away[h] = true end
+	local okTop, listTop = false, nil
+	if view.scroll and view.scroll.GetTop then okTop, listTop = pcall(view.scroll.GetTop, view.scroll) end
+	if not okTop then listTop = nil end
+	local found = {}
+	local function walk(fr, depth, take)
+		if depth > 10 or not fr.GetChildren then return end
+		for _, c in ipairs({ fr:GetChildren() }) do
+			if c.bsArt then
+				self:PassArt(c)
+			elseif take and not away[c] and c.IsShown and c:IsShown() and isButton(c) then
+				local l, bt, w, h = rectOf(c)
+				if l and not ignoredNav(c) and (not listTop or bt + h / 2 > listTop) then
+					found[#found + 1] = { b = c, x = l, y = bt, w = w, h = h }
+				end
+				for _, cc in ipairs({ c:GetChildren() }) do if cc.bsArt then self:PassArt(cc) end end
+			elseif not (away[c] and c == view.scroll) then
+				walk(c, depth + 1, take and not away[c])
+			end
+		end
+	end
+	walk(f, 0, true)
+	table.sort(found, function(a, b)
+		local ca, cb = a.y + a.h / 2, b.y + b.h / 2
+		if math.abs(ca - cb) > TOL then return ca > cb end
+		return a.x < b.x
+	end)
+	local rows = {}
+	for _, e in ipairs(found) do
+		local row = rows[#rows]
+		local c = e.y + e.h / 2
+		if row and c >= row.bottom - TOL and c <= row.top + TOL then
+			row[#row + 1] = e
+			row.top, row.bottom = math.max(row.top, e.y + e.h), math.min(row.bottom, e.y)
+		else
+			rows[#rows + 1] = { e, top = e.y + e.h, bottom = e.y }
+		end
+	end
+	for _, row in ipairs(rows) do table.sort(row, function(a, b) return a.x < b.x end) end
+	return rows
+end
+local function nearestX(list, cx)
+	local best, bestD
+	for _, e in ipairs(list or {}) do
+		local d = math.abs(e.x + e.w / 2 - cx)
+		if not bestD or d < bestD then best, bestD = e, d end
+	end
+	return best
+end
+-- The list's first row that shows in its scroll area: where Down from the lowest tool row goes. From where BagSmith laid
+-- each button out (its place in the list, less the scroll), across from the screen's x of the scroll area's left edge.
+function C:ListTopShown(view, els)
+	local sf = view.scroll
+	if not sf then return {} end
+	local okL, sLeft = pcall(sf.GetLeft, sf)
+	local okH, sH = pcall(sf.GetHeight, sf)
+	local off = (sf.GetVerticalScroll and sf:GetVerticalScroll()) or 0
+	if not (okL and sLeft and okH and sH) then return {} end
+	local shown, top = {}, nil
+	for _, e in ipairs(els or {}) do
+		if e.b.IsShown and e.b:IsShown() and e.y >= off - TOL and e.y + e.h <= off + sH + TOL then
+			shown[#shown + 1] = { b = e.b, x = sLeft + e.x, y = e.y, w = e.w, h = e.h }
+			if not top or e.y < top then top = e.y end
+		end
+	end
+	local out = {}
+	for _, s in ipairs(shown) do if s.y <= top + TOL then out[#out + 1] = s end end
+	return out
+end
+-- Links the buttons above the list; fills in want (the list's links) for its first row's Up. True when any changed.
+function C:LinkTop(view, els, want)
+	if type(SmartNavigation_AddJumpNavigationOverride) ~= "function" then return false end
+	local rows = self:TopRows(view)
+	local changed, seen = false, {}
+	local listTop = self:ListTopShown(view, els)
+	for i, row in ipairs(rows) do
+		for j, e in ipairs(row) do
+			local b = e.b
+			seen[b] = true
+			local cx = e.x + e.w / 2
+			local up = rows[i - 1] and nearestX(rows[i - 1], cx)
+			local down = rows[i + 1] and nearestX(rows[i + 1], cx) or (i == #rows and nearestX(listTop, cx)) or nil
+			if setEdge(b, "LEFT", row[j - 1] and row[j - 1].b or C.STAY) then changed = true end
+			if setEdge(b, "RIGHT", row[j + 1] and row[j + 1].b or C.STAY) then changed = true end
+			if setEdge(b, "UP", up and up.b or C.STAY) then changed = true end
+			if setEdge(b, "DOWN", down and down.b or C.STAY) then changed = true end
+		end
+	end
+	-- the list's first row: Up to the nearest button of the lowest tool row
+	local lowest = rows[#rows]
+	if lowest and want then
+		local okL, sLeft = pcall(view.scroll.GetLeft, view.scroll)
+		sLeft = okL and sLeft or 0
+		for _, e in ipairs(els or {}) do
+			local n = want[e.b]
+			if n and n.UP == nil then
+				local near = nearestX(lowest, sLeft + e.x + e.w / 2)
+				if near then n.UP = near.b end
+			end
+		end
+	end
+	for b in pairs(self.topLinked[view] or {}) do
+		if not seen[b] then
+			if type(SmartNavigation_ClearJumpNavigationOverrides) == "function" then pcall(SmartNavigation_ClearJumpNavigationOverrides, b) end
+			self.links[b] = nil
+			changed = true
+		end
+	end
+	self.topLinked[view] = seen
+	return changed
+end
+
+------------------------------------------------------------------------
 -- The shoulder buttons and Use (2.5.0-beta2; the plan, item 14: "LB / RB: agreed": the previous / next section inside the
 -- window you're in; X Use, as the game's own bags)
 ------------------------------------------------------------------------
@@ -565,6 +720,16 @@ C.KEY_BACK = GAMEPAD_FACE_RIGHT or "PAD2"
 C.KEY_PREV_WINDOW = GAMEPAD_TRIGGER_LEFT or "PADLTRIGGER"     -- (2.5.0-beta4) the game's own: the window before / after
 C.KEY_NEXT_WINDOW = GAMEPAD_TRIGGER_RIGHT or "PADRTRIGGER"
 C.WINDOWS_LABEL = "Switch Window"
+-- (2.5.0-beta6) a shoulder button's name as the game writes it for this controller (LB, L1...), else LB and RB
+C.KEY_FALLBACK = { PREV = "LB", NEXT = "RB" }
+function C:KeyName(which)
+	local key = which == "PREV" and C.KEY_PREV or C.KEY_NEXT
+	if type(GetBindingText) == "function" then
+		local ok, t = pcall(GetBindingText, key, "KEY_", true)
+		if ok and type(t) == "string" and t ~= "" and t ~= key and (#t <= 6 or t:find("^|[AT]")) then return t end
+	end
+	return C.KEY_FALLBACK[which] or "LB"
+end
 -- More than one window the game's controller moves between (the triggers then switch).
 function C:OtherWindows()
 	local M = fcm()
@@ -584,6 +749,9 @@ function C:BindOwner()
 	local more = CreateFrame("Button", C.MORE_BUTTON, UIParent)
 	more:Hide()
 	more:SetScript("OnClick", function() C:MoreActions() end)
+	local put = CreateFrame("Button", C.PUT_DOWN_BUTTON, UIParent)   -- (2.5.0-beta6) Use while holding an item
+	put:Hide()
+	put:SetScript("OnClick", function() C:PutDown() end)
 	return self.bindOwner
 end
 function C:BindKeys(view)
@@ -610,6 +778,21 @@ function C:ItemName(btn)
 end
 -- Use and (2.5.0-beta3) More Actions follow the chosen button: on an item, Use is that item's own button and More
 -- Actions BagSmith's menu for it; elsewhere nothing of ours (the game's own handling)
+-- (2.5.0-beta6) An item in your hand that this window could take (Put Down).
+C.PUT_DOWN_BUTTON = "BagSmithControllerPutDown"
+function C:Holding(view)
+	if not (CursorHasItem and CursorHasItem()) then return false end
+	local D = ns.Drop
+	return (view and D and D.CanTake and D.CanTake(view)) and true or false
+end
+-- Put Down: the item in your hand into the first free slot that fits (a split never back onto its own stack; a special
+-- bag first for what it holds), the mouse's drop-anywhere rule. No room: chat says so and it stays in your hand.
+function C:PutDown()
+	local view = self.boundView
+	if not (view and self.enabled) or self:Locked() then return false end
+	local D = ns.Drop
+	return (D and D.PutDown and D:PutDown(view)) and true or false
+end
 -- (2.5.0-beta5) What Y opens on the chosen button: "item", "section" (a section header that has a menu) or "tab".
 function C:MoreKind(view, btn)
 	if not btn then return nil end
@@ -620,12 +803,16 @@ function C:MoreKind(view, btn)
 end
 function C:BindUse(view, btn)
 	if self.boundView ~= view or not canBind() or self:Locked() then return end
-	local name = self:ItemName(btn)
-	local more = self:MoreKind(view, btn)
-	local key = tostring(name) .. ":" .. tostring(more)
+	-- (2.5.0-beta6) holding an item: Use puts it down in a free slot of this window (By Section and List view have no empty
+	-- slot to aim at), and More Actions waits until your hand is empty
+	local held = self:Holding(view)
+	local name = not held and self:ItemName(btn) or nil
+	local more = not held and self:MoreKind(view, btn) or nil
+	local key = tostring(name) .. ":" .. tostring(more) .. ":" .. tostring(held)
 	if key == self.useKey then return end
 	self.useKey = key
-	if name then pcall(SetOverrideBindingClick, self.bindOwner, true, C.KEY_USE, name, "RightButton")
+	if held then pcall(SetOverrideBindingClick, self.bindOwner, true, C.KEY_USE, C.PUT_DOWN_BUTTON)
+	elseif name then pcall(SetOverrideBindingClick, self.bindOwner, true, C.KEY_USE, name, "RightButton")
 	else pcall(SetOverrideBinding, self.bindOwner, true, C.KEY_USE, nil) end
 	if more then pcall(SetOverrideBindingClick, self.bindOwner, true, C.KEY_MORE, C.MORE_BUTTON)
 	else pcall(SetOverrideBinding, self.bindOwner, true, C.KEY_MORE, nil) end
@@ -822,6 +1009,8 @@ function C:PassTyping(f, depth)
 	for _, c in ipairs({ f:GetChildren() }) do
 		if c.GetObjectType and c:GetObjectType() == "EditBox" then
 			if not C.typingPassed[c] then C.typingPassed[c] = true; pcall(SmartNavigation_MarkFrameIgnored, c) end
+		elseif c.bsArt then
+			self:PassArt(c)   -- (2.5.0-beta6) a Classic look's art laid over a control (Settings' Font list)
 		else
 			self:PassTyping(c, depth + 1)
 		end
@@ -934,21 +1123,86 @@ end
 function C:MenuChosen(m, btn)
 	if not (m.ctlOpen and canBindKeys()) or self:Locked() then return end
 	local macro = btn and btn.macro or nil
-	if macro == self.menuMacro then return end
+	-- (2.5.0-beta6) Split Stack's row: the shoulders change its amount while it's chosen
+	local split = btn and btn.split or nil
+	if macro == self.menuMacro and split == self.menuSplit then return end
+	self:UnbindMenuAction()
 	local b = macro and self:MenuActionButton()
+	if (macro and b) or split then self.menuKeys = self.menuKeys or CreateFrame("Frame", "BagSmithControllerMenuKeys", UIParent) end
 	if macro and b then
 		b:SetAttribute("macrotext", macro)
-		self.menuKeys = self.menuKeys or CreateFrame("Frame", "BagSmithControllerMenuKeys", UIParent)
 		pcall(SetOverrideBindingClick, self.menuKeys, true, C.KEY_SELECT, C.MENU_ACTION)
 		self.menuMacro = macro
-	else
-		self:UnbindMenuAction()
+	end
+	if split then
+		self:SplitButtons()
+		pcall(SetOverrideBindingClick, self.menuKeys, true, C.KEY_PREV, C.SPLIT_LESS)
+		pcall(SetOverrideBindingClick, self.menuKeys, true, C.KEY_NEXT, C.SPLIT_MORE)
+		self.menuSplit, self.menuSplitRow = split, btn
 	end
 end
 function C:UnbindMenuAction()
-	if not self.menuMacro then return end
-	self.menuMacro = nil
+	self:StopSplitRepeat()
+	if not (self.menuMacro or self.menuSplit) then return end
+	self.menuMacro, self.menuSplit, self.menuSplitRow = nil, nil, nil
 	if self.menuKeys and canBindKeys() and not self:Locked() then pcall(ClearOverrideBindings, self.menuKeys) end
+end
+-- (2.5.0-beta6, a tester on beta5) Split Stack's amount, on its row: the shoulders step it while the row is chosen
+-- (BagSmith's own bindings, as the shoulders' section jumps in the bags: never the D-pad, which is the game's own, and
+-- never a function on the game's navigation), and holding one speeds up: 1 at a time, then 5, then 10.
+C.SPLIT_LESS, C.SPLIT_MORE = "BagSmithControllerSplitLess", "BagSmithControllerSplitMore"
+C.SPLIT_REPEAT_START, C.SPLIT_REPEAT_EVERY = 0.4, 0.1
+C.SPLIT_STEP_5, C.SPLIT_STEP_10 = 1.2, 2.4   -- seconds held before the steps grow
+function C:SplitButtons()
+	if self.splitButtonsMade then return end
+	self.splitButtonsMade = true
+	for _, j in ipairs({ { C.SPLIT_LESS, -1 }, { C.SPLIT_MORE, 1 } }) do
+		local b = CreateFrame("Button", j[1], UIParent)
+		b:Hide()
+		if b.RegisterForClicks then b:RegisterForClicks("AnyUp", "AnyDown") end
+		local dir = j[2]
+		b:SetScript("OnClick", function(_, _, down) C:SplitPress(dir, down) end)
+	end
+end
+function C:SplitStep(dir, size)
+	local split = self.menuSplit
+	if not split then return false end
+	local n = math.max(1, math.min(split.max or 1, (split.amount or 1) + dir * (size or 1)))
+	if n == split.amount then return false end
+	split.amount = n
+	local S = ns.Sections
+	local text = S and S.SplitValue and S.SplitValue(split) or tostring(n)
+	if split.item then split.item.value = text end
+	local r = self.menuSplitRow
+	if r and r.split == split and r.value then r.value:SetText(text) end
+	return true
+end
+function C:SplitHeldSize(held)
+	if held >= C.SPLIT_STEP_10 then return 10 elseif held >= C.SPLIT_STEP_5 then return 5 end
+	return 1
+end
+-- down: the press (true) or the release (false); nil from a client that gives one click a press: one step
+function C:SplitPress(dir, down)
+	if down == false then self:StopSplitRepeat(); return end
+	if not self.menuSplit then return end
+	self:SplitStep(dir, 1)
+	if down == nil then return end
+	local now = GetTime and GetTime() or 0
+	self.splitHold = { dir = dir, since = now, nextAt = now + C.SPLIT_REPEAT_START }
+	self.splitTicker = self.splitTicker or CreateFrame("Frame")
+	self.splitTicker:SetScript("OnUpdate", function() C:SplitTick() end)
+end
+function C:SplitTick()
+	local h = self.splitHold
+	if not (h and self.menuSplit) then self:StopSplitRepeat(); return end
+	local now = GetTime and GetTime() or 0
+	if now < h.nextAt then return end
+	h.nextAt = now + C.SPLIT_REPEAT_EVERY
+	self:SplitStep(h.dir, self:SplitHeldSize(now - h.since))
+end
+function C:StopSplitRepeat()
+	self.splitHold = nil
+	if self.splitTicker then self.splitTicker:SetScript("OnUpdate", nil) end
 end
 function C:TargetIn(frame, btn)
 	local SN = nav()
@@ -968,7 +1222,17 @@ C.SECTIONS_LABEL = "Sections"
 -- (2.5.0-beta5, the plan's own words) Deposit on a bag item and Withdraw on a bank item while the bank is open; Open on
 -- an item with loot in it; Read on one with words to read (the game's own words where it has them)
 C.DEPOSIT, C.WITHDRAW = "Deposit", "Withdraw"
+-- (2.5.0-beta6) holding an item: A puts it here (an empty slot, or the same item) or swaps it (another item), X puts it
+-- down in a free slot, B puts it back where it came from
+C.PUT_HERE, C.SWAP, C.PUT_DOWN, C.PUT_BACK = "Put Here", "Swap", "Put Down", "Put Back"
+local function heldItem()
+	if not (CursorHasItem and CursorHasItem()) then return nil end
+	if type(GetCursorInfo) ~= "function" then return true end
+	local kind, id = GetCursorInfo()   -- (both values: "a and f()" would keep only the first)
+	return (kind == "item" and id) or true
+end
 local function useLabel()
+	if heldItem() then return C.PUT_DOWN end
 	if MerchantFrame and MerchantFrame.IsShown and MerchantFrame:IsShown() then return CONTEXT_ACTION_LABEL_SELL or "Sell" end
 	local SN = nav()
 	local b = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
@@ -990,7 +1254,7 @@ local function useLabel()
 end
 C.UseLabel = useLabel
 local function backLabel()
-	if CursorHasItem and CursorHasItem() then return FRAME_ACTION_BACK or "Back" end
+	if CursorHasItem and CursorHasItem() then return C.PUT_BACK end
 	return FRAME_ACTION_CLOSE or "Close"
 end
 C.BackLabel = backLabel
@@ -1011,6 +1275,11 @@ local function selectLabel()
 	local SN = nav()
 	local b = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
 	local view = C.boundView
+	local held = heldItem()
+	if held and b and b.rec then
+		if b.rec.empty or (held ~= true and b.rec.itemID == held) then return C.PUT_HERE end
+		return C.SWAP
+	end
 	if b and not b.rec and b.laneId ~= nil and view and view.CollapsedList then
 		local ok, list = pcall(view.CollapsedList, view)
 		if ok and type(list) == "table" then
@@ -1037,8 +1306,8 @@ function C:MakePrompts(view)
 		end
 		local clickable = type(SmartNavigation_IsCurrentButtonClickable) == "function" and SmartNavigation_IsCurrentButtonClickable or nil
 		prompt(C.KEY_SELECT, "BagSmithSelectPrompt", selectLabel, clickable, always)
-		prompt(C.KEY_USE, "BagSmithUsePrompt", useLabel, onItem, ifUsable)
-		prompt(C.KEY_MORE, "BagSmithMoreActionsPrompt", CONTEXT_ACTION_LABEL_MORE_ACTIONS or "More Actions", hasMore, ifUsable)
+		prompt(C.KEY_USE, "BagSmithUsePrompt", useLabel, function() return C:Holding(view) or onItem() end, ifUsable)
+		prompt(C.KEY_MORE, "BagSmithMoreActionsPrompt", CONTEXT_ACTION_LABEL_MORE_ACTIONS or "More Actions", function() return not heldItem() and hasMore() end, ifUsable)
 		prompt({ C.KEY_PREV, C.KEY_NEXT }, "BagSmithSectionsPrompt", C.SECTIONS_LABEL, function() return #C:SectionHeads(view) > 0 end, ifUsable)
 		-- (2.5.0-beta4) the triggers, when there's another window to move to (the bank, the bags, a vendor...)
 		prompt({ C.KEY_PREV_WINDOW, C.KEY_NEXT_WINDOW }, "BagSmithWindowsPrompt", C.WINDOWS_LABEL, function() return C:OtherWindows() end, ifUsable)
@@ -1090,6 +1359,14 @@ function C:HidePrompts(view)
 	pcall(ft.HideAndDeactivateBindings, ft)
 end
 -- view nil: every window's
+function C:CursorChanged()
+	local view = self.boundView
+	if view and self.enabled and not self:Locked() then
+		local SN = nav()
+		self:BindUse(view, SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil)
+	end
+	self:RefreshPrompts()
+end
 function C:RefreshPrompts(view)
 	for _, v in ipairs(view and { view } or self:Views()) do
 		if v.ctlPromptsShown and v.ctlPrompts then pcall(v.ctlPrompts.Refresh, v.ctlPrompts) end
@@ -1180,9 +1457,47 @@ function C:CompanionLoaded()
 	local ok, yes = pcall(loaded, C.COMPANION)
 	return ok and yes and true or false
 end
+------------------------------------------------------------------------
+-- (2.5.0-beta6) /bs debug: where a refusal came from
+------------------------------------------------------------------------
+-- When the game refuses something ("Interface action failed because of an AddOn"), chat says where it came from with
+-- /bs debug on: the lines of the game's code that led there, and the function when the game names one. The game's
+-- message is watched only after it has run (hooksecurefunc, the safe way to watch a game function), and its own
+-- events are only read, so the watch itself can't cause one. Off unless /bs debug is on; one report a second at most.
+C.BLOCK_GAP = 1
+C.BLOCK_LINES = 6
+function C:WatchBlocks()
+	if self.blocksWatched then return end
+	self.blocksWatched = true
+	if type(hooksecurefunc) == "function" and type(DisplayInterfaceActionBlockedMessage) == "function" then
+		pcall(hooksecurefunc, "DisplayInterfaceActionBlockedMessage", function() C:BlockSeen() end)
+	end
+	ns:On("ADDON_ACTION_BLOCKED", function(addon, fn) C:BlockSeen(addon, fn) end)
+	ns:On("ADDON_ACTION_FORBIDDEN", function(addon, fn) C:BlockSeen(addon, fn) end)
+end
+-- The game's own files and lines in a call stack, nearest first ("SmartNavigation.lua:661").
+function C.StackPlaces(stack, most)
+	local out = {}
+	for line in tostring(stack or ""):gmatch("[^\n]+") do
+		local file, num = line:match("([%w_%-]+%.lua)[\"%]]*:(%d+)")
+		if file and #out < (most or C.BLOCK_LINES) then out[#out + 1] = file .. ":" .. num end
+	end
+	return out
+end
+function C:BlockSeen(addon, fn)
+	if not (ns.db and ns.db.debug) then return end
+	local now = GetTime and GetTime() or 0
+	if self.lastBlockAt and now - self.lastBlockAt < C.BLOCK_GAP then return end
+	self.lastBlockAt = now
+	local places = C.StackPlaces(type(debugstack) == "function" and debugstack(2) or "")
+	local what = fn and ("%s tried %s. "):format(tostring(addon or "An add-on"), tostring(fn)) or ""
+	ns:Print("Blocked: %s%s", what, #places > 0 and table.concat(places, " < ") or "(no trace)")
+end
+
 function C:Start()
 	if self.started then return end
 	self.started = true
+	self:WatchBlocks()
 	-- (the Gamepad companion, retired: still turned on, it keeps the controller, and the player is told once)
 	if self:CompanionLoaded() then
 		self.standingAside = true
@@ -1202,7 +1517,9 @@ function C:Start()
 	end)
 	ns:On("PLAYER_REGEN_DISABLED", function() C:CombatStarted() end)
 	-- (2.5.0-beta3) B's prompt says Back while you hold an item, Close otherwise
-	ns:On("CURSOR_CHANGED", function() C:RefreshPrompts() end)
+	-- (2.5.0-beta6) an item picked up or put down: Use becomes Put Down (and back), and the prompts say so
+	ns:On("CURSOR_CHANGED", function() C:CursorChanged() end)
+	ns:On("CURSOR_UPDATE", function() C:CursorChanged() end)
 	ns:On("PLAYER_REGEN_ENABLED", function() C:CombatEnded() end)
 	local IU = InputUtil
 	if IU and type(IU.RegisterForInterfaceTransitions) == "function" and type(IU.RegisterGamepadInit) == "function" then

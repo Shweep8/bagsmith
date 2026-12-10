@@ -114,18 +114,20 @@ n.menuFrame:Hide()
 C:BindKeys(V)
 
 ------------------------------------------------------------------------
--- 4. Split Stack: the game's own split box, on the item
+-- 4. Split Stack (by design since 2.5.0-beta6: never the game's own split box, which the game refused once anything
+-- had moved; the amount is chosen on the row and BagSmith splits it: core_2_5_0_beta6_controller_tests.lua)
 ------------------------------------------------------------------------
-local opened
+local opened, splitCall
 _G.StackSplitFrame = { OpenStackSplitFrame = function(self, count, owner, a, b) opened = { count = count, owner = owner } end }
+_G.C_Container.SplitContainerItem = function(bag, slot, n) splitCall = { bag = bag, slot = slot, n = n } end
 cloth = find(V, 3001)
 pad.select(V.frame, cloth)
 pad.press("PAD4")
 local list = texts(n.menuFrame)
 check(list[2] == "Split Stack", "a stack: Split Stack comes first, under the name (" .. tostring(list[2]) .. ")")
 click(row(n.menuFrame, "Split Stack"))
-check(opened and opened.count == 5 and opened.owner == cloth and not n.menuFrame:IsShown(), "it opens the game's split box for the stack, on the item; the menu closes")
-check(type(cloth.SplitStack) == "function", "the item can take the split")
+check(not opened and splitCall and splitCall.n == 1 and not n.menuFrame:IsShown(), "it splits one off itself, never through the game's split box; the menu closes")
+_G.C_Container.SplitContainerItem = nil
 local bandage = find(V, 2589)
 pad.select(V.frame, bandage)
 pad.press("PAD4")

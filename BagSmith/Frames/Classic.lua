@@ -597,6 +597,7 @@ function Classic.DropdownArt(btn)
 		if art then break end
 	end
 	if not art then return nil end
+	art.bsArt = true   -- (2.5.0-beta6) the look only: a controller passes it over (Core/Controller.lua)
 	art:ClearAllPoints(); art:SetAllPoints(btn)
 	if art.SetFrameLevel and btn.GetFrameLevel then art:SetFrameLevel(math.max(0, btn:GetFrameLevel() - 1)) end
 	if art.EnableMouse then art:EnableMouse(false) end
@@ -627,6 +628,7 @@ local function dropdownArt(view, on)
 			if art then break end
 		end
 		if not art then view.classicDropdown = false; note("Dropdown", false); return end
+		art.bsArt = true   -- (2.5.0-beta6) the look only: a controller passes it over (Core/Controller.lua)
 		-- Behind the picker (a sibling one layer down), so the picker keeps its
 		-- icon, name and clicks; the art only provides the look.
 		art:ClearAllPoints(); art:SetAllPoints(btn)
@@ -751,6 +753,7 @@ local function decorateSegment(b)
 	if b.classicArt ~= nil then return end
 	local ok, art = pcall(CreateFrame, "Button", nil, b, "UIPanelButtonTemplate")
 	if not ok or not art then b.classicArt = false; return end
+	art.bsArt = true   -- (2.5.0-beta6) the look only: a controller passes it over (Core/Controller.lua)
 	art:SetAllPoints(b); art:EnableMouse(false)
 	if art.SetText then art:SetText("") end
 	art:Hide()

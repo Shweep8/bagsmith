@@ -70,6 +70,7 @@ end
 local function canTake(view)
 	return view.big and view:IsShown() and not view:IsCached() and not ns.ui.owner
 end
+Drop.CanTake = canTake   -- (2.5.0-beta6) the controller's Put Down asks too
 
 ------------------------------------------------------------------------
 -- Placing the item
@@ -216,6 +217,26 @@ function Drop:Place(view)
 		-- (otherwise: returned, or only partly moved: nothing else moves, quietly)
 	end
 	C_Timer.After(0.1, poll)
+	return true
+end
+
+-- (2.5.0-beta6) A controller's Put Down: the item in your hand into this window, by the same rules as a drop on the
+-- overlay (a stack with room for an item from elsewhere; an empty slot, a special bag first, for one from these bags,
+-- so a split never goes back onto its own stack), without the pointer: it goes to the first slot that fits.
+Drop.NO_ROOM_BAGS, Drop.NO_ROOM_BANK = "No free slot in your bags.", "No free slot in your bank."
+Drop.FULL_BAGS, Drop.FULL_BANK = "Your bags are full.", "Your bank is full."
+function Drop:PutDown(view)
+	if not (view and canTake(view)) or InCombatLockdown() then return false end
+	local itemID = cursorItem()
+	if not itemID then return false end
+	if ns.Sections and ns.Sections.NoteGesture then ns.Sections:NoteGesture() end
+	local own = viewHasBag(view, sourceBag(itemID))
+	local bag, slot = self:Target(view, itemID, own)
+	if not bag then
+		ns:Print(own and (view.isBank and Drop.NO_ROOM_BANK or Drop.NO_ROOM_BAGS) or (view.isBank and Drop.FULL_BANK or Drop.FULL_BAGS))
+		return false
+	end
+	C_Container.PickupContainerItem(bag, slot)
 	return true
 end
 
