@@ -167,6 +167,16 @@ check(#pad.kept == 0, "in the fight, the shoulders are the game's")
 pad.fight(false); settle(M)
 n.Window:Show(); for _ = 1, 6 do M.runTimers() end
 check(V.frame:IsShown() and f:IsShown(), "(the fight over, the bags open again: the catcher up again)")
+-- (from the breaks) the guards for a catcher left up some other way, with nothing of BagSmith's holding the keys
+C:UnbindKeys(V); f:Show()
+pad.fight(true)
+check(not f:IsShown() and f:GetPropagateKeyboardInput(), "a catcher left up some other way: a fight lowers it too")
+C.boundView = V; C:CatcherRefresh()
+check(not f:IsShown(), "in a fight it's never raised, whatever holds the keys")
+C.boundView = nil
+pad.fight(false); settle(M)
+n.Window:Show(); for _ = 1, 6 do M.runTimers() end
+check(V.frame:IsShown() and f:IsShown(), "(and up again after it)")
 -- a client that gives frames no controller presses: the bindings still work
 C.catcher = false; f:Hide()
 pad.select(V.frame, find(V, 3001))
