@@ -10,9 +10,9 @@ New:
   your controller works in all of BagSmith's menus, in Filters and in its questions. The triggers move between your
   bags, your bank and the game's other open windows. Settings > Windows > Controller says what each button does.
   BagSmith's windows work with your controller too: Settings, Quick Setup, the Disenchant and Loot Helpers and the
-  rest. On a section or a tab, More Actions opens its own menu, and the right stick scrolls your bags. A section's
-  own buttons, like Clear Recent, are right of its name, and in its menu too. While you hold an item, Use puts it
-  down in a free slot, in any view.
+  rest. On a section or a tab, More Actions opens its own menu, and the right stick scrolls your bags. Each
+  section's own buttons, like Clear Recent, are right of its name, and in its menu too. While you hold an item, Use
+  puts it down in a free slot, in any view.
 - With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a
   controller in combat. You can open them again once the fight is over.
 
