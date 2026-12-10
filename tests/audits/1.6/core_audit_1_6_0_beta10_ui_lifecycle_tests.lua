@@ -57,10 +57,10 @@ for _,skin in ipairs({'modern','classic'})do
   M.fire('ADDON_LOADED','BagSmith');M.fire('PLAYER_ENTERING_WORLD');M.runTimers();M.runTimers();n.Window:Show();M.runTimers();M.runTimers()
   local b=n.Buttons:Get(0,1);n.Corners:Apply(b,true)
   check(b.questMark:IsShown() and b.questShade:IsShown(),skin..' '..view..' quest setup')
-  local rec,mode,has,db,corners=b.rec,b.mode,b.hasItem,n.db,n.db.iconCorners
+  local rec,mode,has,db,corners=b.rec,b.mode,b.filled,n.db,n.db.iconCorners
   for _,gate in ipairs({'noRec','empty','noItem','noMode','noDb','noCorners'})do
-   gates=gates+1;b.rec=rec;b.mode=mode;b.hasItem=has;n.db=db;db.iconCorners=corners;rec.empty=nil
-   if gate=='noRec'then b.rec=nil elseif gate=='empty'then rec.empty=true elseif gate=='noItem'then b.hasItem=nil elseif gate=='noMode'then b.mode=nil elseif gate=='noDb'then n.db=nil elseif gate=='noCorners'then db.iconCorners=nil end
+   gates=gates+1;b.rec=rec;b.mode=mode;b.filled=has;n.db=db;db.iconCorners=corners;rec.empty=nil
+   if gate=='noRec'then b.rec=nil elseif gate=='empty'then rec.empty=true elseif gate=='noItem'then b.filled=nil elseif gate=='noMode'then b.mode=nil elseif gate=='noDb'then n.db=nil elseif gate=='noCorners'then db.iconCorners=nil end
    b.questMark:Show();b.questShade:Show();local allocations=#b.regions
    local saved={};for _,method in ipairs({'SetPoint','ClearAllPoints','SetSize','SetParent','CreateTexture'})do saved[method]=b[method];b[method]=function()error('unexpected frame operation '..method)end end
    local ok,err=pcall(function()n.Corners:Apply(b,true)end)
@@ -68,7 +68,7 @@ for _,skin in ipairs({'modern','classic'})do
    check(ok,skin..' '..view..' '..gate..' no frame geometry/allocation operation '..tostring(err))
    check(not b.questMark:IsShown() and not b.questShade:IsShown(),skin..' '..view..' '..gate..' both initialized marks hidden')
    check(#b.regions==allocations,skin..' '..view..' '..gate..' texture allocation stable')
-   b.rec=rec;b.mode=mode;b.hasItem=has;n.db=db;db.iconCorners=corners;rec.empty=nil;n.Corners:Apply(b,true)
+   b.rec=rec;b.mode=mode;b.filled=has;n.db=db;db.iconCorners=corners;rec.empty=nil;n.Corners:Apply(b,true)
    check(b.questMark:IsShown() and b.questShade:IsShown(),skin..' '..view..' '..gate..' restores when live again')
   end
  end

@@ -69,11 +69,11 @@ local function boot(o)
 	end
 	return n, M, main
 end
-local function row(v, id) for _, b in ipairs(v.used or {}) do if b:IsShown() and b.rec and b.hasItem and b.rec.itemID == id then return b end end end
+local function row(v, id) for _, b in ipairs(v.used or {}) do if b:IsShown() and b.rec and b.filled and b.rec.itemID == id then return b end end end
 local function cell(v, id, field) local b = row(v, id); local fs = b and b[field or "colX_pawn"]; return fs and fs.text or nil, fs end
 local function keys(v) local t = {}; for _, c in ipairs((v:ColumnPlan())) do t[#t + 1] = c.key end; return table.concat(t, ",") end
 local function col(v, key) for _, c in ipairs((v:ColumnPlan())) do if c.key == key then return c end end end
-local function names(v) local t = {}; for _, b in ipairs(v.used or {}) do if b:IsShown() and b.rec and b.hasItem then t[#t + 1] = b.rec.name end end; return table.concat(t, " | ") end
+local function names(v) local t = {}; for _, b in ipairs(v.used or {}) do if b:IsShown() and b.rec and b.filled then t[#t + 1] = b.rec.name end end; return table.concat(t, " | ") end
 local function tick(n, M, key, on, list)
 	list = list or n.db.cols
 	local i = n.IndexOf(list, key)

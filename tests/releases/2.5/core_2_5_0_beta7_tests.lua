@@ -40,11 +40,13 @@ local C, V, B = n.Controller, n.Window.main, n.Buttons
 local letter, cloth = find(V, 9001), find(V, 3001)
 check(letter and letter.secure and letter.rec.isReadable == true, "(setup) a readable letter on one of the game's item buttons")
 check(rawget(letter, "readable") == nil and rawget(cloth, "readable") == nil, "Controller UI on: no readable mark on the game's item buttons")
-check(letter.hasItem == true, "(the rest of the button's state as before)")
+-- (2.5.0-beta8, by design) BagSmith's own flag is filled now; the game's hasItem is never written on its buttons
+check(letter.filled == true and rawget(letter, "hasItem") == nil, "(the rest of the button's state as before; beta8: its own flag)")
 pad.switch(false); C:Disable()
 M.fire("BAG_UPDATE", 0); M.fire("BAG_UPDATE_DELAYED"); settle(M)
 letter, cloth = find(V, 9001), find(V, 3001)
-check(rawget(letter, "readable") == true, "Controller UI off: a letter keeps its mark (the mouse's magnifying glass)")
+-- (2.5.0-beta8, by design) not even with the Controller UI off: never written on the game's item buttons at all
+check(rawget(letter, "readable") == nil, "Controller UI off: (beta8) no mark either")
 check(rawget(cloth, "readable") == nil, "and an item that isn't readable gets none at all (not even false)")
 pad.switch(true); C:Enable()
 check(rawget(letter, "readable") == nil, "the Controller UI turned on: the mark is taken off at once")

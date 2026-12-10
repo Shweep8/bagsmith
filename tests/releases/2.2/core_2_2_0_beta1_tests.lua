@@ -129,7 +129,7 @@ do
 	n.Window:Show(); settle(M)
 	n.ui.filters.text = "waist"; n:RefreshViews(true); settle(M)
 	local seen = {}
-	n.Buttons:EachLive(function(b) if b:IsShown() and b.hasItem and b.rec then seen[#seen + 1] = b.rec.itemID end end)
+	n.Buttons:EachLive(function(b) if b:IsShown() and b.filled and b.rec then seen[#seen + 1] = b.rec.itemID end end)
 	check(#seen == 1 and seen[1] == 7003, "searching waist in the bags shows the belt, and only the belt (" .. #seen .. " shown)")
 	n.ui.filters.text = ""; n:RefreshViews(true); settle(M)
 	check((n.errors or 0) == 0, "no errors")

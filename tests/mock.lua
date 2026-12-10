@@ -58,11 +58,19 @@ local function frameMethods(f)
 	f.SetParent = function(self, p)
 		blocked(self, "SetParent")
 		local old = self.parent
+		local was = M.faithfulVisibility and self:IsVisible()
 		if old ~= p then
 			if old and old.children then for i, c in ipairs(old.children) do if c == self then table.remove(old.children, i); break end end end
 			if p and p.children then p.children[#p.children + 1] = self end
 		end
 		self.parent = p
+		-- (2.5.0-beta8) like the game: a shown frame moved under a hidden parent stops being visible (its OnHide runs), and
+		-- the other way round (its OnShow); a hidden frame moves without either
+		if M.faithfulVisibility then
+			local now = self:IsVisible()
+			if was and not now and self.scripts.OnHide then self.scripts.OnHide(self)
+			elseif now and not was and self.scripts.OnShow then self.scripts.OnShow(self) end
+		end
 	end
 	f.IsProtected = function(self) return protectedTree(self), self.protected and true or false end   -- (2.3.0-beta5)
 	f.GetParent = function(self) return self.parent end
@@ -109,7 +117,12 @@ local function frameMethods(f)
 	f.SetAutoFocus, f.ClearFocus, f.SetMaxLetters, f.SetFocus, f.SetNumeric, f.SetJustifyH = noop, noop, noop, noop, noop, noop
 	f.SetMultiLine = f.SetMultiLine or noop
 	f.EnableKeyboard = f.EnableKeyboard or function(self, on) self.keyboard = on end
-	f.SetPropagateKeyboardInput = f.SetPropagateKeyboardInput or noop
+	-- (2.5.0-beta8) a frame that takes controller presses first: whether it's on, and whether the press it just had goes
+	-- on to the game (tests/controller.lua's pad.press asks such frames before the bindings)
+	f.SetPropagateKeyboardInput = function(self, on) self.propagate = on and true or false end
+	f.GetPropagateKeyboardInput = function(self) return self.propagate ~= false end
+	f.EnableGamePadButton = function(self, on) self.gamePadButtons = on and true or false end
+	f.IsGamePadButtonEnabled = function(self) return self.gamePadButtons == true end
 	f.SetFontObject = f.SetFontObject or noop
 	f.GetText = f.GetText or function(self) return self.text or "" end
 	f.HighlightText = function(self) self.highlighted = true end

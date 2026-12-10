@@ -36,7 +36,7 @@
 	-- 2: the Pawn arrow and the multi-set shield both at the bottom-left: the arrow rides above the shield (in List
 	-- rows; 1.5.0: in Icons view the icon corners show one of them at a time, checked below)
 	local cellB = CreateFrame("Button", nil, UIParent)
-	cellB.mode = "cell"; cellB.icon:SetSize(33, 33); cellB.hasItem = true
+	cellB.mode = "cell"; cellB.icon:SetSize(33, 33); cellB.filled = true
 	local cellRec = { itemID = 7001, link = "item:7001", gearSets = { "Tank", "DPS" } }
 	cellB.rec = cellRec
 	local oldUp = n.Pawn.IsUpgrade; n.Pawn.IsUpgrade = function() return true end
@@ -45,7 +45,7 @@
 	n.Pawn.IsUpgrade = oldUp
 	-- (1.5.0-beta3) List rows follow the icon corners too: one mark per corner there as well
 	local button = CreateFrame("Button", nil, UIParent)
-	button.mode = "row"; button.icon:SetSize(33, 33); button.hasItem = true
+	button.mode = "row"; button.icon:SetSize(33, 33); button.filled = true
 	local rec = { itemID = 7001, link = "item:7001", gearSets = { "Tank", "DPS" } }
 	button.rec = rec
 	local oldUpgrade = n.Pawn.IsUpgrade; n.Pawn.IsUpgrade = function() return true end

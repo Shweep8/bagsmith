@@ -26,7 +26,7 @@ n.Buttons.cached.weightTest = pools[2]; n.Buttons.mirrors.weightTest = pools[3]
 for _,pool in ipairs(pools) do
  local b = CreateFrame('Button'); b:SetSize(37,37); b.icon=M.tex(); b.icon:SetSize(37,37)
  function b:GetRegions() return unpack(self.regions) end
- b.Count=M.fs(); b.mode='cell'; b.hasItem=true; b.rec={quality=2}
+ b.Count=M.fs(); b.mode='cell'; b.filled=true; b.rec={quality=2}
  n.Buttons.AddFrame(b); pool[#pool+1]=b
 end
 for _,skin in ipairs({'modern','classic'}) do

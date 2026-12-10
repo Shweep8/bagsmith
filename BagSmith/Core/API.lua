@@ -495,7 +495,7 @@ function API:Targets(viewId)
 	if sf then vl, vr, vt, vb = rectOf(sf) end
 	local out = { id = "main", generation = gen.main, open = true, targets = {} }
 	local function consider(b)
-		if not (b and b.hasItem and visible(b, root)) then return end
+		if not (b and b.filled and visible(b, root)) then return end
 		local l, r, t, btm = rectOf(b)
 		local okC, cx, cy = pcall(b.GetCenter, b)
 		if not (okC and type(cx) == "number" and type(cy) == "number") then return end
@@ -537,7 +537,7 @@ local function resolve(viewId, token)
 	local root = viewFrame()
 	if not root or not root:IsShown() then return fail(C.HIDDEN, "the main bags view is not open") end
 	local b = t.button
-	if not (b and b.hasItem and visible(b, root)) then tokens[token] = nil; if issued[b] == t then issued[b] = nil end; return fail(C.STALE_TARGET, "this target is no longer shown") end
+	if not (b and b.filled and visible(b, root)) then tokens[token] = nil; if issued[b] == t then issued[b] = nil end; return fail(C.STALE_TARGET, "this target is no longer shown") end
 	local bag, slot = bagSlotOf(b)
 	if bag ~= t.bag or slot ~= t.slot then tokens[token] = nil; if issued[b] == t then issued[b] = nil end; return fail(C.STALE_TARGET, "this button now shows another slot") end
 	local link = linkOf(bag, slot)
@@ -647,7 +647,7 @@ function API:ValidateLease()
 	if not l then return end
 	local b = l.button
 	local root = viewFrame()
-	local ok = b and b.hasItem and root and root:IsShown() and visible(b, root)
+	local ok = b and b.filled and root and root:IsShown() and visible(b, root)
 	if ok then
 		local bag, slot = bagSlotOf(b)
 		ok = (bag == l.bag and slot == l.slot and linkOf(bag, slot) == l.link)

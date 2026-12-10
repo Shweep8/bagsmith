@@ -224,7 +224,7 @@ U.Unknown = function() return unknown end   -- (for the tests)
 function U:Refresh()
 	local B = ns.Buttons
 	if not B then return end
-	local function each(b) self:Decorate(b, b.hasItem and b.rec or nil) end
+	local function each(b) self:Decorate(b, b.filled and b.rec or nil) end
 	B:EachLive(each)
 	for _, pool in pairs(B.cached) do for _, b in pairs(pool) do each(b) end end
 end
@@ -233,7 +233,7 @@ function U:RefreshUnknown()
 	local B = ns.Buttons
 	if not B then return end
 	local function each(b)
-		local r = b.hasItem and b.rec
+		local r = b.filled and b.rec
 		local id = r and tonumber(r.itemID)
 		if id and unknown[id] and (tries[id] or 0) <= U.NEWS_TRIES then self:Decorate(b, r) end
 	end

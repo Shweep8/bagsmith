@@ -12,7 +12,7 @@
 	local function rect(t) local p, rel, rp, x, y = t:GetPoint(1); return { x, y, x + t:GetWidth(), y + t:GetHeight(), p } end
 	local function place(mode, iconSize, rowH)
 		local b = CreateFrame("Button", nil, UIParent)
-		b.mode = mode; b.hasItem = true; b.rec = rec
+		b.mode = mode; b.filled = true; b.rec = rec
 		b.icon:SetSize(iconSize, iconSize)
 		if rowH then b:SetHeight(rowH) else b:SetHeight(iconSize) end
 		n.Buttons:LinkMark(b, rec); n.Pawn:Decorate(b, rec)

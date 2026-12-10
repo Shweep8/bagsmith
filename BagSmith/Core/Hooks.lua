@@ -41,11 +41,19 @@ function Hooks:Install()
 	self.installed = true
 
 	-- Park Blizzard's bag frames whenever they are (re)assigned one of our bags.
+	-- (2.5.0-beta8, from an audit of a tester's controller report) A closed frame is parked ahead of time (Hooks:ApplyReplace,
+	-- at the start and on the setting), so when the game opens it for one of BagSmith's bags it's never seen: it shows and
+	-- hides without its own show or hide code running. Parking a frame the game had just shown, from inside the game's own
+	-- opening, ran the game's hide code (ContainerFrame_OnHide) under BagSmith's mark. Only a frame open before BagSmith
+	-- stood in is still moved while shown; one opened for a bag BagSmith leaves to the game (the keyring) comes out to be
+	-- seen, and goes back once it closes (parkOnClose).
 	local function onAssigned(f, bag)
+		if not f:IsShown() then return Hooks:ParkClosed(f) end
 		if managed(bag) then
 			if f:GetParent() ~= parked then f:SetParent(parked) end
 		elseif f:GetParent() == parked then
 			f:SetParent(originalParent)
+			Hooks:ParkOnClose(f)
 		end
 	end
 	-- Never hooksecurefunc a method on a Blizzard frame object: on this client
@@ -326,28 +334,45 @@ function Hooks:Install()
 
 end
 
+-- (2.5.0-beta8) While BagSmith stands in for the bags, a closed Blizzard bag frame waits parked; otherwise it waits in
+-- its own place. A closed frame moves without showing or hiding, so none of the game's own code runs.
+local function replacing() return ns.db and ns.db.replaceBlizzardBags and true or false end
+function Hooks:ParkClosed(f)
+	if f:IsShown() or InCombatLockdown() then return end
+	if replacing() then
+		if f:GetParent() ~= parked then f:SetParent(parked) end
+	elseif f:GetParent() == parked then
+		f:SetParent(originalParent)
+	end
+end
+-- A frame brought out for a bag BagSmith leaves to the game (the keyring) goes back once it closes (itself, not its
+-- whole window going away: then it's still open).
+local parkOnClose = setmetatable({}, { __mode = "k" })
+function Hooks:ParkOnClose(f)
+	if parkOnClose[f] or not f.HookScript then return end
+	parkOnClose[f] = true
+	f:HookScript("OnHide", function(fr) if not fr:IsShown() then Hooks:ParkClosed(fr) end end)
+end
 -- Re-evaluate every Blizzard bag frame against the current setting, so the
 -- "open with keybind" toggle takes effect immediately.
 function Hooks:ApplyReplace()
 	if InCombatLockdown() then ns:Safely("applyReplace", function() Hooks:ApplyReplace() end); return end
-	for i = 1, (NUM_CONTAINER_FRAMES or 13) do
-		local frame = _G["ContainerFrame" .. i]
-		if frame and frame.GetID then
-			local bag = frame:GetID()
-			if managed(bag) then
-				if frame:GetParent() ~= parked then frame:SetParent(parked) end
-			elseif frame:GetParent() == parked then
-				-- Returning a frame that Blizzard still counts as open would make
-				-- the next B press close it invisibly; close it now instead.
-				frame:SetParent(originalParent)
-				if frame:IsShown() then frame:Hide() end
-			end
+	local function apply(frame, wanted)
+		if not frame:IsShown() then return self:ParkClosed(frame) end
+		if wanted then
+			if frame:GetParent() ~= parked then frame:SetParent(parked) end
+		elseif frame:GetParent() == parked then
+			-- Returning a frame that Blizzard still counts as open would make
+			-- the next B press close it invisibly; close it now instead.
+			frame:SetParent(originalParent)
+			frame:Hide()
 		end
 	end
-	if ContainerFrameCombinedBags and ContainerFrameCombinedBags:GetParent() == parked and not managed(ns.BACKPACK) then
-		ContainerFrameCombinedBags:SetParent(originalParent)
-		if ContainerFrameCombinedBags:IsShown() then ContainerFrameCombinedBags:Hide() end
+	for i = 1, (NUM_CONTAINER_FRAMES or 13) do
+		local frame = _G["ContainerFrame" .. i]
+		if frame and frame.GetID then apply(frame, managed(frame:GetID())) end
 	end
+	if ContainerFrameCombinedBags and ContainerFrameCombinedBags.GetParent then apply(ContainerFrameCombinedBags, managed(ns.BACKPACK)) end
 end
 
 
@@ -359,6 +384,7 @@ end
 
 ns:OnSignal("ADDON_READY", function()
 	Hooks:Install()
+	Hooks:ApplyReplace()   -- (2.5.0-beta8) the closed frames parked from the start
 end)
 ns:OnSignal("SETTINGS_CHANGED", function(key)
 	if key == nil or key == "replaceBlizzardBags" then Hooks:ApplyReplace() end

@@ -300,7 +300,7 @@ function P:Pass()
 	local debug = ns.db and ns.db.debug
 	local said = debug and {} or nil
 	local list = {}
-	ns.Buttons:EachLive(function(b) if b:IsShown() and b.hasItem and b.rec then list[#list + 1] = b end end)
+	ns.Buttons:EachLive(function(b) if b:IsShown() and b.filled and b.rec then list[#list + 1] = b end end)
 	local n = #list
 	local start = n > 0 and ((P.cursor or 0) % n) or 0
 	for i = 1, n do

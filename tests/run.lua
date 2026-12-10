@@ -2190,7 +2190,7 @@ end)()
 	check(ok, "every item icon has exactly one thin frame: Classic default slots for ordinary items, rarity outlines when allowed " .. why)
 	n6:Set("skin", "modern"); n6:Set("view", "icons"); n6:Set("border", "off"); n6.ui.bagWindows = true; n6:RefreshViews(true)
 	local empty
-	for _, b in ipairs(n6.Buttons.all) do if not b.hasItem then empty = b; break end end
+	for _, b in ipairs(n6.Buttons.all) do if not b.filled then empty = b; break end end
 	n6.Buttons:SetMode(empty, "cell"); n6.Buttons:Blank(empty, { bag = 0, slot = 9 })
 	n6.Buttons:RefreshSkin()
 	check(empty and not M.modernFrame(empty) and not empty.defaultFrame:IsShown() and not empty.qFrame:IsShown(), "empty slots get no frame, also after a skin refresh")
@@ -6812,7 +6812,7 @@ end)()
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
 -- (by design since 2.0.0: the version pin moves on, to the release itself)
-check(toc:find("## Version: 2%.5%.0%-beta7\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.5.0-beta7, with a release date in YYYY-MM-DD form")   -- (by design since 2.1.0: the version pin moves on, to the release itself)   -- (by design since 2.2.0-beta1: on to the new beta)   -- (by design since 2.2.0: on to the release itself)   -- (by design since 2.2.1-beta1: on to the hotfix beta)   -- (by design since 2.2.1: on to the release itself)   -- (by design since 2.3.0-beta1: on to the new beta)   -- (by design since 2.3.0-beta2: on to the next beta)   -- (by design since 2.3.0-beta3: on to the next beta)   -- (by design since 2.3.0-beta4: on to the next beta)   -- (by design since 2.3.0-beta5: on to the next beta)   -- (by design since 2.3.0-beta6: on to the next beta)   -- (by design since 2.3.0-beta7: on to the next beta)   -- (by design since 2.3.0-beta8: on to the next beta)   -- (by design since 2.3.0: on to the release itself)   -- (by design since 2.3.1-beta1: on to the hotfix beta)   -- (by design since 2.3.1-beta2: on to the next beta)   -- (by design since 2.3.1: on to the hotfix itself)   -- (by design since 2.3.1-beta3: production withdrawn, back to a beta)   -- (by design since 2.3.1, approved on beta3 with its Icons view fix: on to the hotfix itself)   -- (by design since 2.3.2: on to the Loot Helper hotfix)   -- (by design since 2.4.0-beta1: on to the new beta)   -- (by design since 2.4.0-beta2: on to the next beta)   -- (by design since 2.4.0-beta3: on to the next beta)   -- (by design since 2.4.0-beta4: on to the next beta)   -- (by design since 2.4.0-beta5: on to the next beta)   -- (by design since 2.4.0: on to the release itself)   -- (by design since 2.5.0-beta1: on to the new beta)   -- (by design since 2.5.0-beta2: on to the next beta)   -- (by design since 2.5.0-beta3: on to the next beta)   -- (by design since 2.5.0-beta4: on to the next beta)   -- (by design since 2.5.0-beta5: on to the next beta)   -- (by design since 2.5.0-beta6: on to the next beta)   -- (by design since 2.5.0-beta7: on to the next beta)
+check(toc:find("## Version: 2%.5%.0%-beta8\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.5.0-beta8, with a release date in YYYY-MM-DD form")   -- (by design since 2.1.0: the version pin moves on, to the release itself)   -- (by design since 2.2.0-beta1: on to the new beta)   -- (by design since 2.2.0: on to the release itself)   -- (by design since 2.2.1-beta1: on to the hotfix beta)   -- (by design since 2.2.1: on to the release itself)   -- (by design since 2.3.0-beta1: on to the new beta)   -- (by design since 2.3.0-beta2: on to the next beta)   -- (by design since 2.3.0-beta3: on to the next beta)   -- (by design since 2.3.0-beta4: on to the next beta)   -- (by design since 2.3.0-beta5: on to the next beta)   -- (by design since 2.3.0-beta6: on to the next beta)   -- (by design since 2.3.0-beta7: on to the next beta)   -- (by design since 2.3.0-beta8: on to the next beta)   -- (by design since 2.3.0: on to the release itself)   -- (by design since 2.3.1-beta1: on to the hotfix beta)   -- (by design since 2.3.1-beta2: on to the next beta)   -- (by design since 2.3.1: on to the hotfix itself)   -- (by design since 2.3.1-beta3: production withdrawn, back to a beta)   -- (by design since 2.3.1, approved on beta3 with its Icons view fix: on to the hotfix itself)   -- (by design since 2.3.2: on to the Loot Helper hotfix)   -- (by design since 2.4.0-beta1: on to the new beta)   -- (by design since 2.4.0-beta2: on to the next beta)   -- (by design since 2.4.0-beta3: on to the next beta)   -- (by design since 2.4.0-beta4: on to the next beta)   -- (by design since 2.4.0-beta5: on to the next beta)   -- (by design since 2.4.0: on to the release itself)   -- (by design since 2.5.0-beta1: on to the new beta)   -- (by design since 2.5.0-beta2: on to the next beta)   -- (by design since 2.5.0-beta3: on to the next beta)   -- (by design since 2.5.0-beta4: on to the next beta)   -- (by design since 2.5.0-beta5: on to the next beta)   -- (by design since 2.5.0-beta6: on to the next beta)   -- (by design since 2.5.0-beta7: on to the next beta)   -- (by design since 2.5.0-beta8: on to the next beta)
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -6916,7 +6916,7 @@ end)()
 	local first = main.bagBar.slots[1]
 	first:GetScript("OnEnter")(first)
 	local changed = false
-	for _, b in ipairs(main.used or {}) do if b.hasItem and b:GetAlpha() ~= 1 then changed = true end end
+	for _, b in ipairs(main.used or {}) do if b.filled and b:GetAlpha() ~= 1 then changed = true end end
 	first:GetScript("OnLeave")(first)
 	check(not changed, "hovering a bag slot doesn't dim anything (tooltip only)")
 	-- Click opens that bag's own window.
@@ -6970,7 +6970,7 @@ end)()
 		n:Set("view", view); M.runTimers()
 		n:ToggleTravel(); M.runTimers()
 		local shown = 0
-		for _, b in ipairs(main.used or {}) do if b:IsShown() and b.hasItem then shown = shown + 1 end end
+		for _, b in ipairs(main.used or {}) do if b:IsShown() and b.filled then shown = shown + 1 end end
 		check(main.header.points[1][2] == main.bagBar and main.bagBar.points[1][2] == main.title and shown == 2,
 			view .. " view: strip open, then Travel Mode: header under the strip, the strip under the title, items shown")
 		n:ToggleTravel(); M.runTimers()
@@ -7064,7 +7064,7 @@ end)()
 	check(now >= 1 and rebuilt > now, "after the drag: laid out at once, and again once the size has settled")
 	main.Layout = realLayout
 	local shown = 0
-	for _, b in ipairs(main.used or {}) do if b:IsShown() and b.hasItem then shown = shown + 1 end end
+	for _, b in ipairs(main.used or {}) do if b:IsShown() and b.filled then shown = shown + 1 end end
 	check(not main.sizing and n.db.fixW == 660 and n.db.fixH == 420 and f:GetWidth() == 660, "after the drag: the window takes the outline's size, saved and kept")
 	check(not main.outline:IsShown(), "and the outline is gone")
 	check(shown == 6, "and the items are laid out")
@@ -7103,11 +7103,11 @@ end)()
 	check(tip:find("Skeleton Key") and tip:find("Click to show only your keys"), "hovering it lists the keys you carry")
 	ks:GetScript("OnClick")(ks); M.runTimers()
 	local shown = {}
-	for _, b in ipairs(main.used or {}) do if b:IsShown() and b.hasItem and b.rec then shown[#shown + 1] = b.rec.name end end
+	for _, b in ipairs(main.used or {}) do if b:IsShown() and b.filled and b.rec then shown[#shown + 1] = b.rec.name end end
 	check(#shown == 1 and shown[1] == "Skeleton Key", "clicking it shows only your keys")
 	ks:GetScript("OnClick")(ks); M.runTimers()
 	shown = 0
-	for _, b in ipairs(main.used or {}) do if b:IsShown() and b.hasItem then shown = shown + 1 end end
+	for _, b in ipairs(main.used or {}) do if b:IsShown() and b.filled then shown = shown + 1 end end
 	check(shown == 2, "clicking again shows everything")
 end)()
 
@@ -7551,7 +7551,7 @@ end)()
 	local secure = n.Buttons:Get(0, 1)
 	local realAlt = _G.IsAltKeyDown
 	_G.IsAltKeyDown = function() return true end
-	secure.rec, secure.hasItem = rec(7001), true
+	secure.rec, secure.filled = rec(7001), true
 	secure:GetScript("OnClick")(secure, "LeftButton")
 	check(n.menuFrame:IsShown(), "Alt+Left-click on an item opens the item menu")
 	n.menuFrame:Hide()
@@ -7570,7 +7570,7 @@ end)()
 	-- Show at Vendor off for Gear: hidden while a vendor is open, in every view, with the footer offer.
 	S:Move(7001, "Gear")
 	S:SetShown("Gear", "vendor", false)
-	local function shownIDs() local t = {}; for _, b in ipairs(main.used or {}) do if b:IsShown() and b.hasItem and b.rec then t[b.rec.itemID] = true end end; return t end
+	local function shownIDs() local t = {}; for _, b in ipairs(main.used or {}) do if b:IsShown() and b.filled and b.rec then t[b.rec.itemID] = true end end; return t end
 	check(shownIDs()[7001], "away from vendors, hidden sections still show")
 	M.fire("MERCHANT_SHOW"); M.runTimers()
 	-- (Light Leather was moved into Gear above, so it's hidden too; the belt is in the custom section.)

@@ -132,7 +132,7 @@ local function soak(skin, setup, mode, control)
 	-- the buttons that tooltip news may redecorate: those showing an item whose tooltip is still unread, each up to
 	-- U.NEWS_TRIES times
 	local unread = 0
-	n.Buttons:EachLive(function(b) local r = b.hasItem and b.rec; if r and U.Unknown()[tonumber(r.itemID)] then unread = unread + 1 end end)
+	n.Buttons:EachLive(function(b) local r = b.filled and b.rec; if r and U.Unknown()[tonumber(r.itemID)] then unread = unread + 1 end end)
 	local prices0, asked0 = st.prices, st.asked[7002] or 0
 	for f = 1, FRAMES do everyday(M, f, mode); frame(M) end
 	n.Scan, n.View.Refresh, U.Decorate = realScan, realRefresh, realDeco

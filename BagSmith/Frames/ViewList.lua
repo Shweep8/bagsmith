@@ -2115,13 +2115,13 @@ end
 
 function View:HideUnused(usedSet, host)
 	for _, b in ipairs(Buttons.all) do
-		if not usedSet[b] and b:IsShown() and b:GetParent():GetParent() == host then b:Hide(); b.rec, b.hasItem = nil, nil end
+		if not usedSet[b] and b:IsShown() and b:GetParent():GetParent() == host then b:Hide(); b.rec, b.filled = nil, nil end
 	end
 	for _, b in pairs(Buttons.cached[host] or {}) do if not usedSet[b] then b:Hide() end end
 	for _, b in pairs(Buttons.mirrors[host] or {}) do if not usedSet[b] then b:Hide() end end
 	-- This window's own copies only (each window has its own pool).
 	for _, b in ipairs(Buttons.copyPools[self.name] or {}) do
-		if not usedSet[b] and b:IsShown() then b:Hide(); b.rec, b.hasItem = nil, nil end
+		if not usedSet[b] and b:IsShown() then b:Hide(); b.rec, b.filled = nil, nil end
 	end
 	for _, h in pairs(Buttons.lanes[host] or {}) do if not usedSet[h] then h:Hide(); h.lastY = nil end end
 end

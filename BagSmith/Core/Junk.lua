@@ -120,7 +120,7 @@ function J:PaintCell(b)
 	local jc = b.colJunk
 	if not jc then return end
 	local state = jc.state or "none"
-	local show = b.junkColumn and b.mode == "row" and b.hasItem and state ~= "none"
+	local show = b.junkColumn and b.mode == "row" and b.filled and state ~= "none"
 	jc:SetShown(show and true or false)
 	if state == "eligible" then
 		local over = jc.hover or b.rowHover or (b.IsMouseOver and b:IsMouseOver())
@@ -747,7 +747,7 @@ function BagSmith_ToggleJunk()
 		local x = f
 		for _ = 1, 3 do
 			if not x then break end
-			if x.rec and x.hasItem then J:Toggle(x.rec); return end
+			if x.rec and x.filled then J:Toggle(x.rec); return end
 			x = x.GetParent and x:GetParent()
 		end
 	end

@@ -215,7 +215,31 @@ return function(M, opts)
 		end
 		return out
 	end
+	-- (2.5.0-beta8) as the client does: a shown frame taking controller presses (EnableGamePadButton) has the press first,
+	-- highest strata first; it goes on to the bindings only if the frame left it to propagate
+	local STRATA = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
+	pad.kept = {}
+	local function catchers()
+		local list = {}
+		for _, f in ipairs(M.frames) do
+			if f.gamePadButtons and f:IsShown() and f.scripts and (f.scripts.OnGamePadButtonDown or f.scripts.OnGamePadButtonUp) then list[#list + 1] = f end
+		end
+		table.sort(list, function(a, b) return (STRATA[a:GetFrameStrata()] or 3) > (STRATA[b:GetFrameStrata()] or 3) end)
+		return list
+	end
+	local function offer(key, down)
+		for _, f in ipairs(catchers()) do
+			local s = f.scripts[down and "OnGamePadButtonDown" or "OnGamePadButtonUp"]
+			if s then
+				f.propagate = true
+				s(f, key)
+				if f.propagate == false then pad.kept[#pad.kept + 1] = (down and "down " or "up ") .. key; return true end
+			end
+		end
+		return false
+	end
 	function pad.press(key)
+		if offer(key, true) then return true end
 		local b = pad.bindings[key]
 		local f = b and b.name and _G[b.name]
 		if f and f.GetScript and f:GetScript("OnClick") then f:GetScript("OnClick")(f, b.mouse, true); return true end
@@ -223,6 +247,7 @@ return function(M, opts)
 	end
 	-- (2.5.0-beta6) letting the key go: a button registered for both gets its release too
 	function pad.release(key)
+		if offer(key, false) then return true end
 		local b = pad.bindings[key]
 		local f = b and b.name and _G[b.name]
 		if f and f.GetScript and f:GetScript("OnClick") then f:GetScript("OnClick")(f, b.mouse, false); return true end

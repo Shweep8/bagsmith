@@ -704,7 +704,7 @@ local function hovered()
 		local x = f
 		for _ = 1, 3 do
 			if not x then break end
-			if x.rec and x.hasItem then return x.rec, x end
+			if x.rec and x.filled then return x.rec, x end
 			x = x.GetParent and x:GetParent()
 		end
 	end
@@ -864,6 +864,7 @@ function S:IntoAllItems(itemID)
 	S:Move(itemID, own)
 	return true
 end
+S.CLEAR_RECENT, S.CLEAR_SHARDS = "Clear Recent", "Clear Shards"
 function S:SectionMenu(laneId, owner)
 	-- (2.0.0-beta12, Shweep: "also yes the bag section header menus - add it there too") a By Bag section is a bag: its
 	-- menu is that bag's sorting choices, the game's own (Core/BagSorting.lua). It had no menu until then, and has
@@ -911,6 +912,16 @@ function S:SectionMenu(laneId, owner)
 		items[#items + 1] = { text = "Show Gear Sets at Vendor", box = true, checked = S:Shown("~gs", "vendor"), onClick = function() if same() then S:SetShown("~gs", "vendor", not S:Shown("~gs", "vendor")) end end }
 		items[#items + 1] = { text = "Show Gear Sets at Auction House", box = true, checked = S:Shown("~gs", "ah"), onClick = function() if same() then S:SetShown("~gs", "ah", not S:Shown("~gs", "ah")) end end }
 		return ns.ShowMenu(items, owner)
+	end
+	-- (2.5.0-beta8, a tester on beta7: "Can't navigate to 'Clear Recent' button") the header's own Clear Recent and Clear
+	-- Shards here too, whenever the header shows them: with the controller, More Actions on the header reaches them
+	local function shows(k) local b = owner and owner[k]; return b and b.IsShown and b:IsShown() and b or nil end
+	local recentBtn, shardsBtn = shows("clearRecent"), shows("clearShards")
+	if recentBtn then
+		items[#items + 1] = { text = S.CLEAR_RECENT, tip = recentBtn.tip, gap = true, onClick = function() if same() then ns:ClearRecent() end end }
+	end
+	if shardsBtn then
+		items[#items + 1] = { text = S.CLEAR_SHARDS, tip = shardsBtn.tip, gap = true, onClick = function() if same() and ns.MakeRoom then ns.MakeRoom:ShowShards() end end }
 	end
 	-- Pin to Top (1.4.0): item sections only (not Recent, Favorites, Keys, Reagent Bag, gear sets or All Items).
 	-- (1.10.0-beta10, Shweep) Pin Section / Unpin Section: a pinned section can sit below All Items now, so "to Top"

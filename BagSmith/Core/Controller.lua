@@ -370,6 +370,8 @@ function C:Link(view, refresh)
 	end
 	-- (2.5.0-beta6) the buttons above the list, in rows; the list's first row leads up to them
 	local changed = self:LinkTop(view, els, want) and true or false
+	-- (2.5.0-beta8) a section header's own buttons (Clear Recent among them), in a row of their own
+	if self:LinkHeaderRows(els, want) then changed = true end
 	local now = {}
 	local before = self.linked[view] or {}
 	for _, e in ipairs(els) do
@@ -496,6 +498,38 @@ local function setEdge(b, d, target)
 	return true
 end
 function C:SetLink(b, d, target) return setEdge(b, d, target) end
+-- (2.5.0-beta8, a tester on beta7: "Can't navigate to 'Clear Recent' button. Currently it's impossible to do it with dpad
+-- navigation") A section header's own buttons sit inside the header, where neither BagSmith's links (the list's headers
+-- and items) nor the game's guess reached them (the coin only by chance). Now they're a short row: right from the header
+-- goes to the first, right again to the next, and on from the last to wherever the header's right led; left goes back
+-- the same way; up and down go where the header's do. In the order they sit, left to right.
+C.HEADER_KEYS = { "clearRecent", "clearShards", "equipSet", "valCoin" }
+function C:HeaderRow(h)
+	local row = {}
+	for _, k in ipairs(C.HEADER_KEYS) do
+		local b = h[k]
+		if b and b.IsShown and b:IsShown() and isButton(b) then row[#row + 1] = b end
+	end
+	return row
+end
+function C:LinkHeaderRows(els, want)
+	local changed = false
+	for _, e in ipairs(els) do
+		local n = not e.item and want[e.b] or nil
+		local row = n and self:HeaderRow(e.b) or {}
+		if #row > 0 then
+			local out = n.RIGHT
+			n.RIGHT = row[1]
+			for i, b in ipairs(row) do
+				if setEdge(b, "LEFT", row[i - 1] or e.b) then changed = true end
+				if setEdge(b, "RIGHT", row[i + 1] or out) then changed = true end
+				if setEdge(b, "UP", n.UP) then changed = true end
+				if setEdge(b, "DOWN", n.DOWN) then changed = true end
+			end
+		end
+	end
+	return changed
+end
 -- (2.5.0-beta4) A row's own small buttons (List view's dots and its Junk, Favorite and Currency marks) are passed over:
 -- the row is what the controller stops on, and More Actions does what they do.
 C.innerPassed = setmetatable({}, { __mode = "k" })
@@ -799,6 +833,7 @@ function C:BindKeys(view)
 	local cur = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
 	self:BindUse(view, cur)
 	self:TargetingChanged()   -- (2.5.0-beta7) a spell already waiting: B is the game's stop
+	self:CatcherRefresh()   -- (2.5.0-beta8) the shoulders through BagSmith's own catcher too
 end
 -- view nil: whichever window has them
 function C:UnbindKeys(view)
@@ -807,6 +842,7 @@ function C:UnbindKeys(view)
 	if canBind() and self.bindOwner and not self:Locked() then pcall(ClearOverrideBindings, self.bindOwner) end
 	self.boundView, self.useBound, self.useKey = nil, nil, nil
 	self:UnbindStop()   -- (2.5.0-beta7)
+	self:CatcherRefresh()   -- (2.5.0-beta8)
 end
 -- The chosen button's item button name, when it holds an item (not an empty slot, a header, a tab).
 function C:ItemName(btn)
@@ -1176,12 +1212,14 @@ function C:MenuChosen(m, btn)
 		pcall(SetOverrideBindingClick, self.menuKeys, true, C.KEY_NEXT, C.SPLIT_MORE)
 		self.menuSplit, self.menuSplitRow = split, btn
 	end
+	self:CatcherRefresh()   -- (2.5.0-beta8) the shoulders through BagSmith's own catcher too
 end
 function C:UnbindMenuAction()
 	self:StopSplitRepeat()
 	if not (self.menuMacro or self.menuSplit) then return end
 	self.menuMacro, self.menuSplit, self.menuSplitRow = nil, nil, nil
 	if self.menuKeys and canBindKeys() and not self:Locked() then pcall(ClearOverrideBindings, self.menuKeys) end
+	self:CatcherRefresh()   -- (2.5.0-beta8)
 end
 -- (2.5.0-beta6, a tester on beta5) Split Stack's amount, on its row: the shoulders step it while the row is chosen
 -- (BagSmith's own bindings, as the shoulders' section jumps in the bags: never the D-pad, which is the game's own, and
@@ -1239,6 +1277,67 @@ end
 function C:StopSplitRepeat()
 	self.splitHold = nil
 	if self.splitTicker then self.splitTicker:SetScript("OnUpdate", nil) end
+end
+-- (2.5.0-beta8, a tester on beta7: on the item next to one just put back, LB/RB did nothing on Split Stack's row) The
+-- shoulders through BagSmith's own input catcher (BagPad's way, ideas only), not only its key bindings: the game binds
+-- LB/RB for its own button bars whenever they refresh (the chat tabs, the bags' bag jumps), and a later binding of a key
+-- takes it from an earlier one. An invisible frame above everything has each shoulder press first and keeps it (it
+-- doesn't go on to the game) only while BagSmith has a use for it: Split Stack's row chosen in a menu, or a BagSmith
+-- window with the controller (the section jumps); every other press goes on as before. Shown only then, and never in a
+-- fight (what goes on to the game can't be changed in one). The key bindings stay, for a client that gives frames no
+-- controller presses; a press the catcher kept never reaches them.
+C.CATCHER = "BagSmithControllerShoulders"
+function C:Catcher()
+	if self.catcher ~= nil then return self.catcher or nil end
+	local f = CreateFrame("Frame", C.CATCHER, UIParent)
+	if not (f.EnableGamePadButton and f.SetPropagateKeyboardInput and f.SetScript) then self.catcher = false; return nil end
+	f:SetFrameStrata("TOOLTIP")
+	f:Hide()
+	f:SetScript("OnGamePadButtonDown", function(fr, key) C:ShoulderDown(fr, key) end)
+	f:SetScript("OnGamePadButtonUp", function(fr, key) C:ShoulderUp(fr, key) end)
+	self.catcher, self.shoulderKept = f, {}
+	return f
+end
+-- what a shoulder press is for now: "split" (Split Stack's row) or "jump" (the sections), and which way; nil: the game's
+function C:ShoulderUse(key)
+	if key ~= C.KEY_PREV and key ~= C.KEY_NEXT then return nil end
+	if not self.enabled or self:Locked() then return nil end
+	local dir = key == C.KEY_PREV and -1 or 1
+	if self.menuSplit then return "split", dir end
+	if self.boundView then return "jump", dir end
+	return nil
+end
+local function propagate(f, on)
+	if not InCombatLockdown() then pcall(f.SetPropagateKeyboardInput, f, on) end
+end
+function C:ShoulderDown(f, key)
+	local use, dir = self:ShoulderUse(key)
+	propagate(f, not use)
+	if not use then return end
+	self.shoulderKept[key] = true
+	if use == "split" then self:SplitPress(dir, true) else self:JumpSection(dir) end
+end
+function C:ShoulderUp(f, key)
+	local kept = self.shoulderKept[key]
+	propagate(f, not kept)
+	if not kept then return end
+	self.shoulderKept[key] = nil
+	self:SplitPress(1, false)   -- a held step ends (a section jump has nothing to end)
+end
+-- shown while a shoulder press is BagSmith's (a window with the controller, or Split Stack's row), hidden otherwise
+function C:CatcherRefresh()
+	local want = (self.enabled and not self:Locked() and (self.boundView or self.menuSplit)) and true or false
+	local f = want and self:Catcher() or self.catcher
+	if not f then return end
+	if want then
+		if not f:IsShown() then pcall(f.EnableGamePadButton, f, true); f:Show() end
+	elseif f:IsShown() or self.shoulderKept and next(self.shoulderKept) then
+		self.shoulderKept = {}
+		self:StopSplitRepeat()
+		propagate(f, true)
+		pcall(f.EnableGamePadButton, f, false)
+		f:Hide()
+	end
 end
 function C:TargetIn(frame, btn)
 	local SN = nav()
@@ -1446,6 +1545,7 @@ function C:CombatStarted()
 	self:UnbindMenuAction()
 	self:UnbindKeys()   -- (2.5.0-beta2) before the fight's lock: bindings can't be changed in it
 	self:UnbindStop()
+	self:CatcherRefresh()   -- (2.5.0-beta8) the catcher let go before the fight's lock too
 	if not self.enabled then return end
 	local closed = false
 	for _, view in ipairs(self:Views()) do
@@ -1472,7 +1572,6 @@ end
 ------------------------------------------------------------------------
 function C:Enable()
 	self.enabled = true
-	if ns.Buttons and ns.Buttons.ClearReadable then ns.Buttons:ClearReadable() end   -- (2.5.0-beta7, see Buttons:Fill)
 	if self:Locked() then return end   -- (announced when the fight ends)
 	for _, view in ipairs(self:Views()) do
 		if view.frame:IsShown() and not self.registered[view] then self:Announce(view) end
@@ -1489,6 +1588,7 @@ function C:Disable()
 	-- the game's frame manager and navigation forget everything themselves when controller mode goes off
 	for view in pairs(self.registered) do if view.ctlGlow then view.ctlGlow:Hide() end end
 	self.registered, self.pendingHide = {}, {}
+	self:CatcherRefresh()   -- (2.5.0-beta8)
 end
 function C:CompanionLoaded()
 	local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
@@ -1538,14 +1638,22 @@ end
 -- as BagSmith's. The button the controller is on: only the game's own fields. The game's globals: only BagSmith's marks
 -- (other add-ons' own globals are theirs to have). At most C.TAINT_MAX lines.
 C.TAINT_MAX = 20
-C.TAINT_BUTTON_KEYS = { "readable", "hasItem", "count", "bagID", "hasStackSplit", "SplitStack", "isBag", "itemLocation", "BattlepayItemTexture", "NewItemTexture" }
+C.TAINT_BUTTON_KEYS = { "readable", "hasItem", "count", "bagID", "hasStackSplit", "SplitStack", "isBag", "itemLocation", "BattlepayItemTexture", "NewItemTexture", "buttonContext" }
+-- (2.5.0-beta8) typed in chat, the chat box's own state is marked by the typing itself: from a macro it isn't
+C.TAINT_MACRO = "Tip: run /bs taint from a macro; typed in chat, the chat box's own lines come from the typing."
 C.TAINT_CLEAN = "Nothing in the game's controller, bag, character or player frame state was marked by an add-on."
 function C:TaintTargets()
 	local SN = nav()
 	local G = GamepadSharedUtility
 	local health
 	if type(PlayerFrame_GetHealthBar) == "function" then local ok, h = pcall(PlayerFrame_GetHealthBar); if ok then health = h end end
+	-- (2.5.0-beta8) first: the game's own bag window's button bar (it read BagSmith's item buttons on every click, beta7)
+	-- and the character screen's, whose new key bindings showed the mark after it
+	local bags, char = _G.ContainerFrameCombinedBags, CharacterFrame
 	return {
+		{ "the game's bag window's button bar", type(bags) == "table" and bags.gamepadFooter or nil, 1 },
+		{ "the character screen's left button bar", type(char) == "table" and char.leftFooter or nil, 1 },
+		{ "the character screen's right button bar", type(char) == "table" and char.rightFooter or nil, 1 },
 		{ "SmartNavigation", SN, 2 },
 		{ "FrameControlsManager", GamepadMode and GamepadMode.FrameControlsManager, 1 },
 		{ "PopupHandler", GamepadMode and GamepadMode.PopupHandler, 1 },
@@ -1582,17 +1690,26 @@ function C:TaintScan()
 			end
 		end
 	end
-	for _, tg in ipairs(self:TaintTargets()) do scan(tg[1], tg[2], tg[3]) end
-	local SN = nav()
-	local btn = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
-	if type(btn) == "table" then
+	local function buttonKeys(label, btn)
+		if type(btn) ~= "table" then return end
 		for _, k in ipairs(C.TAINT_BUTTON_KEYS) do
 			if rawget(btn, k) ~= nil then
 				local ok, secure, owner = pcall(check, btn, k)
-				if ok and secure == false then add("the chosen button." .. k, owner) end
+				if ok and secure == false then add(label .. "." .. k, owner) end
 			end
 		end
 	end
+	local targets = self:TaintTargets()
+	for i = 1, 3 do scan(targets[i][1], targets[i][2], targets[i][3]) end
+	-- (2.5.0-beta8) one of BagSmith's own item buttons (the game's item button): none of the game's fields written on it
+	local B = ns.Buttons
+	for _, b in ipairs(B and B.all or {}) do
+		if b.IsShown and b:IsShown() then buttonKeys("a BagSmith item button", b); break end
+	end
+	for i = 4, #targets do scan(targets[i][1], targets[i][2], targets[i][3]) end
+	local SN = nav()
+	local btn = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
+	buttonKeys("the chosen button", btn)
 	for k in pairs(_G) do
 		if #found >= C.TAINT_MAX then break end
 		if type(k) == "string" and not k:find("^BagSmith") and not k:find("^SLASH_BAGSMITH") and not k:find("^BINDING_") then
@@ -1608,12 +1725,14 @@ function C:TaintReport()
 	if #found == 0 then ns:Print(C.TAINT_CLEAN); return end
 	ns:Print("Marked by an add-on (%d%s):", #found, #found >= C.TAINT_MAX and ", the first ones" or "")
 	for _, line in ipairs(found) do ns:Print("  %s", line) end
+	ns:Print(C.TAINT_MACRO)
 end
 
 function C:Start()
 	if self.started then return end
 	self.started = true
 	self:WatchBlocks()
+	self:Catcher()   -- (2.5.0-beta8) made once, at the start, never inside a window the game's navigation is reading
 	-- (the Gamepad companion, retired: still turned on, it keeps the controller, and the player is told once)
 	if self:CompanionLoaded() then
 		self.standingAside = true

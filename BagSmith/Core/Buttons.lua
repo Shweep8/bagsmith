@@ -19,11 +19,6 @@ local Buttons = {}
 ns.Buttons = Buttons
 
 Buttons.proxies, Buttons.byBag, Buttons.all = {}, {}, {}
--- (2.5.0-beta7) The Controller UI turned on: no readable mark left on the game's item buttons (see Buttons:Fill).
-function Buttons:ClearReadable()
-	for _, b in ipairs(self.all or {}) do b.readable = nil end
-	for _, b in ipairs(self.recent or {}) do b.readable = nil end
-end
 Buttons.cached, Buttons.lanes = {}, {}   -- keyed by host frame
 Buttons.created = false
 
@@ -351,7 +346,7 @@ function Buttons:Indicator(b, rec)
 	local info = type(bag) == "number" and ns.bagInfo[bag]
 	local kind = info and info.kind
 	if not (kind and db["glow_" .. kind]) then return nil end
-	local empty = not (b.hasItem and rec and not rec.empty)
+	local empty = not (b.filled and rec and not rec.empty)
 	-- (beta10 feedback, Shweep) empty and filled slots each choose: Inner Glow, Frame Color or Off
 	local style = db[(empty and "glowEmpty_" or "glowFilled_") .. kind]
 	if style ~= "glow" and style ~= "frame" then return nil end
@@ -588,7 +583,7 @@ function Buttons.EnsureCell(b, key)
 		jc:SetScript("OnLeave", function(self) ns.Junk:CellLeave(self) end)
 		jc:Hide()
 		b.colJunk = jc
-		if b.rec then ns.Junk:Decorate(b, b.hasItem and b.rec or nil) end
+		if b.rec then ns.Junk:Decorate(b, b.filled and b.rec or nil) end
 		return jc
 	end
 	return ns.Marks:MakeCell(b, key)
@@ -748,7 +743,7 @@ end
 
 function Buttons:RefreshSkin()
 	-- Blank slots keep their record (bag and slot) but have no item: no frame.
-	local function each(b) self:ApplyFrame(b); self:ApplyQuality(b, b.hasItem and b.rec or nil) end
+	local function each(b) self:ApplyFrame(b); self:ApplyQuality(b, b.filled and b.rec or nil) end
 	for _, b in ipairs(self.all) do each(b) end
 	for _, pool in pairs(self.cached) do for _, b in pairs(pool) do each(b) end end
 	for _, pool in pairs(self.mirrors) do for _, b in pairs(pool) do each(b) end end
@@ -757,7 +752,7 @@ end
 ns:OnSignal("SETTINGS_CHANGED", function(key) if key == nil or key == "skin" or key == "border" or key == "questFrame" or key == "borderWeight" then Buttons:RefreshSkin() end end)
 -- The item-level setting redraws every placed button's level text in place (no layout pass needed).
 function Buttons:RefreshItemLevels()
-	local function each(b) self:ItemLevel(b, b.hasItem and b.rec or nil) end
+	local function each(b) self:ItemLevel(b, b.filled and b.rec or nil) end
 	for _, b in ipairs(self.all) do each(b) end
 	for _, pool in pairs(self.cached) do for _, b in pairs(pool) do each(b) end end
 	for _, pool in pairs(self.mirrors) do for _, b in pairs(pool) do each(b) end end
@@ -801,7 +796,7 @@ function Buttons:BagGlow(b, rec)
 end
 function Buttons:RefreshGlows()
 	local function each(b)
-		if b.qFrame then self:ApplyQuality(b, b.hasItem and b.rec or nil) end   -- (beta9) the Frame Color style
+		if b.qFrame then self:ApplyQuality(b, b.filled and b.rec or nil) end   -- (beta9) the Frame Color style
 		self:BagGlow(b, b.rec)
 	end
 	for _, b in ipairs(self.all) do each(b) end
@@ -974,8 +969,8 @@ local function decorateSecure(b)
 	-- (using the item) when the auto-loot key is held over a lootable item,
 	-- but a modified left-click never becomes a normal click.
 	b:HookScript("OnClick", function(self, button)
-		if self.hasItem and ns.MarkAction then ns.MarkAction("item click") end   -- a box that follows is BagSmith's (1.2.0)
-		if button == "LeftButton" and IsAltKeyDown() and self.rec and self.hasItem and ns.Sections then ns.Sections:ItemMenu(self.rec, self) end
+		if self.filled and ns.MarkAction then ns.MarkAction("item click") end   -- a box that follows is BagSmith's (1.2.0)
+		if button == "LeftButton" and IsAltKeyDown() and self.rec and self.filled and ns.Sections then ns.Sections:ItemMenu(self.rec, self) end
 		-- A merged row right-clicked at the bank, the mailbox or the trade window (1.2.0 for the last two): the
 		-- game moved the stack behind it; the rest of that item's stacks follow.
 		local where = ns.Drop and ns.Drop.Where and ns.Drop:Where()
@@ -997,7 +992,7 @@ local function decorateSecure(b)
 	-- Before the game acts on a right-click in a trade: how many of this item the trade already holds, so the
 	-- clicked stack's placement can be told from a stack that was there before (1.2.0).
 	b:HookScript("OnMouseDown", function(self, button)
-		if button == "RightButton" and self.rec and self.hasItem and ns.Drop and ns.Drop.NoteTradeBaseline then ns.Drop:NoteTradeBaseline(self.rec) end
+		if button == "RightButton" and self.rec and self.filled and ns.Drop and ns.Drop.NoteTradeBaseline then ns.Drop:NoteTradeBaseline(self.rec) end
 		-- (1.4.0-beta5) the item about to be placed here by a click, read before the game places it; (1.4.0-beta7) and
 		-- this click is a new gesture, which ends any older pending drop check
 		self.placing = nil
@@ -1048,7 +1043,7 @@ local function decorateSecure(b)
 	hl:SetAllPoints(b)
 	addText(b)
 	b:SetScript("OnEnter", function(self)
-		if not self.hasItem then return end
+		if not self.filled then return end
 		ns:Fire("ITEM_MOUSE_ENTER", self)   -- the mouse owns this item's presentation from here (the plugin API's tooltip lease ends)
 		if ns.TooltipsOK() then
 			Buttons.PlaceTooltip(self)
@@ -1056,7 +1051,7 @@ local function decorateSecure(b)
 			GameTooltip:Show()
 		end
 		ns.Junk:RowHover(self, true); ns.Marks:RowHover(self, true)
-		CursorUpdate(self)
+		Buttons.UpdateCursor(self)
 		-- Hover for a moment to clear the "new" marker; a pass-through does not.
 		if self.rec and self.rec.isNew then Buttons:StartNewDismiss(self) end
 	end)
@@ -1065,6 +1060,14 @@ local function decorateSecure(b)
 	-- (1.5.0-beta4) /bs debug: hovering lists any game-template piece still visible on the slot (hooked after the
 	-- button's own OnEnter is set, so it isn't replaced)
 	if b.HookScript then b:HookScript("OnEnter", function(self) Buttons:ReportTemplate(self) end) end
+end
+
+-- (2.5.0-beta8) The cursor over an item, as the game's CursorUpdate does it but from BagSmith's own flag (the game's reads
+-- hasItem, which BagSmith no longer writes): the dressing-room cursor while the try-on key is held.
+function Buttons.UpdateCursor(b)
+	local dress = b and b.filled and IsModifiedClick and IsModifiedClick("DRESSUP")
+	local show = dress and ((InputUtil and InputUtil.ShowInspectCursor) or ShowInspectCursor)
+	if show then show() elseif ResetCursor then ResetCursor() end
 end
 
 local function makeButton(self, bag, slot)
@@ -1276,7 +1279,7 @@ function Buttons:Cooldown(b)
 	if not cd then return end
 	local rec = b.rec
 	local start, duration, enable = 0, 0, 0
-	if b.hasItem and rec and not rec.empty and not rec.cached and not rec.display and rec.bag and rec.slot
+	if b.filled and rec and not rec.empty and not rec.cached and not rec.display and rec.bag and rec.slot
 		and C_Container and C_Container.GetContainerItemCooldown then
 		start, duration, enable = C_Container.GetContainerItemCooldown(rec.bag, rec.slot)
 	end
@@ -1474,7 +1477,7 @@ local function decorateMirror(b)
 			if self.rec then GameTooltip:SetBagItem(self.bag, self:GetID()) else ns.TipText(GameTooltip, ns:BagName(self.bag), 1, 1, 1) end
 			GameTooltip:Show()
 		end
-		CursorUpdate(self)
+		Buttons.UpdateCursor(self)
 		-- Bag windows clear the "new" marker on hover too.
 		if self.rec and self.rec.isNew then Buttons:StartNewDismiss(self) end
 	end)
@@ -1592,14 +1595,15 @@ function Buttons:Fill(b, rec, opts)
 		b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 	end
 	globalChildPlaces(b, rec.globalChild)
-	-- (2.5.0-beta7, a tester on beta6: after moving an item, the character screen failed, "execution tainted by
-	-- 'BagSmith'"; Baganator's way, its own note: "This taints the SmartNav, so we skip it") A readable item's mark on the
-	-- game's own item button is read by the button's hover code, which the controller runs on the item it chooses; written
-	-- by BagSmith, it marked the game's controller handling as BagSmith's. With the Controller UI on it's never written
-	-- (it only gives the mouse a magnifying glass over letters and books); otherwise only a true one is.
-	local readable = rec.isReadable and true or nil
-	if b.secure and ns.Controller and ns.Controller.On and ns.Controller:On() then readable = nil end
-	b.rec, b.hasItem, b.readable = rec, true, readable
+	-- (2.5.0-beta8, a tester on beta7: after moving an item, the character screen and the party frames failed, "execution
+	-- tainted by 'BagSmith'") BagSmith's item buttons are the game's own item button, and every click on one (A, X's Use)
+	-- makes the game's own hidden bag window refresh its controller button bar, which reads the chosen button's hasItem
+	-- (and readable). Written by BagSmith, that marked the refresh as BagSmith's, and through the counter every one of the
+	-- game's button bars shares, everything after it until /reload. So BagSmith writes neither on its buttons (BagPad's rule:
+	-- never write fields onto the game's frames); its own flag is filled. (2.5.0-beta7 had stopped writing readable only.)
+	-- Given up: the game's magnifying glass over letters and books, and its Ctrl dressing-room cursor, over the main
+	-- window's items (both read those two fields); reading and trying on still work.
+	b.rec, b.filled = rec, true
 	local db = ns.db
 	self:ItemLevel(b, rec)
 	b.icon:Show()
@@ -1727,11 +1731,11 @@ function Buttons:LinkMark(b, rec)
 	b.linkMark:SetShown(on); b.linkCount:SetShown(on)
 	b.linkOn = on   -- (1.5.0) for the icon corners
 	-- the Pawn arrow shares the corner and rides above the shield while it shows: place it again
-	if b.pawnArrow and b.pawnArrow:IsShown() and ns.Pawn and ns.Pawn.Decorate and b.hasItem then ns.Pawn:Decorate(b, b.rec) end
+	if b.pawnArrow and b.pawnArrow:IsShown() and ns.Pawn and ns.Pawn.Decorate and b.filled then ns.Pawn:Decorate(b, b.rec) end
 end
 function Buttons:Blank(b, rec)
 	if ns.Usability then ns.Usability:Decorate(b, nil) end
-	b.rec, b.hasItem, b.readable = rec, nil, nil
+	b.rec, b.filled = rec, nil
 	Buttons:Cooldown(b)   -- (1.4.2) an empty slot shows no cooldown
 	self:ItemLevel(b, nil)
 	if ns.Junk then ns.Junk:Decorate(b, nil) end
