@@ -57,9 +57,14 @@ V.ScrollRange = nil; V.scroll.h = nil
 ------------------------------------------------------------------------
 -- 2. B: a spell waiting for an item is cancelled first
 ------------------------------------------------------------------------
+-- (by design since 2.5.0-beta7: the game's own secure "stop" cancels it, B bound to it while the spell waits; BagSmith's
+-- B no longer calls SpellStopTargeting itself: core_2_5_0_beta7_tests.lua)
 pad.targeting = true
-check(pad.back(V.frame) == true and not pad.targeting and V.frame:IsShown(), "a spell waiting for an item: B cancels it, the bags stay open")
-check(logged(pad, "SpellStopTargeting"), "(through the game's own SpellStopTargeting)")
+M.fire("CURRENT_SPELL_CAST_CHANGED")
+check(pad.back(V.frame) == true and V.frame:IsShown() and not logged(pad, "SpellStopTargeting"), "a spell waiting for an item: B leaves the bags open, and BagSmith doesn't stop the spell itself")
+check(pad.bindings.PAD2 and pad.bindings.PAD2.name == C.STOP_BUTTON, "(B is the game's own stop while it waits)")
+pad.targeting = nil
+M.fire("CURRENT_SPELL_CAST_CHANGED")
 
 ------------------------------------------------------------------------
 -- 3. The yes/no question and Filters, with the controller

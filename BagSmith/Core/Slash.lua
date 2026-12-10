@@ -199,6 +199,8 @@ local commands = {
 	end,
 	-- (1.5.0-beta4) every icon-corner mark, where it is, and anything wrong with it
 	corners = function() if ns.Corners then ns.Corners:Report() end end,
+	-- (2.5.0-beta7) for a tester: what of the game's controller, bag and character state an add-on has marked
+	taint = function() if ns.Controller and ns.Controller.TaintReport then ns.Controller:TaintReport() end end,
 	debug = function()
 		ns.db.debug = not ns.db.debug
 		ns:Print("Debug output %s.", ns.db.debug and "on" or "off")

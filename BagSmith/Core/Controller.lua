@@ -235,7 +235,9 @@ end
 function C:Back(view)
 	-- (2.5.0-beta4, Baganator's way, agreed by Shweep) a spell waiting for an item (a sharpening stone, an enchant): B
 	-- cancels it first, and the bags stay open
-	if SpellIsTargeting and SpellIsTargeting() then if SpellStopTargeting then SpellStopTargeting() end; return true end
+	-- (2.5.0-beta7, Baganator's way) the game's own secure "stop" does it while a spell waits (B is bound to it then,
+	-- C:TargetingChanged); BagSmith never calls SpellStopTargeting itself. Here B leaves the bags as they are.
+	if SpellIsTargeting and SpellIsTargeting() then return true end
 	if CursorHasItem and CursorHasItem() then if ClearCursor then ClearCursor() end; return true end
 	view:Hide()
 	return true
@@ -754,6 +756,38 @@ function C:BindOwner()
 	put:SetScript("OnClick", function() C:PutDown() end)
 	return self.bindOwner
 end
+-- (2.5.0-beta7) While a spell waits for an item (a sharpening stone, an enchant) and a BagSmith window has the controller,
+-- B is bound to a secure button whose action is the game's own "stop", so the game cancels it, not BagSmith's code
+-- (Baganator does the same). Let go when the spell no longer waits, the window loses the controller, a fight starts or
+-- controller mode goes off.
+C.STOP_BUTTON = "BagSmithControllerStopTargeting"
+function C:StopButton()
+	if self.stopButton ~= nil then return self.stopButton end
+	self.stopButton = false
+	local ok, b = pcall(CreateFrame, "Button", C.STOP_BUTTON, UIParent, "SecureActionButtonTemplate")
+	if not (ok and b) then return false end
+	b:Hide()
+	b:SetAttribute("type", "stop")
+	if b.RegisterForClicks then b:RegisterForClicks("AnyUp", "AnyDown") end
+	self.stopKeys = self.stopKeys or CreateFrame("Frame", "BagSmithControllerStopKeys", UIParent)
+	self.stopButton = b
+	return b
+end
+function C:TargetingChanged()
+	if not self.enabled or self:Locked() or not canBindKeys() then return end
+	local want = (SpellIsTargeting and SpellIsTargeting() and self.boundView ~= nil) and true or false
+	if want == (self.stopBound and true or false) then return end
+	if not want then self:UnbindStop(); return end
+	local b = self:StopButton()
+	if not b then return end
+	pcall(SetOverrideBindingClick, self.stopKeys, true, C.KEY_BACK, C.STOP_BUTTON)
+	self.stopBound = true
+end
+function C:UnbindStop()
+	if not self.stopBound then return end
+	self.stopBound = nil
+	if self.stopKeys and canBindKeys() and not self:Locked() then pcall(ClearOverrideBindings, self.stopKeys) end
+end
 function C:BindKeys(view)
 	if not (self.enabled and canBind()) or self:Locked() then return end
 	local o = self:BindOwner()
@@ -764,6 +798,7 @@ function C:BindKeys(view)
 	local SN = nav()
 	local cur = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
 	self:BindUse(view, cur)
+	self:TargetingChanged()   -- (2.5.0-beta7) a spell already waiting: B is the game's stop
 end
 -- view nil: whichever window has them
 function C:UnbindKeys(view)
@@ -771,6 +806,7 @@ function C:UnbindKeys(view)
 	if not (self.boundView or self.useBound) then return end
 	if canBind() and self.bindOwner and not self:Locked() then pcall(ClearOverrideBindings, self.bindOwner) end
 	self.boundView, self.useBound, self.useKey = nil, nil, nil
+	self:UnbindStop()   -- (2.5.0-beta7)
 end
 -- The chosen button's item button name, when it holds an item (not an empty slot, a header, a tab).
 function C:ItemName(btn)
@@ -1409,6 +1445,7 @@ function C:CombatStarted()
 	for _, f in ipairs(open) do if f:IsShown() then f:Hide() end end
 	self:UnbindMenuAction()
 	self:UnbindKeys()   -- (2.5.0-beta2) before the fight's lock: bindings can't be changed in it
+	self:UnbindStop()
 	if not self.enabled then return end
 	local closed = false
 	for _, view in ipairs(self:Views()) do
@@ -1435,6 +1472,7 @@ end
 ------------------------------------------------------------------------
 function C:Enable()
 	self.enabled = true
+	if ns.Buttons and ns.Buttons.ClearReadable then ns.Buttons:ClearReadable() end   -- (2.5.0-beta7, see Buttons:Fill)
 	if self:Locked() then return end   -- (announced when the fight ends)
 	for _, view in ipairs(self:Views()) do
 		if view.frame:IsShown() and not self.registered[view] then self:Announce(view) end
@@ -1442,6 +1480,7 @@ function C:Enable()
 end
 function C:Disable()
 	self:UnbindKeys()
+	self:UnbindStop()
 	for _, view in ipairs(self:Views()) do self:HidePrompts(view) end
 	self:UnbindMenuAction()
 	for f in pairs(self.popups) do f.ctlOpen = nil end
@@ -1494,6 +1533,83 @@ function C:BlockSeen(addon, fn)
 	ns:Print("Blocked: %s%s", what, #places > 0 and table.concat(places, " < ") or "(no trace)")
 end
 
+-- (2.5.0-beta7) /bs taint: whether any of the game's controller, bag, character or player frame state was written by an
+-- add-on (the game's own check, issecurevariable: it only reads), so a tester can name what marked the game's handling
+-- as BagSmith's. The button the controller is on: only the game's own fields. The game's globals: only BagSmith's marks
+-- (other add-ons' own globals are theirs to have). At most C.TAINT_MAX lines.
+C.TAINT_MAX = 20
+C.TAINT_BUTTON_KEYS = { "readable", "hasItem", "count", "bagID", "hasStackSplit", "SplitStack", "isBag", "itemLocation", "BattlepayItemTexture", "NewItemTexture" }
+C.TAINT_CLEAN = "Nothing in the game's controller, bag, character or player frame state was marked by an add-on."
+function C:TaintTargets()
+	local SN = nav()
+	local G = GamepadSharedUtility
+	local health
+	if type(PlayerFrame_GetHealthBar) == "function" then local ok, h = pcall(PlayerFrame_GetHealthBar); if ok then health = h end end
+	return {
+		{ "SmartNavigation", SN, 2 },
+		{ "FrameControlsManager", GamepadMode and GamepadMode.FrameControlsManager, 1 },
+		{ "PopupHandler", GamepadMode and GamepadMode.PopupHandler, 1 },
+		{ "InputBindingManager", G and G.InputBindingManager, 2 },
+		{ "GamepadRadial", GamepadRadial, 1 },
+		{ "CharacterFrame", CharacterFrame, 0 },
+		{ "PaperDollFrame", PaperDollFrame, 0 },
+		{ "PlayerFrame's health bar", health, 0 },
+		{ "StackSplitFrame", StackSplitFrame, 0 },
+		{ "MerchantFrame", MerchantFrame, 0 },
+		{ "GameTooltip", GameTooltip, 0 },
+	}
+end
+function C:TaintScan()
+	local found, seen = {}, {}
+	local check = issecurevariable
+	if type(check) ~= "function" then return nil end
+	local function add(label, owner)
+		if #found < C.TAINT_MAX then found[#found + 1] = label .. " (" .. tostring(owner or "an add-on") .. ")" end
+	end
+	local function scan(label, t, depth)
+		if type(t) ~= "table" or seen[t] or #found >= C.TAINT_MAX then return end
+		seen[t] = true
+		for k in pairs(t) do
+			if #found >= C.TAINT_MAX then return end
+			local kt = type(k)
+			if kt == "string" or kt == "number" then
+				local ok, secure, owner = pcall(check, t, k)
+				if ok and secure == false then add(label .. "." .. tostring(k), owner) end
+				if depth > 0 then
+					local v = rawget(t, k)
+					if type(v) == "table" then scan(label .. "." .. tostring(k), v, depth - 1) end
+				end
+			end
+		end
+	end
+	for _, tg in ipairs(self:TaintTargets()) do scan(tg[1], tg[2], tg[3]) end
+	local SN = nav()
+	local btn = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
+	if type(btn) == "table" then
+		for _, k in ipairs(C.TAINT_BUTTON_KEYS) do
+			if rawget(btn, k) ~= nil then
+				local ok, secure, owner = pcall(check, btn, k)
+				if ok and secure == false then add("the chosen button." .. k, owner) end
+			end
+		end
+	end
+	for k in pairs(_G) do
+		if #found >= C.TAINT_MAX then break end
+		if type(k) == "string" and not k:find("^BagSmith") and not k:find("^SLASH_BAGSMITH") and not k:find("^BINDING_") then
+			local ok, secure, owner = pcall(check, k)
+			if ok and secure == false and owner == "BagSmith" then add("_G." .. k, owner) end
+		end
+	end
+	return found
+end
+function C:TaintReport()
+	local found = self:TaintScan()
+	if not found then ns:Print("This game client can't check that."); return end
+	if #found == 0 then ns:Print(C.TAINT_CLEAN); return end
+	ns:Print("Marked by an add-on (%d%s):", #found, #found >= C.TAINT_MAX and ", the first ones" or "")
+	for _, line in ipairs(found) do ns:Print("  %s", line) end
+end
+
 function C:Start()
 	if self.started then return end
 	self.started = true
@@ -1520,6 +1636,7 @@ function C:Start()
 	-- (2.5.0-beta6) an item picked up or put down: Use becomes Put Down (and back), and the prompts say so
 	ns:On("CURSOR_CHANGED", function() C:CursorChanged() end)
 	ns:On("CURSOR_UPDATE", function() C:CursorChanged() end)
+	ns:On("CURRENT_SPELL_CAST_CHANGED", function() C:TargetingChanged() end)   -- (2.5.0-beta7) a spell starts or stops waiting
 	ns:On("PLAYER_REGEN_ENABLED", function() C:CombatEnded() end)
 	local IU = InputUtil
 	if IU and type(IU.RegisterForInterfaceTransitions) == "function" and type(IU.RegisterGamepadInit) == "function" then

@@ -19,6 +19,11 @@ local Buttons = {}
 ns.Buttons = Buttons
 
 Buttons.proxies, Buttons.byBag, Buttons.all = {}, {}, {}
+-- (2.5.0-beta7) The Controller UI turned on: no readable mark left on the game's item buttons (see Buttons:Fill).
+function Buttons:ClearReadable()
+	for _, b in ipairs(self.all or {}) do b.readable = nil end
+	for _, b in ipairs(self.recent or {}) do b.readable = nil end
+end
 Buttons.cached, Buttons.lanes = {}, {}   -- keyed by host frame
 Buttons.created = false
 
@@ -1587,7 +1592,14 @@ function Buttons:Fill(b, rec, opts)
 		b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 	end
 	globalChildPlaces(b, rec.globalChild)
-	b.rec, b.hasItem, b.readable = rec, true, rec.isReadable
+	-- (2.5.0-beta7, a tester on beta6: after moving an item, the character screen failed, "execution tainted by
+	-- 'BagSmith'"; Baganator's way, its own note: "This taints the SmartNav, so we skip it") A readable item's mark on the
+	-- game's own item button is read by the button's hover code, which the controller runs on the item it chooses; written
+	-- by BagSmith, it marked the game's controller handling as BagSmith's. With the Controller UI on it's never written
+	-- (it only gives the mouse a magnifying glass over letters and books); otherwise only a true one is.
+	local readable = rec.isReadable and true or nil
+	if b.secure and ns.Controller and ns.Controller.On and ns.Controller:On() then readable = nil end
+	b.rec, b.hasItem, b.readable = rec, true, readable
 	local db = ns.db
 	self:ItemLevel(b, rec)
 	b.icon:Show()
