@@ -128,8 +128,11 @@ tap("PADDUP"); settle()
 check(db.fixH == 580 and select(4, rect()) == 580, "up: 20 taller")
 tap("PADDDOWN"); tap("PADDLEFT"); tap("PADDLEFT"); settle()
 check(db.fixH == 560 and db.fixW == 600 and h.label.text:GetText() == "600 wide and 560 tall", "down and left: shorter and narrower, the line as it goes")
+local realLeast = V.MinWidthNow
+V.MinWidthNow = function() return 520 end   -- (a footer or tabs that need more than the 440 every window allows)
 for _ = 1, 40 do C:MoveSizeStep("LEFT") end
-check(db.fixW >= 440 and db.fixW >= (V:MinWidthNow() or 440), "never narrower than the window can be (" .. db.fixW .. ")")
+V.MinWidthNow = realLeast
+check(db.fixW == 520, "never narrower than the window can be, here 520 (" .. db.fixW .. ")")
 -- X: the default size while sizing
 tap("PAD3"); settle()
 check(db.fixW == 620 and db.fixH == 560, "X while sizing: the default size")
@@ -226,7 +229,8 @@ tap("PADDLEFT")
 local inFight = db.point[4]
 pad.fight(true); settle()
 check(not C:MovingSizing() and db.point[4] == inFight and pad.bindings.PADDUP == nil, "a fight: it ends, kept as it is, its keys let go first")
-check(C:MoveSizeStart(V) == false and has(UIErrorsFrame.messages, C.COMBAT_ERROR), "and doesn't start in one")
+V.ctlRefused = nil
+check(C:MoveSizeStart(V) == false and has(UIErrorsFrame.messages, C.COMBAT_ERROR) and not V.ctlRefused, "and doesn't start in one (it doesn't even try to open the bags)")
 pad.fight(false); settle()
 n.Window:Show(); settle()
 -- the window closing ends it

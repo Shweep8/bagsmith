@@ -2363,7 +2363,7 @@ function C:MoveSizeEnd(keep)
 			if G.w ~= ms.global[1] or G.h ~= ms.global[2] then G.w, G.h = ms.global[1], ms.global[2]; view:ApplySize(); view:Refresh(true) end
 		end
 		if ns.RepositionPanels then ns:RepositionPanels() end
-	elseif ms.changed and view.ShowSizeInSettings and not (view.GlobalSize and view:GlobalSize()) then
+	elseif ms.changed and not ms.onEnd and view.ShowSizeInSettings and not (view.GlobalSize and view:GlobalSize()) then
 		view:ShowSizeInSettings()
 	end
 	local h = view.ctlMove
@@ -2677,7 +2677,7 @@ function C:CombatStarted()
 	for f in pairs(self.popups) do open[#open + 1] = f end
 	for _, f in ipairs(open) do if f:IsShown() then f:Hide() end end
 	self:UnbindMenuAction()
-	self:MoveSizeEnd(true)   -- (2.5.0-beta12) Move & Size ends, kept, before the fight's lock
+	-- (2.5.0-beta12) Move & Size ends with its window, which closes below (C:Hidden), before the fight's lock
 	self:UnbindKeys()   -- (2.5.0-beta2) before the fight's lock: bindings can't be changed in it
 	self:UnbindStop()
 	self:CatcherRefresh()   -- (2.5.0-beta8) the catcher let go before the fight's lock too
