@@ -1086,7 +1086,7 @@ function Buttons:ControllerOn()
 	for _, list in ipairs({ self.all or {}, self.recent or {} }) do
 		for _, b in ipairs(list) do if b.secure then b.hasItem, b.readable = nil, nil end end
 	end
-	if not self.reloadNoted then self.reloadNoted = true; ns:Print(Buttons.RELOAD_NOTE) end
+	ns:Print(Buttons.RELOAD_NOTE)   -- (once: after this the fields are never written again this session)
 end
 
 -- (2.5.0-beta8) The cursor over an item, as the game's CursorUpdate does it but from BagSmith's own flag (the game's reads
