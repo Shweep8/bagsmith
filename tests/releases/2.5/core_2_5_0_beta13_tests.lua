@@ -93,7 +93,11 @@ for _, id in ipairs(digits) do if pad.go(kb.letters[id], "up") ~= nil then let =
 for _, c in ipairs(kb.chips) do for _, d in ipairs({ "up", "down", "left", "right" }) do if pad.go(c, d) ~= nil then let = false end end end
 check(let, "nothing suggested: the number keys' Up back to the game's own, the row's links gone")
 pad.back(kb)
--- a box with no words: none set
+-- a box with no words, right after a search that had some: none left
+words = { "apple", "apricot" }
+pad.click(box); C:KeySet("ap")
+check(pad.go(kb.letters["1"], "up") ~= nil, "(setup) a search with suggestions: the number keys linked up")
+pad.back(kb)
 local plain = CreateFrame("EditBox", nil, host, "InputBoxTemplate"); plain:Show()
 C:TypingBox(plain); pad.click(plain); C:KeySet("ap")
 local none = true
