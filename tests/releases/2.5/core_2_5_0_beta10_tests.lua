@@ -92,6 +92,7 @@ local fl = n.Popups.filters and n.Popups.filters[V]
 check(fl and fl.ctlOpen and fl.ctlStrip and fl.ctlStrip.shown, "Filters: a strip of its own")
 check(says(pad, fl.ctlStrip, "PAD1") == "Select" and says(pad, fl.ctlStrip, "PAD2") == "Back", "Select and Back (" .. strip(pad, fl.ctlStrip) .. ")")
 check(not pad.ignored[fl.search] and fl.search.OnSmartNavClick ~= nil, "its search box is a stop now: A opens the keyboard")
+check(fl.sheetBox and fl.sheetBox.OnSmartNavClick ~= nil, "and its other boxes (a tab's name) too")
 pad.back(fl)
 check(not fl:IsShown() and not fl.ctlStrip.shown and pad.focused == V.frame, "B: closed, back on the bags")
 for _, f in ipairs(pad.footers) do
@@ -175,8 +176,9 @@ local host = CreateFrame("Frame", nil, UIParent); host:Show()
 local box = CreateFrame("EditBox", nil, host, "InputBoxTemplate")
 box:SetNumeric(true); box:SetMaxLetters(2); box:Show()
 box.bsStep = 5
-local applied, escaped = nil, 0
+local applied, escaped, typed = nil, 0, 0
 box:SetScript("OnEnterPressed", function(b) applied = b:GetText() end)
+box:SetScript("OnTextChanged", function(b, user) if user or n.typedByKeyboard then typed = typed + 1 end end)
 box:SetScript("OnEscapePressed", function(b) escaped = escaped + 1; b:SetText("30") end)
 box:SetText("30")
 C:TypingBox(box)
@@ -189,6 +191,7 @@ check(kb:GetWidth() < 260, "(narrow: three keys across)")
 check(says(pad, kb.ctlStrip, "PADLSHOULDER/PADRSHOULDER") == "Change" and not says(pad, kb.ctlStrip, "PAD4"), "its strip: LB/RB Change, no Space (" .. strip(pad, kb.ctlStrip) .. ")")
 tap(pad, "PADRSHOULDER")
 check(box:GetText() == "35", "RB: up one step (the box's own, 5)")
+check(typed == 1 and not n.typedByKeyboard, "a box that takes only what's typed takes the keyboard's (and only while it types)")
 tap(pad, "PADLSHOULDER"); tap(pad, "PADLSHOULDER")
 check(box:GetText() == "25", "LB: down")
 for _ = 1, 20 do tap(pad, "PADRSHOULDER") end
@@ -293,6 +296,7 @@ check(settings:find("w.value.bsNumeric = true", 1, true) and settings:find("s.va
 local rules = slurp("BagSmith/Frames/RuleList.lua")
 check(rules:find("b.bsNumeric = true", 1, true) and rules:find("if user or ns.typedByKeyboard then onChange(n) end", 1, true), "Filters' numbers: the number pad, applied as you type")
 check(slurp("BagSmith/Frames/WhatsNew.lua"):find("f.url.bsNoTyping = true", 1, true), "What's New's address: only to copy from")
+do local _, c = slurp("BagSmith/Frames/Popups.lua"):gsub("f%.edit%.bsNoTyping = true", ""); check(c == 2, "the link box and a profile's code box: only to copy from (" .. c .. ")") end
 check(slurp("BagSmith/Frames/SectionEditor.lua"):find("if user or ns.typedByKeyboard then E:Error", 1, true), "the section editor's name takes the keyboard's typing")
 check(slurp("BagSmith/Frames/IconPicker.lua"):find("ns.typedByKeyboard", 1, true), "the icon picker's search takes the keyboard's typing")
 
