@@ -55,6 +55,7 @@ function ns.ShowLink(title, url)
 		f.edit = CreateFrame("EditBox", "BagSmithLinkBox", f, "InputBoxTemplate")
 		f.edit:SetHeight(22); f.edit:SetPoint("TOPLEFT", 22, -60); f.edit:SetPoint("TOPRIGHT", -18, -60)
 		f.edit:SetAutoFocus(false)
+		f.edit.bsNoTyping = true   -- (2.5.0-beta10) only to copy from: the controller's keyboard passes it over
 		f.edit:SetScript("OnTextChanged", function(e, user) if user and e:GetText() ~= f.url then e:SetText(f.url); e:HighlightText() end end)
 		f.edit:SetScript("OnEditFocusGained", function(e) e:HighlightText() end)
 		f.edit:SetScript("OnMouseUp", function(e) e:HighlightText() end)
@@ -113,6 +114,7 @@ function ns.ShareWindow(mode, mode2)
 		f.scroll:SetPoint("TOPLEFT", 6, -6); f.scroll:SetPoint("BOTTOMRIGHT", -6, 6)
 		f.edit = CreateFrame("EditBox", nil, f.scroll)
 		f.edit:SetMultiLine(true); f.edit:SetAutoFocus(false); f.edit:SetFontObject(ChatFontNormal)
+		f.edit.bsNoTyping = true   -- (2.5.0-beta10) a profile's code, pasted or copied: not typed on the controller's keyboard
 		f.edit:SetWidth(440 - 32 - 12)
 		f.scroll:SetScrollChild(f.edit)
 		f.scroll:EnableMouseWheel(true)
@@ -243,7 +245,7 @@ function ns.Confirm(anchor, text, onYes, onNo)
 		f:SetScript("OnKeyDown", function(s, key) if key == "ESCAPE" then s:Hide() end end)
 		Popups.confirm = f
 		-- (2.5.0-beta4) with a controller, the question takes it; it starts on Cancel (B cancels too)
-		if ns.Controller and ns.Controller.WatchPopup then ns.Controller:WatchPopup(f, function(fr) return fr.no end) end
+		if ns.Controller and ns.Controller.WatchPopup then ns.Controller:WatchPopup(f, function(fr) return fr.no end, "ask") end   -- (2.5.0-beta10) its strip: Select, Cancel
 	end
 	if f:IsShown() then f:Hide() end   -- an earlier question closes first (its Cancel runs)
 	f.text:SetText(text)
@@ -386,6 +388,7 @@ function Popups:BuildFilters(view)
 	local search = CreateFrame("EditBox", nil, f, "SearchBoxTemplate")
 	search:SetPoint("TOPLEFT", FPAD + 4, y); search:SetPoint("TOPRIGHT", -FPAD, y); search:SetHeight(24)
 	search:SetAutoFocus(false)
+	search.bsSearch = true   -- (2.5.0-beta10) the controller's keyboard: no capital to start
 	search:HookScript("OnTextChanged", function(box)
 		local v = Popups.view
 		if not v or Popups.syncing then return end
@@ -398,11 +401,11 @@ function Popups:BuildFilters(view)
 	end)
 	search:SetScript("OnEscapePressed", function(box) box:ClearFocus() end)
 	f.search = search
-	-- (2.5.0-beta4) with a controller, the panel takes it, starting on its first choice; its search box is passed over
-	-- (typing comes later)
+	-- (2.5.0-beta4) with a controller, the panel takes it, starting on its first choice; (2.5.0-beta10) its strip says
+	-- Select and Back, and A on its search box opens BagSmith's keyboard
 	if ns.Controller and ns.Controller.WatchPopup then
-		ns.Controller:WatchPopup(f, function(fr) return fr.checks and fr.checks[1] end)
-		if type(SmartNavigation_MarkFrameIgnored) == "function" then pcall(SmartNavigation_MarkFrameIgnored, search) end
+		ns.Controller:WatchPopup(f, function(fr) return fr.checks and fr.checks[1] end, "basic")
+		ns.Controller:TypingBox(search)
 	end
 	local shint = fs(f); shint:SetPoint("TOPLEFT", FPAD, y - 28); tint(shint, "muted")
 	shint:SetText("Words match names and types. Shortcuts: boe, bop, new, q:rare, t:herb, il>20. A saved tab keeps its search.")

@@ -694,6 +694,7 @@ function View:Build()
 		search:SetPoint("TOPRIGHT", title, "BOTTOMRIGHT", -70, -2)
 		search:SetHeight(TOOL_H)
 		search:SetAutoFocus(false)
+		search.bsSearch = true   -- (2.5.0-beta10) the controller's keyboard: a search starts without a capital
 		-- Above the drag band: in Travel Mode the search sits in the title row.
 		search:SetFrameLevel(drag:GetFrameLevel() + 3)
 		search:HookScript("OnTextChanged", function(box)

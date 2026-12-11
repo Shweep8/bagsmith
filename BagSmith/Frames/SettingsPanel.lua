@@ -2561,6 +2561,7 @@ function Panel:Step(key, label, step, fmt, help, info, opts)
 		w.value = CreateFrame("EditBox", nil, w, "InputBoxTemplate")
 		w.value:SetSize(48, 22); w.value:SetAutoFocus(false); w.value:SetMaxLetters(4)
 		if w.value.SetNumeric then w.value:SetNumeric(true) end   -- digits only: no decimals, no minus sign
+		w.value.bsNumeric = true   -- (2.5.0-beta10) the controller's number pad
 		w.value:SetJustifyH("CENTER")
 		w.value:SetScript("OnEnterPressed", stepCommit)
 		w.value:SetScript("OnEscapePressed", function(box) stepShow(box:GetParent()); box:ClearFocus() end)
@@ -2574,6 +2575,7 @@ function Panel:Step(key, label, step, fmt, help, info, opts)
 		return w
 	end)
 	s.key, s.step = key, step
+	s.value.bsStep = step   -- (2.5.0-beta10) the controller's shoulders step the number pad's number by the row's own step
 	s.percent = fmt:find("%%%%") ~= nil
 	local cy = layoutRow(s, label, help, 24 + 56 + 24 + 12, 22)
 	s.plus:ClearAllPoints(); s.plus:SetPoint("TOPRIGHT", s, "TOPRIGHT", 0, cy)

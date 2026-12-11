@@ -113,7 +113,8 @@ function Picker:Create()
 	f.kindBtn.tip = "Pick a kind of item"
 	f.edit = CreateFrame("EditBox", "BagSmithIconPickerSearch", f, "InputBoxTemplate")
 	f.edit:SetHeight(22); f.edit:SetPoint("TOPLEFT", 24, -70); f.edit:SetWidth(WIN_W - 48); f.edit:SetAutoFocus(false)
-	f.edit:SetScript("OnTextChanged", function(e, user) if user ~= false then Picker:Typing(e:GetText()) end end)
+	f.edit.bsSearch = true   -- (2.5.0-beta10) the controller's keyboard: no capital to start
+	f.edit:SetScript("OnTextChanged", function(e, user) if user ~= false or ns.typedByKeyboard then Picker:Typing(e:GetText()) end end)
 	f.edit:SetScript("OnEscapePressed", function(e) e:ClearFocus() end)
 	f.edit:SetScript("OnEnterPressed", function(e) e:ClearFocus(); Picker:Refresh() end)
 	-- (2.0.0-beta3) at the right end of the box's row: where icons can be looked up (the box is narrowed for it in Draw)

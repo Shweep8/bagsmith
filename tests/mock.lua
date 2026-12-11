@@ -114,7 +114,12 @@ local function frameMethods(f)
 	f.SetScrollChild = function(self, c) self.child = c end
 	f.SetVerticalScroll = function(self, v) self.verticalScroll = v end
 	f.GetVerticalScroll = function(self) return self.verticalScroll or 0 end
-	f.SetAutoFocus, f.ClearFocus, f.SetMaxLetters, f.SetFocus, f.SetNumeric, f.SetJustifyH = noop, noop, noop, noop, noop, noop
+	f.SetAutoFocus, f.ClearFocus, f.SetFocus, f.SetJustifyH = noop, noop, noop, noop
+	-- (2.5.0-beta10) recorded: a box for numbers only, and how many letters it holds (the controller's keyboard reads both)
+	f.SetNumeric = function(self, on) self.numeric = on and true or false end
+	f.IsNumeric = function(self) return self.numeric == true end
+	f.SetMaxLetters = function(self, n) self.maxLetters = n end
+	f.GetMaxLetters = function(self) return self.maxLetters or 0 end
 	f.SetMultiLine = f.SetMultiLine or noop
 	f.EnableKeyboard = f.EnableKeyboard or function(self, on) self.keyboard = on end
 	-- (2.5.0-beta8) a frame that takes controller presses first: whether it's on, and whether the press it just had goes
@@ -132,7 +137,12 @@ local function frameMethods(f)
 	f.GetObjectType = function(self) return self.kind or "Frame" end
 	f.GetName = function(self) return self.name end
 	f.GetChildren = function(self) return unpack(self.children) end
-	f.SetText = function(self, t) self.text = t end
+	-- (2.5.0-beta10) with M.faithfulEditBox, as the game does: a box's text set from code runs its OnTextChanged, as not
+	-- typed (userInput false)
+	f.SetText = function(self, t)
+		self.text = t
+		if M.faithfulEditBox and self.kind == "EditBox" and self.scripts and self.scripts.OnTextChanged then self.scripts.OnTextChanged(self, false) end
+	end
 	f.GetText = function(self) return self.text or "" end
 	f.regions = {}
 	-- Regions are remembered on their frame so the look checks can read them.

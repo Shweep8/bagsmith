@@ -57,7 +57,7 @@ function E:Window()
 	f.edit:SetAutoFocus(false); f.edit:SetMaxLetters(40)
 	f.edit:SetScript("OnEnterPressed", function(box) box:ClearFocus() end)
 	f.edit:SetScript("OnEscapePressed", function(box) box:ClearFocus() end)
-	f.edit:SetScript("OnTextChanged", function(box, user) if user then E:Error("") end end)
+	f.edit:SetScript("OnTextChanged", function(box, user) if user or ns.typedByKeyboard then E:Error("") end end)   -- (2.5.0-beta10) the keyboard's typing too
 	f.ask = text(f); f.ask:SetPoint("TOPLEFT", PAD, -90); f.ask:SetText("Put an item in this section when it fits")
 	f.all = ns.TextButton(f, "all of these", 92, function() E:SetMode("all") end); f.all:SetHeight(20); f.all:SetPoint("TOPLEFT", PAD, -108)
 	f.any = ns.TextButton(f, "any one of these", 118, function() E:SetMode("any") end); f.any:SetHeight(20); f.any:SetPoint("LEFT", f.all, "RIGHT", 6, 0)

@@ -145,11 +145,12 @@ function C:Setup(view)
 	if SN and type(SN.SetSmartNavPanelInfoAddedCallback) == "function" then
 		pcall(SN.SetSmartNavPanelInfoAddedCallback, SN, f, function() C:Target(view, C:FirstItem(view)) end)
 	end
-	-- not for a controller (yet): the search box (typing comes with the View button, a later beta) and the resize grip
+	-- not for a controller: the resize grip. (2.5.0-beta10) The search box is a stop now: A on it (or the View button
+	-- anywhere in the window) opens BagSmith's keyboard.
 	if type(SmartNavigation_MarkFrameIgnored) == "function" then
-		if view.search then pcall(SmartNavigation_MarkFrameIgnored, view.search) end
 		if view.grip then pcall(SmartNavigation_MarkFrameIgnored, view.grip) end
 	end
+	if view.search then self:TypingBox(view.search) end
 end
 
 ------------------------------------------------------------------------
@@ -249,6 +250,10 @@ end
 local function isButton(b)
 	local t = b and b.GetObjectType and b:GetObjectType()
 	return t == "Button" or t == "ItemButton" or t == "CheckButton"
+end
+-- (2.5.0-beta10) a box for typing that A opens the keyboard on: a stop like a button
+local function isTypingBox(b)
+	return b and b.GetObjectType and b:GetObjectType() == "EditBox" and b.OnSmartNavClick ~= nil and not b.bsNoTyping
 end
 -- A button's place in its window's list: left, top, width, height (from where the layout put it).
 local function place(b)
@@ -633,7 +638,7 @@ function C:TopRows(view)
 		for _, c in ipairs({ fr:GetChildren() }) do
 			if c.bsArt then
 				self:PassArt(c)
-			elseif take and not away[c] and c.IsShown and c:IsShown() and isButton(c) then
+			elseif take and not away[c] and c.IsShown and c:IsShown() and (isButton(c) or isTypingBox(c)) then
 				local l, bt, w, h = rectOf(c)
 				if l and not ignoredNav(c) and (not listTop or bt + h / 2 > listTop) then
 					found[#found + 1] = { b = c, x = l, y = bt, w = w, h = h }
@@ -1003,7 +1008,10 @@ function C:InBagSmith() return (self.enabled and (self.boundView ~= nil or self.
 function C:PopupOpened(f, first)
 	f.ctlOpen = true
 	self.popups[f] = true
-	f.SmartNavigationCloseHandler = function() f:Hide(); return true end
+	f.SmartNavigationCloseHandler = function()
+		if f.ctlBack then return f.ctlBack() end   -- (2.5.0-beta10) the keyboard's own B
+		f:Hide(); return true
+	end
 	f.StartFocus = function()
 		C.popupFocus = f
 		-- the menu again (the triggers brought the controller back): A on the entry chosen, as before
@@ -1011,16 +1019,22 @@ function C:PopupOpened(f, first)
 			local SN = nav()
 			C:MenuChosen(f, SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil)
 		end
+		C:ShowStrip(f)   -- (2.5.0-beta10) its own button strip, while it has the controller
 	end
 	f.EndFocus = function()
 		if C.popupFocus == f then C.popupFocus = nil end
 		-- the controller gone to another window with the menu still open: A is the game's own there
 		if f == C.menu then C:UnbindMenuAction() end
+		C:HideStrip(f)
 	end
 	if not f.ctlHooked then
 		f.ctlHooked = true
 		f:HookScript("OnHide", function(fr) C:PopupClosed(fr) end)
 	end
+	-- (2.5.0-beta10) its strip made now, before the game has the pop-up (never made inside one it has open); its boxes
+	-- for typing are stops (A opens the keyboard)
+	self:PopupStrip(f)
+	if f ~= self.kb then self:PassTyping(f) end
 	local M = fcm()
 	if M and type(M.HandlePopupShown) == "function" then pcall(M.HandlePopupShown, M, f)
 	elseif M and type(M.FrameShown) == "function" then pcall(M.FrameShown, M, f, true) end
@@ -1030,6 +1044,7 @@ function C:PopupClosed(f)
 	if not f.ctlOpen then return end
 	f.ctlOpen = nil
 	self.popups[f] = nil
+	self:HideStrip(f)   -- (2.5.0-beta10)
 	if self.popupFocus == f then self.popupFocus = nil end
 	if f == self.menu then self:UnbindMenuAction() end
 	if self:Locked() then self.pending[f] = true; return end
@@ -1044,10 +1059,12 @@ function C:ForgetPopup(f)
 	if SN and type(SN.HandlePanelClose) == "function" then pcall(SN.HandlePanelClose, SN, f) end
 end
 -- A pop-up of BagSmith's other than a menu (the yes/no question, Filters): handed over whenever it shows while the
--- controller is in BagSmith. first: the control to start on, or a function that finds it.
-function C:WatchPopup(f, first)
+-- controller is in BagSmith. first: the control to start on, or a function that finds it. (2.5.0-beta10) kind: its own
+-- button strip ("ask": Select and Cancel; "basic": Select and Back), nil for none.
+function C:WatchPopup(f, first, kind)
 	if f.ctlWatched then return end
 	f.ctlWatched = true
+	f.ctlStripKind = f.ctlStripKind or kind
 	f:HookScript("OnShow", function(fr) C:PopupShown(fr, first) end)
 end
 function C:PopupShown(f, first)
@@ -1073,14 +1090,27 @@ function C:WindowShown(f)
 	self:PopupOpened(f, nil)
 	self:FollowWindow(f)
 end
--- Boxes for typing, anywhere in the window: passed over (each once).
+-- Boxes for typing, anywhere in the window: (2.5.0-beta10) stops, A opens BagSmith's keyboard on them; a box only to
+-- copy from (a link, a profile's code) is still passed over (each once).
 C.typingPassed = setmetatable({}, { __mode = "k" })
+function C:TypingBox(c)
+	if not c then return end
+	if c.bsNoTyping then
+		if not C.typingPassed[c] and type(SmartNavigation_MarkFrameIgnored) == "function" then C.typingPassed[c] = true; pcall(SmartNavigation_MarkFrameIgnored, c) end
+		return
+	end
+	-- what the game's navigation does on A, where a button has it (BagSmith's own box: never a field on the game's frames)
+	if c.OnSmartNavClick == nil then c.OnSmartNavClick = function(b) return C:TypeIn(b) end end
+	-- a search box's own little x: the keyboard deletes instead (the game's own search box passes it over too)
+	local x = c.clearButton
+	if x and not C.typingPassed[x] and type(SmartNavigation_MarkFrameIgnored) == "function" then C.typingPassed[x] = true; pcall(SmartNavigation_MarkFrameIgnored, x) end
+end
 function C:PassTyping(f, depth)
 	depth = depth or 0
-	if depth > 12 or not (f.GetChildren and type(SmartNavigation_MarkFrameIgnored) == "function") then return end
+	if depth > 12 or not f.GetChildren then return end
 	for _, c in ipairs({ f:GetChildren() }) do
 		if c.GetObjectType and c:GetObjectType() == "EditBox" then
-			if not C.typingPassed[c] then C.typingPassed[c] = true; pcall(SmartNavigation_MarkFrameIgnored, c) end
+			self:TypingBox(c)
 		elseif c.bsArt then
 			self:PassArt(c)   -- (2.5.0-beta6) a Classic look's art laid over a control (Settings' Font list)
 		else
@@ -1114,6 +1144,7 @@ function C:MenuShown(m, anchor, keepPlace)
 end
 function C:MenuOpened(m)
 	self.menu = m
+	m.ctlStripKind = "menu"   -- (2.5.0-beta10) Select, Amount on Split Stack's row, Back
 	self:MarkMenuRows(m)
 	-- the choice inside the menu: A on an entry the game must do itself (Disenchant, Feed Pet) clicks BagSmith's secure button
 	m.SmartNavigationOnSelect = function(_, btn) C:MenuChosen(m, btn) end
@@ -1130,6 +1161,7 @@ function C:MenuDrawn(m)
 	local SN = nav()
 	if SN and type(SN.RefreshButtonGroups) == "function" then pcall(SN.RefreshButtonGroups, SN, m) end
 	self:LinkMenuList(m)
+	if m.ctlStripShown then self:ShowStrip(m) end   -- (2.5.0-beta10) placed again: the menu may have changed size
 	local cur = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
 	local rows = m.rows or {}
 	local at
@@ -1213,6 +1245,7 @@ function C:MenuChosen(m, btn)
 		self.menuSplit, self.menuSplitRow = split, btn
 	end
 	self:CatcherRefresh()   -- (2.5.0-beta8) the shoulders through BagSmith's own catcher too
+	self:RefreshStrip(m)   -- (2.5.0-beta10) Amount shows on Split Stack's row only
 end
 function C:UnbindMenuAction()
 	self:StopSplitRepeat()
@@ -1220,6 +1253,7 @@ function C:UnbindMenuAction()
 	self.menuMacro, self.menuSplit, self.menuSplitRow = nil, nil, nil
 	if self.menuKeys and canBindKeys() and not self:Locked() then pcall(ClearOverrideBindings, self.menuKeys) end
 	self:CatcherRefresh()   -- (2.5.0-beta8)
+	if self.menu then self:RefreshStrip(self.menu) end   -- (2.5.0-beta10)
 end
 -- (2.5.0-beta6, a tester on beta5) Split Stack's amount, on its row: the shoulders step it while the row is chosen
 -- (BagSmith's own bindings, as the shoulders' section jumps in the bags: never the D-pad, which is the game's own, and
@@ -1291,10 +1325,20 @@ function C:Catcher()
 	self.catcher, self.shoulderKept = f, {}
 	return f
 end
--- what a shoulder press is for now: "split" (Split Stack's row) or "jump" (the sections), and which way; nil: the game's
+-- what a press is for now: "split" (Split Stack's row) or "jump" (the sections), and which way; nil: the game's.
+-- (2.5.0-beta10) While BagSmith's keyboard is open: X "delete", Y "space" (letters), the shoulders "step" (a number);
+-- in a BagSmith window with the controller, the View button "search" (the window's search box, as in the game's bags).
+C.KEY_SEARCH = GAMEPAD_MENU_LEFT or "PADBACK"
 function C:ShoulderUse(key)
-	if key ~= C.KEY_PREV and key ~= C.KEY_NEXT then return nil end
 	if not self.enabled or self:Locked() then return nil end
+	local k = self.keyboard
+	if k and k.open then
+		if key == C.KEY_USE then return "delete", -1 end
+		if key == C.KEY_MORE and not k.numbers then return "space", 1 end
+		if (key == C.KEY_PREV or key == C.KEY_NEXT) and k.numbers then return "step", key == C.KEY_PREV and -1 or 1 end
+	end
+	if key == C.KEY_SEARCH and self.boundView and self:SearchBox(self.boundView) then return "search", 1 end
+	if key ~= C.KEY_PREV and key ~= C.KEY_NEXT then return nil end
 	local dir = key == C.KEY_PREV and -1 or 1
 	if self.menuSplit then return "split", dir end
 	if self.boundView then return "jump", dir end
@@ -1308,7 +1352,11 @@ function C:ShoulderDown(f, key)
 	propagate(f, not use)
 	if not use then return end
 	self.shoulderKept[key] = true
-	if use == "split" then self:SplitPress(dir, true) else self:JumpSection(dir) end
+	if use == "split" then self:SplitPress(dir, true)
+	elseif use == "jump" then self:JumpSection(dir)
+	elseif use == "search" then self:TypeIn(self:SearchBox(self.boundView))
+	elseif use == "space" then self:KeyType(" ")
+	else self:KeyHold(use, dir, true) end   -- delete, step: held, they go on
 end
 function C:ShoulderUp(f, key)
 	local kept = self.shoulderKept[key]
@@ -1316,10 +1364,12 @@ function C:ShoulderUp(f, key)
 	if not kept then return end
 	self.shoulderKept[key] = nil
 	self:SplitPress(1, false)   -- a held step ends (a section jump has nothing to end)
+	self:StopKeyHold()   -- (2.5.0-beta10) a held delete or number step too
 end
--- shown while a shoulder press is BagSmith's (a window with the controller, or Split Stack's row), hidden otherwise
+-- shown while a press is BagSmith's (a window with the controller, Split Stack's row, or its keyboard), hidden otherwise
 function C:CatcherRefresh()
-	local want = (self.enabled and not self:Locked() and (self.boundView or self.menuSplit)) and true or false
+	local kb = self.keyboard and self.keyboard.open
+	local want = (self.enabled and not self:Locked() and (self.boundView or self.menuSplit or kb)) and true or false
 	local f = want and self:Catcher() or self.catcher
 	if not f then return end
 	if want then
@@ -1327,10 +1377,260 @@ function C:CatcherRefresh()
 	elseif f:IsShown() or self.shoulderKept and next(self.shoulderKept) then
 		self.shoulderKept = {}
 		self:StopSplitRepeat()
+		self:StopKeyHold()
 		propagate(f, true)
 		pcall(f.EnableGamePadButton, f, false)
 		f:Hide()
 	end
+end
+------------------------------------------------------------------------
+-- Typing with a controller (2.5.0-beta10): BagSmith's own keyboard
+------------------------------------------------------------------------
+-- (Shweep: "build + typing", then "for pure number fields let's follow mobile inspiration and only provide numbers or a
+-- simple way to modify") A on one of BagSmith's boxes for typing (a search, a name, a number), or the View button in a
+-- BagSmith window for its search, opens BagSmith's own keyboard at the bottom of the screen, as a phone's does: the
+-- letters, the digits and the few signs searches use (q:rare, il>20). A box for numbers only gets a number pad instead,
+-- and the shoulders step its number down or up. A types the key chosen; X deletes (held, it keeps deleting); Y is a
+-- space; Shift makes the next letter a capital (on at the start of an empty name); Done does what Enter does in the box
+-- (saves a name, applies a number) and closes; B closes with what you typed kept, except a number not yet applied,
+-- which goes back to what it was. What's typed shows in the box itself as you go (a search filters as you type) and on
+-- the keyboard's own line. The game's navigation moves around the keys, as in any pop-up; BagSmith's input catcher has
+-- X, Y and the shoulders while it's open. Every key is made once, before the game ever has the keyboard (BagPad's rule;
+-- its ideas only, none of its code). Nothing is typed in a fight: the keyboard closes with the other pop-ups.
+C.KB_NAME = "BagSmithKeyboard"
+C.KB_KEY, C.KB_NUM_KEY, C.KB_GAP, C.KB_PAD, C.KB_LINE_H = 34, 54, 4, 12, 28
+C.KB_BOTTOM = 72   -- above the screen's bottom edge, with room under it for its button strip
+C.KB_LETTERS = {
+	{ "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" },
+	{ "q", "w", "e", "r", "t", "y", "u", "i", "o", "p" },
+	{ "a", "s", "d", "f", "g", "h", "j", "k", "l", ":" },
+	{ "z", "x", "c", "v", "b", "n", "m", "'", "-", ">" },
+	{ { "shift", 2 }, ",", ".", { "space", 2 }, { "delete", 2 }, { "done", 2 } },
+}
+C.KB_NUMBERS = { { "1", "2", "3" }, { "4", "5", "6" }, { "7", "8", "9" }, { "delete", "0", "done" } }
+C.KB_WORDS = { shift = "Shift", space = "Space", delete = "Delete", done = "Done" }
+C.KB_FIRST_LETTER, C.KB_FIRST_NUMBER = "q", "1"
+C.KB_CARET = "_"
+local function kbKey(f, set, id, x, y, w, h)
+	local b = ns.TextButton(f, C.KB_WORDS[id] or id, w, function() C:KeyPressed(id) end)
+	b:SetHeight(h)
+	b:ClearAllPoints(); b:SetPoint("TOPLEFT", f, "TOPLEFT", x, y)
+	b.kbId = id
+	set[#set + 1] = b
+	set[id] = set[id] or b
+	return b
+end
+function C:Keyboard()
+	if self.kb ~= nil then return self.kb or nil end
+	self.kb = false
+	if not (CreateFrame and ns.TextButton) then return nil end
+	local f = CreateFrame("Frame", C.KB_NAME, UIParent, "BackdropTemplate")
+	f:SetFrameStrata("TOOLTIP"); f:SetClampedToScreen(true); f:EnableMouse(true)
+	f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, C.KB_BOTTOM)
+	local P, K, G = C.KB_PAD, C.KB_KEY, C.KB_GAP
+	local top = P + C.KB_LINE_H + 8
+	-- the line: what's in the box now
+	f.line = CreateFrame("Frame", nil, f, "BackdropTemplate")
+	f.line:SetPoint("TOPLEFT", P, -P); f.line:SetPoint("TOPRIGHT", -P, -P); f.line:SetHeight(C.KB_LINE_H)
+	if f.line.SetBackdrop then f.line:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }) end
+	if f.line.SetBackdropColor then f.line:SetBackdropColor(0, 0, 0, 0.6); f.line:SetBackdropBorderColor(0.35, 0.35, 0.35, 1) end
+	f.text = f.line:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	f.text:SetPoint("LEFT", 8, 0); f.text:SetPoint("RIGHT", -8, 0); f.text:SetJustifyH("LEFT")
+	f.letters, f.numbers = {}, {}
+	for r, row in ipairs(C.KB_LETTERS) do
+		local col = 0
+		for _, e in ipairs(row) do
+			local id, span = e, 1
+			if type(e) == "table" then id, span = e[1], e[2] end
+			kbKey(f, f.letters, id, P + col * (K + G), -(top + (r - 1) * (K + G)), span * K + (span - 1) * G, K)
+			col = col + span
+		end
+	end
+	for r, row in ipairs(C.KB_NUMBERS) do
+		for c, id in ipairs(row) do
+			kbKey(f, f.numbers, id, P + (c - 1) * (C.KB_NUM_KEY + G), -(top + (r - 1) * (K + G)), C.KB_NUM_KEY, K)
+		end
+	end
+	f.lettersW, f.lettersH = P * 2 + 10 * K + 9 * G, top + #C.KB_LETTERS * (K + G) - G + P
+	f.numbersW, f.numbersH = P * 2 + 3 * C.KB_NUM_KEY + 2 * G, top + #C.KB_NUMBERS * (K + G) - G + P
+	f.ctlStripKind = "keys"
+	f.ctlBack = function() return C:KeyBack() end   -- B (PopupOpened's close handler asks this first)
+	f:SetScript("OnHide", function() C:KeyboardHidden() end)
+	-- the box gone from the screen (its window closed): the keyboard goes too
+	f:SetScript("OnUpdate", function(fr)
+		local k = C.keyboard
+		if k and k.open and not (k.box and k.box.IsVisible and k.box:IsVisible()) then fr:Hide() end
+	end)
+	local Skins = ns.Skins
+	f.classicSpec = { template = "DialogBorderTemplate", restore = function()
+		if Skins then Skins:ApplyBackdrop(f); local s = Skins:Current(); f:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end
+	end }
+	if Skins and Skins.Register then
+		Skins:Register(f, function(fr)
+			Skins:ApplyBackdrop(fr); local s = Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
+			if ns.Classic and ns.Classic.Dress then ns.Classic:Dress(fr, fr.classicSpec, ns.Classic.IsOn()) end
+		end)
+	end
+	f:Hide()
+	self.kb = f
+	return f
+end
+-- A box for numbers only (Settings' number boxes, Filters' numbers): BagSmith's own mark, or the game's numeric setting
+function C:Numeric(box)
+	if box.bsNumeric then return true end
+	if box.IsNumeric then
+		local ok, on = pcall(box.IsNumeric, box)
+		if ok and on then return true end
+	end
+	return false
+end
+-- A window's search box, when it shows
+function C:SearchBox(view)
+	local b = view and view.search
+	if b and b.IsShown and b:IsShown() and not b.bsNoTyping then return b end
+	return nil
+end
+-- The keyboard on a box (what A does on it; the View button for a window's search). True when it opened.
+function C:TypeIn(box)
+	if not (box and self.enabled) or self:Locked() then return false end
+	local f = self:Keyboard()
+	if not f then return false end
+	if f:IsShown() then f:Hide() end   -- typing in another box first: that one ends, its text kept
+	local numbers = self:Numeric(box)
+	local t = box.GetText and box:GetText() or ""
+	-- as a phone does: an empty name starts with a capital; a search doesn't
+	local search = box.bsSearch or box.clearButton ~= nil
+	self.keyboard = { open = true, box = box, numbers = numbers, shift = (not numbers) and t == "" and not search }
+	for _, b in ipairs(f.letters) do if numbers then b:Hide() else b:Show() end end
+	for _, b in ipairs(f.numbers) do if numbers then b:Show() else b:Hide() end end
+	f:SetSize(numbers and f.numbersW or f.lettersW, numbers and f.numbersH or f.lettersH)
+	self:KeyPaint()
+	f:Show()
+	self:PopupOpened(f, numbers and f.numbers[C.KB_FIRST_NUMBER] or f.letters[C.KB_FIRST_LETTER])
+	self:CatcherRefresh()
+	return true
+end
+function C:KeyboardHidden()
+	local k = self.keyboard
+	if k then k.open = false end
+	self:StopKeyHold()
+	self:CatcherRefresh()
+end
+-- The keyboard's line and its letters (capitals while Shift is on)
+function C:KeyPaint()
+	local f, k = self.kb, self.keyboard
+	if not (f and k and k.box) then return end
+	f.text:SetText((k.box:GetText() or "") .. C.KB_CARET)
+	for _, b in ipairs(f.letters) do
+		local id = b.kbId
+		if #id == 1 and id:match("%a") and b.label then b.label:SetText(k.shift and id:upper() or id) end
+	end
+	local sh = f.letters.shift
+	if sh and sh.SetActive then sh:SetActive(k.shift and true or false) end
+	self:RefreshStrip(f)
+end
+function C:KeyPressed(id)
+	local k = self.keyboard
+	if not (k and k.open) then return end
+	if id == "shift" then k.shift = not k.shift; self:KeyPaint()
+	elseif id == "space" then self:KeyType(" ")
+	elseif id == "delete" then self:KeyDelete()
+	elseif id == "done" then self:KeyDone()
+	else self:KeyType(id) end
+end
+-- The box's text, as if typed: its own handlers that take only what's typed take this too (ns.typedByKeyboard)
+function C:KeySet(t)
+	local k = self.keyboard
+	if not (k and k.box) then return false end
+	ns.typedByKeyboard = true
+	local ok = pcall(k.box.SetText, k.box, t)
+	ns.typedByKeyboard = nil
+	self:KeyPaint()
+	return ok
+end
+local function lettersIn(t)
+	if type(strlenutf8) == "function" then return strlenutf8(t) end
+	return #t
+end
+function C:KeyType(ch)
+	local k = self.keyboard
+	if not (k and k.open and k.box and type(ch) == "string") then return end
+	if k.numbers and not ch:match("^%d$") then return end
+	if k.shift and ch:match("%a") then ch = ch:upper(); k.shift = false end
+	local t = k.box:GetText() or ""
+	if k.numbers and t == "0" then t = "" end   -- no leading zero
+	local max = k.box.GetMaxLetters and k.box:GetMaxLetters() or 0
+	if type(max) == "number" and max > 0 and lettersIn(t) >= max then return end
+	self:KeySet(t .. ch)
+end
+function C:KeyDelete()
+	local k = self.keyboard
+	if not (k and k.open and k.box) then return end
+	local t = k.box:GetText() or ""
+	if t == "" then return end
+	local cut = #t
+	while cut > 1 do   -- back to the start of the last letter (a letter can take more than one byte)
+		local b = t:byte(cut)
+		if b < 128 or b >= 192 then break end
+		cut = cut - 1
+	end
+	self:KeySet(t:sub(1, cut - 1))
+end
+-- A number one step down or up (its own step: Settings' rows have theirs), never below 0 or past what the box holds
+function C:KeyStep(dir, size)
+	local k = self.keyboard
+	if not (k and k.open and k.numbers and k.box) then return end
+	local n = tonumber(k.box:GetText() or "") or 0
+	n = n + dir * (tonumber(k.box.bsStep) or 1) * (size or 1)
+	local max = k.box.GetMaxLetters and k.box:GetMaxLetters() or 0
+	if n < 0 then n = 0 end
+	if type(max) == "number" and max > 0 and n > 10 ^ max - 1 then n = 10 ^ max - 1 end
+	self:KeySet(tostring(math.floor(n)))
+end
+-- X and the shoulders held: a delete, or a step, again and again (the steps grow as Split Stack's do)
+function C:KeyHold(what, dir, down)
+	if down == false then self:StopKeyHold(); return end
+	local function act(size) if what == "delete" then C:KeyDelete() else C:KeyStep(dir, size) end end
+	act(1)
+	if down == nil then return end
+	local now = GetTime and GetTime() or 0
+	self.keyHeld = { act = act, since = now, nextAt = now + C.SPLIT_REPEAT_START, grows = what == "step" }
+	self.keyTicker = self.keyTicker or CreateFrame("Frame")
+	self.keyTicker:SetScript("OnUpdate", function() C:KeyTick() end)
+end
+function C:KeyTick()
+	local h = self.keyHeld
+	if not (h and self.keyboard and self.keyboard.open) then self:StopKeyHold(); return end
+	local now = GetTime and GetTime() or 0
+	if now < h.nextAt then return end
+	h.nextAt = now + C.SPLIT_REPEAT_EVERY
+	h.act(h.grows and self:SplitHeldSize(now - h.since) or 1)
+end
+function C:StopKeyHold()
+	self.keyHeld = nil
+	if self.keyTicker then self.keyTicker:SetScript("OnUpdate", nil) end
+end
+-- Done: what Enter does in the box (a name saved, a number applied), after the keyboard has closed
+function C:KeyDone()
+	local k = self.keyboard
+	if not (k and k.open) then return end
+	k.done = true
+	local box = k.box
+	if self.kb and self.kb:IsShown() then self.kb:Hide() end
+	local enter = box and box.GetScript and box:GetScript("OnEnterPressed")
+	if enter then pcall(enter, box) end
+end
+-- B: closed, what's typed kept; a number not applied goes back to what it was (the box's own Escape, as for Settings'
+-- number boxes; a box that applies as you type keeps it)
+function C:KeyBack()
+	local k = self.keyboard
+	if k and k.open and k.numbers and not k.done then
+		local box = k.box
+		local esc = box and box.GetScript and box:GetScript("OnEscapePressed")
+		if esc then pcall(esc, box) end
+	end
+	if self.kb and self.kb:IsShown() then self.kb:Hide() end
+	return true
 end
 function C:TargetIn(frame, btn)
 	local SN = nav()
@@ -1493,6 +1793,87 @@ function C:HidePrompts(view)
 	view.ctlPromptsShown = nil
 	pcall(ft.HideAndDeactivateBindings, ft)
 end
+------------------------------------------------------------------------
+-- Pop-ups' own button strips (2.5.0-beta10)
+------------------------------------------------------------------------
+-- (Shweep on beta9: "when in a Y menu, you lose sight of the button strip at bottom of bags to see what buttons do",
+-- then "problem tho is dropdown also coverrs a good portion of bottom of bags most of the time"; after the mockup, "add
+-- it to beta10") A pop-up that takes the controller from a window carries a strip of its own, the same kind as the
+-- window's (the game's own prompt strip: its button pictures and words, no key bindings, so nothing about A or B
+-- changes): joined to its bottom edge, or its top when there's no room below (the windows' own rule), so it moves with
+-- the pop-up and nothing covers it. Each shows only what works where you are. The window's strip still hides meanwhile.
+C.STRIP_AMOUNT, C.STRIP_TYPE, C.STRIP_DELETE, C.STRIP_SPACE, C.STRIP_CHANGE = "Amount", "Type", "Delete", "Space", "Change"
+C.STRIP_NAMES = { menu = "BagSmithMenuPrompts", ask = "BagSmithConfirmPrompts", basic = "BagSmithPopupPrompts", keys = "BagSmithKeyboardPrompts" }
+local function selectWord() return ACTION_LABEL_SELECT or "Select" end
+local function backWord() return BACK or "Back" end
+function C:StripList(kind)
+	local sel = { id = "Select", keys = C.KEY_SELECT, label = selectWord }
+	local back = { id = "Back", keys = C.KEY_BACK, label = backWord }
+	if kind == "menu" then
+		return { sel, { id = "Amount", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_AMOUNT, cond = function() return C.menuSplit ~= nil end }, back }
+	elseif kind == "ask" then
+		return { sel, { id = "Cancel", keys = C.KEY_BACK, label = CANCEL or "Cancel" } }
+	elseif kind == "keys" then
+		local function letters() return C.keyboard ~= nil and not C.keyboard.numbers end
+		local function numbers() return C.keyboard ~= nil and C.keyboard.numbers and true or false end
+		return { { id = "Type", keys = C.KEY_SELECT, label = C.STRIP_TYPE }, { id = "Delete", keys = C.KEY_USE, label = C.STRIP_DELETE },
+			{ id = "Space", keys = C.KEY_MORE, label = C.STRIP_SPACE, cond = letters },
+			{ id = "Change", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_CHANGE, cond = numbers }, back }
+	end
+	return { sel, back }
+end
+-- One strip: the game's footer with prompts only (no function on any, so it never builds a binding group)
+function C:MakeStrip(parent, name, list)
+	local G = GamepadSharedUtility
+	if not (G and type(G.CreatePromptedBindingFooter) == "function" and type(G.CreateExtensiblePromptedBinding) == "function") then return false end
+	local VIS = PromptedBindingMixin and PromptedBindingMixin.VISIBILITY_TYPE or {}
+	local always, ifUsable = VIS.ALWAYS or 1, VIS.ONLY_IF_USABLE or 2
+	local ok, ft = pcall(function()
+		local ft = G.CreatePromptedBindingFooter(parent, name)
+		for _, e in ipairs(list) do
+			local p = G.CreateExtensiblePromptedBinding(e.keys, name .. e.id)
+			p:AddFooterBinding({ label = e.label, conditions = e.cond, visibilityType = e.cond and ifUsable or always })
+			ft:AddPromptedBinding(p)
+		end
+		ft:Finalize()
+		return ft
+	end)
+	return (ok and ft) or false
+end
+function C:PopupStrip(f)
+	if f.ctlStrip ~= nil then return f.ctlStrip or nil end
+	local kind = f.ctlStripKind
+	if not kind then return nil end
+	f.ctlStrip = self:MakeStrip(f, C.STRIP_NAMES[kind] or ((f.GetName and f:GetName() or "BagSmithPopup") .. "Prompts"), self:StripList(kind))
+	return f.ctlStrip or nil
+end
+-- Under the frame, or over its top edge when there's no room below
+function C:StripPlace(f)
+	local rel, point, relPoint, y = f, "TOPLEFT", "BOTTOMLEFT", -C.PROMPT_GAP
+	local okB, bottom = pcall(f.GetBottom, f)
+	if okB and bottom and bottom + y - C.PROMPT_H < 0 then point, relPoint, y = "BOTTOMLEFT", "TOPLEFT", C.PROMPT_GAP end
+	return rel, point, relPoint, y
+end
+function C:ShowStrip(f)
+	if not (f and self.enabled) or self:Locked() then return end
+	local ft = self:PopupStrip(f)
+	if not ft then return end
+	local rel, point, relPoint, y = self:StripPlace(f)
+	f.ctlStripAt = point
+	pcall(ft.SetCustomAnchor, ft, { SetPoint = function(_, region) region:SetPoint(point, rel, relPoint, 0, y) end })
+	pcall(ft.ApplyInputLegendAttachment, ft)
+	if pcall(ft.ShowAndActivateBindings, ft) then f.ctlStripShown = true end
+	pcall(ft.Refresh, ft)
+end
+function C:HideStrip(f)
+	local ft = f and f.ctlStrip
+	if not (ft and f.ctlStripShown) then return end
+	f.ctlStripShown = nil
+	pcall(ft.HideAndDeactivateBindings, ft)
+end
+function C:RefreshStrip(f)
+	if f and f.ctlStripShown and f.ctlStrip then pcall(f.ctlStrip.Refresh, f.ctlStrip) end
+end
 -- view nil: every window's
 function C:CursorChanged()
 	local view = self.boundView
@@ -1579,6 +1960,8 @@ function C:Enable()
 	end
 end
 function C:Disable()
+	if self.kb and self.kb:IsShown() then self.kb:Hide() end   -- (2.5.0-beta10) the keyboard, and every pop-up's strip
+	for f in pairs(self.popups) do self:HideStrip(f) end
 	self:UnbindKeys()
 	self:UnbindStop()
 	for _, view in ipairs(self:Views()) do self:HidePrompts(view) end

@@ -210,7 +210,9 @@ local function numInput(parent, onChange)
 	for i, tag in ipairs({ "g", "s", "c" }) do
 		local b = CreateFrame("EditBox", nil, n, "InputBoxTemplate")
 		b:SetAutoFocus(false); b:SetNumeric(true); b:SetHeight(20); b:SetMaxLetters(i == 1 and 4 or 2)
-		b:SetScript("OnTextChanged", function(box, user) if user then onChange(n) end end)
+		b.bsNumeric = true   -- (2.5.0-beta10) the controller's number pad
+		-- what's typed, or (2.5.0-beta10) typed on the controller's keyboard
+		b:SetScript("OnTextChanged", function(box, user) if user or ns.typedByKeyboard then onChange(n) end end)
 		b:SetScript("OnEnterPressed", function(box) box:ClearFocus() end)
 		b:SetScript("OnEscapePressed", function(box) box:ClearFocus() end)
 		b:SetScript("OnTabPressed", function(box)

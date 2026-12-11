@@ -536,6 +536,7 @@ local function create()
 	f.copyHint:Hide()
 	f.url = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
 	f.url:SetSize(fieldW - 6, 20); f.url:SetAutoFocus(false)
+	f.url.bsNoTyping = true   -- (2.5.0-beta10) only to copy from: the controller's keyboard passes it over
 	f.url:Hide()
 	-- Read only: always shows the address, selected for copying.
 	f.url:SetScript("OnTextChanged", function(box) if box:GetText() ~= WN.URL then box:SetText(WN.URL) end end)

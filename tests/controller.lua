@@ -155,6 +155,17 @@ return function(M, opts)
 	_G.GAMEPAD_SHOULDER_LEFT, _G.GAMEPAD_SHOULDER_RIGHT, _G.GAMEPAD_FACE_LEFT = "PADLSHOULDER", "PADRSHOULDER", "PAD3"
 	_G.GAMEPAD_FACE_TOP, _G.GAMEPAD_FACE_BOTTOM, _G.GAMEPAD_FACE_RIGHT = "PAD4", "PAD1", "PAD2"
 	_G.GAMEPAD_TRIGGER_LEFT, _G.GAMEPAD_TRIGGER_RIGHT = "PADLTRIGGER", "PADRTRIGGER"
+	_G.GAMEPAD_MENU_LEFT = "PADBACK"   -- (2.5.0-beta10) the View button
+	-- (2.5.0-beta10) A, as the game's navigation does it on the button chosen: the button's own OnSmartNavClick when it
+	-- has one (BagSmith's boxes for typing), else its click
+	function pad.click(b)
+		b = b or pad.current
+		if not b then return false end
+		if b.OnSmartNavClick and b.OnSmartNavClick(b) then return true end
+		local s = b.GetScript and b:GetScript("OnClick")
+		if s then s(b, "LeftButton", false); return true end
+		return false
+	end
 	-- (2.5.0-beta4) a spell waiting for an item to be chosen (a sharpening stone, an enchant): pad.targeting
 	_G.SpellIsTargeting = function() return pad.targeting and true or false end
 	_G.SpellStopTargeting = function() pad.targeting = nil; log("SpellStopTargeting") end

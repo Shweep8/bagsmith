@@ -444,6 +444,11 @@ function ns.Prompt(title, default, onOK, maxLetters, note)
 		end)
 		f:Hide()
 		ns.promptFrame = f
+		-- (2.5.0-beta10) with a controller, it takes it (Select and Back on its strip), starting on its box
+		if ns.Controller and ns.Controller.WatchPopup then
+			ns.Controller:WatchPopup(f, function(fr) return fr.edit end, "basic")
+			ns.Controller:TypingBox(f.edit)
+		end
 	end
 	f.title:SetText(title)
 	if ns.Classic then ns.Classic:RefreshTitle(f) end
@@ -452,7 +457,11 @@ function ns.Prompt(title, default, onOK, maxLetters, note)
 	f.edit:SetMaxLetters(maxLetters or 40)
 	f.onOK = onOK
 	f.edit:SetText(default or "")
-	f:Show(); f.edit:SetFocus(); f.edit:HighlightText()
+	f:Show()
+	-- (2.5.0-beta10) handed to the controller: its keyboard opens on the box at once, as a phone's does
+	local C = ns.Controller
+	if f.ctlOpen and C and C.TypeIn and C:TypeIn(f.edit) then return f end
+	f.edit:SetFocus(); f.edit:HighlightText()
 	return f
 end
 
@@ -617,8 +626,8 @@ function S:DestroyFromMenu(rec)
 	ns:Print(S.DESTROY_BLOCKED)
 	return false
 end
--- opts.controller (2.5.0-beta3, More Actions on a controller): no entries that need typing (a new section's name), and
--- Share in Chat at the end (a mouse shift-clicks for that)
+-- opts.controller (2.5.0-beta3, More Actions on a controller): Share in Chat at the end (a mouse shift-clicks for that);
+-- (2.5.0-beta10) the entries that need typing are back (the controller's keyboard)
 function S:ItemMenu(rec, owner, opts)
 	local ctl = opts and opts.controller
 	if not (rec and rec.itemID) then return end
@@ -679,13 +688,10 @@ function S:ItemMenu(rec, owner, opts)
 			-- (2.0.0-beta14, Shweep: "Round marks on the four pick-one lists") one section holds the item: a round mark
 			items[#items + 1] = { text = "   " .. label, radio = true, checked = sec == current, group = true, onClick = guard(function() S:Move(id, sec) end) }
 		end
-		if ctl then
-			items[#items].gap = true
-		else
-			items[#items + 1] = { text = "   New Section...", onClick = guard(function() S:PromptNew(id) end) }
-			-- (1.10.0-beta1) a section that fills itself with items like this one
-			items[#items + 1] = { text = "   New Section From This Item...", onClick = guard(function() S:PromptFromItem(rec) end), gap = true }
-		end
+		-- (2.5.0-beta10) with a controller too, now that it can type a name (its keyboard)
+		items[#items + 1] = { text = "   New Section...", onClick = guard(function() S:PromptNew(id) end) }
+		-- (1.10.0-beta1) a section that fills itself with items like this one
+		items[#items + 1] = { text = "   New Section From This Item...", onClick = guard(function() S:PromptFromItem(rec) end), gap = true }
 	end
 	if ns.Marks then
 		local fav = ns.Marks:IsFavorite(id)
