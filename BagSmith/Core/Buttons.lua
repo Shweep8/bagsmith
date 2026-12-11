@@ -1246,7 +1246,9 @@ local function decorateCached(b)
 		if button == "LeftButton" and IsAltKeyDown() and self.rec and not self.rec.global and ns.Sections then
 			ns.Sections:ItemMenu(self.rec, self)
 		elseif self.rec and self.rec.link and IsModifiedClick("CHATLINK") then
-			if ChatEdit_InsertLink then ChatEdit_InsertLink(self.rec.link) end
+			-- (2.5.0-beta16) through Sections:LinkToChat: with the Controller UI on, never the game's chat focus from here
+			if ns.Sections and ns.Sections.LinkToChat then ns.Sections:LinkToChat(self.rec.link)
+			elseif ChatEdit_InsertLink then ChatEdit_InsertLink(self.rec.link) end
 		elseif button == "LeftButton" and self.rec and self.rec.globalChild and ns.Controller and ns.Controller.GlobalRowsBack
 			and ns.Controller:InBagSmith() and ns.Controller:GlobalRowsBack(nil, self) then
 			-- (2.5.0-beta14) with a controller, A on a character's row hides the rows again, back on the item
@@ -1472,8 +1474,11 @@ local function decorateMirror(b)
 		end
 		-- Shift-click, like the game's own bags (1.4.1): a link into an open chat box; otherwise split the stack.
 		-- A modified click never picks the item up.
+		-- (2.5.0-beta16) through Sections:LinkToChat: with the Controller UI on, a chat box only while it's being typed in
 		if self.rec and self.rec.link and IsModifiedClick("CHATLINK") then
-			if ChatEdit_InsertLink and ChatEdit_InsertLink(self.rec.link) then return end
+			if ns.Sections and ns.Sections.LinkToChat then
+				if ns.Sections:LinkToChat(self.rec.link) then return end
+			elseif ChatEdit_InsertLink and ChatEdit_InsertLink(self.rec.link) then return end
 		end
 		if IsModifiedClick("SPLITSTACK") then
 			gesture()

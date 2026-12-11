@@ -146,19 +146,26 @@ if reset then click(reset) end
 settle(M)
 check(S:MovedTo(2589) == nil, "and it puts the item back")
 -- Share in Chat: into the chat box being typed in, else a new one
-local inserted, opened
-_G.ChatFrameUtil = { InsertLink = function(l) inserted = l; return false end, OpenChat = function(l) opened = l end }
+-- (by design since 2.5.0-beta16, a tester on beta15: "Linking item in chat cause action block") with the Controller UI
+-- on BagSmith never opens chat or focuses a chat box (the game's open, run from an addon, left the game's controller bars
+-- blocked): into a chat box being typed in, else the link is held until the player opens chat (the beta16 set has the rest)
+local inserted, opened, focused, got
+local box = { HasFocus = function() return true end, Insert = function(_, l) got = l end, SetFocus = function() focused = true end }
+local active
+_G.ChatFrameUtil = { InsertLink = function(l) inserted = l; return false end, OpenChat = function(l) opened = l end,
+	GetActiveWindow = function() return active end }
 local jerky = find(117)
 pad.select(V.frame, jerky)
 pad.press("PAD4")
 click(row(m, "Share in Chat"))
-check(inserted and inserted:find("Tough Jerky", 1, true) and opened == inserted, "Share in Chat: the item's link goes to chat (a new chat box when none is open)")
-_G.ChatFrameUtil = { InsertLink = function(l) inserted = l; return true end, OpenChat = function(l) opened = "again" end }
-opened = nil
+check(not inserted and not opened and S.heldLink and S.heldLink:find("Tough Jerky", 1, true), "Share in Chat, no chat box open: never opened by BagSmith; the link is held for the player's own open")
+S.heldLink = nil
+active = box
 pad.select(V.frame, jerky)
 pad.press("PAD4")
 click(row(m, "Share in Chat"))
-check(opened == nil, "a chat box already open: the link goes into it")
+check(got and got:find("Tough Jerky", 1, true) and not focused and not opened and not inserted, "a chat box being typed in: the link goes straight into it")
+active = nil
 _G.ChatFrameUtil = nil
 -- the mouse's menu is as it was
 S:ItemMenu(jerky.rec, jerky)

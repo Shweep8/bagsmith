@@ -3,7 +3,7 @@
 -- (Settings with Quick Setup, the Helpers, What's New and the rest), Y on a section header and on a tab (their own
 -- menus), Select saying Open or Close on a header, Use saying Deposit, Withdraw, Open or Read, the right stick
 -- scrolling the list, the controller's fight rule in Settings' In Combat group and Quick Setup's Combat step, the
--- prompt strip above the window when there's no room below, and Put on Action Bar (Core/Controller.lua: MoreKind,
+-- prompt strip above the window when there's no room below, and Put on Action Bar, gone since beta16 (Core/Controller.lua: MoreKind,
 -- WatchWindow, StickScrolling, PlacePrompts; Frames/Scroll.lua; Frames/SettingsPanel.lua and QuickSetup.lua:
 -- ControllerCombatNote; Frames/SectionsUI.lua: ControllerActions).
 
@@ -124,7 +124,9 @@ SN.rightStickScrolling, SN.scrollSpeed, SN.activeInfo = nil, nil, nil
 V.frame.IsMouseOver = nil; V.ScrollRange = nil
 
 ------------------------------------------------------------------------
--- 5. Put on Action Bar: the game's own way, for an item with a use
+-- 5. Put on Action Bar: gone (by design, 2.5.0-beta16). Started from BagSmith's menu, the game's action bar edit mode
+-- ran its controller bars under BagSmith's mark and the game blocked them (a tester on beta15). Dragging with the mouse
+-- works. Even with the game's frame there and food in hand: no such entry, and the game's frame is never called.
 ------------------------------------------------------------------------
 local bound
 _G.GamepadActionBarEditFrame = { BindItem = function(_, id) bound = id end }
@@ -132,24 +134,8 @@ local realSpell = C_Item.GetItemSpell
 C_Item.GetItemSpell = function(id) if id == 117 then return "Food", 1 end end
 pad.select(V.frame, find(V, 117))
 pad.press("PAD4")
-local bar = row(n.menuFrame, "Put on Action Bar")
-check(bar ~= nil, "food: Put on Action Bar")
-bar:GetScript("OnClick")(bar, "LeftButton")
-check(bound == 117 and not n.menuFrame:IsShown(), "it hands the item to the game's action bar editing")
-pad.select(V.frame, find(V, 3001))
-pad.press("PAD4")
-check(not row(n.menuFrame, "Put on Action Bar"), "cloth (nothing to use): none")
+check(n.menuFrame:IsShown() and not row(n.menuFrame, "Put on Action Bar") and bound == nil, "food: no Put on Action Bar (the game's own bag menu only)")
 pad.back(n.menuFrame)
-local printed
-local realPrint = n.Print
-n.Print = function(self, fmt, ...) printed = select("#", ...) > 0 and fmt:format(...) or fmt end
-_G.GamepadActionBarEditFrame = { BindItem = function() error("blocked") end }
-pad.select(V.frame, find(V, 117))
-pad.press("PAD4")
-local bar2 = row(n.menuFrame, "Put on Action Bar")
-bar2:GetScript("OnClick")(bar2, "LeftButton")
-check(printed and printed:find("didn't let BagSmith's menu do that", 1, true), "refused by the game: a plain word in chat")
-n.Print = realPrint
 _G.GamepadActionBarEditFrame, C_Item.GetItemSpell = nil, realSpell
 check((n.errors or 0) == 0, "no errors")
 

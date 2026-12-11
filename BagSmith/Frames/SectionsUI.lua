@@ -503,12 +503,80 @@ local DE_ICON = "Interface\\AddOns\\BagSmith\\Media\\ui-disenchant.tga"
 S.KEY_NOTE = "Keys always stay in Keys."
 S.SHARE = "Share in Chat"
 -- (2.5.0-beta3) An item's link into the chat box being typed in, else a new one (as the game's own bags do).
+-- (2.5.0-beta16, a tester on beta15: "Linking item in chat cause action block") With the Controller UI on, BagSmith never
+-- opens chat itself: opened from an addon's code, the game's chat open runs its controller code under BagSmith's mark and
+-- keeps the chat box it chose (ACTIVE_CHAT_EDIT_BOX, LAST_ACTIVE_CHAT_EDIT_BOX) with that mark, so every later open by
+-- the player's own button read it and the game blocked its controller bars (SetPreferredGamepadInteractTarget) until a
+-- /reload. Nor the game's InsertLink: on a chat box open but not being typed in, it calls SetFocus, the same open. So:
+-- the link goes straight into a chat box being typed in (Insert only); otherwise BagSmith holds it for a minute and puts
+-- it in when the player opens chat by their own press (the game's Open Chat passes no text, so nothing overwrites it).
+S.SHARE_WAIT = "Open your chat and the link will be waiting there."
+S.SHARE_HOLD = 60
+-- The chat box being typed in, if any: the game's active one, with the keyboard's focus, and no text of the game's own
+-- about to be set (OpenChat with text sets it on the box's next frame).
+function S:TypingChatBox()
+	local U = ChatFrameUtil
+	local box
+	if U and type(U.GetActiveWindow) == "function" then box = U.GetActiveWindow()
+	elseif type(ChatEdit_GetActiveWindow) == "function" then box = ChatEdit_GetActiveWindow() end
+	if box and box.HasFocus and box:HasFocus() and box.setText ~= 1 and type(box.Insert) == "function" then return box end
+	return nil
+end
+local function controllerUI() return ns.Controller and ns.Controller.On and ns.Controller:On() and true or false end
+-- An item's link, put into whatever is being typed in (the Shift+click of BagSmith's item buttons, 1.4.1). True when it
+-- went somewhere. With the Controller UI on, a chat box is only written into while it's being typed in, never focused
+-- by BagSmith (the game's InsertLink would). The global ChatEdit_InsertLink first, as before: the Currency Drawer's
+-- box listens to it.
+function S:LinkToChat(link)
+	if not link then return false end
+	if controllerUI() then
+		local box = S:TypingChatBox()
+		if box then box:Insert(link) return true end
+		local U = ChatFrameUtil
+		local open = (U and type(U.GetActiveWindow) == "function" and U.GetActiveWindow())
+			or (type(ChatEdit_GetActiveWindow) == "function" and ChatEdit_GetActiveWindow())
+		if open then return false end
+	end
+	local insert = (type(ChatEdit_InsertLink) == "function" and ChatEdit_InsertLink)
+		or (ChatFrameUtil and type(ChatFrameUtil.InsertLink) == "function" and ChatFrameUtil.InsertLink)
+	return insert and insert(link) and true or false
+end
+-- The held link goes in from BagSmith's own frame, a frame after the player's open, never from inside the game's.
+function S:PassHeldLink()
+	local w = S.chatWatch
+	if not S.heldLink or (GetTime() > (S.heldUntil or 0)) then
+		S.heldLink, S.heldUntil = nil, nil
+		if w then w:Hide() end
+		return false
+	end
+	local box = S:TypingChatBox()
+	if not box then return false end
+	local link = S.heldLink
+	S.heldLink, S.heldUntil = nil, nil
+	if w then w:Hide() end
+	box:Insert(link)
+	return true
+end
+function S:HoldLink(link)
+	S.heldLink, S.heldUntil = link, GetTime() + S.SHARE_HOLD
+	if not S.chatWatch then
+		S.chatWatch = CreateFrame("Frame")
+		S.chatWatch:SetScript("OnUpdate", function() S:PassHeldLink() end)
+	end
+	S.chatWatch:Show()
+	ns:Print(S.SHARE_WAIT)
+end
 function S:ShareInChat(rec)
 	local link = rec and rec.link
 	if not link and rec and rec.bag and rec.slot and C_Container and C_Container.GetContainerItemLink then
 		link = C_Container.GetContainerItemLink(rec.bag, rec.slot)
 	end
 	if not link then return false end
+	if controllerUI() then
+		local box = S:TypingChatBox()
+		if box then box:Insert(link) else S:HoldLink(link) end
+		return true
+	end
 	local U = ChatFrameUtil
 	if U and type(U.InsertLink) == "function" then
 		if not U.InsertLink(link) and type(U.OpenChat) == "function" then U.OpenChat(link) end
@@ -533,7 +601,6 @@ local function spellName(id, fallback)
 	return (ok and type(name) == "string" and name ~= "") and name or fallback
 end
 S.DISENCHANT_SPELL, S.FEED_PET_SPELL = 13262, 6991
-S.ACTION_BAR = "Put on Action Bar"
 function S:ControllerActions(rec, owner)
 	local out = {}
 	if not (rec and rec.bag and rec.slot and not rec.empty) then return out end
@@ -554,16 +621,10 @@ function S:ControllerActions(rec, owner)
 			macro = ("/cast %s\n/use %d %d"):format(spellName(S.DISENCHANT_SPELL, "Disenchant"), rec.bag, rec.slot),
 			onClick = function() ns:Print(S.MENU_REFUSED, "Try the Disenchant Helper instead.") end }
 	end
-	-- (2.5.0-beta5) Put on Action Bar: the game's own way for a controller (its action bar edit mode), for an item with
-	-- a use or one to equip; whether the game lets an addon start it is for the game to say (Shweep's beta5 checklist)
-	local bar = GamepadActionBarEditFrame
-	local useful = rec.itemID and ((C_Item and C_Item.GetItemSpell and C_Item.GetItemSpell(rec.itemID)) or (C_Item and C_Item.IsEquippableItem and C_Item.IsEquippableItem(rec.itemID)))
-	if bar and type(bar.BindItem) == "function" and useful then
-		out[#out + 1] = { text = S.ACTION_BAR, onClick = function()
-			local ok = pcall(bar.BindItem, bar, rec.itemID)
-			if not ok then ns:Print(S.MENU_REFUSED, "Drag it to your action bar with the mouse instead.") end
-		end }
-	end
+	-- (2.5.0-beta16, a tester on beta15: "Put on action bar option is not working, it's instantly cause action block")
+	-- No Put on Action Bar here (beta5 to beta15): the game's own way, its action bar edit mode (BindItem), only works
+	-- from the game's own bag menu. Started from an addon's menu, its controller bars ran under BagSmith's mark and the
+	-- game blocked them (SetPreferredGamepadInteractTarget), and a pcall can't catch that. Dragging with the mouse works.
 	local class = UnitClass and select(2, UnitClass("player"))
 	if class == "HUNTER" and UnitExists and UnitExists("pet") and not (UnitIsDead and UnitIsDead("pet")) and rec.classID == 0 and rec.subclassID == 5 then
 		out[#out + 1] = { text = "Feed Pet",

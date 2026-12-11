@@ -1768,6 +1768,8 @@ function View:ApplySkin()
 			ns.Classic:DressSmall(self, ns.db.skin == "classic")   -- does nothing in Modern unless dressed before
 		end
 	end
+	-- (2.5.0-beta16) the controller's focus glow follows the look (Classic's on the frame's border, as the game's)
+	if ns.Controller and ns.Controller.LookChanged then ns.Controller:LookChanged(self) end
 end
 
 

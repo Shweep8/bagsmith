@@ -97,19 +97,98 @@ local function viewOf(frame) for _, v in ipairs(C:Views()) do if v.frame == fram
 ------------------------------------------------------------------------
 -- The focused window's glow: the game's own (FrameGlowTemplate), on a holder frame of ours that names the glow's shape,
 -- so nothing is written on the window itself beyond the handlers the game asks windows for.
-local function makeGlow(view)
-	if view.ctlGlow ~= nil then return view.ctlGlow end
-	view.ctlGlow = false
-	local holder = CreateFrame("Frame", nil, view.frame)
-	holder:SetAllPoints(view.frame)
-	holder.layoutType = C.GLOW_LAYOUT
-	local ok, glow = pcall(CreateFrame, "Frame", nil, holder, "FrameGlowTemplate")
-	if ok and glow then
-		glow:Hide()
-		view.ctlGlow = glow
+-- (2.5.0-beta16, a tester on beta15: the bags' outline "barely visible ... inside window", the RT hint "blocked by window
+-- border") One glow per look, made the first time that look has the focus. Modern: the diamond ring round the window
+-- (C.GLOW_LAYOUT). Classic: laid out as the game lays out its own windows' (FrameGlowMixin: the frame's layout, on its
+-- border, the NineSlice), the bright ring the game's quest log wears. And both, with the hints, raised above the
+-- window's art each time they show (C:RaiseFocusArt).
+C.GLOW_LEVEL, C.HINT_LEVEL = 505, 515   -- the game's (FocusFramesInterfaceTemplate), over the window's own level
+C.LEVEL_MAX = 10000
+function C:GlowLook(view)
+	local chrome = view.classicApplied and view.classicChrome or nil   -- the bags and the bank (Classic:Apply)
+	if not chrome then   -- a bag's own window (Classic:Dress)
+		local st = view.frame and view.frame.classicState
+		chrome = st and st.on and st.chrome or nil
 	end
-	view.ctlGlowHolder = holder
+	if chrome then return "classic", chrome.layoutType or "PortraitFrameTemplate", chrome.NineSlice end
+	return "modern", C.GLOW_LAYOUT, nil
+end
+local function glowHolder(view, key, layout, nine)
+	view.ctlGlowHolders = view.ctlGlowHolders or {}
+	local holder = view.ctlGlowHolders[key]
+	if holder then return holder end
+	holder = CreateFrame("Frame", nil, view.frame)
+	holder:SetAllPoints(view.frame)
+	holder.layoutType, holder.NineSlice = layout, nine   -- what FrameGlowMixin reads: the shape, and what it frames
+	view.ctlGlowHolders[key] = holder
+	return holder
+end
+local function makeGlow(view)
+	view.ctlGlows = view.ctlGlows or {}
+	local key, layout, nine = C:GlowLook(view)
+	if view.ctlGlows[key] == nil then
+		view.ctlGlows[key] = false
+		local holder = glowHolder(view, key, layout, nine)
+		local ok, glow = pcall(CreateFrame, "Frame", nil, holder, "FrameGlowTemplate")
+		if ok and glow then glow:Hide(); view.ctlGlows[key] = glow end
+	end
+	view.ctlGlow = view.ctlGlows[key] or nil
+	view.ctlGlowHolder = view.ctlGlowHolder or glowHolder(view, "modern", C.GLOW_LAYOUT, nil)   -- the hints' home
 	return view.ctlGlow
+end
+C.makeGlow = makeGlow
+-- The highest frame level in the window, BagSmith's focus pieces aside (as Classic.TopLevel, three frames deep).
+local function topLevel(frame, skip, depth)
+	depth = depth or 0
+	local top = frame.GetFrameLevel and frame:GetFrameLevel() or 0
+	if depth < 3 and frame.GetChildren then
+		for _, child in ipairs({ frame:GetChildren() }) do
+			if not skip[child] then top = math.max(top, topLevel(child, skip, depth + 1)) end
+		end
+	end
+	return top
+end
+C.TopLevel = topLevel
+-- The glow at the game's height over the window (above its border and everything BagSmith draws in it; the Classic
+-- frame's title strip, close button and tabs' handle stay over it, as the game's own title and close button do); the
+-- hints above everything in the window. In the window's own strata.
+function C:RaiseFocusArt(view)
+	local f = view.frame
+	local base = (f.GetFrameLevel and f:GetFrameLevel()) or 0
+	local strata = f.GetFrameStrata and f:GetFrameStrata() or nil
+	local skip = {}
+	for _, holder in pairs(view.ctlGlowHolders or {}) do skip[holder] = true end
+	local glowAt = math.min(base + C.GLOW_LEVEL, C.LEVEL_MAX - 20)
+	for _, holder in pairs(view.ctlGlowHolders or {}) do
+		if strata then holder:SetFrameStrata(strata) end
+		holder:SetFrameLevel(glowAt - 1)
+	end
+	for _, glow in pairs(view.ctlGlows or {}) do
+		if glow then
+			if strata then glow:SetFrameStrata(strata) end
+			glow:SetFrameLevel(glowAt)
+		end
+	end
+	local hintAt = math.min(math.max(base + C.HINT_LEVEL, topLevel(f, skip) + 1), C.LEVEL_MAX)
+	for _, h in pairs(view.ctlHints or {}) do
+		if strata then h:SetFrameStrata(strata) end
+		h:SetFrameLevel(hintAt)
+	end
+end
+-- The glow for the window's look, shown while it has the focus (the other look's hidden).
+function C:ShowGlow(view, show)
+	view.ctlFocused = show and true or false
+	local glow = show and makeGlow(view) or nil
+	for _, g in pairs(view.ctlGlows or {}) do if g and g ~= glow then g:Hide() end end
+	if glow then self:RaiseFocusArt(view); glow:Show() end
+end
+-- (2.5.0-beta16) The look switched: the focused window's glow follows it, and the hints shown are placed again.
+function C:LookChanged(view)
+	if not (view and view.ctlSetup) then return end
+	if view.ctlFocused then self:ShowGlow(view, true) end
+	for which, h in pairs(view.ctlHints or {}) do
+		if h:IsShown() then self:ShowHint(view, which, true) end
+	end
 end
 -- (2.5.0-beta4) The game's hints for moving between windows (its triggers, while a window has the focus): a picture of the
 -- trigger on the window the press would go to, as the game's own windows show (FrameLeftJumpHintTemplate and its
@@ -125,7 +204,7 @@ end
 function C:ShowHint(view, which, show)
 	local h = view.ctlHints and view.ctlHints[which]
 	if not h then return end
-	if show then self:PlaceHint(view, h); h:Show() else h:Hide() end
+	if show then self:PlaceHint(view, h); self:RaiseFocusArt(view); h:Show() else h:Hide() end
 end
 local function makeHints(view)
 	view.ctlHints = {}
@@ -149,8 +228,8 @@ function C:Setup(view)
 	makeHints(view)
 	-- what the game's frame manager calls on the window it focuses and unfocuses: the glow
 	-- (2.5.0-beta2) its keys; (2.5.0-beta3) its button prompts
-	f.StartFocus = function() if view.ctlGlow then view.ctlGlow:Show() end; C:BindKeys(view); C:ShowPrompts(view) end
-	f.EndFocus = function() if view.ctlGlow then view.ctlGlow:Hide() end; C:UnbindKeys(view); C:HidePrompts(view) end
+	f.StartFocus = function() C:ShowGlow(view, true); C:BindKeys(view); C:ShowPrompts(view) end
+	f.EndFocus = function() C:ShowGlow(view, false); C:UnbindKeys(view); C:HidePrompts(view) end
 	-- B: put back what you're holding; otherwise close the window (the game's own bags do the same)
 	f.SmartNavigationCloseHandler = function() return C:Back(view) end
 	-- a selection the game made: keep it in view in BagSmith's scroll area (the game's links never scroll it)
@@ -238,7 +317,7 @@ function C:Unannounce(view)
 	self:HidePrompts(view)
 	local M = fcm()
 	self.registered[view], self.pendingHide[view] = nil, nil
-	if view.ctlGlow then view.ctlGlow:Hide() end
+	self:ShowGlow(view, false)
 	if M and type(M.FrameHidden) == "function" then pcall(M.FrameHidden, M, view.frame) end
 	local SN = nav()
 	if SN and type(SN.GetActiveFrame) == "function" and SN:GetActiveFrame() == view.frame and type(SN.HandlePanelClose) == "function" then
@@ -716,6 +795,7 @@ function C:TopRows(view)
 	-- (2.5.0-beta14) nor the pieces beside the window that hang from it (the Currency Drawer, the Characters list)
 	for _, x in ipairs(self:Beside(view)) do away[x] = true end
 	for _, h in pairs(view.ctlHints or {}) do away[h] = true end
+	for _, hd in pairs(view.ctlGlowHolders or {}) do away[hd] = true end   -- (2.5.0-beta16) one glow per look
 	local okTop, listTop = false, nil
 	if view.scroll and view.scroll.GetTop then okTop, listTop = pcall(view.scroll.GetTop, view.scroll) end
 	if not okTop then listTop = nil end
@@ -3276,7 +3356,7 @@ function C:Disable()
 	self.popups, self.pending, self.popupFocus = {}, {}, nil
 	self.enabled = false
 	-- the game's frame manager and navigation forget everything themselves when controller mode goes off
-	for view in pairs(self.registered) do if view.ctlGlow then view.ctlGlow:Hide() end end
+	for view in pairs(self.registered) do self:ShowGlow(view, false) end
 	self.registered, self.pendingHide = {}, {}
 	self:CatcherRefresh()   -- (2.5.0-beta8)
 	setupSteps()   -- (2.5.0-beta12)
