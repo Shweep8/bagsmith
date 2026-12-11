@@ -4,11 +4,12 @@ New:
 - Controller support, built in. Turn on the game's Controller UI, and your controller moves through your bags and
   bank: pick up, put down and use items, jump from section to section with the shoulder buttons, reach your tabs,
   and open or close sections. Your tabs can be reached wherever they are, inside the window or out, and every move
-  goes along the row or column you're on, to the next thing that way. More Actions opens an item's menu, to move it
-  to another section or a new one, favorite it, mark it as junk, track it as currency or share it in chat. Open your
-  chat after sharing and the link is waiting there. Prompts under the window show what each button does, and menus,
-  Filters and questions have prompts of their own, joined to their edge, so nothing covers them. The BagSmith
-  Gamepad add-on is no longer needed.
+  goes along the row or column you're on, to the next thing that way. From the buttons above or below your bags, you
+  land on their nearest row. More Actions opens an item's menu, to move it to another section or a new one, favorite
+  it, mark it as junk, track it as currency or share it in chat. Open your chat after sharing and the link is
+  waiting there. Prompts under the window show what each button does, and menus, Filters and questions have
+  prompts of their own, joined to their edge, so nothing covers them. The BagSmith Gamepad add-on is no longer
+  needed.
 - With a controller, More Actions can also split a stack, disenchant an item, feed your pet or destroy an item, and
   your controller works in all of BagSmith's menus, in Filters and in its questions. The triggers move between your
   bags, your bank and the game's other open windows. The window you're on glows, just like the game's own.
@@ -36,6 +37,9 @@ New:
   controller in combat. You can open them again once the fight is over.
 
 Changed:
+- The item menu (Alt+click) is shorter: Move to Section is one row, with the item's section on its right, and its
+  sections open in a list beside the menu when you point at it. The Move to Section key opens the menu with that
+  list already out. With a controller, Select or Right opens the list.
 - Rarity everywhere: the Sort button, the Filters window, rules and /bs sort now say Rarity, as Settings and Quick
   Setup already did.
 - With the Controller UI on, the magnifying glass on letters and books and the dressing-room cursor while you hold

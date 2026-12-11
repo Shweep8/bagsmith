@@ -74,25 +74,30 @@ cloth = find(V, 3001)
 pad.select(V.frame, cloth)
 pad.press("PAD4")
 m = n.menuFrame
+-- (by design since 2.5.0-beta17, a tester on beta15: the sections are in Move to Section's list beside the menu; A on
+-- the row opens it; the list is drawn, scrolled and linked as the menu's own list was)
+click(row(m, "Move to Section"))
+local L = m.sub
 local listRows = {}
-for _, r in ipairs(m.rows) do if r:IsShown() and r.listRow then listRows[#listRows + 1] = r end end
+for _, r in ipairs(L and L.rows or {}) do if r:IsShown() and r.listRow then listRows[#listRows + 1] = r end end
 check(#listRows > 12, "with a controller the list shows more than the mouse's twelve rows (" .. #listRows .. ")")
-check(m.listMax and m.listMax > 0, "(setup) and still scrolls: more sections than the screen has room for")
+check(L.listMax and L.listMax > 0, "(setup) and still scrolls: more sections than the screen has room for")
 local arrowsLive = false
-for _, r in ipairs(m.rows) do if r:IsShown() and r.arrowDir and not pad.ignored[r] then arrowsLive = true end end
+for _, r in ipairs(L.rows) do if r:IsShown() and r.arrowDir and not pad.ignored[r] then arrowsLive = true end end
 check(not arrowsLive, "its arrows are passed over (they're for the mouse)")
 local first, last = listRows[1], listRows[#listRows]
 local down = pad.go(last, "down")
 check(type(down) == "function", "down from the list's last row asks BagSmith where to go")
 local lastText = rowText(last)
-check(down() == true and m.listOffset == 1, "down there: the list moves by one, and the choice stays on that row")
-check(rowText(last) ~= lastText and m:IsShown(), "the row now shows the next section")
+check(down() == true and L.listOffset == 1, "down there: the list moves by one, and the choice stays on that row")
+check(rowText(last) ~= lastText and m:IsShown() and L:IsShown(), "the row now shows the next section")
 local up = pad.go(first, "up")
-check(type(up) == "function" and up() == true and m.listOffset == 0, "up from the first row shown: back by one")
-check(pad.go(first, "up")() == nil, "at the top of the list: the move goes on as usual (out of the list)")
-m.listOffset = m.listMax; n.ShowMenu(m.items, nil, true)
-for _, r in ipairs(m.rows) do if r:IsShown() and r.listRow then last = r end end
+check(type(up) == "function" and up() == true and L.listOffset == 0, "up from the first row shown: back by one")
+check(pad.go(first, "up")() == nil, "at the top of the list: the move goes on as usual")
+L.listOffset = L.listMax; L:Redraw()
+for _, r in ipairs(L.rows) do if r:IsShown() and r.listRow then last = r end end
 check(pad.go(last, "down")() == nil, "at the bottom of the list: the move goes on as usual")
+pad.back(m)   -- out of the list
 pad.back(m)
 UIParent.h = 1080
 for _, sec in ipairs(S:Targets()) do if tostring(S:Label(sec)):find("^Shelf") then S:Delete(sec) end end

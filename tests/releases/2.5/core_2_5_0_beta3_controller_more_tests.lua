@@ -72,21 +72,26 @@ local p1 = m.points[1]
 check(p1 and p1[2] == first, "it opens beside the chosen item")
 local list = texts(m)
 check(list[1] == first.rec.name, "its title: the item's name (" .. tostring(list[1]) .. ")")
-for _, want in ipairs({ "Move to Section:", "Favorite", "Mark as Junk", "Track as Currency", "Share in Chat" }) do
+-- (by design since 2.5.0-beta17, a tester on beta15: Move to Section is one row, its sections in a list beside the menu)
+for _, want in ipairs({ "Move to Section", "Favorite", "Mark as Junk", "Track as Currency", "Share in Chat" }) do
 	check(has(list, want), "an entry: " .. want)
 end
--- (by design since 2.5.0-beta10, "build + typing": the controller types a name with BagSmith's keyboard)
-check(has(list, "New Section...") and has(list, "New Section From This Item..."), "the entries that need typing are back (a new section's name)")
 -- the first entry chosen; titles and greyed rows passed over
 local firstLive
 for _, r in ipairs(m.rows) do if r:IsShown() and r.fn then firstLive = r; break end end
 check(pad.current == firstLive and firstLive ~= nil, "the controller starts on its first entry (" .. tostring(firstLive and firstLive.text:GetText()) .. ")")
 local titleRow = row(m, first.rec.name)
-check(pad.ignored[titleRow] == true and pad.ignored[row(m, "Move to Section:")] == true, "the title rows are passed over")
+check(pad.ignored[titleRow] == true and not pad.ignored[row(m, "Move to Section")], "the title row is passed over (Move to Section, a row now, is not)")
 check(not pad.ignored[row(m, "Favorite")] and not pad.ignored[firstLive], "the entries are not")
 -- A on a row with nothing to do: nothing happens (the menu stays open)
 click(titleRow)
 check(m:IsShown(), "A on a title: nothing happens, the menu stays")
+-- (by design since 2.5.0-beta10, "build + typing": the controller types a name with BagSmith's keyboard; since
+-- 2.5.0-beta17 these are at the end of Move to Section's list: A opens it, B comes back)
+click(row(m, "Move to Section"))
+local sl = texts(m.sub)
+check(m.sub and m.sub:IsShown() and has(sl, "New Section...") and has(sl, "New Section From This Item..."), "the entries that need typing are back (a new section's name), in Move to Section's list")
+check(pad.back(m) == true and not m.sub:IsShown() and m:IsShown(), "B in the list: back to the menu, which stays")
 
 ------------------------------------------------------------------------
 -- 3. B closes it; the selection goes back to the item
@@ -128,7 +133,8 @@ local own = S:OwnCategory(bandage.rec)
 local targetId
 for _, sec in ipairs(S:Targets()) do if sec ~= own and not targetId then targetId = sec end end
 local target = S:Label(targetId)
-local r = row(m, target)
+click(row(m, "Move to Section"))   -- (by design since 2.5.0-beta17: its list beside the menu)
+local r = row(m.sub, target)
 check(r ~= nil and r.radio, "the sections are there to pick (" .. target .. ")")
 if r then click(r) end
 settle(M)
@@ -172,7 +178,7 @@ S:ItemMenu(jerky.rec, jerky)
 local mouse = texts(n.menuFrame)
 -- (by design since 2.5.0-beta4, Shweep on beta3: "when you open alt dropdown it doesn't keep focus there"): the mouse's
 -- menu keeps its own entries, and is handed to the controller too while the bags have it
-check(has(mouse, "New Section...") and not has(mouse, "Share in Chat") and n.menuFrame.ctlOpen, "the mouse's menu (Alt+click) keeps its entries, and the controller is handed it too")
+check(has(mouse, "Move to Section") and not has(mouse, "Share in Chat") and n.menuFrame.ctlOpen, "the mouse's menu (Alt+click) keeps its entries, and the controller is handed it too")   -- (by design since 2.5.0-beta17: Move to Section's row)
 n.menuFrame:Hide()
 check((n.errors or 0) == 0, "no errors")
 
@@ -188,12 +194,15 @@ do
 	local j = find(117)
 	pad.select(V.frame, j)
 	pad.press("PAD4")
+	-- (by design since 2.5.0-beta17, a tester on beta15: the sections in Move to Section's list beside the menu, A opens it)
+	click(row(m, "Move to Section"))
 	local arrows, shelves = 0, 0
-	for _, rr in ipairs(m.rows) do
+	for _, rr in ipairs(m.sub and m.sub.rows or {}) do
 		if rr:IsShown() and rr.arrowDir then arrows = arrows + 1 end
 		if rr:IsShown() and rr.listRow then shelves = shelves + 1 end
 	end
 	check(arrows == 0 and shelves >= 22, "with room on the screen, every section shows at once: no arrows (" .. shelves .. " rows)")
+	pad.back(m)   -- out of the list
 	pad.back(m)
 	check(pad.focused == V.frame, "B: back to the bags")
 end

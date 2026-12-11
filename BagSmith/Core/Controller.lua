@@ -503,7 +503,7 @@ function C:Link(view, refresh)
 		byB[st.b] = st
 		if not isEl[st.b] then outside[#outside + 1] = st end
 	end
-	view.ctlPass = { stops = stops, byB = byB, outside = outside }
+	view.ctlPass = { stops = stops, byB = byB, outside = outside, isEl = isEl, listBottom = self:ListBottomShown(view, els) }
 	-- (2.5.0-beta2) a row's first (tabs on the left) or last (on the right) button leads out to the tabs' handle, or the
 	-- current tab, instead of wrapping within the list
 	local side, door = self:EdgeDoor(view)
@@ -864,6 +864,25 @@ function C:ListTopShown(view, els)
 	for _, s in ipairs(shown) do if s.y <= top + TOL then out[#out + 1] = s end end
 	return out
 end
+-- (2.5.0-beta17) The list's last row that shows in its scroll area (fully): where Up from below the list goes.
+function C:ListBottomShown(view, els)
+	local sf = view.scroll
+	if not sf then return {} end
+	local okL, sLeft = pcall(sf.GetLeft, sf)
+	local okH, sH = pcall(sf.GetHeight, sf)
+	local off = (sf.GetVerticalScroll and sf:GetVerticalScroll()) or 0
+	if not (okL and sLeft and okH and sH) then return {} end
+	local shown, low = {}, nil
+	for _, e in ipairs(els or {}) do
+		if e.b.IsShown and e.b:IsShown() and e.y >= off - TOL and e.y + e.h <= off + sH + TOL then
+			shown[#shown + 1] = { b = e.b, x = sLeft + e.x, y = e.y, w = e.w, h = e.h }
+			if not low or e.y > low then low = e.y end
+		end
+	end
+	local out = {}
+	for _, s in ipairs(shown) do if s.y >= low - TOL then out[#out + 1] = s end end
+	return out
+end
 -- Links the buttons above the list; fills in want (the list's links) for its first row's Up. True when any changed.
 function C:LinkTop(view, els, want)
 	if type(SmartNavigation_AddJumpNavigationOverride) ~= "function" then return false end
@@ -891,7 +910,11 @@ function C:LinkTop(view, els, want)
 			-- (the lowest row over an empty list, nothing under it on its line: the game's own guess, not held)
 			local hold = C.STAY
 			if i == #rows and #listTop == 0 then hold = nil end
-			if setEdge(b, "DOWN", lineDown or (down and down.b) or below or hold) then changed = true end
+			-- (2.5.0-beta17, a tester on beta15: "Moving from down buttons group to up skips nearest item section", and the
+			-- same downwards) into the list: its first row in view, the button nearest across (a first section shorter
+			-- than the row, its items at the left, was skipped: the line rule went on down the button's column)
+			local into = (i == #rows and down) and down.b or nil
+			if setEdge(b, "DOWN", into or lineDown or (down and down.b) or below or hold) then changed = true end
 		end
 	end
 	-- the list's first row: Up to the nearest button of the lowest tool row
@@ -1155,6 +1178,22 @@ function C:LinkViewLines(view, now)
 		if not (now and now[s.b]) and not top[s.b] and not headRow[s.b] then from[#from + 1] = s end
 	end
 	local want = self:LineWant(pass.stops, from)
+	-- (2.5.0-beta17, a tester on beta15: "Moving from down buttons group to up skips nearest item section") Up from below
+	-- the list into it (the footer's buttons): its last row in view, the button nearest across. The line rule went on up
+	-- the button's column, past a last section whose items sit at the left, into the one above.
+	local bottom = pass.listBottom
+	local okB, listLow = false, nil
+	if view.scroll and view.scroll.GetBottom then okB, listLow = pcall(view.scroll.GetBottom, view.scroll) end
+	if bottom and #bottom > 0 and okB and listLow then
+		for _, st in ipairs(from) do
+			local n = want[st.b]
+			local t = n and n.UP
+			if t and pass.isEl and pass.isEl[t] and st.y + st.h / 2 < listLow then
+				local near = nearestX(bottom, st.x + st.w / 2)
+				if near then n.UP = near.b end
+			end
+		end
+	end
 	return self:ApplyLines(view, want, function(b, d) return edges[b] and edges[b][d] or false end)
 end
 
@@ -1672,7 +1711,9 @@ end
 function C:MenuOpened(m)
 	self.menu = m
 	m.ctlStripKind = "menu"   -- (2.5.0-beta10) Select, Amount on Split Stack's row, Back
+	m.ctlInList, m.ctlStripUnder = nil, nil   -- (2.5.0-beta17)
 	self:MarkMenuRows(m)
+	self:LinkListOpeners(m)
 	-- the choice inside the menu: A on an entry the game must do itself (Disenchant, Feed Pet) clicks BagSmith's secure button
 	m.SmartNavigationOnSelect = function(_, btn) C:MenuChosen(m, btn) end
 	local first
@@ -1685,6 +1726,7 @@ end
 function C:MenuDrawn(m)
 	if not (m.ctlOpen and self.enabled) or self:Locked() then return end
 	self:MarkMenuRows(m)
+	self:LinkListOpeners(m)   -- (2.5.0-beta17)
 	local SN = nav()
 	if SN and type(SN.RefreshButtonGroups) == "function" then pcall(SN.RefreshButtonGroups, SN, m) end
 	self:LinkMenuList(m)
@@ -1717,19 +1759,86 @@ function C:LinkMenuList(m)
 	end
 	m.ctlListEdges = {}
 	if not (first and m.listMax) then return end
+	local function redraw() if m.Redraw then m:Redraw() else ns.ShowMenu(m.items, nil, true) end end   -- (2.5.0-beta17: a list beside a menu too)
 	self:SetLink(first, "UP", function()
 		if (m.listOffset or 0) <= 0 then return nil end
 		m.listOffset = m.listOffset - 1
-		ns.ShowMenu(m.items, nil, true)
+		redraw()
 		return true
 	end)
 	self:SetLink(last, "DOWN", function()
 		if (m.listOffset or 0) >= (m.listMax or 0) then return nil end
 		m.listOffset = (m.listOffset or 0) + 1
-		ns.ShowMenu(m.items, nil, true)
+		redraw()
 		return true
 	end)
 	m.ctlListEdges[first], m.ctlListEdges[last] = true, true
+end
+-- (2.5.0-beta17, a tester on beta15: "i need to press down a lot in this to get to share or disenchant opt") A row's own
+-- list beside the menu (Move to Section's sections, Frames/SectionsUI.lua: ns.MenuOpenSub): a child of the menu, so for
+-- the game it's the same pop-up. On the row, A or the way the list opens (Right; Left when it opens on the left) steps
+-- into it, on the row marked (the item's section), else its first; in it, the other way or B (ns.MenuBack) goes back to
+-- the row and the list closes. Up from its first row and down from its last stay (or scroll it, as the menu's own list).
+-- Plain links but for those that open or close it (decided when pressed, as the list's scrolling).
+function C:ListEntry(sub)
+	if not (sub and sub:IsShown()) then return nil end
+	local first
+	for _, r in ipairs(sub.rows or {}) do
+		if liveRow(r) then
+			first = first or r
+			if r.radio and r.ringed then return r end
+		end
+	end
+	return first
+end
+function C:LinkListOpeners(m)
+	for _, r in ipairs(m.rows or {}) do
+		if r.subItems and r:IsShown() then
+			r.ctlOpener = true
+			for _, d in ipairs({ "RIGHT", "LEFT" }) do
+				self:SetLink(r, d, function()
+					local sub = ns.MenuOpenSub(m, r, false)
+					if not sub then return true end
+					if (d == "RIGHT") ~= (sub.side ~= "left") then ns.MenuCloseSub(m); return true end
+					local entry = C:ListEntry(sub)
+					return entry or true
+				end)
+			end
+		elseif r.ctlOpener then
+			r.ctlOpener = nil
+			self:SetLink(r, "RIGHT", nil)
+			self:SetLink(r, "LEFT", nil)
+		end
+	end
+end
+function C:MenuListShown(m, sub, row, enter)
+	if not (m and m.ctlOpen and sub and self.enabled) or self:Locked() then return end
+	self:MarkMenuRows(sub)
+	local back = sub.side == "left" and "RIGHT" or "LEFT"
+	local out = back == "LEFT" and "RIGHT" or "LEFT"
+	local first, last
+	for _, r in ipairs(sub.rows or {}) do
+		for _, d in ipairs(DIRS) do self:SetLink(r, d, nil) end
+		if liveRow(r) then
+			first = first or r; last = r
+			self:SetLink(r, back, function()
+				local o = m.subOpener
+				ns.MenuCloseSub(m)
+				return o or true
+			end)
+			self:SetLink(r, out, C.STAY)
+		end
+	end
+	sub.ctlListEdges = nil
+	if first then self:SetLink(first, "UP", C.STAY) end
+	if last then self:SetLink(last, "DOWN", C.STAY) end
+	self:LinkMenuList(sub)   -- (a list too long for the screen scrolls as you move past its ends)
+	local SN = nav()
+	if SN and type(SN.RefreshButtonGroups) == "function" then pcall(SN.RefreshButtonGroups, SN, m) end
+	if enter then
+		local entry = self:ListEntry(sub)
+		if entry then self:TargetIn(m, entry); self:MenuChosen(m, entry) end
+	end
 end
 -- A on an entry the game must do itself: bound to BagSmith's secure button with that entry's macro while it's chosen;
 -- any other choice lets go (the game's own A again).
@@ -1753,6 +1862,13 @@ function C:MenuActionButton()
 end
 function C:MenuChosen(m, btn)
 	if not (m.ctlOpen and canBindKeys()) or self:Locked() then return end
+	-- (2.5.0-beta17) in a row's list beside the menu: the strip goes under the list and says what A does there
+	local inList = (btn and m.sub and m.sub:IsShown() and btn.GetParent and btn:GetParent() == m.sub) and true or false
+	if inList ~= (m.ctlInList or false) then
+		m.ctlInList = inList or nil
+		m.ctlStripUnder = inList and m.sub or nil
+		if m.ctlStripShown then self:ShowStrip(m) end
+	end
 	local macro = btn and btn.macro or nil
 	-- (2.5.0-beta6) Split Stack's row: the shoulders change its amount while it's chosen
 	local split = btn and btn.split or nil
@@ -3174,7 +3290,13 @@ function C:StripList(kind)
 	local sel = { id = "Select", keys = C.KEY_SELECT, label = selectWord }
 	local back = { id = "Back", keys = C.KEY_BACK, label = backWord }
 	if kind == "menu" then
-		return { sel, { id = "Amount", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_AMOUNT, cond = function() return C.menuSplit ~= nil end }, back }
+		-- (2.5.0-beta17) in a row's list beside the menu, A's word is the list's own (Move to Section's: Move Here)
+		local menuSel = { id = "Select", keys = C.KEY_SELECT, label = function()
+			local m = C.menu
+			local word = m and m.ctlInList and m.sub and m.sub.items and m.sub.items.selectWord
+			return word or selectWord()
+		end }
+		return { menuSel, { id = "Amount", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_AMOUNT, cond = function() return C.menuSplit ~= nil end }, back }
 	elseif kind == "ask" then
 		return { sel, { id = "Cancel", keys = C.KEY_BACK, label = CANCEL or "Cancel" } }
 	elseif kind == "keys" then
@@ -3227,6 +3349,9 @@ function C:PopupStrip(f)
 end
 -- Under the frame, or over its top edge when there's no room below
 function C:StripPlace(f)
+	-- (2.5.0-beta17) under a menu's list while the choice is in it
+	local under = f.ctlStripUnder
+	if under and under.IsShown and under:IsShown() then f = under end
 	local rel, point, relPoint, y = f, "TOPLEFT", "BOTTOMLEFT", -C.PROMPT_GAP
 	local okB, bottom = pcall(f.GetBottom, f)
 	if okB and bottom and bottom + y - C.PROMPT_H < 0 then point, relPoint, y = "BOTTOMLEFT", "TOPLEFT", C.PROMPT_GAP end

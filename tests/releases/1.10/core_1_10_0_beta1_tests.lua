@@ -186,10 +186,18 @@ end)()
 	local _, gloves = cat(n, 4040)
 	-- the item menu offers it, and says where a rule put an item
 	local menu
-	n.ShowMenu = function(items) menu = items end
+	n.ShowMenu = function(items)
+		-- (by design since 2.5.0-beta17: Move to Section is one row, its sections in a list beside the menu, it.sub)
+		local all = {}
+		for _, it in ipairs(items) do
+			all[#all + 1] = it
+			if it.sub then for _, x in ipairs(it.sub()) do all[#all + 1] = x end end
+		end
+		menu = all
+	end
 	S:ItemMenu(silk)
 	local offer
-	for _, it in ipairs(menu) do if it.text == "   New Section From This Item..." then offer = it end end
+	for _, it in ipairs(menu) do if it.text == "New Section From This Item..." then offer = it end end
 	check(offer ~= nil, "the item menu (Alt+Left-click): New Section From This Item...")
 	n.Marks:ToggleFavorite(select(2, cat(n, 2592))); M.runTimers()   -- Wool Cloth starred
 	offer.onClick(); M.runTimers()
@@ -222,7 +230,7 @@ end)()
 	S:ItemMenu(select(2, cat(n, 4306)))
 	local marked
 	for _, it in ipairs(menu) do if it.checked then marked = it.text end end
-	check(marked == "   Cloth", "the item menu ticks the section its rules put it in (" .. tostring(marked) .. ")")
+	check(marked == "Cloth", "the item menu ticks the section its rules put it in (" .. tostring(marked) .. ")")
 	-- a name already used
 	S:PromptFromItem(select(2, cat(n, 2318))); M.runTimers()
 	check(f:IsShown() and f.edit:GetText() == "Leather" and #f.preview.here == 1, "for Light Leather: named Leather, one item")

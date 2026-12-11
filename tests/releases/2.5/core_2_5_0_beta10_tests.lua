@@ -233,8 +233,10 @@ check(n.Popups.link == nil or (n.Popups.link.edit and n.Popups.link.edit.bsNoTyp
 pad.select(V.frame, cloth)
 pad.press("PAD4"); pad.release("PAD4")
 m = n.menuFrame
-check(row(m, "New Section...") and row(m, "New Section From This Item..."), "the item's menu with a controller: New Section... is back (typing works now)")
-pad.select(m, row(m, "New Section...")); pad.click()
+-- (by design since 2.5.0-beta17, a tester on beta15: at the end of Move to Section's list beside the menu, A opens it)
+pad.select(m, row(m, "Move to Section")); pad.click()
+check(m.sub and m.sub:IsShown() and row(m.sub, "New Section...") and row(m.sub, "New Section From This Item..."), "the item's menu with a controller: New Section... is back (typing works now)")
+pad.select(m, row(m.sub, "New Section...")); pad.click()
 settle(M)
 local pr = n.promptFrame
 check(pr and pr:IsShown() and pr.ctlOpen, "the name prompt: handed to the controller")

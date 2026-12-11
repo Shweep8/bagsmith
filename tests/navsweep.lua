@@ -8,8 +8,8 @@
 --                                           lies on its row (or column) that way, one that goes back, or one that
 --                                           leaves its row (column) though a stop on it lies that way
 -- What's by design, and passes: in a bags window, the list's own wrap (a row's end to the next row, a closed section's
--- header to the one before) and the tabs' door (the list's edge to the current tab or its handle, the tabs back to the
--- item chosen last, the footer down to tabs below the window).
+-- header to the one before), the tabs' door (the list's edge to the current tab or its handle, the tabs back to the
+-- item chosen last, the footer down to tabs below the window), and (2.5.0-beta17) into the list at its nearest row.
 local S = {}
 S.ITEMS = {
 	{ id = 2589, name = "Linen Cloth", q = 1, count = 5, stack = 20, class = 7, subclass = 5, type = "Trade Goods", sub = "Cloth", price = 10 },
@@ -74,6 +74,12 @@ function S.byDesign(view, p)
 	if p.kind == "offline" then
 		if (inList(view, p.from) or inFooter(view, p.from)) and isTab(view, p.to) then return true end
 		if isTab(view, p.from) and inList(view, p.to) then return true end
+		-- (2.5.0-beta17, a tester on beta15: "Moving from down buttons group to up skips nearest item section") into the
+		-- list from outside it (the footer up, the lowest tool row down): its nearest row in view first, then across
+		if (p.dir == "up" or p.dir == "down") and not inList(view, p.from) and inList(view, p.to) then return true end
+		-- and its own rows, row by row: up or down to the next row's nearest stop (a last row shorter than the rest
+		-- included) before whatever lies past the list on that column
+		if (p.dir == "down" or p.dir == "up") and inList(view, p.from) and inList(view, p.to) then return true end
 	end
 	return false
 end

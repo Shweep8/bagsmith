@@ -276,7 +276,15 @@ end
 	-- the item menu says where an item is on the tab it was opened from
 	local n, M, main, S, R = boot()
 	local menu
-	n.ShowMenu = function(items) menu = items end
+	n.ShowMenu = function(items)
+		-- (by design since 2.5.0-beta17: Move to Section is one row, its sections in a list beside the menu, it.sub)
+		local all = {}
+		for _, it in ipairs(items) do
+			all[#all + 1] = it
+			if it.sub then for _, x in ipairs(it.sub()) do all[#all + 1] = x end end
+		end
+		menu = all
+	end
 	local cloth = S:CreateWithRules("Cloth", typeRule(CLOTH))
 	S:SetSheets(cloth, { "TradeGoods" }); M.runTimers()
 	local linen = recOf(n, 2589)
@@ -284,16 +292,16 @@ end
 	local function has(text) for _, it in ipairs(menu) do if it.text == text then return true end end return false end
 	main:SetSheet("All"); M.runTimers()
 	S:ItemMenu(linen, { view = main })
-	check(ticked() == "   Trade Goods (default)" and has("   Cloth (on Trade Goods)"), "from the All tab: the cloth is in Trade Goods, and Cloth says where it shows (" .. tostring(ticked()) .. ")")
+	check(ticked() == "Trade Goods (default)" and has("Cloth (on Trade Goods)"), "from the All tab: the cloth is in Trade Goods, and Cloth says where it shows (" .. tostring(ticked()) .. ")")
 	main:SetSheet("TradeGoods"); M.runTimers()
 	S:ItemMenu(linen, { view = main })
-	check(ticked() == "   Cloth" and has("   Cloth") and not has("   Cloth (on Trade Goods)"), "from the Trade Goods tab: it's in Cloth")
+	check(ticked() == "Cloth" and has("Cloth") and not has("Cloth (on Trade Goods)"), "from the Trade Goods tab: it's in Cloth")
 	-- an owner some frames down from its window still finds the tab
 	local owner = { GetParent = function() return { GetParent = function() return { view = main } end } end }
 	S:ItemMenu(linen, owner)
-	check(ticked() == "   Cloth", "(a button inside the window finds its tab)")
+	check(ticked() == "Cloth", "(a button inside the window finds its tab)")
 	S:ItemMenu(linen, nil)
-	check(ticked() == "   Trade Goods (default)", "(with no window to ask, the plain answer)")
+	check(ticked() == "Trade Goods (default)", "(with no window to ask, the plain answer)")
 	check((n.errors or 0) == 0, "no errors")
 end)()
 

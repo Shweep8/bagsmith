@@ -145,14 +145,22 @@ do
 	-- the right-click menu
 	local shown
 	local realShow = n.ShowMenu
-	n.ShowMenu = function(items) shown = items end
+	n.ShowMenu = function(items)
+		-- (by design since 2.5.0-beta17: Move to Section is one row, its sections in a list beside the menu, it.sub)
+		local all = {}
+		for _, it in ipairs(items) do
+			all[#all + 1] = it
+			if it.sub then for _, x in ipairs(it.sub()) do all[#all + 1] = x end end
+		end
+		shown = all
+	end
 	S:ItemMenu(rec(n, 11000), n.Window.main.frame)
 	local texts = {}
 	for _, it in ipairs(shown or {}) do texts[#texts + 1] = it.text end
 	local flat = table.concat(texts, " | ")
 	local function has(t) for _, it in ipairs(shown or {}) do if it.text == t then return it end end end
 	check(shown and shown[1].text == "Shadowforge Key" and shown[2].text == S.KEY_NOTE and shown[2].disabled, "a key's menu: its name, then \"Keys always stay in Keys.\" (" .. flat .. ")")
-	check(not has("Move to Section:") and not has("   New Section...") and not has("   New Section From This Item...") and not has("Favorite"), "no section choices, no new sections, no star")
+	check(not has("Move to Section") and not has("Move to Section:") and not has("New Section...") and not has("New Section From This Item...") and not has("Favorite"), "no section choices, no new sections, no star")   -- (by design since 2.5.0-beta17: the row is "Move to Section", its list beside the menu)
 	check(has("Mark as Junk") and has("Track as Currency"), "its junk and currency marks, as for any item (a key with a vendor price can be sold)")
 	check(S.KEY_NOTE == "Keys always stay in Keys.", "the line, word for word")
 	table.insert(n.db.favItems, 11000)   -- starred under 2.4.0
@@ -163,7 +171,7 @@ do
 	check(not n.Marks:IsFavorite(11000), "and taking it off works")
 	S:ItemMenu(rec(n, 2589), n.Window.main.frame)
 	local hasMove = false
-	for _, it in ipairs(shown or {}) do if it.text == "Move to Section:" then hasMove = true end end
+	for _, it in ipairs(shown or {}) do if it.text == "Move to Section" and it.sub then hasMove = true end end   -- (by design since 2.5.0-beta17: one row, its list beside the menu)
 	check(hasMove, "cloth's menu still offers Move to Section")
 	n.ShowMenu = realShow
 	check((n.errors or 0) == 0, "no errors")
