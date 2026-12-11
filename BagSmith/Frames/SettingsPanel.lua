@@ -166,7 +166,7 @@ Panel.CONTROLLER_BUTTONS = {
 	{ "More Actions", "Opens the item's menu: split it, disenchant it, move it to a section, favorite it, share it in chat and more. On the toolbar, the window's own menu: move and size it, or lock your windows." },
 	{ "Shoulders", "Jump to the previous or next section." },
 	{ "Triggers", "Move between your bags, your bank and the game's other open windows." },
-	{ "Back", "Cancels a spell waiting for an item, puts back what you're holding, or closes the window." },
+	{ "Back", "Cancels a spell waiting for an item, puts back what you're holding, folds the Settings card or the characters in Global Inventory you're in, or closes the window." },   -- (2.5.0-beta14)
 }
 -- (2.5.0-beta5) The controller's fight rule as a lavender note wherever combat is set (Settings' In Combat group, Quick
 -- Setup's Combat step): only while the Controller UI is on, and not while searching (as every callout).
@@ -372,6 +372,9 @@ local NAV_TOP = 36   -- (2.0.0-beta2) 36 (was 32): 4 px above Quick Setup
 function Panel:Create()
 	if self.frame then return end
 	local f = CreateFrame("Frame", "BagSmithSettings", UIParent, "BackdropTemplate")
+	-- (2.5.0-beta14, Shweep: "in global settings is there a way to open and close the accordion?") With a controller, B
+	-- inside an open folded card folds it, the choice going back to its line; B anywhere else closes Settings as before
+	f.ctlBack = function() if Panel:FoldFromInside() then return true end f:Hide(); return true end
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(WIN_W, WIN_H)
 	f:SetFrameStrata("DIALOG")
@@ -2361,6 +2364,33 @@ end
 -- opened previously?") One open at a time on a page: opening one folds the other.
 Panel.moreOpen = {}
 Panel.MORE_H = 30
+-- (2.5.0-beta14) B with a controller inside the open folded card (More or Fold): folds it, and the choice goes back to
+-- its line. True when it did (false: the choice isn't inside one, and B does what it always did).
+function Panel:FoldLine(key)
+	for _, kind in ipairs({ "more", "fold" }) do
+		for _, w in ipairs(self.pools and self.pools[kind] or {}) do
+			if w.key == key and w:IsShown() then return w end
+		end
+	end
+	return nil
+end
+function Panel:FoldFromInside()
+	local span, f = self.openSpan, self.frame
+	local C = ns.Controller
+	if not (span and f and f:IsShown() and C and self.moreOpen[span.key]) then return false end
+	local line = self:FoldLine(span.key)
+	local SN = SmartNavigation
+	local cur = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
+	if not (line and cur and cur ~= line and cur.GetCenter and line.GetBottom) then return false end
+	local _, y = cur:GetCenter()
+	local bottom = line:GetBottom()
+	if not (y and bottom and y < bottom and y > bottom - span.h) then return false end
+	self:OpenMore(span.key, false)
+	self:Refresh()
+	local back = self:FoldLine(span.key)
+	if back and C.TargetIn then C:TargetIn(f, back) end
+	return true
+end
 function Panel:OpenMore(key, on)
 	local page = tostring(key):match("^(.-/)") or ""
 	for k in pairs(self.moreOpen) do if k:sub(1, #page) == page then self.moreOpen[k] = nil end end
@@ -2413,11 +2443,13 @@ function Panel:More(title, summary, fn, also, head, icon)
 	self.y = self.y + Panel.MORE_H
 	if open then
 		-- its settings on a card that hangs from the line: the card's top edge is the line's bottom edge
+		local y0 = self.y
 		self.card = { top = self.y - 1, rows = 0 }
 		inset(CARD_PAD, ROW_W - CARD_PAD * 2)
 		self.y = self.y + 6
 		fn()
 		self:CloseCard()
+		self.openSpan = { key = key, h = self.y - y0 }   -- (2.5.0-beta14) where its settings are (Panel:FoldFromInside)
 	else
 		self.y = self.y + 6
 	end
@@ -2482,6 +2514,7 @@ function Panel:Fold(title, summary, fn, also)
 		self.card = nil   -- (the box is no row: no hairline for it)
 		if not ok then self.card = outer; error(err, 0) end
 		local bottom = self.y + 6
+		self.openSpan = { key = key, h = bottom - top }   -- (2.5.0-beta14) where its settings are (Panel:FoldFromInside)
 		local f = acquire(self, "foldbox", function(p)
 			local box = CreateFrame("Frame", nil, p)
 			box:SetFrameLevel(p:GetFrameLevel())   -- under the rows
@@ -5644,6 +5677,7 @@ function Panel:Refresh()
 	if not self.frame or not self.frame:IsShown() then return end
 	self.counts, self.y = {}, 4
 	self.card, rowX, rowW, indent = nil, 0, ROW_W, 0
+	self.openSpan = nil   -- (2.5.0-beta14) drawn again with the page
 	for _, pool in pairs(self.pools) do for _, w in ipairs(pool) do w:Hide() end end
 	-- (1.11.0-beta4, Shweep: "should we always show the full version number in top left?", "Header is fine for 1.11")
 	-- the version as the TOC has it, a beta's suffix included, in the muted line beside the title, before the profile:

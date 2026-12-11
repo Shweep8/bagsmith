@@ -167,6 +167,10 @@ function KB:Capture(action, done)
 	local f = KB.capture
 	if not f then
 		f = CreateFrame("Frame", "BagSmithKeyCapture", UIParent)
+		-- (2.5.0-beta14) with a controller: handed over, so B stops waiting for a key (as Escape does) instead of leaving
+		-- the controller on Settings behind it with the wait still on
+		f.ctlBack = function() KB:CancelCapture(); return true end
+		if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end
 		f:SetAllPoints(UIParent); f:SetFrameStrata("FULLSCREEN_DIALOG"); f:EnableMouse(false)
 		f:SetScript("OnKeyDown", function(self, key)
 			if MODIFIER[key] then return end

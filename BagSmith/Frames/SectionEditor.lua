@@ -38,6 +38,7 @@ function E:Window()
 	local f = self.frame
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithSectionEditor", UIParent, "BackdropTemplate")
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta14) with a controller: handed over like the other windows
 	f:SetSize(W, H); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	f:SetToplevel(true)   -- (it opens from Settings, which is in the same layer: a click brings either one forward)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 40)

@@ -1256,6 +1256,7 @@ function S:FromItemWindow()
 	local f = self.fromFrame
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithSectionFromItem", UIParent, "BackdropTemplate")
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta14) with a controller: handed over like the other windows
 	f:SetSize(FW, 320); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
 	f:SetMovable(true); f:RegisterForDrag("LeftButton")

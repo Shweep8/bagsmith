@@ -17,6 +17,12 @@ local function protectedTree(f, depth)
 	return false
 end
 M.ProtectedTree = protectedTree
+-- (2.5.0-beta14) a frame's true parent (see IsVisible below); a frame built by hand in a check may only have .parent
+function M.parentOf(f)
+	if f.mockParent ~= nil then return f.mockParent end
+	local p = f.parent
+	return type(p) == "table" and p or nil
+end
 local function blocked(self, what) if M.combat and protectedTree(self) then error("ADDON_ACTION_BLOCKED " .. what) end end
 local function frameMethods(f)
 	local shown = f.startShown or false
@@ -48,7 +54,10 @@ local function frameMethods(f)
 	f.ClearAllPoints = function(self) blocked(self, "ClearAllPoints"); self.points = {} end
 	f.GetPoint = function(self, i) local p = self.points[i or 1]; if p then return unpack(p) end end
 	f.GetNumPoints = function(self) return #self.points end
-	f.IsVisible = function(self) local x = self; while x do if x.IsShown and not x:IsShown() then return false end x = x.parent end return true end
+	-- (2.5.0-beta14) the true parent is kept in .mockParent: BagSmith keeps its own data in .parent on some frames (the
+	-- Settings page buttons keep their parent page's id there), which the game's GetParent never sees. .parent is still
+	-- set as before, for the checks that read it.
+	f.IsVisible = function(self) local x = self; while x do if x.IsShown and not x:IsShown() then return false end x = M.parentOf(x) end return true end
 	f.SetSize = function(self, w, h) blocked(self, "SetSize"); self.w, self.h = w, h end
 	f.SetWidth = function(self, w) self.w = w end
 	f.SetHeight = function(self, h) self.h = h end
@@ -57,13 +66,13 @@ local function frameMethods(f)
 	f.SetAllPoints = noop
 	f.SetParent = function(self, p)
 		blocked(self, "SetParent")
-		local old = self.parent
+		local old = M.parentOf(self)
 		local was = M.faithfulVisibility and self:IsVisible()
 		if old ~= p then
 			if old and old.children then for i, c in ipairs(old.children) do if c == self then table.remove(old.children, i); break end end end
 			if p and p.children then p.children[#p.children + 1] = self end
 		end
-		self.parent = p
+		self.parent, self.mockParent = p, p
 		-- (2.5.0-beta8) like the game: a shown frame moved under a hidden parent stops being visible (its OnHide runs), and
 		-- the other way round (its OnShow); a hidden frame moves without either
 		if M.faithfulVisibility then
@@ -73,7 +82,7 @@ local function frameMethods(f)
 		end
 	end
 	f.IsProtected = function(self) return protectedTree(self), self.protected and true or false end   -- (2.3.0-beta5)
-	f.GetParent = function(self) return self.parent end
+	f.GetParent = function(self) return M.parentOf(self) end
 	f.SetID = function(self, id) self.id = id end
 	f.GetID = function(self) return self.id or 0 end
 	f.SetAlpha = function(self, a) self.alpha = a end
@@ -217,7 +226,7 @@ function _G.CreateFrame(kind, name, parent, template)
 	-- except when a check asks for child frames to start shown like the client
 	-- (M.childrenStartShown), so "hide, then put back as it was" behaves as in game.
 	local startShown = M.allStartShown or (M.childrenStartShown and parent ~= nil and parent ~= _G.UIParent) or nil
-	local f = frameMethods({ kind = kind, name = name, parent = parent, template = template, startShown = startShown })
+	local f = frameMethods({ kind = kind, name = name, parent = parent, mockParent = parent, template = template, startShown = startShown })
 	if parent and parent.children then parent.children[#parent.children + 1] = f end
 	if template == "ContainerFrameItemButtonTemplate" and M.itemButtonsProtected then f.protected = true end   -- (2.3.0-beta5) not on Forever
 	if template and tostring(template):find("SecureActionButtonTemplate", 1, true) then f.protected = true end   -- (2.3.0-beta5)

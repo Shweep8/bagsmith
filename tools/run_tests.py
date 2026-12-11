@@ -42,7 +42,9 @@ HELPERS = {"mock.lua", "look.lua", "lifecycle.lua", "invariants.lua", "modern_ch
            "companion_loader.lua", "prod_0112_savedvars.lua", "prod_0919_savedvars.lua", "tga.lua",
            "layout.lua",   # (2.0.0-beta30) the layout model for the mock
            "lootask.lua",   # (2.3.2) stands in for the Loot Helper's question, asked on its own button
-           "controller.lua"}   # (2.5.0-beta1) stands in for the game's Controller UI
+           "controller.lua",   # (2.5.0-beta1) stands in for the game's Controller UI
+           "smartnav.lua",   # (2.5.0-beta14) the game's own navigation, modelled: where each press goes
+           "navsweep.lua"}   # (2.5.0-beta14) the standing navigation sweep's shared pieces
 
 
 def run_file(path, prelude=True, quiet=False):

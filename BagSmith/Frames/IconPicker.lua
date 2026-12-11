@@ -71,6 +71,12 @@ end
 function Picker:Create()
 	if self.frame then return end
 	local f = CreateFrame("Frame", "BagSmithIconPicker", UIParent, "BackdropTemplate")
+	-- (2.5.0-beta14) with a controller: the grid scrolls as you move (Picker:ControllerLinks), LB and RB a page, X uses
+	-- the icon picked (Use Icon is below the list's end once it scrolls), and its own button strip says so
+	f.ctlStripKind = "picker"
+	f.ctlLinks = function(_, want) Picker:ControllerLinks(want) end
+	f.ctlShoulder = function(_, dir) Picker:Scroll(dir * ROWS) end
+	f.ctlUse = function() if Picker.selected then Picker:Accept() end end   -- X: Use Icon, wherever the grid is scrolled to
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(WIN_W, WIN_H)
 	-- (2.0.0-beta3, Shweep on 2.0.0-beta2: the kinds menu opened underneath) DIALOG, like Settings and every other
@@ -161,6 +167,7 @@ function Picker:Create()
 	f.track:EnableMouse(true); f.track:EnableMouseWheel(true)
 	f.track:SetScript("OnMouseWheel", wheel)
 	f.track:SetScript("OnMouseDown", function(_, button) if button == "LeftButton" then Picker:TrackClick() end end)
+	f.track.bsNoNav = true   -- (2.5.0-beta14) the track and thumb answer the pointer only: the controller passes them over
 	f.thumb = CreateFrame("Frame", nil, f.track)
 	f.thumb:SetSize(BAR_W, BAR_MIN_H); f.thumb:SetPoint("TOPLEFT", f.track, "TOPLEFT", 0, 0)
 	f.thumb:EnableMouse(true)
@@ -300,6 +307,48 @@ function Picker:Refresh()
 end
 
 function Picker:MaxOffset() return math.max(0, math.ceil(#(self.list or {}) / COLS) - ROWS) end
+-- (2.5.0-beta14, the navigation audit on 2.5.0-beta13: only the first 63 icons of a page could be reached with a
+-- controller, the grid never scrolling) The grid's top row up and its bottom row down move the grid a row while there
+-- is more that way, the choice staying on the same cell (now the next row's icon); at the list's end they go on where
+-- the line rule sends them (the page buttons above, Use Icon and the rest below). A link the game asks for when the
+-- press is made (as the menus' lists do); each cell's is made once.
+function Picker:ControllerLinks(want)
+	local f = self.frame
+	if not f then return end
+	local function shownInRow(c, row)
+		if c:IsShown() then return c end
+		for col = COLS, 1, -1 do local o = f.cells[row * COLS + col]; if o and o:IsShown() then return o end end
+		return nil
+	end
+	for i, c in ipairs(f.cells) do
+		local n = want[c]
+		if n then
+			local row = math.floor((i - 1) / COLS)
+			if row == 0 then
+				c.ctlUpOut = n.UP
+				c.ctlUp = c.ctlUp or function()
+					if (Picker.offset or 0) > 0 then Picker:Scroll(-1); return true end
+					return c.ctlUpOut
+				end
+				n.UP = c.ctlUp
+			end
+			if row == ROWS - 1 then
+				c.ctlDownOut = n.DOWN
+				c.ctlDown = c.ctlDown or function()
+					if (Picker.offset or 0) < Picker:MaxOffset() then
+						Picker:Scroll(1)
+						-- the last row may be short: the nearest icon left of an empty cell
+						local to = shownInRow(c, ROWS - 1)
+						if to == c then return true end
+						return to or true
+					end
+					return c.ctlDownOut
+				end
+				n.DOWN = c.ctlDown
+			end
+		end
+	end
+end
 function Picker:Scroll(rows)
 	local off = math.max(0, math.min(self:MaxOffset(), (self.offset or 0) + rows))
 	if off ~= self.offset then self.offset = off; self:Draw() end

@@ -57,6 +57,7 @@ function Window:Create()
 		local v = View.New("BagSmithBag" .. id(bag), { kind = "bag", title = ns:BagName(bag), bags = { bag },
 			width = bag == ns.BACKPACK and 306 or 264, anchor = function() return self.main.frame end })
 		rawset(t, bag, v)
+		if ns.Controller and ns.Controller.AddView then ns.Controller:AddView(v) end   -- (2.5.0-beta14) with a controller
 		return v
 	end })
 	self.bankBagViews = setmetatable({}, { __index = function(t, bag)
@@ -64,6 +65,7 @@ function Window:Create()
 		local v = View.New("BagSmithBankBag" .. id(bag), { kind = "bag", bank = true, title = "Bank", bags = { bag },
 			anchor = function() return self.bank.frame end })
 		rawset(t, bag, v)
+		if ns.Controller and ns.Controller.AddView then ns.Controller:AddView(v) end   -- (2.5.0-beta14) with a controller
 		return v
 	end })
 	self.bagWhy = {}

@@ -117,8 +117,12 @@ return function(M, opts)
 	_G.SmartNavigation_ClearJumpNavigationOverrides = function(b) if blocked("ClearJumpNavigationOverrides") then return end pad.links[b] = nil end
 	pad.ignored = {}
 	-- (2.5.0-beta6) and the flag the game's helper sets on the frame (its navigation reads it, the frame's children too)
-	_G.SmartNavigation_MarkFrameIgnored = function(f) pad.ignored[f] = true; f.smartNavigationIgnored = true end
-	_G.SmartNavigation_ClearIgnoreStatus = function(f) pad.ignored[f] = nil; f.smartNavigationIgnored = nil end
+	-- (2.5.0-beta14) and, as the game's, passed over alone (dontPropagate: its children still stops)
+	_G.SmartNavigation_MarkFrameIgnored = function(f, dontPropagate)
+		pad.ignored[f] = true
+		if dontPropagate then f.smartNavigationIgnoredDontPropagate = true else f.smartNavigationIgnored = true end
+	end
+	_G.SmartNavigation_ClearIgnoreStatus = function(f) pad.ignored[f] = nil; f.smartNavigationIgnored = nil; f.smartNavigationIgnoredDontPropagate = nil end
 	_G.SmartNavigation_IsCurrentButtonClickable = function() return pad.current ~= nil end
 	-- where a direction goes from a button
 	function pad.go(b, dir) return pad.links[b] and pad.links[b][dir] or nil end

@@ -43,7 +43,7 @@ C.links = setmetatable({}, { __mode = "k" })   -- button -> { UP = target, ... }
 C.lastPos = setmetatable({}, { __mode = "k" })  -- button -> { x, y } where it was at the last link
 C.linked = setmetatable({}, { __mode = "k" })   -- view -> { [button] = true } linked last time
 C.topLinked = setmetatable({}, { __mode = "k" })   -- (2.5.0-beta6) view -> { [button] = true }: the buttons above the list
-C.edgeLinked = setmetatable({}, { __mode = "k" })   -- view -> { [button] = true }: the tabs, their handle, the footer's buttons linked last time
+C.edgeLinked = setmetatable({}, { __mode = "k" })   -- view -> { [button] = { [dir] = true } }: the ways the tabs, their handle, the footer's buttons were linked last time
 C.back = setmetatable({}, { __mode = "k" })     -- view -> the list's button selected last: where the tabs and handle lead back to
 
 -- The game's pieces, or nil on a client without them.
@@ -68,12 +68,27 @@ function C:On()
 	return ok and on and true or false
 end
 
--- The windows that join the game's controller navigation: the bags and the bank.
+-- The windows that join the game's controller navigation: the bags and the bank, and (2.5.0-beta14) each bag's own
+-- window once it's built (they were never announced: none of their items could be reached with a controller).
+local function byName(a, b) return tostring(a.name) < tostring(b.name) end
 function C:Views()
 	local out, W = {}, ns.Window
 	if W and W.main then out[#out + 1] = W.main end
 	if W and W.bank then out[#out + 1] = W.bank end
+	local own = {}
+	for _, t in ipairs({ W and W.bagViews, W and W.bankBagViews }) do
+		for _, v in pairs(t or {}) do own[#own + 1] = v end   -- (pairs: only the windows built; indexing would build one)
+	end
+	table.sort(own, byName)
+	for _, v in ipairs(own) do out[#out + 1] = v end
 	return out
+end
+-- A window that joins: told when it shows and hides (once; a bag's own window joins when it's built).
+function C:AddView(view)
+	if not (view and view.frame) or view.ctlViewHooked or not self.started or self.standingAside then return end
+	view.ctlViewHooked = true
+	view.frame:HookScript("OnShow", function() C:Shown(view) end)
+	view.frame:HookScript("OnHide", function() C:Hidden(view) end)
 end
 local function viewOf(frame) for _, v in ipairs(C:Views()) do if v.frame == frame then return v end end end
 
@@ -234,8 +249,41 @@ end
 ------------------------------------------------------------------------
 -- B
 ------------------------------------------------------------------------
+-- (2.5.0-beta14) The button the game's navigation is on now (nil if none).
+function C:CurrentButton()
+	local SN = nav()
+	return SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
+end
+-- Global Inventory's rows per character open under the item a button is (the item's row, or one of its characters'):
+-- the item's id, else nil.
+function C:GlobalRowsOf(b)
+	local rec = b and b.rec
+	if not (rec and (rec.globalKids or rec.globalChild) and ns.ui and ns.ui.global and ns.ui.globalOpen) then return nil end
+	return ns.ui.globalOpen[rec.itemID] and rec.itemID or nil
+end
+-- B (or A on a character's row) there: the rows hidden, and the choice back on the item. True when it did.
+function C:GlobalRowsBack(view, b)
+	view = view or self.boundView
+	local id = self:GlobalRowsOf(b)
+	if not (id and view and self.enabled) or self:Locked() then return false end
+	ns.ui.globalOpen[id] = nil
+	self.globalBack = { view = view, itemID = id }
+	ns:RefreshViews(true)
+	self:GlobalBackTarget(view)
+	return true
+end
+-- After the redraw: the item's own row chosen (once).
+function C:GlobalBackTarget(view)
+	local g = self.globalBack
+	if not (g and g.view == view) then return end
+	for _, e in ipairs(self:Elements(view)) do
+		local r = e.b.rec
+		if r and r.itemID == g.itemID and r.globalKids then self.globalBack = nil; self:Target(view, e.b); return end
+	end
+end
 function C:Back(view)
 	if self:MovingSizing(view) then self:MoveSizeEnd(false); return true end   -- (2.5.0-beta12) Move & Size: put back
+	if self:GlobalRowsBack(view, self:CurrentButton()) then return true end   -- (2.5.0-beta14) Global Inventory's rows
 	-- (2.5.0-beta4, Baganator's way, agreed by Shweep) a spell waiting for an item (a sharpening stone, an enchant): B
 	-- cancels it first, and the bags stay open
 	-- (2.5.0-beta7, Baganator's way) the game's own secure "stop" does it while a spell waits (B is bound to it then,
@@ -368,12 +416,36 @@ function C:Link(view, refresh)
 	if type(add) ~= "function" then return end
 	local els = self:Elements(view)
 	local want = self:Neighbours(els)
+	-- (2.5.0-beta14) every stop the window shows, for this pass: the line rule's (C:LineFrom, C:LinkViewLines)
+	local stops = self:ViewStops(view)
+	local isEl, byB, outside = {}, {}, {}
+	for _, e in ipairs(els) do isEl[e.b] = true end
+	for _, st in ipairs(stops) do
+		byB[st.b] = st
+		if not isEl[st.b] then outside[#outside + 1] = st end
+	end
+	view.ctlPass = { stops = stops, byB = byB, outside = outside }
 	-- (2.5.0-beta2) a row's first (tabs on the left) or last (on the right) button leads out to the tabs' handle, or the
 	-- current tab, instead of wrapping within the list
 	local side, door = self:EdgeDoor(view)
-	if door and (side == "left" or side == "right") then
-		local dir = side == "left" and "LEFT" or "RIGHT"
-		for _, e in ipairs(els) do if self:AtRowEdge(els, e, side) then want[e.b][dir] = door end end
+	local doorDir = door and ((side == "left" and "LEFT") or (side == "right" and "RIGHT")) or nil
+	if doorDir then
+		local at = side
+		for _, e in ipairs(els) do if self:AtRowEdge(els, e, at) then want[e.b][doorDir] = door end end
+	end
+	-- (2.5.0-beta14) out of the list by the line rule: a row's end leads to what's beside the list on its line (the
+	-- drawer, a sidebar), the bottom row down to what's under it (the tabs, the footer); else as before (the icons wrap
+	-- to the next row, which List view's rows, one to a line, don't: there, nothing on the line keeps the choice)
+	local listView = view.Pref and view:Pref("view") == "list"
+	for _, e in ipairs(els) do
+		local n = want[e.b]
+		for _, d in ipairs({ "LEFT", "RIGHT" }) do
+			if d ~= doorDir and self:AtRowEdge(els, e, d == "LEFT" and "left" or "right") then
+				local t = self:LineFrom(view, e.b, d)
+				if t then n[d] = t elseif listView then n[d] = C.STAY end
+			end
+		end
+		if n.DOWN == nil then n.DOWN = self:LineFrom(view, e.b, "DOWN") end
 	end
 	-- (2.5.0-beta6) the buttons above the list, in rows; the list's first row leads up to them
 	local changed = self:LinkTop(view, els, want) and true or false
@@ -404,6 +476,9 @@ function C:Link(view, refresh)
 	end
 	self.linked[view] = now
 	if self:LinkEdges(view, els, now) then changed = true end
+	-- (2.5.0-beta14) the window's other pieces, by the line rule
+	if self:LinkViewLines(view, now) then changed = true end
+	view.ctlPass = nil
 	local SN = nav()
 	if SN and (changed or refresh) and type(SN.RefreshButtonGroups) == "function" then pcall(SN.RefreshButtonGroups, SN, view.frame) end
 	-- the selection: its button gone, the nearest one where it was. (2.5.0-beta4, Shweep on beta3: "swapping from list to
@@ -426,6 +501,7 @@ function C:Link(view, refresh)
 		end
 	end
 	for _, e in ipairs(els) do self.lastPos[e.b] = { e.x, e.y } end
+	if self.globalBack then self:GlobalBackTarget(view) end   -- (2.5.0-beta14)
 	-- (2.5.0-beta3) the prompts: under whatever hangs below the window now, and for the button chosen now
 	self:PlacePrompts(view)
 	self:RefreshPrompts(view)
@@ -439,11 +515,14 @@ end
 -- current tab when the tabs are out, and both back to the list's button selected last; with the tabs below, the
 -- footer's buttons lead down to them.
 -- The side ("left", "right" or "bottom"), the handle if shown, the current tab (else the first) and the tabs shown.
+-- (2.5.0-beta14, a tester on beta13: "Can't navigate to tabs section if they inside bag window") The tabs inside the
+-- window too (on a side, or along the bottom above the footer): they were left to the game's guess, which a row's own
+-- links never let it make. The fifth answer, inside: whether they're inside the window.
 function C:EdgePieces(view)
 	local h = view.tabHandle
 	if not (h and h.IsShown and h:IsShown()) then h = nil end
 	local tabs, current = {}, nil
-	if view.tabsOut and not view.tabsAway and view.tabs and view.tabs.IsShown and view.tabs:IsShown() then
+	if not view.tabsAway and view.tabs and view.tabs.IsShown and view.tabs:IsShown() then
 		for _, b in ipairs(view.tabButtons or {}) do
 			if b:IsShown() then
 				tabs[#tabs + 1] = b
@@ -451,9 +530,9 @@ function C:EdgePieces(view)
 			end
 		end
 	end
-	local side = (h and view.tabsHandleAt) or (#tabs > 0 and (view.tabsSide or "bottom")) or nil
+	local side = (h and view.tabsHandleAt) or (#tabs > 0 and (view.tabsSide or view.tabsInSide or "bottom")) or nil
 	if not side then return nil end
-	return side, h, current or tabs[1], tabs
+	return side, h, current or tabs[1], tabs, not view.tabsOut
 end
 -- The first piece out from the list: the handle, else the current tab.
 function C:EdgeDoor(view)
@@ -551,39 +630,39 @@ function C:PassInner(b)
 	end
 end
 -- The handle's, the tabs' and (tabs below) the footer's links. True when any changed.
+-- (2.5.0-beta14) Only the ways these set are theirs (edgeLinked: button -> { dir = true }); a piece's other ways are the
+-- line rule's (C:LinkViewLines), and a way no longer set here is cleared alone, never the piece's others.
 function C:LinkEdges(view, els, now)
 	if type(SmartNavigation_AddJumpNavigationOverride) ~= "function" then return false end
-	local side, h, tab, tabs = self:EdgePieces(view)
+	local side, h, tab, tabs, inside = self:EdgePieces(view)
 	local changed, seen = false, {}
+	local function edge(b, d, target)
+		seen[b] = seen[b] or {}
+		seen[b][d] = true
+		if setEdge(b, d, target) then changed = true end
+	end
 	if side then
 		local toList = (side == "left" and "RIGHT") or (side == "right" and "LEFT") or "UP"
 		local away = (side == "left" and "LEFT") or (side == "right" and "RIGHT") or "DOWN"
 		local back = self:BackTarget(view, now)
+		-- (nothing in the list to go back to: a search that finds nothing, an empty bank; the line rule's then)
 		if h then
-			seen[h] = true
-			if setEdge(h, toList, back) then changed = true end
-			if setEdge(h, away, tab) then changed = true end
+			if back then edge(h, toList, back) end
+			edge(h, away, tab)
 		end
-		for _, t in ipairs(tabs or {}) do
-			seen[t] = true
-			if setEdge(t, toList, h or back) then changed = true end
-		end
-		-- tabs below the window: the footer's buttons lead down to them (the list's own bottom row goes to the footer)
-		if side == "bottom" and view.footer and view.footer.GetChildren then
+		for _, t in ipairs(tabs or {}) do if h or back then edge(t, toList, h or back) end end
+		-- tabs below the window: the footer's buttons lead down to them (the list's own bottom row goes to the footer);
+		-- inside the window they're above the footer, and the line rule takes the footer up to them
+		if side == "bottom" and not inside and view.footer and view.footer.GetChildren then
 			for _, c in ipairs({ view.footer:GetChildren() }) do
-				if c.IsShown and c:IsShown() and isButton(c) then
-					seen[c] = true
-					if setEdge(c, "DOWN", h or tab) then changed = true end
-				end
+				if c.IsShown and c:IsShown() and isButton(c) then edge(c, "DOWN", h or tab) end
 			end
 		end
 	end
-	-- pieces no longer there (the tabs folded, moved or hidden) lose their links
-	for b in pairs(self.edgeLinked[view] or {}) do
-		if not seen[b] then
-			if type(SmartNavigation_ClearJumpNavigationOverrides) == "function" then pcall(SmartNavigation_ClearJumpNavigationOverrides, b) end
-			self.links[b] = nil
-			changed = true
+	-- ways no longer set here (the tabs folded, moved or hidden) are cleared
+	for b, dirs in pairs(self.edgeLinked[view] or {}) do
+		for d in pairs(type(dirs) == "table" and dirs or {}) do
+			if not (seen[b] and seen[b][d]) and setEdge(b, d, nil) then changed = true end
 		end
 	end
 	self.edgeLinked[view] = seen
@@ -607,10 +686,13 @@ function C:PassArt(f)
 	C.artPassed[f] = true
 	pcall(SmartNavigation_MarkFrameIgnored, f)
 end
+-- (as the game's SmartNavigation_IsFrameIgnored: a frame passed over alone doesn't pass its children over)
 local function ignoredNav(f)
-	local p, n = f, 0
+	if f.smartNavigationIgnored == true or f.smartNavigationIgnoredDontPropagate == true then return true end
+	local p, n = f.GetParent and f:GetParent() or nil, 0
 	while p and n < 20 do
-		if p.smartNavigationIgnored == true or p.smartNavigationIgnoredDontPropagate == true then return true end
+		if p.smartNavigationIgnoredDontPropagate == true then return false end
+		if p.smartNavigationIgnored == true then return true end
 		p = p.GetParent and p:GetParent() or nil
 		n = n + 1
 	end
@@ -630,6 +712,8 @@ function C:TopRows(view)
 	for _, k in ipairs({ "scroll", "tabs", "footer", "tabHandle", "dropOverlay", "ctlGlow", "ctlPrompts", "grip" }) do
 		if type(view[k]) == "table" then away[view[k]] = true end
 	end
+	-- (2.5.0-beta14) nor the pieces beside the window that hang from it (the Currency Drawer, the Characters list)
+	for _, x in ipairs(self:Beside(view)) do away[x] = true end
 	for _, h in pairs(view.ctlHints or {}) do away[h] = true end
 	local okTop, listTop = false, nil
 	if view.scroll and view.scroll.GetTop then okTop, listTop = pcall(view.scroll.GetTop, view.scroll) end
@@ -712,10 +796,21 @@ function C:LinkTop(view, els, want)
 			local cx = e.x + e.w / 2
 			local up = rows[i - 1] and nearestX(rows[i - 1], cx)
 			local down = rows[i + 1] and nearestX(rows[i + 1], cx) or (i == #rows and nearestX(listTop, cx)) or nil
-			if setEdge(b, "LEFT", row[j - 1] and row[j - 1].b or C.STAY) then changed = true end
-			if setEdge(b, "RIGHT", row[j + 1] and row[j + 1].b or C.STAY) then changed = true end
-			if setEdge(b, "UP", up and up.b or C.STAY) then changed = true end
-			if setEdge(b, "DOWN", down and down.b or C.STAY) then changed = true end
+			-- (2.5.0-beta14) the line rule first: up and down to the button in the same column, where one is (the
+			-- nearest across sent a press over to another column); a row's ends on to what's beside it on the line (the
+			-- tabs on that side); and a search that finds nothing, or an empty bank, no longer holds the lowest row's
+			-- Down (the tabs and footer below couldn't be reached): it goes on to whatever is below it now
+			local lineUp, lineDown = self:LineFrom(view, b, "UP", true), self:LineFrom(view, b, "DOWN", true)
+			local below = (not down and i == #rows) and self:LineFrom(view, b, "DOWN") or nil
+			local left = row[j - 1] and row[j - 1].b or self:LineFrom(view, b, "LEFT") or C.STAY
+			local right = row[j + 1] and row[j + 1].b or self:LineFrom(view, b, "RIGHT") or C.STAY
+			if setEdge(b, "LEFT", left) then changed = true end
+			if setEdge(b, "RIGHT", right) then changed = true end
+			if setEdge(b, "UP", lineUp or (up and up.b) or C.STAY) then changed = true end
+			-- (the lowest row over an empty list, nothing under it on its line: the game's own guess, not held)
+			local hold = C.STAY
+			if i == #rows and #listTop == 0 then hold = nil end
+			if setEdge(b, "DOWN", lineDown or (down and down.b) or below or hold) then changed = true end
 		end
 	end
 	-- the list's first row: Up to the nearest button of the lowest tool row
@@ -727,7 +822,7 @@ function C:LinkTop(view, els, want)
 			local n = want[e.b]
 			if n and n.UP == nil then
 				local near = nearestX(lowest, sLeft + e.x + e.w / 2)
-				if near then n.UP = near.b end
+				n.UP = self:LineFrom(view, e.b, "UP") or (near and near.b) or nil   -- (2.5.0-beta14) the line rule first
 			end
 		end
 	end
@@ -740,6 +835,246 @@ function C:LinkTop(view, els, want)
 	end
 	self.topLinked[view] = seen
 	return changed
+end
+
+------------------------------------------------------------------------
+-- Rows and columns everywhere (2.5.0-beta14, Shweep after the fourth report in a row of a place the controller couldn't
+-- reach or a press that went the wrong way: "Can we look across the entire addon so we stop fixing this one at a time")
+------------------------------------------------------------------------
+-- Where BagSmith set no link, the game's navigation guessed: the nearest stop within 45 degrees of the way pressed,
+-- middle to middle (its own code: SmartNavigation.lua's GetButtonInfoInDirection). Rows of buttons of different widths
+-- (the keyboard's bottom row, the footer, a Helper's buttons) and columns side by side (Settings' list and its page)
+-- sent a press up a row, over to the other column, or nowhere. One rule now links every stop BagSmith shows that has no
+-- link of its own (its windows and pop-ups; in the bags, the tabs, the footer, the drawer): a press goes to the nearest
+-- stop on the same row (left, right) or column (up, down) that way, a stop's middle within half the larger one's height
+-- (or width) of the line; where none is, the game guesses as before. Inside a scroll area only stops in view are linked
+-- (as the game only goes to those), and a choice made there is kept in its middle (as the game's own moves keep it), so
+-- the stops around it are in view. Plain links only (a button), set only when they change.
+C.LINE_SLANT = math.cos(math.rad(80))   -- a stop further off the way pressed than this is never that way
+local VEC = { UP = { 0, 1 }, DOWN = { 0, -1 }, LEFT = { -1, 0 }, RIGHT = { 1, 0 } }
+C.VEC = VEC
+local STOP_TYPES = { Button = true, CheckButton = true, EditBox = true, ItemButton = true }
+-- Whether the game's navigation stops on a frame (Utility.lua's FindButtons, SmartNavigation_CanFocusFrame): a button
+-- or a box, or any frame with a mouse script.
+local function isStop(c)
+	if c.smartNavigationIgnoredContainerFrame then return false end
+	local t = c.GetObjectType and c:GetObjectType()
+	if STOP_TYPES[t] then return true end
+	if c.GetScript then
+		local ok, up = pcall(c.GetScript, c, "OnMouseUp")
+		if ok and up then return true end
+		local ok2, down = pcall(c.GetScript, c, "OnMouseDown")
+		if ok2 and down then return true end
+	end
+	return false
+end
+C.IsStop = isStop
+-- The stops under a frame, as the game finds them: shown, laid out and not passed over (a frame passed over takes its
+-- children with it, unless it was passed over alone). Each { b = button, x, y, w, h = its rectangle, sf = the scroll
+-- area it's in, inView = whether its middle is inside that area }.
+local function scrollRect(sf, cache)
+	local r = cache[sf]
+	if r == nil then
+		local l, b, w, h = rectOf(sf)
+		r = l and { l, b, w, h } or false
+		cache[sf] = r
+	end
+	return r or nil
+end
+function C:StopsIn(root, out, sf, depth, cache)
+	out, depth, cache = out or {}, depth or 0, cache or {}
+	if depth > 14 or not (root and root.GetChildren) then return out end
+	for _, c in ipairs({ root:GetChildren() }) do
+		if c.IsShown and c:IsShown() and c.smartNavigationIgnored ~= true then
+			if c.smartNavigationIgnoredDontPropagate ~= true and isStop(c) then
+				local l, bt, w, h = rectOf(c)
+				if l then
+					local s = { b = c, x = l, y = bt, w = w, h = h, mx = l + w / 2, my = bt + h / 2, sf = sf, inView = true }
+					local r = sf and scrollRect(sf, cache)
+					if sf then
+						local mx, my = l + w / 2, bt + h / 2
+						s.inView = (r and mx > r[1] and mx < r[1] + r[3] and my > r[2] and my < r[2] + r[4]) and true or false
+					end
+					out[#out + 1] = s
+				end
+			end
+			local isScroll = c.GetObjectType and c:GetObjectType() == "ScrollFrame"
+			self:StopsIn(c, out, isScroll and c or sf, depth + 1, cache)
+		end
+	end
+	return out
+end
+local function middle(s) return s.mx or (s.x + s.w / 2), s.my or (s.y + s.h / 2) end
+-- Where a press goes from stop s by the line rule, among stops: the nearest on its row (or column) that way, in view;
+-- nil when none is. (Squared lengths, and a stop behind passed at once: it runs for every stop's every way.)
+function C:LinePick(s, dir, stops)
+	local v = VEC[dir]
+	local vx, vy = v[1], v[2]
+	local sx, sy = middle(s)
+	local slant2 = C.LINE_SLANT * C.LINE_SLANT
+	local best, bestLen
+	for _, t in ipairs(stops) do
+		if t.b ~= s.b and t.inView ~= false then
+			local tx, ty = middle(t)
+			local dx, dy = tx - sx, ty - sy
+			local along = dx * vx + dy * vy
+			if along > 0 then
+				local off = vx ~= 0 and (dy < 0 and -dy or dy) or (dx < 0 and -dx or dx)
+				local tol = vx ~= 0 and math.max(s.h, t.h) / 2 or math.max(s.w, t.w) / 2
+				if off <= tol then
+					local len2 = dx * dx + dy * dy
+					if along * along > slant2 * len2 and (not bestLen or len2 < bestLen) then best, bestLen = t, len2 end
+				end
+			end
+		end
+	end
+	return best
+end
+-- Every stop's links by the line rule: { [button] = { UP = button or nil, ... } }; from: only these stops' (else all).
+function C:LineWant(stops, from)
+	local want = {}
+	for _, s in ipairs(from or stops) do
+		local n = {}
+		for _, d in ipairs(DIRS) do
+			local t = self:LinePick(s, d, stops)
+			n[d] = t and t.b or nil
+		end
+		want[s.b] = n
+	end
+	return want
+end
+-- Set what the line rule wants, for one owner (a window; a bags window's pieces), only where it changed; a way the rule
+-- set before and wants no more is cleared. skip(b, d): a way another part of BagSmith links (a list's own, the tool
+-- rows', the tabs' way back to the list), left alone. True when any changed.
+C.lineLinked = setmetatable({}, { __mode = "k" })   -- owner -> { [button] = { [dir] = true } }
+function C:ApplyLines(owner, want, skip)
+	if type(SmartNavigation_AddJumpNavigationOverride) ~= "function" then return false end
+	local before = self.lineLinked[owner] or {}
+	local now, changed = {}, false
+	for b, n in pairs(want) do
+		for _, d in ipairs(DIRS) do
+			if not (skip and skip(b, d)) then
+				local t = n[d]
+				if t ~= nil then
+					if setEdge(b, d, t) then changed = true end
+					now[b] = now[b] or {}
+					now[b][d] = true
+				elseif before[b] and before[b][d] then
+					if setEdge(b, d, nil) then changed = true end
+				end
+			end
+		end
+	end
+	for b, dirs in pairs(before) do
+		if not want[b] then
+			for d in pairs(dirs) do
+				if not (skip and skip(b, d)) and setEdge(b, d, nil) then changed = true end
+			end
+		end
+	end
+	self.lineLinked[owner] = now
+	return changed
+end
+-- (2.5.0-beta14) A button with one of its own laid over it (the bank's slot for sale and its purchase overlay): the
+-- button passed over alone while the one on it shows, so the controller stops on that one.
+C.underPassed = setmetatable({}, { __mode = "k" })
+function C:PassUnder(b, on)
+	if not b or self:Locked() then return end
+	if on and not C.underPassed[b] then
+		if type(SmartNavigation_MarkFrameIgnored) == "function" then C.underPassed[b] = true; pcall(SmartNavigation_MarkFrameIgnored, b, true) end
+	elseif not on and C.underPassed[b] then
+		C.underPassed[b] = nil
+		if type(SmartNavigation_ClearIgnoreStatus) == "function" then pcall(SmartNavigation_ClearIgnoreStatus, b) end
+	end
+end
+-- The scroll area a button is in, inside frame f (nil if none).
+function C:ScrollOf(b, f)
+	local p, n = b and b.GetParent and b:GetParent(), 0
+	while p and p ~= f and n < 20 do
+		if p.GetObjectType and p:GetObjectType() == "ScrollFrame" then return p end
+		p = p.GetParent and p:GetParent() or nil
+		n = n + 1
+	end
+	return nil
+end
+-- A window's or pop-up's stops, linked by the line rule; its own links on top (f.ctlLinks(f, want, stops), which may
+-- change want) and any it sets itself left alone (f.ctlSkipLink(b, d)). True when any changed.
+function C:LinkLines(f)
+	if not (self.enabled and f and f.IsShown and f:IsShown()) or self:Locked() then return false end
+	local stops = self:StopsIn(f)
+	local want = self:LineWant(stops)
+	if f.ctlLinks then f.ctlLinks(f, want, stops) end
+	return self:ApplyLines(f, want, f.ctlSkipLink)
+end
+-- A choice the game made in a window: inside a scroll area it's kept in the area's middle (SmartNavigation.lua's
+-- HandleScroll, which the game's own moves do and a link doesn't), and the links follow.
+function C:WindowChosen(f, btn)
+	if not (btn and f and f.ctlOpen) or self:Locked() then return end
+	local sf = self:ScrollOf(btn, f)
+	if sf and sf.GetVerticalScroll and sf.SetVerticalScroll and sf.GetCenter and btn.GetCenter then
+		local _, sMid = sf:GetCenter()
+		local _, bMid = btn:GetCenter()
+		if sMid and bMid then
+			local range = 0
+			if sf.GetVerticalScrollRange then range = sf:GetVerticalScrollRange() or 0
+			elseif sf.child or (sf.GetScrollChild and sf:GetScrollChild()) then
+				local c = sf.GetScrollChild and sf:GetScrollChild() or sf.child
+				range = math.max(0, (c:GetHeight() or 0) - (sf:GetHeight() or 0))
+			end
+			local cur = sf:GetVerticalScroll() or 0
+			local want = math.max(0, math.min(range, cur + (sMid - bMid)))
+			if math.abs(want - cur) > 0.5 then sf:SetVerticalScroll(want) end
+		end
+	end
+	self:LinkLines(f)
+	if f.ctlChosen then f.ctlChosen(f, btn) end
+end
+-- The pieces that hang beside a bags window, from it (the Currency Drawer beside the bags, the Characters list): the
+-- line rule's too, and never the tool rows.
+function C:Beside(view)
+	local out = {}
+	if not (view and view.frame) then return out end
+	local d = view.isMain and ns.Drawer and ns.Drawer.frame
+	if d then out[#out + 1] = d end
+	local chars = view.isMain and ns.Popups and ns.Popups.chars
+	if chars then out[#out + 1] = chars end
+	return out
+end
+-- A bags window's stops (the list's buttons among them), kept for one linking pass (C:Link).
+function C:ViewStops(view)
+	return self:StopsIn(view.frame)
+end
+-- Where a press goes from button b of a bags window, by the line rule among the stops outside the list (all: among
+-- every stop, the list's shown in view among them); nil if none.
+function C:LineFrom(view, b, dir, all)
+	local pass = view.ctlPass
+	if not pass then return nil end
+	local s = pass.byB[b]
+	if not s then
+		local l, bt, w, h = rectOf(b)
+		if not l then return nil end
+		s = { b = b, x = l, y = bt, w = w, h = h }
+	end
+	local t = self:LinePick(s, dir, all and pass.stops or pass.outside)
+	return t and t.b or nil
+end
+-- A bags window's pieces outside the list and the tool rows (the tabs and their handle, the footer, the drawer, the
+-- bank's buttons): linked by the line rule, apart from the ways their own code sets (the tabs' way back to the list,
+-- the footer's way down to tabs below the window). True when any changed.
+function C:LinkViewLines(view, now)
+	local pass = view.ctlPass
+	if not pass then return false end
+	local top, edges = self.topLinked[view] or {}, self.edgeLinked[view] or {}
+	local headRow = {}
+	for b in pairs(now or {}) do
+		if not b.rec then for _, x in ipairs(self:HeaderRow(b)) do headRow[x] = true end end
+	end
+	local from = {}
+	for _, s in ipairs(pass.stops) do
+		if not (now and now[s.b]) and not top[s.b] and not headRow[s.b] then from[#from + 1] = s end
+	end
+	local want = self:LineWant(pass.stops, from)
+	return self:ApplyLines(view, want, function(b, d) return edges[b] and edges[b][d] or false end)
 end
 
 ------------------------------------------------------------------------
@@ -1027,12 +1362,14 @@ function C:PopupOpened(f, first)
 			C:MenuChosen(f, SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil)
 		end
 		C:ShowStrip(f)   -- (2.5.0-beta10) its own button strip, while it has the controller
+		if f.ctlShoulder then C:CatcherRefresh() end   -- (2.5.0-beta14) a window that takes the shoulders
 	end
 	f.EndFocus = function()
 		if C.popupFocus == f then C.popupFocus = nil end
 		-- the controller gone to another window with the menu still open: A is the game's own there
 		if f == C.menu then C:UnbindMenuAction() end
 		C:HideStrip(f)
+		if f.ctlShoulder then C:CatcherRefresh() end
 	end
 	if not f.ctlHooked then
 		f.ctlHooked = true
@@ -1042,6 +1379,17 @@ function C:PopupOpened(f, first)
 	-- for typing are stops (A opens the keyboard)
 	self:PopupStrip(f)
 	if f ~= self.kb then self:PassTyping(f) end
+	-- (2.5.0-beta14) its stops linked by the line rule (a menu has its own; the keyboard links its keys itself), and a
+	-- choice in a scroll area kept in view
+	if f == self.kb then
+		self:KeyLinks(f)
+		C_Timer.After(0, function() if f.ctlOpen then C:KeyLinks(f) end end)   -- (once it's laid out)
+	elseif f ~= self.menu and not f.ctlMenu then
+		f.SmartNavigationOnSelect = function(_, btn) C:WindowChosen(f, btn) end
+		self:LinkLines(f)
+		C_Timer.After(0, function() if f.ctlOpen then C:LinkLines(f) end end)   -- (once it's laid out)
+		if not f.ctlWindow then self:FollowWindow(f) end
+	end
 	local M = fcm()
 	if M and type(M.HandlePopupShown) == "function" then pcall(M.HandlePopupShown, M, f)
 	elseif M and type(M.FrameShown) == "function" then pcall(M.FrameShown, M, f, true) end
@@ -1053,6 +1401,7 @@ function C:PopupClosed(f)
 	self.popups[f] = nil
 	self:HideStrip(f)   -- (2.5.0-beta10)
 	if self.popupFocus == f then self.popupFocus = nil end
+	if f.ctlShoulder then self:CatcherRefresh() end   -- (2.5.0-beta14)
 	if f == self.menu then self:UnbindMenuAction() end
 	if self:Locked() then self.pending[f] = true; return end
 	self:ForgetPopup(f)
@@ -1116,7 +1465,11 @@ function C:PassTyping(f, depth)
 	depth = depth or 0
 	if depth > 12 or not f.GetChildren then return end
 	for _, c in ipairs({ f:GetChildren() }) do
-		if c.GetObjectType and c:GetObjectType() == "EditBox" then
+		if c.bsNoNav then
+			-- (2.5.0-beta14) a frame the game's navigation would stop on (a mouse script) where A does nothing: a resize
+			-- grip, a box's frame, a scroll bar's track
+			if not C.typingPassed[c] and type(SmartNavigation_MarkFrameIgnored) == "function" then C.typingPassed[c] = true; pcall(SmartNavigation_MarkFrameIgnored, c) end
+		elseif c.GetObjectType and c:GetObjectType() == "EditBox" then
 			self:TypingBox(c)
 		elseif c.bsArt then
 			self:PassArt(c)   -- (2.5.0-beta6) a Classic look's art laid over a control (Settings' Font list)
@@ -1132,6 +1485,7 @@ function C:FollowWindow(f)
 		if f.ctlFollow ~= token or not (f.ctlOpen and f:IsShown() and self.enabled) then return end
 		if self.popupFocus == f and not self:Locked() then
 			self:PassTyping(f)
+			self:LinkLines(f)   -- (2.5.0-beta14)
 			local SN = nav()
 			if SN and type(SN.RefreshButtonGroups) == "function" then pcall(SN.RefreshButtonGroups, SN, f) end
 		end
@@ -1357,7 +1711,11 @@ function C:ShoulderUse(key)
 		if key == C.KEY_NEXT and self:KeySuggested() then return "complete", 1 end   -- (2.5.0-beta12) the first suggestion
 	end
 	if key == C.KEY_SEARCH and self.boundView and self:SearchBox(self.boundView) then return "search", 1 end
+	-- (2.5.0-beta14) a window with a use of its own for the shoulders or X (the icon picker: a page; Use Icon)
+	local pf = self.popupFocus
+	if pf and pf.ctlUse and key == C.KEY_USE then return "windowuse", 1 end
 	if key ~= C.KEY_PREV and key ~= C.KEY_NEXT then return nil end
+	if pf and pf.ctlShoulder and not self.menuSplit then return "window", key == C.KEY_PREV and -1 or 1 end
 	local dir = key == C.KEY_PREV and -1 or 1
 	if self.menuSplit then return "split", dir end
 	if self.boundView then return "jump", dir end
@@ -1374,6 +1732,8 @@ function C:ShoulderDown(f, key)
 	if use == "split" then self:SplitPress(dir, true)
 	elseif use == "jump" then self:JumpSection(dir)
 	elseif use == "search" then self:TypeIn(self:SearchBox(self.boundView))
+	elseif use == "window" then local pf = self.popupFocus; if pf and pf.ctlShoulder then pf.ctlShoulder(pf, dir) end
+	elseif use == "windowuse" then local pf = self.popupFocus; if pf and pf.ctlUse then pf.ctlUse(pf) end
 	elseif use == "space" then self:KeyFlash(self:KeyFor("space")); self:KeyType(" ")
 	elseif use == "complete" then local k = self.keyboard; self:KeyComplete(k and k.suggestions and k.suggestions[1])
 	elseif use == "ms" then self:MoveSizePress(dir, true)   -- (2.5.0-beta12) Move & Size
@@ -1399,7 +1759,8 @@ end
 -- shown while a press is BagSmith's (a window with the controller, Split Stack's row, or its keyboard), hidden otherwise
 function C:CatcherRefresh()
 	local kb = self.keyboard and self.keyboard.open
-	local want = (self.enabled and not self:Locked() and (self.boundView or self.menuSplit or kb or self.moveSize)) and true or false
+	local pf = self.popupFocus
+	local want = (self.enabled and not self:Locked() and (self.boundView or self.menuSplit or kb or self.moveSize or (pf and pf.ctlShoulder))) and true or false
 	local f = want and self:Catcher() or self.catcher
 	if not f then return end
 	if want then
@@ -1903,6 +2264,13 @@ function C:KeyLinks(f)
 	end
 	local top = {}
 	for _, id in ipairs(C.KB_LETTERS[1]) do local b = f.letters and f.letters[id]; if b then top[#top + 1] = b end end
+	-- (2.5.0-beta14) every key by the line rule first (the bottom row's narrow keys beside the wide ones: Left from ","
+	-- went up to X, Right from "." up to B), apart from the suggestions and the top row's way up to them, set below
+	local isChip, isTop = {}, {}
+	for _, c in ipairs(f.chips or {}) do isChip[c] = true end
+	for _, b in ipairs(top) do isTop[b] = true end
+	f.ctlSkipLink = function(b, d) return (isChip[b] or (d == "UP" and isTop[b])) and true or false end
+	self:LinkLines(f)
 	-- (the suggestions are equal widths side by side, so the one whose middle is nearest is the one over the key)
 	for _, b in ipairs(top) do
 		local m, near, nd = kbMid(b), nil, nil
@@ -2151,7 +2519,10 @@ function C:MoveSizeFrames(view)
 	if h.SetFrameLevel and f.GetFrameLevel then h:SetFrameLevel((f:GetFrameLevel() or 1) + 40) end
 	h.ctlStripKind = "move"
 	h.label = CreateFrame("Frame", nil, h, "BackdropTemplate")
-	h.label:SetPoint("TOP", f, "TOP", 0, -8)
+	-- (2.5.0-beta14, Shweep on beta13, screenshots of both looks: "can't see everything") in the middle of the window, over
+	-- everything: at its top, Classic's title art covered it and Modern's character menu sat on it
+	h.label:SetPoint("CENTER", f, "CENTER", 0, 0)
+	if h.label.SetFrameStrata then h.label:SetFrameStrata("FULLSCREEN_DIALOG") end
 	h.label:SetHeight(26)
 	if h.label.SetBackdrop then h.label:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 }) end
 	if h.label.SetBackdropColor then h.label:SetBackdropColor(0.043, 0.035, 0.027, 0.92) end
@@ -2449,6 +2820,7 @@ C.PUT_HERE, C.SWAP, C.PUT_DOWN, C.PUT_BACK = "Put Here", "Swap", "Put Down", "Pu
 -- (2.5.0-beta9, Shweep: "should it maybe say drop split?", then "go with place split") a split you just made, in your
 -- hand: X's word says so, since that's what it does with it (not "Drop": in the game that's getting rid of an item)
 C.PLACE_SPLIT = "Place Split"
+C.SHOW_CHARS, C.HIDE_CHARS = "Show Characters", "Hide Characters"   -- (2.5.0-beta14) Global Inventory's rows
 local function heldItem()
 	if not (CursorHasItem and CursorHasItem()) then return nil end
 	if type(GetCursorInfo) ~= "function" then return true end
@@ -2483,6 +2855,7 @@ end
 C.UseLabel = useLabel
 local function backLabel()
 	if CursorHasItem and CursorHasItem() then return C.PUT_BACK end
+	if C:GlobalRowsOf(C:CurrentButton()) then return C.HIDE_CHARS end   -- (2.5.0-beta14)
 	return FRAME_ACTION_CLOSE or "Close"
 end
 C.BackLabel = backLabel
@@ -2508,6 +2881,12 @@ local function selectLabel()
 		if b.rec.empty or (held ~= true and b.rec.itemID == held) then return C.PUT_HERE end
 		return C.SWAP
 	end
+	-- (2.5.0-beta14, Shweep: "what about global inventory rows with more character info") Global Inventory: A on an item
+	-- more than one character has shows a row per character, and hides them again (on a character's row too)
+	if b and b.rec and b.rec.globalKids then
+		return (ns.ui and ns.ui.globalOpen and ns.ui.globalOpen[b.rec.itemID]) and C.HIDE_CHARS or C.SHOW_CHARS
+	end
+	if b and b.rec and b.rec.globalChild and C:GlobalRowsOf(b) then return C.HIDE_CHARS end
 	if b and not b.rec and b.laneId ~= nil and view and view.CollapsedList then
 		local ok, list = pcall(view.CollapsedList, view)
 		if ok and type(list) == "table" then
@@ -2598,7 +2977,10 @@ end
 -- the pop-up and nothing covers it. Each shows only what works where you are. The window's strip still hides meanwhile.
 C.STRIP_AMOUNT, C.STRIP_TYPE, C.STRIP_DELETE, C.STRIP_SPACE, C.STRIP_CHANGE = "Amount", "Type", "Delete", "Space", "Change"
 C.STRIP_COMPLETE = "Complete"   -- (2.5.0-beta12) RB takes the first suggestion
-C.STRIP_NAMES = { menu = "BagSmithMenuPrompts", ask = "BagSmithConfirmPrompts", basic = "BagSmithPopupPrompts", keys = "BagSmithKeyboardPrompts" }
+C.STRIP_NAMES = { menu = "BagSmithMenuPrompts", ask = "BagSmithConfirmPrompts", basic = "BagSmithPopupPrompts", keys = "BagSmithKeyboardPrompts",
+	picker = "BagSmithIconPickerPrompts" }
+C.STRIP_PAGE = "Page"   -- (2.5.0-beta14) the icon picker's LB and RB
+C.STRIP_USE_ICON = "Use Icon"   -- (2.5.0-beta14) and its X
 local function selectWord() return ACTION_LABEL_SELECT or "Select" end
 local function backWord() return BACK or "Back" end
 function C:StripList(kind)
@@ -2615,6 +2997,13 @@ function C:StripList(kind)
 			{ id = "Space", keys = C.KEY_MORE, label = C.STRIP_SPACE, cond = letters },
 			{ id = "Change", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_CHANGE, cond = numbers },
 			{ id = "Complete", keys = C.KEY_NEXT, label = C.STRIP_COMPLETE, cond = function() return C:KeySuggested() end }, back }
+	end
+	if kind == "picker" then
+		-- (2.5.0-beta14) the icon picker: LB and RB a page of icons, while there's more than one
+		local function pages() local P = ns.IconPicker; return (P and P.MaxOffset and P:MaxOffset() > 0) and true or false end
+		local function picked() local P = ns.IconPicker; return (P and P.selected ~= nil) and true or false end
+		return { sel, { id = "Use", keys = C.KEY_USE, label = C.STRIP_USE_ICON, cond = picked },
+			{ id = "Page", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_PAGE, cond = pages }, back }
 	end
 	if kind == "move" then
 		local function sizing() return C.moveSize ~= nil and C.moveSize.mode == "size" end
@@ -2937,10 +3326,7 @@ function C:Start()
 		end
 		return
 	end
-	for _, view in ipairs(self:Views()) do
-		view.frame:HookScript("OnShow", function() C:Shown(view) end)
-		view.frame:HookScript("OnHide", function() C:Hidden(view) end)
-	end
+	for _, view in ipairs(self:Views()) do self:AddView(view) end
 	ns:OnSignal("VIEW_LAYOUT", function(view)
 		if not (C.enabled and C.registered[view]) then return end
 		ns:NextFrame("controller:link:" .. tostring(view.name), function() C:Link(view) end)

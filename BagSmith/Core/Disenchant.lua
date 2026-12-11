@@ -1482,6 +1482,7 @@ function DE:Frame()
 	if f.SetResizable then f:SetResizable(true) end
 	if f.SetResizeBounds then f:SetResizeBounds(self.MIN_W, self.MIN_H) elseif f.SetMinResize then f:SetMinResize(self.MIN_W, self.MIN_H) end
 	f.grip = CreateFrame("Button", nil, f); f.grip:SetSize(16, 16); f.grip:SetPoint("BOTTOMRIGHT", -4, 4)
+	f.grip.bsNoNav = true   -- (2.5.0-beta14) not a place for the controller to stop (A did nothing there): passed over, as the bags' grip
 	f.grip.tex = f.grip:CreateTexture(nil, "OVERLAY"); f.grip.tex:SetAllPoints(); f.grip.tex:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
 	-- (1.7.3-beta4, Shweep: "extend this to all our windows that resize") the grip drags the shared outline
 	-- (Frames/Outline.lua), not the window: the window keeps its size until the button is let go. The outline goes at
@@ -2798,6 +2799,8 @@ function DE:OfferFrame()
 	local f = self.offer
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithDisenchantOffer", UIParent, "BackdropTemplate")
+	f.ctlBack = function() DE:OfferAnswer("later"); return true end   -- (2.5.0-beta14) B is Ask Later, as Escape is
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta14) with a controller: handed over like the other windows
 	f:SetSize(440, 148); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end
 	f:SetMovable(true); f:RegisterForDrag("LeftButton"); f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)

@@ -39,6 +39,7 @@ function ns.ShowLink(title, url)
 	local f = Popups.link
 	if not f then
 		f = CreateFrame("Frame", "BagSmithLink", UIParent, "BackdropTemplate")
+		if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta14) with a controller: handed over like the other windows
 		f:SetSize(420, 132)
 		f:SetFrameStrata("FULLSCREEN_DIALOG")
 		f:SetClampedToScreen(true)
@@ -95,6 +96,7 @@ function ns.ShareWindow(mode, mode2)
 	local f = Popups.share
 	if not f then
 		f = CreateFrame("Frame", "BagSmithShare", UIParent, "BackdropTemplate")
+		if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta14) with a controller: handed over like the other windows
 		f:SetSize(440, 270)
 		f:SetFrameStrata("DIALOG")
 		f:SetClampedToScreen(true)
@@ -120,6 +122,7 @@ function ns.ShareWindow(mode, mode2)
 		f.scroll:EnableMouseWheel(true)
 		f.scroll:SetScript("OnMouseWheel", function(sf, d) sf:SetVerticalScroll(math.max(0, (sf:GetVerticalScroll() or 0) - d * 20)) end)
 		f.box:EnableMouse(true); f.box:SetScript("OnMouseDown", function() f.edit:SetFocus() end)
+		f.box.bsNoNav = true   -- (2.5.0-beta14) a stop for the game's navigation (its mouse script) where A does nothing: passed over
 		f.edit:SetScript("OnEscapePressed", function() f:Hide() end)
 		-- Share: the code stays as it is, selected; Ctrl+C (Cmd+C) says Copied!
 		f.edit:SetScript("OnTextChanged", function(e, user)

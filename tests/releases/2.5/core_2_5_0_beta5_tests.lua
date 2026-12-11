@@ -32,4 +32,6 @@ local watched = 0
 for _, path in ipairs({ "BagSmith/Frames/SettingsPanel.lua", "BagSmith/Frames/WhatsNew.lua", "BagSmith/Frames/SectionsUI.lua", "BagSmith/Frames/IconPicker.lua", "BagSmith/Core/Disenchant.lua", "BagSmith/Core/MakeRoom.lua" }) do
 	for _ in slurp(path):gmatch("ns%.Controller:WatchWindow%(f%)") do watched = watched + 1 end
 end
-check(watched == 8, "eight windows watched: Settings, What's New, Moved Items, Sections on a Tab, the icon picker, the Disenchant Helper and its list, the Loot Helper (" .. watched .. ")")
+-- (by design since 2.5.0-beta14: every window handed over, in these files New Section From This Item, the Disenchant
+-- Helper's offer, the Loot Exclusion List and Protected Items too; the others are core_2_5_0_beta14_nav_windows_tests')
+check(watched == 11, "eleven windows watched: Settings, What's New, Moved Items, Sections on a Tab, New Section From This Item, the icon picker, the Disenchant Helper, its list and its offer, the Loot Helper and its lists (" .. watched .. ")")

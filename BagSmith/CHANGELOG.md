@@ -3,17 +3,22 @@
 New:
 - Controller support, built in. Turn on the game's Controller UI, and your controller moves through your bags and
   bank: pick up, put down and use items, jump from section to section with the shoulder buttons, reach your tabs,
-  and open or close sections. More Actions opens an item's menu, to move it to another section or a new one,
-  favorite it, mark it as junk, track it as currency or share it in chat. Prompts under the window show what each
-  button does, and menus, Filters and questions have prompts of their own, joined to their edge, so nothing covers
-  them. The BagSmith Gamepad add-on is no longer needed.
+  and open or close sections. Your tabs can be reached wherever they are, inside the window or out, and every move
+  goes along the row or column you're on, to the next thing that way. More Actions opens an item's menu, to move it
+  to another section or a new one, favorite it, mark it as junk, track it as currency or share it in chat. Prompts
+  under the window show what each button does, and menus, Filters and questions have prompts of their own, joined to
+  their edge, so nothing covers them. The BagSmith Gamepad add-on is no longer needed.
 - With a controller, More Actions can also split a stack, disenchant an item, feed your pet or destroy an item, and
   your controller works in all of BagSmith's menus, in Filters and in its questions. The triggers move between your
   bags, your bank and the game's other open windows. Settings > Windows > Controller says what each button does.
   BagSmith's windows work with your controller too: Settings, Quick Setup, the Disenchant and Loot Helpers and the
-  rest. On a section or a tab, More Actions opens its own menu, and the right stick scrolls your bags. Each
-  section's own buttons, like Clear Recent, are right of its name, and in its menu too. While you hold an item, Use
-  puts it down in a free slot, in any view. For a stack you just split, it says Place Split.
+  rest. Every one of them does, down to the Helpers' lists, sharing a profile, the section editor and each bag's own
+  window. In Settings, Back folds the card you're in. In the icon picker, the icons scroll as you move, the shoulder
+  buttons turn a page and Use takes the icon you picked. In Global Inventory, Select shows or hides an item's
+  characters, and Back hides them again. The Currency Drawer is right beside your bags. On a section or a tab, More
+  Actions opens its own menu, and the right stick scrolls your bags. Each section's own buttons, like Clear Recent,
+  are right of its name, and in its menu too. While you hold an item, Use puts it down in a free slot, in any view.
+  For a stack you just split, it says Place Split.
 - With a controller, you can type too. Choose a search box, or a box for a name, and BagSmith's own keyboard opens
   at the bottom of your screen, with big, bold keys and the one you're on lit up. As you type a search, it suggests
   words from what's really there, like the items in your bags, and the right shoulder button finishes the word for
@@ -21,8 +26,8 @@ New:
   opens the search. In the Classic look, the keyboard wears the same window frame as your bags.
 - With a controller, you can move and size your bags and bank right on your screen. Choose Move & Size from More
   Actions on the window's toolbar, or the button in Settings > Windows: the D-pad moves the window a little at a
-  time, and it can also make the window wider, narrower, taller or shorter. Quick Setup has a new Place Your Bags
-  step when the Controller UI is on.
+  time, and it can also make the window wider, narrower, taller or shorter, its size shown right in the middle.
+  Quick Setup has a new Place Your Bags step when the Controller UI is on.
 - With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a
   controller in combat. You can open them again once the fight is over.
 

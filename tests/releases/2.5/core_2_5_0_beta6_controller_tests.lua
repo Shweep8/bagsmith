@@ -182,7 +182,10 @@ check(pad.go(segs[3], "left") == segs[2] and pad.go(low[1].b, "left") == true an
 local rightEnd = low[#low].b
 check(inRow[rightEnd] == #rows and rightEnd ~= V.btnSort, "Sort leads on to the icons at the row's right end")
 local function within(b, i) return b ~= nil and b ~= true and inRow[b] == i end
-check(within(pad.go(segs[2], "up"), #rows - 1) and within(pad.go(V.btnFilter, "up"), #rows - 2), "up: the nearest in the row above, then above that")
+-- (by design since 2.5.0-beta14: Up goes to the button in the same column first, the line rule; the nearest in the row
+-- above when none is on it)
+local function above(b, i) return b ~= nil and b ~= true and inRow[b] ~= nil and inRow[b] < i end
+check(above(pad.go(segs[2], "up"), #rows) and above(pad.go(V.btnFilter, "up"), inRow[V.btnFilter]), "up: a row above (its column first), then above that")
 check(pad.go(rows[1][1].b, "up") == true, "the top row: up stays")
 local down = pad.go(segs[2], "down")
 local inList = false

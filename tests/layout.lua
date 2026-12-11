@@ -23,7 +23,13 @@ local laid = setmetatable({}, { __mode = "k" })
 local touched = setmetatable({}, { __mode = "k" })   -- re-anchored or resized since the last pass
 
 local function bump(r) G.gen = G.gen + 1; touched[r] = true end
-local function parentOf(r) return r.parent or r.parentFrame end
+-- (2.5.0-beta14) a frame's true parent (mock.lua's M.parentOf), not BagSmith's own data kept in .parent
+local function parentOf(r)
+	if r.mockParent ~= nil then return r.mockParent end
+	local p = r.parent
+	if type(p) == "table" then return p end
+	return r.parentFrame
+end
 
 local function norm(r, p)
 	local point, a2, a3, a4, a5 = p[1], p[2], p[3], p[4], p[5]
@@ -60,6 +66,11 @@ resolve = function(r)
 	if c and c.gen == G.gen then return c[1], c[2], c[3], c[4] end
 	if visiting[r] then return nil end
 	local pts = r.points
+	-- (2.5.0-beta14) a scroll frame's child with no anchors of its own: at the scroll frame's top left, moved up by the
+	-- scroll (the client places it so)
+	if (not pts or #pts == 0) and r.scrollOf and r.scrollOf.child == r then
+		pts = { { "TOPLEFT", r.scrollOf, "TOPLEFT", 0, r.scrollOf.verticalScroll or 0 } }
+	end
 	if not pts or #pts == 0 then cache[r] = { gen = G.gen }; return nil end
 	visiting[r] = true
 	local left, right, cx, top, bottom, cy
@@ -279,6 +290,13 @@ function G.install(M)
 		local f = create(...)
 		addMethods(f)
 		local kind, _, _, template = ...
+		if kind == "ScrollFrame" then
+			-- (2.5.0-beta14) its child is placed by it (resolve), and moves with its scroll
+			local ssc, svs = f.SetScrollChild, f.SetVerticalScroll
+			f.SetScrollChild = function(self, c, ...) if c then c.scrollOf = self; bump(c) end return ssc(self, c, ...) end
+			f.SetVerticalScroll = function(self, v, ...) local r = svs(self, v, ...); if self.child then bump(self.child) end return r end
+			f.GetScrollChild = f.GetScrollChild or function(self) return self.child end
+		end
 		if kind == "ScrollFrame" and template and tostring(template):find("UIPanelScrollFrameTemplate", 1, true) then
 			scrolls[f] = true
 			f:SetScript("OnScrollRangeChanged", templateRange)

@@ -1247,6 +1247,9 @@ local function decorateCached(b)
 			ns.Sections:ItemMenu(self.rec, self)
 		elseif self.rec and self.rec.link and IsModifiedClick("CHATLINK") then
 			if ChatEdit_InsertLink then ChatEdit_InsertLink(self.rec.link) end
+		elseif button == "LeftButton" and self.rec and self.rec.globalChild and ns.Controller and ns.Controller.GlobalRowsBack
+			and ns.Controller:InBagSmith() and ns.Controller:GlobalRowsBack(nil, self) then
+			-- (2.5.0-beta14) with a controller, A on a character's row hides the rows again, back on the item
 		elseif button == "LeftButton" and self.rec and self.rec.globalKids then
 			-- (1.9.0-beta3) Global Inventory: open or close the item's row per character
 			ns.ui.globalOpen = ns.ui.globalOpen or {}

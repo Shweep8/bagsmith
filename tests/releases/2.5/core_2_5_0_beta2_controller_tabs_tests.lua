@@ -155,6 +155,9 @@ end
 do
 	local n, M, pad = boot({ tabStyle = "text", tabPosition = "bottom", tabBottom = "inside" })
 	local C, V = n.Controller, n.Window.main
-	check(C:EdgePieces(V) == nil, "tabs inside the window: no edge pieces (the game's own navigation reaches them)")
+	-- (by design since 2.5.0-beta14, a tester on beta13: "Can't navigate to tabs section if they inside bag window": the
+	-- game's guess never reached them past the list's own links; they're linked as the outside ones now)
+	local side, _, tab, _, inside = C:EdgePieces(V)
+	check(side == "bottom" and inside == true and tab ~= nil, "tabs inside the window: edge pieces too, inside (2.5.0-beta14)")
 	check((n.errors or 0) == 0, "no errors")
 end
