@@ -1466,7 +1466,7 @@ end
 local function kbKey(f, set, id, x, y, w, h, size)
 	local b = CreateFrame("Button", nil, f, "BackdropTemplate")
 	b:SetSize(w, h)
-	b.kbX, b.kbY = x, y   -- (2.5.0-beta12) its place in the key area; C:KeyLayout points it under the line (and the suggestions)
+	b.kbX, b.kbY, b.kbW = x, y, w   -- (2.5.0-beta12) its place in the key area; C:KeyLayout points it under the line (and the suggestions)
 	b:SetPoint("TOPLEFT", f, "TOPLEFT", x, y)
 	if b.SetBackdrop then b:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 }) end
 	local word = C.KB_WORDS[id]
@@ -1861,7 +1861,7 @@ function C:KeySuggest()
 	if not (f and k) then return end
 	k.suggestions = k.suggest and self:Suggest(k.box and k.box:GetText() or "") or {}
 	local list = k.suggestions
-	if not (k.suggest and f.chipsY) then for _, c in ipairs(f.chips) do c:Hide() end; return end
+	if not (k.suggest and f.chipsY) then for _, c in ipairs(f.chips) do c:Hide() end; self:KeyLinks(f); return end
 	local n = #list
 	local room = f.lettersW - 2 * C.KB_PAD
 	local w = n > 0 and math.floor((room - (n - 1) * C.KB_GAP) / n) or 0
@@ -1870,7 +1870,8 @@ function C:KeySuggest()
 		c.kbWord = word
 		if word then
 			c:SetWidth(w)
-			c:ClearAllPoints(); c:SetPoint("TOPLEFT", f, "TOPLEFT", C.KB_PAD + (i - 1) * (w + C.KB_GAP), -f.chipsY)
+			c.kbX, c.kbW = C.KB_PAD + (i - 1) * (w + C.KB_GAP), w   -- (2.5.0-beta13) where it is along the row (C:KeyLinks)
+			c:ClearAllPoints(); c:SetPoint("TOPLEFT", f, "TOPLEFT", c.kbX, -f.chipsY)
 			c.label:SetText(word)
 			c:Show()
 			self:KeyLook(c)
@@ -1879,8 +1880,53 @@ function C:KeySuggest()
 			c:Hide()
 		end
 	end
+	self:KeyLinks(f)   -- (2.5.0-beta13)
 	local SN = nav()
 	if SN and type(SN.RefreshButtonGroups) == "function" and f.ctlOpen and not self:Locked() then pcall(SN.RefreshButtonGroups, SN, f) end
+end
+-- (2.5.0-beta13, Shweep on beta12, a screenshot of "linen " with two suggestions: "Can't move up to bandage from 7, but I
+-- can from 8", then "I mean't to say I can't go left and right between suggestions") The game's navigation goes to the
+-- nearest button within 45 degrees of the way pressed, middle to middle. The suggestions share the row's width, so with
+-- fewer than four their middles sit far from most keys (from 7, bandage was 48 degrees off), and the number keys just
+-- under a suggestion are nearer than the next one along the row (Left from bandage dropped to 6). BagSmith links them
+-- itself, as the rows above the bags' list: Up from each number key to the suggestion over it; Left and Right along the row, staying put at its ends; Down to the number
+-- key under the suggestion's middle. Set whenever the row changes; let go when it's empty (the number keys' Up back to
+-- the game's own, which finds nothing above them).
+local function kbMid(b) return (b.kbX or 0) + (b.kbW or 0) / 2 end
+function C:KeyLinks(f)
+	f = f or self.kb
+	if not f or self:Locked() then return end
+	local k = self.keyboard
+	local shown = {}
+	if not (k and k.numbers) then
+		for _, c in ipairs(f.chips or {}) do if c:IsShown() and c.kbWord then shown[#shown + 1] = c end end
+	end
+	local top = {}
+	for _, id in ipairs(C.KB_LETTERS[1]) do local b = f.letters and f.letters[id]; if b then top[#top + 1] = b end end
+	-- (the suggestions are equal widths side by side, so the one whose middle is nearest is the one over the key)
+	for _, b in ipairs(top) do
+		local m, near, nd = kbMid(b), nil, nil
+		for _, c in ipairs(shown) do
+			local d = math.abs(kbMid(c) - m)
+			if not nd or d < nd then near, nd = c, d end
+		end
+		setEdge(b, "UP", near)
+	end
+	local at = {}
+	for j, c in ipairs(shown) do at[c] = j end
+	for _, c in ipairs(f.chips or {}) do
+		local j = at[c]
+		if j then
+			setEdge(c, "LEFT", shown[j - 1] or C.STAY)
+			setEdge(c, "RIGHT", shown[j + 1] or C.STAY)
+			setEdge(c, "UP", C.STAY)
+			local m, near, nd = kbMid(c), nil, nil
+			for _, b in ipairs(top) do local d = math.abs(kbMid(b) - m); if not nd or d < nd then near, nd = b, d end end
+			setEdge(c, "DOWN", near)
+		else
+			for _, d in ipairs(DIRS) do setEdge(c, d, nil) end
+		end
+	end
 end
 -- Whether there's a suggestion RB would take now
 function C:KeySuggested()
@@ -2021,7 +2067,10 @@ C.MS_MENU, C.MS_LOCK, C.MS_SETTINGS = "Move & Size", "Lock Windows", "Settings"
 C.MS_LOCKED = "Lock Windows is on. Unlock your windows to move and size them?"
 C.MS_MOVING = "Move with the D-pad"
 C.MS_DIRS = { PADDUP = "UP", PADDDOWN = "DOWN", PADDLEFT = "LEFT", PADDRIGHT = "RIGHT" }
-C.MS_DIR_KEYS = { "PADDUP", "PADDDOWN", "PADDLEFT", "PADDRIGHT" }
+-- (2.5.0-beta13, Shweep on beta12: "not seeeing a button strip in move and size") The strip's D-pad prompt: the game's own
+-- key for the whole D-pad (one picture of it). Beta12 gave it the four D-pad keys, and the game draws a prompt with one or
+-- two keys only (PromptedBindingMixin:GetInputIconTemplate): the strip failed to build, every prompt with it.
+C.KEY_DPAD = GAMEPAD_DPAD or "DIRPAD"
 C.MS_KEYS = { "point", "bankPoint", "iconsAcross", "maxW", "maxH", "fixW", "fixH", "bankW", "bankH" }
 C.MS_RING = 3
 local function copyValue(v)
@@ -2569,7 +2618,7 @@ function C:StripList(kind)
 	end
 	if kind == "move" then
 		local function sizing() return C.moveSize ~= nil and C.moveSize.mode == "size" end
-		return { { id = "Pad", keys = C.MS_DIR_KEYS, label = function() return sizing() and C.MS_SIZE or C.MS_MOVE end },
+		return { { id = "Pad", keys = C.KEY_DPAD, label = function() return sizing() and C.MS_SIZE or C.MS_MOVE end },
 			{ id = "Mode", keys = C.KEY_MORE, label = function() return sizing() and C.MS_MOVE or C.MS_SIZE end },
 			{ id = "Reset", keys = C.KEY_USE, label = C.MS_RESET }, { id = "Done", keys = C.KEY_SELECT, label = C.MS_DONE }, back }
 	end

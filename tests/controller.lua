@@ -156,6 +156,7 @@ return function(M, opts)
 	_G.GAMEPAD_FACE_TOP, _G.GAMEPAD_FACE_BOTTOM, _G.GAMEPAD_FACE_RIGHT = "PAD4", "PAD1", "PAD2"
 	_G.GAMEPAD_TRIGGER_LEFT, _G.GAMEPAD_TRIGGER_RIGHT = "PADLTRIGGER", "PADRTRIGGER"
 	_G.GAMEPAD_MENU_LEFT = "PADBACK"   -- (2.5.0-beta10) the View button
+	_G.GAMEPAD_DPAD = "DIRPAD"   -- (2.5.0-beta13) the game's key for the whole D-pad, drawn as one picture
 	-- (2.5.0-beta10) A, as the game's navigation does it on the button chosen: the button's own OnSmartNavClick when it
 	-- has one (BagSmith's boxes for typing), else its click
 	function pad.click(b)
@@ -190,6 +191,11 @@ return function(M, opts)
 				if self.customAnchor then self.customAnchor:SetPoint(self.legend) else self.legend:SetPoint("TOPLEFT", self.parent, "BOTTOMLEFT", 0, 0) end
 			end
 			function ft:Finalize()
+				-- (2.5.0-beta13) as the game: a prompt draws one or two keys (PromptedBindingMixin:GetInputIconTemplate); with more,
+				-- its legend's refresh fails on a missing template, and the whole strip with it (beta12's Move & Size strip)
+				for _, p in ipairs(self.prompts) do
+					if #p.keys > 2 then error("a prompt draws one or two keys, not " .. #p.keys .. " (" .. tostring(p.name) .. ")") end
+				end
 				self.finalized = true
 				for _, p in ipairs(self.prompts) do if p.functions > 0 then self.requiresBindingGroup = true end end
 				self.legend = legend(); self:ApplyInputLegendAttachment(); self:Refresh()
