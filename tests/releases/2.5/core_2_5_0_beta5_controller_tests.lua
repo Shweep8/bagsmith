@@ -161,7 +161,8 @@ pad.calls = {}
 P:Show()
 local sf = P.frame
 local search = sf.search
-check(search and pad.ignored[search] == true, "its search box is passed over the moment it opens (typing comes later)")
+-- (by design since 2.5.0-beta10: typing came; A on it opens BagSmith's keyboard)
+check(search and not pad.ignored[search] and search.OnSmartNavClick ~= nil, "its search box is a stop the moment it opens: A opens the keyboard")
 M.runTimers()
 check(sf:IsShown() and sf.ctlOpen and logged(pad, "shown BagSmithSettings popup") and pad.focused == sf, "Settings: handed to the controller")
 local before = pad.refreshes

@@ -11,9 +11,10 @@ check(ver == "2.5.0-beta3" or ver:find("^2%.5%.0%-beta[4-9]") or ver:find("^2%.5
 local log = slurp("BagSmith/CHANGELOG.md")
 local top = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## 2%.4%.1\n") or ""
 local flat = top:gsub("\n  ", " ")
-check(flat:find("More Actions opens an item's menu, to move it to another section, favorite it, mark it as junk, track it as currency or share it in chat.", 1, true) ~= nil,
+-- (by design since 2.5.0-beta10: "or a new one", New Section with a controller; and the pop-ups' own prompts)
+check(flat:find("More Actions opens an item's menu, to move it to another section or a new one, favorite it, mark it as junk, track it as currency or share it in chat.", 1, true) ~= nil,
 	"the controller entry names More Actions and what its menu does")
-check(flat:find("Prompts under the window show what each button does.", 1, true) ~= nil, "and the prompts")
+check(flat:find("Prompts under the window show what each button does,", 1, true) ~= nil, "and the prompts")
 check(not flat:find("Heads up", 1, true), "no Heads up (no restart needed on Forever)")
 check(not flat:find("%f[%a][ABXY]%f[%A]") and not flat:find("LB", 1, true) and not flat:find("RB", 1, true), "no button letters: the words name the action (the plan, item 15)")
 local long, dash = false, false

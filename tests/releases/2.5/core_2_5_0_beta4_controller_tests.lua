@@ -90,7 +90,8 @@ n.Popups:ToggleFilters(V)
 local f = n.Popups.filters and n.Popups.filters[V]
 check(f and f:IsShown() and f.ctlOpen and pad.focused == f, "Filters: handed to the controller")
 check(pad.current == f.checks[1], "it starts on its first choice")
-check(pad.ignored[f.search] == true, "its search box is passed over (typing comes later)")
+-- (by design since 2.5.0-beta10: typing came; A on it opens BagSmith's keyboard)
+check(not pad.ignored[f.search] and f.search.OnSmartNavClick ~= nil, "its search box is a stop: A opens the keyboard")
 pad.back(f)
 check(not f:IsShown() and pad.focused == V.frame, "B: closed, back on the bags")
 -- a fight with the question open

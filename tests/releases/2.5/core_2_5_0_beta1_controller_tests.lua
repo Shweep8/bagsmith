@@ -51,7 +51,8 @@ check(pad.refreshes >= 1, "the game finds the window's buttons once they're laid
 local first = C:FirstItem(V)
 check(first and first.rec and pad.target == first and pad.current == first, "the selection starts on the first item")
 check(V.ctlGlow and V.ctlGlow:IsShown(), "the focused window glows (the game's own glow)")
-check(pad.ignored[V.search] and pad.ignored[V.grip], "the search box and the resize grip aren't stops for the controller (yet)")
+-- (by design since 2.5.0-beta10: the search box is a stop, A on it opens BagSmith's keyboard; the grip still isn't)
+check(not pad.ignored[V.search] and V.search.OnSmartNavClick ~= nil and pad.ignored[V.grip], "the resize grip isn't a stop for the controller; the search box is (typing, beta10)")
 
 -- B: put back what you're holding, else close
 M.cursorItem = 3001

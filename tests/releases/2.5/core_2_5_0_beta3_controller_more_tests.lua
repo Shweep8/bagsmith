@@ -75,7 +75,8 @@ check(list[1] == first.rec.name, "its title: the item's name (" .. tostring(list
 for _, want in ipairs({ "Move to Section:", "Favorite", "Mark as Junk", "Track as Currency", "Share in Chat" }) do
 	check(has(list, want), "an entry: " .. want)
 end
-check(not has(list, "New Section...") and not has(list, "New Section From This Item..."), "no entries that need typing (a new section's name)")
+-- (by design since 2.5.0-beta10, "build + typing": the controller types a name with BagSmith's keyboard)
+check(has(list, "New Section...") and has(list, "New Section From This Item..."), "the entries that need typing are back (a new section's name)")
 -- the first entry chosen; titles and greyed rows passed over
 local firstLive
 for _, r in ipairs(m.rows) do if r:IsShown() and r.fn then firstLive = r; break end end

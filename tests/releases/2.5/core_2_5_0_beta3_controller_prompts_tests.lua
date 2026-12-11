@@ -88,7 +88,10 @@ check(ft.shown, "closed: back")
 n.Window:Hide(); settle(M)
 check(not ft.shown, "the bags closed: put away")
 n.Window:Show(); settle(M)
-check(ft.shown and #pad.footers == 1, "opened again: the same strip, shown again")
+-- (by design since 2.5.0-beta10: More Actions' menu has a strip of its own; still one for the bags)
+local bagsStrips = 0
+for _, x in ipairs(pad.footers) do if x.parent == V.frame then bagsStrips = bagsStrips + 1 end end
+check(ft.shown and bagsStrips == 1, "opened again: the same strip, shown again")
 pad.calls = {}
 pad.fight(true); settle(M)
 check(not ft.shown and not blocked(pad), "a fight: put away, nothing refused")
