@@ -96,14 +96,17 @@ B:Fill(mirror, find(V, 3001).rec)
 check(not mirror.secure and rawget(mirror, "hasItem") == nil and rawget(mirror, "readable") == nil, "a bag window's own button (not the game's): never")
 -- the Controller UI turned on mid-session: never again, cleared, a /reload asked for once
 local before = #M.log
-pad.switch(true); settle(M)
+pad.switch(true)
+check(B.gameFields == false, "decided at once, before anything is redrawn: off for the rest of the session (from the breaks)")
+settle(M)
 check(B.GameFields() == false and fields(B.all) == 0 and fields(B.recent) == 0, "the Controller UI turned on: every button's two fields cleared")
 check(count(M, B.RELOAD_NOTE) == 1 and #M.log > before, "chat says once that a /reload finishes the switch")
+-- (from the breaks) turned off again before anything is redrawn: still none, until a /reload
+pad.switch(false); C:Disable(); M.fire("BAG_UPDATE", 0); M.fire("BAG_UPDATE_DELAYED"); settle(M)
+check(B.GameFields() == false and fields(B.all) == 0, "turned off again: still none, until a /reload")
+pad.switch(true); settle(M)
 M.fire("BAG_UPDATE", 0); M.fire("BAG_UPDATE_DELAYED"); settle(M)
 check(fields(B.all) == 0, "and none written again")
-pad.switch(false); C:Disable(); M.fire("BAG_UPDATE", 0); M.fire("BAG_UPDATE_DELAYED"); settle(M)
-check(B.GameFields() == false and fields(B.all) == 0, "turned off again: still none, until a /reload (from the breaks)")
-pad.switch(true); settle(M)
 check(count(M, B.RELOAD_NOTE) == 1, "turned on again: no second note")
 
 ------------------------------------------------------------------------
