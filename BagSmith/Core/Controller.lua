@@ -698,6 +698,7 @@ local function ignoredNav(f)
 	end
 	return false
 end
+C.IgnoredNav = ignoredNav
 local function rectOf(b)
 	if not (b.GetRect and b.IsVisible and b:IsVisible()) then return nil end
 	local ok, l, bt, w, h = pcall(b.GetRect, b)

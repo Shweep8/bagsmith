@@ -92,5 +92,14 @@ do
 	if v then
 		n.Controller:Link(v, true); S.settle(M, 3)
 		S.check("a bag's own window", N, v.frame, n.Controller:FirstItem(v), v)
+		pad.fight(true)
+		check(not v.frame:IsShown(), "and a fight closes it, as the bags (the game won't let it work with a controller then)")
+		pad.fight(false)
+		-- open with the Controller UI off, then turned on: announced then
+		pad.switch(false); S.settle(M)
+		n.Window:Show(); n.ui.bagWindows = true; n:RefreshViews(true); S.settle(M)
+		v.frame:Show(); S.settle(M)
+		pad.switch(true); S.settle(M)
+		check(n.Controller.registered[v] == true, "a bag's own window open when the Controller UI is turned on: announced then")
 	end
 end

@@ -94,6 +94,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	handed("Moved Items" .. L, n, M, pad, N, function() n.Sections:MovedWindow():Show() end, function() return n.Sections:MovedWindow() end)
 	handed("Sections on a Tab" .. L, n, M, pad, N, function() n.Sections:SheetWindow():Show() end, function() return n.Sections:SheetWindow() end)
 	handed("sharing a profile" .. L, n, M, pad, N, function() n.ShareWindow("export") end, function() return _G.BagSmithShare end)
+	check(_G.BagSmithShare.box.smartNavigationIgnored == true, "its code box's frame is passed over (A did nothing there)" .. L)
 	handed("the link to copy" .. L, n, M, pad, N, function() n.ShowLink("Wowhead Icons", "https://www.wowhead.com/icons") end, function() return _G.BagSmithLink end)
 	handed("the section editor" .. L, n, M, pad, N, function() n.SectionEditor:Open(nil) end, function() return _G.BagSmithSectionEditor end)
 	handed("New Section From This Item" .. L, n, M, pad, N, function()

@@ -183,8 +183,9 @@ return function(M, G, pad)
 					local x, y = mid(to)
 					local dx, dy = x - bx, y - by
 					local len = math.sqrt(dx * dx + dy * dy)
-					if len > 0 and (dx * d[1] + dy * d[2]) / len <= 0 and beyond then
-						out[#out + 1] = { kind = "back", from = b, dir = dir, to = to, beyond = beyond.b, how = how }
+					-- (2.5.0-beta14) a press that goes the other way is wrong whether or not anything lies the way pressed
+					if len > 0 and (dx * d[1] + dy * d[2]) / len <= 0 then
+						out[#out + 1] = { kind = "back", from = b, dir = dir, to = to, beyond = beyond and beyond.b, how = how }
 					elseif sameLine and sameLine.b ~= to then
 						local _, _, tw, th = to:GetRect()
 						local off = d[1] ~= 0 and math.abs(dy) or math.abs(dx)

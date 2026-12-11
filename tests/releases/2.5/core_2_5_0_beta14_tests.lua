@@ -66,8 +66,14 @@ do
 	C:ApplyLines(owner, { [a] = { RIGHT = bb, UP = c } })
 	check(pad.setCalls == calls + 2, "and set again only when they change")
 	C:SetLink(a, "DOWN", c)
-	C:ApplyLines(owner, { [a] = { RIGHT = bb } }, function(b2, d) return d == "DOWN" end)
-	check(pad.go(a, "up") == nil and pad.go(a, "down") == c, "a way it no longer wants is cleared; another's way is left alone")
+	C:ApplyLines(owner, { [a] = { RIGHT = bb, DOWN = bb } }, function(b2, d) return d == "DOWN" end)
+	check(pad.go(a, "up") == nil and pad.go(a, "down") == c, "a way it no longer wants is cleared; another's way is left alone, even one it would set")
+	-- the game's own rule for frames passed over: alone (its children still stops), or with its children
+	local parent = CreateFrame("Frame", nil, UIParent); local kid = CreateFrame("Button", nil, parent)
+	parent.smartNavigationIgnoredDontPropagate = true
+	local alone = C.IgnoredNav(kid)
+	parent.smartNavigationIgnoredDontPropagate, parent.smartNavigationIgnored = nil, true
+	check(alone == false and C.IgnoredNav(kid) == true and C.IgnoredNav(parent) == true, "a frame passed over alone keeps its children stops; passed over whole, they go with it")
 end
 
 ------------------------------------------------------------------------
@@ -84,6 +90,7 @@ for _, side in ipairs({ "left", "right" }) do
 	for _, e in ipairs(C:Elements(V)) do if e.item and C:AtRowEdge(C:Elements(V), e, side) then edge = e.b; break end end
 	check(edge and pad.go(edge, dir) == tab, "a row's " .. side .. " end leads to the current tab (the tester: \"Can't navigate to tabs section\")")
 	local item = C:FirstItem(V)
+	check(pad.go(tab, side == "left" and "right" or "left") == item, "the tabs lead back to the list (its first item, nothing chosen yet), not along their line")
 	pad.select(V.frame, item); settle(M)
 	check(pad.go(tab, side == "left" and "right" or "left") == item, "and the tabs lead back to the item chosen last")
 end
@@ -140,6 +147,21 @@ end
 ------------------------------------------------------------------------
 do
 	local n, M, pad, N = S.boot({ skin = "modern" })
+	local C, V = n.Controller, n.Window.main
+	n.Popups:OpenFilters(V, "browse")
+	local f, linked = n.Popups.filter, 0
+	for _, s in ipairs(C:StopsIn(f)) do if pad.links[s.b] and next(pad.links[s.b]) then linked = linked + 1 end end
+	check(pad.focused == f and linked > 0, "a pop-up's stops are linked the moment it's handed over, before any timer (" .. linked .. ")")
+	f:Hide(); settle(M)
+	pad.select(V.frame, V.search); pad.click(V.search); settle(M)
+	C:KeySet("li"); settle(M)
+	local calls = pad.setCalls
+	C:KeyLinks(C.kb); C:KeyLinks(C.kb)
+	check(pad.setCalls == calls, "the keyboard linked again: nothing changes (the rule leaves the suggestions' own ways to them)")
+	pad.back(C.kb); settle(M)
+end
+do
+	local n, M, pad, N = S.boot({ skin = "modern" })
 	local P, C = n.SettingsPanel, n.Controller
 	P:Open("window"); settle(M)
 	local f = P.frame
@@ -182,6 +204,10 @@ do
 	check(type(up) == "function" and up() == true and P.offset == 0, "Up from the top row: back a row")
 	local out = up()
 	check(out ~= true and out ~= nil and out.mode ~= nil, "at the top, Up goes on to the page buttons above")
+	P.offset = P:MaxOffset(); P:Draw(); C:LinkLines(f)
+	local atEnd = pad.go(cell, "down")
+	check(type(atEnd) == "function" and atEnd() == f.use and P.offset == P:MaxOffset(), "at the list's end, Down goes on to Use Icon")
+	P.offset = 0; P:Draw(); C:LinkLines(f)
 	pad.press("PADRSHOULDER"); check(P.offset == P.ROWS, "RB: a page down (" .. tostring(P.offset) .. ")")
 	pad.press("PADLSHOULDER"); check(P.offset == 0, "LB: a page up")
 	f.cells[5]:GetScript("OnClick")(f.cells[5])
@@ -221,6 +247,14 @@ do
 	check(not P.moreOpen[key] and f:IsShown() and pad.current == P:FoldLine(key), "B there folds the card, and the choice goes back to its line (Settings stays open)")
 	pad.back(f); settle(M)
 	check(not f:IsShown(), "B on the line, nothing open: Settings closes, as before")
+	P:Open("window"); settle(M)
+	line = P:FoldLine(key)
+	pad.select(f, line); pad.click(line); settle(M)
+	local outside
+	for _, b in ipairs(P.navButtons or {}) do if b:IsShown() then outside = b; break end end
+	pad.select(f, outside); settle(M)
+	pad.back(f); settle(M)
+	check(not f:IsShown(), "B with a card open but the choice outside it (the page list): Settings closes")
 end
 
 ------------------------------------------------------------------------
@@ -244,11 +278,16 @@ do
 	item = rowOf(function(r) return r.globalKids ~= nil end)
 	pad.select(V.frame, item)
 	check(n.ui.globalOpen[2589] and C.SelectLabel() == "Hide Characters" and C.BackLabel() == "Hide Characters", "open: A and B both say Hide Characters")
-	local kid = rowOf(function(r) return r.globalChild end)
+	-- (the last character's row: once they're hidden, the row nearest where it was is another item's)
+	local kid
+	for _, e in ipairs(C:Elements(V)) do local r = e.b.rec; if r and r.itemID == 2589 and r.globalChild and (not kid or e.y > kid.y) then kid = e end end
+	kid = kid and kid.b
 	pad.select(V.frame, kid)
 	check(C.SelectLabel() == "Hide Characters", "and on a character's row")
+	pad.target = nil
 	pad.click(kid); settle(M); C:Link(V, true); settle(M, 2)
-	check(not n.ui.globalOpen[2589] and pad.current and pad.current.rec and pad.current.rec.globalKids ~= nil, "A on a character's row hides the rows, the choice back on the item (it did nothing)")
+	check(not n.ui.globalOpen[2589] and pad.target and pad.target.rec and pad.target.rec.globalKids ~= nil and pad.target.rec.itemID == 2589,
+		"A on a character's row hides the rows, the choice set back on the item (it did nothing)")
 	pad.click(pad.current); settle(M); C:Link(V, true); settle(M, 2)
 	kid = rowOf(function(r) return r.globalChild end)
 	pad.select(V.frame, kid)
