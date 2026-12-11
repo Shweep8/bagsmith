@@ -148,10 +148,12 @@ Panel.NEW = {
 	-- (2.4.0-beta1) 2.4's: Keys in Recent Items, inside the folded Recent Items Options card on Dynamic Sections. (2.3's:
 	-- Item Icons' two sub-pages; the Pinned Sections and Width & Height cards; Dim Junk's cards, Show Empty Pinned
 	-- Sections, Auto Width, Auto Height, Icons Across.)
-	release = "2.4",
+	-- (2.5.0-beta18) 2.5's: All Tab Shows Combined on Sections and Recent Tab on Dynamic Sections, Teozard's
+	-- (Shweep8/bagsmith#39 and #40). (2.4's: Keys in Recent Items and its Recent Items Options card.)
+	release = "2.5",
 	pages = {},
-	heads = { ["dynamic/Recent Items Options"] = "dynamic" },
-	keys = { recentKeys = "dynamic" },
+	heads = {},
+	keys = { allCombined = "sections", __recentTab = "dynamic" },
 	buttons = {},
 	added = {},
 }
@@ -5376,6 +5378,9 @@ Panel.ABOUT_ME = {
 Panel.CONTRIBUTORS = {
 	-- (2.0.0-beta3, Shweep: "can we shorten the contrib line for Jeor and keep it simple")
 	{ "Jeor", "thank you for the code you've contributed." },
+	-- (2.5.0-beta18, Shweep: "Let's add Teozard to the Contributor section after Jeor") All Tab Shows Combined and the
+	-- Recent tab (Shweep8/bagsmith#39 and #40)
+	{ "Teozard", "thank you for the code you've contributed." },
 }
 local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" }
 -- "Version 0.13.2, released October 14, 2026" (the date is set in the TOC at each release).
@@ -6059,7 +6064,7 @@ local SEARCHED = {
 		return table.concat(t, " ")
 	end,
 	Edit = function(placeholder) return placeholder end,
-	About = function() return "about support version discord curseforge buy me a coffee bagsmith contributors thanks jeor" end,
+	About = function() return "about support version discord curseforge buy me a coffee bagsmith contributors thanks jeor teozard" end,
 	PluginRow = function(item) local e, st = item.entry, item.status; return (e.title or "") .. " " .. (e.author or "") .. " " .. (e.notes or "") .. " " .. tostring(st.text), "plugin plugins addon controller gamepad" end,
 	PluginNotice = function() return "plugins reload required pending change" end,
 	FeaturedCard = function(info) return (info.title or "") .. " " .. (info.text or ""), "plugin plugins featured official controller gamepad curseforge discord" end,

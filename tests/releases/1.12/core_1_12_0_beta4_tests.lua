@@ -69,7 +69,7 @@ do
 	check(not n2.WhatsNew:Pending(), "once seen, it doesn't open again")
 	-- Settings' NEW tags: 1.11's list is left in place and shows nothing in 1.12
 	local P = n.SettingsPanel
-	check(P.NEW.release == "2.4" and tostring(n.version):match("^1%.12"), "Settings' NEW list is 2.3's, and this is 1.12: nothing in Settings is tagged NEW")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)   -- (by design since 2.1.0-beta1: the list is 2.1's now)   -- (by design since 2.0.0-beta11: Settings' NEW list is 2.0's, it was 1.11's; under 1.12 it tags nothing either)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; it is 2.4's now)
+	check(P.NEW.release == "2.5" and tostring(n.version):match("^1%.12"), "Settings' NEW list is 2.3's, and this is 1.12: nothing in Settings is tagged NEW")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)   -- (by design since 2.1.0-beta1: the list is 2.1's now)   -- (by design since 2.0.0-beta11: Settings' NEW list is 2.0's, it was 1.11's; under 1.12 it tags nothing either)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.5.0-beta18: each release's NEW list replaces the last; it is 2.5's now, Teozard's two settings)
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")
 end
 

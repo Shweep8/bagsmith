@@ -23,7 +23,8 @@ New:
   Clean Up and Bag Sorting. The right stick scrolls BagSmith's windows too. On a section or a tab, More Actions
   opens its own menu, and the right stick scrolls your bags. Each section's own buttons, like Clear Recent, are
   right of its name, and in its menu too. While you hold an item, Use puts it down in a free slot, in any view. For
-  a stack you just split, it says Place Split.
+  a stack you just split, it says Place Split. Something you put on the ground, like a campfire or a sleeping bag,
+  shows where it will go after Use, and Use again puts it there, even once your bags close. Back cancels it.
 - With a controller, you can type too. Choose a search box, or a box for a name, and BagSmith's own keyboard opens
   at the bottom of your screen, with big, bold keys and the one you're on lit up. As you type a search, it suggests
   words from what's really there, like the items in your bags, and the right shoulder button finishes the word for
@@ -35,6 +36,10 @@ New:
   Quick Setup has a new Place Your Bags step when the Controller UI is on.
 - With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a
   controller in combat. You can open them again once the fight is over.
+- All Tab Shows Combined, in Settings > Sections: your All tab shows every item in one grid, while your other tabs
+  keep their sections. Thanks to Teozard!
+- Recent Tab, in Settings > Dynamic Sections: what you've picked up since logging in, on a tab of its own right
+  after All and sorted into your sections. Right-click the tab to clear it. Thanks to Teozard!
 
 Changed:
 - The item menu (Alt+click) is shorter: Move to Section is one row, with the item's section on its right, and its

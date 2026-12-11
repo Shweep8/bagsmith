@@ -313,7 +313,9 @@ function C:Hidden(view)
 	self:Unannounce(view)
 end
 function C:Unannounce(view)
+	local place = self:PlaceWanted(view)   -- (2.5.0-beta18) read before X and B are let go
 	self:UnbindKeys(view)
+	if place then self:StartPlace(place) end
 	self:HidePrompts(view)
 	local M = fcm()
 	self.registered[view], self.pendingHide[view] = nil, nil
@@ -1284,9 +1286,99 @@ function C:UnbindStop()
 	self.stopBound = nil
 	if self.stopKeys and canBindKeys() and not self:Locked() then pcall(ClearOverrideBindings, self.stopKeys) end
 end
+-- (2.5.0-beta18, a tester on beta17: "it's kind of wacky to put campfire and sleepin bag ... pressing X do nothing, so you
+-- need to open bag again, use item again"; Shweep: "add all to beta18") An item you place on the ground, used with X:
+-- the game shows where it will go and closes the bags, and the closing let go of X and B (C:Unannounce), so neither
+-- did anything while the circle waited. Using the item again is the game's way to put it down. So when a window
+-- closes while a spell that X just started waits for a place (not for an item: a sharpening stone keeps the bags),
+-- X stays on that same bag slot (a secure button: the game's own "item" action) and B on the game's stop, with a
+-- small prompt near the bottom of the screen, until the spell stops waiting, a window takes the controller again, a
+-- fight starts or the Controller UI goes off.
+C.PLACE_BUTTON = "BagSmithControllerPlace"
+C.PLACE_WORD = "Place"
+C.USE_FRESH = 1   -- seconds: a spell that starts waiting this soon after X used an item is that item's
+C.PLACE_PROMPT_Y = 200   -- the prompt's height above the bottom of the screen
+-- The item buttons' right-click (Core/Buttons.lua, after the game's own click): which slot was just used.
+function C:NoteUse(rec)
+	if not (self.enabled and rec and rec.bag and rec.slot and rec.itemID) then return end
+	self.lastUse = { bag = rec.bag, slot = rec.slot, itemID = rec.itemID, at = GetTime() }
+end
+-- CURRENT_SPELL_CAST_CHANGED: a spell starts or stops waiting
+function C:SpellWaitChanged()
+	local waiting = (SpellIsTargeting and SpellIsTargeting()) and true or false
+	if waiting and not self.spellWaiting then
+		local u = self.lastUse
+		self.waitFrom = (u and GetTime() - u.at <= C.USE_FRESH) and u or nil
+		self.lastUse = nil
+	elseif not waiting then
+		self.waitFrom = nil
+		self:EndPlace()
+	end
+	self.spellWaiting = waiting
+end
+-- What a window closing now leaves on X: the slot X used, while its spell waits for a place; else nil
+function C:PlaceWanted(view)
+	local u = self.waitFrom
+	if not (u and self.enabled and view and self.boundView == view) or self:Locked() or not canBindKeys() then return nil end
+	if not (SpellIsTargeting and SpellIsTargeting()) then return nil end
+	if SpellCanTargetItem and SpellCanTargetItem() then return nil end   -- waiting for an item: not a place
+	local info = C_Container and C_Container.GetContainerItemInfo and C_Container.GetContainerItemInfo(u.bag, u.slot)
+	if not (info and info.itemID == u.itemID) then return nil end
+	return u
+end
+function C:PlaceButton()
+	if self.placeButton ~= nil then return self.placeButton end
+	self.placeButton = false
+	local ok, b = pcall(CreateFrame, "Button", C.PLACE_BUTTON, UIParent, "SecureActionButtonTemplate")
+	if not (ok and b) then return false end
+	b:Hide()
+	b:SetAttribute("type", "item")
+	if b.RegisterForClicks then b:RegisterForClicks("AnyUp", "AnyDown") end
+	self.placeKeys = CreateFrame("Frame", "BagSmithControllerPlaceKeys", UIParent)
+	self.placeButton = b
+	return b
+end
+function C:StartPlace(u)
+	local b, stop = self:PlaceButton(), self:StopButton()
+	if not (b and stop) then return false end
+	b:SetAttribute("item", u.bag .. " " .. u.slot)
+	pcall(SetOverrideBindingClick, self.placeKeys, true, C.KEY_USE, C.PLACE_BUTTON)
+	pcall(SetOverrideBindingClick, self.placeKeys, true, C.KEY_BACK, C.STOP_BUTTON)
+	self.placing = u
+	self:ShowPlacePrompt(true)
+	return true
+end
+function C:EndPlace()
+	if not self.placing then return end
+	self.placing = nil
+	self:ShowPlacePrompt(false)
+	if self.placeKeys and canBindKeys() and not self:Locked() then pcall(ClearOverrideBindings, self.placeKeys) end
+end
+function C:ShowPlacePrompt(show)
+	if not show then
+		if self.placeStripShown and self.placeStrip then pcall(self.placeStrip.HideAndDeactivateBindings, self.placeStrip) end
+		self.placeStripShown = nil
+		return
+	end
+	if self.placeStrip == nil then
+		local holder = CreateFrame("Frame", "BagSmithPlacePromptHolder", UIParent)
+		holder:SetSize(1, 1)
+		holder:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, C.PLACE_PROMPT_Y)
+		self.placeHolder = holder
+		self.placeStrip = self:MakeStrip(holder, "BagSmithPlacePrompts", { { id = "Place", keys = C.KEY_USE, label = C.PLACE_WORD },
+			{ id = "Cancel", keys = C.KEY_BACK, label = CANCEL or "Cancel" } })
+	end
+	local ft, holder = self.placeStrip, self.placeHolder
+	if not ft then return end
+	pcall(ft.SetCustomAnchor, ft, { SetPoint = function(_, region) region:SetPoint("BOTTOM", holder, "BOTTOM", 0, 0) end })
+	pcall(ft.ApplyInputLegendAttachment, ft)
+	if pcall(ft.ShowAndActivateBindings, ft) then self.placeStripShown = true end
+	pcall(ft.Refresh, ft)
+end
 function C:BindKeys(view)
 	if not (self.enabled and canBind()) or self:Locked() then return end
 	if self.moveSize then return end   -- (2.5.0-beta12) Move & Size has the controller
+	self:EndPlace()   -- (2.5.0-beta18) a window has the controller again: X and B are its own
 	local o = self:BindOwner()
 	pcall(ClearOverrideBindings, o)
 	pcall(SetOverrideBindingClick, o, true, C.KEY_PREV, "BagSmithControllerPrevSection")
@@ -3430,6 +3522,7 @@ function C:CombatStarted()
 	-- (2.5.0-beta12) Move & Size ends with its window, which closes below (C:Hidden), before the fight's lock
 	self:UnbindKeys()   -- (2.5.0-beta2) before the fight's lock: bindings can't be changed in it
 	self:UnbindStop()
+	self:EndPlace()   -- (2.5.0-beta18)
 	self:CatcherRefresh()   -- (2.5.0-beta8) the catcher let go before the fight's lock too
 	if not self.enabled then return end
 	local closed = false
@@ -3475,6 +3568,7 @@ function C:Disable()
 	for f in pairs(self.popups) do self:HideStrip(f) end
 	self:UnbindKeys()
 	self:UnbindStop()
+	self:EndPlace()   -- (2.5.0-beta18)
 	for _, view in ipairs(self:Views()) do self:HidePrompts(view) end
 	self:UnbindMenuAction()
 	for f in pairs(self.popups) do f.ctlOpen = nil end
@@ -3648,7 +3742,8 @@ function C:Start()
 	-- (2.5.0-beta6) an item picked up or put down: Use becomes Put Down (and back), and the prompts say so
 	ns:On("CURSOR_CHANGED", function() C:CursorChanged() end)
 	ns:On("CURSOR_UPDATE", function() C:CursorChanged() end)
-	ns:On("CURRENT_SPELL_CAST_CHANGED", function() C:TargetingChanged() end)   -- (2.5.0-beta7) a spell starts or stops waiting
+	-- (2.5.0-beta7) a spell starts or stops waiting; (2.5.0-beta18) and whether X started it, for an item put down
+	ns:On("CURRENT_SPELL_CAST_CHANGED", function() C:SpellWaitChanged(); C:TargetingChanged() end)
 	ns:On("PLAYER_REGEN_ENABLED", function() C:CombatEnded() end)
 	local IU = InputUtil
 	if IU and type(IU.RegisterForInterfaceTransitions) == "function" and type(IU.RegisterGamepadInit) == "function" then

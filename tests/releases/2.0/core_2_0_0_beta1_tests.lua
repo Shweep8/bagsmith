@@ -421,7 +421,7 @@ do
 	-- 1.12, as this boot is, and it is waiting to open; until then none was)
 	check(#WN:UnseenReleases() == 1 and WN:Pending(), "so it is waiting to open for someone updating from 1.12")
 	-- (by design since 2.0.0-beta11: Settings' NEW list is 2.0's; it was still 1.11's)
-	check(P.NEW.release == "2.4", "and Settings' NEW list is 2.3's")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)   -- (by design since 2.1.0-beta1: each release's list replaces the last; it was 2.0's)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; it is 2.4's now)
+	check(P.NEW.release == "2.5", "and Settings' NEW list is 2.3's")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)   -- (by design since 2.1.0-beta1: each release's list replaces the last; it was 2.0's)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.5.0-beta18: each release's NEW list replaces the last; it is 2.5's now, Teozard's two settings)
 	local toc = slurp("BagSmith/BagSmith.toc")
 	-- (by design since 2.1.0-beta1: a later release, 2.1.0's betas among them, is later than any 2.0.0 build)
 	check(toc:find("\n## Version: 2%.0%.0") or (toc:find("\n## Version: 2%.0%.[1-9]") or toc:find("\n## Version: 2%.[1-9]") or toc:find("\n## Version: [3-9]%.")), "the TOC version is 2.0.0's (the exact one is pinned in tests/run.lua)")

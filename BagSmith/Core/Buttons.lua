@@ -971,6 +971,8 @@ local function decorateSecure(b)
 	b:HookScript("OnClick", function(self, button)
 		if self.filled and ns.MarkAction then ns.MarkAction("item click") end   -- a box that follows is BagSmith's (1.2.0)
 		if button == "LeftButton" and IsAltKeyDown() and self.rec and self.filled and ns.Sections then ns.Sections:ItemMenu(self.rec, self) end
+		-- (2.5.0-beta18) the slot a right-click just used, for an item you then put down on the ground (Core/Controller.lua)
+		if button == "RightButton" and not IsModifiedClick() and self.rec and self.filled and ns.Controller and ns.Controller.NoteUse then ns.Controller:NoteUse(self.rec) end
 		-- A merged row right-clicked at the bank, the mailbox or the trade window (1.2.0 for the last two): the
 		-- game moved the stack behind it; the rest of that item's stacks follow.
 		local where = ns.Drop and ns.Drop.Where and ns.Drop:Where()

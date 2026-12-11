@@ -11,7 +11,7 @@ return function(M, opts)
 		for _, k in ipairs({ "InputUtil", "GamepadMode", "SmartNavigation", "SMART_NAV_INPUT_DIRECTION", "SmartNavigation_AddJumpNavigationOverride", "SetOverrideBindingClick", "SetOverrideBinding", "ClearOverrideBindings",
 			"SmartNavigation_ClearJumpNavigationOverridesInDirection", "SmartNavigation_ClearJumpNavigationOverrides", "SmartNavigation_MarkFrameIgnored",
 			"SmartNavigation_ClearIgnoreStatus", "SmartNavigation_IsCurrentButtonClickable", "GamepadSharedUtility", "PromptedBindingMixin",
-			"SpellIsTargeting", "SpellStopTargeting" }) do _G[k] = nil end
+			"SpellIsTargeting", "SpellStopTargeting", "SpellCanTargetItem" }) do _G[k] = nil end
 		return nil
 	end
 	local pad = { on = opts.on and true or false, shown = {}, focused = nil, calls = {}, current = nil, active = nil, refreshes = 0 }
@@ -177,6 +177,9 @@ return function(M, opts)
 	-- (2.5.0-beta4) a spell waiting for an item to be chosen (a sharpening stone, an enchant): pad.targeting
 	_G.SpellIsTargeting = function() return pad.targeting and true or false end
 	_G.SpellStopTargeting = function() pad.targeting = nil; log("SpellStopTargeting") end
+	-- (2.5.0-beta18) what the waiting spell wants: an item (the default, as above), or a place on the ground (pad.place: a
+	-- campfire, a sleeping bag)
+	_G.SpellCanTargetItem = function() return (pad.targeting and not pad.place) and true or false end
 	-- (2.5.0-beta3) the game's prompt strip (GamepadSharedUtility's prompted-binding footer): what BagSmith adds to it,
 	-- where it is placed, whether it shows, and whether anything in it would bind a key (none should)
 	pad.footers = {}

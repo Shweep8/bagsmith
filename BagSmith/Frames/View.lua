@@ -83,6 +83,13 @@ function View:Pref(key)
 	if key == "grp" and v == "type" and ns.db.allCombined and self.isMain and self.st and self.st.sheet == "All" then return "none" end
 	return v
 end
+-- (2.5.0-beta18) Whether All Tab Shows Combined is what lays this window out now: the bags' All tab, the window By
+-- Section, outside Global Inventory (View:Pref answers "none" for grp then).
+function View:AllCombinedHere()
+	if not (ns.db.allCombined and self.isMain and self.st and self.st.sheet == "All") then return false end
+	if ns.ui.global then return false end
+	return ns.db.grp == "type"
+end
 -- (1.4.1) A change of sort, view or grouping is a fresh layout: slots moved to the end of All Items this session go
 -- back to their real place.
 local FRESH_KEYS = { sort = true, view = true, grp = true }
@@ -95,6 +102,14 @@ function View:SetPref(key, value)
 		if key == "sort" then G.sort = value; return true end
 		if key == "grp" then G.grp = (value == "bag") and "type" or value; return true end
 		if key == "view" or key == "mergeStacks" then return true end
+	end
+	-- (2.5.0-beta18, Shweep: "merge both and add all to beta18"; Teozard's question on Shweep8/bagsmith#39) the toolbar's
+	-- Sections switch on an All tab that All Tab Shows Combined lays out as Combined: By Section there turns the setting
+	-- off, so the pick shows at once; Combined is what All already shows, so nothing changes (the window's own By
+	-- Section stays for the other tabs). By Bag changes the window as before.
+	if key == "grp" and self:AllCombinedHere() then
+		if value == "none" then return true end
+		if value == "type" then return ns:Set("allCombined", false) end
 	end
 	if SHEET_KEYS[key] then
 		local p = self:SheetPrefs(true)
