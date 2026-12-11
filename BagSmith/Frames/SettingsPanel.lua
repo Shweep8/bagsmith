@@ -163,7 +163,7 @@ Panel.CONTROLLER_INTRO = "BagSmith works with the game's Controller UI, which yo
 Panel.CONTROLLER_BUTTONS = {
 	{ "Select", "Picks an item up or puts it down, and opens or closes a section." },
 	{ "Use", "Uses the item: eats or drinks it, equips gear, sells at a vendor, moves it to or from the bank." },
-	{ "More Actions", "Opens the item's menu: split it, disenchant it, move it to a section, favorite it, share it in chat and more. On the toolbar, the window's own menu: move and size it, or lock your windows." },
+	{ "More Actions", "Opens the item's menu: split it, disenchant it, move it to a section, favorite it, share it in chat and more. On the toolbar, the window's own menu: clean up, sort each bag, move and size it, or lock your windows. On a bag slot, take the bag out or open its window." },   -- (2.5.0-beta15)
 	{ "Shoulders", "Jump to the previous or next section." },
 	{ "Triggers", "Move between your bags, your bank and the game's other open windows." },
 	{ "Back", "Cancels a spell waiting for an item, puts back what you're holding, folds the Settings card or the characters in Global Inventory you're in, or closes the window." },   -- (2.5.0-beta14)

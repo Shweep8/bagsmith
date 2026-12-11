@@ -201,6 +201,7 @@ local function makeSlot(parent, i)
 	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	b:RegisterForDrag("LeftButton")
 	b:SetScript("OnClick", slotClick)
+	b.bsBagSlot = true   -- (2.5.0-beta15) a bag slot, for the controller (Y's menu, its words while holding a bag)
 	-- A secure overlay for the purchasable slot: its click is passed to
 	-- Blizzard's purchase button, so the purchase runs as Blizzard's code.
 	b.secureBuy = CreateFrame("Button", nil, b, "SecureActionButtonTemplate")

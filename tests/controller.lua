@@ -93,6 +93,9 @@ return function(M, opts)
 	function SN:RefreshButtonGroups(frame) if blocked("RefreshButtonGroups") then return end pad.refreshes = pad.refreshes + 1; log("refresh " .. tostring(frame.GetName and frame:GetName() or frame)) end
 	function SN:SetTargetButtonForFrame(frame, btn) if blocked("SetTargetButtonForFrame") then return end pad.target = btn; if pad.active == frame then pad.current = btn end end
 	function SN:GetCurrentButton() return pad.current end
+	-- (2.5.0-beta15) the scroll frame the right stick scrolls in each window (SmartNavigation.lua's SetScrollFrameForFrame)
+	pad.scrollFor = setmetatable({}, { __mode = "k" })
+	function SN:SetScrollFrameForFrame(frame, sf) if blocked("SetScrollFrameForFrame") then return end pad.scrollFor[frame] = sf end
 	function SN:GetActiveFrame() return pad.active end
 	function SN:HandlePanelClose(frame)
 		pad.panelsClosed = (pad.panelsClosed or 0) + 1

@@ -1213,6 +1213,11 @@ end
 function C:MoreKind(view, btn)
 	if not btn then return nil end
 	if self:ItemName(btn) then return "item" end
+	-- (2.5.0-beta15) a bag's own window: its cells are plain (never secure), so Use stays the main window's, but its
+	-- item menu is BagSmith's own (as Alt+click there)
+	if view and view.kind == "bag" and btn.rec and not btn.rec.empty and btn.rec.itemID then return "item" end
+	-- (2.5.0-beta15) a bag slot on the bag strip or the bank's: Take Out, Open Its Window
+	if btn.bsBagSlot then return "bagslot" end
 	if not btn.rec and btn.laneId ~= nil and btn.laneId ~= "" and btn.laneId ~= "~all" then return "section" end
 	for _, t in ipairs(view and view.tabButtons or {}) do if t == btn and t.sheet ~= nil then return "tab" end end
 	-- (2.5.0-beta12) a button above the list (or the search box): the window's own menu (Move & Size)
@@ -1298,7 +1303,55 @@ function C:MoreActions()
 		return ns.menuFrame and ns.menuFrame:IsShown() and ns.menuFrame or nil
 	elseif kind == "window" then
 		return self:WindowMenu(view, btn)   -- (2.5.0-beta12)
+	elseif kind == "bagslot" then
+		return self:BagSlotMenu(view, btn)   -- (2.5.0-beta15)
 	end
+end
+-- (2.5.0-beta15, Shweep: "anything else we may have missed?") A bag slot's menu: Take Out (only a drag did it), and its
+-- bag's own window. Taken out, the bag is held as any item is: A on a free slot puts it there, X in the first free
+-- one, B back.
+C.BAG_TAKE_OUT = "Take Out"
+C.BAG_TAKE_OUT_FULL = "It has things in it: holding it, you can put it in another bag slot, but it has to be empty to go in your bags."
+C.BAG_OPEN_WINDOW, C.BAG_CLOSE_WINDOW = "Open Its Window", "Close Its Window"
+function C:BagSlotMenu(view, btn)
+	if not (btn and ns.ShowMenu) then return nil end
+	local inv = btn.inv or btn.invID
+	local id = inv and GetInventoryItemID and GetInventoryItemID("player", inv) or nil
+	local bag = btn.bag
+	local name = id and ((C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (GetItemInfo and GetItemInfo(id))) or nil
+	local items = { { text = name or (bag == 0 and (BACKPACK_TOOLTIP or "Backpack")) or "Bag Slot", title = true } }
+	if id and bag ~= 0 then
+		local size = bag and C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerNumSlots(bag) or 0
+		local okF, free = pcall(function() return C_Container.GetContainerNumFreeSlots(bag) end)
+		local full = size > 0 and okF and tonumber(free) and tonumber(free) < size
+		items[#items + 1] = { text = C.BAG_TAKE_OUT, tip = full and C.BAG_TAKE_OUT_FULL or nil,
+			onClick = function() if not InCombatLockdown() and PickupBagFromSlot then PickupBagFromSlot(inv) end end }
+	end
+	local BB = ns.BagBar
+	if not view.isBank and BB and BB.ToggleWindow and bag and ns.bagInfo and ns.bagInfo[bag] and (ns.bagInfo[bag].size or 0) > 0 then
+		local v = (ns.IsReagentBag and ns:IsReagentBag(bag)) and nil or rawget(ns.Window.bagViews, bag)
+		items[#items + 1] = { text = (v and v:IsShown()) and C.BAG_CLOSE_WINDOW or C.BAG_OPEN_WINDOW, onClick = function() BB:ToggleWindow(bag) end }
+	end
+	if #items == 1 then return nil end
+	ns.ShowMenu(items, btn)
+	return ns.menuFrame and ns.menuFrame:IsShown() and ns.menuFrame or nil
+end
+-- (2.5.0-beta15) Where a menu for the bag in bag, slot opens with the controller: beside its button in the window the
+-- controller is in (nil without a controller in BagSmith: the menu opens at the pointer, as with the mouse).
+function C:MenuAnchorFor(bag, slot)
+	if not (self:InBagSmith() and bag and slot) then return nil end
+	local view = self.boundView or (ns.Window and ns.Window.main)
+	local function at(b)
+		local r = b and b.rec
+		if not r then return false end
+		if r.bag == bag and r.slot == slot then return true end
+		for _, m in ipairs(r.members or {}) do if m.bag == bag and m.slot == slot then return true end end
+		return false
+	end
+	local cur = self:CurrentButton()
+	if at(cur) then return cur end
+	for _, e in ipairs(view and self:Elements(view) or {}) do if at(e.b) then return e.b end end
+	return nil
 end
 -- Beside the item, on the side with more room (the game's own menus do the same).
 function C:PlaceMenu(m, btn)
@@ -1445,7 +1498,38 @@ function C:WindowShown(f)
 	if f.ctlOpen or not self.enabled or self:Locked() then return end
 	self:PassTyping(f)
 	self:PopupOpened(f, nil)
+	self:WindowScroll(f)   -- (2.5.0-beta15)
 	self:FollowWindow(f)
+end
+-- (2.5.0-beta15, Shweep: "anything else we may have missed?") The right stick scrolled the bags only: the game scrolls
+-- the scroll frame it's told a window has (SetScrollFrameForFrame), and BagSmith told it the bags' alone. A window's is
+-- its largest one shown (Settings' page, What's New's card, a Helper's list), told again when that changes (the
+-- Disenchant Helper's list and its results). Text with nothing to stop on in it can be read to its end now.
+function C:MainScrollOf(f)
+	local best, area
+	local function walk(x, depth)
+		if depth > 12 or not x.GetChildren then return end
+		for _, c in ipairs({ x:GetChildren() }) do
+			if c.IsShown and c:IsShown() then
+				if c.GetObjectType and c:GetObjectType() == "ScrollFrame" then
+					local l, _, w, h = rectOf(c)
+					if l and (not area or w * h > area) then best, area = c, w * h end
+				end
+				walk(c, depth + 1)
+			end
+		end
+	end
+	walk(f, 0)
+	return best
+end
+function C:WindowScroll(f)
+	local SN = nav()
+	if not (f and f.ctlOpen and SN and type(SN.SetScrollFrameForFrame) == "function") or self:Locked() then return end
+	local sf = self:MainScrollOf(f)
+	if sf ~= f.ctlScrollFor then
+		f.ctlScrollFor = sf
+		pcall(SN.SetScrollFrameForFrame, SN, f, sf)
+	end
 end
 -- Boxes for typing, anywhere in the window: (2.5.0-beta10) stops, A opens BagSmith's keyboard on them; a box only to
 -- copy from (a link, a profile's code) is still passed over (each once).
@@ -1487,6 +1571,7 @@ function C:FollowWindow(f)
 		if self.popupFocus == f and not self:Locked() then
 			self:PassTyping(f)
 			self:LinkLines(f)   -- (2.5.0-beta14)
+			if f.ctlWindow then self:WindowScroll(f) end   -- (2.5.0-beta15)
 			local SN = nav()
 			if SN and type(SN.RefreshButtonGroups) == "function" then pcall(SN.RefreshButtonGroups, SN, f) end
 		end
@@ -2463,9 +2548,19 @@ function C:WindowMenu(view, btn)
 		{ text = C.MS_LOCK, checked = ns:WindowsLocked(), onClick = function() ns:Set("lockWindows", not ns:WindowsLocked()) end },
 		{ text = C.MS_SETTINGS, onClick = function() if ns.SettingsPanel and ns.SettingsPanel.Open then ns.SettingsPanel:Open("window") end end },
 	}
+	-- (2.5.0-beta15, Shweep: "anything else we may have missed?") what only a right-click did: Clean Up (the bag icon's,
+	-- with the broom hidden), and the game's sorting choices for each bag (the broom's)
+	if view.CleanUp and (view.isBank or not (ns.ui.owner or ns.ui.global)) then
+		table.insert(items, 2, { text = view.isBank and C.CLEAN_UP_BANK or C.CLEAN_UP_BAGS, onClick = function() view:CleanUp() end })
+	end
+	local BS = ns.BagSorting
+	if not view.isBank and BS and BS.ListMenu and BS.Available and BS:Available() and BS.Bags and #BS:Bags() > 0 then
+		table.insert(items, 3, { text = C.BAG_SORTING, gap = true, onClick = function() BS:ListMenu(btn or view.frame) end })
+	end
 	ns.ShowMenu(items, btn or view.frame)
 	return ns.menuFrame and ns.menuFrame:IsShown() and ns.menuFrame or nil
 end
+C.CLEAN_UP_BAGS, C.CLEAN_UP_BANK, C.BAG_SORTING = "Clean Up Bags", "Clean Up Bank", "Bag Sorting..."
 -- Whether the mode is on (for one window, when given)
 function C:MovingSizing(view)
 	local ms = self.moveSize
@@ -2822,6 +2917,7 @@ C.PUT_HERE, C.SWAP, C.PUT_DOWN, C.PUT_BACK = "Put Here", "Swap", "Put Down", "Pu
 -- hand: X's word says so, since that's what it does with it (not "Drop": in the game that's getting rid of an item)
 C.PLACE_SPLIT = "Place Split"
 C.SHOW_CHARS, C.HIDE_CHARS = "Show Characters", "Hide Characters"   -- (2.5.0-beta14) Global Inventory's rows
+C.PUT_IN_BAG = "Put in Bag"   -- (2.5.0-beta15) an item held over a bag slot
 local function heldItem()
 	if not (CursorHasItem and CursorHasItem()) then return nil end
 	if type(GetCursorInfo) ~= "function" then return true end
@@ -2881,6 +2977,16 @@ local function selectLabel()
 	if held and b and b.rec then
 		if b.rec.empty or (held ~= true and b.rec.itemID == held) then return C.PUT_HERE end
 		return C.SWAP
+	end
+	-- (2.5.0-beta15) a bag slot while holding: a bag goes in (Put Here) or swaps with the one there (Swap); anything
+	-- else goes into the bag there (Put in Bag)
+	if held and b and b.bsBagSlot then
+		local inv = b.inv or b.invID
+		local worn = (b.bag == 0) or (inv and GetInventoryItemID and GetInventoryItemID("player", inv) ~= nil) or false
+		local H = ns.SwapHint
+		local isBag = held ~= true and H and H.IsBag and H.IsBag(held)
+		if isBag and b.bag ~= 0 then return worn and C.SWAP or C.PUT_HERE end
+		if worn then return C.PUT_IN_BAG end
 	end
 	-- (2.5.0-beta14, Shweep: "what about global inventory rows with more character info") Global Inventory: A on an item
 	-- more than one character has shows a row per character, and hides them again (on a character's row too)

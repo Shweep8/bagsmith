@@ -292,6 +292,7 @@ local function makeSlot(parent, bag)
 	b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	b:RegisterForDrag("LeftButton")
+	b.bsBagSlot = true   -- (2.5.0-beta15) a bag slot, for the controller (Y's menu, its words while holding a bag)
 	b:SetScript("OnClick", function(self)
 		if drop(self) then return end
 		if (ns.bagInfo[self.bag] and ns.bagInfo[self.bag].size or 0) > 0 then BB:ToggleWindow(self.bag) end

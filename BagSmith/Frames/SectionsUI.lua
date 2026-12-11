@@ -674,6 +674,13 @@ function S:ItemMenu(rec, owner, opts)
 			items[#items].gap = true
 		end
 	end
+	-- (2.5.0-beta15, Shweep on beta14) a bag with every bag slot full: which worn bag to swap it in for, the list a
+	-- refused right-click offers (Core/SwapHint.lua); your own bags only
+	local H = ns.SwapHint
+	if H and H.CanOfferFor and not rec.global and not ns.ui.owner and H:CanOfferFor(rec.bag, rec.slot, id) then
+		items[#items].gap = false
+		items[#items + 1] = { text = H.MENU_ENTRY, onClick = guard(function() H:OfferFor(rec.bag, rec.slot, id, owner) end), gap = true }
+	end
 	-- Moved: the way back comes first, right under the name.
 	if moved and not isKey then
 		items[#items + 1] = { text = ("Reset to Its Original Section (%s)"):format(S:Label(own)), icon = UNDO, onClick = guard(function() S:Clear(id) end), gap = true }
