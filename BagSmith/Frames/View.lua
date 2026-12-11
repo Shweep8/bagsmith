@@ -466,6 +466,16 @@ function View:FooterNeed()
 	return math.ceil(PAD * 2 + MONEY_X + mw + 20 + right + 12)
 end
 -- (2.3.0-beta2) the narrowest the window may be right now, worked out apart from applying it: Auto Width starts from it
+-- (2.5.0-beta12) The records this window's search looks through, for the controller keyboard's suggestions: the bags',
+-- or the bank's (live at the bank, else as last seen)
+function View:SearchRecords()
+	if self.isBank then
+		local live = ns.bankItems
+		if type(live) == "table" and #live > 0 then return live end
+		return (ns.SavedBank and ns:SavedBank()) or {}
+	end
+	return ns.items or {}
+end
 function View:MinWidthNow()
 	local minW = math.max(View.MinWidthFor(self.isBank), self:FooterNeed())   -- (beta8) and the footer's text
 	-- (2.0.0-beta28) a sidebar of tabs inside the window takes its room from the list: the list keeps what it needs;
@@ -696,6 +706,9 @@ function View:Build()
 		search:SetAutoFocus(false)
 		search.bsSearch = true   -- (2.5.0-beta10) the controller's keyboard: a search starts without a capital
 		search.bsHint = function() return self.isBank and "Search your bank" or "Search your bags" end   -- (2.5.0-beta11) its hint
+		-- (2.5.0-beta12) the controller keyboard's title strip (Classic) and its suggestions: this window's own items
+		search.bsTitle = function() return self.isBank and "Search Your Bank" or "Search Your Bags" end
+		search.bsSuggest = function() return { recs = self:SearchRecords() } end
 		-- Above the drag band: in Travel Mode the search sits in the title row.
 		search:SetFrameLevel(drag:GetFrameLevel() + 3)
 		search:HookScript("OnTextChanged", function(box)

@@ -495,6 +495,28 @@ function M.reopenBags()
 	return true
 end
 
+-- (2.5.0-beta12) A line as the game shows it: its escape codes read the game's way ("||" a bar, "|cAARRGGBB" and "|r" a
+-- color's start and end, "|T...|t" a picture, dropped), so a test checks what a player sees, not how it was written. The
+-- mock's font strings keep the text as given, so beta11's caret ("||r": a bar, then a plain r) passed a check that only
+-- looked for "||" in it (Shweep's screenshot of "|r" before the search: "why the pipe r '|r' at start of search?").
+function M.render(t)
+	t = tostring(t or "")
+	local out, i, n = {}, 1, #t
+	while i <= n do
+		local c = t:sub(i, i)
+		if c == "|" then
+			local nx = t:sub(i + 1, i + 1)
+			if nx == "|" then out[#out + 1] = "|"; i = i + 2
+			elseif nx == "c" then i = i + 10
+			elseif nx == "r" then i = i + 2
+			elseif nx == "T" then local e = t:find("|t", i + 2, true); i = e and (e + 2) or (n + 1)
+			else out[#out + 1] = c; i = i + 1 end
+		else
+			out[#out + 1] = c; i = i + 1
+		end
+	end
+	return table.concat(out)
+end
 function M.runTimers()
 	local t = M.timers or {}; M.timers = {}
 	for _, fn in ipairs(t) do fn() end

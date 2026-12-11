@@ -163,7 +163,7 @@ Panel.CONTROLLER_INTRO = "BagSmith works with the game's Controller UI, which yo
 Panel.CONTROLLER_BUTTONS = {
 	{ "Select", "Picks an item up or puts it down, and opens or closes a section." },
 	{ "Use", "Uses the item: eats or drinks it, equips gear, sells at a vendor, moves it to or from the bank." },
-	{ "More Actions", "Opens the item's menu: split it, disenchant it, move it to a section, favorite it, share it in chat and more." },
+	{ "More Actions", "Opens the item's menu: split it, disenchant it, move it to a section, favorite it, share it in chat and more. On the toolbar, the window's own menu: move and size it, or lock your windows." },
 	{ "Shoulders", "Jump to the previous or next section." },
 	{ "Triggers", "Move between your bags, your bank and the game's other open windows." },
 	{ "Back", "Cancels a spell waiting for an item, puts back what you're holding, or closes the window." },
@@ -174,6 +174,22 @@ function Panel.ControllerCombatNote(P)
 	local ctl = ns.Controller
 	if P.filter or not (ctl and ctl.On and ctl:On()) then return end
 	P:MiniNote("With a Controller", ctl.COMBAT_NOTE or "", { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" })
+end
+-- (2.5.0-beta12, Shweep: Move & Size, "can we make sure this is handled in Quick Setup too for Controller players") With
+-- the Controller UI on, Settings > Windows has a button that moves and sizes the bags right on the screen (the controller
+-- stays on Settings; A or B brings it back here), with a lavender note saying where else it starts. Not while searching.
+Panel.MOVE_SIZE_TITLE = "With a Controller"
+Panel.MOVE_SIZE_TEXT = "Move and size your bags right on your screen with the D-pad. You can also start it from More Actions on the bags' toolbar."
+Panel.MOVE_SIZE_BUTTON = "Move & Size Your Bags"
+function Panel.ControllerMoveSize(P)
+	local ctl = ns.Controller
+	if P.filter or not (ctl and ctl.On and ctl:On()) then return end
+	P:MiniNote(Panel.MOVE_SIZE_TITLE, Panel.MOVE_SIZE_TEXT, { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" })
+	P:Button(Panel.MOVE_SIZE_BUTTON, function()
+		ctl:MoveSizeStart(ns.Window and ns.Window.main, { fromSetup = true, onEnd = function()
+			if P.frame and P.frame:IsShown() and P.Refresh then P:Refresh() end
+		end })
+	end)
 end
 Panel.NEW_QUICK = "quicksetup"   -- what Quick Setup's tag is remembered under (not a page of Settings)
 local NEW_KINDS = { "heads", "keys", "buttons" }   -- what a page holds besides itself
@@ -398,6 +414,9 @@ function Panel:Create()
 		Panel:SetQuery(box:GetText())
 	end)
 	search:SetScript("OnEscapePressed", function(box) box:SetText(""); box:ClearFocus() end)
+	-- (2.5.0-beta12) the controller keyboard: its title strip, and suggestions from the pages' and settings' names
+	search.bsSearch, search.bsTitle = true, "Search Settings"
+	search.bsSuggest = function() return { names = Panel.SearchNames() } end
 	f.search = search
 	f.sub:SetPoint("RIGHT", search, "LEFT", -12, 0)   -- a long profile name shortens instead of running under it
 
@@ -539,7 +558,7 @@ function Panel:Create()
 	shade.fade:SetAlpha(0)
 	f.headShade = shade
 	scroll:HookScript("OnVerticalScroll", function() Panel:SyncHeadShade() end)
-	self.pools = { note = {}, notebox = {}, steps = {}, toggles = {}, more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {}, fold = {}, foldbox = {}, vrule = {}, mininote = {} }   -- (1.6.0) sub: sub-headings inside a card; (2.0.0-beta32) fold, foldbox: a folded card inside a card, and its box; (beta33) vrule: the rule between two rows side by side; (2.3.0-beta3) mininote: a small callout inside a card (Panel:MiniNote)
+	self.pools = { note = {}, notebox = {}, steps = {}, toggles = {}, more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {}, fold = {}, foldbox = {}, vrule = {}, mininote = {}, kicker = {} }   -- (1.6.0) sub: sub-headings inside a card; (2.0.0-beta32) fold, foldbox: a folded card inside a card, and its box; (beta33) vrule: the rule between two rows side by side; (2.3.0-beta3) mininote: a small callout inside a card (Panel:MiniNote)
 	-- (2.0.0-beta1) the first page of the list: Style then. (2.0.0-beta3, Shweep: "yes open on General") General leads
 	-- the list again, so a Settings with no page opened before opens on General.
 	self.page = self.page or "general"
@@ -2576,6 +2595,7 @@ function Panel:Step(key, label, step, fmt, help, info, opts)
 	end)
 	s.key, s.step = key, step
 	s.value.bsStep = step   -- (2.5.0-beta10) the controller's shoulders step the number pad's number by the row's own step
+	s.value.bsTitle = label   -- (2.5.0-beta12) the keyboard's title strip (Classic)
 	s.percent = fmt:find("%%%%") ~= nil
 	local cy = layoutRow(s, label, help, 24 + 56 + 24 + 12, 22)
 	s.plus:ClearAllPoints(); s.plus:SetPoint("TOPRIGHT", s, "TOPRIGHT", 0, cy)
@@ -3554,6 +3574,14 @@ function Panel.TabsInsideNow(db)
 	if side then return db.tabBottom == "inside" end
 	if db.tabBottom == "inside" then return true elseif db.tabBottom == "below" then return false end
 	return not (ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn())
+end
+-- (2.5.0-beta12) The names Settings' search can find, for the controller keyboard's suggestions: every page's, and the
+-- settings written once in Panel.ROWS
+function Panel.SearchNames()
+	local out = {}
+	for _, p in ipairs(PAGES) do if type(p[2]) == "string" then out[#out + 1] = p[2] end end
+	for _, r in pairs(Panel.ROWS or {}) do if type(r) == "table" and type(r.label) == "string" then out[#out + 1] = r.label end end
+	return out
 end
 Panel.ROWS = {
 	-- General
@@ -4549,6 +4577,7 @@ pages.window = function(self, db)
 	-- (1.7.0-beta2, Shweep)
 	-- (2.3.0-beta1, the plain-words pass, batch 3 #7)
 	self:Check("lockWindows", "Lock Windows", "Stops your bags, bank, bag windows and both helpers from being moved or resized.", { info = true })
+	Panel.ControllerMoveSize(self)   -- (2.5.0-beta12) with the Controller UI on: Move & Size
 	self:Caption("More")
 	local auto = db.sizeMode == "auto"
 	-- (2.0.0-beta18) Width & Height: it also holds the fixed width and height, and Global Inventory's own size. It was
@@ -5895,6 +5924,20 @@ function Panel:SetQuery(text)
 end
 function Panel:Searching() return self.query ~= nil end
 -- A page's name as a big title (the results list).
+-- (2.5.0-beta12) A small word in capitals over a page's title, in a color of its own (Quick Setup's Place Your Bags:
+-- "WITH A CONTROLLER", in the controller notes' lavender)
+function Panel:Kicker(text, color, indent)
+	local w = acquire(self, "kicker", function(p)
+		local w = CreateFrame("Frame", nil, p); w:SetSize(ROW_W, 16)
+		w.text = fs(w, "GameFontNormalSmall"); w.text:SetPoint("BOTTOMLEFT", 2, 0)
+		return w
+	end)
+	w.text:ClearAllPoints(); w.text:SetPoint("BOTTOMLEFT", 2 + (indent or 0), 0)
+	w.text:SetText(text)
+	local c = color or { Skins:Color("muted") }
+	w.text:SetTextColor(c[1], c[2], c[3])
+	self.y = self.y + 16
+end
 function Panel:PageTitle(text, indent)
 	local w = acquire(self, "ptitle", function(p)
 		local w = CreateFrame("Frame", nil, p); w:SetSize(ROW_W, 30)

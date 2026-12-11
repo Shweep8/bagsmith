@@ -182,7 +182,7 @@ function C:Announce(view)
 	if not M or type(M.FrameShown) ~= "function" then return end
 	self:Setup(view)
 	-- opened by the game's window while the player is already using the controller there: shown, not focused
-	if self:AutoOpened(view) and M.isUIFocused then pcall(M.FrameShown, M, view.frame, false, false)
+	if (self:AutoOpened(view) or view.ctlNoFocus) and M.isUIFocused then pcall(M.FrameShown, M, view.frame, false, false)
 	else pcall(M.FrameShown, M, view.frame) end
 	self.registered[view] = true
 	-- (2.5.0-beta5) the right stick scrolls the list (the game's own; BagSmith's scroll guard takes it as the player's)
@@ -213,6 +213,7 @@ end
 -- A window hidden: the game is told at once, or once the fight is over.
 function C:Hidden(view)
 	view.ctlShowToken = (view.ctlShowToken or 0) + 1
+	if self:MovingSizing(view) then self:MoveSizeEnd(true) end   -- (2.5.0-beta12) closed while moving or sizing: kept
 	if not self.registered[view] then return end
 	if self:Locked() then self.pendingHide[view] = true; return end
 	self:Unannounce(view)
@@ -234,6 +235,7 @@ end
 -- B
 ------------------------------------------------------------------------
 function C:Back(view)
+	if self:MovingSizing(view) then self:MoveSizeEnd(false); return true end   -- (2.5.0-beta12) Move & Size: put back
 	-- (2.5.0-beta4, Baganator's way, agreed by Shweep) a spell waiting for an item (a sharpening stone, an enchant): B
 	-- cancels it first, and the bags stay open
 	-- (2.5.0-beta7, Baganator's way) the game's own secure "stop" does it while a spell waits (B is bound to it then,
@@ -829,6 +831,7 @@ function C:UnbindStop()
 end
 function C:BindKeys(view)
 	if not (self.enabled and canBind()) or self:Locked() then return end
+	if self.moveSize then return end   -- (2.5.0-beta12) Move & Size has the controller
 	local o = self:BindOwner()
 	pcall(ClearOverrideBindings, o)
 	pcall(SetOverrideBindingClick, o, true, C.KEY_PREV, "BagSmithControllerPrevSection")
@@ -876,6 +879,8 @@ function C:MoreKind(view, btn)
 	if self:ItemName(btn) then return "item" end
 	if not btn.rec and btn.laneId ~= nil and btn.laneId ~= "" and btn.laneId ~= "~all" then return "section" end
 	for _, t in ipairs(view and view.tabButtons or {}) do if t == btn and t.sheet ~= nil then return "tab" end end
+	-- (2.5.0-beta12) a button above the list (or the search box): the window's own menu (Move & Size)
+	if view and self.topLinked[view] and self.topLinked[view][btn] then return "window" end
 	return nil
 end
 function C:BindUse(view, btn)
@@ -955,6 +960,8 @@ function C:MoreActions()
 	elseif kind == "tab" then
 		if view.TabMenu then view:TabMenu(btn) end
 		return ns.menuFrame and ns.menuFrame:IsShown() and ns.menuFrame or nil
+	elseif kind == "window" then
+		return self:WindowMenu(view, btn)   -- (2.5.0-beta12)
 	end
 end
 -- Beside the item, on the side with more room (the game's own menus do the same).
@@ -1331,11 +1338,23 @@ end
 C.KEY_SEARCH = GAMEPAD_MENU_LEFT or "PADBACK"
 function C:ShoulderUse(key)
 	if not self.enabled or self:Locked() then return nil end
+	-- (2.5.0-beta12) Move & Size: the D-pad, A, B, X and Y are its own, the shoulders, triggers and View do nothing
+	if self.moveSize then
+		local d = C.MS_DIRS[key]
+		if d then return "ms", d end
+		if key == C.KEY_SELECT then return "msdone", 1 end
+		if key == C.KEY_BACK then return "msback", 1 end
+		if key == C.KEY_USE then return "msreset", 1 end
+		if key == C.KEY_MORE then return "msmode", 1 end
+		if key == C.KEY_PREV or key == C.KEY_NEXT or key == C.KEY_PREV_WINDOW or key == C.KEY_NEXT_WINDOW or key == C.KEY_SEARCH then return "msnone", 1 end
+		return nil
+	end
 	local k = self.keyboard
 	if k and k.open then
 		if key == C.KEY_USE then return "delete", -1 end
 		if key == C.KEY_MORE and not k.numbers then return "space", 1 end
 		if (key == C.KEY_PREV or key == C.KEY_NEXT) and k.numbers then return "step", key == C.KEY_PREV and -1 or 1 end
+		if key == C.KEY_NEXT and self:KeySuggested() then return "complete", 1 end   -- (2.5.0-beta12) the first suggestion
 	end
 	if key == C.KEY_SEARCH and self.boundView and self:SearchBox(self.boundView) then return "search", 1 end
 	if key ~= C.KEY_PREV and key ~= C.KEY_NEXT then return nil end
@@ -1356,6 +1375,13 @@ function C:ShoulderDown(f, key)
 	elseif use == "jump" then self:JumpSection(dir)
 	elseif use == "search" then self:TypeIn(self:SearchBox(self.boundView))
 	elseif use == "space" then self:KeyFlash(self:KeyFor("space")); self:KeyType(" ")
+	elseif use == "complete" then local k = self.keyboard; self:KeyComplete(k and k.suggestions and k.suggestions[1])
+	elseif use == "ms" then self:MoveSizePress(dir, true)   -- (2.5.0-beta12) Move & Size
+	elseif use == "msdone" then self:MoveSizeEnd(true)
+	elseif use == "msback" then self:MoveSizeEnd(false)
+	elseif use == "msreset" then self:MoveSizeReset()
+	elseif use == "msmode" then self:MoveSizeMode()
+	elseif use == "msnone" then return
 	else
 		if use == "delete" then self:KeyFlash(self:KeyFor("delete")) end   -- (2.5.0-beta11) X and Y show on their keys
 		self:KeyHold(use, dir, true)   -- delete, step: held, they go on
@@ -1367,12 +1393,13 @@ function C:ShoulderUp(f, key)
 	if not kept then return end
 	self.shoulderKept[key] = nil
 	self:SplitPress(1, false)   -- a held step ends (a section jump has nothing to end)
+	self:MoveSizeRelease()   -- (2.5.0-beta12) a held move or size step too
 	self:StopKeyHold()   -- (2.5.0-beta10) a held delete or number step too
 end
 -- shown while a press is BagSmith's (a window with the controller, Split Stack's row, or its keyboard), hidden otherwise
 function C:CatcherRefresh()
 	local kb = self.keyboard and self.keyboard.open
-	local want = (self.enabled and not self:Locked() and (self.boundView or self.menuSplit or kb)) and true or false
+	local want = (self.enabled and not self:Locked() and (self.boundView or self.menuSplit or kb or self.moveSize)) and true or false
 	local f = want and self:Catcher() or self.catcher
 	if not f then return end
 	if want then
@@ -1439,6 +1466,7 @@ end
 local function kbKey(f, set, id, x, y, w, h, size)
 	local b = CreateFrame("Button", nil, f, "BackdropTemplate")
 	b:SetSize(w, h)
+	b.kbX, b.kbY = x, y   -- (2.5.0-beta12) its place in the key area; C:KeyLayout points it under the line (and the suggestions)
 	b:SetPoint("TOPLEFT", f, "TOPLEFT", x, y)
 	if b.SetBackdrop then b:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 }) end
 	local word = C.KB_WORDS[id]
@@ -1461,7 +1489,7 @@ function C:Keyboard()
 	f:SetFrameStrata("TOOLTIP"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, C.KB_BOTTOM)
 	local P, G = C.KB_PAD, C.KB_GAP
-	local top = P + C.KB_LINE_H + 8
+	local top = 0   -- (2.5.0-beta12) keys are placed in their own area; C:KeyLayout puts it under the line
 	-- the line: what's in the box now, or a hint while it's empty
 	f.line = CreateFrame("Frame", nil, f, "BackdropTemplate")
 	f.line:SetPoint("TOPLEFT", P, -P); f.line:SetPoint("TOPRIGHT", -P, -P); f.line:SetHeight(C.KB_LINE_H)
@@ -1486,8 +1514,24 @@ function C:Keyboard()
 			kbKey(f, f.numbers, id, P + (c - 1) * (C.KB_NUM_KEY + NG), -(top + (r - 1) * (C.KB_NUM_KEY_H + NG)), C.KB_NUM_KEY, C.KB_NUM_KEY_H, C.KB_NUM_FS)
 		end
 	end
-	f.lettersW, f.lettersH = P * 2 + 10 * C.KB_KEY + 9 * G, top + #C.KB_LETTERS * (C.KB_KEY_H + G) - G + P
-	f.numbersW, f.numbersH = P * 2 + 3 * C.KB_NUM_KEY + 2 * NG, top + #C.KB_NUMBERS * (C.KB_NUM_KEY_H + NG) - NG + P
+	f.lettersW, f.lettersAreaH = P * 2 + 10 * C.KB_KEY + 9 * G, #C.KB_LETTERS * (C.KB_KEY_H + G) - G
+	f.numbersW, f.numbersAreaH = P * 2 + 3 * C.KB_NUM_KEY + 2 * NG, #C.KB_NUMBERS * (C.KB_NUM_KEY_H + NG) - NG
+	-- (2.5.0-beta12) the suggestions' row: up to four, between the line and the keys
+	f.chips = {}
+	for i = 1, C.KB_SUGGEST_MAX do
+		local b = CreateFrame("Button", nil, f, "BackdropTemplate")
+		b:SetHeight(C.KB_CHIP_H)
+		if b.SetBackdrop then b:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 }) end
+		b.label = b:CreateFontString(nil, "OVERLAY")
+		b.label:SetPoint("LEFT", 6, 0); b.label:SetPoint("RIGHT", -6, 0)
+		kbFont(b.label, C.KB_CHIP_FS, true)
+		if b.label.SetWordWrap then b.label:SetWordWrap(false) end
+		b.kbId, b.kbChip, b.kbIndex = "suggest", true, i
+		b:SetScript("OnClick", function(self) C:KeyComplete(self.kbWord, self) end)
+		b:SetScript("OnEnter", function(self) C:KeyChosen(self) end)
+		b:Hide()
+		f.chips[i] = b
+	end
 	-- the ring round the key the controller is on (one, moved from key to key; it takes no clicks)
 	f.ring = CreateFrame("Frame", nil, f, "BackdropTemplate")
 	if f.ring.SetBackdrop then f.ring:SetBackdrop({ edgeFile = WHITE8, edgeSize = 2 }) end
@@ -1503,14 +1547,20 @@ function C:Keyboard()
 		if k and k.open and not (k.box and k.box.IsVisible and k.box:IsVisible()) then fr:Hide() end
 	end)
 	local Skins = ns.Skins
-	f.classicSpec = { template = "DialogBorderTemplate", restore = function()
+	-- (2.5.0-beta12, Shweep: "can we also use the same frame for classic keyboard as the bag uses?") In Classic, the bags'
+	-- own window frame (the game's window frame without its portrait, the stone background, the corner ornaments; Filters
+	-- wears it too), its title strip saying what's being typed into, its X closing it like Back (the controller passes the
+	-- X over: B does the same). Modern keeps its flat panel.
+	f.classicSpec = { title = function() return C:KeyTitle() end, close = function() C:KeyBack() end, restore = function()
 		if Skins then Skins:ApplyBackdrop(f); local s = Skins:Current(); f:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end
 	end }
 	if Skins and Skins.Register then
 		Skins:Register(f, function(fr)
 			Skins:ApplyBackdrop(fr); local s = Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
 			if ns.Classic and ns.Classic.Dress then ns.Classic:Dress(fr, fr.classicSpec, ns.Classic.IsOn()) end
-			if C.keyboard and C.keyboard.open then C:KeyPaint() end   -- the ring's color follows the look
+			local x = fr.classicState and fr.classicState.close
+			if x and not x.ctlPassed and type(SmartNavigation_MarkFrameIgnored) == "function" then x.ctlPassed = true; pcall(SmartNavigation_MarkFrameIgnored, x) end
+			if C.keyboard and C.keyboard.open then C:KeyLayout(fr); C:KeyPaint() end   -- the frame and the light follow the look
 		end)
 	end
 	f:Hide()
@@ -1543,11 +1593,17 @@ function C:TypeIn(box)
 	-- as a phone does: an empty name starts with a capital; a search doesn't
 	local search = box.bsSearch or box.clearButton ~= nil
 	self.keyboard = { open = true, box = box, numbers = numbers, search = search and true or false, shift = (not numbers) and t == "" and not search }
+	-- (2.5.0-beta12) a search with words to suggest: its source read once now (what's in the bags, the list...)
+	local src = (not numbers) and self:SuggestSource(box) or nil
+	if src then self.keyboard.suggest, self.keyboard.index = true, self:SuggestIndex(src) end
 	for _, b in ipairs(f.letters) do if numbers then b:Hide() else b:Show() end end
 	for _, b in ipairs(f.numbers) do if numbers then b:Show() else b:Hide() end end
-	f:SetSize(numbers and f.numbersW or f.lettersW, numbers and f.numbersH or f.lettersH)
+	self:KeyLayout(f)
+	local st = f.classicState
+	if st and st.on and st.title then st.title:SetText(self:KeyTitle()) end
 	local first = numbers and f.numbers[C.KB_FIRST_NUMBER] or f.letters[C.KB_FIRST_LETTER]
 	f.chosen = nil
+	self:KeySuggest()
 	self:KeyPaint()
 	f:Show()
 	self:PopupOpened(f, first)
@@ -1583,6 +1639,10 @@ function C:KeyLook(b)
 	local face, edge, text = C.KB_FACE, C.KB_EDGE, C.KB_TEXT
 	local gold = self:KeyGold()
 	local lit = id == "shift" and k and k.shift and true or false
+	if b.kbChip then
+		-- (2.5.0-beta12) a suggestion: the first, which RB takes, edged in the light
+		face, edge = C.KB_CHIP_FACE, (b.kbIndex == 1) and gold or C.KB_CHIP_EDGE
+	end
 	if id == "done" then face, edge, text = C.KB_DONE_FACE, C.KB_DONE_EDGE, C.KB_WHITE end
 	if lit then face, edge, text = C.KB_LIT_FACE, gold, gold end
 	if f.chosen == b then face, edge, text = C.KB_CHOSEN_FACE, gold, lit and gold or C.KB_WHITE end   -- Shift on: its word stays lit
@@ -1631,7 +1691,9 @@ function C:KeyPaint()
 	local f, k = self.kb, self.keyboard
 	if not (f and k and k.box) then return end
 	local g = self:KeyGold()
-	local caret = ("|cff%02x%02x%02x||r"):format(math.floor(g[1] * 255 + 0.5), math.floor(g[2] * 255 + 0.5), math.floor(g[3] * 255 + 0.5))
+	-- (2.5.0-beta12, Shweep on beta11: "why the pipe r '|r' at start of search?") the bar is written "||" and the color's
+	-- end "|r": "||r" read as a bar then a plain r
+	local caret = ("|cff%02x%02x%02x|||r"):format(math.floor(g[1] * 255 + 0.5), math.floor(g[2] * 255 + 0.5), math.floor(g[3] * 255 + 0.5))
 	local t = k.box:GetText() or ""
 	if t ~= "" then
 		f.text:SetText(t:gsub("|", "||") .. caret)
@@ -1642,6 +1704,7 @@ function C:KeyPaint()
 		f.text:SetText(caret .. (hint ~= "" and ("|cff" .. C.KB_HINT_COLOR .. hint .. "|r") or ""))
 	end
 	for _, b in ipairs(k.numbers and f.numbers or f.letters) do self:KeyLook(b) end
+	for _, c in ipairs(f.chips or {}) do if c:IsShown() then self:KeyLook(c) end end
 	self:RefreshStrip(f)
 end
 function C:KeyPressed(id, b)
@@ -1654,6 +1717,186 @@ function C:KeyPressed(id, b)
 	elseif id == "done" then self:KeyDone()
 	else self:KeyType(id) end
 end
+-- (2.5.0-beta12) The keyboard laid out for this opening: the line under the title strip (Classic's frame has one), the
+-- suggestions' row when the box has words to suggest, then the keys; the frame sized to fit.
+C.KB_CLASSIC_TOP = 22   -- Classic: the frame's title strip
+function C:KeyLayout(f)
+	f = f or self.kb
+	local k = self.keyboard
+	if not (f and k) then return end
+	local P, G = C.KB_PAD, C.KB_GAP
+	local classic = ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn() and true or false
+	local top = P + (classic and C.KB_CLASSIC_TOP or 0)
+	f.line:ClearAllPoints(); f.line:SetPoint("TOPLEFT", P, -top); f.line:SetPoint("TOPRIGHT", -P, -top)
+	local keysTop = top + C.KB_LINE_H + 8
+	local w = k.numbers and f.numbersW or f.lettersW
+	f.chipsY = nil
+	if k.suggest then f.chipsY = keysTop; keysTop = keysTop + C.KB_CHIP_H + G end
+	for _, b in ipairs(k.numbers and f.numbers or f.letters) do
+		b:ClearAllPoints(); b:SetPoint("TOPLEFT", f, "TOPLEFT", b.kbX, b.kbY - keysTop)
+	end
+	if not k.suggest then for _, c in ipairs(f.chips) do c:Hide() end end
+	f.keysTop = keysTop
+	f:SetSize(w, keysTop + (k.numbers and f.numbersAreaH or f.lettersAreaH) + P)
+end
+-- What the frame's title strip says (Classic): the box's own words, else what kind of box it is
+C.KB_TITLE, C.KB_TITLE_SEARCH = "Keyboard", "Search"
+function C:KeyTitle()
+	local k = self.keyboard
+	local box = k and k.box
+	local t = box and box.bsTitle
+	if type(t) == "function" then local ok, v = pcall(t); t = ok and v or nil end
+	if type(t) == "string" and t ~= "" then return t end
+	return (k and k.search) and C.KB_TITLE_SEARCH or C.KB_TITLE
+end
+
+------------------------------------------------------------------------
+-- Suggestions (2.5.0-beta12)
+------------------------------------------------------------------------
+-- (Shweep: "ty can we also add auto-complete?", then on the mockup "love it", then "add it to beta12 and build") A row
+-- of up to four suggestions between the line and the keys, as a phone's keyboard has, for the boxes that search: they
+-- finish the word being typed from what is really there (the items in your bags or bank and their kinds, BagSmith's
+-- search words, a list's names, Settings' names), and only ones that would find something, best first (what finds the
+-- most). After a space, the next word from what's still showing. RB takes the first; Up from the number row reaches the
+-- others, A takes one. Taking one puts it in place of the word being typed, then a space. Names and numbers get none.
+C.KB_SUGGEST_MAX, C.KB_CHIP_H, C.KB_CHIP_FS = 4, 32, 14
+C.KB_SUGGEST_LOOK = 24   -- the candidates weighed at most (the likeliest first), so a keypress stays quick
+C.KB_CHIP_FACE, C.KB_CHIP_EDGE = { 0.165, 0.129, 0.086 }, { 0.541, 0.427, 0.231 }
+C.KB_SEARCH_WORDS = { "boe", "bop", "new", "food", "drink", "potion", "elixir", "flask", "scroll", "bandage",
+	"q:poor", "q:common", "q:uncommon", "q:rare", "q:epic", "q:legendary" }
+-- The box's words: { recs = item records } (searched as BagSmith's search does) or { names = strings, phrase = true when
+-- the box finds its whole text in a name (the Helpers' lists), else each word (Settings) }
+function C:SuggestSource(box)
+	local s = box and box.bsSuggest
+	if type(s) ~= "function" then return nil end
+	local ok, v = pcall(s)
+	if ok and type(v) == "table" and (type(v.recs) == "table" or type(v.names) == "table") then return v end
+	return nil
+end
+local function addWord(t, w) if #w >= 2 then t[w] = (t[w] or 0) + 1 end end
+local function wordsOf(text, into) for w in tostring(text or ""):lower():gmatch("[%w':]+") do addWord(into, w) end end
+function C:SuggestIndex(src)
+	local idx = { words = {}, phrases = {}, src = src }
+	if src.recs then
+		for _, r in ipairs(src.recs) do
+			if type(r) == "table" and not r.empty and r.name then
+				local n = r.name:lower()
+				if n:find(" ", 1, true) then idx.phrases[n] = (idx.phrases[n] or 0) + 1 end
+				wordsOf(n, idx.words); wordsOf(r.itemSubType, idx.words); wordsOf(r.itemType, idx.words)
+			end
+		end
+		for _, w in ipairs(C.KB_SEARCH_WORDS) do idx.words[w] = idx.words[w] or 0 end
+	else
+		for _, nm in ipairs(src.names) do
+			local n = tostring(nm):lower()
+			if n:find(" ", 1, true) then idx.phrases[n] = (idx.phrases[n] or 0) + 1 end
+			wordsOf(n, idx.words)
+		end
+	end
+	return idx
+end
+-- what a search would find: each record or name it matches, as the box itself matches
+local function hits(src, text, each)
+	if src.recs then
+		local ok, fn = pcall(ns.ParseSearch, ns, text)
+		if not (ok and type(fn) == "function") then return end
+		for _, r in ipairs(src.recs) do if type(r) == "table" and not r.empty and r.name and fn(r) then each(r.name) end end
+		return
+	end
+	local q = text:lower():gsub("^%s+", ""):gsub("%s+$", "")
+	for _, nm in ipairs(src.names) do
+		local l = tostring(nm):lower()
+		local hit = true
+		if src.phrase then hit = l:find(q, 1, true) ~= nil
+		else for w in q:gmatch("%S+") do if not l:find(w, 1, true) then hit = false; break end end end
+		if hit then each(nm) end
+	end
+end
+function C:SuggestFinds(src, text)
+	local n = 0
+	hits(src, text, function() n = n + 1 end)
+	return n
+end
+-- Up to four words for this text, best first
+function C:Suggest(text)
+	local k = self.keyboard
+	if not (k and k.suggest and k.index and not k.numbers) then return {} end
+	local idx = k.index
+	text = tostring(text or "")
+	local low = text:lower()
+	local cur = low:match("(%S*)$") or ""
+	local before = low:sub(1, #low - #cur)
+	local pool = {}
+	if cur == "" then
+		if before:match("^%s*$") then return {} end   -- nothing typed yet: nothing to finish
+		-- the next word: the words of what the search finds now that aren't typed yet
+		local typed, seen = {}, {}
+		for w in before:gmatch("%S+") do typed[w] = true end
+		hits(idx.src, before, function(name) wordsOf(name, seen) end)
+		for w, n in pairs(seen) do if not typed[w] then pool[#pool + 1] = { t = w, w = n } end end
+	else
+		for w, n in pairs(idx.words) do if w ~= cur and w:sub(1, #cur) == cur then pool[#pool + 1] = { t = w, w = n } end end
+		for p, n in pairs(idx.phrases) do if p ~= cur and p:sub(1, #cur) == cur then pool[#pool + 1] = { t = p, w = n } end end
+	end
+	-- the likeliest first (the most items have it), then weighed by what each would really find with what's typed before it
+	table.sort(pool, function(a, b) if a.w ~= b.w then return a.w > b.w end return a.t < b.t end)
+	local scored = {}
+	for i = 1, math.min(#pool, C.KB_SUGGEST_LOOK) do
+		local c = pool[i]
+		local n = self:SuggestFinds(idx.src, before .. c.t)
+		if n > 0 then scored[#scored + 1] = { t = c.t, n = n } end
+	end
+	table.sort(scored, function(a, b)
+		if a.n ~= b.n then return a.n > b.n end
+		if #a.t ~= #b.t then return #a.t < #b.t end
+		return a.t < b.t
+	end)
+	local out = {}
+	for i = 1, math.min(#scored, C.KB_SUGGEST_MAX) do out[i] = scored[i].t end
+	return out
+end
+-- The row: the suggestions for the box's text now, the chips sized to share the row
+function C:KeySuggest()
+	local f, k = self.kb, self.keyboard
+	if not (f and k) then return end
+	k.suggestions = k.suggest and self:Suggest(k.box and k.box:GetText() or "") or {}
+	local list = k.suggestions
+	if not (k.suggest and f.chipsY) then for _, c in ipairs(f.chips) do c:Hide() end; return end
+	local n = #list
+	local room = f.lettersW - 2 * C.KB_PAD
+	local w = n > 0 and math.floor((room - (n - 1) * C.KB_GAP) / n) or 0
+	for i, c in ipairs(f.chips) do
+		local word = list[i]
+		c.kbWord = word
+		if word then
+			c:SetWidth(w)
+			c:ClearAllPoints(); c:SetPoint("TOPLEFT", f, "TOPLEFT", C.KB_PAD + (i - 1) * (w + C.KB_GAP), -f.chipsY)
+			c.label:SetText(word)
+			c:Show()
+			self:KeyLook(c)
+		else
+			if f.chosen == c then f.chosen = nil; if f.ring then f.ring:Hide() end end
+			c:Hide()
+		end
+	end
+	local SN = nav()
+	if SN and type(SN.RefreshButtonGroups) == "function" and f.ctlOpen and not self:Locked() then pcall(SN.RefreshButtonGroups, SN, f) end
+end
+-- Whether there's a suggestion RB would take now
+function C:KeySuggested()
+	local k = self.keyboard
+	return (k and k.open and not k.numbers and k.suggestions and k.suggestions[1] ~= nil) and true or false
+end
+-- Taking a suggestion: it replaces the word being typed (or follows the space), then a space
+function C:KeyComplete(word, b)
+	local k = self.keyboard
+	if not (k and k.open and k.box and type(word) == "string" and word ~= "") then return false end
+	local t = k.box:GetText() or ""
+	local cur = t:match("(%S*)$") or ""
+	self:KeyFlash(b or (self.kb and self.kb.chips[1]))
+	self:KeySet(t:sub(1, #t - #cur) .. word .. " ")
+	return true
+end
 -- The box's text, as if typed: its own handlers that take only what's typed take this too (ns.typedByKeyboard)
 function C:KeySet(t)
 	local k = self.keyboard
@@ -1661,6 +1904,7 @@ function C:KeySet(t)
 	ns.typedByKeyboard = true
 	local ok = pcall(k.box.SetText, k.box, t)
 	ns.typedByKeyboard = nil
+	self:KeySuggest()   -- (2.5.0-beta12) the suggestions follow what's typed
 	self:KeyPaint()
 	return ok
 end
@@ -1751,6 +1995,390 @@ end
 function C:TargetIn(frame, btn)
 	local SN = nav()
 	if btn and SN and type(SN.SetTargetButtonForFrame) == "function" and not self:Locked() then pcall(SN.SetTargetButtonForFrame, SN, frame, btn) end
+end
+
+------------------------------------------------------------------------
+-- Move & Size (2.5.0-beta12)
+------------------------------------------------------------------------
+-- (Shweep: "how does baganator and bagpad handle letting a player move their bag window and size it w/ a gamepad?
+-- anything we can learn there", then on the mockup "can we make sure this is handled in Quick Setup too for Controller
+-- players fresh downloading", then "add it to beta12 and build") Neither has a way: Baganator leaves it to the mouse,
+-- BagPad has number rows for its spot. BagSmith moves the real window. Three ways in: Y on the window's toolbar (its own
+-- menu: Move & Size, Lock Windows, Settings), the button in Settings > Windows, and Quick Setup's Place Your Bags step.
+-- While it's on, the window is lit in gold and its own strip says what each button does: the D-pad moves it a little
+-- each press (held, it speeds up), never off the screen; Y switches to sizing and back, where right and left make it
+-- wider or narrower, up and down taller or shorter, in the window's own size settings (Fit to Items: Icons Across or Max
+-- Width, and Max Height; Scalable: the size; the bank: its own), the line on the window saying what's set as you go; X
+-- puts back the default (the place while moving, the size while sizing); A keeps it all, B puts everything back. Every
+-- press is BagSmith's own input catcher's while it's on (nothing reaches the game's navigation), with key bindings of its
+-- own under it for a client that gives frames no controller presses. Never in a fight (a fight ends it, kept as it is);
+-- with Lock Windows on it asks first.
+C.MS_MOVE_STEP, C.MS_SIZE_STEP = 10, 20
+C.MS_REPEAT_START, C.MS_REPEAT_EVERY, C.MS_SIZE_EVERY = 0.35, 0.08, 0.15
+C.MS_FAST_2, C.MS_FAST_4 = 1.0, 2.0   -- seconds held before a move step doubles, then doubles again
+C.MS_MOVE, C.MS_SIZE, C.MS_RESET, C.MS_DONE = "Move", "Size", "Reset", "Done"
+C.MS_MENU, C.MS_LOCK, C.MS_SETTINGS = "Move & Size", "Lock Windows", "Settings"
+C.MS_LOCKED = "Lock Windows is on. Unlock your windows to move and size them?"
+C.MS_MOVING = "Move with the D-pad"
+C.MS_DIRS = { PADDUP = "UP", PADDDOWN = "DOWN", PADDLEFT = "LEFT", PADDRIGHT = "RIGHT" }
+C.MS_DIR_KEYS = { "PADDUP", "PADDDOWN", "PADDLEFT", "PADDRIGHT" }
+C.MS_KEYS = { "point", "bankPoint", "iconsAcross", "maxW", "maxH", "fixW", "fixH", "bankW", "bankH" }
+C.MS_RING = 3
+local function copyValue(v)
+	if type(v) ~= "table" then return v end
+	local t = {}
+	for k, x in pairs(v) do t[k] = x end
+	return t
+end
+local function same(a, b)
+	if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+	for k, v in pairs(a) do if b[k] ~= v then return false end end
+	for k, v in pairs(b) do if a[k] ~= v then return false end end
+	return true
+end
+-- The window's own menu: Y on its toolbar (a button above the list, or the search box)
+function C:WindowMenu(view, btn)
+	if not (view and ns.ShowMenu) then return nil end
+	local items = {
+		{ text = view.isBank and "Bank" or "Bags", title = true },
+		{ text = C.MS_MENU, onClick = function() C:MoveSizeStart(view) end },
+		{ text = C.MS_LOCK, checked = ns:WindowsLocked(), onClick = function() ns:Set("lockWindows", not ns:WindowsLocked()) end },
+		{ text = C.MS_SETTINGS, onClick = function() if ns.SettingsPanel and ns.SettingsPanel.Open then ns.SettingsPanel:Open("window") end end },
+	}
+	ns.ShowMenu(items, btn or view.frame)
+	return ns.menuFrame and ns.menuFrame:IsShown() and ns.menuFrame or nil
+end
+-- Whether the mode is on (for one window, when given)
+function C:MovingSizing(view)
+	local ms = self.moveSize
+	return (ms ~= nil and (view == nil or ms.view == view)) and true or false
+end
+-- opts: fromSetup (Quick Setup or Settings started it: the controller stays there; the bags open for it if closed and
+-- close again after), onEnd (called when it ends)
+function C:MoveSizeStart(view, opts)
+	opts = opts or {}
+	view = view or (ns.Window and ns.Window.main)
+	if not (view and self.enabled) or self.moveSize then return false end
+	if self:Locked() then
+		if UIErrorsFrame and UIErrorsFrame.AddMessage then UIErrorsFrame:AddMessage(C.COMBAT_ERROR, 1, 0.1, 0.1) end
+		return false
+	end
+	if ns:WindowsLocked() and not opts.unlocked then
+		local again = {}
+		for k, v in pairs(opts) do again[k] = v end
+		again.unlocked = true
+		if ns.Confirm then
+			ns.Confirm(view.frame, C.MS_LOCKED, function() ns:Set("lockWindows", false); C:MoveSizeStart(view, again) end)
+			return false
+		end
+		return false
+	end
+	local opened = false
+	if not view.frame:IsShown() then
+		view.ctlNoFocus = opts.fromSetup and true or nil   -- (opened for the mode: the controller stays where it is)
+		view:Show()
+		opened = view.frame:IsShown()
+		if not opened then view.ctlNoFocus = nil; return false end
+	end
+	local saved = {}
+	for _, k in ipairs(C.MS_KEYS) do saved[k] = copyValue(ns.db[k]) end
+	local gw, gh = view.GlobalSize and view:GlobalSize()
+	self.moveSize = { view = view, mode = "move", saved = saved, global = gw and { gw, gh } or nil, opened = opened,
+		fromSetup = opts.fromSetup, onEnd = opts.onEnd }
+	self:UnbindKeys(view)
+	self:HidePrompts(view)
+	self:MoveSizeBind()
+	self:MoveSizeShow()
+	self:CatcherRefresh()
+	return true
+end
+-- The gold ring round the window, its line (what's being set), and its strip
+function C:MoveSizeFrames(view)
+	if view.ctlMove then return view.ctlMove end
+	local f = view.frame
+	local h = CreateFrame("Frame", view.isBank and "BagSmithBankMove" or "BagSmithBagsMove", f, "BackdropTemplate")
+	h:SetPoint("TOPLEFT", f, "TOPLEFT", -C.MS_RING, C.MS_RING); h:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", C.MS_RING, -C.MS_RING)
+	if h.SetBackdrop then h:SetBackdrop({ edgeFile = WHITE8, edgeSize = 2 }) end
+	if h.SetFrameLevel and f.GetFrameLevel then h:SetFrameLevel((f:GetFrameLevel() or 1) + 40) end
+	h.ctlStripKind = "move"
+	h.label = CreateFrame("Frame", nil, h, "BackdropTemplate")
+	h.label:SetPoint("TOP", f, "TOP", 0, -8)
+	h.label:SetHeight(26)
+	if h.label.SetBackdrop then h.label:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 }) end
+	if h.label.SetBackdropColor then h.label:SetBackdropColor(0.043, 0.035, 0.027, 0.92) end
+	h.label.text = h.label:CreateFontString(nil, "OVERLAY")
+	kbFont(h.label.text, 14, true)
+	h.label.text:SetPoint("CENTER")
+	h:Hide()
+	view.ctlMove = h
+	return h
+end
+function C:MoveSizeShow()
+	local ms = self.moveSize
+	if not ms then return end
+	local h = self:MoveSizeFrames(ms.view)
+	local g = self:KeyGold()
+	if h.SetBackdropBorderColor then h:SetBackdropBorderColor(g[1], g[2], g[3], 1) end
+	if h.label.SetBackdropBorderColor then h.label:SetBackdropBorderColor(g[1], g[2], g[3], 1) end
+	h.label.text:SetTextColor(g[1], g[2], g[3])
+	h:Show()
+	self:MoveSizeLabel()
+	self:ShowStrip(h)
+end
+-- What the line says: the size as it's set (sizing), else how to move it
+function C:MoveSizeText()
+	local ms = self.moveSize
+	if not ms then return "" end
+	if ms.mode ~= "size" then return C.MS_MOVING end
+	local view, db = ms.view, ns.db
+	if view.isBank then return ("%d wide and %d tall"):format(tonumber(db.bankW) or 0, tonumber(db.bankH) or 0) end
+	local gw, gh = view.GlobalSize and view:GlobalSize()
+	if gw then return ("%d wide and %d tall"):format(gw, gh) end
+	local P = ns.SettingsPanel
+	if P and P.SizeSummary then local ok, t = pcall(P.SizeSummary, db); if ok and t then return t end end
+	return ""
+end
+function C:MoveSizeLabel()
+	local ms = self.moveSize
+	local h = ms and ms.view.ctlMove
+	if not h then return end
+	local t = self:MoveSizeText()
+	h.label.text:SetText(t)
+	local w = (h.label.text.GetStringWidth and h.label.text:GetStringWidth()) or 0
+	h.label:SetWidth(math.max(120, w + 24))
+	self:RefreshStrip(h)
+end
+-- Y: moving or sizing
+function C:MoveSizeMode()
+	local ms = self.moveSize
+	if not ms then return end
+	self:MoveSizeRelease()
+	ms.mode = ms.mode == "size" and "move" or "size"
+	self:MoveSizeLabel()
+end
+-- One step of the D-pad. Moving: the window by n steps, kept on the screen; sizing: its size settings.
+function C:MoveSizeStep(dir, n)
+	local ms = self.moveSize
+	if not (ms and dir) then return false end
+	if ms.mode == "size" then return self:MoveSizeResize(dir) end
+	local d = C.MS_MOVE_STEP * (n or 1)
+	local dx = (dir == "RIGHT" and d) or (dir == "LEFT" and -d) or 0
+	local dy = (dir == "UP" and d) or (dir == "DOWN" and -d) or 0
+	return self:MoveSizeMove(dx, dy)
+end
+function C:MoveSizeMove(dx, dy)
+	local ms = self.moveSize
+	local view = ms and ms.view
+	if not view then return false end
+	local f = view.frame
+	local L, B, W, H = f:GetLeft(), f:GetBottom(), f:GetWidth(), f:GetHeight()
+	if not (L and B and W and H) then return false end
+	local s = (f.GetEffectiveScale and f:GetEffectiveScale()) or 1
+	local us = (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+	local UW, UH = UIParent:GetWidth() * us / s, UIParent:GetHeight() * us / s
+	local nl = math.max(0, math.min(UW - W, L + dx))
+	local nb = math.max(0, math.min(UH - H, B + dy))
+	if math.abs(nl - L) < 0.5 and math.abs(nb - B) < 0.5 then return false end
+	f:ClearAllPoints()
+	f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", nl, nb)
+	-- saved from the corner its saved place uses (it grows from the same corner as before), as a resize saves it; Auto
+	-- Height's lowering for now is not part of the place
+	if view.SaveSizedPosition then view:SaveSizedPosition() end
+	local drop = view.isMain and view.autoDrop or 0
+	local p = ns.db[view.isBank and "bankPoint" or "point"]
+	if drop and drop > 0 and type(p) == "table" and tostring(p[1]):find("BOTTOM") then p[5] = p[5] + drop end
+	if ns.RepositionPanels then ns:RepositionPanels() end
+	ms.changed = true
+	return true
+end
+-- Sizing: right / left wider or narrower, up / down taller or shorter, in the window's own settings
+local function clampTo(v, lo, hi) return math.max(lo, math.min(hi, v)) end
+function C:MoveSizeResize(dir)
+	local ms = self.moveSize
+	local view = ms and ms.view
+	if not view then return false end
+	local db = ns.db
+	local wide = (dir == "RIGHT" and 1) or (dir == "LEFT" and -1) or 0
+	local tall = (dir == "UP" and 1) or (dir == "DOWN" and -1) or 0
+	local S = C.MS_SIZE_STEP
+	local key, value
+	if view.isBank then
+		if wide ~= 0 then key, value = "bankW", clampTo((db.bankW or 620) + wide * S, math.max(500, view.minWidth or 500), 1400)
+		else key, value = "bankH", clampTo((db.bankH or 520) + tall * S, 300, 1200) end
+	elseif view.GlobalSize and view:GlobalSize() then
+		local G = ns.Inventory:Settings()
+		local gw, gh = view:GlobalSize()
+		if wide ~= 0 then G.w = clampTo(gw + wide * S, view.minWidth or 440, 1400) else G.h = clampTo(gh + tall * S, 300, 1200) end
+		if G.w == gw and (G.h or gh) == gh then return false end
+		view:ApplySize(); view:Refresh(true)
+		ms.changed = true
+		self:MoveSizeLabel()
+		return true
+	elseif db.sizeMode == "auto" then
+		if wide ~= 0 then
+			if db.autoWidth then
+				if not (ns.View and ns.View.IconsAcross and ns.View.FewestAcross) then return false end
+				key, value = "iconsAcross", clampTo(ns.View.IconsAcross() + wide, math.max(8, ns.View.FewestAcross()), 40)
+			else
+				local least = (view.MinWidthNow and view:MinWidthNow()) or 440
+				key, value = "maxW", clampTo((db.maxW or 680) + wide * S, math.max(440, least), 1400)
+			end
+		else
+			if db.autoHeight then return false end   -- as tall as needed: nothing to set
+			key, value = "maxH", clampTo((db.maxH or 720) + tall * S, 300, 1200)
+		end
+	else
+		if wide ~= 0 then
+			local least = (view.MinWidthNow and view:MinWidthNow()) or 440
+			key, value = "fixW", clampTo((db.fixW or 620) + wide * S, math.max(440, least), 1400)
+		else key, value = "fixH", clampTo((db.fixH or 560) + tall * S, 300, 1200) end
+	end
+	if not key or db[key] == value then return false end
+	self:MoveSizeSet(view, key, value)
+	ms.changed = true
+	self:MoveSizeLabel()
+	return true
+end
+-- A size or place set: the bags' through their settings (the window and Settings follow), the bank's straight to it
+function C:MoveSizeSet(view, key, value)
+	if view.isBank then
+		ns:Set(key, value, true)
+		view:ApplySize()
+		if key ~= "bankPoint" then view:Refresh(true) end
+	else
+		ns:Set(key, value)
+	end
+end
+-- X: the default place (moving) or size (sizing)
+function C:MoveSizeReset()
+	local ms = self.moveSize
+	local view = ms and ms.view
+	if not view then return false end
+	self:MoveSizeRelease()
+	local D = ns.DEFAULTS or {}
+	if ms.mode == "size" then
+		if view.isBank then
+			ns:Set("bankW", D.bankW, true); self:MoveSizeSet(view, "bankH", D.bankH)
+		elseif view.GlobalSize and view:GlobalSize() then
+			local G = ns.Inventory:Settings(); G.w, G.h = nil, nil
+			view:ApplySize(); view:Refresh(true)
+		elseif ns.db.sizeMode == "auto" then
+			ns:Set("maxW", D.maxW, true); ns:Set("iconsAcross", D.iconsAcross, true); ns:Set("maxH", D.maxH)
+		else
+			ns:Set("fixW", D.fixW, true); ns:Set("fixH", D.fixH)
+		end
+	else
+		local key = view.isBank and "bankPoint" or "point"
+		self:MoveSizeSet(view, key, copyValue(D[key]))
+		if ns.RepositionPanels then ns:RepositionPanels() end
+	end
+	ms.changed = true
+	self:MoveSizeLabel()
+	return true
+end
+-- A held D-pad press: a step at once, then more while it's held (moving: bigger steps the longer it's held)
+function C:MoveSizePress(dir, down)
+	if down == false then self:MoveSizeRelease(); return end
+	local ms = self.moveSize
+	if not ms then return end
+	self:MoveSizeStep(dir, 1)
+	if down == nil then return end
+	local now = GetTime and GetTime() or 0
+	ms.hold = { dir = dir, since = now, nextAt = now + C.MS_REPEAT_START }
+	self.msTicker = self.msTicker or CreateFrame("Frame")
+	self.msTicker:SetScript("OnUpdate", function() C:MoveSizeTick() end)
+end
+function C:MoveSizeHeldSteps(held)
+	if held >= C.MS_FAST_4 then return 4 elseif held >= C.MS_FAST_2 then return 2 end
+	return 1
+end
+function C:MoveSizeTick()
+	local ms = self.moveSize
+	local h = ms and ms.hold
+	if not h then self:MoveSizeRelease(); return end
+	local now = GetTime and GetTime() or 0
+	if now < h.nextAt then return end
+	local sizing = ms.mode == "size"
+	h.nextAt = now + (sizing and C.MS_SIZE_EVERY or C.MS_REPEAT_EVERY)
+	self:MoveSizeStep(h.dir, sizing and 1 or self:MoveSizeHeldSteps(now - h.since))
+end
+function C:MoveSizeRelease()
+	if self.moveSize then self.moveSize.hold = nil end
+	if self.msTicker then self.msTicker:SetScript("OnUpdate", nil) end
+end
+-- Key bindings of its own while it's on, under the catcher (a client that gives frames no controller presses)
+C.MS_OWNER = "BagSmithMoveSizeKeys"
+function C:MoveSizeButtons()
+	if self.msButtonsMade then return end
+	self.msButtonsMade = true
+	self.msOwner = CreateFrame("Frame", C.MS_OWNER, UIParent)
+	for key, dir in pairs(C.MS_DIRS) do
+		local b = CreateFrame("Button", "BagSmithMoveSize" .. dir, UIParent)
+		b:Hide()
+		if b.RegisterForClicks then b:RegisterForClicks("AnyUp", "AnyDown") end
+		b:SetScript("OnClick", function(_, _, down) C:MoveSizePress(dir, down) end)
+	end
+	for _, j in ipairs({ { "Done", function() C:MoveSizeEnd(true) end }, { "Back", function() C:MoveSizeEnd(false) end },
+		{ "Reset", function() C:MoveSizeReset() end }, { "Mode", function() C:MoveSizeMode() end } }) do
+		local b = CreateFrame("Button", "BagSmithMoveSize" .. j[1], UIParent)
+		b:Hide()
+		b:SetScript("OnClick", j[2])
+	end
+end
+function C:MoveSizeBind()
+	if not canBindKeys() or self:Locked() then return end
+	self:MoveSizeButtons()
+	local o = self.msOwner
+	pcall(ClearOverrideBindings, o)
+	for key, dir in pairs(C.MS_DIRS) do pcall(SetOverrideBindingClick, o, true, key, "BagSmithMoveSize" .. dir) end
+	pcall(SetOverrideBindingClick, o, true, C.KEY_SELECT, "BagSmithMoveSizeDone")
+	pcall(SetOverrideBindingClick, o, true, C.KEY_BACK, "BagSmithMoveSizeBack")
+	pcall(SetOverrideBindingClick, o, true, C.KEY_USE, "BagSmithMoveSizeReset")
+	pcall(SetOverrideBindingClick, o, true, C.KEY_MORE, "BagSmithMoveSizeMode")
+	self.msBound = true
+end
+function C:MoveSizeUnbind()
+	if not self.msBound then return end
+	self.msBound = nil
+	if self.msOwner and canBindKeys() and not self:Locked() then pcall(ClearOverrideBindings, self.msOwner) end
+end
+-- keep: A (true) keeps it all; B (false) puts back what was there when it started
+function C:MoveSizeEnd(keep)
+	local ms = self.moveSize
+	if not ms then return false end
+	self:MoveSizeRelease()
+	self.moveSize = nil
+	local view = ms.view
+	if not keep then
+		local db, back = ns.db, {}
+		for _, k in ipairs(C.MS_KEYS) do if not same(db[k], ms.saved[k]) then back[#back + 1] = k end end
+		if view.isBank then
+			for _, k in ipairs(back) do ns:Set(k, copyValue(ms.saved[k]), true) end
+			if #back > 0 then view:ApplySize(); view:Refresh(true) end
+		else
+			for i, k in ipairs(back) do ns:Set(k, copyValue(ms.saved[k]), i < #back) end   -- one redraw, on the last
+		end
+		if ms.global and ns.Inventory then
+			local G = ns.Inventory:Settings()
+			if G.w ~= ms.global[1] or G.h ~= ms.global[2] then G.w, G.h = ms.global[1], ms.global[2]; view:ApplySize(); view:Refresh(true) end
+		end
+		if ns.RepositionPanels then ns:RepositionPanels() end
+	elseif ms.changed and view.ShowSizeInSettings and not (view.GlobalSize and view:GlobalSize()) then
+		view:ShowSizeInSettings()
+	end
+	local h = view.ctlMove
+	if h then self:HideStrip(h); h:Hide() end
+	self:MoveSizeUnbind()
+	view.ctlNoFocus = nil
+	if ms.opened and view.frame:IsShown() then view:Hide()
+	elseif view.frame:IsShown() and self.enabled and not self:Locked() then
+		local SN = nav()
+		local active = SN and type(SN.GetActiveFrame) == "function" and SN:GetActiveFrame() or nil
+		if active == view.frame or (active == nil and self.registered[view]) then self:BindKeys(view); self:ShowPrompts(view) end
+	end
+	self:CatcherRefresh()
+	if ms.onEnd then pcall(ms.onEnd, keep) end
+	return true
 end
 
 ------------------------------------------------------------------------
@@ -1898,6 +2526,7 @@ function C:PlacePrompts(view)
 end
 function C:ShowPrompts(view)
 	if not self.enabled or self:Locked() then return end
+	if self:MovingSizing(view) then return end   -- (2.5.0-beta12) its own strip shows instead
 	local ft = self:MakePrompts(view)
 	if not ft then return end
 	self:PlacePrompts(view)
@@ -1919,6 +2548,7 @@ end
 -- changes): joined to its bottom edge, or its top when there's no room below (the windows' own rule), so it moves with
 -- the pop-up and nothing covers it. Each shows only what works where you are. The window's strip still hides meanwhile.
 C.STRIP_AMOUNT, C.STRIP_TYPE, C.STRIP_DELETE, C.STRIP_SPACE, C.STRIP_CHANGE = "Amount", "Type", "Delete", "Space", "Change"
+C.STRIP_COMPLETE = "Complete"   -- (2.5.0-beta12) RB takes the first suggestion
 C.STRIP_NAMES = { menu = "BagSmithMenuPrompts", ask = "BagSmithConfirmPrompts", basic = "BagSmithPopupPrompts", keys = "BagSmithKeyboardPrompts" }
 local function selectWord() return ACTION_LABEL_SELECT or "Select" end
 local function backWord() return BACK or "Back" end
@@ -1934,7 +2564,14 @@ function C:StripList(kind)
 		local function numbers() return C.keyboard ~= nil and C.keyboard.numbers and true or false end
 		return { { id = "Type", keys = C.KEY_SELECT, label = C.STRIP_TYPE }, { id = "Delete", keys = C.KEY_USE, label = C.STRIP_DELETE },
 			{ id = "Space", keys = C.KEY_MORE, label = C.STRIP_SPACE, cond = letters },
-			{ id = "Change", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_CHANGE, cond = numbers }, back }
+			{ id = "Change", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_CHANGE, cond = numbers },
+			{ id = "Complete", keys = C.KEY_NEXT, label = C.STRIP_COMPLETE, cond = function() return C:KeySuggested() end }, back }
+	end
+	if kind == "move" then
+		local function sizing() return C.moveSize ~= nil and C.moveSize.mode == "size" end
+		return { { id = "Pad", keys = C.MS_DIR_KEYS, label = function() return sizing() and C.MS_SIZE or C.MS_MOVE end },
+			{ id = "Mode", keys = C.KEY_MORE, label = function() return sizing() and C.MS_MOVE or C.MS_SIZE end },
+			{ id = "Reset", keys = C.KEY_USE, label = C.MS_RESET }, { id = "Done", keys = C.KEY_SELECT, label = C.MS_DONE }, back }
 	end
 	return { sel, back }
 end
@@ -2040,6 +2677,7 @@ function C:CombatStarted()
 	for f in pairs(self.popups) do open[#open + 1] = f end
 	for _, f in ipairs(open) do if f:IsShown() then f:Hide() end end
 	self:UnbindMenuAction()
+	self:MoveSizeEnd(true)   -- (2.5.0-beta12) Move & Size ends, kept, before the fight's lock
 	self:UnbindKeys()   -- (2.5.0-beta2) before the fight's lock: bindings can't be changed in it
 	self:UnbindStop()
 	self:CatcherRefresh()   -- (2.5.0-beta8) the catcher let go before the fight's lock too
@@ -2067,8 +2705,14 @@ end
 ------------------------------------------------------------------------
 -- Controller mode on and off, live (the game's own callbacks)
 ------------------------------------------------------------------------
+-- (2.5.0-beta12) Quick Setup's steps follow the Controller UI (Place Your Bags is there only with it on)
+local function setupSteps()
+	local QS = ns.QuickSetup
+	if QS and QS.ControllerChanged then pcall(QS.ControllerChanged, QS) end
+end
 function C:Enable()
 	self.enabled = true
+	setupSteps()
 	if ns.Buttons and ns.Buttons.ControllerOn then ns.Buttons:ControllerOn() end   -- (2.5.0-beta9) the mouse's two fields stop
 	if self:Locked() then return end   -- (announced when the fight ends)
 	for _, view in ipairs(self:Views()) do
@@ -2076,6 +2720,7 @@ function C:Enable()
 	end
 end
 function C:Disable()
+	self:MoveSizeEnd(true)   -- (2.5.0-beta12)
 	if self.kb and self.kb:IsShown() then self.kb:Hide() end   -- (2.5.0-beta10) the keyboard, and every pop-up's strip
 	for f in pairs(self.popups) do self:HideStrip(f) end
 	self:UnbindKeys()
@@ -2089,6 +2734,7 @@ function C:Disable()
 	for view in pairs(self.registered) do if view.ctlGlow then view.ctlGlow:Hide() end end
 	self.registered, self.pendingHide = {}, {}
 	self:CatcherRefresh()   -- (2.5.0-beta8)
+	setupSteps()   -- (2.5.0-beta12)
 end
 function C:CompanionLoaded()
 	local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded

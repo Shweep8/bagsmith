@@ -389,6 +389,8 @@ function Popups:BuildFilters(view)
 	search:SetPoint("TOPLEFT", FPAD + 4, y); search:SetPoint("TOPRIGHT", -FPAD, y); search:SetHeight(24)
 	search:SetAutoFocus(false)
 	search.bsSearch = true   -- (2.5.0-beta10) the controller's keyboard: no capital to start
+	-- (2.5.0-beta12) its suggestions: the items of the window it filters
+	search.bsSuggest = function() local v = Popups.view; return { recs = (v and v.SearchRecords and v:SearchRecords()) or ns.items or {} } end
 	search:HookScript("OnTextChanged", function(box)
 		local v = Popups.view
 		if not v or Popups.syncing then return end

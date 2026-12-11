@@ -148,6 +148,13 @@ local function listWindow(kind)
 	f.search:SetSize(NW - 32, 22); f.search:SetAutoFocus(false); f.search:SetPoint("TOPLEFT", 18, -58)
 	f.search:SetScript("OnTextChanged", function(box) if SearchBoxTemplate_OnTextChanged then SearchBoxTemplate_OnTextChanged(box) end; MR:RefreshListWindow(kind) end)
 	f.search:SetScript("OnEscapePressed", function(box) box:SetText(""); box:ClearFocus() end)
+	-- (2.5.0-beta12) the controller keyboard: the list's title, and suggestions from the names on it
+	f.search.bsSearch, f.search.bsTitle = true, spec.title
+	f.search.bsSuggest = function()
+		local names = {}
+		for _, e in ipairs(spec.list() or {}) do if e.name then names[#names + 1] = e.name end end
+		return { names = names, phrase = true }
+	end
 	f.scroll = CreateFrame("ScrollFrame", spec.global .. "Scroll", f, "UIPanelScrollFrameTemplate")
 	f.scroll:SetPoint("TOPLEFT", 10, -88); f.scroll:SetPoint("BOTTOMRIGHT", -30, 44)
 	f.child = CreateFrame("Frame", nil, f.scroll); f.child:SetSize(NW - 44, 1); f.scroll:SetScrollChild(f.child)

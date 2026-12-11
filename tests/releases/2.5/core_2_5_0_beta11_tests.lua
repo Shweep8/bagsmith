@@ -42,7 +42,9 @@ check(f1 and f1[1] == C.KB_FONT and f1[2] == 17 and f1[3] == "OUTLINE", "letters
 local fw = kb.letters.space.label.font
 check(fw and fw[2] == 12 and fw[3] == "OUTLINE", "the words at 12, outlined")
 check(q.w == 40 and q.h == 38 and kb.letters.space.w == 85, "keys 40 by 38, a wide key two and the gap (" .. tostring(q.w) .. ", " .. tostring(kb.letters.space.w) .. ")")
-check(kb.w == 473 and kb.h == C.KB_PAD + C.KB_LINE_H + 8 + 5 * 38 + 4 * 5 + C.KB_PAD, "the keyboard 473 wide (" .. tostring(kb.w) .. " by " .. tostring(kb.h) .. ")")
+-- (by design since 2.5.0-beta12: a search that has words to suggest has their row between the line and the keys)
+local chipsRow = (C.keyboard.suggest and C.KB_CHIP_H) and (C.KB_CHIP_H + C.KB_GAP) or 0
+check(kb.w == 473 and kb.h == C.KB_PAD + C.KB_LINE_H + 8 + chipsRow + 5 * 38 + 4 * 5 + C.KB_PAD, "the keyboard 473 wide (" .. tostring(kb.w) .. " by " .. tostring(kb.h) .. ")")
 check(kb.line.h == 36 and kb.text.font and kb.text.font[2] == 18, "a bigger line: 36 high, its text at 18")
 -- faces
 check(same(kb.letters.w.bgColor, C.KB_FACE) and same(kb.letters.w.borderColor, C.KB_EDGE), "a key: a dark face, a thin edge")
@@ -140,7 +142,7 @@ local kk = src:match("local function kbKey%(.-\nend")
 check(kk and not kk:find("ns.TextButton", 1, true) and kk:find('CreateFrame("Button", nil, f, "BackdropTemplate")', 1, true), "kbKey makes a plain button of BagSmith's own")
 check(slurp("BagSmith/Frames/View.lua"):find('search.bsHint = function() return self.isBank and "Search your bank" or "Search your bags" end', 1, true), "the bank's search says Search your bank")
 local toc = slurp("BagSmith/BagSmith.toc")
-check(toc:find("## Version: 2.5.0-beta11", 1, true), "the version: 2.5.0-beta11")
+check(toc:find("## Version: 2%.5%.0%-beta1%d\n") or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta11 or later")   -- (by design since 2.5.0-beta12: later betas)
 local log = slurp("BagSmith/CHANGELOG.md")
 local sec = log:match("## 2%.5%.0\n(.-)\n## 2%.4%.1") or ""
 check(sec:gsub("\n  ", " "):find("big, bold keys", 1, true), "the changelog: big, bold keys")

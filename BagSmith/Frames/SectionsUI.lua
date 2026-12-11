@@ -448,6 +448,7 @@ function ns.Prompt(title, default, onOK, maxLetters, note)
 		if ns.Controller and ns.Controller.WatchPopup then
 			ns.Controller:WatchPopup(f, function(fr) return fr.edit end, "basic")
 			ns.Controller:TypingBox(f.edit)
+			f.edit.bsTitle = function() return f.title:GetText() end   -- (2.5.0-beta12) the keyboard's title strip (Classic)
 		end
 	end
 	f.title:SetText(title)

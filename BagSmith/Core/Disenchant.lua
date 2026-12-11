@@ -688,6 +688,13 @@ function DE:NeverWindow()
 	f.search = CreateFrame("EditBox", "BagSmithDisenchantNeverSearch", f, "SearchBoxTemplate")
 	f.search:SetSize(NW - 32, 22); f.search:SetAutoFocus(false); f.search:SetPoint("TOPLEFT", 18, -58)
 	f.search:SetScript("OnTextChanged", function(box) if SearchBoxTemplate_OnTextChanged then SearchBoxTemplate_OnTextChanged(box) end; DE:RefreshNeverWindow() end)
+	-- (2.5.0-beta12) the controller keyboard: the list's title, and suggestions from the names on it
+	f.search.bsSearch, f.search.bsTitle = true, "DE Exclusion List"
+	f.search.bsSuggest = function()
+		local names = {}
+		for _, e in ipairs(DE:NeverList() or {}) do if e.name then names[#names + 1] = e.name end end
+		return { names = names, phrase = true }
+	end
 	f.search:SetScript("OnEscapePressed", function(box) box:SetText(""); box:ClearFocus() end)
 	f.scroll = CreateFrame("ScrollFrame", "BagSmithDisenchantNeverScroll", f, "UIPanelScrollFrameTemplate")
 	f.scroll:SetPoint("TOPLEFT", 10, -88); f.scroll:SetPoint("BOTTOMRIGHT", -30, 44)
