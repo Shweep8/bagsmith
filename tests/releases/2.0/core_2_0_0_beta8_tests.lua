@@ -354,7 +354,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- it left the card it was buried in
 	click(M, more(P, "Move, Pin and Hide Sections"))
 	local k = keysShown(P)
-	check(more(P, "Move, Pin and Hide Sections").open and not k.pinnedHighlight and not k.pinnedHighlightAlpha and #shown(P, "check") == 2 and #shown(P, "list") == 1, skin .. ": Move, Pin and Hide Sections holds its list and no highlight setting")
+	-- (by design since issue #35: the Sections card has three switches, All Tab Shows Combined under Open with Sections)
+	check(more(P, "Move, Pin and Hide Sections").open and not k.pinnedHighlight and not k.pinnedHighlightAlpha and #shown(P, "check") == 3 and #shown(P, "list") == 1, skin .. ": Move, Pin and Hide Sections holds its list and no highlight setting")
 	-- search and links
 	P:ShowPage("look"); M.runTimers()
 	P:SetQuery("highlight pinned sections"); M.runTimers()
