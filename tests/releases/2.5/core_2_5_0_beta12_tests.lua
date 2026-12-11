@@ -202,3 +202,7 @@ local ks = src:match("function C:KeySuggest%(%).-\nend")
 check(ks and not ks:find("CreateFrame", 1, true), "KeySuggest makes no frame (the row's buttons are made with the keyboard)")
 local tin = src:match("function C:TypeIn%(box%).-\nend")
 check(tin and not tin:find("CreateFrame", 1, true), "TypeIn still makes none")
+local toc = slurp("BagSmith/BagSmith.toc")
+check(toc:find("## Version: 2%.5%.0%-beta1[2-9]\n") or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta12 or later")
+local cl = slurp("BagSmith/CHANGELOG.md"):match("## 2%.5%.0\n(.-)\n## 2%.4%.1") or ""
+check(cl:gsub("\n  ", " "):find("it suggests words from what's really there", 1, true) and cl:gsub("\n  ", " "):find("same window frame as your bags", 1, true), "the changelog: suggestions and the Classic frame")
