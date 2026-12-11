@@ -1158,13 +1158,16 @@ function Panel:Check(key, label, help, opts)
 		return w
 	end)
 	c.key = key; c.onSet = nil; c.why = nil
+	-- (issue #35) opts.get / opts.set: a switch that stands for something other than one saved value (Recent Tab, a tab
+	-- shown or hidden); key is then a name of its own, "__" first like Global Inventory's
+	if opts and opts.set then c.onSet = function(v) opts.set(v); Panel:Refresh() end end
 	c.box:Enable()   -- a pooled row: whatever its last use set (a plugin getter failure disables the box), a core setting is usable
 	local cy = layoutRow(c, label, not (opts and opts.info) and help or nil, 24, 24)
 	-- (2.0.0-beta1) opts.info: the help behind an (i); (2.1.0-beta1) opts.more: a note of its own there, the help in view
 	Panel.RowInfo(c, label, (opts and opts.info and help) or (opts and opts.more) or nil)
 	Panel.RowView(c, opts and opts.view)   -- (2.0.0-beta8) opts.view: "Icons view" or "List view", a tag after the name
 	c.box:ClearAllPoints(); c.box:SetPoint("TOPRIGHT", 0, cy)
-	c.box:SetChecked(ns.db[key] and true or false)
+	if opts and opts.get then c.box:SetChecked(opts.get() and true or false) else c.box:SetChecked(ns.db[key] and true or false) end
 	c.box:SetAlpha(1)
 	if opts and opts.disabled then
 		c.box:SetChecked(opts.checked and true or false); c.box:Disable(); c.box:SetAlpha(0.5)
@@ -4917,9 +4920,13 @@ pages.dynamic = function(self, db)
 	self:Text("Sections that fill themselves: what you just picked up, what you starred, and your gear sets.")
 	self:Card("Dynamic Sections")
 	self:Check("recentSection", "Recent Items", "What you've picked up since logging in, newest first. The items stay in their default sections too, and Clear Recent empties the list.", { info = true })
+	-- (issue #35) Recent Tab: the same list as a tab of its own, right under the section it mirrors so the two read as one
+	-- choice: a section on every tab, a tab, or both. It shows or hides the Recent tab, as its box in Bag Tabs does.
+	self:Check("__recentTab", "Recent Tab", "The same items on a tab of their own, right after All, in your sections. Right-click the tab to clear it. With the tab on, you can turn Recent Items off to keep your other tabs tidy.",
+		{ info = true, get = function() return ns:RecentTabShown() end, set = function(v) ns:SetRecentTab(v) end })
 	self:Check("favSection", "Favorites", "Starred items get their own section at the top. Grey favorites can still be sold as junk.", { info = true })
 	self:Caption("More")
-	if db.recentSection then
+	if db.recentSection or ns:RecentTabShown() then   -- (issue #35) its choices apply to the Recent tab too
 		local shown = tonumber(db.recentMax) or 0
 		-- (2.0.0-beta18, Shweep: "Should Full Width Recent go into Dynamic Sections > Recent Item Options?") Full-Width Recent
 		-- is here, with Recent Items' other choices; it was on Style's Icons View Extras. Greyed, as there, while Icons View

@@ -25,7 +25,7 @@ ns.TabIcons = T
 
 T.FALLBACK = 134400   -- the game's question mark (Shweep, 29 Nov: "icon id: 134400")
 -- BagSmith's own tabs' icons, Shweep's (29 Nov)
-T.DEFAULTS = { All = 133652, Gear = 132686, Consumables = 3615514, TradeGoods = 4624660, Quest = 134331, Junk = 133788, GearSets = 1398087, Bank = 901746 }
+T.DEFAULTS = { All = 133652, Recent = 134376, Gear = 132686, Consumables = 3615514, TradeGoods = 4624660, Quest = 134331, Junk = 133788, GearSets = 1398087, Bank = 901746 }
 T.RECENT_MAX = 12
 T.recent = {}   -- picked this session, newest first
 

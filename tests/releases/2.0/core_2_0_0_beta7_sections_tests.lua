@@ -1142,8 +1142,8 @@ for _, skin in ipairs(SKINS) do
 	local lines = shown(P, "text")
 	check(#lines == 1 and lines[1].text.text == DYN_OPENING and left(lines[1]) == 0, skin .. ": it opens with its line, as before: " .. tostring(lines[1] and lines[1].text.text))
 	local c = plain(P)
-	check(#shown(P, "card") == 1 and top(c) > top(lines[1]) and rowsOn(P, c) == "check:recentSection > check:favSection" and keyList(P) == "favSection,recentSection" and #shown(P, "seg") == 0,
-		skin .. ": one plain card with the two sections you switch on and off, Recent Items then Favorites, and nothing else: " .. rowsOn(P, c))
+	check(#shown(P, "card") == 1 and top(c) > top(lines[1]) and rowsOn(P, c) == "check:recentSection > check:__recentTab > check:favSection" and keyList(P) == "__recentTab,favSection,recentSection" and #shown(P, "seg") == 0,
+		skin .. ": one plain card with the two sections you switch on and off, Recent Items (with Recent Tab under it: by design since issue #35) then Favorites, and nothing else: " .. rowsOn(P, c))
 	local rec, fav = row(P, "check", "recentSection"), row(P, "check", "favSection")
 	check(rec.text.text == "Recent Items" and rec.info and rec.info:IsShown() and rec.info.title == "Recent Items" and #rec.info.lines == 1 and rec.info.lines[1] == RECENT_HELP and not rec.help:IsShown() and rec.box:GetChecked() == true and left(rec) == 10,
 		skin .. ": Recent Items, on as it starts, its help behind an (i)")
@@ -1180,7 +1180,7 @@ for _, skin in ipairs(SKINS) do
 	local m = more(P, "Recent Items Options")
 	-- (by design since 2.0.0-beta18, Shweep: "Should Full Width Recent go into Dynamic Sections > Recent Item Options?" Yes: it
 	-- is the card's third row)
-	check(openOnes(P) == "Recent Items Options" and rowsOn(P, hung(P, m)) == "seg:recentWindow > seg:recentMax > check:splitViewRecentWide" and keyList(P) == "favSection,recentMax,recentSection,recentWindow,splitViewRecentWide" and #shown(P, "card") == 2,
+	check(openOnes(P) == "Recent Items Options" and rowsOn(P, hung(P, m)) == "seg:recentWindow > seg:recentMax > check:splitViewRecentWide" and keyList(P) == "__recentTab,favSection,recentMax,recentSection,recentWindow,splitViewRecentWide" and #shown(P, "card") == 2,
 		skin .. ": Recent Items Options opens to its two choices: " .. rowsOn(P, hung(P, m)))
 	local from, max = row(P, "seg", "recentWindow"), row(P, "seg", "recentMax")
 	check(from.text.text == "Recent Items From" and options(from) == "session=Since Login,1h=Last Hour,15m=Last 15 Min" and from.btns[1].active and from.help:IsShown() and from.help.text == FROM_HELP and left(from) == 10 and top(from) == top(m) + 36,
@@ -1199,7 +1199,7 @@ for _, skin in ipairs(SKINS) do
 	-- Gear Sets, on a game client with no equipment sets
 	click(M, more(P, "Gear Sets"))
 	m = more(P, "Gear Sets")
-	check(openOnes(P) == "Gear Sets" and rowsOn(P, hung(P, m)) == "text" and hasText(P, NO_SETS) and left(hasText(P, NO_SETS)) == 10 and keyList(P) == "favSection,recentSection" and #shown(P, "btn") == 0,
+	check(openOnes(P) == "Gear Sets" and rowsOn(P, hung(P, m)) == "text" and hasText(P, NO_SETS) and left(hasText(P, NO_SETS)) == 10 and keyList(P) == "__recentTab,favSection,recentSection" and #shown(P, "btn") == 0,
 		skin .. ": Gear Sets opens to one line, that this game client has none, and Recent Items Options folds: " .. rowsOn(P, hung(P, m)))
 	P:ShowPage("look"); P:ShowPage("dynamic"); M.runTimers()
 	check(openOnes(P) == "Gear Sets", skin .. ": coming back to the page, Gear Sets is still the open one")
@@ -1423,6 +1423,8 @@ local WAS = {
 	} },
 	{ "dynamic", {
 		{ "recentSection", "check", "Recent Items", RECENT_HELP },
+		-- (by design since issue #35: Recent Tab, under Recent Items, its help behind an (i))
+		{ "__recentTab", "check", "Recent Tab", "The same items on a tab of their own, right after All, in your sections. Right-click the tab to clear it. With the tab on, you can turn Recent Items off to keep your other tabs tidy." },
 		{ "recentWindow", "seg", "Recent Items From", FROM_HELP },
 		{ "recentMax", "seg", "Recent Items Shown" },
 		-- (by design since 2.0.0-beta18: Full-Width Recent is with Recent Items' options now, which was on Style)
@@ -1692,12 +1694,12 @@ for _, skin in ipairs(SKINS) do
 	k = find("gear sets")
 	check(head(P, "Gear Sets") and hasText(P, NO_SETS) and under(P, hasText(P, NO_SETS)) == "Gear Sets", skin .. ": Gear Sets finds its card, as it did when it was a heading")
 	k = find("dynamic sections")
-	check(heads(P) == "Dynamic Sections|Recent Items Options|Gear Sets" and settings() == "favSection,recentMax,recentSection,recentWindow,splitViewRecentWide" and titles(P) == "Results:|Dynamic Sections", skin .. ": the page's name finds it whole: " .. heads(P))
+	check(heads(P) == "Dynamic Sections|Recent Items Options|Gear Sets" and settings() == "__recentTab,favSection,recentMax,recentSection,recentWindow,splitViewRecentWide" and titles(P) == "Results:|Dynamic Sections", skin .. ": the page's name finds it whole: " .. heads(P))
 	n:Set("recentSection", false); M.runTimers()
 	k = find("recent items from")
 	check(next(k) == nil and not head(P, "Recent Items Options"), skin .. ": with Recent Items off its options are not on the page, so they are not found, as before")
 	k = find("dynamic sections")
-	check(heads(P) == "Dynamic Sections|Gear Sets" and settings() == "favSection,recentSection", skin .. ": and the page whole is without their card: " .. heads(P))
+	check(heads(P) == "Dynamic Sections|Gear Sets" and settings() == "__recentTab,favSection,recentSection", skin .. ": and the page whole is without their card: " .. heads(P))
 	n:Set("recentSection", true); M.runTimers()
 
 	-- Custom Sections
