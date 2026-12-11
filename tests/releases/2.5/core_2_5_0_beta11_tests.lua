@@ -61,8 +61,9 @@ check(same(ring.borderColor, accent) and same(q.borderColor, accent), "in the Mo
 pad.select(kb, kb.letters.w)
 check(kb.chosen == kb.letters.w and same(q.bgColor, C.KB_FACE) and same(kb.letters.w.bgColor, C.KB_CHOSEN_FACE), "moved on: the new key lit, the old one back to normal")
 check(ring.points[1][2] == kb.letters.w, "the ring moves with it")
-kb.letters.e.scripts.OnEnter(kb.letters.e)
-check(kb.chosen == kb.letters.e, "the mouse over a key lights it too")
+local enter = kb.letters.e.scripts.OnEnter
+if enter then enter(kb.letters.e) end
+check(enter ~= nil and kb.chosen == kb.letters.e, "the mouse over a key lights it too")
 local realOn = n.Classic.IsOn
 n.Classic.IsOn = function() return true end
 pad.select(kb, kb.letters.r)
