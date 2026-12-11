@@ -62,6 +62,11 @@ do
 	settle(M)
 	check(n.menuFrame:IsShown() and n.menuFrame.owner == bag, "the swap list from a refused Use: beside the bag with a controller")
 	n.menuFrame:Hide(); settle(M)
+	-- the choice somewhere else (a menu, another item): still beside the bag, found in the list
+	pad.select(V.frame, rowOf(C, V, 2589))
+	H:OfferFor(bag.rec.bag, bag.rec.slot, RUNE); settle(M)
+	check(n.menuFrame:IsShown() and n.menuFrame.owner == bag, "with the choice elsewhere: beside the bag all the same")
+	n.menuFrame:Hide(); settle(M)
 	-- without the controller in BagSmith: at the pointer, as before (no owner)
 	pad.switch(false); settle(M)
 	H:OfferFor(bag.rec.bag, bag.rec.slot, RUNE); settle(M)
@@ -199,6 +204,9 @@ do
 	pad.press("PAD4"); settle(M)
 	check(n.menuFrame:IsShown() and (menuTexts(n)[1] or "") == item.rec.name and C.popups[n.menuFrame], "Y opens the item's menu there, handed over")
 	n.menuFrame:Hide(); settle(M)
+	local empty
+	for _, e in ipairs(C:Elements(v)) do if not (e.b.rec and e.b.rec.itemID) then empty = e.b; break end end
+	check(empty ~= nil and C:MoreKind(v, empty) == nil, "an empty cell there: no menu")
 end
 
 ------------------------------------------------------------------------
@@ -207,14 +215,21 @@ end
 do
 	local n, M, pad, N = S.boot({ skin = "modern" })
 	local P = n.SettingsPanel
-	P:Open("window"); settle(M)
-	check(pad.scrollFor[P.frame] == P.scroll, "Settings: the right stick scrolls its page")
+	P:Open("window")
+	check(pad.scrollFor[P.frame] == P.scroll, "Settings: the right stick scrolls its page, told the moment it's handed over")
+	settle(M)
 	P:Hide(); settle(M)
 	n.WhatsNew:ShowLatest(); settle(M)
 	local f = _G.BagSmithWhatsNew or n.WhatsNew.frame
 	check(pad.scrollFor[f] == f.body, "What's New: the right stick scrolls its card (text with nothing to stop on)")
 	f:Hide(); settle(M)
 	check(pad.scrollFor[n.Window.main.frame] ~= nil, "the bags, as before")
+	-- a window with two scroll areas: the larger is the one the stick scrolls (the section editor: its rules and its preview)
+	n.SectionEditor:Open(nil); settle(M)
+	local e = _G.BagSmithSectionEditor
+	local function area(x) local _, _, w, h = x:GetRect(); return (w or 0) * (h or 0) end
+	local big = (area(e.rules) >= area(e.shown)) and e.rules or e.shown
+	check(area(e.rules) ~= area(e.shown) and pad.scrollFor[e] == big, "two scroll areas: the larger one (" .. area(e.rules) .. " and " .. area(e.shown) .. ")")
 end
 
 ------------------------------------------------------------------------
