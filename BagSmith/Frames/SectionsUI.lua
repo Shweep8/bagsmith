@@ -255,6 +255,8 @@ function ns.ShowMenu(items, anchor, keepPlace)
 				GameTooltip:Show()
 			end)
 			r:SetScript("OnLeave", function(self) if self.tipText then GameTooltip:Hide() end end)
+			-- (2.5.0-beta9) the mouse wheel over Split Stack's row changes its amount (the wheel is on for that row only)
+			r:SetScript("OnMouseWheel", function(self, delta) if self.split then S.StepSplit(self.split, self, delta > 0 and 1 or -1) end end)
 			m.rows[i] = r
 		end
 		r:ClearAllPoints(); r:SetPoint("TOPLEFT", pad, -y); r:SetPoint("TOPRIGHT", -pad, -y)
@@ -362,6 +364,7 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			r.twoStep, r.twoItem = it.twoStep, it.twoStep and it or nil
 			r.macro = (r.fn and it.macro) or nil
 			r.split = (r.fn and it.split) or nil   -- (2.5.0-beta6) Split Stack's amount: the shoulders change it while chosen
+			if r.EnableMouseWheel then r:EnableMouseWheel(r.split ~= nil) end   -- (2.5.0-beta9) and the mouse wheel over it
 			r.tipTitle, r.tipNote, r.tipText = it.text, it.tipNote, it.tip
 			r:EnableMouse(r.fn ~= nil or it.tip ~= nil)
 			if it.color then r.text:SetTextColor(it.color[1], it.color[2], it.color[3])
@@ -529,7 +532,7 @@ function S:ControllerActions(rec, owner)
 	if count > 1 and not (info and info.isLocked) and owner then
 		-- (2.5.0-beta6) the amount on the row, from 1; A splits that many off
 		local split = { amount = 1, count = count, max = count - 1 }
-		local it = { text = S.SPLIT, split = split, onClick = function() S:SplitFromMenu(rec, split.amount) end }
+		local it = { text = S.SPLIT, split = split, tip = S.SPLIT_TIP, onClick = function() S:SplitFromMenu(rec, split.amount) end }
 		it.value = S.SplitValue(split)
 		it.valueWidest = S.SplitValue({ amount = split.max, count = count })
 		split.item = it
@@ -570,6 +573,19 @@ function S.SplitValue(split)
 	local C = ns.Controller
 	local less, more = C and C.KeyName and C:KeyName("PREV") or "LB", C and C.KeyName and C:KeyName("NEXT") or "RB"
 	return ("%s  %d of %d  %s"):format(less, split.amount, split.count, more)
+end
+-- (2.5.0-beta9) One step of the amount on Split Stack's row, from the shoulders (Core/Controller.lua: SplitStep) or the
+-- mouse wheel over the row: from 1 to one less than the stack. True when it changed.
+S.SPLIT_TIP = "The shoulder buttons or the mouse wheel change the amount."
+function S.StepSplit(split, row, by)
+	if not split then return false end
+	local n = math.max(1, math.min(split.max or 1, (split.amount or 1) + (by or 0)))
+	if n == split.amount then return false end
+	split.amount = n
+	local text = S.SplitValue(split)
+	if split.item then split.item.value = text end
+	if row and row.split == split and row.value then row.value:SetText(text) end
+	return true
 end
 function S:SplitFromMenu(rec, amount)
 	if not (rec and rec.bag and rec.slot) or InCombatLockdown() or CursorHasItem() then return false end

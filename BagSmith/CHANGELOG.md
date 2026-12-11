@@ -12,15 +12,17 @@ New:
   BagSmith's windows work with your controller too: Settings, Quick Setup, the Disenchant and Loot Helpers and the
   rest. On a section or a tab, More Actions opens its own menu, and the right stick scrolls your bags. Each
   section's own buttons, like Clear Recent, are right of its name, and in its menu too. While you hold an item, Use
-  puts it down in a free slot, in any view.
+  puts it down in a free slot, in any view. For a stack you just split, it says Place Split.
 - With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a
   controller in combat. You can open them again once the fight is over.
 
 Changed:
 - Rarity everywhere: the Sort button, the Filters window, rules and /bs sort now say Rarity, as Settings and Quick
   Setup already did.
-- Over items in your bags window, the magnifying glass on letters and books and the dressing-room cursor while you
-  hold Ctrl no longer show. You can still read them and try items on just as before.
+- With the Controller UI on, the magnifying glass on letters and books and the dressing-room cursor while you hold
+  Ctrl don't show over items in your bags window. You can still read them and try items on just as before.
+- With the Controller UI on, Shift+click on an item in a bag window opens its menu at Split Stack, where the mouse
+  wheel changes the amount.
 
 ## 2.4.1
 

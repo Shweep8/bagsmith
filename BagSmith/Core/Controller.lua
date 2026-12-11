@@ -1241,15 +1241,8 @@ end
 function C:SplitStep(dir, size)
 	local split = self.menuSplit
 	if not split then return false end
-	local n = math.max(1, math.min(split.max or 1, (split.amount or 1) + dir * (size or 1)))
-	if n == split.amount then return false end
-	split.amount = n
 	local S = ns.Sections
-	local text = S and S.SplitValue and S.SplitValue(split) or tostring(n)
-	if split.item then split.item.value = text end
-	local r = self.menuSplitRow
-	if r and r.split == split and r.value then r.value:SetText(text) end
-	return true
+	return (S and S.StepSplit and S.StepSplit(split, self.menuSplitRow, dir * (size or 1))) and true or false   -- (2.5.0-beta9, shared)
 end
 function C:SplitHeldSize(held)
 	if held >= C.SPLIT_STEP_10 then return 10 elseif held >= C.SPLIT_STEP_5 then return 5 end
@@ -1360,6 +1353,9 @@ C.DEPOSIT, C.WITHDRAW = "Deposit", "Withdraw"
 -- (2.5.0-beta6) holding an item: A puts it here (an empty slot, or the same item) or swaps it (another item), X puts it
 -- down in a free slot, B puts it back where it came from
 C.PUT_HERE, C.SWAP, C.PUT_DOWN, C.PUT_BACK = "Put Here", "Swap", "Put Down", "Put Back"
+-- (2.5.0-beta9, Shweep: "should it maybe say drop split?", then "go with place split") a split you just made, in your
+-- hand: X's word says so, since that's what it does with it (not "Drop": in the game that's getting rid of an item)
+C.PLACE_SPLIT = "Place Split"
 local function heldItem()
 	if not (CursorHasItem and CursorHasItem()) then return nil end
 	if type(GetCursorInfo) ~= "function" then return true end
@@ -1367,7 +1363,11 @@ local function heldItem()
 	return (kind == "item" and id) or true
 end
 local function useLabel()
-	if heldItem() then return C.PUT_DOWN end
+	local held = heldItem()
+	if held then
+		local p = ns.splitPending
+		return (p and held ~= true and p.itemID == held) and C.PLACE_SPLIT or C.PUT_DOWN
+	end
 	if MerchantFrame and MerchantFrame.IsShown and MerchantFrame:IsShown() then return CONTEXT_ACTION_LABEL_SELL or "Sell" end
 	local SN = nav()
 	local b = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
@@ -1572,6 +1572,7 @@ end
 ------------------------------------------------------------------------
 function C:Enable()
 	self.enabled = true
+	if ns.Buttons and ns.Buttons.ControllerOn then ns.Buttons:ControllerOn() end   -- (2.5.0-beta9) the mouse's two fields stop
 	if self:Locked() then return end   -- (announced when the fight ends)
 	for _, view in ipairs(self:Views()) do
 		if view.frame:IsShown() and not self.registered[view] then self:Announce(view) end

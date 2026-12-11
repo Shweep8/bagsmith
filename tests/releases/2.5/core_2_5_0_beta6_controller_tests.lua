@@ -130,7 +130,8 @@ M.cursorItem = 3001
 M.fire("CURSOR_CHANGED")
 check(pad.bindings.PAD3 and pad.bindings.PAD3.name == C.PUT_DOWN_BUTTON, "holding an item: X is Put Down, at once")
 check(pad.bindings.PAD4 == nil and says("PAD4") == nil, "More Actions waits until your hand is empty")
-check(says("PAD1") == "Put Here" and says("PAD3") == "Put Down" and says("PAD2") == "Put Back", "the prompts: Put Here on the same item, Put Down, Put Back (" .. table.concat(pad.prompts(ft), " | ") .. ")")
+-- (by design since 2.5.0-beta9: a split you just made says Place Split on X; anything else in hand, Put Down)
+check(says("PAD1") == "Put Here" and says("PAD3") == "Place Split" and says("PAD2") == "Put Back", "the prompts: Put Here on the same item, Place Split, Put Back (" .. table.concat(pad.prompts(ft), " | ") .. ")")
 pad.select(V.frame, find(V, 117))
 check(says("PAD1") == "Swap" and pad.bindings.PAD3.name == C.PUT_DOWN_BUTTON, "on another item: Swap; X still Put Down")
 local head

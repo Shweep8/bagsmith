@@ -78,7 +78,7 @@ local function frameMethods(f)
 	f.GetID = function(self) return self.id or 0 end
 	f.SetAlpha = function(self, a) self.alpha = a end
 	f.GetAlpha = function(self) return self.alpha or 1 end
-	f.EnableMouseWheel = noop
+	f.EnableMouseWheel = function(self, on) self.mouseWheel = on and true or false end   -- (2.5.0-beta9) recorded
 	f.SetBackdropColor = function(self, r, g, b, a) self.bgColor = { r, g, b, a } end
 	f.SetBackdropBorderColor = function(self, r, g, b, a) self.borderColor = { r, g, b, a } end
 	f.CreateMaskTexture = function(self) local mk = M.tex(); return mk end

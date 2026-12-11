@@ -103,7 +103,10 @@ for _, path in ipairs(files) do
 		for line in (src .. "\n"):gmatch("([^\n]*)\n") do
 			ln = ln + 1
 			local code = line:gsub("%-%-.*$", "")
-			if code:find("%.hasItem%s*[=,]") or code:find("%.readable%s*[=,]") or code:find("SetHasItem%s*%(") or code:find("SetReadable%s*%(") or code:find("hasItem%s*=") then
+			-- (by design since 2.5.0-beta9: written again in Buttons, only behind Buttons.GameFields, a session that began
+			-- without the Controller UI, and cleared there when it's turned on)
+			local mouseRule = path == "BagSmith/Core/Buttons.lua" and (code:find("Buttons.GameFields()", 1, true) or code:find("if b.secure then b.hasItem, b.readable = nil, nil end", 1, true))
+			if not mouseRule and (code:find("%.hasItem%s*[=,]") or code:find("%.readable%s*[=,]") or code:find("SetHasItem%s*%(") or code:find("SetReadable%s*%(") or code:find("hasItem%s*=")) then
 				bad[#bad + 1] = path .. ":" .. ln
 			end
 		end

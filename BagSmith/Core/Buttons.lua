@@ -1062,6 +1062,33 @@ local function decorateSecure(b)
 	if b.HookScript then b:HookScript("OnEnter", function(self) Buttons:ReportTemplate(self) end) end
 end
 
+-- (2.5.0-beta9) Whether BagSmith writes the game's own hasItem and readable on its item buttons: only in a session that
+-- began with the Controller UI off (decided once, as Baganator does), so the mouse has the game's magnifying glass and
+-- dressing-room cursor again. The Controller UI turned on later (C:Enable): never again this session, every button's two
+-- fields cleared, and chat says once that a /reload finishes the switch (cleared fields may still count as BagSmith's).
+Buttons.RELOAD_NOTE = "The Controller UI is on now. A /reload finishes getting BagSmith's bags ready for it."
+function Buttons.GameFields()
+	if Buttons.gameFields == nil then
+		local IU = InputUtil
+		local pad = false
+		if IU and type(IU.IsGamepadUIEnabled) == "function" then
+			local ok, on = pcall(IU.IsGamepadUIEnabled)
+			pad = (not ok) or (on and true or false)   -- (a check that fails counts as on: nothing written)
+		end
+		Buttons.gameFields = not pad
+	end
+	return Buttons.gameFields
+end
+function Buttons:ControllerOn()
+	local had = Buttons.gameFields
+	Buttons.gameFields = false
+	if not had then return end
+	for _, list in ipairs({ self.all or {}, self.recent or {} }) do
+		for _, b in ipairs(list) do if b.secure then b.hasItem, b.readable = nil, nil end end
+	end
+	if not self.reloadNoted then self.reloadNoted = true; ns:Print(Buttons.RELOAD_NOTE) end
+end
+
 -- (2.5.0-beta8) The cursor over an item, as the game's CursorUpdate does it but from BagSmith's own flag (the game's reads
 -- hasItem, which BagSmith no longer writes): the dressing-room cursor while the try-on key is held.
 function Buttons.UpdateCursor(b)
@@ -1447,6 +1474,13 @@ local function decorateMirror(b)
 		end
 		if IsModifiedClick("SPLITSTACK") then
 			gesture()
+			-- (2.5.0-beta9) with the Controller UI on, never the game's own split box from BagSmith's code (its controller
+			-- button bar would run under BagSmith's mark, as beta7's reports showed): BagSmith's own Split Stack, in the item's
+			-- menu, the amount with the mouse wheel or the shoulders
+			if self.rec and ns.Controller and ns.Controller.On and ns.Controller:On() and ns.Sections and ns.Sections.ItemMenu then
+				if not CursorHasItem() and not InCombatLockdown() then ns.Sections:ItemMenu(self.rec, self, { controller = true }) end
+				return
+			end
 			if self.bag and self.rec and not CursorHasItem() and not InCombatLockdown() then
 				local info = C_Container.GetContainerItemInfo(self.bag, self:GetID())
 				local count = info and info.stackCount or 0
@@ -1601,9 +1635,11 @@ function Buttons:Fill(b, rec, opts)
 	-- (and readable). Written by BagSmith, that marked the refresh as BagSmith's, and through the counter every one of the
 	-- game's button bars shares, everything after it until /reload. So BagSmith writes neither on its buttons (BagPad's rule:
 	-- never write fields onto the game's frames); its own flag is filled. (2.5.0-beta7 had stopped writing readable only.)
-	-- Given up: the game's magnifying glass over letters and books, and its Ctrl dressing-room cursor, over the main
-	-- window's items (both read those two fields); reading and trying on still work.
+	-- (2.5.0-beta9, Shweep: "Will we ever be able to put those magnifyers back") They only matter to the game's controller
+	-- button bars, which exist only with the Controller UI on: in a session that began without it, they're written again
+	-- (the magnifying glass over letters and books, the Ctrl dressing-room cursor; Buttons.GameFields).
 	b.rec, b.filled = rec, true
+	if b.secure and Buttons.GameFields() then b.hasItem, b.readable = true, rec.isReadable and true or nil end
 	local db = ns.db
 	self:ItemLevel(b, rec)
 	b.icon:Show()
@@ -1736,6 +1772,7 @@ end
 function Buttons:Blank(b, rec)
 	if ns.Usability then ns.Usability:Decorate(b, nil) end
 	b.rec, b.filled = rec, nil
+	if b.secure and Buttons.GameFields() then b.hasItem, b.readable = nil, nil end   -- (2.5.0-beta9)
 	Buttons:Cooldown(b)   -- (1.4.2) an empty slot shows no cooldown
 	self:ItemLevel(b, nil)
 	if ns.Junk then ns.Junk:Decorate(b, nil) end
