@@ -199,6 +199,9 @@ function M.fs()
 	s.GetText = function(self) return self.text end
 	s.SetWordWrap, s.SetNonSpaceWrap, s.SetJustifyV = noop, noop, noop
 	s.SetFontObject = function(self, o) self.fontObject = o end   -- (1.9.0-beta8) recorded: which font a text uses
+	-- (2.5.0-beta11) recorded: a font set directly (path, size, flags), as the controller's keyboard sets its own
+	s.SetFont = function(self, path, size, flags) self.font = { path, size, flags }; return true end
+	s.GetFont = function(self) local f = self.font; if f then return f[1], f[2], f[3] end return nil end
 	-- 1.7.0-beta11: the justification is recorded (a fontstring given a width centers its text unless set to LEFT)
 	function s:SetJustifyH(j) self.justifyH = j end
 	function s:GetJustifyH() return self.justifyH or "CENTER" end

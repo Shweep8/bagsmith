@@ -120,7 +120,8 @@ check(says(pad, kft, "PAD1") == "Type" and says(pad, kft, "PAD3") == "Delete" an
 check(not says(pad, kft, "PADLSHOULDER/PADRSHOULDER"), "no Change for letters")
 for _, k in ipairs({ "p", "o", "t" }) do pad.select(kb, kb.letters[k]); pad.click() end
 check(s:GetText() == "pot" and V.st.filters.text == "pot", "typed: the box has it, and the search filters as you go (" .. tostring(s:GetText()) .. ")")
-check(kb.text:GetText() == "pot" .. C.KB_CARET, "the keyboard's line shows it too")
+-- (by design since 2.5.0-beta11: a gold caret, in the line's own colors)
+check((kb.text:GetText() or ""):find("^pot|c") ~= nil, "the keyboard's line shows it too")
 pad.kept = {}
 pad.press("PAD3")
 check(s:GetText() == "po" and pad.kept[1] == "down PAD3", "X: one deleted (kept from the game)")
@@ -152,7 +153,8 @@ check(kb:IsShown() and C.keyboard.box == s and pad.kept[1] == "down PADBACK", "t
 pad.select(kb, kb.letters.delete); pad.click(); pad.click()
 check(s:GetText() == "", "the Delete key too")
 pad.select(kb, kb.letters.shift); pad.click()
-check(C.keyboard.shift and kb.letters.h.label:GetText() == "H", "Shift: the letters show capitals")
+-- (by design since 2.5.0-beta11, Shweep: "capitals and bold": the keys always show capitals; Shift lights up instead)
+check(C.keyboard.shift and kb.letters.shift.kbLit, "Shift: lit while it's on")
 pad.select(kb, kb.letters.h); pad.click()
 pad.select(kb, kb.letters.i); pad.click()
 check(s:GetText() == "Hi" and not C.keyboard.shift, "one capital, then back to small letters")
@@ -306,7 +308,8 @@ check(slurp("BagSmith/Frames/IconPicker.lua"):find("ns.typedByKeyboard", 1, true
 -- 8. The build
 ------------------------------------------------------------------------
 local toc = slurp("BagSmith/BagSmith.toc")
-check(toc:find("## Version: 2.5.0-beta10", 1, true), "the version: 2.5.0-beta10")
+-- (by design since 2.5.0-beta11: a later beta too)
+check(toc:find("## Version: 2%.5%.0%-beta1%d\n") or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta10 or later")
 local log = slurp("BagSmith/CHANGELOG.md")
 local sec = log:match("## 2%.5%.0\n(.-)\n## 2%.4%.1") or ""
 check(sec:find("prompts of their own", 1, true) and sec:find("keyboard", 1, true), "the changelog: the pop-ups' strips and the keyboard")

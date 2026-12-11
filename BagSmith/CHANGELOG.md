@@ -15,8 +15,8 @@ New:
   section's own buttons, like Clear Recent, are right of its name, and in its menu too. While you hold an item, Use
   puts it down in a free slot, in any view. For a stack you just split, it says Place Split.
 - With a controller, you can type too. Choose a search box, or a box for a name, and BagSmith's own keyboard opens
-  at the bottom of your screen. Boxes for numbers get a number pad, and the shoulder buttons change the number. In
-  your bags, the View button opens the search.
+  at the bottom of your screen, with big, bold keys and the one you're on lit up. Boxes for numbers get a number
+  pad, and the shoulder buttons change the number. In your bags, the View button opens the search.
 - With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a
   controller in combat. You can open them again once the fight is over.
 

@@ -695,6 +695,7 @@ function View:Build()
 		search:SetHeight(TOOL_H)
 		search:SetAutoFocus(false)
 		search.bsSearch = true   -- (2.5.0-beta10) the controller's keyboard: a search starts without a capital
+		search.bsHint = function() return self.isBank and "Search your bank" or "Search your bags" end   -- (2.5.0-beta11) its hint
 		-- Above the drag band: in Travel Mode the search sits in the title row.
 		search:SetFrameLevel(drag:GetFrameLevel() + 3)
 		search:HookScript("OnTextChanged", function(box)

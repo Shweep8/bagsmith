@@ -1355,8 +1355,11 @@ function C:ShoulderDown(f, key)
 	if use == "split" then self:SplitPress(dir, true)
 	elseif use == "jump" then self:JumpSection(dir)
 	elseif use == "search" then self:TypeIn(self:SearchBox(self.boundView))
-	elseif use == "space" then self:KeyType(" ")
-	else self:KeyHold(use, dir, true) end   -- delete, step: held, they go on
+	elseif use == "space" then self:KeyFlash(self:KeyFor("space")); self:KeyType(" ")
+	else
+		if use == "delete" then self:KeyFlash(self:KeyFor("delete")) end   -- (2.5.0-beta11) X and Y show on their keys
+		self:KeyHold(use, dir, true)   -- delete, step: held, they go on
+	end
 end
 function C:ShoulderUp(f, key)
 	local kept = self.shoulderKept[key]
@@ -1398,7 +1401,15 @@ end
 -- X, Y and the shoulders while it's open. Every key is made once, before the game ever has the keyboard (BagPad's rule;
 -- its ideas only, none of its code). Nothing is typed in a fight: the keyboard closes with the other pop-ups.
 C.KB_NAME = "BagSmithKeyboard"
-C.KB_KEY, C.KB_NUM_KEY, C.KB_GAP, C.KB_PAD, C.KB_LINE_H = 34, 54, 4, 12, 28
+-- (2.5.0-beta11, Shweep on beta10: "the font on the keyboard could be capitals and bold to be seen easier. think we can
+-- also improve it's overall look a tad?", then "go with that look, add it to beta11", on the mockup) Keys of BagSmith's
+-- own (not its text buttons, so no Classic red button art): dark faces with a thin edge, a little larger, labels in
+-- bold capitals about half again as big (what is typed still follows Shift; the line shows it as typed); the key the
+-- controller is on lit by BagSmith itself (a ring in gold, or the Modern look's accent color, and a lighter face), so the
+-- game's pointer can't hide it; a short flash when a key types; Done in green; Shift lit while it's on; a bigger line
+-- with a hint while it's empty. The number pad the same way.
+C.KB_KEY, C.KB_KEY_H, C.KB_NUM_KEY, C.KB_NUM_KEY_H = 40, 38, 64, 46
+C.KB_GAP, C.KB_NUM_GAP, C.KB_PAD, C.KB_LINE_H = 5, 6, 14, 36
 C.KB_BOTTOM = 72   -- above the screen's bottom edge, with room under it for its button strip
 C.KB_LETTERS = {
 	{ "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" },
@@ -1410,12 +1421,34 @@ C.KB_LETTERS = {
 C.KB_NUMBERS = { { "1", "2", "3" }, { "4", "5", "6" }, { "7", "8", "9" }, { "delete", "0", "done" } }
 C.KB_WORDS = { shift = "Shift", space = "Space", delete = "Delete", done = "Done" }
 C.KB_FIRST_LETTER, C.KB_FIRST_NUMBER = "q", "1"
-C.KB_CARET = "_"
-local function kbKey(f, set, id, x, y, w, h)
-	local b = ns.TextButton(f, C.KB_WORDS[id] or id, w, function() C:KeyPressed(id) end)
-	b:SetHeight(h)
-	b:ClearAllPoints(); b:SetPoint("TOPLEFT", f, "TOPLEFT", x, y)
+C.KB_FONT = "Fonts\\FRIZQT__.TTF"   -- the game's own Friz Quadrata
+C.KB_LETTER_FS, C.KB_WORD_FS, C.KB_NUM_FS, C.KB_LINE_FS = 17, 12, 22, 18
+C.KB_FACE, C.KB_EDGE, C.KB_TEXT = { 0.114, 0.094, 0.071 }, { 0.353, 0.290, 0.188 }, { 0.953, 0.890, 0.690 }
+C.KB_CHOSEN_FACE, C.KB_LIT_FACE = { 0.353, 0.271, 0.125 }, { 0.30, 0.23, 0.08 }
+C.KB_DONE_FACE, C.KB_DONE_EDGE = { 0.141, 0.384, 0.184 }, { 0.310, 0.682, 0.373 }
+C.KB_WHITE, C.KB_DARK, C.KB_GOLD = { 1, 1, 1 }, { 0.106, 0.086, 0.067 }, { 1, 0.847, 0.302 }
+C.KB_HINT_COLOR = "8f8676"
+C.KB_HINT_SEARCH, C.KB_HINT_TYPE = "Search", "Type here"
+C.KB_FLASH = 0.12   -- seconds a key shows it typed
+local WHITE8 = "Interface\\Buttons\\WHITE8X8"
+-- a text in BagSmith's keyboard font (the game's own font for the size; if the client refuses it, the game's large font)
+local function kbFont(fs, size, outline)
+	if fs.SetFontObject and GameFontHighlightLarge then fs:SetFontObject(GameFontHighlightLarge) end
+	if fs.SetFont then pcall(fs.SetFont, fs, C.KB_FONT, size, outline and "OUTLINE" or "") end
+end
+local function kbKey(f, set, id, x, y, w, h, size)
+	local b = CreateFrame("Button", nil, f, "BackdropTemplate")
+	b:SetSize(w, h)
+	b:SetPoint("TOPLEFT", f, "TOPLEFT", x, y)
+	if b.SetBackdrop then b:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 }) end
+	local word = C.KB_WORDS[id]
+	b.label = b:CreateFontString(nil, "OVERLAY")
+	b.label:SetPoint("CENTER", 0, 0)
+	kbFont(b.label, word and C.KB_WORD_FS or size, true)
+	b.label:SetText((word or id):upper())   -- always capitals (Shift decides what's typed)
 	b.kbId = id
+	b:SetScript("OnClick", function(self) C:KeyPressed(id, self) end)
+	b:SetScript("OnEnter", function(self) C:KeyChosen(self) end)   -- the mouse, and the game's navigation (its focus runs OnEnter)
 	set[#set + 1] = b
 	set[id] = set[id] or b
 	return b
@@ -1423,38 +1456,46 @@ end
 function C:Keyboard()
 	if self.kb ~= nil then return self.kb or nil end
 	self.kb = false
-	if not (CreateFrame and ns.TextButton) then return nil end
+	if not CreateFrame then return nil end
 	local f = CreateFrame("Frame", C.KB_NAME, UIParent, "BackdropTemplate")
 	f:SetFrameStrata("TOOLTIP"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, C.KB_BOTTOM)
-	local P, K, G = C.KB_PAD, C.KB_KEY, C.KB_GAP
+	local P, G = C.KB_PAD, C.KB_GAP
 	local top = P + C.KB_LINE_H + 8
-	-- the line: what's in the box now
+	-- the line: what's in the box now, or a hint while it's empty
 	f.line = CreateFrame("Frame", nil, f, "BackdropTemplate")
 	f.line:SetPoint("TOPLEFT", P, -P); f.line:SetPoint("TOPRIGHT", -P, -P); f.line:SetHeight(C.KB_LINE_H)
-	if f.line.SetBackdrop then f.line:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }) end
-	if f.line.SetBackdropColor then f.line:SetBackdropColor(0, 0, 0, 0.6); f.line:SetBackdropBorderColor(0.35, 0.35, 0.35, 1) end
-	f.text = f.line:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	f.text:SetPoint("LEFT", 8, 0); f.text:SetPoint("RIGHT", -8, 0); f.text:SetJustifyH("LEFT")
+	if f.line.SetBackdrop then f.line:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 }) end
+	if f.line.SetBackdropColor then f.line:SetBackdropColor(0.043, 0.035, 0.027, 1); f.line:SetBackdropBorderColor(0.541, 0.427, 0.231, 1) end
+	f.text = f.line:CreateFontString(nil, "OVERLAY")
+	kbFont(f.text, C.KB_LINE_FS, false)
+	f.text:SetPoint("LEFT", 10, 0); f.text:SetPoint("RIGHT", -10, 0); f.text:SetJustifyH("LEFT")
 	f.letters, f.numbers = {}, {}
 	for r, row in ipairs(C.KB_LETTERS) do
 		local col = 0
 		for _, e in ipairs(row) do
 			local id, span = e, 1
 			if type(e) == "table" then id, span = e[1], e[2] end
-			kbKey(f, f.letters, id, P + col * (K + G), -(top + (r - 1) * (K + G)), span * K + (span - 1) * G, K)
+			kbKey(f, f.letters, id, P + col * (C.KB_KEY + G), -(top + (r - 1) * (C.KB_KEY_H + G)), span * C.KB_KEY + (span - 1) * G, C.KB_KEY_H, C.KB_LETTER_FS)
 			col = col + span
 		end
 	end
+	local NG = C.KB_NUM_GAP
 	for r, row in ipairs(C.KB_NUMBERS) do
 		for c, id in ipairs(row) do
-			kbKey(f, f.numbers, id, P + (c - 1) * (C.KB_NUM_KEY + G), -(top + (r - 1) * (K + G)), C.KB_NUM_KEY, K)
+			kbKey(f, f.numbers, id, P + (c - 1) * (C.KB_NUM_KEY + NG), -(top + (r - 1) * (C.KB_NUM_KEY_H + NG)), C.KB_NUM_KEY, C.KB_NUM_KEY_H, C.KB_NUM_FS)
 		end
 	end
-	f.lettersW, f.lettersH = P * 2 + 10 * K + 9 * G, top + #C.KB_LETTERS * (K + G) - G + P
-	f.numbersW, f.numbersH = P * 2 + 3 * C.KB_NUM_KEY + 2 * G, top + #C.KB_NUMBERS * (K + G) - G + P
+	f.lettersW, f.lettersH = P * 2 + 10 * C.KB_KEY + 9 * G, top + #C.KB_LETTERS * (C.KB_KEY_H + G) - G + P
+	f.numbersW, f.numbersH = P * 2 + 3 * C.KB_NUM_KEY + 2 * NG, top + #C.KB_NUMBERS * (C.KB_NUM_KEY_H + NG) - NG + P
+	-- the ring round the key the controller is on (one, moved from key to key; it takes no clicks)
+	f.ring = CreateFrame("Frame", nil, f, "BackdropTemplate")
+	if f.ring.SetBackdrop then f.ring:SetBackdrop({ edgeFile = WHITE8, edgeSize = 2 }) end
+	if f.ring.SetFrameLevel and f.GetFrameLevel then f.ring:SetFrameLevel((f:GetFrameLevel() or 1) + 5) end
+	f.ring:Hide()
 	f.ctlStripKind = "keys"
 	f.ctlBack = function() return C:KeyBack() end   -- B (PopupOpened's close handler asks this first)
+	f.SmartNavigationOnSelect = function(_, btn) C:KeyChosen(btn) end   -- the game's navigation chose a key
 	f:SetScript("OnHide", function() C:KeyboardHidden() end)
 	-- the box gone from the screen (its window closed): the keyboard goes too
 	f:SetScript("OnUpdate", function(fr)
@@ -1469,6 +1510,7 @@ function C:Keyboard()
 		Skins:Register(f, function(fr)
 			Skins:ApplyBackdrop(fr); local s = Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
 			if ns.Classic and ns.Classic.Dress then ns.Classic:Dress(fr, fr.classicSpec, ns.Classic.IsOn()) end
+			if C.keyboard and C.keyboard.open then C:KeyPaint() end   -- the ring's color follows the look
 		end)
 	end
 	f:Hide()
@@ -1500,38 +1542,112 @@ function C:TypeIn(box)
 	local t = box.GetText and box:GetText() or ""
 	-- as a phone does: an empty name starts with a capital; a search doesn't
 	local search = box.bsSearch or box.clearButton ~= nil
-	self.keyboard = { open = true, box = box, numbers = numbers, shift = (not numbers) and t == "" and not search }
+	self.keyboard = { open = true, box = box, numbers = numbers, search = search and true or false, shift = (not numbers) and t == "" and not search }
 	for _, b in ipairs(f.letters) do if numbers then b:Hide() else b:Show() end end
 	for _, b in ipairs(f.numbers) do if numbers then b:Show() else b:Hide() end end
 	f:SetSize(numbers and f.numbersW or f.lettersW, numbers and f.numbersH or f.lettersH)
+	local first = numbers and f.numbers[C.KB_FIRST_NUMBER] or f.letters[C.KB_FIRST_LETTER]
+	f.chosen = nil
 	self:KeyPaint()
 	f:Show()
-	self:PopupOpened(f, numbers and f.numbers[C.KB_FIRST_NUMBER] or f.letters[C.KB_FIRST_LETTER])
+	self:PopupOpened(f, first)
+	self:KeyChosen(first)   -- (2.5.0-beta11) lit from the start, whatever the game's navigation says when
 	self:CatcherRefresh()
 	return true
 end
 function C:KeyboardHidden()
 	local k = self.keyboard
 	if k then k.open = false end
+	local f = self.kb
+	if f then f.chosen = nil; if f.ring then f.ring:Hide() end end
 	self:StopKeyHold()
 	self:CatcherRefresh()
 end
--- The keyboard's line and its letters (capitals while Shift is on)
+-- (2.5.0-beta11) The light color: gold in the Classic look, the accent color in Modern
+function C:KeyGold()
+	local Cl = ns.Classic
+	if not (Cl and Cl.IsOn and Cl.IsOn()) then
+		local S = ns.Skins
+		if S and S.Color then
+			local ok, r, g, b = pcall(S.Color, S, "accent")
+			if ok and r then return { r, g, b } end
+		end
+	end
+	return C.KB_GOLD
+end
+-- One key's look: its face, edge and label, by what it is and what's happening to it
+function C:KeyLook(b)
+	local f, k = self.kb, self.keyboard
+	if not (f and b) then return end
+	local id = b.kbId
+	local face, edge, text = C.KB_FACE, C.KB_EDGE, C.KB_TEXT
+	local gold = self:KeyGold()
+	local lit = id == "shift" and k and k.shift and true or false
+	if id == "done" then face, edge, text = C.KB_DONE_FACE, C.KB_DONE_EDGE, C.KB_WHITE end
+	if lit then face, edge, text = C.KB_LIT_FACE, gold, gold end
+	if f.chosen == b then face, edge, text = C.KB_CHOSEN_FACE, gold, lit and gold or C.KB_WHITE end   -- Shift on: its word stays lit
+	if b.kbFlash then face, edge, text = gold, gold, C.KB_DARK end
+	b.kbFace, b.kbLit, b.kbText = face, lit, text   -- (what it shows, for the tests)
+	if b.SetBackdropColor then b:SetBackdropColor(face[1], face[2], face[3], 1); b:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1) end
+	if b.label then b.label:SetTextColor(text[1], text[2], text[3]) end
+end
+-- The key the controller (or the mouse) is on: lit, with the ring round it
+function C:KeyChosen(b)
+	local f = self.kb
+	if not (f and b and b.kbId and b:GetParent() == f) then return end
+	local was = f.chosen
+	f.chosen = b
+	if was and was ~= b then self:KeyLook(was) end
+	self:KeyLook(b)
+	local ring = f.ring
+	if ring then
+		local g = self:KeyGold()
+		ring:ClearAllPoints()
+		ring:SetPoint("TOPLEFT", b, "TOPLEFT", -3, 3); ring:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 3, -3)
+		if ring.SetBackdropBorderColor then ring:SetBackdropBorderColor(g[1], g[2], g[3], 0.9) end
+		ring:Show()
+	end
+end
+-- A key that just typed shows it, for a moment
+function C:KeyFlash(b)
+	if not b then return end
+	local token = (b.kbFlashToken or 0) + 1
+	b.kbFlashToken, b.kbFlash = token, true
+	self:KeyLook(b)
+	C_Timer.After(C.KB_FLASH, function()
+		if b.kbFlashToken ~= token then return end
+		b.kbFlash = nil
+		C:KeyLook(b)
+	end)
+end
+-- The key for an action on the keyboard in use (Delete or Space, for X and Y's flash)
+function C:KeyFor(id)
+	local f, k = self.kb, self.keyboard
+	if not (f and k) then return nil end
+	return (k.numbers and f.numbers or f.letters)[id]
+end
+-- The keyboard's line (what's typed, or a hint while it's empty) and every key's look
 function C:KeyPaint()
 	local f, k = self.kb, self.keyboard
 	if not (f and k and k.box) then return end
-	f.text:SetText((k.box:GetText() or "") .. C.KB_CARET)
-	for _, b in ipairs(f.letters) do
-		local id = b.kbId
-		if #id == 1 and id:match("%a") and b.label then b.label:SetText(k.shift and id:upper() or id) end
+	local g = self:KeyGold()
+	local caret = ("|cff%02x%02x%02x||r"):format(math.floor(g[1] * 255 + 0.5), math.floor(g[2] * 255 + 0.5), math.floor(g[3] * 255 + 0.5))
+	local t = k.box:GetText() or ""
+	if t ~= "" then
+		f.text:SetText(t:gsub("|", "||") .. caret)
+	else
+		local hint = k.box.bsHint
+		if type(hint) == "function" then hint = hint() end
+		if hint == nil then hint = k.numbers and "" or (k.search and C.KB_HINT_SEARCH) or C.KB_HINT_TYPE end
+		f.text:SetText(caret .. (hint ~= "" and ("|cff" .. C.KB_HINT_COLOR .. hint .. "|r") or ""))
 	end
-	local sh = f.letters.shift
-	if sh and sh.SetActive then sh:SetActive(k.shift and true or false) end
+	for _, b in ipairs(k.numbers and f.numbers or f.letters) do self:KeyLook(b) end
 	self:RefreshStrip(f)
 end
-function C:KeyPressed(id)
+function C:KeyPressed(id, b)
 	local k = self.keyboard
 	if not (k and k.open) then return end
+	if id ~= "done" then self:KeyFlash(b or self:KeyFor(id)) end
 	if id == "shift" then k.shift = not k.shift; self:KeyPaint()
 	elseif id == "space" then self:KeyType(" ")
 	elseif id == "delete" then self:KeyDelete()
