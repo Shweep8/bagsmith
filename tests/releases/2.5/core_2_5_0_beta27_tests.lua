@@ -175,3 +175,15 @@ do
 	local _, none = C:Neighbours(els, { split = false })
 	check(next(none) == nil, "one column: nothing across")
 end
+
+------------------------------------------------------------------------
+-- The notes and the version
+------------------------------------------------------------------------
+do
+	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
+	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
+	local flat = sec:gsub("\n%s*", " ")
+	check(flat:find("At the end of a row they go to the section beside it first, before your tabs or the Currency Drawer.", 1, true) ~= nil, "the notes: the section beside it first")
+	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
+	check(toc:find("## Version: 2.5.0-beta27", 1, true) ~= nil, "the version: 2.5.0-beta27")
+end

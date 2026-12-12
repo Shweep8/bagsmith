@@ -292,5 +292,5 @@ do
 	local flat = sec:gsub("\n%s*", " ")
 	check(flat:find("In Split View, Left and Right keep to the line you're on, across both columns, never up or down a row.", 1, true) ~= nil, "the notes: Split View's Left and Right")
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check(toc:find("## Version: 2.5.0-beta26", 1, true) ~= nil, "the version: 2.5.0-beta26")
+	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 26, "the version: 2.5.0-beta26 (or a later beta)")   -- (by design since 2.5.0-beta27: on to the next beta)
 end
