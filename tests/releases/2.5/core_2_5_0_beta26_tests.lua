@@ -109,3 +109,15 @@ do
 	for _, e in ipairs(els) do if e.y > rowY and (not nextRow or e.y < nextRow.y or (e.y == nextRow.y and e.x < nextRow.x)) then nextRow = e end end
 	check(last and nextRow and pad.go(last.b, "right") == nextRow.b, "one column: a row's end on to the next row's first, as before")
 end
+
+------------------------------------------------------------------------
+-- The notes and the version
+------------------------------------------------------------------------
+do
+	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
+	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
+	local flat = sec:gsub("\n%s*", " ")
+	check(flat:find("In Split View, Left and Right keep to the line you're on, across both columns, never up or down a row.", 1, true) ~= nil, "the notes: Split View's Left and Right")
+	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
+	check(toc:find("## Version: 2.5.0-beta26", 1, true) ~= nil, "the version: 2.5.0-beta26")
+end

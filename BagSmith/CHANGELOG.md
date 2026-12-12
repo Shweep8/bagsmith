@@ -4,11 +4,12 @@ New:
 - Controller support, built in. Turn on the game's Controller UI, and your controller moves through your bags and
   bank: pick up, put down and use items, jump from section to section with the shoulder buttons, reach your tabs,
   and open or close sections. Your tabs can be reached wherever they are, inside the window or out, and every move
-  goes along the row or column you're on, to the next thing that way. From a tab at the side, you go straight across
-  to what's beside it in your bags, and back. From the buttons above or below your bags, you land on their nearest
-  row, and from your bags' last row Down reaches the footer, however far you've scrolled. At the far end of a row or
-  column, with nothing more that way, you go round to the other end. More Actions opens an item's menu, to move it
-  to another section or a new one, favorite it, mark it as junk, track it as currency or share it in chat. Open your
+  goes along the row or column you're on, to the next thing that way. In Split View, Left and Right keep to the line
+  you're on, across both columns, never up or down a row. From a tab at the side, you go straight across to what's
+  beside it in your bags, and back. From the buttons above or below your bags, you land on their nearest row, and
+  from your bags' last row Down reaches the footer, however far you've scrolled. At the far end of a row or column,
+  with nothing more that way, you go round to the other end. More Actions opens an item's menu, to move it to
+  another section or a new one, favorite it, mark it as junk, track it as currency or share it in chat. Open your
   chat after sharing and the link is waiting there. Prompts under the window show what each button does, and menus,
   Filters and questions have prompts of their own, joined to their edge, so nothing covers them. The BagSmith
   Gamepad add-on is no longer needed.
