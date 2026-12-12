@@ -110,6 +110,158 @@ do
 	check(last and nextRow and pad.go(last.b, "right") == nextRow.b, "one column: a row's end on to the next row's first, as before")
 end
 
+-- the Currency Drawer open beside Split View: every row's end toward it goes in, and the column away from it goes across
+for _, pos in ipairs({ "bottom", "right" }) do
+	local n, M, pad, N, V, C = boot({ tabPosition = pos })
+	local byName = {}
+	for _, e in ipairs(C:Elements(V)) do byName[nm(e.b)] = e.b end
+	local wallet = V.btnCurrency
+	pad.select(V.frame, wallet); pad.click(wallet); settle(M, 6)
+	local D = n.Drawer.frame
+	check(D:IsShown(), pos .. ": (setup) the wallet opens the drawer")
+	local isD = {}
+	for _, st in ipairs(C:StopsIn(D)) do isD[st.b] = true end
+	local ps = N.stops(V.frame, { D })
+	local els = C:Elements(V)
+	local side = n.Drawer.side
+	local ends, endsIn, wrong = 0, 0, {}
+	for _, e in ipairs(els) do
+		if C:AtRowEdge(els, e, side) then ends = ends + 1; if isD[N.move(ps, e.b, side)] then endsIn = endsIn + 1 else wrong[#wrong + 1] = nm(e.b) end end
+	end
+	check(ends > 0 and endsIn == ends, ("%s: in Split View, every row's end toward the drawer goes in (%d of %d; %s)"):format(pos, endsIn, ends, table.concat(wrong, ", ")))
+	local across = side == "right" and N.move(ps, byName["Food 2"], "right") or N.move(ps, byName["Cloth 1"], "left")
+	check(across == (side == "right" and byName["Cloth 1"] or byName["Food 2"]), pos .. ": the column away from it still across, not into it (" .. nm(across) .. ")")
+	check((n.errors or 0) == 0, pos .. ": the drawer in Split View: no errors")
+end
+
+-- the mirror: a tall Consumables beside a short Trade Goods (the left column the taller), so Right goes across too; and
+-- across, the nearest line by the middles (then the nearer, then the list's order), in both shapes
+local function bootWith(food, cloth)
+	local prof = { skin = "modern", splitView = true, tabPosition = "bottom", fixW = 700, fixH = 640 }
+	local all = {}
+	for i = 1, food do all[#all + 1] = item(100 + i, "Food " .. i, 0, 5, "Consumable", "Food & Drink") end
+	for i = 1, cloth do all[#all + 1] = item(200 + i, "Cloth " .. i, 7, 5, "Trade Goods", "Cloth") end
+	for i = 1, 3 do all[#all + 1] = item(300 + i, "Recipe " .. i, 9, 1, "Recipe", "Leatherworking") end
+	for i = 1, 3 do all[#all + 1] = item(400 + i, "Quest " .. i, 12, 0, "Quest", "Quest") end
+	local B0, B1 = {}, {}   -- (the backpack's 16 slots, then the next bag)
+	for i, it in ipairs(all) do if i <= 16 then B0[#B0 + 1] = it else B1[#B1 + 1] = it end end
+	local n, M, pad, N = S.boot(prof, B0)
+	for i, it in ipairs(B1) do M.put(1, i, it) end
+	M.fire("BAG_UPDATE", 1); M.fire("BAG_UPDATE_DELAYED"); settle(M, 4)
+	local V, C = n.Window.main, n.Controller
+	n:RefreshViews(true); settle(M, 8); C:Link(V, true); settle(M, 3)
+	return n, M, pad, N, V, C
+end
+for _, shape in ipairs({ { "the tester's", 2, 24, "LEFT" }, { "the mirror", 16, 2, "RIGHT" } }) do
+	local label, food, cloth, way = shape[1], shape[2], shape[3], shape[4]
+	local n, M, pad, N, V, C = bootWith(food, cloth)
+	check(V.twoColumn, label .. ": (setup) Split View")
+	local els = C:Elements(V)
+	local items = 0
+	for _, e in ipairs(els) do if e.item then items = items + 1 end end
+	check(items == food + cloth + 6, ("%s: (setup) every item shown (%d)"):format(label, items))
+	local want = C:Neighbours(els, { split = true })
+	local half = V.frame:GetLeft() + V.frame:GetWidth() / 2
+	local isItem, isEl = {}, {}
+	for _, e in ipairs(els) do isItem[e.b] = e.item and true or false; isEl[e.b] = true end
+	local function col(b) return (mid(b)) < half end
+	local count, bad = { RIGHT = 0, LEFT = 0 }, {}
+	for _, e in ipairs(els) do
+		for _, d in ipairs({ "RIGHT", "LEFT" }) do
+			local t = want[e.b] and want[e.b][d]
+			if t and isEl[t] and col(t) ~= col(e.b) and not onLine(e.b, t) then
+				count[d] = count[d] + 1
+				local ex, ey = mid(e.b)
+				local tx, ty = mid(t)
+				local minDy
+				for _, o in ipairs(els) do
+					local ox, oy = mid(o.b)
+					if o.b ~= e.b and col(o.b) == col(t) and isItem[o.b] == isItem[e.b] and ((d == "RIGHT" and ox > ex + 1) or (d == "LEFT" and ox < ex - 1)) then
+						local dy = math.abs(oy - ey)
+						if not minDy or dy < minDy then minDy = dy end
+					end
+				end
+				local minDx
+				for _, o in ipairs(els) do
+					local ox, oy = mid(o.b)
+					if o.b ~= e.b and col(o.b) == col(t) and isItem[o.b] == isItem[e.b] and ((d == "RIGHT" and ox > ex + 1) or (d == "LEFT" and ox < ex - 1)) and math.abs(math.abs(oy - ey) - minDy) <= 0.5 then
+						local dx = math.abs(ox - ex)
+						if not minDx or dx < minDx then minDx = dx end
+					end
+				end
+				if math.abs(math.abs(ty - ey) - minDy) > 0.5 or math.abs(math.abs(tx - ex) - minDx) > 0.5 then bad[#bad + 1] = nm(e.b) .. " " .. d .. " to " .. nm(t) end
+			end
+		end
+	end
+	-- (the taller column's rows below the shorter one go across: Left in the tester's, Right in the mirror)
+	check(count[way] > 0, ("%s: %s goes across to another line (%d times)"):format(label, way == "LEFT" and "Left" or "Right", count[way]))
+	check(#bad == 0, label .. ": across, the nearest line by the middles, then the nearer (" .. table.concat(bad, "; ") .. ")")
+	if label == "the mirror" then
+		-- a left row's end below the short right section, Right: across to the right column, as the game would press it
+		local ps = N.stops(V.frame)
+		local byName = {}
+		for _, e in ipairs(els) do byName[nm(e.b)] = e.b end
+		local from
+		for _, e in ipairs(els) do
+			if e.item and col(e.b) and not (want[e.b] and want[e.b].RIGHT and col(want[e.b].RIGHT)) then
+				local t = want[e.b] and want[e.b].RIGHT
+				if t and not onLine(e.b, t) then from = e.b; break end
+			end
+		end
+		local got = from and N.move(ps, from, "right")
+		check(from and got and got ~= "stay" and isEl[got] and not col(got) and isItem[got], "the mirror: " .. nm(from) .. " Right across to the right column (" .. nm(got) .. ")")
+		-- the last Food row (two rows below Trade Goods' only row, just above Quest's): Right to Quest's line, the nearer
+		local last
+		for _, e in ipairs(els) do if e.item and col(e.b) and nm(e.b):find("^Food") and (not last or e.y > last.y or (e.y == last.y and e.x > last.x)) then last = e end end
+		local lt = last and want[last.b] and want[last.b].RIGHT
+		check(lt and nm(lt):find("^Quest"), "the mirror: the last Food row's end Right to the nearer line, Quest's below, not Trade Goods' above (" .. nm(lt) .. ")")
+	end
+	check((n.errors or 0) == 0, label .. ": no errors")
+end
+
+-- the line rule's pick at a row's end, kept to one kind (a section's name level with an item: never in the shapes
+-- above, Split View pairs its sections; a name of another height could be)
+do
+	local n, M, pad, N, V, C = boot({})
+	local byName = {}
+	for _, e in ipairs(C:Elements(V)) do byName[nm(e.b)] = e.b end
+	local fromItem, toName = byName["Cloth 15"], byName["[Quest]"]
+	local fromName, toItem = byName["[TradeGoods]"], byName["Cloth 1"]
+	local real, asked = C.LineFrom, {}
+	C.LineFrom = function(self, view, b, d)
+		if d == "RIGHT" and b == fromItem then asked.item = true; return toName end
+		if d == "RIGHT" and b == fromName then asked.name = true; return toItem end
+		return real(self, view, b, d)
+	end
+	C:Link(V, true); settle(M, 3)
+	C.LineFrom = real
+	check(asked.item and asked.name, "(setup) the line rule asked at both row ends")
+	local a, b = pad.links[fromItem] and pad.links[fromItem].right, pad.links[fromName] and pad.links[fromName].right
+	check(a ~= toName, "from an item, the line rule's section name not taken")
+	check(b ~= toItem, "from a section's name, the line rule's item not taken")
+	C:Link(V, true); settle(M, 3)
+end
+
+-- the skips themselves: on the line by half the taller's height; from an item no name, from a name no item
+do
+	local n, M, pad, N, V, C = boot({})
+	local function itemStop(x, y) return { b = { inLane = "A", rec = {} }, x = x, y = y, w = 37, h = 37 } end
+	local function nameStop(x, y) return { b = { laneId = "B" }, x = x, y = y, w = 200, h = 20 } end
+	local s = itemStop(300, 100)
+	check(not C.SKIP_NAMES(itemStop(10, 110), s) and not C.SKIP_ITEMS(nameStop(0, 112), nameStop(300, 112)), "an item from an item, a name from a name, on the line: kept")
+	check(C.SKIP_NAMES(nameStop(0, 105), s), "from an item, a name on its line: left out")
+	check(C.SKIP_ITEMS(itemStop(10, 100), nameStop(300, 108)), "from a name, an item on its line: left out")
+	check(not C.SKIP_NAMES(itemStop(10, 115), s) and C.SKIP_NAMES(itemStop(10, 120), s), "on the line: within half the taller's height (17 off kept, 20 off left out)")
+	-- the far end of the line, and what's that way, both with the skip
+	check(C:WrapTarget(s, "RIGHT", { s, itemStop(10, 100), nameStop(-200, 105) }, C.SKIP_NAMES) ~= nil and C:WrapTarget(s, "RIGHT", { s, itemStop(10, 100), nameStop(-200, 105) }, C.SKIP_NAMES).inLane == "A", "round from an item: the far item, not a name further along the line")
+	check(not C.ConeHas(s, "RIGHT", { s, nameStop(400, 105) }, C.SKIP_NAMES) and C.ConeHas(s, "RIGHT", { s, itemStop(400, 100) }, C.SKIP_NAMES), "that way: a name doesn't count from an item, an item does")
+	-- a way round made again with another skip is a new one (Split View turned on or off, the same far end)
+	local from, to = V.btnCurrency, V.btnGlobal
+	local f1 = C:WrapLink(from, "RIGHT", to, V.frame, nil)
+	local f2 = C:WrapLink(from, "RIGHT", to, V.frame, C.SKIP_NAMES)
+	check(f1 ~= f2 and C:WrapLink(from, "RIGHT", to, V.frame, C.SKIP_NAMES) == f2, "a way round kept while its skip is the same, made again when it changes")
+end
+
 ------------------------------------------------------------------------
 -- The notes and the version
 ------------------------------------------------------------------------
