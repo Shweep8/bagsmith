@@ -180,6 +180,8 @@ local function row(f, i)
 	r.down:SetSize(20, 20); r.down:SetPoint("RIGHT", 0, 0)
 	r.remove = ns.IconButton(r, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Stop Tracking", function(b) ns.Marks:Untrack(b:GetParent().id); Drawer:Refresh() end)
 	r.remove:SetSize(16, 16); r.remove:SetPoint("RIGHT", -2, 0)
+	-- (2.5.0-beta24) with a controller the row is the stop: Select pins it, More Actions has the rest (Core/Controller.lua)
+	if ns.Controller and ns.Controller.DrawerRowMade then ns.Controller:DrawerRowMade(r) end
 	f.rows[i] = r
 	return r
 end

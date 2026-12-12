@@ -60,13 +60,17 @@ for count = 1, 4 do
 	end
 	check(reached == 10 and right == 10, ("%d suggestion(s): Up from all ten number keys reaches the one over it (%d, %d)"):format(count, reached, right))
 	-- along the row, staying put at its ends
+	-- (by design since 2.5.0-beta24: at its ends round to the other end where nothing lies that way, else held; Up to
+	-- the keyboard's Clear, at the line's end)
 	local along = true
 	for j, c in ipairs(shown) do
 		local l, r = pad.go(c, "left"), pad.go(c, "right")
-		if l ~= (shown[j - 1] or C.STAY) or r ~= (shown[j + 1] or C.STAY) then along = false end
-		if pad.go(c, "up") ~= C.STAY then along = false end
+		local okL = l == shown[j - 1] or (j == 1 and (l == C.STAY or l == shown[#shown]))
+		local okR = r == shown[j + 1] or (j == #shown and (r == C.STAY or r == shown[1]))
+		if not (okL and okR) then along = false end
+		if pad.go(c, "up") ~= kb.clear then along = false end
 	end
-	check(along, ("%d suggestion(s): Left and Right go along the row and stay put at its ends; Up stays"):format(count))
+	check(along, ("%d suggestion(s): Left and Right go along the row (round, or held, at its ends); Up goes to Clear"):format(count))
 	-- down to the key under its middle
 	local back = true
 	for _, c in ipairs(shown) do
@@ -89,9 +93,10 @@ check(pad.go(two[2], "left") == two[1] and pad.go(two[1], "right") == two[2], "t
 -- the row emptied: the links let go
 C:KeySet("zzz")
 local let = true
-for _, id in ipairs(digits) do if pad.go(kb.letters[id], "up") ~= nil then let = false end end
+-- (by design since 2.5.0-beta24: the number keys' Up goes to Clear, at the line's end)
+for _, id in ipairs(digits) do if pad.go(kb.letters[id], "up") ~= kb.clear then let = false end end
 for _, c in ipairs(kb.chips) do for _, d in ipairs({ "up", "down", "left", "right" }) do if pad.go(c, d) ~= nil then let = false end end end
-check(let, "nothing suggested: the number keys' Up back to the game's own, the row's links gone")
+check(let, "nothing suggested: the number keys' Up to Clear, the row's links gone")
 pad.back(kb)
 -- a box with no words, right after a search that had some: none left
 words = { "apple", "apricot" }
@@ -101,8 +106,8 @@ pad.back(kb)
 local plain = CreateFrame("EditBox", nil, host, "InputBoxTemplate"); plain:Show()
 C:TypingBox(plain); pad.click(plain); C:KeySet("ap")
 local none = true
-for _, id in ipairs(digits) do if pad.go(kb.letters[id], "up") ~= nil then none = false end end
-check(none, "a name box: no links from the number keys")
+for _, id in ipairs(digits) do if pad.go(kb.letters[id], "up") ~= kb.clear then none = false end end
+check(none, "a name box: no suggestions, the number keys' Up to Clear")   -- (by design since 2.5.0-beta24)
 pad.back(kb)
 -- in a fight, nothing is set (the keyboard closes anyway)
 local src = slurp("BagSmith/Core/Controller.lua")

@@ -1561,6 +1561,19 @@ function MR:Frame()
 		end
 		return nil
 	end
+	-- (2.5.0-beta24, Shweep on beta23: "with a long list like you see here, it feels awkward to get to the Destroy / Protect
+	-- buttons as you have to scroll list first") Up from the button under the list (and Protect) goes back to the way
+	-- chosen, while it shows; Select on a way (MR:Paint, onPick) takes the controller down to that button.
+	f.ctlLinks = function(fr, want, stops)
+		local chosen = fr.ctlFirst and fr.ctlFirst(fr)
+		if not chosen then return end
+		for _, s in ipairs(stops or {}) do
+			if s.b == chosen and s.inView == false then return end
+		end
+		for _, b in ipairs({ fr.act, fr.protect }) do
+			if b and b:IsShown() then want[b] = want[b] or {}; want[b].UP = chosen end
+		end
+	end
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(W, 200); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end   -- above the bags window, and forward when clicked
@@ -1977,7 +1990,12 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 		for _, o in ipairs(options) do
 			local on = o == chosen
 			o.row.hl:SetShown(on); o.row.dotFill:SetShown(on)
-			o.row.onPick = function() MR.sel = o.key; MR.selPicked = true; MR:Disarm(); MR:Paint() end
+			o.row.onPick = function()
+				MR.sel = o.key; MR.selPicked = true; MR:Disarm(); MR:Paint()
+				-- (2.5.0-beta24) with a controller: on to the button that does it (Destroy still asks on it, twice)
+				local C = ns.Controller
+				if C and C.enabled and C.TargetIn and MR.frame and MR.frame.act and MR.frame.act:IsShown() then C:TargetIn(MR.frame, MR.frame.act) end
+			end
 		end
 		placeRule(f, f.rule2, y + 6); y = y + 14
 		local withProtect = chosen.protect ~= nil

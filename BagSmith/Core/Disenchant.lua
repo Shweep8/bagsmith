@@ -1137,6 +1137,11 @@ function DE:OfferAnyway(e, sure)
 		end)
 	end
 	self:Refresh()
+	-- (2.5.0-beta24, Shweep on beta23: "I could get to the Disenchant Anyway button but pressing it did nothing") with a
+	-- controller, the choice moves onto the Disenchant button now in that place (live DE.ARM_HOLD seconds later, as for
+	-- the mouse)
+	local C = ns.Controller
+	if C and C.enabled and C.TargetIn and self.frame and self.button and self.button:IsShown() then C:TargetIn(self.frame, self.button) end
 	return true
 end
 -- Hold Back: the offer on this piece is taken back, all of it.

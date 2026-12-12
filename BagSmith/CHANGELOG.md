@@ -6,10 +6,12 @@ New:
   and open or close sections. Your tabs can be reached wherever they are, inside the window or out, and every move
   goes along the row or column you're on, to the next thing that way. From a tab at the side, you go straight across
   to what's beside it in your bags, and back. From the buttons above or below your bags, you land on their nearest
-  row. More Actions opens an item's menu, to move it to another section or a new one, favorite it, mark it as junk,
-  track it as currency or share it in chat. Open your chat after sharing and the link is waiting there. Prompts
-  under the window show what each button does, and menus, Filters and questions have prompts of their own, joined to
-  their edge, so nothing covers them. The BagSmith Gamepad add-on is no longer needed.
+  row, and from your bags' last row Down reaches the footer, however far you've scrolled. At the far end of a row or
+  column, with nothing more that way, you go round to the other end. More Actions opens an item's menu, to move it
+  to another section or a new one, favorite it, mark it as junk, track it as currency or share it in chat. Open your
+  chat after sharing and the link is waiting there. Prompts under the window show what each button does, and menus,
+  Filters and questions have prompts of their own, joined to their edge, so nothing covers them. The BagSmith
+  Gamepad add-on is no longer needed.
 - With a controller, More Actions can also split a stack, disenchant an item, feed your pet or destroy an item,
   and your controller works in all of BagSmith's menus, in Filters and in its questions. The triggers move between
   your bags, your bank and the game's other open windows. The window you're on glows, just like the game's own.
@@ -18,23 +20,27 @@ New:
   Helpers' lists, sharing a profile, the section editor and each bag's own window. Each one glows while it has
   your controller, with its prompts under it, and Switch Window on the triggers moves between it, your bags and
   the game's other windows, like the loot window. Back closes it and takes you back where you were. The Loot
-  Helper starts on the way to make room it chose, and the Disenchant Helper on the item it chose. One that opens
-  during a fight is yours as soon as the fight ends. In Settings, Back folds the card you're in. In the icon
-  picker, the icons scroll as you move, the shoulder buttons turn a page and Use takes the icon you picked. In
-  Global Inventory, Select shows or hides an item's characters, and Back hides them again. The Currency Drawer is
-  right beside your bags. With every bag slot full, a bag's menu has Swap In For..., to choose which bag it
-  replaces. On a bag slot, More Actions can take a bag out or open its window, and the window's own menu has Clean
-  Up and Bag Sorting. The right stick scrolls BagSmith's windows too. On a section or a tab, More Actions opens
-  its own menu, and the right stick scrolls your bags. Each section's own buttons, like Clear Recent, are right of
-  its name, and in its menu too. While you hold an item, Use puts it down in a free slot, in any view. For a stack
-  you just split, it says Place Split. Something you put on the ground, like a campfire or a sleeping bag, waits
-  after Use: for now the game only lets your mouse put it down, and a note at the bottom of your screen says so.
-  Back cancels it, even once your bags close.
+  Helper starts on the way to make room it chose, and Select on any way takes you straight to its button, Destroy
+  or the like, with Up back to the list. The Disenchant Helper starts on the item it chose, and Disenchant Anyway
+  works with your controller too. On an empty Gear Sets tab, Create Gear Set is right under the buttons above it.
+  One that opens during a fight is yours as soon as the fight ends. In Settings, Back folds the card you're in. In
+  the icon picker, the icons scroll as you move, the shoulder buttons turn a page and Use takes the icon you
+  picked. In Global Inventory, Select shows or hides an item's characters, and Back hides them again. The Currency
+  Drawer is right beside your bags, straight across from every row: Select pins or unpins a currency, and More
+  Actions can also move a pinned one up or down, or stop tracking an item. With every bag slot full, a bag's menu
+  has Swap In For..., to choose which bag it replaces. On a bag slot, More Actions can take a bag out or open its
+  window, and the window's own menu has Clean Up and Bag Sorting. The right stick scrolls BagSmith's windows too.
+  On a section or a tab, More Actions opens its own menu, and the right stick scrolls your bags. Each section's
+  own buttons, like Clear Recent, are right of its name, and in its menu too. While you hold an item, Use puts it
+  down in a free slot, in any view. For a stack you just split, it says Place Split. Something you put on the
+  ground, like a campfire or a sleeping bag, waits after Use: for now the game only lets your mouse put it down,
+  and a note at the bottom of your screen says so. Back cancels it, even once your bags close.
 - With a controller, you can type too. Choose a search box, or a box for a name, and BagSmith's own keyboard opens
   at the bottom of your screen, with big, bold keys and the one you're on lit up. As you type a search, it suggests
   words from what's really there, like the items in your bags, and the right shoulder button finishes the word for
-  you. Boxes for numbers get a number pad, and the shoulder buttons change the number. In your bags, the View button
-  opens the search. In the Classic look, the keyboard wears the same window frame as your bags.
+  you. Boxes for numbers get a number pad, and the shoulder buttons change the number. Clear, at the end of the
+  line, empties it in one press. In your bags, the View button opens the search. In the Classic look, the keyboard
+  wears the same window frame as your bags.
 - With a controller, you can move and size your bags and bank right on your screen. Choose Move & Size from More
   Actions on the window's toolbar, or the button in Settings > Windows: the D-pad moves the window a little at a
   time, and it can also make the window wider, narrower, taller or shorter, its size shown right in the middle.

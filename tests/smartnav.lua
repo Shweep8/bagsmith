@@ -159,12 +159,13 @@ return function(M, G, pad)
 			local _, _, bw, bh = b:GetRect()
 			for dir, d in pairs(DIRS) do
 				local to, how = N.move(r.all, b, dir)
-				local beyond, sameLine
+				local beyond, sameLine, cone45
 				for _, t in ipairs(valid) do
 					if t.b ~= b then
 						local x, y = mid(t.b)
 						local dx, dy = x - bx, y - by
 						local len = math.sqrt(dx * dx + dy * dy)
+						if len > 0 and (dx * d[1] + dy * d[2]) / len >= math.cos(math.rad(45)) - 1e-9 then cone45 = true end
 						if len > 0 and (dx * d[1] + dy * d[2]) / len > math.cos(math.rad(80)) then
 							if not beyond or len < beyond.len then beyond = { b = t.b, len = len } end
 							local _, _, tw, th = t.b:GetRect()
@@ -184,7 +185,14 @@ return function(M, G, pad)
 					local dx, dy = x - bx, y - by
 					local len = math.sqrt(dx * dx + dy * dy)
 					-- (2.5.0-beta14) a press that goes the other way is wrong whether or not anything lies the way pressed
-					if len > 0 and (dx * d[1] + dy * d[2]) / len <= 0 then
+					local _, _, tw0, th0 = to:GetRect()
+					local off0 = d[1] ~= 0 and math.abs(dy) or math.abs(dx)
+					local tol0 = (d[1] ~= 0) and (math.max(bh, th0 or 0) / 2) or (math.max(bw, tw0 or 0) / 2)
+					-- (by design since 2.5.0-beta24, Shweep: wraparound "would apply everywere") round to the far end of
+					-- the same row or column, where nothing lies within the game's own 45 degrees that way
+					if len > 0 and (dx * d[1] + dy * d[2]) / len <= 0 and not cone45 and off0 <= tol0 then
+						-- (a wrap)
+					elseif len > 0 and (dx * d[1] + dy * d[2]) / len <= 0 then
 						out[#out + 1] = { kind = "back", from = b, dir = dir, to = to, beyond = beyond and beyond.b, how = how }
 					elseif sameLine and sameLine.b ~= to then
 						local _, _, tw, th = to:GetRect()

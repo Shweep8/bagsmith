@@ -178,7 +178,10 @@ local inRow = {}
 for i, rw in ipairs(rows) do for _, e in ipairs(rw) do inRow[e.b] = i end end
 check(#rows >= 3 and segs and inRow[segs[1]] == #rows and inRow[segs[2]] == #rows and inRow[segs[3]] == #rows and inRow[V.btnSort] == #rows, "the Sections buttons and Sort are the lowest row")
 check(pad.go(segs[2], "right") == segs[3] and pad.go(segs[3], "right") == V.btnSort, "right from By Section: By Bag, then Sort (" .. tostring(pad.go(segs[2], "right")) .. ")")
-check(pad.go(segs[3], "left") == segs[2] and pad.go(low[1].b, "left") == true and pad.go(low[#low].b, "right") == true, "left back along it; at its ends, it stays")
+-- (by design since 2.5.0-beta24, Shweep: wraparound "would apply everywere": at its ends, round to the other end, where
+-- nothing lies that way; held where something does)
+local function endOk(b, dir, other) local t = pad.go(b, dir); return t == other or t == true end
+check(pad.go(segs[3], "left") == segs[2] and endOk(low[1].b, "left", low[#low].b) and endOk(low[#low].b, "right", low[1].b), "left back along it; at its ends, round to the other end (or held)")
 local rightEnd = low[#low].b
 check(inRow[rightEnd] == #rows and rightEnd ~= V.btnSort, "Sort leads on to the icons at the row's right end")
 local function within(b, i) return b ~= nil and b ~= true and inRow[b] == i end
@@ -186,7 +189,9 @@ local function within(b, i) return b ~= nil and b ~= true and inRow[b] == i end
 -- above when none is on it)
 local function above(b, i) return b ~= nil and b ~= true and inRow[b] ~= nil and inRow[b] < i end
 check(above(pad.go(segs[2], "up"), #rows) and above(pad.go(V.btnFilter, "up"), inRow[V.btnFilter]), "up: a row above (its column first), then above that")
-check(pad.go(rows[1][1].b, "up") == true, "the top row: up stays")
+-- (by design since 2.5.0-beta24: round to the bottom of its column, where nothing lies that way)
+local topUp = pad.go(rows[1][1].b, "up")
+check(topUp == true or (topUp and topUp ~= true and inRow[topUp] == nil), "the top row: up goes round to the bottom of its column (or is held)")
 local down = pad.go(segs[2], "down")
 local inList = false
 for _, b in ipairs(V.used) do if b == down then inList = true end end
@@ -213,7 +218,8 @@ C, V = n.Controller, n.Window.main
 segs = V.grpSegBtns
 check(pad.go(segs[2], "right") == segs[3] and pad.go(segs[3], "right") == V.btnSort, "Modern: right from By Section to By Bag, then Sort")
 local rowsM = C:TopRows(V)
-check(#rowsM >= 2 and pad.go(rowsM[1][1].b, "up") == true, "Modern: the rows from the title down")
+local topUpM = pad.go(rowsM[1][1].b, "up")   -- (by design since 2.5.0-beta24: round, as above)
+check(#rowsM >= 2 and (topUpM == true or (topUpM and topUpM ~= true)), "Modern: the rows from the title down")
 
 ------------------------------------------------------------------------
 -- 4. /bs debug: where a refusal came from

@@ -368,5 +368,5 @@ do
 	check(flat:find("for now the game only lets your mouse put it down, and a note at the bottom of your screen says so. Back cancels it, even once your bags close.", 1, true) ~= nil, "the notes: the campfire, put down with the mouse")
 	check(flat:find("at your feet", 1, true) == nil, "and no longer \"at your feet\"")
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check(toc:find("## Version: 2.5.0-beta23", 1, true) ~= nil, "the version: 2.5.0-beta23")
+	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 23, "the version: 2.5.0-beta23 (or a later beta)")   -- (by design since 2.5.0-beta24: on to the next beta)
 end
