@@ -121,12 +121,25 @@ QS.ALL_STEPS = {
 	-- (hide), so a fresh install with a controller meets it on its first run; mouse players never see it (they drag the
 	-- title and the corner) and its place in the count and the bar isn't there for them. No Settings rows: a button that
 	-- starts Move & Size on the bags (the controller stays here; A or B brings it back, the line under it updated).
-	{ name = "Place Your Bags", key = "place", sub = true, ask = "Where do your bags go?", kicker = "WITH A CONTROLLER",
+	{ name = "Place Your Bags", key = "place", sub = true, ask = "Where do your bags go?", kicker = "WITH A GAMEPAD",   -- (2.5.0-beta28: Gamepad, his word)
 		line = "Move and size your bags right on your screen. You can do this again anytime from More Actions on the bags' toolbar, or Settings > Windows.",
 		rows = {}, noWhere = true,
 		hide = function() local c = ns.Controller; return not (c and c.On and c:On()) end,
 		draw = function(P) QS.DrawPlace(P) end,
 		tell = function() return QS.PlaceWhere(true) or "" end },
+	-- (2.5.0-beta28, Shweep: "ideally this is quick setup if using a controller, with the other controller only setting", then
+	-- "call it Gamepad Setup in Quick Setup") Gamepad Setup, right after Place Your Bags and like it shown only with the
+	-- Controller UI on: Wrap Around at the Edges and Wrap Around To (Settings > Windows > Gamepad), as picture cards
+	{ name = "Gamepad Setup", key = "gamepad", sub = true, ask = "What happens at the edge of your bags?", kicker = "WITH A GAMEPAD",
+		line = "At the far end of a row, with nothing more that way, your gamepad can go round to the other end, or out to your tabs at the side.",
+		rows = { "ctlWrap", "ctlWrapTo" },
+		hide = function() local c = ns.Controller; return not (c and c.On and c:On()) end,
+		tell = function()
+			local db = ns.db or {}
+			if db.ctlWrap == false then return QS.TELL.wrapOff end
+			if db.ctlWrapTo == "tabs" and Panel.WrapToWhy(db) == nil then return QS.TELL.wrapTabs end
+			return QS.TELL.wrapBags
+		end },
 	{ name = "Sections", key = "sections", ask = "Group your items?", line = "By type, by bag, or not at all. Your bags and bank both open this way.",
 		rows = { "grp", "reagent" }, says = { "grp" } },
 	-- (2.3.0-beta5, Shweep: "update finishing touches too as it is kinda odd what it is called and where it is in the order
@@ -229,7 +242,9 @@ QS.TELL = { loot = "Loot", de = "Disenchant", off = "Off",
 	solidLock = "Solid, clicks go to the game", fadeHover = "Fades, brightens on mouseover",
 	fadeHoverLock = "Fades, brightens, no clicks",
 	-- (2.3.0-beta2) the Auto Size step's: which of the two grow
-	autoBoth = "Height and width", autoHeight = "Height", autoWidth = "Width" }
+	autoBoth = "Height and width", autoHeight = "Height", autoWidth = "Width",
+	-- (2.5.0-beta28) the Gamepad Setup step's
+	wrapBags = "Within your bags", wrapTabs = "To your tabs", wrapOff = "Stops at the edge" }
 -- the Helpers step's line, a sentence for each helper it shows
 QS.HELPERS = {
 	loot = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest.",

@@ -9,7 +9,7 @@ check(ver == "2.5.0-beta5" or ver:find("^2%.5%.0%-beta[6-9]") or ver:find("^2%.5
 local log = slurp("BagSmith/CHANGELOG.md")
 local top = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## 2%.4%.1\n") or ""
 local flat = top:gsub("\n  ", " ")
-check(flat:find("BagSmith's windows work with your controller too: Settings, Quick Setup, the Disenchant and Loot Helpers and the rest.", 1, true) ~= nil,
+check(flat:find("BagSmith's windows work with your gamepad too: Settings, Quick Setup, the Disenchant and Loot Helpers and the rest.", 1, true) ~= nil,   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 	"the changelog names BagSmith's windows with the controller")
 check(flat:find("On a section or a tab, More Actions opens its own menu, and the right stick scrolls your bags.", 1, true) ~= nil, "and the section and tab menus, and the right stick")
 check(not flat:find("Heads up", 1, true), "no Heads up")

@@ -155,6 +155,10 @@ local DEFAULTS = {
 	combatHover = false,   -- (2.4.1) Brighten on Mouseover in combat: while faded in a fight, the window pointed at shows at its normal opacity
 	combatLockOwn = true,  -- (2.4.1) Prevent Accidental Clicks in Combat works on its own; a profile from before has been brought along once
 	lockWindows = false,                     -- (1.7.0-beta2) BagSmith's windows can't be moved or resized
+	-- (2.5.0-beta28, Shweep: "can we make wraparound a setting", "a setting about if wraparound escapes to tabs or stays
+	-- within the grid?") with a gamepad: Wrap Around at the Edges (beta24's way round; off, it stops at the edge) and
+	-- Wrap Around To, with the tabs at a side: "bags" (within your bags) or "tabs" (out to the tab on that line)
+	ctlWrap = true, ctlWrapTo = "bags",
 	bgOpacity = 1,                           -- (1.6.0) the bag windows' frame and backdrop (items and text stay crisp)
 	bgWhole = false,                         -- (1.6.0) Whole Window: the bag windows' items, text and buttons follow it too
 	fadeMoving = false, movingAlpha = 0.5,   -- (1.6.0) the bag windows fade while the character moves (until it stops)
@@ -532,6 +536,7 @@ local validators = {
 	tabStyle = oneOf("text", "both", "icons"), tabIcons = tabIconsValidator,   -- (2.0.0-beta2; beta26: "both", Icons and Names)
 	tabPosition = oneOf("bottom", "left", "right"),   -- (2.0.0-beta3)
 	tabBottom = oneOf("auto", "below", "inside"),   -- (2.0.0-beta4)
+	ctlWrapTo = oneOf("bags", "tabs"),   -- (2.5.0-beta28)
 	skin = oneOf("modern", "classic"), border = oneOf("all", "unc", "off"), borderWeight = oneOf("normal", "bold"),
 	accent = function(v) v = type(v) == "string" and v:lower():gsub("^#", "") or ""; return v:match("^%x%x%x%x%x%x$") and v or nil end,
 	iconItemLevelColor = function(v) v = type(v) == "string" and v:lower():gsub("^#", "") or ""; return v:match("^%x%x%x%x%x%x$") and v or nil end,

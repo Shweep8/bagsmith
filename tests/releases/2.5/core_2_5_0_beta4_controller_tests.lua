@@ -178,9 +178,9 @@ do
 	local P = n4.SettingsPanel
 	local function more(title) for _, w in ipairs(P.pools.more or {}) do if w:IsShown() and w.title == title then return w end end end
 	P:Show(); M4.runTimers(); P:ShowPage("window"); M4.runTimers()
-	local card = more("Controller")
-	check(card and card.summary == "Controller UI is on", "the Controller card on Windows: its line says the Controller UI is on")
-	P:OpenMore("window/Controller", true); P:Refresh(); M4.runTimers()
+	local card = more("Gamepad")   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
+	check(card and card.summary == "Controller UI is on", "the Gamepad card on Windows: its line says the Controller UI is on")
+	P:OpenMore("window/Gamepad", true); P:Refresh(); M4.runTimers()   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 	local cmds = {}
 	for _, w in ipairs(P.pools.cmd or {}) do if w:IsShown() then cmds[#cmds + 1] = w.cmd.text end end
 	check(table.concat(cmds, ",") == "Select,Use,More Actions,Shoulders,Triggers,Back", "what each button does, by name (" .. table.concat(cmds, ",") .. ")")
@@ -194,7 +194,7 @@ do
 	for _, word in ipairs({ "controller", "gamepad" }) do
 		P:SetQuery(word); M4.runTimers()
 		local found, said = false, false
-		for _, h in ipairs(P.pools.head or {}) do if h:IsShown() and tostring(h.text and h.text.text):find("Controller", 1, true) then found = true end end
+		for _, h in ipairs(P.pools.head or {}) do if h:IsShown() and tostring(h.text and h.text.text):find("Gamepad", 1, true) then found = true end end   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 		for _, w in ipairs(P.pools.cmd or {}) do if w:IsShown() and w.cmd.text == "More Actions" then said = true end end
 		check(found and said, "a search for \"" .. word .. "\" finds the card, with what the buttons do")
 	end
@@ -202,7 +202,7 @@ do
 	-- the Controller UI switched off: the card's line says so
 	_G.InputUtil.IsGamepadUIEnabled = function() return false end
 	P:Refresh(); M4.runTimers()
-	card = more("Controller")
+	card = more("Gamepad")   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 	check(card and card.summary == "Controller UI is off", "the Controller UI off: the card's line says so")
 	check((n4.errors or 0) == 0, "no errors")
 end

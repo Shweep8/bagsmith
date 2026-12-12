@@ -33,9 +33,9 @@ if nw then for _ in ((top:sub(nw + 1) .. "\n\n"):match("^(.-)\n\n")):gmatch("\n%
 -- (by design since 2.5.0-beta12: a fifth, Move & Size with a controller)
 check(nw and count == 9, "New: nine entries (" .. count .. ")")   -- (by design since 2.5.0-beta18: Teozard's All Tab Shows Combined and Recent Tab; it was five) (by design since 2.5.0-beta22: Library Books and the Tooltip rule)
 local flat = top:gsub("\n  ", " ")
-check(flat:find("\n- Controller support, built in. Turn on the game's Controller UI", 1, true) and flat:find("The BagSmith Gamepad add-on is no longer needed.", 1, true),
-	"the entry: controller support, built in; the companion no longer needed")
-check(flat:find("\n- With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a controller in combat.", 1, true) ~= nil,
+check(flat:find("\n- Gamepad support, built in. Turn on the game's Controller UI", 1, true) and flat:find("The BagSmith Gamepad add-on is no longer needed.", 1, true),
+	"the entry: gamepad support, built in; the companion no longer needed")   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
+check(flat:find("\n- With a gamepad, your bags close when a fight starts, since the game won't let an addon's bags work with a gamepad in combat.", 1, true) ~= nil,   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 	"the entry: why the bags close in a fight with a controller (Shweep's callout words)")
 local long, dash = false, false
 for line in (top .. "\n"):gmatch("(.-)\n") do
@@ -58,5 +58,5 @@ M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers
 local before = #M.log
 SlashCmdList.BAGSMITH("gamepad")
 local said = table.concat(M.log, "\n", before + 1)
-check(said:find("Controller support is built into BagSmith now. Turn on the game's Controller UI, and your bags work with your controller.", 1, true) ~= nil, "/bs gamepad: controller support is built in")
+check(said:find("Gamepad support is built into BagSmith now. Turn on the game's Controller UI, and your bags work with your gamepad.", 1, true) ~= nil, "/bs gamepad: gamepad support is built in")   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 check((n.errors or 0) == 0, "no errors")

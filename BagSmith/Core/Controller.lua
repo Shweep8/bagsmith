@@ -27,12 +27,12 @@ ns.filesRead = ns.filesRead or {}; ns.filesRead["Core/Controller.lua"] = true   
 local C = {}
 ns.Controller = C
 
-C.COMBAT_NOTE = "With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a controller in combat. You can open them again once the fight is over."
-C.COMBAT_ERROR = "Your bags can't open with a controller during a fight."
+C.COMBAT_NOTE = "With a gamepad, your bags close when a fight starts, since the game won't let an addon's bags work with a gamepad in combat. You can open them again once the fight is over."   -- (2.5.0-beta28: gamepad, his word)
+C.COMBAT_ERROR = "Your bags can't open with a gamepad during a fight."
 -- The retired Gamepad companion still turned on: it drives the controller its own way (its own bindings, highlight and
 -- combat driver), so BagSmith stays out of its way rather than both answering the same buttons.
 C.COMPANION = "BagSmith_Gamepad"
-C.COMPANION_NOTE = "Controller support is built into BagSmith now. The BagSmith Gamepad add-on is still on, so BagSmith leaves your controller to it. To use the built-in support, disable BagSmith Gamepad in the game's AddOns list."
+C.COMPANION_NOTE = "Gamepad support is built into BagSmith now. The BagSmith Gamepad add-on is still on, so BagSmith leaves your gamepad to it. To use the built-in support, disable BagSmith Gamepad in the game's AddOns list."
 C.GLOW_LAYOUT = "Dialog"   -- the game's focus glow shape (its diamond metal frame, close to the window's edge)
 
 local DIRS = { "UP", "DOWN", "LEFT", "RIGHT" }
@@ -670,8 +670,9 @@ function C:Link(view, refresh)
 	-- (2.5.0-beta23) to the piece beside it on its line (C:SideLines), the handle or current tab where none can be read
 	local side, door = self:EdgeDoor(view)
 	local doorDir = door and ((side == "left" and "LEFT") or (side == "right" and "RIGHT")) or nil
+	local lines   -- (2.5.0-beta28) kept for the way round to the tabs (Wrap Around To: Your Tabs)
 	if doorDir then
-		local lines = self:SideLines(view, els)
+		lines = self:SideLines(view, els)
 		local at = side
 		for _, e in ipairs(els) do
 			-- (2.5.0-beta27) Split View: not where the section beside it is that way (C:Neighbours' across, besideSec): the
@@ -711,12 +712,18 @@ function C:Link(view, refresh)
 		if n and me and me.inView ~= false then
 			for _, d in ipairs(DIRS) do
 				if n[d] == nil or n[d] == C.STAY then
-					local skip = split and (d == "LEFT" or d == "RIGHT") and (e.item and C.SKIP_NAMES or C.SKIP_ITEMS) or nil   -- (2.5.0-beta26)
+					local sideways = d == "LEFT" or d == "RIGHT"
+					local skip = split and sideways and (e.item and C.SKIP_NAMES or C.SKIP_ITEMS) or nil   -- (2.5.0-beta26)
 					local t
-					if skip then
+					if sideways then
 						-- (2.5.0-beta26) Split View: round within the list's own line (never out to the tabs), what's on the line
-						-- that way the only thing that stops it
-						if not C.ConeHas(me, d, stops, skip) then t = self:WrapTarget(me, d, listStops, skip) end
+						-- that way the only thing that stops it. (2.5.0-beta28) Every view the same (Wrap Around To: Your Bags; one
+						-- column's two ends went round over every stop, a tab among them); or, with Your Tabs and the tabs at the
+						-- other side, out to the tab on its line (or the handle): where its row's end toward them goes
+						if not C.ConeHas(me, d, stops, skip) then
+							if doorDir and d ~= doorDir and self:WrapToTabs() then t = (lines and lines.fromList[e.b]) or door
+							else t = self:WrapTarget(me, d, listStops, skip) end
+						end
 					else
 						t = self:WrapTarget(me, d, stops)
 					end
@@ -1526,6 +1533,12 @@ end
 -- guess finding nothing too), or is held at a row's end with nothing that way either: round to the far end of the same
 -- row (left, right) or column (up, down). Nil if anything is that way, or nothing else is on that line.
 C.WRAP_CONE = math.cos(math.rad(45))
+-- (2.5.0-beta28, Shweep: "can we make wraparound a setting", then "Yes to all above") Wrap Around at the Edges (ctlWrap,
+-- on unless turned off): off, no way round anywhere (each place as before beta24: held at the edge, or the game's own
+-- guess); Wrap Around To (ctlWrapTo), with the tabs at a side: "bags", within the list, or "tabs", out to the tab on
+-- the line (C:Link). Settings > Windows > Gamepad and Quick Setup's Gamepad Setup.
+function C:WrapOn() local db = ns.db; return not (db and db.ctlWrap == false) end
+function C:WrapToTabs() local db = ns.db; return self:WrapOn() and db ~= nil and db.ctlWrapTo == "tabs" end
 -- anything in sight within the game's own 45 degrees that way
 -- (2.5.0-beta26) skip(stop): stops left out (Split View: a section's name going sideways from an item, an item from a name)
 local function coneHas(s, dir, stops, skip)
@@ -1576,6 +1589,7 @@ end
 C.wrapLinks = setmetatable({}, { __mode = "k" })
 C.wrapFns = setmetatable({}, { __mode = "k" })   -- (each such function: a way round, for the checks)
 function C:WrapLink(from, dir, target, win, skip)
+	if not C:WrapOn() then return nil end   -- (2.5.0-beta28) Wrap Around at the Edges off
 	if not (from and target and win) then return target end
 	local byDir = C.wrapLinks[from]
 	if not byDir then byDir = {}; C.wrapLinks[from] = byDir end
@@ -1583,6 +1597,7 @@ function C:WrapLink(from, dir, target, win, skip)
 	if w and w.target == target and w.win == win and w.skip == skip then return w.fn end
 	w = { target = target, win = win, skip = skip }
 	w.fn = function()
+		if not C:WrapOn() then return nil end   -- (2.5.0-beta28) turned off since (linked again then: C:WrapChanged)
 		if not (target.IsVisible and target:IsVisible()) then return nil end
 		if C:SomethingThatWay(from, dir, win, skip) then return nil end
 		return target
@@ -1739,6 +1754,20 @@ function C:BesideChanged(view)
 		if view.frame:IsShown() and not C:Locked() then C:Link(view) end
 	end)
 end
+-- (2.5.0-beta28) Wrap Around at the Edges or Wrap Around To changed: the bags and bank, and every window open now (Settings
+-- itself among them), linked again
+function C:WrapChanged()
+	if not self.enabled then return end
+	for view in pairs(self.registered or {}) do self:BesideChanged(view) end
+	for f in pairs(self.windows or {}) do
+		if f.ctlOpen and f.IsShown and f:IsShown() then
+			ns:NextFrame("controller:lines:" .. tostring(f), function() if f.ctlOpen and f:IsShown() and not C:Locked() then C:LinkLines(f) end end)
+		end
+	end
+end
+ns:OnSignal("SETTINGS_CHANGED", function(key)
+	if key == nil or key == "ctlWrap" or key == "ctlWrapTo" then C:WrapChanged() end
+end)
 -- A bags window's stops (the list's buttons among them), kept for one linking pass (C:Link).
 function C:ViewStops(view)
 	return self:StopsIn(view.frame)
@@ -4596,7 +4625,7 @@ C.TAINT_MAX = 20
 C.TAINT_BUTTON_KEYS = { "readable", "hasItem", "count", "bagID", "hasStackSplit", "SplitStack", "isBag", "itemLocation", "BattlepayItemTexture", "NewItemTexture", "buttonContext" }
 -- (2.5.0-beta8) typed in chat, the chat box's own state is marked by the typing itself: from a macro it isn't
 C.TAINT_MACRO = "Tip: run /bs taint from a macro; typed in chat, the chat box's own lines come from the typing."
-C.TAINT_CLEAN = "Nothing in the game's controller, bag, character or player frame state was marked by an add-on."
+C.TAINT_CLEAN = "Nothing in the game's gamepad, bag, character or player frame state was marked by an add-on."
 function C:TaintTargets()
 	local SN = nav()
 	local G = GamepadSharedUtility

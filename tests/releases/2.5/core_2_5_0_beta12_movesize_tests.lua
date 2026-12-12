@@ -267,7 +267,7 @@ local function settingsButton()
 	for _, w in ipairs(P.pools.btn or {}) do if w:IsShown() and w.label:GetText() == "Move & Size Your Bags" then return w end end
 end
 local function controllerNote()
-	for _, w in ipairs(P.pools.mininote or {}) do if w:IsShown() and w.label == "With a Controller" then return w end end
+	for _, w in ipairs(P.pools.mininote or {}) do if w:IsShown() and w.label == "With a Gamepad" then return w end end   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 end
 local sb = settingsButton()
 check(sb and controllerNote(), "with the Controller UI on: a lavender note and Move & Size Your Bags")
@@ -291,13 +291,13 @@ local QS = n.QuickSetup
 QS:Open(false); settle()
 local at
 for i, st in ipairs(QS.STEPS) do if st.key == "place" then at = i end end
-check(at and QS.STEPS[at - 1].key == "autosize" and QS.STEPS[at + 1].key == "sections" and #QS.STEPS == 16, "with the Controller UI on: Place Your Bags, under Windows after Auto Size (16 steps)")
+check(at and QS.STEPS[at - 1].key == "autosize" and QS.STEPS[at + 1].key == "gamepad" and QS.STEPS[at + 2].key == "sections" and #QS.STEPS == 17, "with the Controller UI on: Place Your Bags, under Windows after Auto Size (17 steps, Gamepad Setup after it)")   -- (by design since 2.5.0-beta28: Gamepad Setup, his "with the other controller only setting")
 QS:Go(at); settle()
-check(QS.count:GetText() == ("Step %d of 16"):format(at), "counted with the rest")
+check(QS.count:GetText() == ("Step %d of 17"):format(at), "counted with the rest")   -- (by design since 2.5.0-beta28)
 local kick
 for _, w in ipairs(P.pools.kicker or {}) do if w:IsShown() then kick = w end end
 local lav = P.CONTROLLER_COLOR
-check(kick and kick.text:GetText() == "WITH A CONTROLLER" and math.abs(kick.text.textColor[1] - lav[1]) < 0.01, "WITH A CONTROLLER over the question, in lavender")
+check(kick and kick.text:GetText() == "WITH A GAMEPAD" and math.abs(kick.text.textColor[1] - lav[1]) < 0.01, "WITH A GAMEPAD over the question, in lavender")   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 local go
 for _, w in ipairs(P.pools.btn or {}) do if w:IsShown() and w.label:GetText() == "Move & Size Now" then go = w end end
 check(go ~= nil, "Move & Size Now")
@@ -307,7 +307,7 @@ end
 check(nowLine() == "Your bags now: bottom right, 620 wide and 560 tall.", "where they are now (" .. tostring(nowLine()) .. ")")
 local row = QS.col.rows[at]
 check(row and row:IsShown() and row.name:GetText() == "Place Your Bags" and row.value:GetText() == "Bottom right" and row.inset == QS.SUB_IN, "Your Setup: under Windows, Bottom right")
-check(row.guideLast and not QS.col.rows[at - 1].guideLast, "the guide runs on to it (Auto Size no longer the last under Windows)")
+check(not row.guideLast and QS.col.rows[at + 1].guideLast and not QS.col.rows[at - 1].guideLast, "the guide runs on to it and on to Gamepad Setup, the last under Windows")   -- (by design since 2.5.0-beta28: Gamepad Setup after it)
 local qsFocus = pad.focused
 go.onClick(go); settle()
 check(C:MovingSizing(V) and not P.frame:IsShown(), "Move & Size Now: the bags move and size, Quick Setup steps aside")   -- (by design since 2.5.0-beta20, Shweep on a handheld: Quick Setup steps aside while you move and size, and comes back on its step)
@@ -325,12 +325,12 @@ check(f:IsShown() and C:MovingSizing(V) and not P.frame:IsShown(), "the bags ope
 tap("PAD2"); settle()
 check(n.Window.main.ctlNoFocus == nil and P.frame:IsShown() and QS.step == at and f:IsShown(), "B: Quick Setup back on its step, your bags beside it as whenever it opens")   -- (by design since 2.5.0-beta20, Shweep on a handheld: Quick Setup steps aside while you move and size, and comes back on its step)
 -- the Controller UI switched off with Quick Setup open: the step goes, the step in hand stays
-QS:Go(at + 1); settle()
+QS:Go(at + 2); settle()   -- (by design since 2.5.0-beta28: Sections two on, past Gamepad Setup)
 pad.switch(false); settle()
 check(#QS.STEPS == 15 and QS.STEPS[QS.step].key == "sections" and QS.count:GetText() == ("Step %d of 15"):format(at), "the Controller UI off: 15 steps, still on Sections")
 check(not QS.col.byKey.place:IsShown() and QS.col.rows[at - 1].guideLast, "its line gone from Your Setup, Auto Size the last under Windows again")
 pad.switch(true); C:Enable(); settle()
-check(#QS.STEPS == 16 and QS.STEPS[QS.step].key == "sections", "on again: back, still on Sections")
+check(#QS.STEPS == 17 and QS.STEPS[QS.step].key == "sections", "on again: back, still on Sections")   -- (by design since 2.5.0-beta28)
 P:Hide(); settle()
 
 ------------------------------------------------------------------------

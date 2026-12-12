@@ -13,10 +13,10 @@ check(ver == "2.5.0-beta4" or ver:find("^2%.5%.0%-beta[5-9]") or ver:find("^2%.5
 local log = slurp("BagSmith/CHANGELOG.md")
 local top = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## 2%.4%.1\n") or ""
 local flat = top:gsub("\n  ", " ")
-check(flat:find("With a controller, More Actions can also split a stack, disenchant an item, feed your pet or destroy an item, and your controller works in all of BagSmith's menus, in Filters and in its questions.", 1, true) ~= nil,
+check(flat:find("With a gamepad, More Actions can also split a stack, disenchant an item, feed your pet or destroy an item, and your gamepad works in all of BagSmith's menus, in Filters and in its questions.", 1, true) ~= nil,   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 	"the changelog names the menu's new entries, and the menus, Filters and questions")
 check(flat:find("The triggers move between your bags, your bank and the game's other open windows.", 1, true) ~= nil, "and moving between windows")
-check(flat:find("Settings > Windows > Controller says what each button does.", 1, true) ~= nil, "and the Settings card")
+check(flat:find("Settings > Windows > Gamepad says what each button does.", 1, true) ~= nil, "and the Settings card")   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 check(not flat:find("Heads up", 1, true), "no Heads up (two new picture files: Forever reads new files on /reload)")
 check(not flat:find("%f[%a][ABXY]%f[%A]") and not flat:find("LB", 1, true) and not flat:find("RB", 1, true) and not flat:find("LT", 1, true) and not flat:find("RT", 1, true), "no button letters: the words name the action")
 local long, dash = false, false

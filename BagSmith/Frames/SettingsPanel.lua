@@ -161,7 +161,7 @@ Panel.NEW = {
 Panel.CONTROLLER_COLOR = { 0.70, 0.57, 0.94 }   -- #b392f0, the controller notes' soft lavender (the plan, decision 6)
 Panel.CONTROLLER_ON = "Controller UI is on"
 Panel.CONTROLLER_OFF = "Controller UI is off"
-Panel.CONTROLLER_INTRO = "BagSmith works with the game's Controller UI, which you turn on in the game's Options. Your controller then moves through your bags and bank, and the prompts under the window show which button does what."
+Panel.CONTROLLER_INTRO = "BagSmith works with the game's Controller UI, which you turn on in the game's Options. Your gamepad then moves through your bags and bank, and the prompts under the window show which button does what."
 Panel.CONTROLLER_BUTTONS = {
 	{ "Select", "Picks an item up or puts it down, and opens or closes a section." },
 	{ "Use", "Uses the item: eats or drinks it, equips gear, sells at a vendor, moves it to or from the bank." },
@@ -175,14 +175,25 @@ Panel.CONTROLLER_BUTTONS = {
 function Panel.ControllerCombatNote(P)
 	local ctl = ns.Controller
 	if P.filter or not (ctl and ctl.On and ctl:On()) then return end
-	P:MiniNote("With a Controller", ctl.COMBAT_NOTE or "", { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" })
+	P:MiniNote("With a Gamepad", ctl.COMBAT_NOTE or "", { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" })
 end
 -- (2.5.0-beta12, Shweep: Move & Size, "can we make sure this is handled in Quick Setup too for Controller players") With
 -- the Controller UI on, Settings > Windows has a button that moves and sizes the bags right on the screen (the controller
 -- stays on Settings; A or B brings it back here), with a lavender note saying where else it starts. Not while searching.
-Panel.MOVE_SIZE_TITLE = "With a Controller"
+Panel.MOVE_SIZE_TITLE = "With a Gamepad"
 Panel.MOVE_SIZE_TEXT = "Move and size your bags right on your screen with the D-pad. You can also start it from More Actions on the bags' toolbar."
 Panel.MOVE_SIZE_BUTTON = "Move & Size Your Bags"
+-- (2.5.0-beta28) Wrap Around at the Edges and Wrap Around To (Panel.ROWS ctlWrap, ctlWrapTo)
+Panel.WRAP_HELP = "At the far end of a row or column, with nothing more that way, your gamepad goes round to the other end. Off, it stops at the edge."
+Panel.WRAP_TO_HELP = "With your tabs at the side, going round can stay in your bags, back to the start of the line, or go out to the tab on that line."
+Panel.WRAP_OFF_WHY = "Turn on Wrap Around at the Edges to choose this."
+Panel.WRAP_SIDE_WHY = "This applies when your tabs are at the side."
+function Panel.WrapToWhy(db)
+	db = db or {}
+	if db.ctlWrap == false then return Panel.WRAP_OFF_WHY end
+	if db.tabsHidden == true or not (db.tabPosition == "left" or db.tabPosition == "right") then return Panel.WRAP_SIDE_WHY end
+	return nil
+end
 function Panel.ControllerMoveSize(P)
 	local ctl = ns.Controller
 	if P.filter or not (ctl and ctl.On and ctl:On()) then return end
@@ -1882,6 +1893,54 @@ do
 			return o
 		end,
 	}
+end
+-- (2.5.0-beta28, Shweep: "can we make wraparound a setting", "a setting about if wraparound escapes to tabs or stays
+-- within the grid?", "ideally this is quick setup if using a controller") Wrap Around at the Edges and Wrap Around To: a
+-- window with two rows of icons, the second row's last one chosen. On, an arrow out past it, under the rows and up into
+-- the row's first icon; Off, a short one stopping at a bar. Your Bags and Your Tabs: the same with the tabs at the side
+-- (on the right, mirrored), the arrow up into the row's first icon, or on out to the tab on its line, lit.
+do
+	local function wrapPicture(mode, db)
+		db = db or ns.db or {}
+		local withTabs = mode == "bags" or mode == "tabs"
+		local flip = withTabs and db.tabPosition == "right"
+		local wx = withTabs and 34 or 20
+		local o = {}
+		local function R(x, y, w, h, tone) o[#o + 1] = { flip and (120 - x - w) or x, y, w, h, tone } end
+		R(wx, 8, 80, 40, "panel")
+		R(wx, 8, 80, 1, "edge"); R(wx, 47, 80, 1, "edge"); R(wx, 8, 1, 40, "edge"); R(wx + 79, 8, 1, 40, "edge")
+		for r = 0, 1 do for c = 0, 5 do R(wx + 7 + c * 10, 14 + r * 10, 7, 7, (r == 1 and c == 5) and "accent" or "block") end end
+		local ex, my = wx + 64, 27   -- the chosen icon's right edge, its middle
+		if mode == "off" then
+			R(ex, my, 6, 1.2, "accent"); R(ex + 6, 22, 2, 11, "accent")
+			return o
+		end
+		if withTabs then
+			for i, ty in ipairs({ 10, 22, 34 }) do
+				local sel = mode == "tabs" and i == 2
+				local tone = sel and "accent" or "edge"
+				if sel then R(8, ty, 20, 10, "accentfill") end
+				R(8, ty, 20, 1, tone); R(8, ty + 9, 20, 1, tone); R(8, ty, 1, 10, tone); R(27, ty, 1, 10, tone)
+				R(12, ty + 4, 12, 2, sel and "bar" or "dim")
+			end
+		end
+		local toX = (mode == "tabs") and 17.4 or (wx + 10)
+		local tipY = (mode == "tabs") and 33 or 32
+		R(ex, my, 5, 1.2, "accent"); R(ex + 5, my, 1.2, 14, "accent")
+		R(toX, 39.8, ex + 6.2 - toX, 1.2, "accent")
+		R(toX, tipY + 3, 1.2, 41 - (tipY + 3), "accent")
+		R(toX - 0.4, tipY, 2, 1, "accent"); R(toX - 1.4, tipY + 1, 4, 1, "accent"); R(toX - 2.4, tipY + 2, 6, 1, "accent")
+		return o
+	end
+	PICTURES.ctlWrap = {
+		[true] = function(db) return wrapPicture("on", db) end,
+		[false] = function(db) return wrapPicture("off", db) end,
+	}
+	PICTURES.ctlWrapTo = {
+		bags = function(db) return wrapPicture("bags", db) end,
+		tabs = function(db) return wrapPicture("tabs", db) end,
+	}
+	Panel.WrapPicture = wrapPicture
 end
 Panel.HANDLE_CARD = "Interface\\AddOns\\BagSmith\\Media\\ui-tabhandle-card-"   -- (2.0.0-beta30) the card's handle
 -- (2.0.0-beta5) Item Icons' drawings. They show item icons and one bag slot, not a window, so they have two pieces of
@@ -3644,6 +3703,19 @@ Panel.ROWS = {
 	combatHover = { page = "window", kind = "Check", key = "combatHover", label = "Brighten on Mouseover",
 		help = "In combat, pointing at a window brings it back to normal until you move the pointer away.",
 		opts = function(db) if not db.combatFade then return { disabled = true, checked = db.combatHover, why = "Works only while Fade in Combat is on." } end end },
+	-- (2.5.0-beta28, Shweep: "can we make wraparound a setting", then "Yes to all above (not the alternative)") with a
+	-- gamepad: Wrap Around at the Edges, and under it Wrap Around To (greyed, saying why, while the first is off or the
+	-- tabs aren't at a side). Settings > Windows > Gamepad, and Quick Setup's Gamepad Setup. Found by "controller" too.
+	ctlWrap = { page = "window", kind = "Pick", key = "ctlWrap", label = "Wrap Around at the Edges",
+		options = function(db) return { { true, "On" }, { false, "Off" }, keywords = "wrap wraparound wrap around edges edge loop round gamepad controller" } end,
+		help = function(db) return Panel.WRAP_HELP end },
+	ctlWrapTo = { page = "window", kind = "Pick", key = "ctlWrapTo", label = "Wrap Around To",
+		options = function(db)
+			local why = Panel.WrapToWhy(db)
+			local off = why ~= nil
+			return { { "bags", "Your Bags", off = off, why = why }, { "tabs", "Your Tabs", off = off, why = why }, keywords = "wrap wraparound wrap around tabs grid bags gamepad controller" }
+		end,
+		help = function(db) return Panel.WrapToWhy(db) or Panel.WRAP_TO_HELP end },
 	minimap = { page = "general", kind = "Check", key = "minimap", label = "Show Minimap Button",
 		help = "With it off, you can still open BagSmith with /bs or from the game's addon list.", opts = { info = true } },
 	-- Style
@@ -4696,13 +4768,18 @@ pages.window = function(self, db)
 	-- (2.5.0-beta4, the plan's decisions 2 and 6) Controller: always here (the one place a mouse player learns BagSmith
 	-- works with one), no switches (controller mode follows the game's Controller UI), its line says whether that's on;
 	-- what the buttons do in your bags, and the fight rule in a soft lavender note with a controller picture.
+	-- (2.5.0-beta28, Shweep: "we should change it all to Gamepad but let you search controller anytime for these") the card
+	-- is Gamepad now, found by "controller" too; and its first switches, Wrap Around at the Edges with Wrap Around To under
+	-- it (his "Yes to all above"), shown whether or not the Controller UI is on
 	local ctl = ns.Controller
-	self:More("Controller", (ctl and ctl.On and ctl:On()) and Panel.CONTROLLER_ON or Panel.CONTROLLER_OFF, function()
+	self:More("Gamepad", (ctl and ctl.On and ctl:On()) and Panel.CONTROLLER_ON or Panel.CONTROLLER_OFF, function()
 		self:Text(Panel.CONTROLLER_INTRO)
+		self:Row("ctlWrap")
+		self:Indented(function() self:Row("ctlWrapTo") end)
 		for _, row in ipairs(Panel.CONTROLLER_BUTTONS) do self:Command(row[1], row[2]) end
 		-- (as every callout: not while searching)
 		if not self.filter then self:MiniNote("In a Fight", (ctl and ctl.COMBAT_NOTE) or "", { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" }) end
-	end, { "Controller", "Gamepad" }, { noIcon = true, keywords = "controller gamepad" })
+	end, { "Gamepad", "Controller" }, { noIcon = true, keywords = "gamepad controller wrap wraparound" })
 	-- (1.8.0-beta5, Shweep) was "Bag Windows": each bag in its own small window
 	self:More("Individual Bag Windows", OPEN_WINDOWS[db.bagWindows and "all" or (db.reagentWindow and "reagent" or "main")], function()
 		self:Seg("__openWindows", "When the Main Window Opens",

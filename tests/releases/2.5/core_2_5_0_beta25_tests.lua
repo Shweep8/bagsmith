@@ -577,7 +577,7 @@ do
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
 	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
 	local flat = sec:gsub("\n%s*", " ")
-	for _, words in ipairs({ "straight across from every row as soon as it opens", "Right moves along it to Move Up, Move Down or Stop Tracking", "The Loot Helper takes your controller as soon as it opens", "Global Inventory shows a Loading line", "it opens much faster" }) do
+	for _, words in ipairs({ "straight across from every row as soon as it opens", "Right moves along it to Move Up, Move Down or Stop Tracking", "The Loot Helper takes your gamepad as soon as it opens", "Global Inventory shows a Loading line", "it opens much faster" }) do   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 		check(flat:find(words, 1, true) ~= nil, "the notes: " .. words)
 	end
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")

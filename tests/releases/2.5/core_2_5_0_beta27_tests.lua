@@ -69,8 +69,9 @@ end
 ------------------------------------------------------------------------
 for _, fold in ipairs({ false, true }) do
 	local label = fold and "tabs folded to the handle" or "tabs on the left"
-	local n, M, pad, N, V, C, byName = boot(1, 15)
+	local n, M, pad, N, V, C, byName = boot(1, 15, 0, fold and { tabsCollapsible = true } or nil)   -- (folding needs Collapsible Tabs on: beta28's set found the fold never happened)
 	if fold then V:ToggleTabsFold(); settle(M, 4); C:Link(V, true); settle(M, 2) end
+	if fold then local _, h = C:EdgePieces(V); check(h ~= nil, label .. ": (setup) folded, the handle there") end
 	check(V.twoColumn, label .. ": (setup) Split View")
 	local food, recipe = byName["Food 1"], byName["Recipe 1"]
 	local starts = rowEnds(C, V, "Cloth", "left")
@@ -186,5 +187,5 @@ do
 	local flat = sec:gsub("\n%s*", " ")
 	check(flat:find("At the end of a row they go to the section beside it first, before your tabs or the Currency Drawer.", 1, true) ~= nil, "the notes: the section beside it first")
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check(toc:find("## Version: 2.5.0-beta27", 1, true) ~= nil, "the version: 2.5.0-beta27")
+	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 27, "the version: 2.5.0-beta27 (or a later beta)")   -- (by design since 2.5.0-beta28: on to the next beta)
 end

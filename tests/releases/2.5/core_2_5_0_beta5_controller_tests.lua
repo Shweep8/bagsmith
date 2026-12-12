@@ -165,13 +165,13 @@ C:BindKeys(V)
 -- the fight rule in the In Combat group, with the Controller UI on
 P:Show(); M.runTimers(); P:ShowPage("window"); P:OpenMore("window/Opacity, Fading & Combat", true); P:Refresh(); M.runTimers()
 local note
-for _, w in ipairs(P.pools.mininote or {}) do if w:IsShown() and w.label == "With a Controller" then note = w end end
+for _, w in ipairs(P.pools.mininote or {}) do if w:IsShown() and w.label == "With a Gamepad" then note = w end end   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 check(note and note.text.text == C.COMBAT_NOTE and note.title.textColor[1] == P.CONTROLLER_COLOR[1], "Settings' In Combat: the controller's fight rule, in lavender")
 local realOn = InputUtil.IsGamepadUIEnabled
 InputUtil.IsGamepadUIEnabled = function() return false end
 P:Refresh(); M.runTimers()
 note = nil
-for _, w in ipairs(P.pools.mininote or {}) do if w:IsShown() and w.label == "With a Controller" then note = w end end
+for _, w in ipairs(P.pools.mininote or {}) do if w:IsShown() and w.label == "With a Gamepad" then note = w end end   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 check(not note, "the Controller UI off: not there")
 InputUtil.IsGamepadUIEnabled = realOn
 P:Hide(); M.runTimers()
@@ -181,7 +181,7 @@ local at
 for i, s in ipairs(QS.STEPS) do if s.key == "combat" then at = i end end
 QS:Open(false); M.runTimers(); QS:Go(at); M.runTimers()
 note = nil
-for _, w in ipairs(P.pools.mininote or {}) do if w:IsShown() and w.label == "With a Controller" then note = w end end
+for _, w in ipairs(P.pools.mininote or {}) do if w:IsShown() and w.label == "With a Gamepad" then note = w end end   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 check(note ~= nil and sf.ctlOpen, "Quick Setup's Combat step: the rule too, and Quick Setup is the controller's (it's Settings' window)")
 P:Hide(); M.runTimers()
 -- What's New
