@@ -65,6 +65,7 @@ do
 	local up = #chips > 0
 	for _, c in ipairs(chips) do if pad.go(c, "up") ~= clear then up = false end end
 	check(up and pad.go(clear, "down") == chips[#chips], "with suggestions: Up from any of them to Clear, Clear down to the last")
+	check(#chips > 1 and pad.go(chips[1], "left") == chips[#chips] and pad.go(chips[#chips], "right") == chips[1], "the suggestions: Left from the first round to the last, Right from the last round to the first")
 	pad.back(kb); settle(M)
 	-- a name box: Clear starts it with a capital again
 	local host = CreateFrame("Frame", nil, UIParent); host:Show()
@@ -119,6 +120,13 @@ do
 	local first, last = low2[1].b, low2[#low2].b
 	local l, r = pad.go(first, "left"), pad.go(last, "right")
 	check((l == last or l == true) and (r == first or r == true) and (l == last or r == first), "the tool row's ends: round to the other end (" .. nm(N, l) .. ", " .. nm(N, r) .. ")")
+	local tf, tl = rows[1][1].b, rows[1][#rows[1]].b
+	check(pad.go(tf, "left") == tl and pad.go(tl, "right") == tf, "the top tool row: Left from its first round to its last, Right from its last round to its first (" .. nm(N, pad.go(tf, "left")) .. ", " .. nm(N, pad.go(tl, "right")) .. ")")
+	local upT = pad.go(tf, "up")
+	local okLow, lowY = pcall(V.scroll.GetBottom, V.scroll)
+	local upBelow = false
+	if upT and upT ~= true and upT.GetRect then local _, ub, _, uh = upT:GetRect(); upBelow = okLow and ub and ub + uh <= lowY + 1 end
+	check(upBelow, "Up from the top row's first button: round to the bottom of its column, under the list (" .. nm(N, upT) .. ")")
 	-- the sweep: wraps by design, nothing else
 	S.check("bags with wraparound", N, V.frame, C:FirstItem(V), V)
 	-- a yes/no question: Right from Yes round to Cancel
@@ -215,6 +223,80 @@ do
 	check((n.errors or 0) == 0, "the drawer: no errors")
 end
 
+-- Combined (no section headers): Left from the very first item has nothing that way, so it goes round its row
+do
+	local n, M, pad, N = S.boot({ skin = "modern", grp = "none" }, ITEMS)
+	local V, C = n.Window.main, n.Controller
+	C:Link(V, true); settle(M, 3)
+	local els = C:Elements(V)
+	local first = els[1]
+	for _, e in ipairs(els) do if e.y < first.y or (e.y == first.y and e.x < first.x) then first = e end end
+	local rowEnd = first
+	for _, e in ipairs(els) do if e.y == first.y and e.x > rowEnd.x then rowEnd = e end end
+	check(rowEnd ~= first and pad.go(first.b, "left") == rowEnd.b, "Combined: Left from the first item goes round to the end of its row (" .. nm(N, pad.go(first.b, "left")) .. ")")
+end
+-- the tabs on the drawer's side: they stand between, so the drawer's rows lead to them, not past them into the list
+do
+	local n, M, pad, N = S.boot({ skin = "modern", tabPosition = "left" }, ITEMS)
+	local V, C = n.Window.main, n.Controller
+	n.Drawer:Show(); settle(M, 6)
+	C:Link(V, true); settle(M, 3)
+	check(n.Drawer.side == "left", "(setup) the drawer and the tabs both on the left")
+	local isEl = {}
+	for _, e in ipairs(C:Elements(V)) do isEl[e.b] = true end
+	local ok, any = true, false
+	for _, r in ipairs(n.Drawer.frame.rows) do
+		if r:IsShown() then
+			any = true
+			local t = pad.go(r, "right")
+			if not t or t == true or isEl[t] then ok = false end
+		end
+	end
+	check(any and ok, "tabs on the drawer's side: its rows lead to the tabs between, not past them into the list")
+end
+-- a currency level with a section's name goes back to that name, not to a nearer item off its line; and once the list
+-- scrolls, every row's end still leads to the currency on its line as it is now
+do
+	local n, M, pad, N = S.boot({ skin = "modern", fixH = 300 }, ITEMS)
+	local V, C = n.Window.main, n.Controller
+	n.Drawer:Show(); settle(M, 6)
+	C:Link(V, true); settle(M, 3)
+	local D = n.Drawer.frame
+	local side = n.Drawer.side
+	local into = side == "left" and "right" or "left"
+	local hdr
+	for _, e in ipairs(C:Elements(V)) do if not e.b.rec and e.y > 0 then hdr = hdr or e.b end end
+	local r2 = D.rows[2]
+	check(hdr and r2 and r2:IsShown(), "(setup) a section's name below the first, and a second currency")
+	local _, hb, _, hh = hdr:GetRect()
+	local _, rb, _, rh = r2:GetRect()
+	local p = r2.points and r2.points[1]
+	r2:ClearAllPoints(); r2:SetPoint(p[1], p[2], p[3], p[4], (p[5] or 0) - ((rb + rh / 2) - (hb + hh / 2)))
+	C:Link(V, true); settle(M, 3)
+	local _, rb2, _, rh2 = r2:GetRect()
+	check(math.abs((rb2 + rh2 / 2) - (hb + hh / 2)) < 1, "(setup) the second currency level with " .. nm(N, hdr))
+	check(pad.go(r2, into) == hdr, "a currency level with a section's name goes back to it (" .. nm(N, pad.go(r2, into)) .. ")")
+	-- scrolled: the list's ends against the drawer's lines read now
+	local els = C:Elements(V)
+	local last = els[1]
+	for _, e in ipairs(els) do if e.y > last.y then last = e end end
+	pad.select(V.frame, last.b); settle(M, 3)
+	check((V.scroll:GetVerticalScroll() or 0) > 0, "(setup) the list scrolled down")
+	els = C:Elements(V)
+	local dl = C:DrawerLines(V, els)
+	local same, ends = true, 0
+	for _, e in ipairs(els) do
+		local want = dl and dl.fromList[e.b]
+		if want and C:AtRowEdge(els, e, side) then
+			local row = (side == "right") and C:HeaderRow(e.b) or {}
+			local from = (#row > 0) and row[#row] or e.b
+			ends = ends + 1
+			if pad.go(from, side) ~= want then same = false end
+		end
+	end
+	check(ends > 0 and same, ("scrolled: every row's end leads to the currency on its line now (%d ends)"):format(ends))
+end
+
 ------------------------------------------------------------------------
 -- 5. Down from the list's last row, the list scrolled or not
 ------------------------------------------------------------------------
@@ -235,6 +317,25 @@ for _, view in ipairs({ "list", "icons" }) do
 	check(below(d0), view .. ": Down from the last row, read with it out of sight, goes under the list (" .. nm(N, d0) .. ")")
 	pad.select(V.frame, last.b); settle(M, 3)
 	check((V.scroll:GetVerticalScroll() or 0) > 0 and below(pad.go(last.b, "down")), view .. ": scrolled down to it: still under the list")
+	-- the nearest row under the list (the tabs, along the bottom), not past it to the footer
+	local okB, low = pcall(V.scroll.GetBottom, V.scroll)
+	local topY
+	for _, st in ipairs(C:ViewStops(V)) do
+		if st.y + st.h <= low + 1 and (not topY or st.y + st.h > topY) then topY = st.y + st.h end
+	end
+	local _, db, _, dh = d0:GetRect()
+	check(topY and db + dh >= topY - 6, view .. ": to the row right under the list, the nearest (" .. nm(N, d0) .. ")")
+	if view == "icons" then
+		-- the rule alone: the nearest row under the list, within the window's width; nearest across in that row
+		local fl, fr = V.frame:GetLeft(), V.frame:GetRight()
+		local near = { b = { name = "near" }, x = fl + 300, y = low - 40, w = 40, h = 20, inView = true }
+		local far = { b = { name = "far" }, x = fl + 100, y = low - 120, w = 40, h = 20, inView = true }
+		local aside = { b = { name = "aside" }, x = fr + 20, y = low - 25, w = 40, h = 20, inView = true }
+		V.ctlPass = { outside = { far, near, aside } }
+		local t = C:BelowList(V, fl + 110)
+		V.ctlPass = nil
+		check(t == near.b, "the rule alone: the nearest row under the list, not one further down nor one beside the window (" .. tostring(t and t.name) .. ")")
+	end
 end
 
 ------------------------------------------------------------------------
@@ -264,6 +365,61 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local art = false
 	for _, s in ipairs(C:StopsIn(V.frame)) do if s.b.bsArt then art = true end end
 	check(not art, skin .. ": no Classic art among the stops")
+end
+
+-- the tabs at the side: nothing between the footer and the empty list, so each footer button's Up stops at Create Gear
+-- Set, never past it to the buttons above
+do
+	local n, M, pad, N = S.boot({ skin = "modern", view = "icons", tabPosition = "left" })
+	local V, C = n.Window.main, n.Controller
+	n.GearSets.Available = function() return true end
+	n.GearSets.Sets = function() return {} end
+	V:SetSheet("GearSets"); n:RefreshViews(true); settle(M, 8)
+	C:Link(V, true); settle(M, 3)
+	local btn = V.gsNote and V.gsNote.btn
+	local okB, low = pcall(V.scroll.GetBottom, V.scroll)
+	local fl, fr = V.frame:GetLeft(), V.frame:GetRight()
+	local all, count = true, 0
+	for _, st in ipairs(C:ViewStops(V)) do
+		local mx = st.x + st.w / 2
+		if st.y + st.h <= low + 1 and mx >= fl and mx <= fr then
+			count = count + 1
+			if pad.go(st.b, "up") ~= btn then all = false end
+		end
+	end
+	check(count > 1 and all, ("tabs at the side: Up from every footer button stops at Create Gear Set (%d buttons)"):format(count))
+end
+-- a vendor hiding a section: the note at the end of the list, with Show Them, is the list's last row
+do
+	local n, M, pad, N = S.boot({ skin = "modern", view = "icons" })
+	local V, C = n.Window.main, n.Controller
+	n.Sections:SetShown("TradeGoods", "vendor", false)
+	M.fire("MERCHANT_SHOW"); settle(M, 6)
+	C:Link(V, true); settle(M, 3)
+	local note = V.hiddenNote
+	local show = note and note.btn
+	check(show and show:IsShown() and note:IsShown(), "(setup) at a vendor, a hidden section: the note with Show Them")
+	local els = C:Elements(V)
+	local lowY
+	for _, e in ipairs(els) do if not lowY or e.y + e.h > lowY then lowY = e.y + e.h end end
+	local sl = V.scroll:GetLeft()
+	local _, _, sw = show:GetRect()
+	local sx = show:GetLeft() + sw / 2
+	local want, wd
+	for _, e in ipairs(els) do
+		if math.abs(e.y + e.h - lowY) < 1 then
+			local d = math.abs(sl + e.x + e.w / 2 - sx)
+			if not wd or d < wd then want, wd = e.b, d end
+		end
+	end
+	check(want and pad.go(show, "up") == want, "Up from Show Them: the list's last row, nearest across (" .. nm(N, pad.go(show, "up")) .. ")")
+	local dn = pad.go(show, "down")
+	local okB, low = pcall(V.scroll.GetBottom, V.scroll)
+	local db, dh
+	if dn and dn ~= true and dn.GetRect then local _, b2, _, h2 = dn:GetRect(); db, dh = b2, h2 end
+	check(db and db + dh <= low + 1, "Down from Show Them: under the list (" .. nm(N, dn) .. ")")
+	check(pad.go(want, "down") == show, "Down from the last row's item: Show Them")
+	M.fire("MERCHANT_CLOSED"); settle(M, 2)
 end
 
 ------------------------------------------------------------------------
@@ -397,6 +553,13 @@ do
 	pad.target = nil; pad.click(other); settle(M, 2)
 	check(pad.target == h.act, "Select on the way already chosen: on to the button as well")
 	check(not h.act.armed, "nothing armed yet: a Destroy still asks on its own button, twice")
+	-- the way chosen scrolled out of sight: Up from the button is the line rule's again (a way out of sight is no stop)
+	local wantL = {}
+	h.ctlLinks(h, wantL, { { b = other, inView = false } })
+	check(not (wantL[h.act] and wantL[h.act].UP), "the way chosen out of sight: Up from the button left to the line rule")
+	wantL = {}
+	h.ctlLinks(h, wantL, { { b = other, inView = true } })
+	check(wantL[h.act] and wantL[h.act].UP == other, "in sight: Up to it")
 	check((n.errors or 0) == 0, "the Loot Helper: no errors")
 end
 
@@ -410,6 +573,7 @@ do
 	for _, words in ipairs({ "Clear", "round to the other end", "Currency Drawer", "pin", "footer", "Disenchant Anyway", "Create Gear Set", "Loot Helper" }) do
 		check(flat:find(words, 1, true) ~= nil, "the notes mention: " .. words)
 	end
+	check(flat:find("Clear, at the end of the line, empties it in one press.", 1, true) ~= nil, "the notes: the keyboard's Clear")
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
 	check(toc:find("## Version: 2.5.0-beta24", 1, true) ~= nil, "the version: 2.5.0-beta24")
 end
