@@ -42,7 +42,8 @@ local function nm(b)
 	if type(b) ~= "table" then return tostring(b) end
 	if b.rec then return tostring(b.rec.name) end
 	if b.laneId then return "[" .. tostring(b.laneId) .. "]" end
-	return (b.GetName and b:GetName()) or "a button"
+	local name = b.GetName and b:GetName()
+	return type(name) == "string" and name or "a button"
 end
 local function mid(b) local l, bt, w, h = b:GetRect(); return l + w / 2, bt + h / 2, w, h end
 local function isList(b) return type(b) == "table" and (b.rec ~= nil or b.laneId ~= nil) end
