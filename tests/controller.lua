@@ -85,6 +85,52 @@ return function(M, opts)
 		if FCM:FrameShown(popup, true) then pad.popupReturn[popup] = ret end
 	end
 	function FCM:HandlePopupHide(popup) if blocked("HandlePopupHide") then return end FCM:FrameHidden(popup) end
+	-- (2.5.0-beta19) LT / RT, as the game's FrameControlsManager (FocusPreviousFrame / FocusNextFrame): every window shown,
+	-- pop-ups too, ordered left to right by centre (FrameLessThanCmp; the same x: the higher first), one step, no wrap
+	function pad.ordered()
+		local list = {}
+		for _, f in ipairs(pad.shown) do list[#list + 1] = f end
+		local function centre(f)
+			local ok, x, y = pcall(f.GetCenter, f)
+			return (ok and x) or 0, (ok and y) or 0
+		end
+		table.sort(list, function(a, b)
+			local ax, ay = centre(a)
+			local bx, by = centre(b)
+			if ax == bx then return ay > by end
+			return ax < bx
+		end)
+		return list
+	end
+	local function indexIn(list, f) for i, x in ipairs(list) do if x == f then return i end end end
+	-- the game's RefreshJumpHints: every window's hints off, then "LT" on the window left of the focused one and "RT" on
+	-- the one right of it (only those that have the calls)
+	function pad.refreshHints()
+		local list = pad.ordered()
+		for _, f in ipairs(list) do
+			for _, m in ipairs({ "HideLeftJumpHint", "HideRightJumpHint", "HideFocusJumpHint" }) do if f[m] then f[m](f) end end
+		end
+		local i = indexIn(list, pad.focused)
+		if not i then return end
+		local prev, nxt = list[i - 1], list[i + 1]
+		if prev and prev.ShowLeftJumpHint then prev:ShowLeftJumpHint() end
+		if nxt and nxt.ShowRightJumpHint then nxt:ShowRightJumpHint() end
+	end
+	function pad.trigger(dir)
+		if InCombatLockdown() then return false end
+		local list = pad.ordered()
+		local i = indexIn(list, pad.focused)
+		if not i then return false end
+		local to = list[dir == "right" and i + 1 or i - 1]
+		if not to then return false end
+		if pad.focused.EndFocus then pad.focused:EndFocus() end
+		if pad.active then pad.lastButton[pad.active] = pad.current end
+		pad.focused, pad.active, FCM.isUIFocused = to, to, true
+		pad.current = pad.lastButton[to]
+		if to.StartFocus then to:StartFocus() end
+		pad.refreshHints()
+		return true
+	end
 	_G.GamepadMode = { FrameControlsManager = FCM }
 	pad.fcm = FCM
 	pad.panelCb = {}

@@ -15,16 +15,20 @@ New:
   bags, your bank and the game's other open windows. The window you're on glows, just like the game's own.
   Settings > Windows > Controller says what each button does. BagSmith's windows work with your controller too:
   Settings, Quick Setup, the Disenchant and Loot Helpers and the rest. Every one of them does, down to the Helpers'
-  lists, sharing a profile, the section editor and each bag's own window. In Settings, Back folds the card you're
-  in. In the icon picker, the icons scroll as you move, the shoulder buttons turn a page and Use takes the icon you
-  picked. In Global Inventory, Select shows or hides an item's characters, and Back hides them again. The Currency
-  Drawer is right beside your bags. With every bag slot full, a bag's menu has Swap In For..., to choose which bag
-  it replaces. On a bag slot, More Actions can take a bag out or open its window, and the window's own menu has
-  Clean Up and Bag Sorting. The right stick scrolls BagSmith's windows too. On a section or a tab, More Actions
-  opens its own menu, and the right stick scrolls your bags. Each section's own buttons, like Clear Recent, are
-  right of its name, and in its menu too. While you hold an item, Use puts it down in a free slot, in any view. For
-  a stack you just split, it says Place Split. Something you put on the ground, like a campfire or a sleeping bag,
-  shows where it will go after Use, and Use again puts it there, even once your bags close. Back cancels it.
+  lists, sharing a profile, the section editor and each bag's own window. Each one glows while it has your
+  controller, with its prompts under it, and Switch Window on the triggers moves between it, your bags and the
+  game's other windows, like the loot window. Back closes it and takes you back where you were. The Loot Helper
+  starts on the way to make room it chose, and the Disenchant Helper on the item it chose. One that opens during a
+  fight is yours as soon as the fight ends. In Settings, Back folds the card you're in. In the icon picker, the
+  icons scroll as you move, the shoulder buttons turn a page and Use takes the icon you picked. In Global Inventory,
+  Select shows or hides an item's characters, and Back hides them again. The Currency Drawer is right beside your
+  bags. With every bag slot full, a bag's menu has Swap In For..., to choose which bag it replaces. On a bag slot,
+  More Actions can take a bag out or open its window, and the window's own menu has Clean Up and Bag Sorting. The
+  right stick scrolls BagSmith's windows too. On a section or a tab, More Actions opens its own menu, and the right
+  stick scrolls your bags. Each section's own buttons, like Clear Recent, are right of its name, and in its menu
+  too. While you hold an item, Use puts it down in a free slot, in any view. For a stack you just split, it says
+  Place Split. Something you put on the ground, like a campfire or a sleeping bag, shows where it will go after Use,
+  and Use again puts it there, even once your bags close. Back cancels it.
 - With a controller, you can type too. Choose a search box, or a box for a name, and BagSmith's own keyboard opens
   at the bottom of your screen, with big, bold keys and the one you're on lit up. As you type a search, it suggests
   words from what's really there, like the items in your bags, and the right shoulder button finishes the word for

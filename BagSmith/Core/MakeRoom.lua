@@ -1551,6 +1551,16 @@ function MR:Frame()
 	local f = self.frame
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithMakeRoom", UIParent, "BackdropTemplate")
+	-- (2.5.0-beta19) with a controller, it starts on the way to make room already chosen (choosing is all Select does
+	-- there; the button below does it): never on a button that lets an item go
+	f.ctlFirst = function(fr)
+		local rows = { fr.cleanup }
+		for _, list in ipairs({ fr.combineRows or {}, fr.destroyRows or {} }) do for _, r in ipairs(list) do rows[#rows + 1] = r end end
+		for _, r in ipairs(rows) do
+			if r and r:IsShown() and r.choosable and r.dotFill and r.dotFill:IsShown() then return r end
+		end
+		return nil
+	end
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(W, 200); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end   -- above the bags window, and forward when clicked

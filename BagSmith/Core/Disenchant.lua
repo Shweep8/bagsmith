@@ -1688,6 +1688,13 @@ function DE:Frame()
 	end)
 	self.frame = f
 	self:Layout()
+	-- (2.5.0-beta19) with a controller, it starts on the item chosen to disenchant (its row's dot filled)
+	f.ctlFirst = function(fr)
+		for _, r in ipairs(fr.rows or {}) do
+			if r:IsShown() and r.entry and r.dotFill and r.dotFill:IsShown() then return r end
+		end
+		return nil
+	end
 	-- (2.5.0-beta5) with a controller: watched once its own scripts are set (its OnShow is set above, and a set script
 	-- replaces a hook made before it)
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
@@ -2800,6 +2807,7 @@ function DE:OfferFrame()
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithDisenchantOffer", UIParent, "BackdropTemplate")
 	f.ctlBack = function() DE:OfferAnswer("later"); return true end   -- (2.5.0-beta14) B is Ask Later, as Escape is
+	f.ctlBackWord = function() return "Ask Later" end   -- (2.5.0-beta19) and its strip says so
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta14) with a controller: handed over like the other windows
 	f:SetSize(440, 148); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end

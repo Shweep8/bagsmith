@@ -211,8 +211,8 @@ do
 	pad.press("PADRSHOULDER"); check(P.offset == P.ROWS, "RB: a page down (" .. tostring(P.offset) .. ")")
 	pad.press("PADLSHOULDER"); check(P.offset == 0, "LB: a page up")
 	f.cells[5]:GetScript("OnClick")(f.cells[5])
-	check(table.concat(pad.prompts(f.ctlStrip), " | ") == "PAD1 Select | PAD3 Use Icon | PADLSHOULDER/PADRSHOULDER Page | PAD2 Back",
-		"its strip: Select, Use Icon, Page, Back (" .. table.concat(pad.prompts(f.ctlStrip), " | ") .. ")")
+	check(table.concat(pad.prompts(f.ctlStrip), " | ") == "PAD1 Select | PAD3 Use Icon | PADLSHOULDER/PADRSHOULDER Page | PADLTRIGGER/PADRTRIGGER Switch Window | PAD2 Back",
+		"its strip: Select, Use Icon, Page, Switch Window, Back (" .. table.concat(pad.prompts(f.ctlStrip), " | ") .. ")")   -- (by design since 2.5.0-beta19: Switch Window on the triggers, the bags being open too, as under every window)
 	local used
 	P.Accept = function() used = P.selected.icon; f:Hide() end
 	pad.press("PAD3")

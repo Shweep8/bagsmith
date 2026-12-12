@@ -1116,6 +1116,7 @@ end
 -- HandleScroll, which the game's own moves do and a link doesn't), and the links follow.
 function C:WindowChosen(f, btn)
 	if not (btn and f and f.ctlOpen) or self:Locked() then return end
+	self:RefreshStrip(f)   -- (2.5.0-beta19) its words follow the choice (Settings' Back: Fold inside a card, else Close)
 	local sf = self:ScrollOf(btn, f)
 	if sf and sf.GetVerticalScroll and sf.SetVerticalScroll and sf.GetCenter and btn.GetCenter then
 		local _, sMid = sf:GetCenter()
@@ -1627,6 +1628,8 @@ function C:PopupOpened(f, first)
 			C:MenuChosen(f, SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil)
 		end
 		C:ShowStrip(f)   -- (2.5.0-beta10) its own button strip, while it has the controller
+		local face = f.ctlWindow and C:WindowFace(f)
+		if face then C:ShowGlow(face, true) end   -- (2.5.0-beta19) lit, as the bags are
 		if f.ctlShoulder then C:CatcherRefresh() end   -- (2.5.0-beta14) a window that takes the shoulders
 	end
 	f.EndFocus = function()
@@ -1634,6 +1637,7 @@ function C:PopupOpened(f, first)
 		-- the controller gone to another window with the menu still open: A is the game's own there
 		if f == C.menu then C:UnbindMenuAction() end
 		C:HideStrip(f)
+		if f.ctlFace then C:ShowGlow(f.ctlFace, false) end   -- (2.5.0-beta19)
 		if f.ctlShoulder then C:CatcherRefresh() end
 	end
 	if not f.ctlHooked then
@@ -1665,6 +1669,7 @@ function C:PopupClosed(f)
 	f.ctlOpen = nil
 	self.popups[f] = nil
 	self:HideStrip(f)   -- (2.5.0-beta10)
+	if f.ctlFace then self:ShowGlow(f.ctlFace, false) end   -- (2.5.0-beta19)
 	if self.popupFocus == f then self.popupFocus = nil end
 	if f.ctlShoulder then self:CatcherRefresh() end   -- (2.5.0-beta14)
 	if f == self.menu then self:UnbindMenuAction() end
@@ -1700,18 +1705,75 @@ end
 -- boxes that need typing are passed over (typing comes later). While one has the controller, its buttons are found
 -- again every half second (its rows change as you use it: a page, a step, a list).
 C.WINDOW_REFRESH = 0.5
+-- (2.5.0-beta19, Shweep on the Loot Helper: "make sure moving between things is intuitive for all them") Each of these
+-- windows is shown as the bags are: the glow while it has the controller (C:WindowFace, the bags' own pieces), its own
+-- strip under it (Select, Switch Window on the triggers when there's another window, and what Back does there: Close,
+-- or its own word, f.ctlBackWord), and the game's LT / RT pictures on it while it's the window a trigger would go to (the
+-- game's FrameControlsManager steps through every window shown, pop-ups too, left to right). A window that opened in a
+-- fight, or before the Controller UI was on, is handed over once it can be (C:HandOverWindows). f.ctlFirst: where the
+-- controller starts in it (a button, or a function that finds one), else wherever the game starts.
+C.windows = setmetatable({}, { __mode = "k" })
+C.FOLD_WORD = "Fold"   -- Settings: Back folds the card you're in
 function C:WatchWindow(f)
 	if f.ctlWatched then return end
 	f.ctlWatched, f.ctlWindow = true, true
+	-- f.ctlPlain: no glow, hints or strip (the key capture, which covers the screen)
+	if f.ctlStripKind == nil and not f.ctlPlain then f.ctlStripKind = "window" end
+	self.windows[f] = true
 	f:HookScript("OnShow", function(fr) C:WindowShown(fr) end)
+end
+-- The bags' focus pieces for a window of BagSmith's: its glow (makeGlow) and the game's jump hints (makeHints)
+function C:WindowFace(f)
+	if f.ctlPlain then return nil end
+	local face = f.ctlFace
+	if face then return face end
+	face = { frame = f, isWindow = true, ctlSetup = true }
+	f.ctlFace = face
+	makeGlow(face)
+	makeHints(face)
+	return face
+end
+function C:WindowFirst(f)
+	local first = f.ctlFirst
+	if type(first) == "function" then local ok, b = pcall(first, f); first = ok and b or nil end
+	if first and first.IsShown and first:IsShown() then return first end
+	return nil
 end
 function C:WindowShown(f)
 	if f.ctlOpen or not self.enabled or self:Locked() then return end
+	self:WindowFace(f)   -- (2.5.0-beta19) before the game has it: its hints are asked for at once
 	self:PassTyping(f)
-	self:PopupOpened(f, nil)
+	self:PopupOpened(f, self:WindowFirst(f))
 	self:WindowScroll(f)   -- (2.5.0-beta15)
 	self:FollowWindow(f)
+	-- (2.5.0-beta19) its first stop once it's laid out (a window that fills itself as it opens: the Loot Helper's rows)
+	if f.ctlFirst then
+		C_Timer.After(0, function()
+			if f.ctlOpen and self.popupFocus == f and not self:Locked() then
+				local b = self:WindowFirst(f)
+				if b then self:TargetIn(f, b) end
+			end
+		end)
+	end
 end
+-- (2.5.0-beta19) Windows still showing that the controller doesn't have yet (opened in a fight, or before the Controller
+-- UI came on): handed over now, after the bags, so the last one opened has the controller.
+function C:HandOverWindows()
+	if not self.enabled or self:Locked() then return end
+	for f in pairs(self.windows) do
+		if f:IsShown() and not f.ctlOpen then self:WindowShown(f) end
+	end
+end
+-- (2.5.0-beta19) The look switched while a window has the controller: its glow follows (after the window's own repaint)
+ns:OnSignal("SETTINGS_CHANGED", function(key)
+	if not (key == nil or key == "skin") then return end
+	C_Timer.After(0, function()
+		for f in pairs(C.windows) do
+			local face = f.ctlFace
+			if face and face.ctlFocused then C:LookChanged(face) end
+		end
+	end)
+end)
 -- (2.5.0-beta15, Shweep: "anything else we may have missed?") The right stick scrolled the bags only: the game scrolls
 -- the scroll frame it's told a window has (SetScrollFrameForFrame), and BagSmith told it the bags' alone. A window's is
 -- its largest one shown (Settings' page, What's New's card, a Helper's list), told again when that changes (the
@@ -3378,9 +3440,19 @@ C.STRIP_PAGE = "Page"   -- (2.5.0-beta14) the icon picker's LB and RB
 C.STRIP_USE_ICON = "Use Icon"   -- (2.5.0-beta14) and its X
 local function selectWord() return ACTION_LABEL_SELECT or "Select" end
 local function backWord() return BACK or "Back" end
-function C:StripList(kind)
+function C:StripList(kind, f)
 	local sel = { id = "Select", keys = C.KEY_SELECT, label = selectWord }
 	local back = { id = "Back", keys = C.KEY_BACK, label = backWord }
+	-- (2.5.0-beta19) the triggers, while there's another window to go to (as under the bags)
+	local windows = { id = "Windows", keys = { C.KEY_PREV_WINDOW, C.KEY_NEXT_WINDOW }, label = C.WINDOWS_LABEL, cond = function() return C:OtherWindows() end }
+	if kind == "window" then
+		-- (2.5.0-beta19) one of BagSmith's windows: Back closes it, or does what the window says it does there
+		local close = { id = "Back", keys = C.KEY_BACK, label = function()
+			local word = f and f.ctlBackWord and f.ctlBackWord(f)
+			return word or FRAME_ACTION_CLOSE or "Close"
+		end }
+		return { sel, windows, close }
+	end
 	if kind == "menu" then
 		-- (2.5.0-beta17) in a row's list beside the menu, A's word is the list's own (Move to Section's: Move Here)
 		local menuSel = { id = "Select", keys = C.KEY_SELECT, label = function()
@@ -3404,7 +3476,7 @@ function C:StripList(kind)
 		local function pages() local P = ns.IconPicker; return (P and P.MaxOffset and P:MaxOffset() > 0) and true or false end
 		local function picked() local P = ns.IconPicker; return (P and P.selected ~= nil) and true or false end
 		return { sel, { id = "Use", keys = C.KEY_USE, label = C.STRIP_USE_ICON, cond = picked },
-			{ id = "Page", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_PAGE, cond = pages }, back }
+			{ id = "Page", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_PAGE, cond = pages }, windows, back }
 	end
 	if kind == "move" then
 		local function sizing() return C.moveSize ~= nil and C.moveSize.mode == "size" end
@@ -3436,7 +3508,14 @@ function C:PopupStrip(f)
 	if f.ctlStrip ~= nil then return f.ctlStrip or nil end
 	local kind = f.ctlStripKind
 	if not kind then return nil end
-	f.ctlStrip = self:MakeStrip(f, C.STRIP_NAMES[kind] or ((f.GetName and f:GetName() or "BagSmithPopup") .. "Prompts"), self:StripList(kind))
+	-- (2.5.0-beta19) named after its window; a window without a name of its own gets a numbered one
+	local name = C.STRIP_NAMES[kind]
+	if not name then
+		local own = f.GetName and f:GetName()
+		if type(own) ~= "string" or own == "" then C.stripCount = (C.stripCount or 0) + 1; own = "BagSmithWindow" .. C.stripCount end
+		name = own .. "Prompts"
+	end
+	f.ctlStrip = self:MakeStrip(f, name, self:StripList(kind, f))
 	return f.ctlStrip or nil
 end
 -- Under the frame, or over its top edge when there's no room below
@@ -3543,6 +3622,7 @@ function C:CombatEnded()
 	for _, view in ipairs(self:Views()) do
 		if view.frame:IsShown() and not self.registered[view] then self:Announce(view) end
 	end
+	self:HandOverWindows()   -- (2.5.0-beta19) a window that opened in the fight (the Loot Helper, looting in combat)
 end
 
 ------------------------------------------------------------------------
@@ -3561,6 +3641,7 @@ function C:Enable()
 	for _, view in ipairs(self:Views()) do
 		if view.frame:IsShown() and not self.registered[view] then self:Announce(view) end
 	end
+	self:HandOverWindows()   -- (2.5.0-beta19) BagSmith's windows already open
 end
 function C:Disable()
 	self:MoveSizeEnd(true)   -- (2.5.0-beta12)

@@ -377,6 +377,8 @@ function Panel:Create()
 	-- (2.5.0-beta14, Shweep: "in global settings is there a way to open and close the accordion?") With a controller, B
 	-- inside an open folded card folds it, the choice going back to its line; B anywhere else closes Settings as before
 	f.ctlBack = function() if Panel:FoldFromInside() then return true end f:Hide(); return true end
+	-- (2.5.0-beta19) the strip under it says which: Fold inside an open card, else Close
+	f.ctlBackWord = function() return Panel:FoldFromInside(true) and ns.Controller and ns.Controller.FOLD_WORD or nil end
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(WIN_W, WIN_H)
 	f:SetFrameStrata("DIALOG")
@@ -2379,7 +2381,8 @@ function Panel:FoldLine(key)
 	end
 	return nil
 end
-function Panel:FoldFromInside()
+-- dry: only whether B would fold (the strip's word), changing nothing
+function Panel:FoldFromInside(dry)
 	local span, f = self.openSpan, self.frame
 	local C = ns.Controller
 	if not (span and f and f:IsShown() and C and self.moreOpen[span.key]) then return false end
@@ -2390,6 +2393,7 @@ function Panel:FoldFromInside()
 	local _, y = cur:GetCenter()
 	local bottom = line:GetBottom()
 	if not (y and bottom and y < bottom and y > bottom - span.h) then return false end
+	if dry then return true end
 	self:OpenMore(span.key, false)
 	self:Refresh()
 	local back = self:FoldLine(span.key)
