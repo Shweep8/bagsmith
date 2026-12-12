@@ -4456,6 +4456,9 @@ function View:SetSheet(id)
 		if self.search then self.search:SetText("") end
 	end
 	ns:RefreshViews(true)
+	-- (2.5.0-beta21, Shweep's log on beta20: the list left unplaced coming back to All, where the scrollbar showed again)
+	-- a new tab can bring the scrollbar or take it away, which places the list anew: checked as on opening
+	if self.frame:IsShown() and self.ScheduleListPlaced then self:ScheduleListPlaced() end
 end
 
 function View:SetOwner(key)
@@ -4750,8 +4753,16 @@ function View:PlaceScroll(classic)
 	sc:ClearAllPoints()
 	if self.big then
 		-- (1.5.5) Icons view has no column headers: the list starts where they would, not below their hidden row
+		-- (2.5.0-beta21, Shweep: "a blank bag (no item icons in All tab)", "Seems to only impact Icons View"; his /bs debug
+		-- read "list area 0x0 stale" with "header stale") The column header is hidden in Icons view, and the client can
+		-- leave a hidden frame unplaced: a list hung from it had no place then, and drew nothing. So in Icons view the list
+		-- hangs where the header's top does, from what the header hangs from (View:HeaderTopLeft); View:PlaceHeader
+		-- moves it with the header.
 		if self:Pref("view") == "list" and self.kind ~= "bag" then sc:SetPoint("TOPLEFT", self.header, "BOTTOMLEFT", 0, -2)
-		else sc:SetPoint("TOPLEFT", self.header, "TOPLEFT", 0, 0) end
+		else
+			local rel, relP, x, y = self:HeaderTopLeft()
+			if rel then sc:SetPoint("TOPLEFT", rel, relP, x, y) else sc:SetPoint("TOPLEFT", self.header, "TOPLEFT", 0, 0) end
+		end
 		-- (1.9.0-beta8) Global Inventory's Total row takes the list's last line, pinned above the tabs
 		local below = (self.totalRow and self.totalRow.on) and (self.totalRow:GetHeight() + 2) or 0
 		local base, y = self.tabs or self.footer, 4
@@ -4908,8 +4919,25 @@ function View:PlaceHeader(travel)
 	-- (beta29) and a little from the edge the handle is on (View:ListSteps)
 	local insL, insR = self:ListSteps()
 	self.header:ClearAllPoints()
-	self.header:SetPoint("TOPLEFT", above, "BOTTOMLEFT", ((above == self.title) and shift or 0) + insL, gap)
+	-- (2.5.0-beta21) headerNudge: View:EnsureListPlaced moves it 1 px for a frame, so a stale header is placed again
+	self.header:SetPoint("TOPLEFT", above, "BOTTOMLEFT", ((above == self.title) and shift or 0) + insL + (self.headerNudge or 0), gap)
 	self.header:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", (insR > 0) and -insR or 0, gap)
+	-- (2.5.0-beta21) in Icons view the list hangs from the header's spot, not the header (View:PlaceScroll): it follows,
+	-- where the game allows moving it (the item buttons it holds are protected in combat: after the fight then)
+	if self.scroll and self.big and not (self:Pref("view") == "list" and self.kind ~= "bag") then
+		ns:SafelyIf(self:CombatLocked(), "headerList" .. tostring(self.name), function() self:PlaceScroll() end)
+	end
+end
+-- (2.5.0-beta21) Where the column header's top-left hangs: the frame, its point and the offsets, as View:PlaceHeader
+-- (or the window's build) set them. The list hangs there in Icons view, where the header itself is hidden.
+function View:HeaderTopLeft()
+	local h = self.header
+	if not (h and h.GetNumPoints and h.GetPoint) then return nil end
+	for i = 1, h:GetNumPoints() do
+		local point, rel, relP, x, y = h:GetPoint(i)
+		if point == "TOPLEFT" and type(rel) == "table" and rel ~= h then return rel, relP or "TOPLEFT", x or 0, y or 0 end
+	end
+	return nil
 end
 
 -- The bag-strip button's icon. Modern: the toolbar icons' colors (resting

@@ -44,17 +44,19 @@
 		local V = n.Window.main
 		n.Window:Show(); M.runTimers(); M.runTimers()
 		local function top(view) local p = view.scroll.points[1]; return p[2], p[3], p[5] end
+		-- (by design since 2.5.0-beta21: in Icons view the list hangs where the header's top does, from what the header
+		-- hangs from, not from the hidden header itself, which the client can leave unplaced; the same spot)
+		local function headerTop(view) for i = 1, view.header:GetNumPoints() do local q = { view.header:GetPoint(i) }; if q[1] == "TOPLEFT" then return q[2], q[3], q[5] end end end
+		local function atHeaderTop(view) local a, b, c = top(view); local d, e, f = headerTop(view); return a == d and b == e and c == f end
 		local rel, rp, y = top(V)
-		check(rel == V.header and rp == "TOPLEFT" and (y or 0) == 0, skin .. ": Icons view: the list starts where the column headers would (" .. tostring(rp) .. ", " .. tostring(y) .. ")")
+		check(atHeaderTop(V) and rel ~= V.header, skin .. ": Icons view: the list starts where the column headers would (" .. tostring(rp) .. ", " .. tostring(y) .. ")")
 		V:SetPref("view", "list"); V:Refresh(true); M.runTimers(); M.runTimers()   -- (forced: the mock holds a plain refresh as if the pointer were over the window)
 		rel, rp, y = top(V)
 		check(V.header:IsShown() and rel == V.header and rp == "BOTTOMLEFT" and y == -2, skin .. ": List view: below the column headers, as before")
 		V:SetPref("view", "icons"); V:Refresh(true); M.runTimers(); M.runTimers()
-		rel, rp = top(V)
-		check(not V.header:IsShown() and rp == "TOPLEFT", skin .. ": back to Icons: the room is reclaimed again")
+		check(not V.header:IsShown() and atHeaderTop(V), skin .. ": back to Icons: the room is reclaimed again")
 		n:Set("travelMode", true); M.runTimers(); M.runTimers()
-		rel, rp = top(V)
-		check(rp == "TOPLEFT", skin .. ": Icons view in Travel Mode reclaims it too")
+		check(atHeaderTop(V), skin .. ": Icons view in Travel Mode reclaims it too")
 		n:Set("travelMode", false); M.runTimers()
 		M.fire("BANKFRAME_OPENED"); M.runTimers(); M.runTimers()
 		local bk = n.Window.bank

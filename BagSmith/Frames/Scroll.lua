@@ -168,13 +168,17 @@ function View:EnsureListPlaced(check)
 		-- it again in the very same spot is no change to the client, so it never placed it. What it hangs from is
 		-- anchored again too, and the list goes 1 px off now and back on the next frame: a real change, every time.
 		-- (Modern had been rescued by an accident since beta8: the footer's first layout re-anchors the tabs it hangs from.)
+		-- (2.5.0-beta21, Shweep's log on beta20: "header stale" and the list still "0x0 stale" after it) A header left
+		-- unplaced is nudged the same way, 1 px and back, or placing it again in the same spot changes nothing.
+		self.placeNudge = 1
+		if self.header and unplaced(self.header) then self.headerNudge = 1 end
 		if self.header and self.PlaceHeader then self:PlaceHeader() end
 		if self.footer and self.LayoutFooter then self.footerKey = nil; self:LayoutFooter() end
-		self.placeNudge = 1
 		self:PlaceScroll()
 		ns:NextFrame("placeback:" .. self.name, function()
 			ns:SafelyIf(self:CombatLocked(), "placeback" .. self.name, function()
 				self.placeNudge = nil
+				if self.headerNudge then self.headerNudge = nil; if self.PlaceHeader then self:PlaceHeader() end end
 				self:PlaceScroll()
 				ns:Guard("Refresh " .. (self.name or "window"), self.Refresh, self, true, "placed")
 			end)

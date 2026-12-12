@@ -64,6 +64,8 @@ Changed:
 Fixed:
 - The Combined, By Section and By Bag buttons along the top of your bags grow to fit their words, so they no longer
   run into each other where the game's text is larger, as on some handhelds.
+- In Icons view, your bags could go blank, with no item icons showing, after switching tabs, most often coming back
+  to a tab with a scrollbar. Your items now always show.
 
 ## 2.4.1
 
