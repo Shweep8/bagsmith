@@ -490,7 +490,14 @@ local function beside(ix, e)
 	table.sort(out, byOrder)
 	return out
 end
-function C:Neighbours(els)
+-- (2.5.0-beta26, Shweep after beta25: "there is some oddity to how it decides where to move you to when in icons view >
+-- split view where you don't always end up where you next expect to", then "option A") opts.split (Split View, two
+-- columns of sections): Left and Right go along the line across both columns, never up or down a row inside a column.
+-- A row's end with nothing level beside it goes to the other column's nearest line (an item from an item, a section's
+-- name from a name); none that way: nothing here (the line rule, the tabs or drawer beside, or round). One column: as
+-- before (reading order: a row's end on to the next row's first).
+function C:Neighbours(els, opts)
+	local split = opts and opts.split
 	-- each section's column: its header's span; an item takes its section header's
 	local lane = {}
 	for _, e in ipairs(els) do if not e.item and e.b.laneId ~= nil then lane[e.b.laneId] = { e.x, e.w } end end
@@ -566,7 +573,28 @@ function C:Neighbours(els)
 			return pick(pool, dyOf)
 		end
 		local d, u = down(), up()
-		if not r then
+		-- (2.5.0-beta26) Split View: the other column's nearest line that way, the same kind (item or section name)
+		local function across(sign)
+			local cy = e.y + e.h / 2
+			local best, bestDy, bestDx
+			for _, o in ipairs(els) do
+				if o ~= e and not sameCol(e, o) and (o.item and true or false) == (e.item and true or false)
+					and ((sign > 0 and o.x > e.x + TOL) or (sign < 0 and o.x < e.x - TOL)) then
+					local dy = math.abs(o.y + o.h / 2 - cy)
+					local dx = math.abs(o.x - e.x)
+					if not bestDy or dy < bestDy - TOL or (math.abs(dy - bestDy) <= TOL and dx < bestDx - TOL)
+						or (math.abs(dy - bestDy) <= TOL and math.abs(dx - bestDx) <= TOL and o.bsOrder < best.bsOrder) then
+						best, bestDy, bestDx = o, dy, dx
+					end
+				end
+			end
+			return best
+		end
+		if split then
+			if not r then r = across(1) end
+			if not l then l = across(-1) end
+		end
+		if not r and not split then
 			-- the next row of e's column: its first item
 			local start = firstAbove(byTop, topOf, e.y + TOL, false)
 			local y0
@@ -586,7 +614,7 @@ function C:Neighbours(els)
 				r = nx
 			end
 		end
-		if not l then
+		if not l and not split then
 			-- the row before, in e's column: its last item
 			local stop = firstAbove(byTop, topOf, e.y - TOL, true) - 1
 			local y0
@@ -618,7 +646,8 @@ function C:Link(view, refresh)
 	local add, clearDir, clearAll = SmartNavigation_AddJumpNavigationOverride, SmartNavigation_ClearJumpNavigationOverridesInDirection, SmartNavigation_ClearJumpNavigationOverrides
 	if type(add) ~= "function" then return end
 	local els = self:Elements(view)
-	local want = self:Neighbours(els)
+	local split = view.twoColumn and true or false   -- (2.5.0-beta26) Split View
+	local want = self:Neighbours(els, { split = split })
 	-- (2.5.0-beta14) every stop the window shows, for this pass: the line rule's (C:LineFrom, C:LinkViewLines)
 	local stops = self:ViewStops(view)
 	local isEl, byB, outside = {}, {}, {}
@@ -652,6 +681,8 @@ function C:Link(view, refresh)
 		for _, d in ipairs({ "LEFT", "RIGHT" }) do
 			if d ~= doorDir and self:AtRowEdge(els, e, d == "LEFT" and "left" or "right") then
 				local t = (d == drawerDir and dl.fromList[e.b]) or self:LineFrom(view, e.b, d)
+				-- (2.5.0-beta26) Split View: a section's name is no sideways stop from an item, nor an item from a name
+				if split and t and isEl[t] and ((e.item and C.IsName(t)) or (not e.item and not C.IsName(t))) then t = nil end
 				if t then n[d] = t elseif listView then n[d] = C.STAY end
 			end
 		end
@@ -662,14 +693,24 @@ function C:Link(view, refresh)
 	-- (2.5.0-beta6) the buttons above the list, in rows; the list's first row leads up to them
 	local changed = self:LinkTop(view, els, want) and true or false
 	-- (2.5.0-beta24) wraparound: a way that goes nowhere (or is held) goes round to the far end of its row or column
+	local listStops = {}   -- (2.5.0-beta26) the list's own, in sight
+	for _, e in ipairs(els) do local st = byB[e.b]; if st and st.inView ~= false then listStops[#listStops + 1] = st end end
 	for _, e in ipairs(els) do
 		local n = want[e.b]
 		local me = byB[e.b]
 		if n and me and me.inView ~= false then
 			for _, d in ipairs(DIRS) do
 				if n[d] == nil or n[d] == C.STAY then
-					local t = self:WrapTarget(me, d, stops)
-					if t then n[d] = self:WrapLink(e.b, d, t, view.frame) end
+					local skip = split and (d == "LEFT" or d == "RIGHT") and (e.item and C.SKIP_NAMES or C.SKIP_ITEMS) or nil   -- (2.5.0-beta26)
+					local t
+					if skip then
+						-- (2.5.0-beta26) Split View: round within the list's own line (never out to the tabs), what's on the line
+						-- that way the only thing that stops it
+						if not C.ConeHas(me, d, stops, skip) then t = self:WrapTarget(me, d, listStops, skip) end
+					else
+						t = self:WrapTarget(me, d, stops)
+					end
+					if t then n[d] = self:WrapLink(e.b, d, t, view.frame, skip) end
 				end
 			end
 		end
@@ -1476,12 +1517,13 @@ end
 -- row (left, right) or column (up, down). Nil if anything is that way, or nothing else is on that line.
 C.WRAP_CONE = math.cos(math.rad(45))
 -- anything in sight within the game's own 45 degrees that way
-local function coneHas(s, dir, stops)
+-- (2.5.0-beta26) skip(stop): stops left out (Split View: a section's name going sideways from an item, an item from a name)
+local function coneHas(s, dir, stops, skip)
 	local v = VEC[dir]
 	local vx, vy = v[1], v[2]
 	local sx, sy = middle(s)
 	for _, t in ipairs(stops) do
-		if t.b ~= s.b and t.inView ~= false then
+		if t.b ~= s.b and t.inView ~= false and not (skip and skip(t, s)) then
 			local tx, ty = middle(t)
 			local dx, dy = tx - sx, ty - sy
 			local len = math.sqrt(dx * dx + dy * dy)
@@ -1490,15 +1532,16 @@ local function coneHas(s, dir, stops)
 	end
 	return false
 end
-function C:WrapTarget(s, dir, stops)
+C.ConeHas = coneHas
+function C:WrapTarget(s, dir, stops, skip)
 	if not s then return nil end
 	local v = VEC[dir]
 	local vx, vy = v[1], v[2]
 	local sx, sy = middle(s)
-	if coneHas(s, dir, stops) then return nil end
+	if coneHas(s, dir, stops, skip) then return nil end
 	local best, bestAlong
 	for _, t in ipairs(stops) do
-		if t.b ~= s.b and t.inView ~= false then
+		if t.b ~= s.b and t.inView ~= false and not (skip and skip(t, s)) then
 			local tx, ty = middle(t)
 			local dx, dy = tx - sx, ty - sy
 			local back = -(dx * vx + dy * vy)
@@ -1522,16 +1565,16 @@ end
 -- the game to read again).
 C.wrapLinks = setmetatable({}, { __mode = "k" })
 C.wrapFns = setmetatable({}, { __mode = "k" })   -- (each such function: a way round, for the checks)
-function C:WrapLink(from, dir, target, win)
+function C:WrapLink(from, dir, target, win, skip)
 	if not (from and target and win) then return target end
 	local byDir = C.wrapLinks[from]
 	if not byDir then byDir = {}; C.wrapLinks[from] = byDir end
 	local w = byDir[dir]
-	if w and w.target == target and w.win == win then return w.fn end
-	w = { target = target, win = win }
+	if w and w.target == target and w.win == win and w.skip == skip then return w.fn end
+	w = { target = target, win = win, skip = skip }
 	w.fn = function()
 		if not (target.IsVisible and target:IsVisible()) then return nil end
-		if C:SomethingThatWay(from, dir, win) then return nil end
+		if C:SomethingThatWay(from, dir, win, skip) then return nil end
 		return target
 	end
 	byDir[dir] = w
@@ -1539,7 +1582,7 @@ function C:WrapLink(from, dir, target, win)
 	return w.fn
 end
 -- Is anything in sight that way from button b, in window win as it is now?
-function C:SomethingThatWay(b, dir, win)
+function C:SomethingThatWay(b, dir, win, skip)
 	if not (win and win.IsVisible and win:IsVisible()) then return false end
 	local stops = self:StopsIn(win)
 	local s
@@ -1549,8 +1592,20 @@ function C:SomethingThatWay(b, dir, win)
 		if not l then return false end
 		s = { b = b, x = l, y = bt, w = w, h = h }
 	end
-	return coneHas(s, dir, stops)
+	return coneHas(s, dir, stops, skip)
 end
+-- (2.5.0-beta26) a section's name in the bags (its header: a lane of its own, no item) and the two skips for Split View's
+-- sideways ways round: only what's on the row's own line counts (the tabs or the footer below don't), and from an item no
+-- section's name, from a name no item
+function C.IsName(b) return b ~= nil and b ~= true and type(b) == "table" and b.laneId ~= nil and not b.rec end
+local function offLine(t, s)
+	if not s then return false end
+	local _, ty = middle(t)
+	local _, sy = middle(s)
+	return math.abs(ty - sy) > math.max(t.h or 0, s.h or 0) / 2
+end
+C.SKIP_NAMES = function(st, s) return C.IsName(st.b) or offLine(st, s) end
+C.SKIP_ITEMS = function(st, s) return (st.b and st.b.inLane ~= nil) or offLine(st, s) end
 -- Every stop's links by the line rule: { [button] = { UP = button or nil, ... } }; from: only these stops' (else all).
 -- win: the window they're in (a way round is decided there when pressed, C:WrapLink).
 function C:LineWant(stops, from, win)
