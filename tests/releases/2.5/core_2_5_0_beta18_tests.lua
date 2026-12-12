@@ -56,25 +56,25 @@ do
 	closeBags()
 	check(not V.frame:IsShown(), "(setup) the game closes the bags")
 	-- before beta18, both went back to the game's own here: Use did nothing, Back didn't cancel
-	check(bound("PAD3") == C.PLACE_BUTTON, "the bags closed, the circle still waiting: Use is still for the sleeping bag")
-	local pb = _G[C.PLACE_BUTTON]
-	-- (by design since 2.5.0-beta22, the tester: Use again "don't start placing it and game keep saying "you don't have
-	-- target to attack"": a macro now uses that same bag slot at your feet, where the plain item action used it again)
-	check(pb and pb:GetAttribute("type") == "macro" and pb:GetAttribute("macrotext") == "/use [@player] 0 3", "its button uses that same bag slot at your feet (" .. tostring(pb and pb:GetAttribute("macrotext")) .. ")")
+	-- (by design since 2.5.0-beta23, Shweep: "now no way to drop it onto the ground to use", and no macro or button puts
+	-- it down on Forever since a game update: Use is the game's own again, and only Back is kept)
+	check(bound("PAD3") == nil, "the bags closed, the circle still waiting: Use is the game's own (nothing can place it)")
 	check(bound("PAD2") == C.STOP_BUTTON, "and Back is still the game's stop")
 	local ft = placeStrip()
 	check(ft and ft.shown, "a small prompt shows while it waits")
 	local words = pad.prompts(ft)
-	check(has(words, "PAD3 Place") and has(words, "PAD2 Cancel") and #words == 2, "it says Use: Place and Back: Cancel (" .. table.concat(words, ", ") .. ")")
+	-- (by design since 2.5.0-beta23) Back: Cancel alone, and a line saying the mouse puts it down
+	check(has(words, "PAD2 Cancel") and #words == 1, "it says Back: Cancel (" .. table.concat(words, ", ") .. ")")
+	local note = C.placeNote
+	check(note and note:IsShown() and note:GetText() == C.PLACE_NOTE, "and the mouse puts it down (" .. tostring(note and note:GetText()) .. ")")
 	check(ft and ft.functionBindings == 0 and not ft.requiresBindingGroup, "the prompt binds no key of its own")
 	local holder = _G.BagSmithPlacePromptHolder
 	local pt = holder and holder.points and holder.points[1]
 	check(pt and pt[1] == "BOTTOM" and pt[3] == "BOTTOM" and pt[5] == C.PLACE_PROMPT_Y, "near the bottom of the screen")
-	-- Use again: the game puts it down, and the spell no longer waits
-	pad.press("PAD3")   -- (the game's own item action: the mock's secure button has nothing to run)
+	-- (by design since 2.5.0-beta23) a click on the ground puts it down, and the spell no longer waits
 	spellDone()
 	check(bound("PAD3") == nil and bound("PAD2") == nil, "put down: Use and Back are the game's own again")
-	check(not ft.shown, "and the prompt has gone")
+	check(not ft.shown and not C.placeNote:IsShown(), "and the prompt has gone, its line with it")
 
 	-- Back while it waits: the game's stop, then the same
 	useAndWait(45001, true); closeBags()
@@ -106,9 +106,9 @@ do
 
 	-- the bags opened again while it waits: theirs again
 	useAndWait(45001, true); closeBags()
-	check(bound("PAD3") == C.PLACE_BUTTON, "(again) kept")
+	check(bound("PAD2") == C.STOP_BUTTON and placeStrip().shown, "(again) kept")   -- (by design since 2.5.0-beta23: Back alone)
 	ToggleAllBags(); settle(M)
-	check(V.frame:IsShown() and bound("PAD3") ~= C.PLACE_BUTTON and bound("PAD2") == C.STOP_BUTTON and not placeStrip().shown, "the bags open again: Use is the window's, Back the stop, no prompt")
+	check(V.frame:IsShown() and bound("PAD3") ~= nil and bound("PAD2") == C.STOP_BUTTON and not placeStrip().shown, "the bags open again: Use is the window's, Back the stop, no prompt")
 	spellDone()
 
 	-- a fight while it waits: let go before the fight's lock
@@ -121,7 +121,7 @@ do
 
 	-- the Controller UI off while it waits
 	useAndWait(45001, true); closeBags()
-	check(bound("PAD3") == C.PLACE_BUTTON, "(again) kept")
+	check(bound("PAD2") == C.STOP_BUTTON and placeStrip().shown, "(again) kept")   -- (by design since 2.5.0-beta23: Back alone)
 	pad.switch(false); C:Disable()
 	check(bound("PAD3") == nil and bound("PAD2") == nil and not placeStrip().shown, "the Controller UI off: let go")
 	pad.switch(true); C:Enable(); spellDone()
@@ -228,7 +228,8 @@ do
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
 	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
 	local flat = sec:gsub("\n%s*", " ")
-	check(flat:find("campfire", 1, true) ~= nil and flat:find("Use again puts it down at your feet", 1, true) ~= nil, "the notes: an item put on the ground")   -- (by design since 2.5.0-beta22: at your feet)
+	-- (by design since 2.5.0-beta22: at your feet; since 2.5.0-beta23: the mouse puts it down)
+	check(flat:find("campfire", 1, true) ~= nil and flat:find("the game only lets your mouse put it down", 1, true) ~= nil, "the notes: an item put on the ground")
 	check(flat:find("All Tab Shows Combined", 1, true) ~= nil and flat:find("Recent Tab, in Settings > Dynamic Sections", 1, true) ~= nil, "the notes: Teozard's two settings")
 	local _, thanks = flat:gsub("Thanks to Teozard!", "")
 	check(thanks == 2, "both credit Teozard")

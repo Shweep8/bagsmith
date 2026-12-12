@@ -176,7 +176,7 @@ do
 end
 
 ------------------------------------------------------------------------
--- 5. A campfire or a sleeping bag with a controller: Use again puts it down at your feet
+-- 5. A campfire or a sleeping bag with a controller: Use again puts it down at your feet (since 2.5.0-beta23: the mouse)
 ------------------------------------------------------------------------
 -- The same tester on beta18 and later (12 Dec): "Can't place sleeping bag and campfire ... after using placeable items
 -- you get aura but pressing X don't start placing it and game keep saying "you don't have target to attack"", "cursor
@@ -207,17 +207,15 @@ do
 		ToggleAllBags(); settle()
 	end
 	local function done() pad.targeting, pad.place = nil, nil; M.fire("CURRENT_SPELL_CAST_CHANGED"); settle() end
+	-- (by design since 2.5.0-beta23, Shweep on beta22: "now no way to drop it onto the ground to use"; his chat tests
+	-- showed no macro puts it down on Forever, "/use [@player]" among them, and players report the same: the place
+	-- button is gone, Use is the game's own while it waits, and the prompt says the mouse puts it down)
 	useAndClose(45001)
-	local pb = _G[C.PLACE_BUTTON]
-	check(not V.frame:IsShown() and bound("PAD3") == C.PLACE_BUTTON, "(setup) the sleeping bag waits, the bags closed: Use is BagSmith's place button")
-	check(pb and pb:GetAttribute("type") == "macro" and pb:GetAttribute("macrotext") == "/use [@player] 0 3",
-		"Use uses that bag slot at your feet, never the plain item action again (" .. tostring(pb and pb:GetAttribute("type")) .. ", " .. tostring(pb and pb:GetAttribute("macrotext")) .. ")")
-	check(pb and pb:GetAttribute("item") == nil, "(no item action left on it)")
+	check(not V.frame:IsShown() and bound("PAD3") == nil, "the sleeping bag waits, the bags closed: Use is the game's own, no place button")
+	check(_G.BagSmithControllerPlace == nil and C.PLACE_MACRO == nil, "(BagSmith has no place button or macro at all)")
+	check(bound("PAD2") == C.STOP_BUTTON, "Back still cancels it")
 	done()
-	check(bound("PAD3") ~= C.PLACE_BUTTON, "put down: Use is the game's again")
-	useAndClose(45002)
-	check(pb:GetAttribute("macrotext") == "/use [@player] 0 7", "the next one, from another slot: that slot (" .. tostring(pb:GetAttribute("macrotext")) .. ")")
-	done()
+	check(bound("PAD2") == nil, "put down: Back is the game's again")
 	check((n.errors or 0) == 0, "placing: no errors")
 end
 
@@ -242,8 +240,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local line = a and a.thanks and a.thanks[1]
 	local said = line and plain(line.text):gsub("%s+", " ")
 	-- (Shweep on the first wording: "Can be more simple name followed by - GamePad Testing")
-	check(line and said == "legendiguess - GamePad Testing"
-		and line.text:find("^|cff8cc8fflegendiguess|r %- GamePad Testing$"), skin .. ": legendiguess, in the names' color, then \"- GamePad Testing\" (" .. tostring(said) .. ")")
+	-- (by design since 2.5.0-beta23, Shweep: "Gamepad with a lowercase p next time")
+	check(line and said == "legendiguess - Gamepad Testing"
+		and line.text:find("^|cff8cc8fflegendiguess|r %- Gamepad Testing$"), skin .. ": legendiguess, in the names' color, then \"- Gamepad Testing\" (" .. tostring(said) .. ")")
 	check(#P.SPECIAL_THANKS == 1 and #P.CONTRIBUTORS == 2, skin .. ": (Contributors as they were: Jeor, Teozard)")
 	check(line and not line.text:find("\226\128\148"), skin .. ": no long dash")
 	check((n.errors or 0) == 0, skin .. ": About: no errors")
@@ -262,7 +261,8 @@ do
 	local flat = sec:gsub("\n%s*", " ")
 	check(flat:find("Library Books", 1, true) ~= nil, "the notes: the Library Books section")
 	check(flat:find("Tooltip", 1, true) ~= nil and flat:find("contains", 1, true) ~= nil, "the notes: the Tooltip rule")
-	check(flat:find("Use again puts it down at your feet", 1, true) ~= nil, "the notes: a campfire goes down at your feet")
+	-- (by design since 2.5.0-beta23: the mouse puts it down)
+	check(flat:find("the game only lets your mouse put it down", 1, true) ~= nil, "the notes: a campfire, put down with the mouse")
 	check(flat:find("Special Thanks: legendiguess", 1, true) ~= nil, "the notes: Special Thanks for legendiguess")
 	check(not flat:find("%f[%a][ABXY]%f[%A]") and not flat:find("LT", 1, true) and not flat:find("RT", 1, true), "no button letters")
 	local toc = slurp("BagSmith/BagSmith.toc")

@@ -508,11 +508,15 @@ function C:Link(view, refresh)
 	view.ctlPass = { stops = stops, byB = byB, outside = outside, isEl = isEl, listBottom = self:ListBottomShown(view, els) }
 	-- (2.5.0-beta2) a row's first (tabs on the left) or last (on the right) button leads out to the tabs' handle, or the
 	-- current tab, instead of wrapping within the list
+	-- (2.5.0-beta23) to the piece beside it on its line (C:SideLines), the handle or current tab where none can be read
 	local side, door = self:EdgeDoor(view)
 	local doorDir = door and ((side == "left" and "LEFT") or (side == "right" and "RIGHT")) or nil
 	if doorDir then
+		local lines = self:SideLines(view, els)
 		local at = side
-		for _, e in ipairs(els) do if self:AtRowEdge(els, e, at) then want[e.b][doorDir] = door end end
+		for _, e in ipairs(els) do
+			if self:AtRowEdge(els, e, at) then want[e.b][doorDir] = (lines and lines.fromList[e.b]) or door end
+		end
 	end
 	-- (2.5.0-beta14) out of the list by the line rule: a row's end leads to what's beside the list on its line (the
 	-- drawer, a sidebar), the bottom row down to what's under it (the tabs, the footer); else as before (the icons wrap
@@ -726,12 +730,35 @@ function C:LinkEdges(view, els, now)
 		local toList = (side == "left" and "RIGHT") or (side == "right" and "LEFT") or "UP"
 		local away = (side == "left" and "LEFT") or (side == "right" and "RIGHT") or "DOWN"
 		local back = self:BackTarget(view, now)
+		-- (2.5.0-beta23) tabs at a side: by their lines (C:SideLines); else, or where nothing can be read, as before
+		local lines = (side == "left" or side == "right") and self:SideLines(view, els) or nil
+		local into = lines and lines.toList or {}
 		-- (nothing in the list to go back to: a search that finds nothing, an empty bank; the line rule's then)
 		if h then
-			if back then edge(h, toList, back) end
-			edge(h, away, tab)
+			local hb = into[h] or back
+			if hb then edge(h, toList, hb) end
+			edge(h, away, (lines and lines.away) or tab)
 		end
-		for _, t in ipairs(tabs or {}) do if h or back then edge(t, toList, h or back) end end
+		for _, t in ipairs(tabs or {}) do
+			local tb = into[t] or h or back
+			if tb then edge(t, toList, tb) end
+		end
+		-- the list's own way out (C:Link's), read again: it follows the scroll. Only where it leads out to a piece now
+		-- (a section header's own buttons keep theirs; the last of them leads out instead).
+		if lines and now then
+			local isPiece = {}
+			if h then isPiece[h] = true end
+			for _, t in ipairs(tabs or {}) do isPiece[t] = true end
+			for b, piece in pairs(lines.fromList) do
+				if now[b] then
+					local from = b
+					local row = (away == "RIGHT") and self:HeaderRow(b) or {}
+					if #row > 0 then from = row[#row] end
+					local had = self.links[from]
+					if had and isPiece[had[away]] and had[away] ~= piece then setEdge(from, away, piece) end
+				end
+			end
+		end
 		-- tabs below the window: the footer's buttons lead down to them (the list's own bottom row goes to the footer);
 		-- inside the window they're above the footer, and the line rule takes the footer up to them
 		if side == "bottom" and not inside and view.footer and view.footer.GetChildren then
@@ -785,6 +812,88 @@ local function rectOf(b)
 	local ok, l, bt, w, h = pcall(b.GetRect, b)
 	if not (ok and l and bt and w and h) or w <= 0 or h <= 0 then return nil end
 	return l, bt, w, h
+end
+-- (2.5.0-beta23, legendiguess on beta22: "Navigation with dpad skips some item sections", with Split View's two columns
+-- of sections; Shweep: "moving from tabs into sections is a little odd, it's not a true left to right feeling", "yes
+-- build beta23") Tabs at a side: every tab led into the list to the item chosen last (or the handle), wherever it was,
+-- passing over the sections beside the tab; and the list's edge led out to the current tab, not the one beside it.
+-- Now by their lines, as the screen shows them: a tab (or the handle) goes to what's beside it on its line, the list's
+-- stop nearest the tabs that shows in its scroll area (the handle first, from a tab on its line, as it sits between);
+-- a row's end goes to the piece beside it on its line; with nothing on the line, the nearest line. The list's places
+-- from its own layout less the scroll (where the game will draw them), so they're read again on every choice, as the
+-- list scrolls with the choice. Tabs along the bottom are as before.
+-- Of cands ({ b, x, w, h, my }, my the middle's height on the screen), the one on the line at height my (h tall)
+-- with the least key (the nearest across), the nearest line among those; with none on it, the nearest line's (the
+-- least key among the nearest).
+local function lineBest(cands, my, h, key)
+	local best, bestK, bestD, near, nearD, nearK
+	for _, c in ipairs(cands) do
+		local d, k = math.abs(c.my - my), key(c)
+		if d <= math.max(c.h, h) / 2 and (not bestK or k < bestK - TOL or (math.abs(k - bestK) <= TOL and d < bestD)) then
+			best, bestK, bestD = c, k, d
+		end
+		if not nearD or d < nearD - TOL or (math.abs(d - nearD) <= TOL and k < nearK) then near, nearD, nearK = c, d, k end
+	end
+	return best or near
+end
+C.LineBest = lineBest
+local function pieceOf(b)
+	local l, bt, w, h = rectOf(b)
+	if not l then return nil end
+	return { b = b, x = l, w = w, h = h, my = bt + h / 2 }
+end
+-- For tabs at a side: { fromList = { [list button] = piece }, toList = { [piece] = button }, away = the handle's tab };
+-- nil when the tabs aren't at a side or where things are can't be read.
+function C:SideLines(view, els)
+	local side, h, _, tabs = self:EdgePieces(view)
+	if side ~= "left" and side ~= "right" then return nil end
+	local sf = view.scroll
+	if not (sf and sf.GetLeft and sf.GetTop and sf.GetHeight) then return nil end
+	local okL, sl = pcall(sf.GetLeft, sf)
+	local okT, st = pcall(sf.GetTop, sf)
+	local okH, sh = pcall(sf.GetHeight, sf)
+	if not (okL and sl and okT and st and okH and sh and sh > 0) then return nil end
+	local off = (sf.GetVerticalScroll and sf:GetVerticalScroll()) or 0
+	local hp = h and pieceOf(h) or nil
+	local tabP = {}
+	for _, t in ipairs(tabs or {}) do local p = pieceOf(t); if p then tabP[#tabP + 1] = p end end
+	local pieces = {}
+	if hp then pieces[1] = hp end
+	for _, p in ipairs(tabP) do pieces[#pieces + 1] = p end
+	if #pieces == 0 then return nil end
+	-- nearest the list first (the pieces), nearest the tabs first (the list)
+	local outKey = side == "left" and function(c) return -(c.x + c.w) end or function(c) return c.x end
+	local inKey = side == "left" and function(c) return c.x end or function(c) return -(c.x + c.w) end
+	local shown = {}
+	els = els or self:Elements(view)
+	local out = { fromList = {}, toList = {} }
+	for _, e in ipairs(els) do
+		local mid = e.y + e.h / 2
+		local c = { b = e.b, x = sl + e.x, w = e.w, h = e.h, my = st - (e.y - off) - e.h / 2 }
+		if mid >= off - TOL and mid <= off + sh + TOL then shown[#shown + 1] = c end
+		if self:AtRowEdge(els, e, side) then
+			local p = lineBest(pieces, c.my, c.h, outKey)
+			out.fromList[e.b] = p and p.b or nil
+		end
+	end
+	if #shown > 0 then
+		if hp then
+			local t = lineBest(shown, hp.my, hp.h, inKey)
+			out.toList[hp.b] = t and t.b or nil
+		end
+		local withHandle = {}
+		for _, c in ipairs(shown) do withHandle[#withHandle + 1] = c end
+		if hp then withHandle[#withHandle + 1] = hp end
+		for _, p in ipairs(tabP) do
+			local t = lineBest(withHandle, p.my, p.h, inKey)
+			out.toList[p.b] = t and t.b or nil
+		end
+	end
+	if hp and #tabP > 0 then
+		local t = lineBest(tabP, hp.my, hp.h, outKey)
+		out.away = t and t.b or nil
+	end
+	return out
 end
 -- The buttons above the list (the title, search and tool rows), in rows from the top, each row left to right. The
 -- list, the tabs, the bottom bar and the button prompts are not among them (only their art is passed over).
@@ -1300,9 +1409,13 @@ end
 -- "cursor is gloving so you then put bag/campfire by mouse"; Shweep: "yes add it") Using the item again doesn't put it
 -- down on Forever: the second use looks for a target. So X now uses it at your feet (a secure macro, "/use [@player]"
 -- on that same bag slot), the place the game takes for a spell put on the ground when it's given a unit.
-C.PLACE_BUTTON = "BagSmithControllerPlace"
-C.PLACE_WORD = "Place"
-C.PLACE_MACRO = "/use [@player] %d %d"   -- (2.5.0-beta22) bag, slot
+-- (2.5.0-beta23, Shweep on beta22: "now no way to drop it onto the ground to use"; "A doesn't place it or RT"; his chat
+-- tests with it out: "/use [@cursor]" nothing, "/stopspelltarget" "yes goes away", "/use [@player]" "nope"; then "did
+-- some research and found general issues w/ this reported by players", "yes build beta23") On Forever nothing but a
+-- mouse click puts these down since a game update: no macro, no button. So Use is no longer kept for it (it's the
+-- game's own again once the bags close); Back stays on the game's stop, which works, and the prompt says the mouse puts
+-- it down.
+C.PLACE_NOTE = "Click the ground with your mouse to put it down."
 C.USE_FRESH = 1   -- seconds: a spell that starts waiting this soon after X used an item is that item's
 C.PLACE_PROMPT_Y = 200   -- the prompt's height above the bottom of the screen
 -- The item buttons' right-click (Core/Buttons.lua, after the game's own click): which slot was just used.
@@ -1323,7 +1436,7 @@ function C:SpellWaitChanged()
 	end
 	self.spellWaiting = waiting
 end
--- What a window closing now leaves on X: the slot X used, while its spell waits for a place; else nil
+-- What a window closing now leaves waiting: the slot X used, while its spell waits for a place; else nil
 function C:PlaceWanted(view)
 	local u = self.waitFrom
 	if not (u and self.enabled and view and self.boundView == view) or self:Locked() or not canBindKeys() then return nil end
@@ -1333,24 +1446,11 @@ function C:PlaceWanted(view)
 	if not (info and info.itemID == u.itemID) then return nil end
 	return u
 end
-function C:PlaceButton()
-	if self.placeButton ~= nil then return self.placeButton end
-	self.placeButton = false
-	local ok, b = pcall(CreateFrame, "Button", C.PLACE_BUTTON, UIParent, "SecureActionButtonTemplate")
-	if not (ok and b) then return false end
-	b:Hide()
-	b:SetAttribute("type", "macro")   -- (2.5.0-beta22: was "item", the same use again)
-	if b.RegisterForClicks then b:RegisterForClicks("AnyUp", "AnyDown") end
-	self.placeKeys = CreateFrame("Frame", "BagSmithControllerPlaceKeys", UIParent)
-	self.placeButton = b
-	return b
-end
 function C:StartPlace(u)
-	local b, stop = self:PlaceButton(), self:StopButton()
-	if not (b and stop) then return false end
-	b:SetAttribute("macrotext", C.PLACE_MACRO:format(u.bag, u.slot))   -- (2.5.0-beta22) at your feet
-	pcall(SetOverrideBindingClick, self.placeKeys, true, C.KEY_USE, C.PLACE_BUTTON)
-	pcall(SetOverrideBindingClick, self.placeKeys, true, C.KEY_BACK, C.STOP_BUTTON)
+	local stop = self:StopButton()
+	if not stop then return false end
+	self.placeKeys = self.placeKeys or CreateFrame("Frame", "BagSmithControllerPlaceKeys", UIParent)
+	pcall(SetOverrideBindingClick, self.placeKeys, true, C.KEY_BACK, C.STOP_BUTTON)   -- (2.5.0-beta23: Back alone)
 	self.placing = u
 	self:ShowPlacePrompt(true)
 	return true
@@ -1365,6 +1465,7 @@ function C:ShowPlacePrompt(show)
 	if not show then
 		if self.placeStripShown and self.placeStrip then pcall(self.placeStrip.HideAndDeactivateBindings, self.placeStrip) end
 		self.placeStripShown = nil
+		if self.placeNote then self.placeNote:Hide() end
 		return
 	end
 	if self.placeStrip == nil then
@@ -1372,9 +1473,15 @@ function C:ShowPlacePrompt(show)
 		holder:SetSize(1, 1)
 		holder:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, C.PLACE_PROMPT_Y)
 		self.placeHolder = holder
-		self.placeStrip = self:MakeStrip(holder, "BagSmithPlacePrompts", { { id = "Place", keys = C.KEY_USE, label = C.PLACE_WORD },
-			{ id = "Cancel", keys = C.KEY_BACK, label = CANCEL or "Cancel" } })
+		-- (2.5.0-beta23) Back: Cancel, and above it a line saying the mouse puts it down
+		self.placeStrip = self:MakeStrip(holder, "BagSmithPlacePrompts", { { id = "Cancel", keys = C.KEY_BACK, label = CANCEL or "Cancel" } })
+		local note = UIParent:CreateFontString("BagSmithPlacePromptNote", "OVERLAY", "GameFontHighlight")
+		note:SetPoint("BOTTOM", holder, "BOTTOM", 0, C.PROMPT_H + 6)
+		note:SetText(C.PLACE_NOTE)
+		note:Hide()
+		self.placeNote = note
 	end
+	if self.placeNote then self.placeNote:Show() end
 	local ft, holder = self.placeStrip, self.placeHolder
 	if not ft then return end
 	pcall(ft.SetCustomAnchor, ft, { SetPoint = function(_, region) region:SetPoint("BOTTOM", holder, "BOTTOM", 0, 0) end })

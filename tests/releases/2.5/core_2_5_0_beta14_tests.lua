@@ -88,11 +88,19 @@ for _, side in ipairs({ "left", "right" }) do
 	local dir = side == "left" and "left" or "right"
 	local edge
 	for _, e in ipairs(C:Elements(V)) do if e.item and C:AtRowEdge(C:Elements(V), e, side) then edge = e.b; break end end
-	check(edge and pad.go(edge, dir) == tab, "a row's " .. side .. " end leads to the current tab (the tester: \"Can't navigate to tabs section\")")
-	local item = C:FirstItem(V)
-	check(pad.go(tab, side == "left" and "right" or "left") == item, "the tabs lead back to the list (its first item, nothing chosen yet), not along their line")
-	pad.select(V.frame, item); settle(M)
-	check(pad.go(tab, side == "left" and "right" or "left") == item, "and the tabs lead back to the item chosen last")
+	-- (by design since 2.5.0-beta23, Shweep: "moving from tabs into sections is a little odd, it's not a true left to
+	-- right feeling") out to the tab on its line, not the current tab; the tabs into the list on their lines, not back
+	-- to the item chosen last
+	local lines = C:SideLines(V)
+	local isTab = {}
+	for _, t in ipairs(tabs) do isTab[t] = true end
+	check(edge and lines and isTab[pad.go(edge, dir)] and pad.go(edge, dir) == lines.fromList[edge], "a row's " .. side .. " end leads to a tab, the one on its line (the tester: \"Can't navigate to tabs section\")")
+	local into = pad.go(tab, side == "left" and "right" or "left")
+	check(into ~= nil and lines and into == lines.toList[tab] and (into.rec ~= nil or into.laneId ~= nil), "the tabs lead into the list, to what's on their line")
+	local other
+	for _, e in ipairs(C:Elements(V)) do if e.item and e.b ~= into then other = e.b end end
+	pad.select(V.frame, other); settle(M)
+	check(pad.go(tab, side == "left" and "right" or "left") == into, "and not to the item chosen last")
 end
 do
 	local n, M, pad, N = S.boot({ skin = "modern", tabPosition = "bottom", tabBottom = "below" })

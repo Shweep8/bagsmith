@@ -5391,7 +5391,7 @@ Panel.CONTRIBUTORS = {
 -- after Contributors: a name in Panel.NAME_COLOR, then what for. (Shweep on the first wording: "Can be more simple name
 -- followed by - GamePad Testing")
 Panel.SPECIAL_THANKS = {
-	{ "legendiguess", "GamePad Testing" },
+	{ "legendiguess", "Gamepad Testing" },   -- (2.5.0-beta23, Shweep: "Gamepad with a lowercase p next time")
 }
 local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" }
 -- "Version 0.13.2, released October 14, 2026" (the date is set in the TOC at each release).
