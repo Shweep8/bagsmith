@@ -208,7 +208,7 @@ local ITEMS = {
 }
 for i = 1, 14 do ITEMS[#ITEMS + 1] = { id = 4300 + i, name = "Cloth " .. i, q = 1, count = 5, stack = 20, class = 7, subclass = 5, type = "Trade Goods", sub = "Cloth", price = 10 } end
 for _, skin in ipairs({ "classic", "modern" }) do
-	local n, M, pad, N = S.boot({ skin = skin }, ITEMS)
+	local n, M, pad, N = S.boot({ skin = skin, fixW = 620 }, ITEMS)   -- (by design since 2.5.0-beta20: new players start 540 wide, where the tabs along the bottom reach over every footer button; this set's case is at 620)
 	local V, C = n.Window.main, n.Controller
 	C:Link(V, true); settle(M, 3)
 	local stops = N.stops(V.frame)
@@ -304,7 +304,7 @@ for _, skin in ipairs({ "classic", "modern" }) do
 end
 -- List view: up from the footer to the last row, down from the tool rows to the first
 do
-	local n, M, pad, N = S.boot({ skin = "modern", view = "list" }, ITEMS)
+	local n, M, pad, N = S.boot({ skin = "modern", view = "list", fixW = 620 }, ITEMS)   -- (by design since 2.5.0-beta20: at 620, as written)
 	local V, C = n.Window.main, n.Controller
 	C:Link(V, true); settle(M, 3)
 	local stops = N.stops(V.frame)

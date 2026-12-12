@@ -37,7 +37,9 @@ New:
 - With a controller, you can move and size your bags and bank right on your screen. Choose Move & Size from More
   Actions on the window's toolbar, or the button in Settings > Windows: the D-pad moves the window a little at a
   time, and it can also make the window wider, narrower, taller or shorter, its size shown right in the middle.
-  Quick Setup has a new Place Your Bags step when the Controller UI is on.
+  Quick Setup has a new Place Your Bags step when the Controller UI is on. Quick Setup steps aside while you move
+  and size, so nothing covers your bags, and Select, which says Back to Quick Setup, brings it back on the same
+  step.
 - With a controller, your bags close when a fight starts, since the game won't let an addon's bags work with a
   controller in combat. You can open them again once the fight is over.
 - All Tab Shows Combined, in Settings > Sections: your All tab shows every item in one grid, while your other tabs
@@ -55,6 +57,13 @@ Changed:
   Ctrl don't show over items in your bags window. You can still read them and try items on just as before.
 - With the Controller UI on, Shift+click on an item in a bag window opens its menu at Split Stack, where the mouse
   wheel changes the amount.
+- New installs start with narrower bags, 540 wide, about 12 icons across. When Quick Setup and your bags don't fit
+  side by side, Quick Setup opens at the left edge of your screen and your bags move over to the right while it's
+  open.
+
+Fixed:
+- The Combined, By Section and By Bag buttons along the top of your bags grow to fit their words, so they no longer
+  run into each other where the game's text is larger, as on some handhelds.
 
 ## 2.4.1
 

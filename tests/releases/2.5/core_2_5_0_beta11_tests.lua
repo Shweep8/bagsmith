@@ -142,7 +142,7 @@ local kk = src:match("local function kbKey%(.-\nend")
 check(kk and not kk:find("ns.TextButton", 1, true) and kk:find('CreateFrame("Button", nil, f, "BackdropTemplate")', 1, true), "kbKey makes a plain button of BagSmith's own")
 check(slurp("BagSmith/Frames/View.lua"):find('search.bsHint = function() return self.isBank and "Search your bank" or "Search your bags" end', 1, true), "the bank's search says Search your bank")
 local toc = slurp("BagSmith/BagSmith.toc")
-check(toc:find("## Version: 2%.5%.0%-beta1%d\n") or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta11 or later")   -- (by design since 2.5.0-beta12: later betas)
+check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)\n") or 0) >= 11) or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta11 or later")   -- (by design since 2.5.0-beta20: any later beta, beta20 and on too)   -- (by design since 2.5.0-beta12: later betas)
 local log = slurp("BagSmith/CHANGELOG.md")
 local sec = log:match("## 2%.5%.0\n(.-)\n## 2%.4%.1") or ""
 check(sec:gsub("\n  ", " "):find("big, bold keys", 1, true), "the changelog: big, bold keys")

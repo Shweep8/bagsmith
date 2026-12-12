@@ -17,7 +17,7 @@ M.sizes[0] = 16
 M.put(0, 1, { id = 2589, name = "Linen Cloth", q = 1, count = 5, stack = 20, class = 7, subclass = 5, type = "Trade Goods", sub = "Cloth", price = 10 })
 M.put(0, 2, { id = 117, name = "Tough Jerky", q = 1, count = 4, stack = 20, class = 0, subclass = 5, type = "Consumable", sub = "Food & Drink", price = 5 })
 _G.BagSmithCharDB = { version = 1, firstSeen = {} }
-_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", view = "icons", grp = "type" } }, whatsNewSeen = "2.4.0" }
+_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", view = "icons", grp = "type", fixW = 620 } }, whatsNewSeen = "2.4.0" }   -- (by design since 2.5.0-beta20: new players start 540 wide; this set's sizes are from 620, saved)
 local n = M.loadAddon("BagSmith")
 M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 n.Window:Show(); for _ = 1, 6 do M.runTimers() end
@@ -135,7 +135,7 @@ V.MinWidthNow = realLeast
 check(db.fixW == 520, "never narrower than the window can be, here 520 (" .. db.fixW .. ")")
 -- X: the default size while sizing
 tap("PAD3"); settle()
-check(db.fixW == 620 and db.fixH == 560, "X while sizing: the default size")
+check(db.fixW == 540 and db.fixH == 560, "X while sizing: the default size")   -- (by design since 2.5.0-beta20: the default is 540)
 -- X: the default place while moving
 tap("PAD4")
 C:MoveSizeMove(-300, 200)
@@ -149,7 +149,7 @@ check(p[1] == "BOTTOMRIGHT" and p[4] == -80 and p[5] == 140 and select(1, rect()
 -- B
 C:MoveSizeMove(-200, 100)
 tap("PAD4"); tap("PADDRIGHT"); settle()
-check(db.fixW == 640, "(setup) moved and sized")
+check(db.fixW == 560, "(setup) moved and sized")   -- (by design since 2.5.0-beta20: from the default, 540 now)
 local back = { db.point[1], db.point[4], db.point[5] }
 tap("PAD2"); settle()
 check(not C:MovingSizing() and db.fixW == 620 and db.fixH == 560, "B: the size as it was when it started")
@@ -310,7 +310,7 @@ check(row and row:IsShown() and row.name:GetText() == "Place Your Bags" and row.
 check(row.guideLast and not QS.col.rows[at - 1].guideLast, "the guide runs on to it (Auto Size no longer the last under Windows)")
 local qsFocus = pad.focused
 go.onClick(go); settle()
-check(C:MovingSizing(V) and pad.focused == qsFocus, "Move & Size Now: the bags move and size, Quick Setup keeps the controller")
+check(C:MovingSizing(V) and not P.frame:IsShown(), "Move & Size Now: the bags move and size, Quick Setup steps aside")   -- (by design since 2.5.0-beta20, Shweep on a handheld: Quick Setup steps aside while you move and size, and comes back on its step)
 C:MoveSizeMove(-1500, 0)
 tap("PAD1"); settle()
 check(not C:MovingSizing() and nowLine() == "Your bags now: bottom left, 620 wide and 560 tall." and QS.col.rows[at].value:GetText() == "Bottom left", "A: back here, the line and Your Setup updated (" .. tostring(nowLine()) .. ")")
@@ -321,9 +321,9 @@ qsFocus = pad.focused
 go.onClick(go); settle()
 local nofocus = false
 for _, s in ipairs(pad.calls) do if s:find(" nofocus", 1, true) then nofocus = true end end
-check(f:IsShown() and nofocus and qsFocus == P.frame and pad.focused == qsFocus, "the bags opened for it, shown to the game without the controller")
+check(f:IsShown() and C:MovingSizing(V) and not P.frame:IsShown(), "the bags opened for it, Quick Setup aside")   -- (by design since 2.5.0-beta20, Shweep on a handheld: Quick Setup steps aside while you move and size, and comes back on its step)
 tap("PAD2"); settle()
-check(not f:IsShown() and n.Window.main.ctlNoFocus == nil, "B: closed again, as they were")
+check(n.Window.main.ctlNoFocus == nil and P.frame:IsShown() and QS.step == at and f:IsShown(), "B: Quick Setup back on its step, your bags beside it as whenever it opens")   -- (by design since 2.5.0-beta20, Shweep on a handheld: Quick Setup steps aside while you move and size, and comes back on its step)
 -- the Controller UI switched off with Quick Setup open: the step goes, the step in hand stays
 QS:Go(at + 1); settle()
 pad.switch(false); settle()

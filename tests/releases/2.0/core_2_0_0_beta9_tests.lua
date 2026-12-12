@@ -924,7 +924,7 @@ do
 	-- no room to the left of the bags: left alone
 	rect(bags, 300, 800, 100); rect(f, 200, 1020, 200)
 	click(M, f.quick)
-	check(QS.movedBeside == nil and f.points[1][1] == "CENTER", "no room to the left of the bags: nothing moves")
+	check(QS.movedBeside == true and f.points[1][1] == "BOTTOMLEFT" and f.points[1][4] == 8, "no room to the left of the bags: Quick Setup at the screen's left edge")   -- (by design since 2.5.0-beta20, Shweep on a handheld: "could they be more separated left and right?"; it was left alone)
 	exit(M, P); P:Show(); M.runTimers()
 	-- the bags drawn at half size (BagSmith's Scale): their place is read in the screen's units, not their own
 	rect(bags, 1800, 2800, 200); rect(f, 600, 1420, 200)

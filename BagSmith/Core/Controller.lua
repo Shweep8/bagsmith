@@ -2867,6 +2867,7 @@ C.MS_MOVE_STEP, C.MS_SIZE_STEP = 10, 20
 C.MS_REPEAT_START, C.MS_REPEAT_EVERY, C.MS_SIZE_EVERY = 0.35, 0.08, 0.15
 C.MS_FAST_2, C.MS_FAST_4 = 1.0, 2.0   -- seconds held before a move step doubles, then doubles again
 C.MS_MOVE, C.MS_SIZE, C.MS_RESET, C.MS_DONE = "Move", "Size", "Reset", "Done"
+C.MS_BACK_SETUP = "Back to Quick Setup"   -- (2.5.0-beta20) Done's word when Quick Setup sent you
 C.MS_MENU, C.MS_LOCK, C.MS_SETTINGS = "Move & Size", "Lock Windows", "Settings"
 C.MS_LOCKED = "Lock Windows is on. Unlock your windows to move and size them?"
 C.MS_MOVING = "Move with the D-pad"
@@ -2943,6 +2944,8 @@ function C:MoveSizeStart(view, opts)
 		opened = view.frame:IsShown()
 		if not opened then view.ctlNoFocus = nil; return false end
 	end
+	-- (2.5.0-beta20) placed for real: a nudge aside for Quick Setup's showing ends
+	if view.asideX then view.asideX = nil; if view.ApplySize then view:ApplySize() end end
 	local saved = {}
 	for _, k in ipairs(C.MS_KEYS) do saved[k] = copyValue(ns.db[k]) end
 	local gw, gh = view.GlobalSize and view:GlobalSize()
@@ -3482,7 +3485,8 @@ function C:StripList(kind, f)
 		local function sizing() return C.moveSize ~= nil and C.moveSize.mode == "size" end
 		return { { id = "Pad", keys = C.KEY_DPAD, label = function() return sizing() and C.MS_SIZE or C.MS_MOVE end },
 			{ id = "Mode", keys = C.KEY_MORE, label = function() return sizing() and C.MS_MOVE or C.MS_SIZE end },
-			{ id = "Reset", keys = C.KEY_USE, label = C.MS_RESET }, { id = "Done", keys = C.KEY_SELECT, label = C.MS_DONE }, back }
+			{ id = "Reset", keys = C.KEY_USE, label = C.MS_RESET },
+			{ id = "Done", keys = C.KEY_SELECT, label = function() return (C.moveSize and C.moveSize.fromSetup) and C.MS_BACK_SETUP or C.MS_DONE end }, back }
 	end
 	return { sel, back }
 end

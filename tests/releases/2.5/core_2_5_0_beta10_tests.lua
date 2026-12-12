@@ -311,7 +311,7 @@ check(slurp("BagSmith/Frames/IconPicker.lua"):find("ns.typedByKeyboard", 1, true
 ------------------------------------------------------------------------
 local toc = slurp("BagSmith/BagSmith.toc")
 -- (by design since 2.5.0-beta11: a later beta too)
-check(toc:find("## Version: 2%.5%.0%-beta1%d\n") or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta10 or later")
+check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)\n") or 0) >= 10) or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta10 or later")   -- (by design since 2.5.0-beta20: any later beta, beta20 and on too)
 local log = slurp("BagSmith/CHANGELOG.md")
 local sec = log:match("## 2%.5%.0\n(.-)\n## 2%.4%.1") or ""
 check(sec:find("prompts of their own", 1, true) and sec:find("keyboard", 1, true), "the changelog: the pop-ups' strips and the keyboard")

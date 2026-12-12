@@ -807,6 +807,7 @@ function View:Build()
 				local w = it[3] or 54
 				local b = CreateFrame("Button", nil, box, "BackdropTemplate")
 				b:SetSize(w, 18)
+				b.baseW = w   -- (2.5.0-beta20) its least width; wider when its words need it (View:FitSegments)
 				b:SetPoint("LEFT", box, "LEFT", sx, 0)
 				b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
 				b.label = fontString(b, faceFont(), "CENTER"); b.label:SetPoint("CENTER"); b.label:SetText(it[2])
@@ -1297,8 +1298,47 @@ function View:ToolsTotal(level)
 	end
 	return w
 end
+-- (2.5.0-beta20, Shweep's screenshot on a handheld: "CombineBy SectionBy Bag") The Sections switch's buttons as wide as
+-- their words need, never narrower than they were drawn: the words are the game's small text in the chosen Font at
+-- Text Size, larger on some clients than the fixed widths (60, 64, 54) were made for. Measured on every toolbar layout
+-- (a font, Text Size or look change lays it out again). Classic lays the same buttons out its own way, from these
+-- widths (Classic.LayoutSegments). Returns "classic" when Classic laid the toolbar out itself.
+View.SEG_PAD = 4   -- the least room each side of a segment's words
+function View:FitSegments()
+	local changed = false
+	for _, box in ipairs(self.segBoxes or {}) do
+		for _, b in ipairs(box.btns or {}) do
+			local tw = (b.label and b.label.GetStringWidth and b.label:GetStringWidth()) or 0
+			local need = math.max(b.baseW or 0, math.ceil(tw) + View.SEG_PAD * 2)
+			if b.fitW ~= need then b.fitW = need; changed = true end
+			if not self.classicApplied and math.abs((b:GetWidth() or 0) - need) > 0.5 then changed = true end
+		end
+	end
+	if not changed then return false end
+	if self.classicApplied and ns.Classic and ns.Classic.LayoutSegments then
+		ns.Classic.LayoutSegments(self, true)   -- (it lays the toolbar out again)
+		return "classic"
+	end
+	for _, box in ipairs(self.segBoxes or {}) do
+		local sx = 1
+		for _, b in ipairs(box.btns or {}) do
+			local w = b.fitW
+			b.modernW = w
+			b:SetWidth(w); b:ClearAllPoints(); b:SetPoint("LEFT", box, "LEFT", sx, 0)
+			if b.divider then
+				b.divider:ClearAllPoints()
+				b.divider:SetPoint("TOP", box, "TOPLEFT", sx + w, -1); b.divider:SetPoint("BOTTOM", box, "BOTTOMLEFT", sx + w, 1)
+			end
+			sx = sx + w
+		end
+		box:SetSize(sx + 1, 20)
+		for _, item in ipairs(self.toolItems or {}) do if item.frame == box then item.width = sx + 1 end end
+	end
+	return true
+end
 function View:LayoutTools()
 	if not self.toolItems then return end
+	if self:FitSegments() == "classic" then return end   -- (2.5.0-beta20)
 	-- (1.9.0-beta19) the group labels in the chosen Font: measured again (a font change lays the header out anew)
 	for _, it in ipairs(self.toolItems) do if it.isLabel and it.frame.GetStringWidth then it.width = it.frame:GetStringWidth() end end
 	local avail = self.tools:GetWidth()
@@ -1890,7 +1930,8 @@ function View:ApplySize()
 		end
 		f:ClearAllPoints()
 		local p = db.point
-		f:SetPoint(p[1], UIParent, p[3], p[4], p[5] - (self.autoDrop or 0))
+		-- (2.5.0-beta20) asideX: nudged aside for Quick Setup's showing (QS:Beside), never saved
+		f:SetPoint(p[1], UIParent, p[3], p[4] + (self.asideX or 0), p[5] - (self.autoDrop or 0))
 		self.sizeProfile = db
 	elseif self.isBank then
 		f:SetSize(db.bankW, db.bankH)

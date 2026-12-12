@@ -787,7 +787,8 @@ local function layoutSegments(view, on)
 		-- (1.4.0-beta8) Classic's separate buttons share the group's Modern width so every label gets the same room on
 		-- each side ("By Section" had almost none). The total stays the same, so the toolbar keeps its layout; if the
 		-- labels are too wide to share it that way, the Modern widths stay.
-		for _, b in ipairs(btns) do b.modernW = b.modernW or b:GetWidth() end
+		-- (2.5.0-beta20) from the width the words need (View:FitSegments), as Modern has it
+		for _, b in ipairs(btns) do b.modernW = b.fitW or b.modernW or b:GetWidth() end
 		local widths, total, labels = {}, 0, 0
 		for i, b in ipairs(btns) do
 			widths[i] = b.modernW
@@ -818,6 +819,7 @@ local function layoutSegments(view, on)
 	end
 	if view.LayoutTools then view:LayoutTools() end
 end
+Classic.LayoutSegments = layoutSegments   -- (2.5.0-beta20) View:FitSegments, when the words' widths change
 
 function Classic:Apply(view, on)
 	local was = view.classicApplied

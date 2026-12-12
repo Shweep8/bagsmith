@@ -803,6 +803,8 @@ function QS:Open(auto, at)
 		end
 	end
 	self.opened = auto and "auto" or (at and "resume" or "hand")
+	-- (2.5.0-beta20) where the controller starts in Settings while Quick Setup is open (Next, back from placing the bags)
+	f.ctlFirst = QS.FirstStop
 	if Panel.MarkPageSeen then Panel:MarkPageSeen(Panel.NEW_QUICK) end   -- (2.0.0-beta11) its NEW tag goes, from the next time Settings opens
 	Panel:ApplyPosition()
 	self:Chrome(true)
@@ -836,10 +838,37 @@ function QS:Beside()
 	bl, br, fl, fr, fb = bl * bs, br * bs, fl * ws, fr * ws, fb * ws
 	if fr <= bl or fl >= br then return end   -- already side by side
 	local to = bl - 12 - (fr - fl)
-	if to < 8 then return end   -- no room to the left of the bags: leave it, the player can drag either
+	if to < 8 then
+		-- (2.5.0-beta20, Shweep on a handheld: "hard to see each other as they overlap ... could they be more separated
+		-- left and right?") No room left of the bags: Quick Setup at the screen's left edge, and the bags, still where
+		-- BagSmith first puts them (nothing dragged), nudged right just enough to clear it, as far as the screen allows.
+		-- For this showing only: nothing is saved, and both go back when Quick Setup closes (QS:Leave).
+		f:ClearAllPoints()
+		f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 8, fb)
+		self.movedBeside = true
+		local need = 8 + (fr - fl) + 12 - bl
+		local W = UIParent.GetWidth and UIParent:GetWidth() or 0
+		if need > 0 and main and QS.BagsUntouched() and W > 0 then
+			local shift = math.min(need, math.max(0, (W - 8) - br))
+			if shift > 0 and main.ApplySize then main.asideX = shift / (bs > 0 and bs or 1); main:ApplySize() end
+		end
+		return
+	end
 	f:ClearAllPoints()
 	f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", to, fb)
 	self.movedBeside = true
+end
+-- (2.5.0-beta20) The bags still where BagSmith first puts them (their place never dragged or moved)
+function QS.BagsUntouched()
+	local p, d = ns.db and ns.db.point, ns.DEFAULTS and ns.DEFAULTS.point
+	if type(p) ~= "table" or type(d) ~= "table" then return false end
+	for i = 1, 5 do if p[i] ~= d[i] then return false end end
+	return true
+end
+-- (2.5.0-beta20) The bags nudged aside for Quick Setup go back to their own place
+function QS.BagsBack()
+	local main = ns.Window and ns.Window.main
+	if main and main.asideX then main.asideX = nil; if main.ApplySize then main:ApplySize() end end
 end
 
 -- (2.5.0-beta12) The Controller UI switched on or off: the steps follow, and an open Quick Setup is drawn again
@@ -887,12 +916,41 @@ function QS.DrawPlace(P)
 	P:Button(QS.PLACE.button, function() QS:PlaceNow() end)
 	P:Text(QS.PlaceLine(), "text")
 end
+-- (2.5.0-beta20, Shweep on a handheld: "hard to figure out how to leave out and get back into quick setup ... feel easier
+-- to leave when done? I ended up moving and then staying and then closing out of all windows") A round trip: Quick Setup
+-- steps aside while you move and size (nothing over your bags; its step kept, as a reload keeps it), the strip's Done
+-- says Back to Quick Setup, and Done or Back brings it back on this step with the controller on Next. With Lock Windows
+-- on (a question comes first) it stays as it was.
+function QS:Here()
+	local done = {}
+	for i, st in ipairs(QS.STEPS) do if self.picked[i] then done[#done + 1] = st.key end end
+	return { at = QS.KeyOf(self.step), done = done }
+end
 function QS:PlaceNow()
 	local ctl = ns.Controller
 	if not (ctl and ctl.MoveSizeStart) then return false end
-	return ctl:MoveSizeStart(ns.Window and ns.Window.main, { fromSetup = true, onEnd = function()
-		if Panel.wizard == QS and Panel.frame and Panel.frame:IsShown() then Panel:Refresh() end
-	end })
+	local main = ns.Window and ns.Window.main
+	local aside = not ns:WindowsLocked() and Panel.frame and Panel.frame:IsShown()
+	local back = self:Here()
+	local function onEnd()
+		if aside then
+			local function reopen() QS.landOnNext = true; QS:Open(false, back) end
+			-- a fight starting ended it (the bags close then): back once the fight is over
+			local fighting = (InCombatLockdown and InCombatLockdown()) or (UnitAffectingCombat and UnitAffectingCombat("player"))
+			if fighting then QS.afterCombat = reopen else reopen() end
+		elseif Panel.wizard == QS and Panel.frame and Panel.frame:IsShown() then
+			Panel:Refresh()
+		end
+	end
+	if aside then Panel.frame:Hide() end   -- (Quick Setup leaves: the bags go back to their own place first)
+	local ok = ctl:MoveSizeStart(main, { fromSetup = true, onEnd = onEnd })
+	if not ok and aside and not ctl.moveSize then QS:Open(false, back) end   -- (refused: a fight) back as it was
+	return ok
+end
+-- (2.5.0-beta20) Back from placing the bags: the controller lands on Next
+function QS.FirstStop()
+	if QS.landOnNext and Panel.wizard == QS and QS.buttons and QS.buttons.next and QS.buttons.next:IsShown() then return QS.buttons.next end
+	return nil
 end
 -- (2.3.1-beta3) a step that doesn't apply as things are set (Auto Size, with Window Size on Scalable): passed by
 function QS.Off(i)
@@ -980,9 +1038,11 @@ function QS:Exit() Panel:Hide() end
 function QS:Leave()
 	if Panel.wizard ~= self then return end
 	Panel.wizard = nil
+	QS.landOnNext = nil   -- (2.5.0-beta20)
 	ns.ShareWindowImported = nil   -- an import box left open no longer ends in Quick Setup
 	self:Chrome(false)
 	if self.movedBeside then self.movedBeside = nil; Panel:ApplyPosition() end
+	QS.BagsBack()   -- (2.5.0-beta20)
 end
 function QS:OpenSettings()
 	Panel:Show()   -- (Settings asked for: Quick Setup steps aside there)

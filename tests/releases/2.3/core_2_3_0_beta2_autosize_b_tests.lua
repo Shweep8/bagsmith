@@ -372,7 +372,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	order = cardRows(P)
 	check(order == "step:fixW > step:fixH > check:globalResize > step:__globalW(in) > step:__globalH(in)" and #shownIn(P, "groupline") == 1,
 		skin .. ": Scalable: Width and Height, then the group line, then Global Inventory's: " .. order)
-	check(more(P, "Width & Height").sum.text == "620 wide and 560 tall", skin .. ": its line as before")
+	check(more(P, "Width & Height").sum.text == "540 wide and 560 tall", skin .. ": its line as before")   -- (by design since 2.5.0-beta20: new players start 540 wide)
 	-- found by a search
 	n:Set("sizeMode", "auto"); P:SetQuery("icons across"); settle(M)
 	local found = false

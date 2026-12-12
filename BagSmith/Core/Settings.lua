@@ -255,7 +255,10 @@ local DEFAULTS = {
 	blizzUnpinned = {},        -- (1.7.1-beta1) currency ID -> true: unpinned in this profile, never pinned again by the game's picks
 	-- size
 	textScale = 1.0, fontName = "",   -- (1.8.0) Text Size (80% to 150%) and Font ("" = the game's) for the item windows
-	scale = 1.0, sizeMode = "fixed", maxW = 680, maxH = 720, fixW = 620, fixH = 560,   -- new players start Scalable ("fixed")
+	-- (2.5.0-beta20, Shweep on a handheld: "bag window kinda wide ... less wide?") new players start 540 wide (about 12
+	-- icons across; it was 620): Quick Setup and the bags fit side by side on a smaller screen. A saved profile keeps its
+	-- own width (every profile saves all its settings).
+	scale = 1.0, sizeMode = "fixed", maxW = 680, maxH = 720, fixW = 540, fixH = 560,   -- new players start Scalable ("fixed")
 	-- (2.3.0-beta2, the maintainer's design, settled 5 Dec with the mockups) Fit to Items' Auto Width and Auto Height, for
 	-- the bags window: as wide as Icons Across icons (in List view, as its columns need), and as tall as its items need,
 	-- up to the screen (Frames/View.lua, View:AutoSize). Both off for everyone, so an update changes nothing.

@@ -208,9 +208,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	page(P, "sections"); M.runTimers()
 	check(cards(rowOf(P, "grp")) == "Combined*|By Section|By Bag", skin .. ": Open with Sections: " .. cards(rowOf(P, "grp")))
 	check(P.RowValue("grp") == "Combined", skin .. ": Quick Setup's column says Combined")
-	local labels = {}
-	for _, b in ipairs(V.grpSegBtns) do labels[#labels + 1] = b.label.text .. "=" .. b:GetWidth() end
-	check(table.concat(labels, " ") == "Combined=60 By Section=64 By Bag=54", skin .. ": the window's switch: " .. table.concat(labels, " "))
+	local labels, roomy = {}, true
+	for _, b in ipairs(V.grpSegBtns) do
+		labels[#labels + 1] = b.label.text
+		if b:GetWidth() + 0.5 < b.label:GetStringWidth() + 2 * n.View.SEG_PAD then roomy = false end
+	end
+	-- (by design since 2.5.0-beta20, Shweep's screenshot on a handheld: each button as wide as its words need, never
+	-- narrower than 60, 64, 54; in the test client's letters By Section is wider)
+	check(table.concat(labels, " ") == "Combined By Section By Bag" and roomy, skin .. ": the window's switch, each holding its words: " .. table.concat(labels, " "))
 	check(n.View.GRP_CHOICES[1][1] == "none" and n.View.GRP_CHOICES[1][2] == "Combined", skin .. ": and its one-button menu in a narrow window")
 	V.tools.w = 300; V:LayoutTools()
 	check(V.toolsLevel >= 3 and V.btnGrpMenu:IsShown() and V.btnGrpMenu.label.text == "Combined", skin .. ": narrow: the one button names Combined (level " .. tostring(V.toolsLevel) .. ")")
@@ -365,7 +370,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- (by design since 2.0.0-beta19, Shweep: "option B" and, for Classic, "yes" to square collapse arrows: the arrows are
 	-- 26 wide in Classic, as the square buttons beside them, and sit 4 from Merge Stacks where they sat 10 from Sort:
 	-- 436 in Classic, 432 in Modern)
-	check(full <= 436, skin .. ": the full toolbar needs " .. full .. ", where it needed 600 with the words")
+	check(full <= 444, skin .. ": the full toolbar needs " .. full .. ", where it needed 600 with the words")   -- (by design since 2.5.0-beta20: the Sections switch holds its words, By Section 4 wider in the test client's letters)
 	-- narrowing: the two icon buttons stay at every step
 	for _, w in ipairs({ 360, 300, 240 }) do
 		V.tools.w = w; V:LayoutTools()

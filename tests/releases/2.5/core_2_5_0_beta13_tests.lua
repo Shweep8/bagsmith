@@ -142,4 +142,4 @@ check(not C:MovingSizing() and f:IsShown(), "(B ends it)")
 -- 3. The build
 ------------------------------------------------------------------------
 local toc = slurp("BagSmith/BagSmith.toc")
-check(toc:find("## Version: 2%.5%.0%-beta1[3-9]\n") or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta13 or later")
+check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)\n") or 0) >= 13) or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta13 or later")   -- (by design since 2.5.0-beta20: any later beta, beta20 and on too)
