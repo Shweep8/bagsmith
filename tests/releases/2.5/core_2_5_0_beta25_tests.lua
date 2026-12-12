@@ -160,6 +160,47 @@ do
 	sameLinks("Global Inventory", C, V)
 end
 
+-- layouts made up to be awkward: rows of uneven heights and offsets, two columns of sections, items in the same place
+do
+	local n = S.boot({ skin = "modern" })
+	local C = n.Controller
+	local seed = 25
+	local function rnd(k) seed = (seed * 1103515245 + 12345) % 2147483648; return seed % k end
+	local bad, links, layouts = 0, 0, 0
+	for _ = 1, 40 do
+		layouts = layouts + 1
+		local specs = {}
+		local lanes = { { x = 0, w = 200 }, { x = 220, w = 200 } }
+		for li, lane in ipairs(lanes) do
+			specs[#specs + 1] = { x = lane.x, y = rnd(3) * 7, w = lane.w, h = 18 + rnd(3), item = false, laneId = li }
+			for _ = 1, 6 + rnd(8) do
+				specs[#specs + 1] = { x = lane.x + rnd(5) * 40, y = 20 + rnd(9) * 20 + rnd(3) * 4, w = 36, h = 30 + rnd(4) * 6, item = true, inLane = li }
+			end
+		end
+		local function make()
+			local els = {}
+			for i, sp in ipairs(specs) do
+				els[i] = { b = sp.b or {}, x = sp.x, y = sp.y, w = sp.w, h = sp.h, item = sp.item }
+				sp.b = els[i].b
+				els[i].b.laneId, els[i].b.inLane = sp.laneId, sp.inLane
+			end
+			return els
+		end
+		local a, b = make(), make()
+		local new, old = C:Neighbours(a), oldNeighbours(b)
+		for i, e in ipairs(a) do
+			for _, d in ipairs({ "UP", "DOWN", "LEFT", "RIGHT" }) do
+				links = links + 1
+				if (new[e.b] or {})[d] ~= (old[e.b] or {})[d] then bad = bad + 1 end
+			end
+			for _, side in ipairs({ "left", "right" }) do
+				if C:AtRowEdge(a, e, side) ~= oldAtRowEdge(b, b[i], side) then bad = bad + 1 end
+			end
+		end
+	end
+	check(bad == 0, ("awkward made-up layouts (%d, %d links): every link and row end as before (%d differ)"):format(layouts, links, bad))
+end
+
 ------------------------------------------------------------------------
 -- 2. Global Inventory: quick with a controller, and a Loading line
 ------------------------------------------------------------------------
@@ -230,6 +271,27 @@ for _, pos in ipairs({ "left", "bottom", "right" }) do
 	check(stale == 0, pos .. ": closed again, nothing leads into it")
 end
 
+-- the Characters list beside the bags: they're linked again as it opens and closes
+do
+	local n, M, pad, N = S.boot({ skin = "modern" })
+	local V, C = n.Window.main, n.Controller
+	settle(M, 3)
+	local links = 0
+	local real = C.Link
+	C.Link = function(self, view, ...) if view == V then links = links + 1 end return real(self, view, ...) end
+	local btn = V.charBtn
+	if btn then
+		n.Popups:ToggleCharacters(V); settle(M, 3)
+		check(n.Popups.chars and n.Popups.chars:IsShown() and links > 0, "the Characters list opens: the bags linked again")
+		links = 0
+		n.Popups.chars:Hide(); settle(M, 3)
+		check(links > 0, "and as it closes")
+	else
+		check(false, "(setup) the Characters button")
+	end
+	C.Link = real
+end
+
 ------------------------------------------------------------------------
 -- 4. A way round, decided when pressed
 ------------------------------------------------------------------------
@@ -255,6 +317,13 @@ do
 	check(N.move(ps, tf, "left") == newcomer, "and the game's guess takes the press to it (" .. nm(N, N.move(ps, tf, "left")) .. ")")
 	newcomer:Hide()
 	check(pad.go(tf, "left") == tl, "gone again: round again")
+	tl:Hide()
+	check(pad.go(tf, "left") == nil, "the far end hidden: nothing (the game takes no hidden stop)")
+	tl:Show()
+	-- something out of sight that way (scrolled away) doesn't count
+	local function st(name, x, y, inView) return { b = { name = name }, x = x, y = y, w = 20, h = 20, inView = inView } end
+	local a, bb, c, away = st("a", 0, 0), st("b", 40, 0), st("c", 80, 0), st("away", 120, 10, false)
+	check(C:WrapTarget(c, "RIGHT", { a, bb, c, away }) ~= nil and C:WrapTarget(c, "RIGHT", { a, bb, c, away }).name == "a", "a stop out of sight that way: still round")
 	-- the keyboard's suggestions too
 	C:TypeIn(V.search); settle(M, 3)
 	local kb = C.kb
@@ -428,8 +497,9 @@ do
 	C:TakeFocus(h)
 	check(pad.focused == LootFrame, "with the controller not on the windows (playing), the helper doesn't take it")
 	FCM.isUIFocused = true
+	pad.target = nil
 	C:TakeFocus(h)
-	check(pad.focused == h, "and on them, it does")
+	check(pad.focused == h and pad.target == first, "and on them, it does, on the way it chose")
 	check((n.errors or 0) == 0, "the Loot Helper: no errors")
 end
 
@@ -461,8 +531,10 @@ do
 	pad.press("PAD1")
 	check(not C:MovingSizing() and not QS:IsOpen(), "A pressed: Move & Size ends, Quick Setup waits for A to be let go")
 	check(C.catcher and C.catcher:IsShown(), "BagSmith keeps that press to its end (nothing of it reaches another window)")
-	pad.release("PAD1"); settleM()
-	check(QS:IsOpen() and P.frame:IsShown() and QS.step == at, "A let go: Quick Setup back, on Place Your Bags")
+	pad.release("PAD1")
+	check(QS:IsOpen(), "A let go: Quick Setup back at once")
+	settleM()
+	check(QS:IsOpen() and P.frame:IsShown() and QS.step == at, "on Place Your Bags")
 	check(pad.focused == P.frame and pad.current == QS.buttons.next, "the controller on Next")
 	-- a slip in bringing it back is shown, not swallowed
 	local seen
@@ -478,6 +550,17 @@ do
 	_G.geterrorhandler = realEH
 	check(type(seen) == "string" and seen:find("Quick Setup failed to open", 1, true) ~= nil, "an error bringing Quick Setup back is shown (BugSack), not swallowed")
 	QS:Open(false); settleM(); P:Hide(); settleM()
+	-- held to its end, even with nothing else wanting the press
+	C:MoveSizeStart(V); settleM()
+	C.boundView, C.popupFocus = nil, nil
+	local realBind = C.BindKeys
+	C.BindKeys = function() end   -- (the bags not taking their keys back: only that press keeps it)
+	pad.press("PAD1")
+	check(not C:MovingSizing() and C.catcher:IsShown(), "Done pressed, nothing else wanting it: the press kept to its end")
+	pad.release("PAD1")
+	check(not C.catcher:IsShown(), "and let go after it")
+	C.BindKeys = realBind
+	settleM()
 	-- from Settings: Done
 	P:Show(); settleM()
 	C:MoveSizeStart(V, { fromSetup = true, onEnd = function() end }); settleM()
