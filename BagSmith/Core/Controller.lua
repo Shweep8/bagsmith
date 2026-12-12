@@ -2922,12 +2922,20 @@ function C:ShoulderUp(f, key)
 	self:SplitPress(1, false)   -- a held step ends (a section jump has nothing to end)
 	self:MoveSizeRelease()   -- (2.5.0-beta12) a held move or size step too
 	self:StopKeyHold()   -- (2.5.0-beta10) a held delete or number step too
+	-- (2.5.0-beta25) what waited for this press to end (Quick Setup back after Move & Size), and the catcher let go
+	if not next(self.shoulderKept) then
+		local after = self.afterPress
+		self.afterPress = nil
+		if after then after() end
+		self:CatcherRefresh()
+	end
 end
 -- shown while a press is BagSmith's (a window with the controller, Split Stack's row, or its keyboard), hidden otherwise
 function C:CatcherRefresh()
 	local kb = self.keyboard and self.keyboard.open
 	local pf = self.popupFocus
-	local want = (self.enabled and not self:Locked() and (self.boundView or self.menuSplit or kb or self.moveSize or (pf and pf.ctlShoulder))) and true or false
+	local held = self.shoulderKept and next(self.shoulderKept) and self.catcher and self.catcher:IsShown()   -- (2.5.0-beta25) a press it took, still down
+	local want = (self.enabled and not self:Locked() and (self.boundView or self.menuSplit or kb or self.moveSize or (pf and pf.ctlShoulder) or held)) and true or false
 	local f = want and self:Catcher() or self.catcher
 	if not f then return end
 	if want then
@@ -3701,7 +3709,8 @@ function C:MovingSizing(view)
 	return (ms ~= nil and (view == nil or ms.view == view)) and true or false
 end
 -- opts: fromSetup (Quick Setup or Settings started it: the controller stays there; the bags open for it if closed and
--- close again after), onEnd (called when it ends)
+-- close again after), onEnd (called when it ends), doneWord (A's word in its strip: Quick Setup's "Back to Quick Setup";
+-- else Done. 2.5.0-beta25, Shweep: from Settings "it says Back to Quick Setup instread of Done")
 function C:MoveSizeStart(view, opts)
 	opts = opts or {}
 	view = view or (ns.Window and ns.Window.main)
@@ -3733,7 +3742,7 @@ function C:MoveSizeStart(view, opts)
 	for _, k in ipairs(C.MS_KEYS) do saved[k] = copyValue(ns.db[k]) end
 	local gw, gh = view.GlobalSize and view:GlobalSize()
 	self.moveSize = { view = view, mode = "move", saved = saved, global = gw and { gw, gh } or nil, opened = opened,
-		fromSetup = opts.fromSetup, onEnd = opts.onEnd }
+		fromSetup = opts.fromSetup, onEnd = opts.onEnd, doneWord = opts.doneWord }
 	self:UnbindKeys(view)
 	self:HidePrompts(view)
 	self:MoveSizeBind()
@@ -4028,8 +4037,22 @@ function C:MoveSizeEnd(keep)
 		local active = SN and type(SN.GetActiveFrame) == "function" and SN:GetActiveFrame() or nil
 		if active == view.frame or (active == nil and self.registered[view]) then self:BindKeys(view); self:ShowPrompts(view) end
 	end
+	-- (2.5.0-beta25, Shweep on beta24: "'Back to Quick Setup' (tied to A) ... doesn't seem to work", then "Ends, no
+	-- Quick Setup") what comes next (Quick Setup back) once the press that ended it is let go: the catcher keeps that press
+	-- to its end, so none of it reaches a window opening under it. An error there is shown (it was swallowed).
+	if ms.onEnd then
+		local function after()
+			local ok, err = pcall(ms.onEnd, keep)
+			if not ok and type(geterrorhandler) == "function" then geterrorhandler()(err) end
+		end
+		if self.shoulderKept and next(self.shoulderKept) then
+			self.afterPress = after
+			C_Timer.After(0.6, function() if C.afterPress == after then C.afterPress = nil; after() end end)   -- (never let go?)
+		else
+			after()
+		end
+	end
 	self:CatcherRefresh()
-	if ms.onEnd then pcall(ms.onEnd, keep) end
 	return true
 end
 
@@ -4278,7 +4301,7 @@ function C:StripList(kind, f)
 		return { { id = "Pad", keys = C.KEY_DPAD, label = function() return sizing() and C.MS_SIZE or C.MS_MOVE end },
 			{ id = "Mode", keys = C.KEY_MORE, label = function() return sizing() and C.MS_MOVE or C.MS_SIZE end },
 			{ id = "Reset", keys = C.KEY_USE, label = C.MS_RESET },
-			{ id = "Done", keys = C.KEY_SELECT, label = function() return (C.moveSize and C.moveSize.fromSetup) and C.MS_BACK_SETUP or C.MS_DONE end }, back }
+			{ id = "Done", keys = C.KEY_SELECT, label = function() return (C.moveSize and C.moveSize.doneWord) or C.MS_DONE end }, back }
 	end
 	return { sel, back }
 end

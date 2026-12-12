@@ -12,6 +12,9 @@
 -- 4. "loot helper still has wrong glow": the game hides the portrait's texture, not its container (C:GlowShape).
 -- 5. "would be nice if when it opens the window is focused immediately": the Loot Helper takes the controller from the
 --    loot window as it opens (C:TakeFocus), and Back gives it back.
+-- 6. "'Back to Quick Setup' (tied to A) when in 'Move & Size Now' doesn't seem to work", then "Ends, no Quick Setup" and
+--    "when you do it from settings it says Back to Quick Setup instread of Done": A's word Quick Setup's alone
+--    (opts.doneWord); Quick Setup back once A is let go (the catcher keeps the press to its end); an error there shown.
 
 local S = dofile("tests/navsweep.lua")
 local settle = S.settle
@@ -428,6 +431,60 @@ do
 	C:TakeFocus(h)
 	check(pad.focused == h, "and on them, it does")
 	check((n.errors or 0) == 0, "the Loot Helper: no errors")
+end
+
+------------------------------------------------------------------------
+-- 8. Move & Size: Back to Quick Setup once A is let go; Done from Settings
+------------------------------------------------------------------------
+do
+	package.loaded.mock = nil; package.loaded.layout = nil
+	local M = require("mock")
+	local G = dofile("tests/layout.lua"); G.install(M)
+	local pad = dofile("tests/controller.lua")(M, { on = true })
+	M.sizes[0] = 16
+	M.put(0, 1, { id = 2589, name = "Linen Cloth", q = 1, count = 5, stack = 20, class = 7, subclass = 5, type = "Trade Goods", sub = "Cloth", price = 10 })
+	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
+	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", view = "icons", grp = "type" } }, whatsNewSeen = "2.4.0", quickOffered = true }
+	local n = M.loadAddon("BagSmith")
+	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
+	local C, V, P, QS = n.Controller, n.Window.main, n.SettingsPanel, n.QuickSetup
+	local function settleM() for _ = 1, 8 do M.runTimers() end end
+	local function moveWords() local h = V.ctlMove; return (h and h.ctlStrip) and pad.prompts(h.ctlStrip) or {} end
+	QS:Open(false); settleM()
+	local at
+	for i, st in ipairs(QS.STEPS) do if st.key == "place" then at = i end end
+	QS:Go(at); settleM()
+	local go
+	for _, w in ipairs(P.pools.btn or {}) do if w:IsShown() and w.label:GetText() == "Move & Size Now" then go = w end end
+	go.onClick(go); settleM()
+	check(C:MovingSizing(V) and has(moveWords(), "PAD1 Back to Quick Setup"), "(setup) Move & Size from Quick Setup: A says Back to Quick Setup")
+	pad.press("PAD1")
+	check(not C:MovingSizing() and not QS:IsOpen(), "A pressed: Move & Size ends, Quick Setup waits for A to be let go")
+	check(C.catcher and C.catcher:IsShown(), "BagSmith keeps that press to its end (nothing of it reaches another window)")
+	pad.release("PAD1"); settleM()
+	check(QS:IsOpen() and P.frame:IsShown() and QS.step == at, "A let go: Quick Setup back, on Place Your Bags")
+	check(pad.focused == P.frame and pad.current == QS.buttons.next, "the controller on Next")
+	-- a slip in bringing it back is shown, not swallowed
+	local seen
+	local realEH = _G.geterrorhandler
+	_G.geterrorhandler = function() return function(e) seen = e end end
+	local realOpen = QS.Open
+	go = nil
+	for _, w in ipairs(P.pools.btn or {}) do if w:IsShown() and w.label:GetText() == "Move & Size Now" then go = w end end
+	go.onClick(go); settleM()
+	QS.Open = function() error("Quick Setup failed to open") end
+	pad.press("PAD1"); pad.release("PAD1"); settleM()
+	QS.Open = realOpen
+	_G.geterrorhandler = realEH
+	check(type(seen) == "string" and seen:find("Quick Setup failed to open", 1, true) ~= nil, "an error bringing Quick Setup back is shown (BugSack), not swallowed")
+	QS:Open(false); settleM(); P:Hide(); settleM()
+	-- from Settings: Done
+	P:Show(); settleM()
+	C:MoveSizeStart(V, { fromSetup = true, onEnd = function() end }); settleM()
+	check(has(moveWords(), "PAD1 Done") and not has(moveWords(), "PAD1 Back to Quick Setup"), "from Settings: A says Done (" .. table.concat(moveWords(), ", ") .. ")")
+	pad.press("PAD1"); pad.release("PAD1"); settleM()
+	check(not C:MovingSizing(), "and ends it")
+	check((n.errors or 0) == 0, "Move & Size: no errors")
 end
 
 ------------------------------------------------------------------------

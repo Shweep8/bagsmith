@@ -943,7 +943,7 @@ function QS:PlaceNow()
 		end
 	end
 	if aside then Panel.frame:Hide() end   -- (Quick Setup leaves: the bags go back to their own place first)
-	local ok = ctl:MoveSizeStart(main, { fromSetup = true, onEnd = onEnd })
+	local ok = ctl:MoveSizeStart(main, { fromSetup = true, onEnd = onEnd, doneWord = ctl.MS_BACK_SETUP })   -- (2.5.0-beta25: its word, Quick Setup's alone)
 	if not ok and aside and not ctl.moveSize then QS:Open(false, back) end   -- (refused: a fight) back as it was
 	return ok
 end
