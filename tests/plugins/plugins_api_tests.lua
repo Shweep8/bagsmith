@@ -287,7 +287,7 @@
 	chat0 = #S.M.log
 	SlashCmdList.BAGSMITH("gamepad")
 	-- (by design since 2.5.0-beta1: the companion is retired, controller support is built in)
-	check(S.M.log[#S.M.log]:find("Controller support is built into BagSmith now. Turn on the game's Controller UI, and your bags work with your controller.", 1, true), "/bs gamepad says controller support is built in")
+	check(S.M.log[#S.M.log]:find("Gamepad support is built into BagSmith now. Turn on the game's Controller UI, and your bags work with your gamepad.", 1, true), "/bs gamepad says gamepad support is built in")   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 	-- shutdown disposes API-owned things and calls onShutdown
 	check(S.API:Shutdown("good", "test") == true and S.API:Plugin("good").options == nil and S.API:Plugin("good").state == "failed", "shutdown disposes options, subscriptions and commands")
 	cleanup()

@@ -120,7 +120,55 @@ do
 	local fn = C:WrapLink(ends[1], "RIGHT", byName["Food 1"], V.frame)
 	n.db.ctlWrap = false
 	check(type(fn) == "function" and fn() == nil, "a way round made before it was turned off answers nothing")
+	-- (c) a window open while it changes (Settings): its links follow at once, with nothing else asking
+	n.db.ctlWrap = true; n:Fire("SETTINGS_CHANGED", "ctlWrap"); settle(M, 4)
+	P:Show(); settle(M, 4); P:ShowPage("window"); settle(M, 4)
+	local function winWays()
+		local k2 = 0
+		for _, st in ipairs(C:StopsIn(P.frame)) do
+			local l = pad.links[st.b]
+			if l then for _, d in ipairs({ "left", "right", "up", "down" }) do if pad.isWrap(l[d]) then k2 = k2 + 1 end end end
+		end
+		return k2
+	end
+	local before = winWays()
+	n.db.ctlWrap = false; n:Fire("SETTINGS_CHANGED", "ctlWrap"); settle(M, 4)
+	check(before > 0 and winWays() == 0, ("Settings open: turned off, its ways round gone at once (%d, then %d)"):format(before, winWays()))
+	n.db.ctlWrap = true; n:Fire("SETTINGS_CHANGED", "ctlWrap"); settle(M, 4)
+	check(winWays() > 0, "and back on: back")
+	P:Hide(); settle(M, 2)
+	-- a window that doesn't redraw when a setting changes (What's New): linked again all the same (C:WrapChanged)
+	local WN = n.WhatsNew
+	WN:ShowLatest(); settle(M, 6)
+	local f = _G.BagSmithWhatsNew
+	local function ways(fr)
+		local k3 = 0
+		for _, st in ipairs(C:StopsIn(fr)) do
+			local l = pad.links[st.b]
+			if l then for _, d in ipairs({ "left", "right", "up", "down" }) do if pad.isWrap(l[d]) then k3 = k3 + 1 end end end
+		end
+		return k3
+	end
+	local w0 = f and f:IsShown() and ways(f) or -1
+	n.db.ctlWrap = false; n:Fire("SETTINGS_CHANGED", "ctlWrap"); settle(M, 4)
+	local w1 = f and ways(f) or -1
+	n.db.ctlWrap = true; n:Fire("SETTINGS_CHANGED", "ctlWrap"); settle(M, 4)
+	local w2 = f and ways(f) or -1
+	check(w0 > 0 and w1 == 0 and w2 > 0, ("What's New open: its ways round follow the setting at once (%d, %d, %d)"):format(w0, w1, w2))
+	if f then f:Hide() end; settle(M, 2)
 	check((n.errors or 0) == 0, "off: no errors")
+end
+-- (b) Wrap Around To changed alone: the bags linked again to the tabs, and back
+do
+	local n, M, pad, N, V, C, byName = boot({ ctlWrapTo = "bags", tabPosition = "left" })
+	local ends = rowEnds(C, V, "Cloth", "right")
+	local b = ends[1]
+	local function target() local raw = pad.links[b] and pad.links[b].right; return pad.isWrap(raw) and raw() or raw end
+	check(not isOut(V, target()), "(setup) Your Bags: round within the bags")
+	n.db.ctlWrapTo = "tabs"; n:Fire("SETTINGS_CHANGED", "ctlWrapTo"); settle(M, 4)
+	check(isOut(V, target()), "Wrap Around To changed to Your Tabs: linked again at once, round to the tabs (" .. nm(target()) .. ")")
+	n.db.ctlWrapTo = "bags"; n:Fire("SETTINGS_CHANGED", "ctlWrapTo"); settle(M, 4)
+	check(not isOut(V, target()), "and back to Your Bags")
 end
 
 ------------------------------------------------------------------------
@@ -147,6 +195,15 @@ for _, pos in ipairs({ "left", "right" }) do
 			else bad[#bad + 1] = nm(b) .. " to " .. nm(to) end
 		end
 		check(outs > 0 and #bad == 0, ("%s: the far side's row ends go round to the tabs (%d; %s)"):format(label, outs, table.concat(bad, "; ")))
+		-- and to the tab on that row's own line (the near side's way out: C:SideLines), not just any tab
+		local lines = C:SideLines(V, C:Elements(V))
+		local off = {}
+		for _, b in ipairs(ends) do
+			local want = lines and lines.fromList[b]
+			local _, bs = C:Neighbours(C:Elements(V), { split = true })
+			if want and not (bs[b] and bs[b][away:upper()]) and N.move(ps, b, away) ~= want then off[#off + 1] = nm(b) .. " to " .. nm(N.move(ps, b, away)) end
+		end
+		if not fold then check(lines ~= nil and #off == 0, label .. ": to the tab on the row's own line (" .. table.concat(off, "; ") .. ")") end
 		if fold then
 			local _, h = C:EdgePieces(V)
 			check(h ~= nil and N.move(ps, ends[#ends], away) == h, label .. ": folded, to the handle (" .. nm(N.move(ps, ends[#ends], away)) .. ")")
