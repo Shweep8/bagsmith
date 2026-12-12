@@ -21,7 +21,7 @@ local S = {}
 ns.Sections = S
 
 -- Built-in sections an item can be moved into (Junk is by marking; Keys has its own setting).
-S.BUILTIN = { "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Other" }
+S.BUILTIN = { "Gear", "Consumables", "Reagents", "LibraryBooks", "TradeGoods", "Recipes", "Quest", "Tokens", "Other" }   -- (2.5.0-beta22: Library Books)
 -- (1.5.0-beta9) Split Consumables' sections are built-in sections too (listed in Section Order only while split)
 for _, k in ipairs(ns.CONS_KINDS) do S.BUILTIN[#S.BUILTIN + 1] = ns.CONS_ID[k] end
 -- (1.7.0-beta6) and Split Gear by Binding's

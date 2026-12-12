@@ -355,7 +355,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(f.add)
 	local texts = {}
 	for i, item in ipairs(menu) do texts[i] = item.text end
-	check(table.concat(texts, " | ") == "What should the rule look at? | About the item | Type | Slot | Rarity | Binding | Item Level | Name | What it is for | Food, Drink and Potions | Quest Item | Crafting Material | Usable by Me | Value | Vendor Value | What ItemTree knows | Used by My Professions | Needed for a Quest | An Upgrade for Me | Sold by Vendors"
+	-- (by design since 2.5.0-beta22: the Tooltip rule, after Name)
+	check(table.concat(texts, " | ") == "What should the rule look at? | About the item | Type | Slot | Rarity | Binding | Item Level | Name | Tooltip | What it is for | Food, Drink and Potions | Quest Item | Crafting Material | Usable by Me | Value | Vendor Value | What ItemTree knows | Used by My Professions | Needed for a Quest | An Upgrade for Me | Sold by Vendors"
 		and pick(menu, "What ItemTree knows").title and pick(menu, "Used by My Professions").tip:find("professions", 1, true), S0 .. "the section editor's + Add a Rule: What ItemTree knows, four rules (its advice isn't a section's)")
 	pick(menu, "Used by My Professions").onClick(); M.runTimers()
 	local r1 = f.rows[1]

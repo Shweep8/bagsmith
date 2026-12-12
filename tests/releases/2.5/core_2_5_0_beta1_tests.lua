@@ -31,7 +31,7 @@ if nw then for _ in ((top:sub(nw + 1) .. "\n\n"):match("^(.-)\n\n")):gmatch("\n%
 -- (by design since 2.5.0-beta4: a third entry, the menu's new entries, every menu, the triggers and the Settings card)
 -- (by design since 2.5.0-beta10: a fourth, typing with a controller)
 -- (by design since 2.5.0-beta12: a fifth, Move & Size with a controller)
-check(nw and count == 7, "New: seven entries (" .. count .. ")")   -- (by design since 2.5.0-beta18: Teozard's All Tab Shows Combined and Recent Tab; it was five)
+check(nw and count == 9, "New: nine entries (" .. count .. ")")   -- (by design since 2.5.0-beta18: Teozard's All Tab Shows Combined and Recent Tab; it was five) (by design since 2.5.0-beta22: Library Books and the Tooltip rule)
 local flat = top:gsub("\n  ", " ")
 check(flat:find("\n- Controller support, built in. Turn on the game's Controller UI", 1, true) and flat:find("The BagSmith Gamepad add-on is no longer needed.", 1, true),
 	"the entry: controller support, built in; the companion no longer needed")

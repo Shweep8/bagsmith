@@ -5386,6 +5386,13 @@ Panel.CONTRIBUTORS = {
 	-- Recent tab (Shweep8/bagsmith#39 and #40)
 	{ "Teozard", "thank you for the code you've contributed." },
 }
+-- (2.5.0-beta22, Shweep: "a credit is added as a new part of about under contribs that is general credits "Special
+-- Thanks" for final version for legendiguess and how much help they were with testing gamepad") Its own small heading
+-- after Contributors: a name in Panel.NAME_COLOR, then what for. (Shweep on the first wording: "Can be more simple name
+-- followed by - GamePad Testing")
+Panel.SPECIAL_THANKS = {
+	{ "legendiguess", "GamePad Testing" },
+}
 local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" }
 -- "Version 0.13.2, released October 14, 2026" (the date is set in the TOC at each release).
 function Panel:VersionLine()
@@ -5438,6 +5445,8 @@ function Panel:About()
 		w.discord = linkButton(w, "discord")
 		w.contribHead = fs(w); w.contribs = {}
 		for i = 1, #Panel.CONTRIBUTORS do w.contribs[i] = fs(w); w.contribs[i]:SetJustifyH("LEFT") end
+		w.thanksHead = fs(w); w.thanks = {}   -- (2.5.0-beta22) Special Thanks
+		for i = 1, #Panel.SPECIAL_THANKS do w.thanks[i] = fs(w); w.thanks[i]:SetJustifyH("LEFT") end
 		return w
 	end)
 	local s = Skins:Current()
@@ -5495,6 +5504,16 @@ function Panel:About()
 	for i, line in ipairs(w.contribs) do
 		line:ClearAllPoints(); line:SetPoint("TOPLEFT", 2, -y)
 		line:SetText(Panel.NAME_COLOR .. Panel.CONTRIBUTORS[i][1] .. "|r: " .. Panel.CONTRIBUTORS[i][2]); line:SetTextColor(Skins:Color("text"))
+		y = y + wrapText(line, textW) + 6
+	end
+	-- Special Thanks (2.5.0-beta22)
+	y = y + 4 + 10
+	w.thanksHead:ClearAllPoints(); w.thanksHead:SetPoint("TOPLEFT", 2, -y)
+	w.thanksHead:SetText("Special Thanks"); w.thanksHead:SetTextColor(Skins:Accent())
+	y = y + FONT_H + 8
+	for i, line in ipairs(w.thanks) do
+		line:ClearAllPoints(); line:SetPoint("TOPLEFT", 2, -y)
+		line:SetText(Panel.NAME_COLOR .. Panel.SPECIAL_THANKS[i][1] .. "|r - " .. Panel.SPECIAL_THANKS[i][2]); line:SetTextColor(Skins:Color("text"))
 		y = y + wrapText(line, textW) + 6
 	end
 	y = y + 4
@@ -6068,7 +6087,7 @@ local SEARCHED = {
 		return table.concat(t, " ")
 	end,
 	Edit = function(placeholder) return placeholder end,
-	About = function() return "about support version discord curseforge buy me a coffee bagsmith contributors thanks jeor teozard" end,
+	About = function() return "about support version discord curseforge buy me a coffee bagsmith contributors thanks special thanks jeor teozard legendiguess" end,
 	PluginRow = function(item) local e, st = item.entry, item.status; return (e.title or "") .. " " .. (e.author or "") .. " " .. (e.notes or "") .. " " .. tostring(st.text), "plugin plugins addon controller gamepad" end,
 	PluginNotice = function() return "plugins reload required pending change" end,
 	FeaturedCard = function(info) return (info.title or "") .. " " .. (info.text or ""), "plugin plugins featured official controller gamepad curseforge discord" end,

@@ -215,7 +215,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	click(f.add)
 	local texts = {}
 	for i, item in ipairs(menu) do texts[i] = item.text end
-	check(table.concat(texts, " | ") == "What should the rule look at? | About the item | Type | Slot | Rarity | Binding | Item Level | Name | What it is for | Food, Drink and Potions | Quest Item | Crafting Material | Usable by Me | Value | Vendor Value | Optional: the ItemTree addon adds more rules here.",
+	-- (by design since 2.5.0-beta22: the Tooltip rule, after Name)
+	check(table.concat(texts, " | ") == "What should the rule look at? | About the item | Type | Slot | Rarity | Binding | Item Level | Name | Tooltip | What it is for | Food, Drink and Potions | Quest Item | Crafting Material | Usable by Me | Value | Vendor Value | Optional: the ItemTree addon adds more rules here.",
 		S0 .. "+ Add a Rule, in groups (" .. table.concat(texts, " | ") .. ")")
 	local function entry(text) for _, item in ipairs(menu) do if item.text == text then return item end end end
 	check(entry("About the item").disabled and not entry("About the item").onClick and entry("What it is for").disabled and entry("Value").disabled, S0 .. "each group's name is a quiet line, not a choice")

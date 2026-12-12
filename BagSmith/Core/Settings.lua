@@ -8,8 +8,10 @@ local ADDON, ns = ...
 local DB_VERSION = 2
 local DEFAULT_PROFILE = "Default"
 
-ns.CATS = { "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Keys", "Junk", "Other" }
-ns.CAT_LABEL = { Gear = "Gear", Consumables = "Consumables", Reagents = "Reagents", TradeGoods = "Trade Goods",
+-- (2.5.0-beta22, Shweep: a built-in "Library Books" section, "yes, and yes 2.5") LibraryBooks: Forever's library
+-- collection books, which the game calls reagents (Core/Classify.lua tells them apart by their tooltip)
+ns.CATS = { "Gear", "Consumables", "Reagents", "LibraryBooks", "TradeGoods", "Recipes", "Quest", "Tokens", "Keys", "Junk", "Other" }
+ns.CAT_LABEL = { Gear = "Gear", Consumables = "Consumables", Reagents = "Reagents", LibraryBooks = "Library Books", TradeGoods = "Trade Goods",
 	Recipes = "Recipes", Quest = "Quest", Tokens = "Tokens", Keys = "Keys", Junk = "Junk", Other = "Other" }
 -- (1.5.0-beta9) Split Consumables: the sections Consumables can split into, by the game's own consumable types
 -- (Food and Drink share the game's "Food & Drink" type; the item's use spell tells them apart). Each counts as part
@@ -219,7 +221,7 @@ local DEFAULTS = {
 	splitGearTypes = {},       -- (1.7.0-beta6) Soulbound/BoE -> false to keep it in Gear (missing means split)
 	-- (1.10.0-beta10) "~all" is All Items, the list Sections: All shows: a section beside it there shows above it when
 	-- it comes before it here, below when after. By Section and By Bag have no All Items and pass over it.
-	laneOrder = { "~recent", "~fav", "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Other", "Junk", "~all", "~ky", "~rb", "~gs" },
+	laneOrder = { "~recent", "~fav", "Gear", "Consumables", "Reagents", "LibraryBooks", "TradeGoods", "Recipes", "Quest", "Tokens", "Other", "Junk", "~all", "~ky", "~rb", "~gs" },
 	tabOrder = { "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "GearSets", "Bank" },
 	hiddenTabs = {},
 	-- (2.0.0-beta2, Shweep's icon tabs) text | icons: what a tab shows. tabIcons: the icons chosen for BagSmith's own
@@ -1054,6 +1056,12 @@ local function validateProfile(saved)
 		end
 		-- Gear Sets (0.15) joins at the very bottom.
 		if not ns.IndexOf(saved.laneOrder, "~gs") then table.insert(saved.laneOrder, "~gs") end
+		-- (2.5.0-beta22) Library Books joins right after Reagents, where its books were (else at the bottom, as any
+		-- section missing from a saved order is).
+		if not ns.IndexOf(saved.laneOrder, "LibraryBooks") then
+			local r = ns.IndexOf(saved.laneOrder, "Reagents")
+			if r then table.insert(saved.laneOrder, r + 1, "LibraryBooks") end
+		end
 		-- (1.10.0-beta10) All Items joins where it keeps Sections: All looking as it did: right before the first dynamic
 		-- section that follows your item sections (Keys, Reagent Bag and Gear Sets in the usual order), so what came
 		-- before your items still shows above All Items and what came after still shows below. A pinned section

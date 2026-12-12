@@ -505,7 +505,8 @@ for _, skin in ipairs(SKINS) do
 	local labels = {}
 	for _, l in ipairs(lh.labels) do if l:IsShown() then labels[#labels + 1] = l.text end end
 	local rows, order = listRows(P)
-	check(table.concat(labels, "|") == "Pin|Vendor|AH" and #order == #n.db.laneOrder and #order == 26 and table.concat(order, ",") == table.concat(n.db.laneOrder, ",") and left(shown(P, "list")[1]) == 10 and shown(P, "list")[1]:GetWidth() == 493,
+	-- (by design since 2.5.0-beta22: Library Books, one more row)
+	check(table.concat(labels, "|") == "Pin|Vendor|AH" and #order == #n.db.laneOrder and #order == 27 and table.concat(order, ",") == table.concat(n.db.laneOrder, ",") and left(shown(P, "list")[1]) == 10 and shown(P, "list")[1]:GetWidth() == 493,
 		skin .. ": Pin, Vendor and AH over one list of the sections in their order, the split ones among them while they split: " .. #order .. " rows")
 	check(box(rows.Gear, "pin") and box(rows.Gear, "vendor") and box(rows.Gear, "ah") and rows["~recent"] and not box(rows["~recent"], "pin") and not box(rows["~recent"], "vendor"), skin .. ": a section's row has its three boxes, Recent Items none, as before")
 	-- the list works from inside the card: the arrows move a section

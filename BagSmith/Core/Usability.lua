@@ -126,6 +126,74 @@ function U:IsUnusable(rec)
 	cache[key], count = result, count + 1
 	return result
 end
+-- (2.5.0-beta22, Shweep: a "Tooltip contains" rule for custom sections, and a Library Books section, both "yes for 2.5")
+-- An item's tooltip as plain words: every line's left and right text, colors, textures and links taken out, spaces run
+-- together, in lower case. nil while the game hasn't sent it (fewer than two lines that say something: still loading).
+-- Kept per item (its link). An item read U.TEXT_TRIES times with no answer is left alone until its own data arrives
+-- (GET_ITEM_INFO_RECEIVED, below), so an item whose tooltip never loads costs nothing on every redraw.
+local texts, textCount, textTries, textResets = {}, 0, {}, {}
+U.TEXT_TRIES, U.TEXT_RESETS = 3, 3
+local function flat(s)
+	if type(s) ~= "string" then return "" end
+	s = s:gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|H.-|h(.-)|h", "%1"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+	return s
+end
+-- The same for words a player typed, or BagSmith's own: spaces run together, trimmed, lower case.
+function U.Words(s)
+	if type(s) ~= "string" then return "" end
+	return (s:gsub("%s+", " "):match("^%s*(.-)%s*$") or ""):lower()
+end
+-- Still worth asking about (not yet left until its data arrives)?
+function U:TextWaiting(rec)
+	local id = type(rec) == "table" and tonumber(rec.itemID)
+	return id ~= nil and (textTries[id] or 0) < U.TEXT_TRIES
+end
+-- Worth a rescan when its data arrives? Yes, until its data has come U.TEXT_RESETS times with still no tooltip: then it
+-- is settled for the session (never a rescan for ever, as 2.2.0-beta3's Food & Drink waiting was).
+function U:TextPending(rec)
+	local id = type(rec) == "table" and tonumber(rec.itemID)
+	return id ~= nil and texts[rec.link or id] == nil and (textResets[id] or 0) < U.TEXT_RESETS
+end
+function U:TooltipText(rec)
+	if type(rec) ~= "table" or rec.empty or rec.globalChild then return nil end
+	local key = rec.link or rec.itemID
+	if not key then return nil end
+	if texts[key] then return texts[key] end
+	local id = tonumber(rec.itemID)
+	if id and (textTries[id] or 0) >= U.TEXT_TRIES then return nil end
+	local ok, info = pcall(tooltip, rec)
+	if scanTip then scanTip:Hide() end
+	local parts, readable = {}, 0
+	if ok and type(info) == "table" and type(info.lines) == "table" then
+		pcall(function()
+			for _, line in ipairs(info.lines) do
+				local said = false
+				for _, side in ipairs({ line.leftText, line.rightText }) do
+					local s = flat(side):match("^%s*(.-)%s*$") or ""
+					if s ~= "" then parts[#parts + 1] = s; said = true end
+				end
+				if said then readable = readable + 1 end
+			end
+		end)
+	end
+	if readable < 2 then
+		if id then textTries[id] = (textTries[id] or 0) + 1 end
+		return nil
+	end
+	local text = U.Words(table.concat(parts, " "))
+	if id then textTries[id] = nil end
+	if textCount >= 2000 then texts, textCount = {}, 0 end
+	texts[key], textCount = text, textCount + 1
+	return text
+end
+-- Does the item's tooltip say these words? true or false; nil while the tooltip isn't known.
+function U:TooltipHas(rec, words)
+	local text = self:TooltipText(rec)
+	if text == nil then return nil end
+	local w = U.Words(words)
+	return w ~= "" and text:find(w, 1, true) ~= nil
+end
+U.TextTries = function() return textTries end   -- (for the tests)
 -- (1.10.0-beta11) For a rule (Usable by Me): true, false, or nil while the game hasn't shown the item's tooltip yet
 -- (U:IsUnusable says "not unusable" then, which is right for an overlay and wrong for filing an item).
 function U:Usable(rec)
@@ -251,6 +319,10 @@ end
 -- again; in the mock, 30 item-data loads for items not in the bags cost 840 reads)
 local function itemData(itemID)   -- an item's data arrived: read it again only if it had no answer yet
 	itemID = tonumber(itemID)
+	-- (2.5.0-beta22) its tooltip's words too: asked again on the rescan the scanner makes for it (ns:WaitForItem)
+	if itemID and textTries[itemID] and (textResets[itemID] or 0) < U.TEXT_RESETS then
+		textTries[itemID] = nil; textResets[itemID] = (textResets[itemID] or 0) + 1
+	end
 	if itemID and unknown[itemID] then unknown[itemID] = nil; tries[itemID] = nil; refreshSoon(); reapplySoon() end
 end
 -- No item named: only while some item still has no answer. (2.2.0-beta3) Each tooltip news redecorated every button

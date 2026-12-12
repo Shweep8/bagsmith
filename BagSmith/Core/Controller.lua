@@ -1295,8 +1295,14 @@ end
 -- X stays on that same bag slot (a secure button: the game's own "item" action) and B on the game's stop, with a
 -- small prompt near the bottom of the screen, until the spell stops waiting, a window takes the controller again, a
 -- fight starts or the Controller UI goes off.
+-- (2.5.0-beta22, the same tester on beta18 and later: "Can't place sleeping bag and campfire ... after using placeable
+-- items you get aura but pressing X don't start placing it and game keep saying "you don't have target to attack"",
+-- "cursor is gloving so you then put bag/campfire by mouse"; Shweep: "yes add it") Using the item again doesn't put it
+-- down on Forever: the second use looks for a target. So X now uses it at your feet (a secure macro, "/use [@player]"
+-- on that same bag slot), the place the game takes for a spell put on the ground when it's given a unit.
 C.PLACE_BUTTON = "BagSmithControllerPlace"
 C.PLACE_WORD = "Place"
+C.PLACE_MACRO = "/use [@player] %d %d"   -- (2.5.0-beta22) bag, slot
 C.USE_FRESH = 1   -- seconds: a spell that starts waiting this soon after X used an item is that item's
 C.PLACE_PROMPT_Y = 200   -- the prompt's height above the bottom of the screen
 -- The item buttons' right-click (Core/Buttons.lua, after the game's own click): which slot was just used.
@@ -1333,7 +1339,7 @@ function C:PlaceButton()
 	local ok, b = pcall(CreateFrame, "Button", C.PLACE_BUTTON, UIParent, "SecureActionButtonTemplate")
 	if not (ok and b) then return false end
 	b:Hide()
-	b:SetAttribute("type", "item")
+	b:SetAttribute("type", "macro")   -- (2.5.0-beta22: was "item", the same use again)
 	if b.RegisterForClicks then b:RegisterForClicks("AnyUp", "AnyDown") end
 	self.placeKeys = CreateFrame("Frame", "BagSmithControllerPlaceKeys", UIParent)
 	self.placeButton = b
@@ -1342,7 +1348,7 @@ end
 function C:StartPlace(u)
 	local b, stop = self:PlaceButton(), self:StopButton()
 	if not (b and stop) then return false end
-	b:SetAttribute("item", u.bag .. " " .. u.slot)
+	b:SetAttribute("macrotext", C.PLACE_MACRO:format(u.bag, u.slot))   -- (2.5.0-beta22) at your feet
 	pcall(SetOverrideBindingClick, self.placeKeys, true, C.KEY_USE, C.PLACE_BUTTON)
 	pcall(SetOverrideBindingClick, self.placeKeys, true, C.KEY_BACK, C.STOP_BUTTON)
 	self.placing = u

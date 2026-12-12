@@ -168,7 +168,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local texts = {}
 	for i, it in ipairs(menu) do texts[i] = it.text end
 	-- (by design since 1.10.0-beta6: one quiet line after them says the optional ItemTree addon adds more)
-	check(anchor == f.add and table.concat(texts, " | ") == "What should the rule look at? | About the item | Type | Slot | Rarity | Binding | Item Level | Name | What it is for | Food, Drink and Potions | Quest Item | Crafting Material | Usable by Me | Value | Vendor Value | Optional: the ItemTree addon adds more rules here."
+	-- (by design since 2.5.0-beta22: the Tooltip rule, after Name)
+	check(anchor == f.add and table.concat(texts, " | ") == "What should the rule look at? | About the item | Type | Slot | Rarity | Binding | Item Level | Name | Tooltip | What it is for | Food, Drink and Potions | Quest Item | Crafting Material | Usable by Me | Value | Vendor Value | Optional: the ItemTree addon adds more rules here."
 		and menu[1].title and pick(menu, "Type").tip:find("Cloth", 1, true) and menu[#menu].disabled, S0 .. "the menu: the kinds of rule, each with a hint")
 	-- Quality: every choice on the row
 	pick(menu, "Rarity").onClick(); M.runTimers()

@@ -58,7 +58,9 @@ do
 	-- before beta18, both went back to the game's own here: Use did nothing, Back didn't cancel
 	check(bound("PAD3") == C.PLACE_BUTTON, "the bags closed, the circle still waiting: Use is still for the sleeping bag")
 	local pb = _G[C.PLACE_BUTTON]
-	check(pb and pb:GetAttribute("type") == "item" and pb:GetAttribute("item") == "0 3", "its button is the game's own item action, on that same bag slot (" .. tostring(pb and pb:GetAttribute("item")) .. ")")
+	-- (by design since 2.5.0-beta22, the tester: Use again "don't start placing it and game keep saying "you don't have
+	-- target to attack"": a macro now uses that same bag slot at your feet, where the plain item action used it again)
+	check(pb and pb:GetAttribute("type") == "macro" and pb:GetAttribute("macrotext") == "/use [@player] 0 3", "its button uses that same bag slot at your feet (" .. tostring(pb and pb:GetAttribute("macrotext")) .. ")")
 	check(bound("PAD2") == C.STOP_BUTTON, "and Back is still the game's stop")
 	local ft = placeStrip()
 	check(ft and ft.shown, "a small prompt shows while it waits")
@@ -226,7 +228,7 @@ do
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
 	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
 	local flat = sec:gsub("\n%s*", " ")
-	check(flat:find("campfire", 1, true) ~= nil and flat:find("Use again puts it there", 1, true) ~= nil, "the notes: an item put on the ground")
+	check(flat:find("campfire", 1, true) ~= nil and flat:find("Use again puts it down at your feet", 1, true) ~= nil, "the notes: an item put on the ground")   -- (by design since 2.5.0-beta22: at your feet)
 	check(flat:find("All Tab Shows Combined", 1, true) ~= nil and flat:find("Recent Tab, in Settings > Dynamic Sections", 1, true) ~= nil, "the notes: Teozard's two settings")
 	local _, thanks = flat:gsub("Thanks to Teozard!", "")
 	check(thanks == 2, "both credit Teozard")

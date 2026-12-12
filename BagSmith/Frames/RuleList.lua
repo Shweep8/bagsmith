@@ -61,6 +61,8 @@ local GROUPS = {
 		{ k = "bind", hint = "Soulbound, Binds when equipped, No binding..." },
 		{ k = "ilvl", hint = "At least, at most, or between two numbers." },
 		{ k = "name", hint = "Its name contains a word you type." },
+		-- (2.5.0-beta22, Shweep: "yes for 2.5")
+		{ k = "tip", hint = "Its tooltip says words you type, like \"library's collection\"." },
 	} },
 	{ title = "What it is for", kinds = {
 		{ k = "cons", menu = "Food, Drink and Potions", hint = "What kind of consumable it is: Food, Drink, Potions, Bandages..." },

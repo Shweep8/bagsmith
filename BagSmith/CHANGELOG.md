@@ -27,8 +27,8 @@ New:
   right stick scrolls BagSmith's windows too. On a section or a tab, More Actions opens its own menu, and the right
   stick scrolls your bags. Each section's own buttons, like Clear Recent, are right of its name, and in its menu
   too. While you hold an item, Use puts it down in a free slot, in any view. For a stack you just split, it says
-  Place Split. Something you put on the ground, like a campfire or a sleeping bag, shows where it will go after Use,
-  and Use again puts it there, even once your bags close. Back cancels it.
+  Place Split. Something you put on the ground, like a campfire or a sleeping bag, waits after Use, and Use again
+  puts it down at your feet, even once your bags close. Back cancels it.
 - With a controller, you can type too. Choose a search box, or a box for a name, and BagSmith's own keyboard opens
   at the bottom of your screen, with big, bold keys and the one you're on lit up. As you type a search, it suggests
   words from what's really there, like the items in your bags, and the right shoulder button finishes the word for
@@ -46,8 +46,13 @@ New:
   keep their sections. Thanks to Teozard!
 - Recent Tab, in Settings > Dynamic Sections: what you've picked up since logging in, on a tab of its own right
   after All and sorted into your sections. Right-click the tab to clear it. Thanks to Teozard!
+- Library Books: a section of its own for library collection books, like Everyday Etiquette, which used to land in
+  Reagents. BagSmith knows them by the last line of their tooltip, so this works with the game in English.
+- Your own sections can look at an item's tooltip, in Settings > Custom Sections: add a Tooltip rule, and an item
+  joins when its tooltip contains words you type, like "library's collection", or when it doesn't.
 
 Changed:
+- About & Support has a Special Thanks: legendiguess, for so much controller testing, beta after beta.
 - The item menu (Alt+click) is shorter: Move to Section is one row, with the item's section on its right, and its
   sections open in a list beside the menu when you point at it. The Move to Section key opens the menu with that
   list already out. With a controller, Select or Right opens the list.

@@ -130,6 +130,37 @@ R.KEYS.name = {
 		return false
 	end,
 }
+-- (2.5.0-beta22, Shweep: a "Tooltip contains" rule for custom sections, "yes for 2.5") Tooltip: the item's tooltip
+-- says one of the row's words or phrases, anywhere in it (its name too), whatever the capitals and however many spaces
+-- (Core/Usability.lua reads it, colors taken out). Nothing while the game hasn't sent the tooltip: the item waits, and
+-- a rescan follows when its data arrives (as for Consumable).
+local phrased = setmetatable({}, { __mode = "k" })
+local function phrasesOf(row)
+	local w = phrased[row]
+	if not w then
+		w = {}
+		local U = ns.Usability
+		for _, v in ipairs(row.v) do if type(v) == "string" then local s = U and U.Words and U.Words(v) or v:lower(); if s ~= "" then w[#w + 1] = s end end end
+		phrased[row] = w
+	end
+	return w
+end
+R.KEYS.tip = {
+	label = "Tooltip", text = true, verbs = { "contains", "does not contain" },
+	valid = function(v) return type(v) == "string" and #v <= 40 and v:match("%S") ~= nil and not v:find("[%c|]") end,
+	of = function() return nil end,   -- (not a fact New Section From This Item offers)
+	fits = function(row, rec)
+		local U = ns.Usability
+		if not (U and U.TooltipText) or rec.empty then return nil end
+		local text = U:TooltipText(rec)
+		if text == nil then
+			if U:TextPending(rec) then ns:WaitForItem(rec.itemID) end
+			return nil
+		end
+		for _, words in ipairs(phrasesOf(row)) do if text:find(words, 1, true) then return true end end
+		return false
+	end,
+}
 -- A fact that is yes or no (the one value is "yes", as for ItemTree's below): answer(rec) says true or false, or nil
 -- while it isn't known.
 local function yesNo(label, answer)
@@ -173,7 +204,7 @@ R.KEYS.cons = {
 		return { kind }
 	end,
 }
-R.MORE_KEYS = { "name", "cons", "quest", "mat", "usable" }
+R.MORE_KEYS = { "name", "tip", "cons", "quest", "mat", "usable" }   -- (2.5.0-beta22: Tooltip)
 -- (1.10.0-beta4) For filters only: where an item is and how long it has been there. Never a section's.
 R.KEYS.sec = {
 	label = "Section", filterOnly = true,
@@ -387,7 +418,7 @@ function R:ValueLabel(k, v)
 		local s = rawget(_G, ("ITEM_QUALITY%d_DESC"):format(tonumber(v) or -1))
 		return type(s) == "string" and s ~= "" and s or QUALITY[v] or tostring(v)
 	elseif k == "bind" then return BIND[v] or tostring(v)
-	elseif k == "name" then return ("\"%s\""):format(tostring(v))   -- (1.10.0-beta11) a word, as typed
+	elseif k == "name" or k == "tip" then return ("\"%s\""):format(tostring(v))   -- (1.10.0-beta11) a word, as typed (2.5.0-beta22: Tooltip too)
 	elseif k == "cons" then
 		if v == "Other" then return "Other" end
 		return (ns.CONS_LABEL and ns.CONS_LABEL[v]) or tostring(v)
