@@ -499,16 +499,17 @@ end
 function C:Neighbours(els, opts)
 	local split = opts and opts.split
 	-- each section's column: its header's span; an item takes its section header's
-	local lane = {}
-	for _, e in ipairs(els) do if not e.item and e.b.laneId ~= nil then lane[e.b.laneId] = { e.x, e.w } end end
+	local lane, laneTop = {}, {}
+	for _, e in ipairs(els) do if not e.item and e.b.laneId ~= nil then lane[e.b.laneId] = { e.x, e.w }; laneTop[e.b.laneId] = e.y end end
 	for _, e in ipairs(els) do
-		if e.item then e.col = e.b.inLane ~= nil and lane[e.b.inLane] or nil
-		else e.col = e.b.laneId ~= nil and lane[e.b.laneId] or nil end
+		if e.item then e.col = e.b.inLane ~= nil and lane[e.b.inLane] or nil; e.secTop = e.b.inLane ~= nil and laneTop[e.b.inLane] or nil
+		else e.col = e.b.laneId ~= nil and lane[e.b.laneId] or nil; e.secTop = e.b.laneId ~= nil and laneTop[e.b.laneId] or nil end
 	end
 	local function sameCol(a, b) return spansOverlap(a.col, b.col) end
 	local ix = C.RowIndex(els)
 	local byTop, byBottom = ix.byTop, ix.byBottom
 	local out = {}
+	local besideSec = {}   -- (2.5.0-beta27) Split View: [button] = { LEFT/RIGHT = the stop across in the section beside it }
 	for _, e in ipairs(els) do
 		local n = {}
 		local r, l
@@ -574,25 +575,31 @@ function C:Neighbours(els, opts)
 		end
 		local d, u = down(), up()
 		-- (2.5.0-beta26) Split View: the other column's nearest line that way, the same kind (item or section name)
+		-- (2.5.0-beta27, Shweep on beta26: "in this situation it would feel better if it went to the bandage in the section
+		-- beside it") the section beside it first (the other column's section in the same row of sections: its name level
+		-- with e's section's name), then the nearest line anywhere
 		local function across(sign)
 			local cy = e.y + e.h / 2
-			local best, bestDy, bestDx
+			local best, bestDy, bestDx, bestBy
 			for _, o in ipairs(els) do
 				if o ~= e and not sameCol(e, o) and (o.item and true or false) == (e.item and true or false)
 					and ((sign > 0 and o.x > e.x + TOL) or (sign < 0 and o.x < e.x - TOL)) then
 					local dy = math.abs(o.y + o.h / 2 - cy)
 					local dx = math.abs(o.x - e.x)
-					if not bestDy or dy < bestDy - TOL or (math.abs(dy - bestDy) <= TOL and dx < bestDx - TOL)
-						or (math.abs(dy - bestDy) <= TOL and math.abs(dx - bestDx) <= TOL and o.bsOrder < best.bsOrder) then
-						best, bestDy, bestDx = o, dy, dx
+					local by = (e.secTop and o.secTop and math.abs(o.secTop - e.secTop) <= TOL) and 1 or 0
+					if not bestDy or by > bestBy or (by == bestBy and (dy < bestDy - TOL or (math.abs(dy - bestDy) <= TOL and dx < bestDx - TOL)
+						or (math.abs(dy - bestDy) <= TOL and math.abs(dx - bestDx) <= TOL and o.bsOrder < best.bsOrder))) then
+						best, bestDy, bestDx, bestBy = o, dy, dx, by
 					end
 				end
 			end
-			return best
+			return best, bestBy == 1
 		end
 		if split then
-			if not r then r = across(1) end
-			if not l then l = across(-1) end
+			local rb, lb
+			if not r then r, rb = across(1) end
+			if not l then l, lb = across(-1) end
+			if rb or lb then besideSec[e.b] = { RIGHT = rb and r.b or nil, LEFT = lb and l.b or nil } end
 		end
 		if not r and not split then
 			-- the next row of e's column: its first item
@@ -637,7 +644,7 @@ function C:Neighbours(els, opts)
 		n.RIGHT, n.LEFT, n.DOWN, n.UP = r and r.b, l and l.b, d and d.b, u and u.b
 		out[e.b] = n
 	end
-	return out
+	return out, besideSec
 end
 -- Set the links on the game's navigation, only where they changed; buttons no longer in the list lose theirs. Then
 -- the game finds the window's buttons again, and a selection whose button went keeps its place (the nearest button).
@@ -647,7 +654,7 @@ function C:Link(view, refresh)
 	if type(add) ~= "function" then return end
 	local els = self:Elements(view)
 	local split = view.twoColumn and true or false   -- (2.5.0-beta26) Split View
-	local want = self:Neighbours(els, { split = split })
+	local want, besideSec = self:Neighbours(els, { split = split })
 	-- (2.5.0-beta14) every stop the window shows, for this pass: the line rule's (C:LineFrom, C:LinkViewLines)
 	local stops = self:ViewStops(view)
 	local isEl, byB, outside = {}, {}, {}
@@ -667,7 +674,9 @@ function C:Link(view, refresh)
 		local lines = self:SideLines(view, els)
 		local at = side
 		for _, e in ipairs(els) do
-			if self:AtRowEdge(els, e, at) then want[e.b][doorDir] = (lines and lines.fromList[e.b]) or door end
+			-- (2.5.0-beta27) Split View: not where the section beside it is that way (C:Neighbours' across, besideSec): the
+			-- far column's row ends go across to it, not out past it. A section with none beside it still goes out
+			if self:AtRowEdge(els, e, at) and not (besideSec[e.b] and besideSec[e.b][doorDir]) then want[e.b][doorDir] = (lines and lines.fromList[e.b]) or door end
 		end
 	end
 	-- (2.5.0-beta14) out of the list by the line rule: a row's end leads to what's beside the list on its line (the
@@ -679,7 +688,8 @@ function C:Link(view, refresh)
 	for _, e in ipairs(els) do
 		local n = want[e.b]
 		for _, d in ipairs({ "LEFT", "RIGHT" }) do
-			if d ~= doorDir and self:AtRowEdge(els, e, d == "LEFT" and "left" or "right") then
+			-- (2.5.0-beta27) Split View: the same, the drawer or what's beside the list only from the column nearest it
+			if d ~= doorDir and not (besideSec[e.b] and besideSec[e.b][d]) and self:AtRowEdge(els, e, d == "LEFT" and "left" or "right") then
 				local t = (d == drawerDir and dl.fromList[e.b]) or self:LineFrom(view, e.b, d)
 				-- (2.5.0-beta26) Split View: a section's name is no sideways stop from an item, nor an item from a name
 				if split and t and isEl[t] and ((e.item and C.IsName(t)) or (not e.item and not C.IsName(t))) then t = nil end

@@ -80,6 +80,10 @@ function S.byDesign(view, p)
 		-- and its own rows, row by row: up or down to the next row's nearest stop (a last row shorter than the rest
 		-- included) before whatever lies past the list on that column
 		if (p.dir == "down" or p.dir == "up") and inList(view, p.from) and inList(view, p.to) then return true end
+		-- (2.5.0-beta27, Shweep on beta26: "it would feel better if it went to the bandage in the section beside it") in
+		-- Split View, a row's end across to the section beside it, though the tabs (or their handle) sit on its own line
+		if view.twoColumn and (p.dir == "left" or p.dir == "right") and inList(view, p.from) and inList(view, p.to)
+			and p.beyond and type(p.beyond) == "table" and isTab(view, p.beyond) then return true end
 	end
 	return false
 end

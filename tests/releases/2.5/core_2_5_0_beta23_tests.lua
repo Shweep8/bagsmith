@@ -72,6 +72,13 @@ local function besideOf(r, cands, key)
 	return (best or near) and (best or near).b or nil, best ~= nil
 end
 local function find(V, name) for _, b in ipairs(V.used) do if b:IsShown() and b.rec and b.rec.name == name then return b end end end
+-- (by design since 2.5.0-beta27, Shweep on beta26: "it would feel better if it went to the bandage in the section beside
+-- it") in Split View, a row's end with the section beside it that way goes across to it (C:Neighbours' second answer),
+-- not out to the tabs; only the column nearest the tabs (or a section with none beside it) goes out
+local function besideWay(C, V, b, d)
+	local _, bs = C:Neighbours(C:Elements(V), { split = V.twoColumn })
+	return bs and bs[b] and bs[b][d] or nil
+end
 
 ------------------------------------------------------------------------
 -- 1. Tabs on the left, Split View: the tester's bags
@@ -110,19 +117,22 @@ do
 	local tabR = {}
 	for _, t in ipairs(tabs) do tabR[#tabR + 1] = rect(t) end
 	local wantOut, onIt = besideOf(rect(row2), tabR, outKey)
-	check(row2 and onIt and pad.go(row2, "left") == wantOut, "Left from Trade Goods' next row (nothing left of it in the list) goes to the tab on its line (" .. nm(pad.go(row2, "left")) .. ")")
+	local across = row2 and besideWay(C, V, row2, "LEFT")
+	check(row2 and onIt and across and across.rec and across.rec.name:find("^Food") and pad.go(row2, "left") == across, "Left from Trade Goods' next row (nothing left of it on its line) goes across to Consumables, the section beside it, not out to the tab on its line (" .. nm(pad.go(row2, "left")) .. ")")   -- (by design since 2.5.0-beta27: across, not out)
 	check(pad.go(wantOut, "right") == row2, "and Right from that tab comes straight back")
 	-- every row's first stop: out to the tab on its line
 	bad = {}
 	local els = C:Elements(V)
+	local outs = 0
 	for _, e in ipairs(els) do
 		if C:AtRowEdge(els, e, "left") then
 			local r = rect(e.b)
-			local want = r and besideOf(r, tabR, outKey)
+			local want = besideWay(C, V, e.b, "LEFT") or (r and besideOf(r, tabR, outKey))   -- (by design since 2.5.0-beta27)
+			if not besideWay(C, V, e.b, "LEFT") then outs = outs + 1 end
 			if r and pad.go(e.b, "left") ~= want then bad[#bad + 1] = ("%s: %s, not %s"):format(nm(e.b), nm(pad.go(e.b, "left")), nm(want)) end
 		end
 	end
-	check(#bad == 0, "every row's first stop goes Left to the tab on its line" .. (#bad > 0 and (": " .. table.concat(bad, "; ")) or ""))
+	check(#bad == 0 and outs > 0, "every row's first stop goes Left to the tab on its line, or (since beta27) across to the section beside it" .. (#bad > 0 and (": " .. table.concat(bad, "; ")) or ""))
 	-- inside a row, Left stays in the list (Trade Goods' first item, Consumables beside it)
 	check(pad.go(cloth1, "left") ~= nil and pad.go(cloth1, "left").rec ~= nil, "a row with Consumables to its left: Left stays in the list, as before (" .. nm(pad.go(cloth1, "left")) .. ")")
 	-- the list scrolled: the tabs follow what's shown beside them
@@ -155,12 +165,12 @@ do
 		if C:AtRowEdge(els, e, "left") then
 			local r = rect(e.b)
 			if r and r.my > B and r.my < B + H then
-				local want = besideOf(r, tabR, outKey)
+				local want = besideWay(C, V, e.b, "LEFT") or besideOf(r, tabR, outKey)   -- (by design since 2.5.0-beta27)
 				if pad.go(e.b, "left") ~= want then bad[#bad + 1] = ("%s: %s, not %s"):format(nm(e.b), nm(pad.go(e.b, "left")), nm(want)) end
 			end
 		end
 	end
-	check(#bad == 0, "scrolled: every row's first stop in sight goes Left to the tab on its line now" .. (#bad > 0 and (": " .. table.concat(bad, "; ")) or ""))
+	check(#bad == 0, "scrolled: every row's first stop in sight goes Left to the tab on its line now, or (since beta27) across to the section beside it" .. (#bad > 0 and (": " .. table.concat(bad, "; ")) or ""))
 	-- the links settle: linked, then linked again with nothing changed, the second sets nothing (no churn for the
 	-- game's navigation, which looks for the window's buttons again whenever a link changes)
 	C:Link(V); settle(M, 2)
@@ -286,10 +296,11 @@ for _, side in ipairs({ "left", "right" }) do
 			local from = e.b
 			local row = side == "right" and C:HeaderRow(e.b) or {}
 			if #row > 0 then from = row[#row] end
-			if pad.go(from, away) ~= h2 then all = false end
+			local across = besideWay(C, V, e.b, away:upper())   -- (by design since 2.5.0-beta27: across to the section beside)
+			if pad.go(from, away) ~= (across or h2) then all = false end
 		end
 	end
-	check(all, side .. ": the tabs folded away: every row's end leads to the handle")
+	check(all, side .. ": the tabs folded away: every row's end leads to the handle (since beta27, in Split View, across where the section beside it is that way)")
 end
 
 ------------------------------------------------------------------------

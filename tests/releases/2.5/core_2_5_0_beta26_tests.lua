@@ -125,10 +125,19 @@ for _, pos in ipairs({ "bottom", "right" }) do
 	local els = C:Elements(V)
 	local side = n.Drawer.side
 	local ends, endsIn, wrong = 0, 0, {}
+	-- (by design since 2.5.0-beta27: a row's end with the section beside it that way goes across to it, not past it into
+	-- the drawer; C:Neighbours' second answer)
+	local _, bs = C:Neighbours(els, { split = true })
+	local way = side:upper()
 	for _, e in ipairs(els) do
-		if C:AtRowEdge(els, e, side) then ends = ends + 1; if isD[N.move(ps, e.b, side)] then endsIn = endsIn + 1 else wrong[#wrong + 1] = nm(e.b) end end
+		if C:AtRowEdge(els, e, side) then
+			ends = ends + 1
+			local to = N.move(ps, e.b, side)
+			local across = bs[e.b] and bs[e.b][way]
+			if (across and to == across) or (not across and isD[to]) then endsIn = endsIn + 1 else wrong[#wrong + 1] = nm(e.b) end
+		end
 	end
-	check(ends > 0 and endsIn == ends, ("%s: in Split View, every row's end toward the drawer goes in (%d of %d; %s)"):format(pos, endsIn, ends, table.concat(wrong, ", ")))
+	check(ends > 0 and endsIn == ends, ("%s: in Split View, every row's end toward the drawer goes in, or across to the section beside it (%d of %d; %s)"):format(pos, endsIn, ends, table.concat(wrong, ", ")))
 	local across = side == "right" and N.move(ps, byName["Food 2"], "right") or N.move(ps, byName["Cloth 1"], "left")
 	check(across == (side == "right" and byName["Cloth 1"] or byName["Food 2"]), pos .. ": the column away from it still across, not into it (" .. nm(across) .. ")")
 	check((n.errors or 0) == 0, pos .. ": the drawer in Split View: no errors")
@@ -165,6 +174,11 @@ for _, shape in ipairs({ { "the tester's", 2, 24, "LEFT" }, { "the mirror", 16, 
 	local isItem, isEl = {}, {}
 	for _, e in ipairs(els) do isItem[e.b] = e.item and true or false; isEl[e.b] = true end
 	local function col(b) return (mid(b)) < half end
+	-- (by design since 2.5.0-beta27) the section beside it first: its name level with the other's
+	local nameY = {}
+	for _, e in ipairs(els) do if not e.item and e.b.laneId ~= nil then local _, y = mid(e.b); nameY[e.b.laneId] = y end end
+	local function rowOf(b) return nameY[b.inLane ~= nil and b.inLane or b.laneId] end
+	local function sameRow(a, b) local ya, yb = rowOf(a), rowOf(b); return ya and yb and math.abs(ya - yb) <= 1 end
 	local count, bad = { RIGHT = 0, LEFT = 0 }, {}
 	for _, e in ipairs(els) do
 		for _, d in ipairs({ "RIGHT", "LEFT" }) do
@@ -173,10 +187,16 @@ for _, shape in ipairs({ { "the tester's", 2, 24, "LEFT" }, { "the mirror", 16, 
 				count[d] = count[d] + 1
 				local ex, ey = mid(e.b)
 				local tx, ty = mid(t)
+				local besideIt = false
+				for _, o in ipairs(els) do
+					local ox = mid(o.b)
+					if o.b ~= e.b and col(o.b) == col(t) and isItem[o.b] == isItem[e.b] and ((d == "RIGHT" and ox > ex + 1) or (d == "LEFT" and ox < ex - 1)) and sameRow(o.b, e.b) then besideIt = true end
+				end
+				local function pool(o, ox) return o.b ~= e.b and col(o.b) == col(t) and isItem[o.b] == isItem[e.b] and ((d == "RIGHT" and ox > ex + 1) or (d == "LEFT" and ox < ex - 1)) and (not besideIt or sameRow(o.b, e.b)) end
 				local minDy
 				for _, o in ipairs(els) do
 					local ox, oy = mid(o.b)
-					if o.b ~= e.b and col(o.b) == col(t) and isItem[o.b] == isItem[e.b] and ((d == "RIGHT" and ox > ex + 1) or (d == "LEFT" and ox < ex - 1)) then
+					if pool(o, ox) then
 						local dy = math.abs(oy - ey)
 						if not minDy or dy < minDy then minDy = dy end
 					end
@@ -184,7 +204,7 @@ for _, shape in ipairs({ { "the tester's", 2, 24, "LEFT" }, { "the mirror", 16, 
 				local minDx
 				for _, o in ipairs(els) do
 					local ox, oy = mid(o.b)
-					if o.b ~= e.b and col(o.b) == col(t) and isItem[o.b] == isItem[e.b] and ((d == "RIGHT" and ox > ex + 1) or (d == "LEFT" and ox < ex - 1)) and math.abs(math.abs(oy - ey) - minDy) <= 0.5 then
+					if pool(o, ox) and math.abs(math.abs(oy - ey) - minDy) <= 0.5 then
 						local dx = math.abs(ox - ex)
 						if not minDx or dx < minDx then minDx = dx end
 					end
@@ -195,7 +215,7 @@ for _, shape in ipairs({ { "the tester's", 2, 24, "LEFT" }, { "the mirror", 16, 
 	end
 	-- (the taller column's rows below the shorter one go across: Left in the tester's, Right in the mirror)
 	check(count[way] > 0, ("%s: %s goes across to another line (%d times)"):format(label, way == "LEFT" and "Left" or "Right", count[way]))
-	check(#bad == 0, label .. ": across, the nearest line by the middles, then the nearer (" .. table.concat(bad, "; ") .. ")")
+	check(#bad == 0, label .. ": across, the section beside it first (since beta27), then the nearest line by the middles, then the nearer (" .. table.concat(bad, "; ") .. ")")
 	if label == "the mirror" then
 		-- a left row's end below the short right section, Right: across to the right column, as the game would press it
 		local ps = N.stops(V.frame)
@@ -210,11 +230,12 @@ for _, shape in ipairs({ { "the tester's", 2, 24, "LEFT" }, { "the mirror", 16, 
 		end
 		local got = from and N.move(ps, from, "right")
 		check(from and got and got ~= "stay" and isEl[got] and not col(got) and isItem[got], "the mirror: " .. nm(from) .. " Right across to the right column (" .. nm(got) .. ")")
-		-- the last Food row (two rows below Trade Goods' only row, just above Quest's): Right to Quest's line, the nearer
+		-- the last Food row (two rows below Trade Goods' only row, just above Quest's): Right to Trade Goods, the section
+		-- beside it, though Quest's line below is nearer (by design since 2.5.0-beta27: beta26 took Quest's)
 		local last
 		for _, e in ipairs(els) do if e.item and col(e.b) and nm(e.b):find("^Food") and (not last or e.y > last.y or (e.y == last.y and e.x > last.x)) then last = e end end
 		local lt = last and want[last.b] and want[last.b].RIGHT
-		check(lt and nm(lt):find("^Quest"), "the mirror: the last Food row's end Right to the nearer line, Quest's below, not Trade Goods' above (" .. nm(lt) .. ")")
+		check(lt and nm(lt):find("^Cloth"), "the mirror: the last Food row's end Right to Trade Goods, the section beside it, not Quest's line below (" .. nm(lt) .. ")")
 	end
 	check((n.errors or 0) == 0, label .. ": no errors")
 end
