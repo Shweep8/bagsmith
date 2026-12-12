@@ -1011,6 +1011,9 @@ local function setPortrait(tex, path, chrome)
 end
 
 local function hidePortrait(chrome)
+	-- (2.5.0-beta25) marked, for the controller's glow (Core/Controller.lua, C:GlowShape): the game's own way hides the
+	-- portrait's texture and leaves its container shown, so that alone doesn't say there's no portrait
+	chrome.bsNoPortrait = true
 	if ButtonFrameTemplate_HidePortrait and pcall(ButtonFrameTemplate_HidePortrait, chrome) then return end
 	if chrome.PortraitContainer then chrome.PortraitContainer:Hide() end
 	if chrome.portrait then chrome.portrait:Hide() end
@@ -1132,6 +1135,7 @@ function Classic:Dress(frame, spec, on)
 					if not portrait then
 						portrait = chrome:CreateTexture(nil, "OVERLAY"); portrait:SetSize(58, 58); portrait:SetPoint("TOPLEFT", -5, 7)
 					end
+					chrome.bsNoPortrait = nil
 					st.portrait = portrait
 				else
 					hidePortrait(chrome)

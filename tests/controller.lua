@@ -37,6 +37,8 @@ return function(M, opts)
 	local function blocked(what) if InCombatLockdown() then log("BLOCKED " .. what); return true end end
 	local FCM = { isUIFocused = false }
 	FCM.shownFrames = pad.shown
+	-- (2.5.0-beta25) the game's own field for the window with the focus (C:TakeFocus reads it)
+	setmetatable(FCM, { __index = function(_, k) if k == "focusedFrame" then return pad.focused end end })
 	-- (2.5.0-beta3) the selection each window had when another took the focus: it gets it back on its return
 	pad.lastButton = setmetatable({}, { __mode = "k" })
 	pad.popupReturn = setmetatable({}, { __mode = "k" })
@@ -174,7 +176,17 @@ return function(M, opts)
 	_G.SmartNavigation_ClearIgnoreStatus = function(f) pad.ignored[f] = nil; f.smartNavigationIgnored = nil; f.smartNavigationIgnoredDontPropagate = nil end
 	_G.SmartNavigation_IsCurrentButtonClickable = function() return pad.current ~= nil end
 	-- where a direction goes from a button
-	function pad.go(b, dir) return pad.links[b] and pad.links[b][dir] or nil end
+	-- (2.5.0-beta25) a way round is a function the game calls when the press is made (C:WrapLink): its answer, as the
+	-- game would have it. Other functions (a press that scrolls or opens something) stay as they are, for their sets.
+	function pad.isWrap(o)
+		local C = M.addon and M.addon.Controller
+		return type(o) == "function" and C and C.wrapFns and C.wrapFns[o] or false
+	end
+	function pad.go(b, dir)
+		local o = pad.links[b] and pad.links[b][dir] or nil
+		if pad.isWrap(o) then o = o() end
+		return o
+	end
 	-- the game selects a button (focus moves there): the panel's own select handler runs
 	function pad.select(frame, b)
 		pad.current = b

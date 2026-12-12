@@ -13,28 +13,30 @@ New:
   Filters and questions have prompts of their own, joined to their edge, so nothing covers them. The BagSmith
   Gamepad add-on is no longer needed.
 - With a controller, More Actions can also split a stack, disenchant an item, feed your pet or destroy an item,
-  and your controller works in all of BagSmith's menus, in Filters and in its questions. The triggers move between
-  your bags, your bank and the game's other open windows. The window you're on glows, just like the game's own.
-  Settings > Windows > Controller says what each button does. BagSmith's windows work with your controller too:
-  Settings, Quick Setup, the Disenchant and Loot Helpers and the rest. Every one of them does, down to the
-  Helpers' lists, sharing a profile, the section editor and each bag's own window. Each one glows while it has
-  your controller, with its prompts under it, and Switch Window on the triggers moves between it, your bags and
-  the game's other windows, like the loot window. Back closes it and takes you back where you were. The Loot
-  Helper starts on the way to make room it chose, and Select on any way takes you straight to its button, Destroy
-  or the like, with Up back to the list. The Disenchant Helper starts on the item it chose, and Disenchant Anyway
-  works with your controller too. On an empty Gear Sets tab, Create Gear Set is right under the buttons above it.
-  One that opens during a fight is yours as soon as the fight ends. In Settings, Back folds the card you're in. In
-  the icon picker, the icons scroll as you move, the shoulder buttons turn a page and Use takes the icon you
-  picked. In Global Inventory, Select shows or hides an item's characters, and Back hides them again. The Currency
-  Drawer is right beside your bags, straight across from every row: Select pins or unpins a currency, and More
-  Actions can also move a pinned one up or down, or stop tracking an item. With every bag slot full, a bag's menu
-  has Swap In For..., to choose which bag it replaces. On a bag slot, More Actions can take a bag out or open its
-  window, and the window's own menu has Clean Up and Bag Sorting. The right stick scrolls BagSmith's windows too.
-  On a section or a tab, More Actions opens its own menu, and the right stick scrolls your bags. Each section's
-  own buttons, like Clear Recent, are right of its name, and in its menu too. While you hold an item, Use puts it
-  down in a free slot, in any view. For a stack you just split, it says Place Split. Something you put on the
-  ground, like a campfire or a sleeping bag, waits after Use: for now the game only lets your mouse put it down,
-  and a note at the bottom of your screen says so. Back cancels it, even once your bags close.
+  and your controller works in all of BagSmith's menus, in Filters and in its questions. The triggers move
+  between your bags, your bank and the game's other open windows. The window you're on glows, just like the
+  game's own. Settings > Windows > Controller says what each button does. BagSmith's windows work with your
+  controller too: Settings, Quick Setup, the Disenchant and Loot Helpers and the rest. Every one of them does,
+  down to the Helpers' lists, sharing a profile, the section editor and each bag's own window. Each one glows
+  while it has your controller, with its prompts under it, and Switch Window on the triggers moves between it,
+  your bags and the game's other windows, like the loot window. Back closes it and takes you back where you
+  were. The Loot Helper takes your controller as soon as it opens beside the loot window, starting on the way to
+  make room it chose, and Select on any way takes you straight to its button, Destroy or the like, with Up back
+  to the list. The Disenchant Helper starts on the item it chose, and Disenchant Anyway works with your
+  controller too. On an empty Gear Sets tab, Create Gear Set is right under the buttons above it. One that opens
+  during a fight is yours as soon as the fight ends. In Settings, Back folds the card you're in. In the icon
+  picker, the icons scroll as you move, the shoulder buttons turn a page and Use takes the icon you picked. In
+  Global Inventory, Select shows or hides an item's characters, and Back hides them again. The Currency Drawer
+  is right beside your bags, straight across from every row as soon as it opens: Select pins or unpins a
+  currency, and Right moves along it to Move Up, Move Down or Stop Tracking. With every bag slot full, a bag's
+  menu has Swap In For..., to choose which bag it replaces. On a bag slot, More Actions can take a bag out or
+  open its window, and the window's own menu has Clean Up and Bag Sorting. The right stick scrolls BagSmith's
+  windows too. On a section or a tab, More Actions opens its own menu, and the right stick scrolls your bags.
+  Each section's own buttons, like Clear Recent, are right of its name, and in its menu too. While you hold an
+  item, Use puts it down in a free slot, in any view. For a stack you just split, it says Place Split. Something
+  you put on the ground, like a campfire or a sleeping bag, waits after Use: for now the game only lets your
+  mouse put it down, and a note at the bottom of your screen says so. Back cancels it, even once your bags
+  close.
 - With a controller, you can type too. Choose a search box, or a box for a name, and BagSmith's own keyboard opens
   at the bottom of your screen, with big, bold keys and the one you're on lit up. As you type a search, it suggests
   words from what's really there, like the items in your bags, and the right shoulder button finishes the word for
@@ -72,6 +74,8 @@ Changed:
 - New installs start with narrower bags, 540 wide, about 12 icons across. When Quick Setup and your bags don't fit
   side by side, Quick Setup opens at the left edge of your screen and your bags move over to the right while it's
   open.
+- Global Inventory shows a Loading line while it gathers all your characters' items, and with the Controller UI on
+  it opens much faster, however many characters you have.
 
 Fixed:
 - The Combined, By Section and By Bag buttons along the top of your bags grow to fit their words, so they no longer

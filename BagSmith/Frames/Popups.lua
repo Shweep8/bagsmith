@@ -808,6 +808,9 @@ local ROW_H, VISIBLE = 26, 6
 function Popups:BuildCharacters(view)
 	local f = popupFrame("BagSmithCharPopup", view.frame, 280)
 	self.chars = f
+	-- (2.5.0-beta25) with a controller, the bags' ways beside them read again as it opens and closes (as the drawer's)
+	local function beside() if ns.Controller and ns.Controller.BesideChanged then ns.Controller:BesideChanged(view) end end
+	f:HookScript("OnShow", beside); f:HookScript("OnHide", beside)
 	local box = CreateFrame("EditBox", "BagSmithCharSearch", f, "SearchBoxTemplate")
 	box:SetPoint("TOPLEFT", 10, -10); box:SetPoint("TOPRIGHT", -10, -10); box:SetHeight(22)
 	box:SetAutoFocus(false)

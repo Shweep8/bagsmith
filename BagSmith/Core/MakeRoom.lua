@@ -2078,7 +2078,16 @@ function MR:Show(mode)
 		f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", LootFrame:GetRight() * k + 8, LootFrame:GetTop() * k)
 	else f:SetPoint("CENTER", UIParent, "CENTER", 200, 0) end
 	if f.Raise then f:Raise() end
+	local was = f:IsShown()
 	f:Show()
+	-- (2.5.0-beta25, Shweep on beta24: "would be nice if when it opens the window is focused immediately so you don't have
+	-- to move to it from loot window") with a controller, the Loot Helper takes it from the game's loot window as it opens
+	-- (the loot window has just taken it); Back gives it back there
+	local C = ns.Controller
+	if not was and C and C.enabled and C.TakeFocus then
+		C_Timer.After(0, function() C:TakeFocus(f) end)
+		C_Timer.After(0.25, function() C:TakeFocus(f) end)   -- (and once more, if the loot window took it back)
+	end
 end
 function MR:Refresh()
 	local f = self.frame

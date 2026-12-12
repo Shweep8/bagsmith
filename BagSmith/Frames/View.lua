@@ -639,7 +639,7 @@ function View:Build()
 		self.titleDivider = title:CreateTexture(nil, "ARTWORK")
 		self.titleDivider:SetSize(1, 16)
 		-- (1.9.0-beta2, Shweep) Global Inventory: left of Travel Mode, the divider moving to its left
-		self.btnGlobal = iconButton(title, MEDIA .. "ui-globe.tga", "Global Inventory", function() self:SetGlobal(not ns.ui.global) end)
+		self.btnGlobal = iconButton(title, MEDIA .. "ui-globe.tga", "Global Inventory", function() self:ToggleGlobal() end)   -- (2.5.0-beta25) with its Loading line
 		self.btnGlobal.tipSub = function() return ns.ui.global and "Click to go back to your bags." or "Every item on your characters on this realm, in one list." end
 		self.btnGlobal:SetPoint("RIGHT", self.btnTravel, "LEFT", 0, 0)
 		self.titleDivider:SetPoint("RIGHT", self.btnGlobal, "LEFT", -4, 0)
@@ -3094,6 +3094,45 @@ end
 -- (1.9.0-beta2) Global Inventory on or off. On: another character's view and Travel Mode step aside, a saved-bank or
 -- Gear Sets tab goes to All, and the search starts empty and focused. Off (the globe again, or closing the window):
 -- the tab, the search and the scroll come back as they were.
+-- (2.5.0-beta25, Shweep on beta24: "anything we can do to make sure you know it is loading") The globe: Global Inventory
+-- reads every character's items and draws a row for each, all in one go, so a line over the list says it's loading,
+-- and the list comes the next frame (the game draws the line first). Leaving it is quick: at once.
+View.GLOBAL_LOADING = "Loading Global Inventory..."
+function View:ShowLoading(on)
+	local host = self.scroll or self.frame
+	if not host then return end
+	local cover = self.loadingCover
+	if on and not cover then
+		cover = CreateFrame("Frame", nil, self.frame)
+		cover:SetAllPoints(host)
+		cover.bg = cover:CreateTexture(nil, "BACKGROUND")
+		cover.bg:SetAllPoints(cover)
+		cover.bg:SetColorTexture(0, 0, 0, 0.55)
+		cover.text = cover:CreateFontString(nil, "OVERLAY", ns.Fonts and ns.Fonts:Name("GameFontHighlight") or "GameFontHighlight")
+		cover.text:SetPoint("CENTER", cover, "CENTER", 0, 0)
+		cover.text:SetText(View.GLOBAL_LOADING)
+		cover:EnableMouse(true)   -- (the list under it waits)
+		self.loadingCover = cover
+	end
+	if not cover then return end
+	if on then
+		cover:SetFrameLevel((host.GetFrameLevel and host:GetFrameLevel() or 1) + 40)
+		cover:Show()
+	else
+		cover:Hide()
+	end
+end
+function View:ToggleGlobal()
+	if ns.ui.global or not (self.isMain and C_Timer and C_Timer.After) then return self:SetGlobal(not ns.ui.global) end
+	if self.globalPending then return end
+	self.globalPending = true
+	self:ShowLoading(true)
+	C_Timer.After(0, function()
+		self.globalPending = nil
+		if self.frame:IsShown() then self:SetGlobal(true) end
+		self:ShowLoading(false)
+	end)
+end
 function View:SetGlobal(on)
 	if not self.isMain then return end
 	on = on and true or false

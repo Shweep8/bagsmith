@@ -183,12 +183,15 @@ do
 	-- the drawer's rows lead back into the bags
 	local back = pad.go(D.rows[1], dir == "left" and "right" or "left")
 	check(back and back ~= true and (back.rec ~= nil or back.laneId ~= nil), "the drawer's row back into the bags (" .. nm(N, back) .. ")")
-	-- the small buttons passed over: the row is the stop
+	-- the pin passed over: the row is its stop
+	-- (by design since 2.5.0-beta25, Shweep: "can't travel from pin to up, down, or delete": the arrows and the x are
+	-- stops along the row now; the pin stays the row's)
 	local passed = true
 	for _, r in ipairs(D.rows) do
-		for _, k in ipairs({ "star", "up", "down", "remove" }) do if r[k] and not pad.ignored[r[k]] then passed = false end end
+		for _, k in ipairs({ "star" }) do if r[k] and not pad.ignored[r[k]] then passed = false end end
+		for _, k in ipairs({ "up", "down", "remove" }) do if r[k] and pad.ignored[r[k]] then passed = false end end
 	end
-	check(passed, "each row's pin, arrows and x are passed over with a controller")
+	check(passed, "each row's pin is passed over with a controller (the row is its stop); its arrows and x are stops")
 	-- Select pins and unpins; the choice follows the currency to its new place
 	local row = D.rows[2]
 	local key = row.key
@@ -575,5 +578,5 @@ do
 	end
 	check(flat:find("Clear, at the end of the line, empties it in one press.", 1, true) ~= nil, "the notes: the keyboard's Clear")
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check(toc:find("## Version: 2.5.0-beta24", 1, true) ~= nil, "the version: 2.5.0-beta24")
+	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 24, "the version: 2.5.0-beta24 (or a later beta)")   -- (by design since 2.5.0-beta25: on to the next beta)
 end

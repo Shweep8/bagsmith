@@ -118,9 +118,16 @@ end
 -- (the Helpers and the rest: Classic:Dress hides it, ButtonFrameTemplate_HidePortrait) keeps the name
 -- PortraitFrameTemplate: the glow bulged round a portrait that isn't there. The game gives that border its own shape.
 C.GLOW_NO_PORTRAIT = "ButtonFrameTemplateNoPortrait"
+-- (2.5.0-beta25, Shweep on beta24: "loot helper still has wrong glow") The game's ButtonFrameTemplate_HidePortrait hides
+-- the portrait's texture (SetPortraitShown, GetPortrait()), and its container stays shown: beta24 read the container
+-- only. Now BagSmith's own mark (Classic.lua's hidePortrait), else the texture, else the container.
 function C:GlowShape(chrome)
-	local pc = chrome.PortraitContainer or chrome.portrait
-	if pc and pc.IsShown and not pc:IsShown() then return C.GLOW_NO_PORTRAIT end
+	if chrome.bsNoPortrait then return C.GLOW_NO_PORTRAIT end
+	local tex
+	if chrome.GetPortrait then local ok, t = pcall(chrome.GetPortrait, chrome); if ok then tex = t end end
+	tex = tex or (chrome.PortraitContainer and chrome.PortraitContainer.portrait) or chrome.portrait
+	local pc = chrome.PortraitContainer
+	if (tex and tex.IsShown and not tex:IsShown()) or (pc and pc.IsShown and not pc:IsShown()) then return C.GLOW_NO_PORTRAIT end
 	return chrome.layoutType or "PortraitFrameTemplate"
 end
 local function glowHolder(view, key, layout, nine)
@@ -436,6 +443,53 @@ local TOL = 1
 local function overlapsV(a, b) return a.y < b.y + b.h - TOL and b.y < a.y + a.h - TOL end
 local function overlapsH(a, b) return a.x < b.x + b.w - TOL and b.x < a.x + a.w - TOL end
 local function spansOverlap(a, b) return (not a) or (not b) or (a[1] < b[1] + b[2] - TOL and b[1] < a[1] + a[2] - TOL) end
+-- (2.5.0-beta25, Shweep on beta24: "loading Globasl Seems to take a bit longer") Global Inventory draws a row for every
+-- item, and C:Neighbours and C:AtRowEdge compared every one with every other (2,528 rows in the mock: about 10 s a pass,
+-- two or three passes as it opens). The same answers, by the rows' own order: the list sorted once by its top and by its
+-- bottom (C.RowIndex, kept for that list), and each look only at the rows that can count: those beside it (a band no
+-- taller than the tallest), the next ones down, the next ones up. Ties go as before, to the first in the list's order.
+local rowIndexes = setmetatable({}, { __mode = "k" })
+function C.RowIndex(els)
+	local ix = rowIndexes[els]
+	if ix then return ix end
+	local byTop, byBottom, maxH = {}, {}, 0
+	for i, e in ipairs(els) do
+		e.bsOrder = i
+		byTop[i], byBottom[i] = e, e
+		if e.h > maxH then maxH = e.h end
+	end
+	table.sort(byTop, function(a, b) if a.y ~= b.y then return a.y < b.y end return a.bsOrder < b.bsOrder end)
+	table.sort(byBottom, function(a, b) local ab, bb = a.y + a.h, b.y + b.h; if ab ~= bb then return ab < bb end return a.bsOrder < b.bsOrder end)
+	ix = { byTop = byTop, byBottom = byBottom, maxH = maxH }
+	rowIndexes[els] = ix
+	return ix
+end
+-- the first position in list (sorted by key) whose key is > v (strict) or >= v
+local function firstAbove(list, key, v, orEqual)
+	local lo, hi = 1, #list + 1
+	while lo < hi do
+		local mid = math.floor((lo + hi) / 2)
+		local k = key(list[mid])
+		if (orEqual and k >= v) or (not orEqual and k > v) then hi = mid else lo = mid + 1 end
+	end
+	return lo
+end
+local function topOf(e) return e.y end
+local function bottomOf(e) return e.y + e.h end
+local function byOrder(a, b) return a.bsOrder < b.bsOrder end
+-- the rows level with e (overlapsV), in the list's order
+local function beside(ix, e)
+	local out = {}
+	local list = ix.byTop
+	local i = firstAbove(list, topOf, e.y - ix.maxH + TOL - 1e-6, false)
+	while i <= #list and list[i].y < e.y + e.h - TOL do
+		local o = list[i]
+		if o ~= e and overlapsV(e, o) then out[#out + 1] = o end
+		i = i + 1
+	end
+	table.sort(out, byOrder)
+	return out
+end
 function C:Neighbours(els)
 	-- each section's column: its header's span; an item takes its section header's
 	local lane = {}
@@ -445,54 +499,112 @@ function C:Neighbours(els)
 		else e.col = e.b.laneId ~= nil and lane[e.b.laneId] or nil end
 	end
 	local function sameCol(a, b) return spansOverlap(a.col, b.col) end
+	local ix = C.RowIndex(els)
+	local byTop, byBottom = ix.byTop, ix.byBottom
 	local out = {}
 	for _, e in ipairs(els) do
 		local n = {}
 		local r, l
-		for _, o in ipairs(els) do
-			if o ~= e and overlapsV(e, o) then
-				if o.x > e.x + TOL and (not r or o.x < r.x) then r = o end
-				if o.x < e.x - TOL and (not l or o.x > l.x) then l = o end
-			end
+		for _, o in ipairs(beside(ix, e)) do
+			if o.x > e.x + TOL and (not r or o.x < r.x) then r = o end
+			if o.x < e.x - TOL and (not l or o.x > l.x) then l = o end
 		end
-		local function vertical(sign)
-			local cands, inCol = {}, {}
-			for _, o in ipairs(els) do
-				if o ~= e then
-					local dy = sign > 0 and (o.y - (e.y + e.h)) or (e.y - (o.y + o.h))
-					if dy >= -TOL then
-						local c = { o = o, dy = dy }
-						cands[#cands + 1] = c
-						if sameCol(e, o) then inCol[#inCol + 1] = c end
-					end
-				end
-			end
-			local pool = #inCol > 0 and inCol or cands
+		-- the nearest row that way: in e's column where it has one, else any; then the one over e, else the nearest across
+		local function pick(pool, dyOf)
 			local minDy
-			for _, c in ipairs(pool) do if not minDy or c.dy < minDy then minDy = c.dy end end
+			for _, o in ipairs(pool) do local dy = dyOf(o); if not minDy or dy < minDy then minDy = dy end end
+			local near = {}
+			for _, o in ipairs(pool) do if dyOf(o) <= minDy + TOL then near[#near + 1] = o end end
+			table.sort(near, byOrder)
 			local best, bestKey
-			for _, c in ipairs(pool) do
-				if c.dy <= minDy + TOL then
-					local key = (overlapsH(e, c.o) and 0 or 1) * 1e6 + math.abs(c.o.x - e.x)
-					if not bestKey or key < bestKey then best, bestKey = c.o, key end
-				end
+			for _, o in ipairs(near) do
+				local key = (overlapsH(e, o) and 0 or 1) * 1e6 + math.abs(o.x - e.x)
+				if not bestKey or key < bestKey then best, bestKey = o, key end
 			end
 			return best
 		end
-		local d, u = vertical(1), vertical(-1)
-		if not r then
-			local nx
-			for _, o in ipairs(els) do
-				if o ~= e and sameCol(e, o) and o.y > e.y + TOL and (not nx or o.y < nx.y - TOL or (math.abs(o.y - nx.y) <= TOL and o.x < nx.x)) then nx = o end
+		local function down()
+			local dyOf = function(o) return o.y - (e.y + e.h) end
+			local start = firstAbove(byTop, topOf, e.y + e.h - TOL, true)
+			local firstAny, firstCol
+			for i = start, #byTop do
+				local o = byTop[i]
+				if o ~= e then
+					firstAny = firstAny or o
+					if sameCol(e, o) then firstCol = o; break end
+				end
 			end
-			r = nx
+			local lead = firstCol or firstAny
+			if not lead then return nil end
+			local pool, limit = {}, lead.y + 2 * TOL
+			for i = start, #byTop do
+				local o = byTop[i]
+				if o.y > limit then break end
+				if o ~= e and (not firstCol or sameCol(e, o)) then pool[#pool + 1] = o end
+			end
+			return pick(pool, dyOf)
+		end
+		local function up()
+			local dyOf = function(o) return e.y - (o.y + o.h) end
+			local stop = firstAbove(byBottom, bottomOf, e.y + TOL, false) - 1
+			local firstAny, firstCol
+			for i = stop, 1, -1 do
+				local o = byBottom[i]
+				if o ~= e then
+					firstAny = firstAny or o
+					if sameCol(e, o) then firstCol = o; break end
+				end
+			end
+			local lead = firstCol or firstAny
+			if not lead then return nil end
+			local pool, limit = {}, lead.y + lead.h - 2 * TOL
+			for i = stop, 1, -1 do
+				local o = byBottom[i]
+				if o.y + o.h < limit then break end
+				if o ~= e and (not firstCol or sameCol(e, o)) then pool[#pool + 1] = o end
+			end
+			return pick(pool, dyOf)
+		end
+		local d, u = down(), up()
+		if not r then
+			-- the next row of e's column: its first item
+			local start = firstAbove(byTop, topOf, e.y + TOL, false)
+			local y0
+			for i = start, #byTop do local o = byTop[i]; if o ~= e and sameCol(e, o) then y0 = o.y; break end end
+			if y0 then
+				local cands = {}
+				for i = start, #byTop do
+					local o = byTop[i]
+					if o.y > y0 + 2 * TOL then break end
+					if o ~= e and sameCol(e, o) then cands[#cands + 1] = o end
+				end
+				table.sort(cands, byOrder)
+				local nx
+				for _, o in ipairs(cands) do
+					if not nx or o.y < nx.y - TOL or (math.abs(o.y - nx.y) <= TOL and o.x < nx.x) then nx = o end
+				end
+				r = nx
+			end
 		end
 		if not l then
-			local pv
-			for _, o in ipairs(els) do
-				if o ~= e and sameCol(e, o) and o.y < e.y - TOL and (not pv or o.y > pv.y + TOL or (math.abs(o.y - pv.y) <= TOL and o.x > pv.x)) then pv = o end
+			-- the row before, in e's column: its last item
+			local stop = firstAbove(byTop, topOf, e.y - TOL, true) - 1
+			local y0
+			for i = stop, 1, -1 do local o = byTop[i]; if o ~= e and sameCol(e, o) then y0 = o.y; break end end
+			if y0 then
+				local cands = {}
+				for i = stop, 1, -1 do
+					local o = byTop[i]
+					if o.y < y0 - 2 * TOL then break end
+					if o ~= e and sameCol(e, o) then cands[#cands + 1] = o end
+				end
+				table.sort(cands, byOrder)
+				local pv
+				for _, o in ipairs(cands) do
+					if not pv or o.y > pv.y + TOL or (math.abs(o.y - pv.y) <= TOL and o.x > pv.x) then pv = o end
+				end
+				l = pv
 			end
-			l = pv
 		end
 		n.RIGHT, n.LEFT, n.DOWN, n.UP = r and r.b, l and l.b, d and d.b, u and u.b
 		out[e.b] = n
@@ -557,7 +669,7 @@ function C:Link(view, refresh)
 			for _, d in ipairs(DIRS) do
 				if n[d] == nil or n[d] == C.STAY then
 					local t = self:WrapTarget(me, d, stops)
-					if t then n[d] = t end
+					if t then n[d] = self:WrapLink(e.b, d, t, view.frame) end
 				end
 			end
 		end
@@ -654,6 +766,15 @@ function C:EdgeDoor(view)
 end
 -- A button at the start (left) or end (right) of its row: nothing beside it on that side.
 function C:AtRowEdge(els, e, side)
+	-- (2.5.0-beta25) the rows level with it only (C.RowIndex), not the whole list
+	local ix = C.RowIndex(els)
+	if e.bsOrder and ix.byTop[1] and els[e.bsOrder] == e then
+		for _, o in ipairs(beside(ix, e)) do
+			if side == "left" and o.x < e.x - TOL then return false end
+			if side == "right" and o.x > e.x + TOL then return false end
+		end
+		return true
+	end
 	for _, o in ipairs(els) do
 		if o ~= e and overlapsV(e, o) then
 			if side == "left" and o.x < e.x - TOL then return false end
@@ -954,11 +1075,14 @@ function C:DrawerLines(view, els)
 	local side = Dr.side
 	if side ~= "left" and side ~= "right" then return nil end
 	if self:EdgePieces(view) == side then return nil end
-	local pieces, set = {}, {}
+	local pieces, set, landing = {}, {}, {}
 	for _, st in ipairs(self:StopsIn(D)) do
 		if st.inView ~= false then
-			pieces[#pieces + 1] = { b = st.b, x = st.x, w = st.w, h = st.h, my = st.y + st.h / 2 }
+			local p = { b = st.b, x = st.x, w = st.w, h = st.h, my = st.y + st.h / 2 }
+			pieces[#pieces + 1] = p
 			set[st.b] = true
+			-- (2.5.0-beta25) from the bags, a currency's row, never one of its own buttons
+			if not st.b.bsDrawerWord then landing[#landing + 1] = p end
 		end
 	end
 	if #pieces == 0 then return nil end
@@ -972,6 +1096,7 @@ function C:DrawerLines(view, els)
 	-- nearest the list first (the drawer's), nearest the drawer first (the list's)
 	local outKey = side == "left" and function(c) return -(c.x + c.w) end or function(c) return c.x end
 	local inKey = side == "left" and function(c) return c.x end or function(c) return -(c.x + c.w) end
+	local nearKey = side == "left" and function(c) return -(c.x + c.w / 2) end or function(c) return c.x + c.w / 2 end
 	els = els or self:Elements(view)
 	local out = { side = side, fromList = {}, toList = {}, pieceSet = set }
 	local shown = {}
@@ -980,7 +1105,7 @@ function C:DrawerLines(view, els)
 		local c = { b = e.b, x = sl + e.x, w = e.w, h = e.h, my = stp - (e.y - off) - e.h / 2 }
 		if mid >= off - TOL and mid <= off + sh + TOL then shown[#shown + 1] = c end
 		if self:AtRowEdge(els, e, side) then
-			local p = lineBest(pieces, c.my, c.h, outKey)
+			local p = lineBest(landing, c.my, c.h, outKey)
 			out.fromList[e.b] = p and p.b or nil
 		end
 	end
@@ -991,7 +1116,9 @@ function C:DrawerLines(view, els)
 			-- (nothing of the drawer beside it on its line that way)
 			local edge = p.my <= stp + TOL and p.my >= stp - sh - TOL
 			for _, q in ipairs(pieces) do
-				if q ~= p and math.abs(q.my - p.my) <= math.max(q.h, p.h) / 2 and inKey(q) < inKey(p) - TOL then edge = false end
+				-- (2.5.0-beta25) the one nearest the bags on its line by its middle (a row's last button, inside the row), not
+				-- the one farthest
+				if q ~= p and math.abs(q.my - p.my) <= math.max(q.h, p.h) / 2 and nearKey(q) < nearKey(p) - TOL then edge = false end
 			end
 			if edge then
 				local t = lineBest(shown, p.my, p.h, inKey)
@@ -1198,12 +1325,12 @@ function C:LinkTop(view, els, want)
 			-- (2.5.0-beta24) a row's ends: round to its other end (they were held)
 			local pstops = view.ctlPass and view.ctlPass.stops or {}
 			local me = view.ctlPass and view.ctlPass.byB[b] or e
-			local left = row[j - 1] and row[j - 1].b or self:LineFrom(view, b, "LEFT") or self:WrapTarget(me, "LEFT", pstops) or C.STAY
-			local right = row[j + 1] and row[j + 1].b or self:LineFrom(view, b, "RIGHT") or self:WrapTarget(me, "RIGHT", pstops) or C.STAY
+			local left = row[j - 1] and row[j - 1].b or self:LineFrom(view, b, "LEFT") or self:WrapLink(b, "LEFT", self:WrapTarget(me, "LEFT", pstops), view.frame) or C.STAY
+			local right = row[j + 1] and row[j + 1].b or self:LineFrom(view, b, "RIGHT") or self:WrapLink(b, "RIGHT", self:WrapTarget(me, "RIGHT", pstops), view.frame) or C.STAY
 			if setEdge(b, "LEFT", left) then changed = true end
 			if setEdge(b, "RIGHT", right) then changed = true end
 			-- (2.5.0-beta24) the top row's Up: round to the bottom of its column (it was held)
-			if setEdge(b, "UP", lineUp or (up and up.b) or self:WrapTarget(me, "UP", pstops) or C.STAY) then changed = true end
+			if setEdge(b, "UP", lineUp or (up and up.b) or self:WrapLink(b, "UP", self:WrapTarget(me, "UP", pstops), view.frame) or C.STAY) then changed = true end
 			-- (the lowest row over an empty list, nothing under it on its line: the game's own guess, not held)
 			local hold = C.STAY
 			if i == #rows and #listTop == 0 then hold = nil end
@@ -1211,7 +1338,7 @@ function C:LinkTop(view, els, want)
 			-- same downwards) into the list: its first row in view, the button nearest across (a first section shorter
 			-- than the row, its items at the left, was skipped: the line rule went on down the button's column)
 			local into = (i == #rows and down) and down.b or nil
-			local wrapDown = (not (into or lineDown or down or below)) and self:WrapTarget(me, "DOWN", pstops) or nil
+			local wrapDown = (not (into or lineDown or down or below)) and self:WrapLink(b, "DOWN", self:WrapTarget(me, "DOWN", pstops), view.frame) or nil
 			if setEdge(b, "DOWN", into or lineDown or (down and down.b) or below or wrapDown or hold) then changed = true end
 		end
 	end
@@ -1348,8 +1475,8 @@ end
 -- guess finding nothing too), or is held at a row's end with nothing that way either: round to the far end of the same
 -- row (left, right) or column (up, down). Nil if anything is that way, or nothing else is on that line.
 C.WRAP_CONE = math.cos(math.rad(45))
-function C:WrapTarget(s, dir, stops)
-	if not s then return nil end
+-- anything in sight within the game's own 45 degrees that way
+local function coneHas(s, dir, stops)
 	local v = VEC[dir]
 	local vx, vy = v[1], v[2]
 	local sx, sy = middle(s)
@@ -1358,9 +1485,17 @@ function C:WrapTarget(s, dir, stops)
 			local tx, ty = middle(t)
 			local dx, dy = tx - sx, ty - sy
 			local len = math.sqrt(dx * dx + dy * dy)
-			if len > 0 and (dx * vx + dy * vy) / len >= C.WRAP_CONE - 1e-9 then return nil end
+			if len > 0 and (dx * vx + dy * vy) / len >= C.WRAP_CONE - 1e-9 then return true end
 		end
 	end
+	return false
+end
+function C:WrapTarget(s, dir, stops)
+	if not s then return nil end
+	local v = VEC[dir]
+	local vx, vy = v[1], v[2]
+	local sx, sy = middle(s)
+	if coneHas(s, dir, stops) then return nil end
 	local best, bestAlong
 	for _, t in ipairs(stops) do
 		if t.b ~= s.b and t.inView ~= false then
@@ -1378,14 +1513,53 @@ function C:WrapTarget(s, dir, stops)
 	end
 	return best and best.b or nil
 end
+-- (2.5.0-beta25, Shweep on beta24: "Can't get to Currency Panel anymore after opening it") A way round is decided when
+-- it's pressed. Set while the bags were linked with the Currency Drawer shut, it kept the press from the drawer once
+-- it opened (an empty way let the game's own guess find it). Now the link is a function the game calls on the press
+-- (SmartNavigation_GetNavigationOverrideFrame): it looks at the window as it is then, and with anything in sight
+-- within the game's own 45 degrees that way it answers nothing, so the game's guess takes the press there; else round.
+-- One function for a button and way, kept while it leads to the same place in the same window (nothing changes for
+-- the game to read again).
+C.wrapLinks = setmetatable({}, { __mode = "k" })
+C.wrapFns = setmetatable({}, { __mode = "k" })   -- (each such function: a way round, for the checks)
+function C:WrapLink(from, dir, target, win)
+	if not (from and target and win) then return target end
+	local byDir = C.wrapLinks[from]
+	if not byDir then byDir = {}; C.wrapLinks[from] = byDir end
+	local w = byDir[dir]
+	if w and w.target == target and w.win == win then return w.fn end
+	w = { target = target, win = win }
+	w.fn = function()
+		if not (target.IsVisible and target:IsVisible()) then return nil end
+		if C:SomethingThatWay(from, dir, win) then return nil end
+		return target
+	end
+	byDir[dir] = w
+	C.wrapFns[w.fn] = true
+	return w.fn
+end
+-- Is anything in sight that way from button b, in window win as it is now?
+function C:SomethingThatWay(b, dir, win)
+	if not (win and win.IsVisible and win:IsVisible()) then return false end
+	local stops = self:StopsIn(win)
+	local s
+	for _, st in ipairs(stops) do if st.b == b then s = st; break end end
+	if not s then
+		local l, bt, w, h = rectOf(b)
+		if not l then return false end
+		s = { b = b, x = l, y = bt, w = w, h = h }
+	end
+	return coneHas(s, dir, stops)
+end
 -- Every stop's links by the line rule: { [button] = { UP = button or nil, ... } }; from: only these stops' (else all).
-function C:LineWant(stops, from)
+-- win: the window they're in (a way round is decided there when pressed, C:WrapLink).
+function C:LineWant(stops, from, win)
 	local want = {}
 	for _, s in ipairs(from or stops) do
 		local n = {}
 		for _, d in ipairs(DIRS) do
 			local t = self:LinePick(s, d, stops)
-			n[d] = (t and t.b) or self:WrapTarget(s, d, stops)   -- (2.5.0-beta24) round, where nothing is that way
+			n[d] = (t and t.b) or self:WrapLink(s.b, d, self:WrapTarget(s, d, stops), win)   -- (2.5.0-beta24) round, where nothing is that way
 		end
 		want[s.b] = n
 	end
@@ -1450,7 +1624,7 @@ end
 function C:LinkLines(f)
 	if not (self.enabled and f and f.IsShown and f:IsShown()) or self:Locked() then return false end
 	local stops = self:StopsIn(f)
-	local want = self:LineWant(stops)
+	local want = self:LineWant(stops, nil, f)
 	if f.ctlLinks then f.ctlLinks(f, want, stops) end
 	return self:ApplyLines(f, want, f.ctlSkipLink)
 end
@@ -1489,6 +1663,17 @@ function C:Beside(view)
 	if chars then out[#out + 1] = chars end
 	return out
 end
+-- (2.5.0-beta25, Shweep on beta24: "Can't get to Currency Panel anymore after opening it", "at least from a header item")
+-- Nothing linked the bags again when the drawer opened: its ways in waited for the next relink, and the ways round
+-- (wraparound, set while it was shut) kept a press from finding it. Now a piece beside the bags that opens, closes or
+-- changes has them linked again the next frame (as a new layout does).
+function C:BesideChanged(view)
+	view = view or (ns.Window and ns.Window.main)
+	if not (view and view.frame and self.enabled and self.registered[view]) then return end
+	ns:NextFrame("controller:link:" .. tostring(view.name), function()
+		if view.frame:IsShown() and not C:Locked() then C:Link(view) end
+	end)
+end
 -- A bags window's stops (the list's buttons among them), kept for one linking pass (C:Link).
 function C:ViewStops(view)
 	return self:StopsIn(view.frame)
@@ -1522,7 +1707,8 @@ function C:LinkViewLines(view, now)
 	for _, s in ipairs(pass.stops) do
 		if not (now and now[s.b]) and not top[s.b] and not headRow[s.b] then from[#from + 1] = s end
 	end
-	local want = self:LineWant(pass.stops, from)
+	local want = self:LineWant(pass.stops, from, view.frame)
+	if view.isMain and ns.Drawer and ns.Drawer.frame and ns.Drawer.frame:IsShown() then self:DrawerRowLinks(want) end   -- (2.5.0-beta25)
 	-- (2.5.0-beta24) a note's buttons in the list area, as one of its rows: Up to the nearest item above (nearest
 	-- across), else the lowest tool row; Down to the next of them below, else what's under the list area
 	if pass.area and #pass.area > 0 then
@@ -1819,6 +2005,7 @@ function C:MoreKind(view, btn)
 	-- (2.5.0-beta15) a bag slot on the bag strip or the bank's: Take Out, Open Its Window
 	if btn.bsBagSlot then return "bagslot" end
 	if btn.bsDrawerRow and btn.key and not btn.kid then return "currency" end   -- (2.5.0-beta24) a Currency Drawer row
+	if btn.bsDrawerWord and btn.GetParent and btn:GetParent().bsDrawerRow then return "currency" end   -- (beta25) its buttons
 	if not btn.rec and btn.laneId ~= nil and btn.laneId ~= "" and btn.laneId ~= "~all" then return "section" end
 	for _, t in ipairs(view and view.tabButtons or {}) do if t == btn and t.sheet ~= nil then return "tab" end end
 	-- (2.5.0-beta12) a button above the list (or the search box): the window's own menu (Move & Size)
@@ -1907,7 +2094,7 @@ function C:MoreActions()
 	elseif kind == "bagslot" then
 		return self:BagSlotMenu(view, btn)   -- (2.5.0-beta15)
 	elseif kind == "currency" then
-		return self:CurrencyMenu(view, btn)   -- (2.5.0-beta24)
+		return self:CurrencyMenu(view, btn.bsDrawerWord and btn:GetParent() or btn)   -- (2.5.0-beta24; its buttons, beta25)
 	end
 end
 -- (2.5.0-beta24, Shweep on beta23: "can't seem to select pins in curreny panel to toggle them on or off") A Currency
@@ -1916,27 +2103,98 @@ end
 -- In Global Inventory, Select on a currency more than one character has shows or hides their rows, as a click does.
 C.CUR_PIN, C.CUR_UNPIN, C.CUR_UP, C.CUR_DOWN, C.CUR_UNTRACK = "Pin to Footer", "Unpin", "Move Up", "Move Down", "Stop Tracking"
 C.CUR_PIN_WORD = "Pin"
+-- (2.5.0-beta25, Shweep on beta24: "in currency panl, can't travel from pin to up, down, or delete", "not obvious when
+-- you see UI elements to move to and can't") The row stays the pin's stop (Select pins or unpins); Right goes along it
+-- to its own buttons, Move Up and Move Down (a pinned one) or Stop Tracking (an item you track), each a stop that Select
+-- presses (OnSmartNavClick: the game's press is a mouse down and up, and these act on a click), Left back. Up and Down
+-- from one go to the same button on the row above or below, else that row (C:DrawerRowLinks).
+C.DRAWER_BTNS = { { "up", C.CUR_UP }, { "down", C.CUR_DOWN }, { "remove", C.CUR_UNTRACK } }
 function C:DrawerRowMade(r)
 	if not r then return end
 	r.bsDrawerRow = true
 	r.OnSmartNavClick = function(row) return C:DrawerSelect(row) end
+	for _, kw in ipairs(C.DRAWER_BTNS) do
+		local b = r[kw[1]]
+		if b then
+			b.bsDrawerWord, b.bsDrawerKind = kw[2], kw[1]
+			b.OnSmartNavClick = function(btn) return C:DrawerButton(btn) end
+		end
+	end
 	self:PassDrawerRow(r)
 end
--- the row's own small buttons, passed over by the game's navigation (once each)
+-- the row's pin, passed over by the game's navigation (once): the row is its stop
 function C:PassDrawerRow(r)
 	if type(SmartNavigation_MarkFrameIgnored) ~= "function" or self:Locked() then return end
-	for _, k in ipairs({ "star", "up", "down", "remove" }) do
+	for _, k in ipairs({ "star" }) do
 		local b = r[k]
 		if b and not C.innerPassed[b] then C.innerPassed[b] = true; pcall(SmartNavigation_MarkFrameIgnored, b) end
 	end
 end
--- the row showing key now (the drawer redrew, its rows reused), chosen
-function C:DrawerRetarget(key)
+-- the row showing key now (the drawer redrew, its rows reused), chosen; which: one of its buttons, where it shows
+function C:DrawerRetarget(key, which)
 	local D = ns.Drawer and ns.Drawer.frame
 	local view = ns.Window and ns.Window.main
 	if not (D and view and key) then return end
 	for _, r in ipairs(D.rows or {}) do
-		if r:IsShown() and r.key == key and not r.kid then self:Target(view, r); return end
+		if r:IsShown() and r.key == key and not r.kid then
+			local b = which and r[which]
+			self:Target(view, (b and b:IsShown()) and b or r)
+			return
+		end
+	end
+end
+-- the drawer's shown rows, top to bottom (not a character's row under a currency)
+function C:DrawerRows()
+	local D = ns.Drawer and ns.Drawer.frame
+	local out = {}
+	for _, r in ipairs((D and D.rows) or {}) do if r:IsShown() and r.key and not r.kid then out[#out + 1] = r end end
+	table.sort(out, function(a, b) local _, ab = rectOf(a); local _, bb = rectOf(b); return (ab or 0) > (bb or 0) end)
+	return out
+end
+-- Select on a row's own button: what a click does; the choice stays on that button where the currency went (Move Up,
+-- Move Down), or goes to the row now in its place (Stop Tracking: the one after it, else the one before)
+function C:DrawerButton(b)
+	local r = b and b:GetParent()
+	if not (r and r.bsDrawerRow and b:IsShown()) then return true end
+	local kind, key = b.bsDrawerKind, r.key
+	local rows, at = self:DrawerRows(), nil
+	for i, x in ipairs(rows) do if x == r then at = i end end
+	local click = b:GetScript("OnClick")
+	if click then click(b, "LeftButton") end
+	if kind == "remove" then
+		local after = self:DrawerRows()
+		local next = at and (after[at] or after[at - 1])
+		local view = ns.Window and ns.Window.main
+		if next and view then self:Target(view, next) end
+	else
+		self:DrawerRetarget(key, kind)
+	end
+	return true
+end
+-- (2.5.0-beta25) along a currency's row: the row, then its own buttons; Up and Down from a button to the same one on the
+-- row above or below, else that row
+function C:DrawerRowLinks(want)
+	local rows = self:DrawerRows()
+	local function btnsOf(r)
+		local out = {}
+		for _, kw in ipairs(C.DRAWER_BTNS) do local b = r[kw[1]]; if b and b:IsShown() then out[#out + 1] = b end end
+		return out
+	end
+	for i, r in ipairs(rows) do
+		local btns = btnsOf(r)
+		if #btns > 0 then
+			want[r] = want[r] or {}
+			want[r].RIGHT = btns[1]
+			for j, b in ipairs(btns) do
+				local n = want[b] or {}
+				want[b] = n
+				n.LEFT = btns[j - 1] or r
+				if btns[j + 1] then n.RIGHT = btns[j + 1] end
+				local above, below = rows[i - 1], rows[i + 1]
+				if above then local o = above[b.bsDrawerKind]; n.UP = (o and o:IsShown()) and o or above end
+				if below then local o = below[b.bsDrawerKind]; n.DOWN = (o and o:IsShown()) and o or below end
+			end
+		end
 	end
 end
 function C:DrawerSelect(r)
@@ -2214,6 +2472,20 @@ function C:WindowShown(f)
 			end
 		end)
 	end
+end
+-- (2.5.0-beta25) A window of BagSmith's that should have the controller now, though the game gave it to one of its own
+-- (the Loot Helper, opening a moment after the loot window): handed over again the game's own secure way (as a pop-up
+-- hidden and shown, so Back returns to the game's window), on its first stop. Only while the controller is on the UI.
+function C:TakeFocus(f)
+	if not (self.enabled and f and f.IsShown and f:IsShown() and f.ctlOpen) or self:Locked() then return end
+	local M = fcm()
+	if not (M and M.isUIFocused) or M.focusedFrame == f then return end
+	if type(M.HandlePopupHide) ~= "function" or type(M.HandlePopupShown) ~= "function" then return end
+	pcall(M.HandlePopupHide, M, f)
+	pcall(M.HandlePopupShown, M, f)
+	self.popupFocus = f
+	local b = self:WindowFirst(f)
+	if b then self:TargetIn(f, b) end
 end
 -- (2.5.0-beta19) Windows still showing that the controller doesn't have yet (opened in a fight, or before the Controller
 -- UI came on): handed over now, after the bags, so the last one opened has the controller.
@@ -3208,8 +3480,8 @@ function C:KeyLinks(f)
 			-- (2.5.0-beta24) at the row's ends, round (where nothing lies that way: C:WrapTarget)
 			local me
 			for _, st in ipairs(kstopsAll) do if st.b == c then me = st end end
-			setEdge(c, "LEFT", shown[j - 1] or (j == 1 and #shown > 1 and me and self:WrapTarget(me, "LEFT", kstopsAll)) or C.STAY)
-			setEdge(c, "RIGHT", shown[j + 1] or (j == #shown and #shown > 1 and me and self:WrapTarget(me, "RIGHT", kstopsAll)) or C.STAY)
+			setEdge(c, "LEFT", shown[j - 1] or (j == 1 and #shown > 1 and me and self:WrapLink(c, "LEFT", self:WrapTarget(me, "LEFT", kstopsAll), f)) or C.STAY)
+			setEdge(c, "RIGHT", shown[j + 1] or (j == #shown and #shown > 1 and me and self:WrapLink(c, "RIGHT", self:WrapTarget(me, "RIGHT", kstopsAll), f)) or C.STAY)
 			setEdge(c, "UP", clear or C.STAY)   -- (2.5.0-beta24) up to Clear
 			local m, near, nd = kbMid(c), nil, nil
 			for _, b in ipairs(top) do local d = math.abs(kbMid(b) - m); if not nd or d < nd then near, nd = b, d end end
@@ -3231,7 +3503,7 @@ function C:KeyLinks(f)
 		local kstops = self:StopsIn(f)
 		local me
 		for _, st in ipairs(kstops) do if st.b == clear then me = st end end
-		setEdge(clear, "UP", self:WrapTarget(me, "UP", kstops) or C.STAY)
+		setEdge(clear, "UP", self:WrapLink(clear, "UP", self:WrapTarget(me, "UP", kstops), f) or C.STAY)
 		setEdge(clear, "LEFT", C.STAY); setEdge(clear, "RIGHT", C.STAY)
 	end
 end
@@ -3854,6 +4126,7 @@ local function selectLabel()
 	end
 	-- (2.5.0-beta24) a Currency Drawer row: Pin or Unpin (in Global Inventory, a currency more than one character has:
 	-- Show or Hide its characters)
+	if b and b.bsDrawerWord and not held then return b.bsDrawerWord end   -- (2.5.0-beta25) Move Up, Move Down, Stop Tracking
 	if b and b.bsDrawerRow and not held then
 		if b.kids then return (ns.Drawer and ns.Drawer.open and ns.Drawer.open[b.key]) and C.HIDE_CHARS or C.SHOW_CHARS end
 		if b.key and b.star and b.star:IsShown() and ns.Currency and ns.Currency.IsFavorite then

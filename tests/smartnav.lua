@@ -67,6 +67,8 @@ return function(M, G, pad)
 	-- where a press goes from b: the frame, "stay" (an override that holds it), or nil (nothing: it stays too)
 	function N.move(panelStops, b, dir)
 		local o = pad.links[b] and pad.links[b][dir]
+		-- (2.5.0-beta25) a way round (C:WrapLink) has no effect of its own: its answer, as the game would have it
+		if pad.isWrap and pad.isWrap(o) then o = o() end
 		-- (a link may be a function the game calls when the press is made: SmartNavigation_GetNavigationOverrideFrame;
 		-- N.move only peeks unless opts.call: the press's own effect, a scroll, is a press's, not an audit's)
 		if type(o) == "function" then

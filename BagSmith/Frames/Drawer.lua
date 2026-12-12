@@ -25,6 +25,10 @@ function Drawer:Create()
 	-- The Currencies button follows the drawer itself, however it closes.
 	local function syncButton() local m = ns.Window.main; if m and m.btnCurrency then m.btnCurrency:SetActive(f:IsVisible() and true or false) end end
 	f:HookScript("OnShow", syncButton); f:HookScript("OnHide", syncButton)
+	-- (2.5.0-beta25, Shweep on beta24: "Can't get to Currency Panel anymore after opening it") with a controller, the
+	-- bags' ways into it and out of it are read again once it opens, closes or changes (Core/Controller.lua)
+	local function beside() if ns.Controller and ns.Controller.BesideChanged then ns.Controller:BesideChanged() end end
+	f:HookScript("OnShow", beside); f:HookScript("OnHide", beside)
 	f:SetWidth(WIDTH)
 	f:SetFrameStrata("HIGH")
 	f:EnableMouse(true)
@@ -286,6 +290,7 @@ function Drawer:Refresh()
 	f.add:SetShown(not owner and not global); f.addHint:SetShown(not owner and not global)
 	if owner or global then for _, s in ipairs(f.suggest) do s:Hide() end end
 	if ns.Classic and self.frame then ns.Classic:DressButtons(self.frame) end
+	if ns.Controller and ns.Controller.BesideChanged then ns.Controller:BesideChanged() end   -- (2.5.0-beta25) its rows changed
 end
 
 -- Add Item: candidates matching the typed name (items BagSmith has seen),
