@@ -7,16 +7,16 @@ New:
   the row or column you're on, to the next thing that way. In Split View, Left and Right keep to the line you're on,
   across both columns, never up or down a row. At the end of a row they go to the section beside it first, before
   your tabs or the Currency Drawer. From a tab at the side, you go straight across to what's beside it in your bags,
-  and back. From the buttons above or below your bags, you land on their nearest row, and from your bags' last row
-  Down reaches the footer, however far you've scrolled. Jump to a section and it starts at the top of your bags,
-  with its items under it, and moving onto a section's name or its first row shows you both, so Recent's name is
-  there as your bags open. At the far end of a row or column, with nothing more that way, you go round to the other
-  end. You can turn that off, or send it out to your tabs at the side, in Settings > Windows > Gamepad or in Quick
-  Setup. Sent to your tabs, you land on the tab across from you, or on the handle when they're folded. More Actions
-  opens an item's menu, to move it to another section or a new one, favorite it, mark it as junk, track it as
-  currency or share it in chat. Open your chat after sharing and the link is waiting there. Prompts under the window
-  show what each button does, and menus, Filters and questions have prompts of their own, joined to their edge, so
-  nothing covers them. The BagSmith Gamepad add-on is no longer needed.
+  and back. From the buttons above or below your bags, you land on the nearest row you can see, however far you've
+  scrolled, and from your bags' last row Down reaches the footer. Jump to a section and it starts at the top of your
+  bags, with its items under it, and moving onto a section's name or its first row shows you both, so Recent's name
+  is there as your bags open. At the far end of a row or column, with nothing more that way, you go round to the
+  other end. You can turn that off, or send it out to your tabs at the side, in Settings > Windows > Gamepad or in
+  Quick Setup. Sent to your tabs, you land on the tab across from you, or on the handle when they're folded. More
+  Actions opens an item's menu, to move it to another section or a new one, favorite it, mark it as junk, track it
+  as currency or share it in chat. Open your chat after sharing and the link is waiting there. Prompts under the
+  window show what each button does, and menus, Filters and questions have prompts of their own, joined to their
+  edge, so nothing covers them. The BagSmith Gamepad add-on is no longer needed.
 - With a gamepad, More Actions can also split a stack, disenchant an item, feed your pet or destroy an item,
   and your gamepad works in all of BagSmith's menus, in Filters and in its questions. The triggers move
   between your bags, your bank and the game's other open windows. The window you're on glows, just like the

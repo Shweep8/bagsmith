@@ -665,6 +665,7 @@ function C:Link(view, refresh)
 	end
 	local area = self:ListArea(view, stops, isEl)   -- (2.5.0-beta24) a note's buttons in the list area
 	view.ctlPass = { stops = stops, byB = byB, outside = outside, isEl = isEl, els = els, area = area, listBottom = self:ListBottomShown(view, els, area) }
+	view.ctlArea = area   -- (2.5.0-beta34) kept for the ways into the list decided when pressed (C:AreaNow)
 	-- (2.5.0-beta2) a row's first (tabs on the left) or last (on the right) button leads out to the tabs' handle, or the
 	-- current tab, instead of wrapping within the list
 	-- (2.5.0-beta23) to the piece beside it on its line (C:SideLines), the handle or current tab where none can be read
@@ -1373,6 +1374,85 @@ function C:ListBottomShown(view, els, area)
 	for _, s in ipairs(shown) do if s.y >= low - TOL then out[#out + 1] = s end end
 	return out
 end
+-- (2.5.0-beta34, a tester on beta32, through Shweep: "see how cursor from bottom buttons jumps to left top right section
+-- when i'm pressing dpad up"; then Shweep: "Any issue with down from header after a scroll?") Into the list from a button
+-- outside it: Up from below it (the footer) to its last row in view, Down from above it (the lowest tool row, List view's
+-- headings) to its first row in view, the one nearest across. Those were set when the bags were laid out, from what
+-- showed then: once the list scrolled (moving through it, the right stick) they led to the row that was there before,
+-- now higher or lower, or out of sight (the game still follows a link to a button scrolled out of sight, and the bags
+-- scroll back to it). Now the link is a function the game calls when the press is made (as a way round, C:WrapLink),
+-- reading the rows in view as they are then; nil (nothing in view) leaves the press to the game's own guess. One per
+-- button, way and window, kept, so linking again changes nothing.
+C.intoLinks = setmetatable({}, { __mode = "k" })
+C.intoFns = setmetatable({}, { __mode = "k" })   -- (each such function, for the checks)
+-- A note's buttons in the list area (C:ListArea, kept from the last linking: their places are the list's own), in view
+-- as the list is scrolled now.
+function C:AreaNow(view)
+	local area = view.ctlArea
+	if not (area and #area > 0) then return area end
+	local sf = view.scroll
+	local okH, sH = pcall(sf.GetHeight, sf)
+	local off = (sf.GetVerticalScroll and sf:GetVerticalScroll()) or 0
+	if not (okH and sH) then return area end
+	local out = {}
+	for _, a in ipairs(area) do
+		out[#out + 1] = { b = a.b, x = a.x, y = a.y, w = a.w, h = a.h, area = true, inView = (a.y >= off - TOL and a.y + a.h <= off + sH + TOL) }
+	end
+	return out
+end
+function C:IntoList(view, b, dir)
+	local byDir = C.intoLinks[b]
+	if not byDir then byDir = {}; C.intoLinks[b] = byDir end
+	local key = dir
+	local w = byDir[key]
+	if w and w.view == view then return w.fn end
+	w = { view = view }
+	w.fn = function()
+		if not (view.frame and view.frame.IsShown and view.frame:IsShown() and view.scroll) then return nil end
+		local l, _, wd = rectOf(b)
+		if not l then return nil end
+		local els, area = C:Elements(view), C:AreaNow(view)
+		local row = (dir == "UP") and C:ListBottomShown(view, els, area) or C:ListTopShown(view, els, area)
+		local near = nearestX(row, l + wd / 2)
+		return near and near.b or nil
+	end
+	byDir[key] = w
+	C.intoFns[w.fn] = true
+	return w.fn
+end
+-- Whether a button is one of the list's (an item, a section's name, a note's button in the list area), in this pass.
+function C:InListPass(view, t)
+	local pass = view.ctlPass
+	if not (pass and type(t) == "table") then return false end
+	if pass.isEl and pass.isEl[t] then return true end
+	for _, a in ipairs(pass.area or {}) do if a.b == t then return true end end
+	return false
+end
+-- A way round (C:WrapLink) from a button outside the list that lands in it: its far end found when pressed too, among
+-- the window's stops as they are then (the list's in view), by the same rule (C:WrapTarget): round to the far end of
+-- the same column. Nothing while Wrap Around at the Edges is off, or with something that way now (the game's guess).
+function C:WrapIntoList(view, b, dir, fn)
+	if type(fn) ~= "function" or not C.wrapFns[fn] then return fn end
+	local w = C.wrapLinks[b] and C.wrapLinks[b][dir]
+	if not (w and w.fn == fn and self:InListPass(view, w.target) and not self:InListPass(view, b)) then return fn end
+	local byDir = C.intoLinks[b]
+	if not byDir then byDir = {}; C.intoLinks[b] = byDir end
+	local key = dir .. "/round"
+	local r = byDir[key]
+	if r and r.view == view then return r.fn end
+	r = { view = view }
+	r.fn = function()
+		if not C:WrapOn() then return nil end
+		if not (view.frame and view.frame.IsShown and view.frame:IsShown()) then return nil end
+		local stops = C:StopsIn(view.frame)
+		local me
+		for _, st in ipairs(stops) do if st.b == b then me = st; break end end
+		return me and C:WrapTarget(me, dir, stops) or nil
+	end
+	byDir[key] = r
+	C.intoFns[r.fn] = true
+	return r.fn
+end
 -- Links the buttons above the list; fills in want (the list's links) for its first row's Up. True when any changed.
 function C:LinkTop(view, els, want)
 	if type(SmartNavigation_AddJumpNavigationOverride) ~= "function" then return false end
@@ -1400,14 +1480,20 @@ function C:LinkTop(view, els, want)
 			if setEdge(b, "LEFT", left) then changed = true end
 			if setEdge(b, "RIGHT", right) then changed = true end
 			-- (2.5.0-beta24) the top row's Up: round to the bottom of its column (it was held)
-			if setEdge(b, "UP", lineUp or (up and up.b) or self:WrapLink(b, "UP", self:WrapTarget(me, "UP", pstops), view.frame) or C.STAY) then changed = true end
+			-- (2.5.0-beta34) round into the list: decided when pressed (C:WrapIntoList)
+			local wrapUp = self:WrapIntoList(view, b, "UP", self:WrapLink(b, "UP", self:WrapTarget(me, "UP", pstops), view.frame))
+			if setEdge(b, "UP", lineUp or (up and up.b) or wrapUp or C.STAY) then changed = true end
 			-- (the lowest row over an empty list, nothing under it on its line: the game's own guess, not held)
 			local hold = C.STAY
 			if i == #rows and #listTop == 0 then hold = nil end
 			-- (2.5.0-beta17, a tester on beta15: "Moving from down buttons group to up skips nearest item section", and the
 			-- same downwards) into the list: its first row in view, the button nearest across (a first section shorter
 			-- than the row, its items at the left, was skipped: the line rule went on down the button's column)
-			local into = (i == #rows and down) and down.b or nil
+			-- (2.5.0-beta34) decided when pressed: the first row in view then (C:IntoList)
+			local into = (i == #rows and down) and self:IntoList(view, b, "DOWN") or nil
+			-- (2.5.0-beta34) a higher row's button with nothing under it in the rows below: the line rule took it straight
+			-- into the list, to what showed there then; decided when pressed too
+			if lineDown and not into and self:InListPass(view, lineDown) then lineDown = self:IntoList(view, b, "DOWN") end
 			local wrapDown = (not (into or lineDown or down or below)) and self:WrapLink(b, "DOWN", self:WrapTarget(me, "DOWN", pstops), view.frame) or nil
 			if setEdge(b, "DOWN", into or lineDown or (down and down.b) or below or wrapDown or hold) then changed = true end
 		end
@@ -1868,8 +1954,18 @@ function C:LinkViewLines(view, now)
 			local n = want[st.b]
 			local t = n and n.UP
 			if t and ((pass.isEl and pass.isEl[t]) or areaB[t] or past(t, st)) and not areaB[st.b] and st.y + st.h / 2 < listLow then
-				local near = nearestX(bottom, st.x + st.w / 2)
-				if near then n.UP = near.b end
+				-- (2.5.0-beta34) decided when pressed: the last row in view then (C:IntoList)
+				if nearestX(bottom, st.x + st.w / 2) then n.UP = self:IntoList(view, st.b, "UP") end
+			end
+		end
+	end
+	-- (2.5.0-beta34) a way round from a piece outside the list that lands in it (Up round from the top, Down round from
+	-- the bottom): decided when pressed (C:WrapIntoList), as the ways straight into it are
+	for _, st in ipairs(from) do
+		local n = want[st.b]
+		if n then
+			for _, d in ipairs({ "UP", "DOWN" }) do
+				if n[d] then n[d] = self:WrapIntoList(view, st.b, d, n[d]) end
 			end
 		end
 	end

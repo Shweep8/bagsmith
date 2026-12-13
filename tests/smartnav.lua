@@ -76,9 +76,10 @@ return function(M, G, pad)
 			o = o()
 		end
 		if o == true then return "stay", "override" end
-		if o then
-			for _, s in ipairs(panelStops) do if s.b == o and N.valid(s) then return o, "override" end end
-		end
+		-- (2.5.0-beta34) as the game's Navigate has it: IsButtonValid(navOverride), with no scroll frame, so a button that
+		-- is shown and laid out counts wherever it is, scrolled out of sight inside a scroll area too (this model asked
+		-- that it be in view, and a link to a button scrolled away fell to the guess here while the game followed it)
+		if o and not N.ignored(o) and o.IsVisible and o:IsVisible() and mid(o) then return o, "override" end
 		local bx, by = mid(b)
 		if not bx then return nil end
 		local d = DIRS[dir]

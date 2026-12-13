@@ -84,5 +84,7 @@ end
 ------------------------------------------------------------------------
 do
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check(toc:find("## Version: 2.5.0-beta33", 1, true) ~= nil, "the version: 2.5.0-beta33")
+	-- (by design since 2.5.0-beta34: on to the next beta)
+	local b = tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)") or "") or 0
+	check(b >= 33, "the version: 2.5.0-beta33 or later")
 end

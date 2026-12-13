@@ -191,9 +191,10 @@ return function(M, opts)
 	-- where a direction goes from a button
 	-- (2.5.0-beta25) a way round is a function the game calls when the press is made (C:WrapLink): its answer, as the
 	-- game would have it. Other functions (a press that scrolls or opens something) stay as they are, for their sets.
+	-- (2.5.0-beta34) and a way into the list decided when pressed (C:IntoList): the same
 	function pad.isWrap(o)
 		local C = M.addon and M.addon.Controller
-		return type(o) == "function" and C and C.wrapFns and C.wrapFns[o] or false
+		return type(o) == "function" and C and ((C.wrapFns and C.wrapFns[o]) or (C.intoFns and C.intoFns[o])) or false
 	end
 	function pad.go(b, dir)
 		local o = pad.links[b] and pad.links[b][dir] or nil
