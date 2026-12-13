@@ -73,6 +73,18 @@ do
 	check(pad.go(kb.clear, "up") == x, "and Up from Clear still to the X")
 end
 
+do
+	-- the look changed to Modern with the keyboard open: the X hidden, no longer a stop; Clear's Up round to Done again
+	local n, M, pad, N, V, C, kb = keyboard("classic")
+	local x = C:KeyClose(kb)
+	check(x ~= nil and pad.go(kb.clear, "up") == x, "(setup) Classic, Up from Clear to the X")
+	n.db.skin = "modern"; n:Fire("SETTINGS_CHANGED", "skin"); settle(M, 3)
+	C:KeyLinks(kb)
+	check(not x:IsShown() and C:KeyClose(kb) == nil, "changed to Modern: the X hidden, no stop of its own")
+	local up = pad.go(kb.clear, "up")
+	check(up ~= x and up ~= nil and up ~= C.STAY, "and Up from Clear round to Done again, not to the hidden X")
+end
+
 ------------------------------------------------------------------------
 -- 2. Modern: no X, as before
 ------------------------------------------------------------------------
