@@ -150,11 +150,14 @@ Panel.NEW = {
 	-- Sections, Auto Width, Auto Height, Icons Across.)
 	-- (2.5.0-beta18) 2.5's: All Tab Shows Combined on Sections and Recent Tab on Dynamic Sections, Teozard's
 	-- (Shweep8/bagsmith#39 and #40). (2.4's: Keys in Recent Items and its Recent Items Options card.)
+	-- (2.5.0-beta32, Shweep: "why doesn't Gamepad in Windows get a new tag for primary and secondary settings section?")
+	-- and the Gamepad card on Windows (its line wears the tag while it's folded, and Windows' in the page list), Wrap
+	-- Around at the Edges and Wrap Around To inside it, and the Move & Size Your Bags button (with the Controller UI on)
 	release = "2.5",
 	pages = {},
-	heads = {},
-	keys = { allCombined = "sections", __recentTab = "dynamic" },
-	buttons = {},
+	heads = { ["window/Gamepad"] = "window" },
+	keys = { allCombined = "sections", __recentTab = "dynamic", ctlWrap = "window", ctlWrapTo = "window" },
+	buttons = { ["Move & Size Your Bags"] = "window" },
 	added = {},
 }
 -- (2.5.0-beta4) Settings > Windows > Controller

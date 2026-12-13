@@ -177,5 +177,5 @@ do
 	local flat = sec:gsub("\n%s*", " ")
 	check(flat:find("In the Classic look, the keyboard wears the same window frame as your bags, and Up from Clear reaches its close button.", 1, true) ~= nil, "the notes: the keyboard's close button")
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check(toc:find("## Version: 2.5.0-beta31", 1, true) ~= nil, "the version: 2.5.0-beta31")
+	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 31, "the version: 2.5.0-beta31 (or a later beta)")   -- (by design since 2.5.0-beta32: on to the revised candidate)
 end
