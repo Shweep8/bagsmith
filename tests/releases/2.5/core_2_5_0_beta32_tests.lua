@@ -84,6 +84,47 @@ do
 end
 
 ------------------------------------------------------------------------
+-- 3. Show Input Legend: a callout in the Gamepad card and Quick Setup's Gamepad Setup
+------------------------------------------------------------------------
+-- Shweep (13 Dec): "add in Quick Setup on the dedicated Gamepad page and same in settings a Callout that if you are using
+-- Controller - we highly suggest having 'Show Input Legend' enabled to fully realize all input functions available to
+-- you at any given time"
+local function legendNote(P)
+	for _, w in ipairs(P.pools.mininote or {}) do
+		local t = w.title and ((w.title.GetText and w.title:GetText()) or w.title.text)
+		if w:IsShown() and t == "Show Input Legend" then return w end
+	end
+end
+local function noteText(w) return w and ((w.text.GetText and w.text:GetText()) or w.text.text) or "" end
+for _, skin in ipairs({ "modern", "classic" }) do
+	local n, M, P = boot(skin, true)
+	P:Show(); settle(M); P:ShowPage("window"); settle(M)
+	P:OpenMore("window/Gamepad", true); P:Refresh(); settle(M)
+	local w = legendNote(P)
+	check(w ~= nil, skin .. ": the Gamepad card holds the Show Input Legend callout")
+	check(noteText(w):find("we highly suggest turning on 'Show Input Legend' in the game's controller settings", 1, true) ~= nil, skin .. ": its words: turn on 'Show Input Legend'")
+	check(not noteText(w):find("\226\128\148"), skin .. ": no dash")
+	-- searching: the card found by "legend", the callout not drawn (as every callout)
+	P:SetQuery("input legend"); settle(M)
+	check(legendNote(P) == nil, skin .. ": while searching, no callout")
+	check(row(P, "ctlWrap") ~= nil, skin .. ": and a search for \"input legend\" finds the Gamepad card (its rows)")
+	P:SetQuery(""); settle(M)
+	check((n.errors or 0) == 0, skin .. ": no errors")
+end
+do
+	local n, M, P = boot("modern", true)
+	local QS = n.QuickSetup
+	QS:Open(false); settle(M)
+	local at, combat
+	for i, st in ipairs(QS.STEPS) do if st.key == "gamepad" then at = i end; if st.key == "combat" then combat = i end end
+	check(at ~= nil, "(setup) Quick Setup's Gamepad Setup, with the Controller UI on")
+	QS:Go(at); settle(M)
+	check(legendNote(P) ~= nil, "Quick Setup's Gamepad Setup holds the callout too")
+	if combat then QS:Go(combat); settle(M); check(legendNote(P) == nil, "and no other step does (Combat)") end
+	check((n.errors or 0) == 0, "Quick Setup: no errors")
+end
+
+------------------------------------------------------------------------
 -- The version
 ------------------------------------------------------------------------
 do

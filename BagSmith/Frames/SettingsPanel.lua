@@ -197,6 +197,17 @@ function Panel.WrapToWhy(db)
 	if db.tabsHidden == true or not (db.tabPosition == "left" or db.tabPosition == "right") then return Panel.WRAP_SIDE_WHY end
 	return nil
 end
+-- (2.5.0-beta32, Shweep: "add in Quick Setup on the dedicated Gamepad page and same in settings a Callout that if you
+-- are using Controller - we highly suggest having 'Show Input Legend' enabled to fully realize all input functions
+-- available to you at any given time") The game's input legend is what draws the prompts under BagSmith's windows; with
+-- it off, nothing says what each button does. A lavender note in the Gamepad card and Quick Setup's Gamepad Setup (as
+-- every callout: not while searching).
+Panel.LEGEND_TITLE = "Show Input Legend"
+Panel.LEGEND_TEXT = "If you use a gamepad, we highly suggest turning on 'Show Input Legend' in the game's controller settings. It shows what every button does, wherever you are, so you can see everything you can do at any moment."
+function Panel.ControllerLegendNote(P)
+	if P.filter then return end
+	P:MiniNote(Panel.LEGEND_TITLE, Panel.LEGEND_TEXT, { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" })
+end
 function Panel.ControllerMoveSize(P)
 	local ctl = ns.Controller
 	if P.filter or not (ctl and ctl.On and ctl:On()) then return end
@@ -4777,12 +4788,13 @@ pages.window = function(self, db)
 	local ctl = ns.Controller
 	self:More("Gamepad", (ctl and ctl.On and ctl:On()) and Panel.CONTROLLER_ON or Panel.CONTROLLER_OFF, function()
 		self:Text(Panel.CONTROLLER_INTRO)
+		Panel.ControllerLegendNote(self)   -- (2.5.0-beta32) Show Input Legend
 		self:Row("ctlWrap")
 		self:Indented(function() self:Row("ctlWrapTo") end)
 		for _, row in ipairs(Panel.CONTROLLER_BUTTONS) do self:Command(row[1], row[2]) end
 		-- (as every callout: not while searching)
 		if not self.filter then self:MiniNote("In a Fight", (ctl and ctl.COMBAT_NOTE) or "", { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" }) end
-	end, { "Gamepad", "Controller" }, { noIcon = true, keywords = "gamepad controller wrap wraparound" })
+	end, { "Gamepad", "Controller" }, { noIcon = true, keywords = "gamepad controller wrap wraparound input legend prompts" })
 	-- (1.8.0-beta5, Shweep) was "Bag Windows": each bag in its own small window
 	self:More("Individual Bag Windows", OPEN_WINDOWS[db.bagWindows and "all" or (db.reagentWindow and "reagent" or "main")], function()
 		self:Seg("__openWindows", "When the Main Window Opens",

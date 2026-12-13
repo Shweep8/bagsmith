@@ -375,6 +375,8 @@ function QS:Draw(P, db)
 		end
 		-- (2.5.0-beta5) the Combat step, with the Controller UI on: the controller's fight rule
 		if s.key == "combat" and Panel.ControllerCombatNote then Panel.ControllerCombatNote(P) end
+		-- (2.5.0-beta32) Gamepad Setup: Show Input Legend, as in Settings' Gamepad card
+		if s.key == "gamepad" and Panel.ControllerLegendNote then Panel.ControllerLegendNote(P) end
 		local where = (not s.noWhere) and QS.Where(s)
 		if where then P:Text(where) end
 	end
