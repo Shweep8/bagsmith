@@ -264,6 +264,21 @@ do
 	check(not f:IsShown(), "the bags opened again: Filters stays closed until asked for")
 	check((n.errors or 0) == 0, "its place: no errors")
 end
+-- the bank's Filters: beside the bank, and closed with it while your bags stay open
+do
+	local n, M = S.boot({ skin = "modern" })
+	M.fire("BANKFRAME_OPENED"); S.settle(M)
+	local main, bank, Pp = n.Window.main, n.Window.bank, n.Popups
+	check(bank and bank.frame:IsShown() and main.frame:IsShown(), "(setup) the bank open beside your bags")
+	Pp:OpenFilters(bank, "browse"); S.settle(M)
+	local bf = Pp.filters[bank]
+	check(bf and bf:IsShown() and bf:GetParent() ~= bank.frame, "the bank's Filters: a window of its own")
+	check(beside(bf, bank.frame) ~= nil, "beside the bank, not over it")
+	bank:Hide(); S.settle(M)   -- (the bank's window on its own: leaving the banker closes your bags too, and they close every Filters)
+	check(not bank.frame:IsShown() and main.frame:IsShown(), "(setup) the bank's window closed, your bags still open")
+	check(not bf:IsShown(), "the bank's Filters closes with the bank")
+	check((n.errors or 0) == 0, "the bank's Filters: no errors")
+end
 -- with the mouse (no gamepad)
 do
 	local n, M = boot("classic")
