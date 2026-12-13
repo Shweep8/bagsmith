@@ -184,17 +184,21 @@ end
 -- 3. A way round into the list: the far end of the same column as it shows now; none with Wrap Around off
 ------------------------------------------------------------------------
 do
-	local n, M, pad, N = boot({ skin = "modern", fixH = 360 })
+	-- (Modern, tabs on the left: the search row's small buttons have nothing under them to the footer but the list)
+	local n, M, pad, N = boot({ skin = "modern", tabPosition = "left", fixH = 360 })
 	local V, C = n.Window.main, n.Controller
 	C:Link(V, true); settle(M, 3)
 	moveToLast(n, M, pad, V)
-	-- the top tool row's buttons whose Up goes round into the list
+	-- the tool rows' buttons whose Up goes round into the list
 	local rows = C:TopRows(V)
 	local rounds = {}
-	for _, e in ipairs(rows[1] or {}) do
-		local o = pad.links[e.b] and pad.links[e.b].up
-		if type(o) == "function" and C.intoFns[o] then rounds[#rounds + 1] = { b = e.b, fn = o } end
+	for _, row in ipairs(rows) do
+		for _, e in ipairs(row) do
+			local o = pad.links[e.b] and pad.links[e.b].up
+			if type(o) == "function" and C.intoFns[o] then rounds[#rounds + 1] = { b = e.b, fn = o } end
+		end
 	end
+	check(#rounds > 0, "(setup) buttons whose Up goes round into the list (" .. #rounds .. ")")
 	local _, sb, _, sh = V.scroll:GetRect()
 	local ok = true
 	for _, r in ipairs(rounds) do
@@ -207,13 +211,36 @@ do
 			if math.abs(midX(to) - midX(r.b)) > math.max(w, tw) / 2 then ok = false end
 		end
 	end
-	check(ok, "Up round from the top into the list: in view, on the button's own column (" .. #rounds .. ")")
+	local landed = 0
+	for _, r in ipairs(rounds) do local to = r.fn(); if type(to) == "table" and (to.rec or to.laneId) then landed = landed + 1 end end
+	check(ok and landed > 0, "Up round from the top into the list: in view, on the button's own column (" .. landed .. " of " .. #rounds .. ")")
 	if #rounds > 0 then
 		n.db.ctlWrap = false
 		check(rounds[1].fn() == nil, "Wrap Around at the Edges off: no way round (the press decided then)")
 		n.db.ctlWrap = true
 	end
 	check((n.errors or 0) == 0, "ways round: no errors")
+end
+
+------------------------------------------------------------------------
+-- 3b. A note's buttons in the list area (an empty Gear Sets tab's Create Gear Set; below the sets when there are some):
+--     in view or not as the list is scrolled when pressed, not as it was when laid out
+------------------------------------------------------------------------
+do
+	local n, M, pad, N = boot({ skin = "modern", tabPosition = "left", fixH = 330 })
+	local V, C = n.Window.main, n.Controller
+	C:Link(V, true); settle(M, 3)
+	local fake = CreateFrame("Button", nil, V.scroll)
+	local sh = V.scroll:GetHeight()
+	V.ctlArea = { { b = fake, x = 0, y = 0, w = 20, h = 20, inView = true, area = true }, { b = fake, x = 0, y = sh + 100, w = 20, h = 20, inView = true, area = true } }
+	V:SetScrollTagged(0, "you"); settle(M, 1)
+	local a = C:AreaNow(V)
+	check(a[1].inView == true and a[2].inView == false, "scrolled to the top: the first in view, the one far below not (as laid out it said both)")
+	moveToLast(n, M, pad, V)
+	local off = V.scroll:GetVerticalScroll() or 0
+	V.ctlArea = { { b = fake, x = 0, y = 0, w = 20, h = 20, inView = true, area = true }, { b = fake, x = 0, y = off + 10, w = 20, h = 20, inView = false, area = true } }
+	a = C:AreaNow(V)
+	check(off > 20 and a[1].inView == false and a[2].inView == true, "scrolled down: the one at the top out of sight, the one now in view in it")
 end
 
 ------------------------------------------------------------------------
