@@ -231,7 +231,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local lock = row(P, "check", "lockWindows")
 	check(lock and lock.info and lock.info:IsShown() and lock.info.lines[1] == "Stops your bags, bank, bag windows and both helpers from being moved or resized." and not lock.help:IsShown(), skin .. ": Lock Windows' help is behind an (i)")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 3 #7)
 	-- (by design since 2.5.0-beta4: Settings' Controller card, after Opacity, Fading & Combat; no controller here, so off)
-	check(mores(P) == "Width & Height = Up to 720 wide and 600 tall | Opacity, Fading & Combat = Solid, and no fading | Controller = Controller UI is off | Individual Bag Windows = Open Main Window Only | Currency Drawer = Opens to the left | Free Slot Count = Exclude Special Bags",
+	check(mores(P) == "Width & Height = Up to 720 wide and 600 tall | Opacity, Fading & Combat = Solid, and no fading | Gamepad = Controller UI is off | Individual Bag Windows = Open Main Window Only | Currency Drawer = Opens to the left | Free Slot Count = Exclude Special Bags",   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad": the card is Gamepad)
 		skin .. ": six More cards and what each holds: " .. mores(P))
 	click(M, card(P, "sizeMode", "fixed"))
 	check(n.db.sizeMode == "fixed" and more(P, "Width & Height").summary == ("%d wide and %d tall"):format(n.db.fixW, n.db.fixH) and row(P, "pick", "sizeMode").help.text == "Stays the size you set. Drag the corner to resize it.", skin .. ": Scalable: the card, the help and Width & Height' line follow")
