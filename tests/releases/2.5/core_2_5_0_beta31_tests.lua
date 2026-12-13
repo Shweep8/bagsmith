@@ -122,7 +122,8 @@ do
 	check(table.concat(titles, " | ") == "Gamepad Support, Built In | Type With Your Gamepad | Move and Resize With Your Gamepad | Gamepad Settings | Everything in One Grid on All | Recent Items as a Tab | Library Books Get Their Own Section | Custom Sections Can Check Tooltips | A Shorter Item Menu",
 		"its titles, in gold, in order (" .. table.concat(titles, " | ") .. ")")
 	check(items:find("You don't need the separate BagSmith Gamepad add-on anymore.", 1, true) ~= nil, "the companion no longer needed")
-	check(items:find("use it alongside the Recent Items section, or turn the section off and keep just the tab", 1, true) ~= nil, "the sixth: Recent as a tab, alongside or instead of the section")
+	-- (by design since 2.5.0-beta33: the names a player turns on or picks in single quotes, 'Recent Items' among them)
+	check(items:find("use it alongside the 'Recent Items' section, or turn the section off and keep just the tab", 1, true) ~= nil, "the sixth: Recent as a tab, alongside or instead of the section")
 	check(select(2, items:gsub("Thanks, Teozard!", "")) == 2, "Teozard thanked for both of theirs")
 	check(not items:find("\226\128\148") and not items:find("\226\128\147"), "no em or en dashes")
 	local plain = items:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
