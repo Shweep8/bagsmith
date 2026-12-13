@@ -3224,8 +3224,8 @@ function C:Keyboard()
 	local Skins = ns.Skins
 	-- (2.5.0-beta12, Shweep: "can we also use the same frame for classic keyboard as the bag uses?") In Classic, the bags'
 	-- own window frame (the game's window frame without its portrait, the stone background, the corner ornaments; Filters
-	-- wears it too), its title strip saying what's being typed into, its X closing it like Back (the controller passes the
-	-- X over: B does the same). Modern keeps its flat panel.
+	-- wears it too), its title strip saying what's being typed into, its X closing it like Back (2.5.0-beta31: a stop, Up
+	-- from Clear). Modern keeps its flat panel (no X; Back closes it).
 	f.classicSpec = { title = function() return C:KeyTitle() end, close = function() C:KeyBack() end, restore = function()
 		if Skins then Skins:ApplyBackdrop(f); local s = Skins:Current(); f:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end
 	end }
@@ -3233,8 +3233,10 @@ function C:Keyboard()
 		Skins:Register(f, function(fr)
 			Skins:ApplyBackdrop(fr); local s = Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
 			if ns.Classic and ns.Classic.Dress then ns.Classic:Dress(fr, fr.classicSpec, ns.Classic.IsOn()) end
+			-- (2.5.0-beta31, Shweep on beta30: "can't navigate up to close button in keyboard") the X a stop again (it was
+			-- passed over since beta12, B doing the same): Up from Clear reaches it (C:KeyLinks), Select closes the keyboard
 			local x = fr.classicState and fr.classicState.close
-			if x and not x.ctlPassed and type(SmartNavigation_MarkFrameIgnored) == "function" then x.ctlPassed = true; pcall(SmartNavigation_MarkFrameIgnored, x) end
+			if x then x.kbClose = true end
 			if C.keyboard and C.keyboard.open then C:KeyLayout(fr); C:KeyPaint() end   -- the frame and the light follow the look
 		end)
 	end
@@ -3328,9 +3330,33 @@ function C:KeyLook(b)
 	if b.label then b.label:SetTextColor(text[1], text[2], text[3]) end
 end
 -- The key the controller (or the mouse) is on: lit, with the ring round it
+-- The Classic frame's X, while it shows (2.5.0-beta31)
+function C:KeyClose(f)
+	f = f or self.kb
+	local x = f and f.classicState and f.classicState.close
+	return (x and x.IsShown and x:IsShown()) and x or nil
+end
 function C:KeyChosen(b)
 	local f = self.kb
+	-- (2.5.0-beta31) the X: the ring round it, the strip's Select word Close
+	local x = self:KeyClose(f)
+	if f and b and b == x then
+		local was = f.chosen
+		f.chosen, f.onClose = nil, true
+		if was then self:KeyLook(was) end
+		local ring = f.ring
+		if ring then
+			local g = self:KeyGold()
+			ring:ClearAllPoints()
+			ring:SetPoint("TOPLEFT", b, "TOPLEFT", -3, 3); ring:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 3, -3)
+			if ring.SetBackdropBorderColor then ring:SetBackdropBorderColor(g[1], g[2], g[3], 0.9) end
+			ring:Show()
+		end
+		self:RefreshStrip(f)
+		return
+	end
 	if not (f and b and b.kbId and b:GetParent() == f) then return end
+	if f.onClose then f.onClose = nil; self:RefreshStrip(f) end
 	local was = f.chosen
 	f.chosen = b
 	if was and was ~= b then self:KeyLook(was) end
@@ -3600,7 +3626,8 @@ function C:KeyLinks(f)
 	end
 	for _, b in ipairs(top) do isTop[b] = true end
 	local clear = f.clear and f.clear:IsShown() and f.clear or nil
-	f.ctlSkipLink = function(b, d) return (isChip[b] or (d == "UP" and isTop[b]) or b == clear) and true or false end
+	local closeX = self:KeyClose(f)   -- (2.5.0-beta31) the Classic frame's X, linked here
+	f.ctlSkipLink = function(b, d) return (isChip[b] or (d == "UP" and isTop[b]) or b == clear or (closeX and b == closeX)) and true or false end
 	self:LinkLines(f)
 	-- (the suggestions are equal widths side by side, so the one whose middle is nearest is the one over the key)
 	for _, b in ipairs(top) do
@@ -3643,8 +3670,29 @@ function C:KeyLinks(f)
 		local kstops = self:StopsIn(f)
 		local me
 		for _, st in ipairs(kstops) do if st.b == clear then me = st end end
-		setEdge(clear, "UP", self:WrapLink(clear, "UP", self:WrapTarget(me, "UP", kstops), f) or C.STAY)
+		-- (2.5.0-beta31) Up from Clear: the X above it (Classic), else round to the bottom of its column (Done)
+		setEdge(clear, "UP", closeX or self:WrapLink(clear, "UP", self:WrapTarget(me, "UP", kstops), f) or C.STAY)
 		setEdge(clear, "LEFT", C.STAY); setEdge(clear, "RIGHT", C.STAY)
+	end
+	-- (2.5.0-beta31, Shweep on beta30: "can't navigate up to close button in keyboard") the X: Down to Clear (else the top
+	-- row's key nearest under it), Up round to the bottom of its column, held sideways (nothing else in the title strip)
+	if closeX then
+		local below = clear
+		if not below then
+			local cx = closeX.GetCenter and select(1, closeX:GetCenter()) or 0
+			local nd
+			for _, b in ipairs(top) do
+				local bx = b.GetCenter and select(1, b:GetCenter()) or 0
+				local d = math.abs(bx - cx)
+				if not nd or d < nd then below, nd = b, d end
+			end
+		end
+		setEdge(closeX, "DOWN", below or C.STAY)
+		local kstops = self:StopsIn(f)
+		local me
+		for _, st in ipairs(kstops) do if st.b == closeX then me = st end end
+		setEdge(closeX, "UP", (me and self:WrapLink(closeX, "UP", self:WrapTarget(me, "UP", kstops), f)) or C.STAY)
+		setEdge(closeX, "LEFT", C.STAY); setEdge(closeX, "RIGHT", C.STAY)
 	end
 end
 -- Whether there's a suggestion RB would take now
@@ -4416,7 +4464,9 @@ function C:StripList(kind, f)
 	elseif kind == "keys" then
 		local function letters() return C.keyboard ~= nil and not C.keyboard.numbers end
 		local function numbers() return C.keyboard ~= nil and C.keyboard.numbers and true or false end
-		return { { id = "Type", keys = C.KEY_SELECT, label = C.STRIP_TYPE }, { id = "Delete", keys = C.KEY_USE, label = C.STRIP_DELETE },
+		-- (2.5.0-beta31) on the Classic frame's X, Select closes the keyboard
+		local function typeWord() return (C.kb and C.kb.onClose) and (FRAME_ACTION_CLOSE or "Close") or C.STRIP_TYPE end
+		return { { id = "Type", keys = C.KEY_SELECT, label = typeWord }, { id = "Delete", keys = C.KEY_USE, label = C.STRIP_DELETE },
 			{ id = "Space", keys = C.KEY_MORE, label = C.STRIP_SPACE, cond = letters },
 			{ id = "Change", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_CHANGE, cond = numbers },
 			{ id = "Complete", keys = C.KEY_NEXT, label = C.STRIP_COMPLETE, cond = function() return C:KeySuggested() end }, back }

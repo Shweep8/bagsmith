@@ -179,7 +179,7 @@ local st = kb2 and kb2.classicState
 check(st and st.on and st.chrome and st.chrome:IsShown(), "Classic: the game's window frame, as the bags wear it")
 check(st and st.title and st.title:GetText() == "Search Your Bags", "its title strip: what's being typed into (" .. tostring(st and st.title and st.title:GetText()) .. ")")
 check(kb2.line.points[1] and kb2.line.points[1][3] == -(C2.KB_PAD + C2.KB_CLASSIC_TOP), "the line under the strip")
-check(st and st.close and pad2.ignored[st.close], "its X: passed over by the controller (B does the same)")
+check(st and st.close and not pad2.ignored[st.close], "its X: a stop, reached by Up from Clear (B does the same)")   -- (by design since 2.5.0-beta31, Shweep: "can't navigate up to close button in keyboard"; it was passed over)
 local closeClick = st and st.close and st.close:GetScript("OnClick")
 if closeClick then closeClick(st.close) end
 check(closeClick and not kb2:IsShown(), "the X closes it, as Back does")

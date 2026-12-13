@@ -24,6 +24,21 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
+	-- (2.5.0-beta31, the release candidate) the 2.5 card, in the voice Shweep asked for ("following our rules for it written
+	-- plainly and with normal spoken and understandable phrasing"); the sixth as he asked ("should be more about Recent
+	-- section as a Tab in addiion to or instead of"). A new minor release: it opens by itself once for someone updating,
+	-- as 2.4's did.
+	{ v = "2.5.0", heading = "BagSmith 2.5", items = {
+		"|cfffac775Gamepad Support, Built In:|r turn on the game's Controller UI and your gamepad works in your bags, your bank and every BagSmith window. Pick up, move and use items, jump between sections with the shoulder buttons, and press More Actions to open an item's menu. Prompts under each window show what each button does. You don't need the separate BagSmith Gamepad add-on anymore.",
+		"|cfffac775Type With Your Gamepad:|r pick a search box or a name box and an on-screen keyboard pops up. While you search, it suggests words from what's actually in your bags.",
+		"|cfffac775Move and Resize With Your Gamepad:|r choose Move & Size from More Actions on your bags' toolbar, or in Settings > Windows, then use the D-pad to move your bags or change their size.",
+		"|cfffac775Gamepad Settings:|r Settings > Windows > Gamepad shows what each button does and lets you choose what happens when you reach the edge of your bags. Quick Setup has a Gamepad Setup step for it too.",
+		"|cfffac775Everything in One Grid on All:|r turn on All Tab Shows Combined in Settings > Sections, and your All tab shows every item together while your other tabs keep their sections. Thanks, Teozard!",
+		"|cfffac775Recent Items as a Tab:|r your Recent Items can now have a tab of their own, right after All. Turn on Recent Tab in Settings > Dynamic Sections and use it alongside the Recent Items section, or turn the section off and keep just the tab. Right-click the tab to clear it. Thanks, Teozard!",
+		"|cfffac775Library Books Get Their Own Section:|r books like Everyday Etiquette no longer end up in with your reagents. This works when the game is in English.",
+		"|cfffac775Custom Sections Can Check Tooltips:|r add a Tooltip rule in Settings > Custom Sections to catch items by words in their tooltip, like \"library's collection\".",
+		"|cfffac775A Shorter Item Menu:|r Move to Section is now a single row, and your sections open in a list right beside the menu.",
+	} },
 	-- (2.4.0-beta1) the 2.4 card, drafted in the voice of 2.3's for Shweep to keep, change or strike: a small release of
 	-- four players' reports. A new minor release: it opens by itself once for someone updating, as 2.3's did.
 	{ v = "2.4.0", heading = "BagSmith 2.4", items = {

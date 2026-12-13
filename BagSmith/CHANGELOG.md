@@ -42,12 +42,12 @@ New:
   slot, in any view. For a stack you just split, it says Place Split. Something you put on the ground, like a
   campfire or a sleeping bag, waits after Use: for now the game only lets your mouse put it down, and a note at the
   bottom of your screen says so. Back cancels it, even once your bags close.
-- With a gamepad, you can type too. Choose a search box, or a box for a name, and BagSmith's own keyboard opens
-  at the bottom of your screen, with big, bold keys and the one you're on lit up. As you type a search, it suggests
+- With a gamepad, you can type too. Choose a search box, or a box for a name, and BagSmith's own keyboard opens at
+  the bottom of your screen, with big, bold keys and the one you're on lit up. As you type a search, it suggests
   words from what's really there, like the items in your bags, and the right shoulder button finishes the word for
   you. Boxes for numbers get a number pad, and the shoulder buttons change the number. Clear, at the end of the
   line, empties it in one press. In your bags, the View button opens the search. In the Classic look, the keyboard
-  wears the same window frame as your bags.
+  wears the same window frame as your bags, and Up from Clear reaches its close button.
 - With a gamepad, you can move and size your bags and bank right on your screen. Choose Move & Size from More
   Actions on the window's toolbar, or the button in Settings > Windows: the D-pad moves the window a little at a
   time, and it can also make the window wider, narrower, taller or shorter, its size shown right in the middle.

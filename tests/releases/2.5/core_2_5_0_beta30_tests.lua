@@ -287,5 +287,5 @@ do
 	check(flat:find("Up from its list goes to Disenchant", 1, true) ~= nil, "the notes: the Helper's Up")
 	check(flat:find("right on Disenchant for the next item", 1, true) ~= nil, "the notes: back on Disenchant")
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check(toc:find("## Version: 2.5.0-beta30", 1, true) ~= nil, "the version: 2.5.0-beta30")
+	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 30, "the version: 2.5.0-beta30 (or a later beta)")   -- (by design since 2.5.0-beta31: on to the next beta)
 end
