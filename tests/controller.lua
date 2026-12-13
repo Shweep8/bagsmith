@@ -71,6 +71,15 @@ return function(M, opts)
 			for _, f in ipairs(pad.shown) do if f == ret then back = ret end end
 			pad.focused, pad.active, pad.current = nil, nil, nil
 			back = back or pad.shown[1]
+			-- (2.5.0-beta29) a window marked to return to player control (the game's loot window): the game leaves its
+			-- windows, focusedFrame the first shown but nothing focused (the game's FrameHidden, SetUIFocusState(false))
+			if frame.returnToPlayerControl then
+				pad.focusedIdle = back
+				FCM.isUIFocused = false
+				back = nil
+				pad.returnedToPlayer = true
+				return
+			end
 			if back then
 				pad.focused, pad.active, FCM.isUIFocused = back, back, true
 				pad.current = pad.lastButton[back]

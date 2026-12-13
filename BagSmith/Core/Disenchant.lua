@@ -1266,6 +1266,9 @@ function DE:Button(parent)
 		end
 		if ns.MarkAction then ns.MarkAction("disenchant") end
 		DE.castingEntry = DE.current
+		-- (2.5.0-beta29) the gamepad on this window as the disenchant starts: handed back once its loot window closes
+		local C = ns.Controller
+		DE.ctlReturn = (C and C.WindowHasGamepad and C:WindowHasGamepad(DE.frame)) and true or nil
 	end)
 	b:SetScript("PostClick", function() if DE.lastDisarm then DE.lastDisarm = nil end end)
 	self.button = b
@@ -1412,9 +1415,21 @@ end
 function DE:OnLootClosed()
 	self:CloseCast("loot closed")
 	if self.frame and self.frame:IsShown() then self:Refresh() end
+	-- (2.5.0-beta29, Shweep on beta28: "after a disenchant you lose focus of the DE helper") the loot window gave the
+	-- gamepad back to the player: the Helper takes it back, on the next item (and once more a moment later, as the
+	-- Loot Helper does, in case the game was still settling)
+	if self.ctlReturn then
+		self.ctlReturn = nil
+		local C, f = ns.Controller, self.frame
+		if C and C.ReturnFocus and f and f:IsShown() then
+			C_Timer.After(0, function() C:ReturnFocus(f) end)
+			C_Timer.After(0.25, function() C:ReturnFocus(f) end)
+		end
+	end
 end
 function DE:OnCastFailed(unit, spellID)
 	if unit ~= "player" or tonumber(spellID) ~= self.SPELL_ID then return end
+	self.ctlReturn = nil   -- (2.5.0-beta29) no loot window coming
 	self.castingEntry = nil
 	if self.frame and self.frame:IsShown() then self:Refresh() end
 end

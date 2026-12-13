@@ -8,13 +8,14 @@ New:
   across both columns, never up or down a row. At the end of a row they go to the section beside it first, before
   your tabs or the Currency Drawer. From a tab at the side, you go straight across to what's beside it in your bags,
   and back. From the buttons above or below your bags, you land on their nearest row, and from your bags' last row
-  Down reaches the footer, however far you've scrolled. At the far end of a row or column, with nothing more that
-  way, you go round to the other end. You can turn that off, or send it out to your tabs at the side, in Settings >
-  Windows > Gamepad or in Quick Setup. More Actions opens an item's menu, to move it to another section or a new
-  one, favorite it, mark it as junk, track it as currency or share it in chat. Open your chat after sharing and the
-  link is waiting there. Prompts under the window show what each button does, and menus, Filters and questions have
-  prompts of their own, joined to their edge, so nothing covers them. The BagSmith Gamepad add-on is no longer
-  needed.
+  Down reaches the footer, however far you've scrolled. Jump to a section and it starts at the top of your bags,
+  with its items under it, and moving onto a section's name or its first row shows you both, so Recent's name is
+  there as your bags open. At the far end of a row or column, with nothing more that way, you go round to the other
+  end. You can turn that off, or send it out to your tabs at the side, in Settings > Windows > Gamepad or in Quick
+  Setup. More Actions opens an item's menu, to move it to another section or a new one, favorite it, mark it as
+  junk, track it as currency or share it in chat. Open your chat after sharing and the link is waiting there.
+  Prompts under the window show what each button does, and menus, Filters and questions have prompts of their own,
+  joined to their edge, so nothing covers them. The BagSmith Gamepad add-on is no longer needed.
 - With a gamepad, More Actions can also split a stack, disenchant an item, feed your pet or destroy an item,
   and your gamepad works in all of BagSmith's menus, in Filters and in its questions. The triggers move
   between your bags, your bank and the game's other open windows. The window you're on glows, just like the
@@ -25,21 +26,20 @@ New:
   your bags and the game's other windows, like the loot window. Back closes it and takes you back where you
   were. The Loot Helper takes your gamepad as soon as it opens beside the loot window, starting on the way to
   make room it chose, and Select on any way takes you straight to its button, Destroy or the like, with Up back
-  to the list. The Disenchant Helper starts on the item it chose, and Disenchant Anyway works with your
-  gamepad too. On an empty Gear Sets tab, Create Gear Set is right under the buttons above it. One that opens
-  during a fight is yours as soon as the fight ends. In Settings, Back folds the card you're in. In the icon
-  picker, the icons scroll as you move, the shoulder buttons turn a page and Use takes the icon you picked. In
-  Global Inventory, Select shows or hides an item's characters, and Back hides them again. The Currency Drawer
-  is right beside your bags, straight across from every row as soon as it opens: Select pins or unpins a
-  currency, and Right moves along it to Move Up, Move Down or Stop Tracking. With every bag slot full, a bag's
-  menu has Swap In For..., to choose which bag it replaces. On a bag slot, More Actions can take a bag out or
-  open its window, and the window's own menu has Clean Up and Bag Sorting. The right stick scrolls BagSmith's
-  windows too. On a section or a tab, More Actions opens its own menu, and the right stick scrolls your bags.
-  Each section's own buttons, like Clear Recent, are right of its name, and in its menu too. While you hold an
-  item, Use puts it down in a free slot, in any view. For a stack you just split, it says Place Split. Something
-  you put on the ground, like a campfire or a sleeping bag, waits after Use: for now the game only lets your
-  mouse put it down, and a note at the bottom of your screen says so. Back cancels it, even once your bags
-  close.
+  to the list. The Disenchant Helper starts on the item it chose, gets your gamepad back as each disenchant's loot
+  window closes, and Disenchant Anyway works with your gamepad too. On an empty Gear Sets tab, Create Gear Set is
+  right under the buttons above it. One that opens during a fight is yours as soon as the fight ends. In Settings,
+  Back folds the card you're in. In the icon picker, the icons scroll as you move, the shoulder buttons turn a page
+  and Use takes the icon you picked. In Global Inventory, Select shows or hides an item's characters, and Back hides
+  them again. The Currency Drawer is right beside your bags, straight across from every row as soon as it opens:
+  Select pins or unpins a currency, and Right moves along it to Move Up, Move Down or Stop Tracking. With every bag
+  slot full, a bag's menu has Swap In For..., to choose which bag it replaces. On a bag slot, More Actions can take
+  a bag out or open its window, and the window's own menu has Clean Up and Bag Sorting. The right stick scrolls
+  BagSmith's windows too. On a section or a tab, More Actions opens its own menu, and the right stick scrolls your
+  bags. Each section's own buttons, like Clear Recent, are right of its name, and in its menu too. While you hold an
+  item, Use puts it down in a free slot, in any view. For a stack you just split, it says Place Split. Something you
+  put on the ground, like a campfire or a sleeping bag, waits after Use: for now the game only lets your mouse put
+  it down, and a note at the bottom of your screen says so. Back cancels it, even once your bags close.
 - With a gamepad, you can type too. Choose a search box, or a box for a name, and BagSmith's own keyboard opens
   at the bottom of your screen, with big, bold keys and the one you're on lit up. As you type a search, it suggests
   words from what's really there, like the items in your bags, and the right shoulder button finishes the word for

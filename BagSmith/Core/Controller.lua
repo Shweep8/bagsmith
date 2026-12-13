@@ -2150,7 +2150,7 @@ function C:JumpSection(step)
 	else i = at + step end
 	if i < 1 then i = #heads elseif i > #heads then i = 1 end
 	local target = heads[i].b
-	self:ScrollIntoView(view, target)
+	self:ScrollIntoView(view, target, "top")   -- (2.5.0-beta29) the section's name at the top, its items under it
 	self:Target(view, target)
 end
 function C:Target(view, btn)
@@ -2574,6 +2574,28 @@ function C:TakeFocus(f)
 	if not (self.enabled and f and f.IsShown and f:IsShown() and f.ctlOpen) or self:Locked() then return end
 	local M = fcm()
 	if not (M and M.isUIFocused) or M.focusedFrame == f then return end
+	if type(M.HandlePopupHide) ~= "function" or type(M.HandlePopupShown) ~= "function" then return end
+	pcall(M.HandlePopupHide, M, f)
+	pcall(M.HandlePopupShown, M, f)
+	self.popupFocus = f
+	local b = self:WindowFirst(f)
+	if b then self:TargetIn(f, b) end
+end
+-- (2.5.0-beta29, Shweep on beta28: "after a disenchant you lose focus of the DE helper") The loot window a disenchant opens
+-- takes the gamepad, and when it closes the game hands it back to the player, not to the window it came from (it is
+-- marked to return to player control: the game's FrameHidden, then SetUIFocusState(false)). A window that had the gamepad
+-- when that began (C:WindowHasGamepad) gets it back the same secure way as C:TakeFocus, even with the game no longer
+-- focused on its windows: the player was in it, the game took it away. Only then: with the game still on its windows
+-- (the player went to another one meanwhile), nothing is taken.
+function C:WindowHasGamepad(f)
+	local M = fcm()
+	return (self.enabled and f ~= nil and M ~= nil and M.isUIFocused and M.focusedFrame == f) and true or false
+end
+function C:ReturnFocus(f)
+	if not (self.enabled and f and f.IsShown and f:IsShown() and f.ctlOpen) or self:Locked() then return end
+	local M = fcm()
+	-- only when the game left its windows (the player has the gamepad): a window the player moved to since keeps it
+	if not M or M.isUIFocused then return end
 	if type(M.HandlePopupHide) ~= "function" or type(M.HandlePopupShown) ~= "function" then return end
 	pcall(M.HandlePopupHide, M, f)
 	pcall(M.HandlePopupShown, M, f)
@@ -4479,7 +4501,32 @@ end
 ------------------------------------------------------------------------
 -- Keep the selection in view (the game's links don't scroll BagSmith's list)
 ------------------------------------------------------------------------
-function C:ScrollIntoView(view, btn)
+-- (2.5.0-beta29, Shweep on beta28: "if something is in recent when bags load first item in that section is selected but you
+-- don't see the recent header above it", and "when you travel the bags by section once it gets to the last section
+-- header you don't actually see what is in it") The choice's section comes with it: how "top", a section's name at the top
+-- of the list area (a jump by section, C:JumpSection), as far as the list scrolls; otherwise just far enough, as before,
+-- but up to an item in its section's first row its name comes into view too, and down onto a name its first row does.
+local function sectionName(view, b)
+	local lane = b.rec and b.inLane
+	if lane == nil then return nil end
+	for _, o in ipairs(view.used or {}) do
+		if o ~= b and not o.rec and o.laneId == lane and o:IsShown() then return o end
+	end
+	return nil
+end
+local function firstRowBottom(view, name)
+	local best, bottom
+	for _, o in ipairs(view.used or {}) do
+		if o.rec and o.inLane == name.laneId and o:IsShown() then
+			local _, t, _, h = place(o)
+			if t and (not best or t < best - 0.5) then best, bottom = t, t + h
+			elseif t and best and math.abs(t - best) <= 0.5 then bottom = math.max(bottom, t + h) end
+		end
+	end
+	return bottom
+end
+C.SectionName, C.FirstRowBottom = sectionName, firstRowBottom
+function C:ScrollIntoView(view, btn, how)
 	local sf = view.scroll
 	if not (sf and btn and sf.GetVerticalScroll) then return end
 	local _, rel = btn:GetPoint(1)
@@ -4489,8 +4536,22 @@ function C:ScrollIntoView(view, btn)
 	local cur, visible = sf:GetVerticalScroll() or 0, sf:GetHeight() or 0
 	local margin = 4
 	local want
-	if top - margin < cur then want = top - margin
-	elseif top + h + margin > cur + visible then want = top + h + margin - visible end
+	if how == "top" then want = top - margin
+	elseif top - margin < cur then
+		want = top - margin
+		-- (2.5.0-beta29) an item in its section's first row: its name too (the row starting right under it)
+		local name = sectionName(view, btn)
+		local nt, nh
+		if name then local _; _, nt, _, nh = place(name) end   -- (all four: "a and f()" keeps only the first)
+		if nt and top < nt + nh + h / 2 and top + h + margin - (nt - margin) <= visible then want = nt - margin end
+	elseif top + h + margin > cur + visible then
+		want = top + h + margin - visible
+		-- (2.5.0-beta29) a section's name: its first row too, the name kept in view
+		if not btn.rec and btn.laneId ~= nil then
+			local rb = firstRowBottom(view, btn)
+			if rb then want = math.min(math.max(want, rb + margin - visible), top - margin) end
+		end
+	end
 	if not want then return end
 	local range = view.ScrollRange and view:ScrollRange() or want
 	want = math.max(0, math.min(want, range or want))

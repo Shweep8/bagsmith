@@ -358,5 +358,5 @@ do
 	local rest = flat:gsub("Controller UI", "")
 	check(not rest:lower():find("controller", 1, true), "the notes: no \"controller\" but the game's Controller UI")
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check(toc:find("## Version: 2.5.0-beta28", 1, true) ~= nil, "the version: 2.5.0-beta28")
+	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 28, "the version: 2.5.0-beta28 (or a later beta)")   -- (by design since 2.5.0-beta29: on to the next beta)
 end
