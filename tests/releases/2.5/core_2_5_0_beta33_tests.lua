@@ -4,6 +4,9 @@
 -- understood as functionals and not part of the sentence structure"), planned for production and brought forward to
 -- see it: on the card, the names a player turns on, picks or presses; not the "Settings > ..." paths (What's New links
 -- them by their capital words), the gold titles, item names or words a player types. Frames/WhatsNew.lua only.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local function bootWN(seen, version, skin)
 	package.loaded.mock = nil
@@ -86,5 +89,5 @@ do
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
 	-- (by design since 2.5.0-beta34: on to the next beta)
 	local b = tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)") or "") or 0
-	check(b >= 33, "the version: 2.5.0-beta33 or later")
+	check(RELEASED_25 or b >= 33, "the version: 2.5.0-beta33 or later")   -- (by design since 2.5.0: RELEASED_25)
 end

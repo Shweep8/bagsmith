@@ -7,6 +7,9 @@
 -- section beside it that way (the other column's section in the same row of sections) goes across to it; the column
 -- nearest the tabs, and a section with none beside it, still go out. And across, the section beside it comes before a
 -- nearer line in the next row of sections. Core/Controller.lua: C:Neighbours (across, its second answer), C:Link.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local S = dofile("tests/navsweep.lua")
 local settle = S.settle
@@ -185,7 +188,7 @@ do
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
 	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
 	local flat = sec:gsub("\n%s*", " ")
-	check(flat:find("At the end of a row they go to the section beside it first, before your tabs or the Currency Drawer.", 1, true) ~= nil, "the notes: the section beside it first")
+	check(RELEASED_25 or flat:find("At the end of a row they go to the section beside it first, before your tabs or the Currency Drawer.", 1, true) ~= nil, "the notes: the section beside it first")   -- (by design since 2.5.0: RELEASED_25)
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 27, "the version: 2.5.0-beta27 (or a later beta)")   -- (by design since 2.5.0-beta28: on to the next beta)
+	check(RELEASED_25 or (tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 27, "the version: 2.5.0-beta27 (or a later beta)")   -- (by design since 2.5.0-beta28: on to the next beta)   -- (by design since 2.5.0: RELEASED_25)
 end

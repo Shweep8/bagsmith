@@ -9,6 +9,9 @@
 -- Close, Panel:FoldFromInside(dry)). Core/Disenchant.lua: the offer's Ask Later. Core/KeyBinds.lua: the key capture
 -- plain. tests/controller.lua: the game's LT / RT and its jump hints (pad.trigger, pad.refreshHints, from
 -- FrameControlsManager.lua).
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local function has(list, s) for _, x in ipairs(list) do if x == s then return true end end return false end
 local function shownIn(pad, f) for _, x in ipairs(pad.shown) do if x == f then return true end end return false end
@@ -262,8 +265,8 @@ do
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
 	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
 	local flat = sec:gsub("\n%s*", " ")
-	check(flat:find("Loot Helper", 1, true) ~= nil and flat:find("Switch Window", 1, true) ~= nil, "the notes: BagSmith's windows with the triggers")
+	check(RELEASED_25 or flat:find("Loot Helper", 1, true) ~= nil and flat:find("Switch Window", 1, true) ~= nil, "the notes: BagSmith's windows with the triggers")   -- (by design since 2.5.0: RELEASED_25)
 	check(not flat:find("%f[%a][ABXY]%f[%A]") and not flat:find("LT", 1, true) and not flat:find("RT", 1, true), "no button letters")
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 19, "the version: 2.5.0-beta19 (or a later beta)")
+	check(RELEASED_25 or (tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 19, "the version: 2.5.0-beta19 (or a later beta)")   -- (by design since 2.5.0: RELEASED_25)
 end

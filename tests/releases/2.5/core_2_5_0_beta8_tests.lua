@@ -11,6 +11,9 @@
 -- buttons are a row of their own, and in its menu (HeaderRow, LinkHeaderRows; Frames/SectionsUI.lua: SectionMenu);
 -- and the game's closed bag frames wait parked, never moved from inside the game's own opening (Core/Hooks.lua:
 -- ParkClosed, ParkOnClose, ApplyReplace). And the build.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local function boot(prof)
 	package.loaded.mock = nil
@@ -348,7 +351,7 @@ local ver = toc:match("\n## Version: ([^\n]+)\n") or ""
 check(ver == "2.5.0-beta8" or ver:find("^2%.5%.0%-beta9") or ver:find("^2%.5%.0%-beta%d%d") or ver:find("^2%.5%.%d+$") or ver:find("^2%.[6-9]"), "the TOC's version is 2.5.0-beta8 (or later): " .. ver)
 local cl = slurp("BagSmith/CHANGELOG.md")
 local v25 = cl:match("## 2%.5%.0(.-)\n## 2%.4%.1") or ""
-check(v25:find("like Clear Recent", 1, true) and v25:find("dressing-room cursor", 1, true), "2.5.0's notes: Clear Recent in reach, and the cursors given up")
+check(RELEASED_25 or v25:find("like Clear Recent", 1, true) and v25:find("dressing-room cursor", 1, true), "2.5.0's notes: Clear Recent in reach, and the cursors given up")   -- (by design since 2.5.0: RELEASED_25)
 local said = {}
 for _, path in ipairs({ "BagSmith/Core/Controller.lua", "BagSmith/Core/Buttons.lua", "BagSmith/Core/Hooks.lua", "BagSmith/Frames/SectionsUI.lua" }) do
 	for s in slurp(path):gmatch('"([^"\n]*)"') do said[#said + 1] = s end

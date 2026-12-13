@@ -1,95 +1,60 @@
 ## 2.5.0
 
+*Heads up:*
+- *With the game's 'Controller UI' on, BagSmith now works with your gamepad by itself, so the BagSmith Gamepad
+  add-on is no longer needed. Your bags close when a fight starts, and you can open them again once it's over.*
+- *The item menu is shorter: 'Move to Section' is one row now. Point at it to see your sections in a list beside the
+  menu.*
+- *Quality is called 'Rarity' everywhere now: on the Sort button, in the Filters window, in rules and in /bs sort.*
+- *The Filters window opens beside your bags now, instead of on top of them.*
+
 New:
-- Gamepad support, built in. Turn on the game's Controller UI, and your gamepad moves through your bags and bank:
-  pick up, put down and use items, jump from section to section with the shoulder buttons, reach your tabs, and open
-  or close sections. Your tabs can be reached wherever they are, inside the window or out, and every move goes along
-  the row or column you're on, to the next thing that way. In Split View, Left and Right keep to the line you're on,
-  across both columns, never up or down a row. At the end of a row they go to the section beside it first, before
-  your tabs or the Currency Drawer. From a tab at the side, you go straight across to what's beside it in your bags,
-  and back. From the buttons above or below your bags, you land on the nearest row you can see, however far you've
-  scrolled, and from your bags' last row Down reaches the footer. Jump to a section and it starts at the top of your
-  bags, with its items under it, and moving onto a section's name or its first row shows you both, so Recent's name
-  is there as your bags open. At the far end of a row or column, with nothing more that way, you go round to the
-  other end. You can turn that off, or send it out to your tabs at the side, in Settings > Windows > Gamepad or in
-  Quick Setup. Sent to your tabs, you land on the tab across from you, or on the handle when they're folded. More
-  Actions opens an item's menu, to move it to another section or a new one, favorite it, mark it as junk, track it
-  as currency or share it in chat. Open your chat after sharing and the link is waiting there. Prompts under the
-  window show what each button does, and menus, Filters and questions have prompts of their own, joined to their
-  edge, so nothing covers them. The BagSmith Gamepad add-on is no longer needed.
-- With a gamepad, More Actions can also split a stack, disenchant an item, feed your pet or destroy an item,
-  and your gamepad works in all of BagSmith's menus, in Filters and in its questions. The triggers move
-  between your bags, your bank and the game's other open windows. The window you're on glows, just like the
-  game's own. Settings > Windows > Gamepad says what each button does. BagSmith's windows work with your
-  gamepad too: Settings, Quick Setup, the Disenchant and Loot Helpers and the rest. Every one of them does,
-  down to the Helpers' lists, sharing a profile, the section editor and each bag's own window. Each one glows
-  while it has your gamepad, with its prompts under it, and Switch Window on the triggers moves between it,
-  your bags and the game's other windows, like the loot window. Back closes it and takes you back where you
-  were. The Loot Helper takes your gamepad as soon as it opens beside the loot window, starting on the way to
-  make room it chose, and Select on any way takes you straight to its button, Destroy or the like, with Up back
-  to the list. The Disenchant Helper starts on the item it chose, gets your gamepad back as each disenchant's loot
-  window closes, right on Disenchant for the next item, and Disenchant Anyway works with your gamepad too. Up from
-  its list goes to Disenchant. On an empty Gear Sets tab, Create Gear Set is right under the buttons above it. One
-  that opens during a fight is yours as soon as the fight ends. In Settings, Back folds the card you're in. In the
-  icon picker, the icons scroll as you move, the shoulder buttons turn a page and Use takes the icon you picked. In
-  Global Inventory, Select shows or hides an item's characters, and Back hides them again. The Currency Drawer is
-  right beside your bags, straight across from every row as soon as it opens: Select pins or unpins a currency, and
-  Right moves along it to Move Up, Move Down or Stop Tracking. With every bag slot full, a bag's menu has Swap In
-  For..., to choose which bag it replaces. On a bag slot, More Actions can take a bag out or open its window, and
-  the window's own menu has Clean Up and Bag Sorting. The right stick scrolls BagSmith's windows too. On a section
-  or a tab, More Actions opens its own menu, and the right stick scrolls your bags. Each section's own buttons,
-  like Clear Recent, are right of its name, and in its menu too. While you hold an item, Use puts it down in a free
-  slot, in any view. For a stack you just split, it says Place Split. Something you put on the ground, like a
-  campfire or a sleeping bag, waits after Use: for now the game only lets your mouse put it down, and a note at the
-  bottom of your screen says so. Back cancels it, even once your bags close.
-- With a gamepad, you can type too. Choose a search box, or a box for a name, and BagSmith's own keyboard opens at
-  the bottom of your screen, with big, bold keys and the one you're on lit up. As you type a search, it suggests
-  words from what's really there, like the items in your bags, and the right shoulder button finishes the word for
-  you. Boxes for numbers get a number pad, and the shoulder buttons change the number. Clear, at the end of the
-  line, empties it in one press. In your bags, the View button opens the search. In the Classic look, the keyboard
-  wears the same window frame as your bags, and Up from Clear reaches its close button.
-- With a gamepad, you can move and size your bags and bank right on your screen. Choose Move & Size from More
-  Actions on the window's toolbar, or the button in Settings > Windows: the D-pad moves the window a little at a
-  time, and it can also make the window wider, narrower, taller or shorter, its size shown right in the middle.
-  Quick Setup has a new Place Your Bags step when the Controller UI is on. Quick Setup steps aside while you move
-  and size, so nothing covers your bags, and Select, which says Back to Quick Setup, brings it back on the same
-  step.
-- With a gamepad, your bags close when a fight starts, since the game won't let an addon's bags work with a
-  gamepad in combat. You can open them again once the fight is over.
-- All Tab Shows Combined, in Settings > Sections: your All tab shows every item in one grid, while your other tabs
-  keep their sections. Thanks to Teozard!
-- Recent Tab, in Settings > Dynamic Sections: what you've picked up since logging in, on a tab of its own right
-  after All and sorted into your sections. Right-click the tab to clear it. Thanks to Teozard!
+- Gamepad support, built in. Turn on the game's 'Controller UI' and your gamepad moves through your bags, your bank
+  and every BagSmith window, along the row or column you're on, round to the other end at an edge. Pick up, put
+  down, use and split items, jump between sections with the shoulder buttons, and press 'More Actions' for an item's
+  menu, to move it, favorite it, mark it as junk, disenchant it, feed your pet or share it in chat. Prompts under
+  each window show what each button does, the window you're on glows, and the triggers switch between your bags,
+  your bank and the game's other windows.
+- BagSmith's own windows work with your gamepad too: Settings, Quick Setup, the Loot Helper and the Disenchant
+  Helper, Global Inventory, the Currency Drawer and the rest. Each one glows while it's yours, and Back closes it
+  and takes you back where you were.
+- Type with your gamepad: choose a search box or a name box and BagSmith's own keyboard opens, suggesting words from
+  what's really in your bags. Boxes for numbers get a number pad.
+- Move and size your bags with your gamepad: choose 'Move & Size' from 'More Actions' on your bags' toolbar, or in
+  Settings > Windows, then use the D-pad. Quick Setup has a 'Place Your Bags' step when the 'Controller UI' is on.
+- Settings > Windows > Gamepad shows what each button does, and lets you turn off going round at the edges or send
+  it out to your tabs ('Wrap Around at the Edges', 'Wrap Around To'). Quick Setup has a 'Gamepad Setup' step for it
+  too. Both suggest turning on the game's 'Show Input Legend', which shows what every button does, wherever you are.
+- 'All Tab Shows Combined', in Settings > Sections: your 'All' tab shows every item in one grid, while your other
+  tabs keep their sections. Thanks to Teozard!
+- 'Recent Tab', in Settings > Dynamic Sections: what you've picked up since logging in, on a tab of its own right
+  after 'All'. Right-click the tab to clear it. Thanks to Teozard!
 - Library Books: a section of its own for library collection books, like Everyday Etiquette, which used to land in
-  Reagents. BagSmith knows them by the last line of their tooltip, so this works with the game in English.
-- Your own sections can look at an item's tooltip, in Settings > Custom Sections: add a Tooltip rule, and an item
+  Reagents. This works with the game in English.
+- Your own sections can look at an item's tooltip: add a 'Tooltip' rule in Settings > Custom Sections, and an item
   joins when its tooltip contains words you type, like "library's collection", or when it doesn't.
 
 Changed:
 - About & Support has a Special Thanks: legendiguess, for so much gamepad testing, beta after beta.
-- The item menu (Alt+click) is shorter: Move to Section is one row, with the item's section on its right, and its
-  sections open in a list beside the menu when you point at it. The Move to Section key opens the menu with that
-  list already out. With a gamepad, Select or Right opens the list.
-- Rarity everywhere: the Sort button, the Filters window, rules and /bs sort now say Rarity, as Settings and Quick
-  Setup already did.
-- The Filters window opens beside your bags now, on whichever side has room, instead of on top of them, so you can
-  watch your items change as you pick. It's a window of its own and closes with your bags, and with a gamepad it
-  glows while it's yours, the triggers switch between it and your bags, and moving past its edge keeps you in it.
-- With the Controller UI on, the magnifying glass on letters and books and the dressing-room cursor while you hold
-  Ctrl don't show over items in your bags window. You can still read them and try items on just as before.
-- With the Controller UI on, Shift+click on an item in a bag window opens its menu at Split Stack, where the mouse
-  wheel changes the amount.
-- New installs start with narrower bags, 540 wide, about 12 icons across. When Quick Setup and your bags don't fit
-  side by side, Quick Setup opens at the left edge of your screen and your bags move over to the right while it's
-  open.
-- Global Inventory shows a Loading line while it gathers all your characters' items, and with the Controller UI on
-  it opens much faster, however many characters you have.
+- The item menu (Alt+click) is shorter: 'Move to Section' is one row, with the item's section on its right, and your
+  sections open in a list beside the menu.
+- 'Rarity' everywhere: the Sort button, the Filters window, rules and /bs sort now say 'Rarity', as Settings and
+  Quick Setup already did.
+- The Filters window opens beside your bags, on whichever side has room, so you can watch your items change as you
+  pick. It's a window of its own, and it closes with your bags.
+- With the 'Controller UI' on, the magnifying glass on letters and books and the dressing-room cursor while you hold
+  Ctrl don't show over items in your bags window; you can still read them and try items on as before. Shift+click on
+  an item in a bag window opens its menu at 'Split Stack', where the mouse wheel changes the amount.
+- New installs start with narrower bags, about 12 icons across. When Quick Setup and your bags don't fit side by
+  side, Quick Setup opens at the left edge of your screen and your bags move over while it's open.
+- Global Inventory shows a Loading line while it gathers all your characters' items, and with the 'Controller UI' on
+  it opens much faster.
 
 Fixed:
-- The Combined, By Section and By Bag buttons along the top of your bags grow to fit their words, so they no longer
-  run into each other where the game's text is larger, as on some handhelds.
-- In Icons view, your bags could go blank, with no item icons showing, after switching tabs, most often coming back
-  to a tab with a scrollbar. Your items now always show.
+- The 'Combined', 'By Section' and 'By Bag' buttons along the top of your bags grow to fit their words, so they no
+  longer run into each other where the game's text is larger, as on some handhelds.
+- In Icons view, your bags could go blank after switching tabs, most often coming back to a tab with a scrollbar.
+  Your items now always show.
 
 ## 2.4.1
 

@@ -7,6 +7,9 @@
 -- the Controller UI on, a Shift+click in a single bag window opens BagSmith's own Split Stack, never the game's split box
 -- from BagSmith's code, the amount with the mouse wheel too (Frames/SectionsUI.lua: StepSplit, the row's wheel and tip;
 -- Core/Buttons.lua: the bag windows' click). And the build.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 local function boot(on)
@@ -162,7 +165,7 @@ local ver = toc:match("\n## Version: ([^\n]+)\n") or ""
 check(ver == "2.5.0-beta9" or ver:find("^2%.5%.0%-beta%d%d") or ver:find("^2%.5%.%d+$") or ver:find("^2%.[6-9]"), "the TOC's version is 2.5.0-beta9 (or later): " .. ver)
 local cl = slurp("BagSmith/CHANGELOG.md")
 local v25 = (("\n" .. cl):match("\n## 2%.5%.0\n(.-)\n## 2%.4%.1\n") or ""):gsub("\n  ", " ")
-check(v25:find("Place Split", 1, true) and v25:find("With the Controller UI on, the magnifying glass", 1, true) and v25:find("mouse wheel", 1, true),
+check(RELEASED_25 or v25:find("Place Split", 1, true) and v25:find("With the Controller UI on, the magnifying glass", 1, true) and v25:find("mouse wheel", 1, true),   -- (by design since 2.5.0: RELEASED_25)
 	"2.5.0's notes: Place Split, the cursors only with the Controller UI on, the bag windows' split with the mouse wheel")
 local said = {}
 for _, path in ipairs({ "BagSmith/Core/Controller.lua", "BagSmith/Core/Buttons.lua", "BagSmith/Frames/SectionsUI.lua" }) do

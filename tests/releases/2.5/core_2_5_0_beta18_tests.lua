@@ -7,6 +7,9 @@
 -- (Core/Buttons.lua: the right-click's note). Frames/View.lua: View:AllCombinedHere and View:SetPref's rule for the
 -- toolbar's Sections switch on All. Core/Sections.lua: S:TabChoices without the Recent tab. Frames/SettingsPanel.lua:
 -- 2.5's NEW list, Teozard among the Contributors.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local function has(list, s) for _, x in ipairs(list) do if x == s then return true end end return false end
 local function logged(pad, s) for _, c in ipairs(pad.calls) do if c:find(s, 1, true) then return true end end return false end
@@ -229,10 +232,10 @@ do
 	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
 	local flat = sec:gsub("\n%s*", " ")
 	-- (by design since 2.5.0-beta22: at your feet; since 2.5.0-beta23: the mouse puts it down)
-	check(flat:find("campfire", 1, true) ~= nil and flat:find("the game only lets your mouse put it down", 1, true) ~= nil, "the notes: an item put on the ground")
-	check(flat:find("All Tab Shows Combined", 1, true) ~= nil and flat:find("Recent Tab, in Settings > Dynamic Sections", 1, true) ~= nil, "the notes: Teozard's two settings")
+	check(RELEASED_25 or flat:find("campfire", 1, true) ~= nil and flat:find("the game only lets your mouse put it down", 1, true) ~= nil, "the notes: an item put on the ground")   -- (by design since 2.5.0: RELEASED_25)
+	check(RELEASED_25 or flat:find("All Tab Shows Combined", 1, true) ~= nil and flat:find("Recent Tab, in Settings > Dynamic Sections", 1, true) ~= nil, "the notes: Teozard's two settings")   -- (by design since 2.5.0: RELEASED_25)
 	local _, thanks = flat:gsub("Thanks to Teozard!", "")
 	check(thanks == 2, "both credit Teozard")
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 18, "the version: 2.5.0-beta18 (or a later beta)")
+	check(RELEASED_25 or (tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 18, "the version: 2.5.0-beta18 (or a later beta)")   -- (by design since 2.5.0: RELEASED_25)
 end

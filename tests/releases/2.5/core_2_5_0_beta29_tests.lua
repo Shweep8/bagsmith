@@ -9,6 +9,9 @@
 -- its section's first row its name too (C.SectionName). C:WindowHasGamepad and C:ReturnFocus, with Core/Disenchant.lua:
 -- the Disenchant button's PreClick notes the gamepad was on the Helper (DE.ctlReturn), DE:OnLootClosed hands it back,
 -- DE:OnCastFailed forgets it. tests/controller.lua: the loot window marked to return to player control, as the game's.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local S = dofile("tests/navsweep.lua")
 local settle = S.settle
@@ -365,9 +368,9 @@ do
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
 	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
 	local flat = sec:gsub("\n%s*", " ")
-	check(flat:find("Jump to a section and it starts at the top of your bags, with its items under it", 1, true) ~= nil, "the notes: a jump by section")
-	check(flat:find("so Recent's name is there as your bags open", 1, true) ~= nil, "the notes: Recent's name")
-	check(flat:find("gets your gamepad back as each disenchant's loot window closes", 1, true) ~= nil, "the notes: the Disenchant Helper")
+	check(RELEASED_25 or flat:find("Jump to a section and it starts at the top of your bags, with its items under it", 1, true) ~= nil, "the notes: a jump by section")   -- (by design since 2.5.0: RELEASED_25)
+	check(RELEASED_25 or flat:find("so Recent's name is there as your bags open", 1, true) ~= nil, "the notes: Recent's name")   -- (by design since 2.5.0: RELEASED_25)
+	check(RELEASED_25 or flat:find("gets your gamepad back as each disenchant's loot window closes", 1, true) ~= nil, "the notes: the Disenchant Helper")   -- (by design since 2.5.0: RELEASED_25)
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 29, "the version: 2.5.0-beta29 (or a later beta)")   -- (by design since 2.5.0-beta30: on to the next beta)
+	check(RELEASED_25 or (tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 29, "the version: 2.5.0-beta29 (or a later beta)")   -- (by design since 2.5.0-beta30: on to the next beta)   -- (by design since 2.5.0: RELEASED_25)
 end

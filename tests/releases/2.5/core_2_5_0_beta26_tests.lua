@@ -6,6 +6,9 @@
 -- (or the tabs or drawer beside it); a section's name never a sideways stop from an item, nor an item from a name.
 -- Up and Down as before; one column as before (reading order). Core/Controller.lua: C:Neighbours(els, { split }),
 -- C:Link (the line rule's pick, the way round), C.IsName, C.SKIP_NAMES, C.SKIP_ITEMS, C.ConeHas.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local S = dofile("tests/navsweep.lua")
 local settle = S.settle
@@ -290,7 +293,7 @@ do
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
 	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
 	local flat = sec:gsub("\n%s*", " ")
-	check(flat:find("In Split View, Left and Right keep to the line you're on, across both columns, never up or down a row.", 1, true) ~= nil, "the notes: Split View's Left and Right")
+	check(RELEASED_25 or flat:find("In Split View, Left and Right keep to the line you're on, across both columns, never up or down a row.", 1, true) ~= nil, "the notes: Split View's Left and Right")   -- (by design since 2.5.0: RELEASED_25)
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 26, "the version: 2.5.0-beta26 (or a later beta)")   -- (by design since 2.5.0-beta27: on to the next beta)
+	check(RELEASED_25 or (tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 26, "the version: 2.5.0-beta26 (or a later beta)")   -- (by design since 2.5.0-beta27: on to the next beta)   -- (by design since 2.5.0: RELEASED_25)
 end

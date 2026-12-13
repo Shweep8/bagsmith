@@ -3,6 +3,9 @@
 -- it's overall look a tad?", then "go with that look, add it to beta11" (the mockup's third board), then "build".
 -- Core/Controller.lua: kbKey, kbFont, Keyboard, KeyGold, KeyLook, KeyChosen, KeyFlash, KeyFor, KeyPaint, KeyPressed;
 -- Frames/View.lua: the bags' search hint. And the build.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 package.loaded.mock = nil
@@ -145,5 +148,5 @@ local toc = slurp("BagSmith/BagSmith.toc")
 check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)\n") or 0) >= 11) or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta11 or later")   -- (by design since 2.5.0-beta20: any later beta, beta20 and on too)   -- (by design since 2.5.0-beta12: later betas)
 local log = slurp("BagSmith/CHANGELOG.md")
 local sec = log:match("## 2%.5%.0\n(.-)\n## 2%.4%.1") or ""
-check(sec:gsub("\n  ", " "):find("big, bold keys", 1, true), "the changelog: big, bold keys")
+check(RELEASED_25 or sec:gsub("\n  ", " "):find("big, bold keys", 1, true), "the changelog: big, bold keys")   -- (by design since 2.5.0: RELEASED_25)
 check(not sec:find("\226\128\148", 1, true), "no em dash in 2.5.0's notes")

@@ -11,6 +11,9 @@
 --    nothing, "/stopspelltarget" "yes goes away", "/use [@player]" "nope") and players' reports of the same since a
 --    game update. Use is no longer kept for it; Back stays on the game's stop; the prompt says the mouse puts it down.
 -- 3. Special Thanks: "legendiguess - Gamepad Testing" (Shweep: "Gamepad with a lowercase p next time").
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local S = dofile("tests/navsweep.lua")
 local settle = S.settle
@@ -375,9 +378,9 @@ do
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
 	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
 	local flat = sec:gsub("\n%s*", " ")
-	check(flat:find("From a tab at the side, you go straight across to what's beside it in your bags, and back.", 1, true) ~= nil, "the notes: a tab at the side, straight across")
-	check(flat:find("for now the game only lets your mouse put it down, and a note at the bottom of your screen says so. Back cancels it, even once your bags close.", 1, true) ~= nil, "the notes: the campfire, put down with the mouse")
+	check(RELEASED_25 or flat:find("From a tab at the side, you go straight across to what's beside it in your bags, and back.", 1, true) ~= nil, "the notes: a tab at the side, straight across")   -- (by design since 2.5.0: RELEASED_25)
+	check(RELEASED_25 or flat:find("for now the game only lets your mouse put it down, and a note at the bottom of your screen says so. Back cancels it, even once your bags close.", 1, true) ~= nil, "the notes: the campfire, put down with the mouse")   -- (by design since 2.5.0: RELEASED_25)
 	check(flat:find("at your feet", 1, true) == nil, "and no longer \"at your feet\"")
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 23, "the version: 2.5.0-beta23 (or a later beta)")   -- (by design since 2.5.0-beta24: on to the next beta)
+	check(RELEASED_25 or (tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 23, "the version: 2.5.0-beta23 (or a later beta)")   -- (by design since 2.5.0-beta24: on to the next beta)   -- (by design since 2.5.0: RELEASED_25)
 end

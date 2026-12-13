@@ -8,6 +8,9 @@
 -- S:ItemMenu's Move to Section row, BagSmith_MoveToSection; Core/Controller.lua: C:ListEntry, C:LinkListOpeners,
 -- C:MenuListShown, MenuChosen's strip under the list, StripList's "Move Here", StripPlace; C:ListBottomShown, LinkTop's
 -- way down into the list, LinkViewLines' way up into it. tests/navsweep.lua: the entry rule by design.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local S = dofile("tests/navsweep.lua")
 local settle = S.settle
@@ -336,5 +339,5 @@ do
 	local flat = sec:gsub("\n%s*", " ")
 	check(flat:find("Move to Section", 1, true) ~= nil and flat:find("beside the menu", 1, true) ~= nil, "the notes: Move to Section's list beside the menu")
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 17, "the version: 2.5.0-beta17 (or a later beta)")
+	check(RELEASED_25 or (tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 17, "the version: 2.5.0-beta17 (or a later beta)")   -- (by design since 2.5.0: RELEASED_25)
 end

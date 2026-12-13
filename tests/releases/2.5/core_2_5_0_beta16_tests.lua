@@ -6,6 +6,9 @@
 -- by window border"). Frames/SectionsUI.lua: ControllerActions (no Put on Action Bar), ShareInChat, TypingChatBox,
 -- LinkToChat, HoldLink, PassHeldLink; Core/Buttons.lua: Shift+click through LinkToChat; Core/Controller.lua: GlowLook,
 -- one glow per look, RaiseFocusArt, ShowGlow, LookChanged; Frames/View.lua: ApplySkin tells the controller.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local S = dofile("tests/navsweep.lua")
 local settle = S.settle
@@ -303,8 +306,8 @@ do
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
 	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
 	local flat = sec:gsub("\n%s*", " ")
-	check(flat:find("track it as currency or share it in chat. Open your chat after sharing and the link is waiting there.", 1, true) ~= nil, "the notes: share, then open your chat")
-	check(flat:find("The window you're on glows, just like the game's own.", 1, true) ~= nil, "the notes: the window you're on glows")
+	check(RELEASED_25 or flat:find("track it as currency or share it in chat. Open your chat after sharing and the link is waiting there.", 1, true) ~= nil, "the notes: share, then open your chat")   -- (by design since 2.5.0: RELEASED_25)
+	check(RELEASED_25 or flat:find("The window you're on glows, just like the game's own.", 1, true) ~= nil, "the notes: the window you're on glows")   -- (by design since 2.5.0: RELEASED_25)
 	check(not flat:find("Action Bar", 1, true), "the notes never offered Put on Action Bar")
 	local quoted = false
 	for line in sec:gmatch("[^\n]+") do if line:match("^%s*>") then quoted = true end end
@@ -312,7 +315,7 @@ do
 end
 do
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 16, "the version: 2.5.0-beta16 (or a later beta)")
+	check(RELEASED_25 or (tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 16, "the version: 2.5.0-beta16 (or a later beta)")   -- (by design since 2.5.0: RELEASED_25)
 end
 
 ------------------------------------------------------------------------

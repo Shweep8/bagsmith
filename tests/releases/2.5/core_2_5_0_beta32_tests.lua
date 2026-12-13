@@ -3,6 +3,9 @@
 -- section?", "anywhere else missing it for this release?", then "go ahead w/ a revised RC".
 -- Frames/SettingsPanel.lua Panel.NEW (2.5's): the Gamepad card on Windows (heads), Wrap Around at the Edges and Wrap
 -- Around To inside it (keys), the Move & Size Your Bags button (buttons), beside Teozard's two (beta18).
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local function boot(skin, padOn, extra)
 	package.loaded.mock = nil
@@ -299,5 +302,5 @@ do
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
 	-- (by design since 2.5.0-beta33: on to the next beta)
 	local b = tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)") or "") or 0
-	check(b >= 32, "the version: 2.5.0-beta32 or later")
+	check(RELEASED_25 or b >= 32, "the version: 2.5.0-beta32 or later")   -- (by design since 2.5.0: RELEASED_25)
 end

@@ -9,6 +9,9 @@
 -- read only for an item that would be in Reagents. Core/Settings.lua: ns.CATS, CAT_LABEL, the default section order
 -- and a saved order's place for it (after Reagents). Core/Sections.lua: S.BUILTIN. Core/Rules.lua: R.KEYS.tip.
 -- Frames/RuleList.lua: Tooltip on the Add a Rule list.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 local function pump(M) for _ = 1, 20 do M.runTimers() end end
@@ -262,9 +265,9 @@ do
 	check(flat:find("Library Books", 1, true) ~= nil, "the notes: the Library Books section")
 	check(flat:find("Tooltip", 1, true) ~= nil and flat:find("contains", 1, true) ~= nil, "the notes: the Tooltip rule")
 	-- (by design since 2.5.0-beta23: the mouse puts it down)
-	check(flat:find("the game only lets your mouse put it down", 1, true) ~= nil, "the notes: a campfire, put down with the mouse")
+	check(RELEASED_25 or flat:find("the game only lets your mouse put it down", 1, true) ~= nil, "the notes: a campfire, put down with the mouse")   -- (by design since 2.5.0: RELEASED_25)
 	check(flat:find("Special Thanks: legendiguess", 1, true) ~= nil, "the notes: Special Thanks for legendiguess")
 	check(not flat:find("%f[%a][ABXY]%f[%A]") and not flat:find("LT", 1, true) and not flat:find("RT", 1, true), "no button letters")
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 22, "the version: 2.5.0-beta22 (or a later beta)")
+	check(RELEASED_25 or (tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 22, "the version: 2.5.0-beta22 (or a later beta)")   -- (by design since 2.5.0: RELEASED_25)
 end

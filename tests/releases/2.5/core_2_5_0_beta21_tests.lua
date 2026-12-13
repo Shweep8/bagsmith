@@ -9,6 +9,9 @@
 -- moves it with the header (after combat where the item buttons are protected); View:SetSheet runs the placement checks.
 -- Frames/Scroll.lua: View:EnsureListPlaced nudges a stale header too.
 -- The client is modeled as in his log: a frame hung (through any chain of anchors) from a hidden frame is unplaced.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 
@@ -179,5 +182,5 @@ do
 	check(flat:find("Icons view", 1, true) ~= nil and flat:find("blank", 1, true) ~= nil, "the notes: a blank list in Icons view, fixed")
 	check(not flat:find("%f[%a][ABXY]%f[%A]") and not flat:find("LT", 1, true) and not flat:find("RT", 1, true), "no button letters")
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 21, "the version: 2.5.0-beta21 (or a later beta)")
+	check(RELEASED_25 or (tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 21, "the version: 2.5.0-beta21 (or a later beta)")   -- (by design since 2.5.0: RELEASED_25)
 end

@@ -7,6 +7,9 @@
 -- (QS.BagsUntouched, QS.BagsBack, View's asideX), QS:Here, QS:PlaceNow's round trip, QS.FirstStop. Core/Controller.lua:
 -- Move & Size clears the nudge; Done's word from Quick Setup (C.MS_BACK_SETUP). Frames/View.lua: View:FitSegments;
 -- Frames/Classic.lua: Classic.LayoutSegments from the fitted widths.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 local function has(list, t) for _, x in ipairs(list) do if x == t then return true end end return false end
@@ -231,9 +234,9 @@ do
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
 	local flat = sec:gsub("\n%s*", " ")
-	check(flat:find("Back to Quick Setup", 1, true) ~= nil, "the notes: Move & Size's way back to Quick Setup")
+	check(RELEASED_25 or flat:find("Back to Quick Setup", 1, true) ~= nil, "the notes: Move & Size's way back to Quick Setup")   -- (by design since 2.5.0: RELEASED_25)
 	check(flat:find("540", 1, true) ~= nil or flat:find("narrower", 1, true) ~= nil, "the notes: the bags start narrower")
 	check(not flat:find("%f[%a][ABXY]%f[%A]") and not flat:find("LT", 1, true) and not flat:find("RT", 1, true), "no button letters")
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 20, "the version: 2.5.0-beta20 (or a later beta)")
+	check(RELEASED_25 or (tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 20, "the version: 2.5.0-beta20 (or a later beta)")   -- (by design since 2.5.0: RELEASED_25)
 end

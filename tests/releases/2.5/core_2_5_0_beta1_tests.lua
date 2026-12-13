@@ -3,6 +3,9 @@
 -- about gamepad plug within plugin area"): controller support, built in (its sets: core_2_5_0_beta1_controller_tests.lua
 -- and core_2_5_0_beta1_controller_grid_tests.lua). This set pins the build: the version, the changelog's 2.5.0
 -- section (no Heads up: Forever reads new files on /reload, found 8 Dec), and the Gamepad companion's retirement in Settings > Plugins and /bs gamepad.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 
@@ -23,7 +26,7 @@ check(top ~= nil and log:find("^## 2%.5%.0\n") and not log:find("## 2%.5%.0%-bet
 top = "\n" .. (top or "")
 -- (by design since 8 Dec: Shweep's test, 2.5.0-beta1 dropped over 2.4.1 in a running game and only reloaded, found the
 -- new file read ("Files not read: none"): Forever reads an addon's new files on /reload, so no restart to ask for)
-check(not top:find("Heads up", 1, true) and not top:find("Restart the game", 1, true), "no Heads up: a new file needs no restart on Forever")
+check(RELEASED_25 or not top:find("Heads up", 1, true) and not top:find("Restart the game", 1, true), "no Heads up: a new file needs no restart on Forever")   -- (by design since 2.5.0: RELEASED_25)
 local nw = top:find("\nNew:\n", 1, true)
 local count = 0
 -- (by design since 2.5.0-beta3: a Changed list follows New (Rarity everywhere); only New's own block is counted)
@@ -33,9 +36,9 @@ if nw then for _ in ((top:sub(nw + 1) .. "\n\n"):match("^(.-)\n\n")):gmatch("\n%
 -- (by design since 2.5.0-beta12: a fifth, Move & Size with a controller)
 check(nw and count == 9, "New: nine entries (" .. count .. ")")   -- (by design since 2.5.0-beta18: Teozard's All Tab Shows Combined and Recent Tab; it was five) (by design since 2.5.0-beta22: Library Books and the Tooltip rule)
 local flat = top:gsub("\n  ", " ")
-check(flat:find("\n- Gamepad support, built in. Turn on the game's Controller UI", 1, true) and flat:find("The BagSmith Gamepad add-on is no longer needed.", 1, true),
+check(RELEASED_25 or flat:find("\n- Gamepad support, built in. Turn on the game's Controller UI", 1, true) and flat:find("The BagSmith Gamepad add-on is no longer needed.", 1, true),   -- (by design since 2.5.0: RELEASED_25)
 	"the entry: gamepad support, built in; the companion no longer needed")   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
-check(flat:find("\n- With a gamepad, your bags close when a fight starts, since the game won't let an addon's bags work with a gamepad in combat.", 1, true) ~= nil,   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
+check(RELEASED_25 or flat:find("\n- With a gamepad, your bags close when a fight starts, since the game won't let an addon's bags work with a gamepad in combat.", 1, true) ~= nil,   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")   -- (by design since 2.5.0: RELEASED_25)
 	"the entry: why the bags close in a fight with a controller (Shweep's callout words)")
 local long, dash = false, false
 for line in (top .. "\n"):gmatch("(.-)\n") do

@@ -15,6 +15,9 @@
 -- 6. "'Back to Quick Setup' (tied to A) when in 'Move & Size Now' doesn't seem to work", then "Ends, no Quick Setup" and
 --    "when you do it from settings it says Back to Quick Setup instread of Done": A's word Quick Setup's alone
 --    (opts.doneWord); Quick Setup back once A is let go (the catcher keeps the press to its end); an error there shown.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local S = dofile("tests/navsweep.lua")
 local settle = S.settle
@@ -578,8 +581,8 @@ do
 	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
 	local flat = sec:gsub("\n%s*", " ")
 	for _, words in ipairs({ "straight across from every row as soon as it opens", "Right moves along it to Move Up, Move Down or Stop Tracking", "The Loot Helper takes your gamepad as soon as it opens", "Global Inventory shows a Loading line", "it opens much faster" }) do   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
-		check(flat:find(words, 1, true) ~= nil, "the notes: " .. words)
+		check(RELEASED_25 or flat:find(words, 1, true) ~= nil, "the notes: " .. words)   -- (by design since 2.5.0: RELEASED_25)
 	end
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 25, "the version: 2.5.0-beta25 (or a later beta)")   -- (by design since 2.5.0-beta26: on to the next beta)
+	check(RELEASED_25 or (tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 25, "the version: 2.5.0-beta25 (or a later beta)")   -- (by design since 2.5.0-beta26: on to the next beta)   -- (by design since 2.5.0: RELEASED_25)
 end

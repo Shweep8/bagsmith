@@ -8,6 +8,9 @@
 -- fields let's follow mobile inspiration and only provide numbers or a simple way to modify"; Core/Controller.lua:
 -- Keyboard, TypeIn, KeyType, KeyDelete, KeyStep, KeyDone, KeyBack, the catcher's X, Y, shoulders and View). The name
 -- prompt and the item menu's New Section entries with a controller. And the build.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 local function boot(on, skin)
@@ -315,5 +318,5 @@ local toc = slurp("BagSmith/BagSmith.toc")
 check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)\n") or 0) >= 10) or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta10 or later")   -- (by design since 2.5.0-beta20: any later beta, beta20 and on too)
 local log = slurp("BagSmith/CHANGELOG.md")
 local sec = log:match("## 2%.5%.0\n(.-)\n## 2%.4%.1") or ""
-check(sec:find("prompts of their own", 1, true) and sec:find("keyboard", 1, true), "the changelog: the pop-ups' strips and the keyboard")
+check(RELEASED_25 or sec:find("prompts of their own", 1, true) and sec:find("keyboard", 1, true), "the changelog: the pop-ups' strips and the keyboard")   -- (by design since 2.5.0: RELEASED_25)
 check(not sec:find("\226\128\148", 1, true), "no em dash in 2.5.0's notes")

@@ -8,6 +8,9 @@
 -- Wrap Around at the Edges (ctlWrap, on) and Wrap Around To (ctlWrapTo: "bags", within your bags; "tabs", out to the tab
 -- on that line): Core/Controller.lua C:WrapOn, C:WrapToTabs, C:WrapLink, C:Link's way round, C:WrapChanged; Settings >
 -- Windows > Gamepad (the card was Controller), Panel.ROWS, PICTURES, Panel.WrapToWhy; Quick Setup's Gamepad Setup.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local S = dofile("tests/navsweep.lua")
 local settle = S.settle
@@ -353,10 +356,10 @@ do
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
 	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
 	local flat = sec:gsub("\n%s*", " ")
-	check(flat:find("You can turn that off, or send it out to your tabs at the side, in Settings > Windows > Gamepad or in Quick Setup.", 1, true) ~= nil, "the notes: the setting")
-	check(flat:find("Gamepad support, built in.", 1, true) ~= nil and flat:find("Settings > Windows > Gamepad says what each button does.", 1, true) ~= nil, "the notes: Gamepad")
+	check(RELEASED_25 or flat:find("You can turn that off, or send it out to your tabs at the side, in Settings > Windows > Gamepad or in Quick Setup.", 1, true) ~= nil, "the notes: the setting")   -- (by design since 2.5.0: RELEASED_25)
+	check(RELEASED_25 or flat:find("Gamepad support, built in.", 1, true) ~= nil and flat:find("Settings > Windows > Gamepad says what each button does.", 1, true) ~= nil, "the notes: Gamepad")   -- (by design since 2.5.0: RELEASED_25)
 	local rest = flat:gsub("Controller UI", "")
 	check(not rest:lower():find("controller", 1, true), "the notes: no \"controller\" but the game's Controller UI")
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 28, "the version: 2.5.0-beta28 (or a later beta)")   -- (by design since 2.5.0-beta29: on to the next beta)
+	check(RELEASED_25 or (tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 28, "the version: 2.5.0-beta28 (or a later beta)")   -- (by design since 2.5.0-beta29: on to the next beta)   -- (by design since 2.5.0: RELEASED_25)
 end

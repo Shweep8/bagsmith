@@ -10,6 +10,9 @@
 -- (Picker:ControllerLinks), Settings' B (Panel:FoldFromInside), the windows handed over. tests/mock.lua and
 -- tests/layout.lua: a frame's true parent kept apart, a scroll frame's child placed by it. The sweep of every window is
 -- its own two sets (core_2_5_0_beta14_nav_*).
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local S = dofile("tests/navsweep.lua")
 local settle = S.settle
@@ -327,9 +330,9 @@ do
 	local toc = slurp("BagSmith/BagSmith.toc")
 	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)\n") or 0) >= 14) or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta14 or later")   -- (by design since 2.5.0-beta20: any later beta, beta20 and on too)
 	local cl = (slurp("BagSmith/CHANGELOG.md"):match("## 2%.5%.0\n(.-)\n## 2%.4%.1") or ""):gsub("\n  ", " ")
-	check(cl:find("inside the window or out", 1, true) and cl:find("along the row or column", 1, true), "the changelog: the tabs wherever they are, every move along its row or column")
-	check(cl:find("Back folds the card you're in", 1, true) and cl:find("the icons scroll as you move", 1, true) and cl:find("shows or hides an item's characters", 1, true),
+	check(RELEASED_25 or cl:find("inside the window or out", 1, true) and cl:find("along the row or column", 1, true), "the changelog: the tabs wherever they are, every move along its row or column")   -- (by design since 2.5.0: RELEASED_25)
+	check(RELEASED_25 or cl:find("Back folds the card you're in", 1, true) and cl:find("the icons scroll as you move", 1, true) and cl:find("shows or hides an item's characters", 1, true),   -- (by design since 2.5.0: RELEASED_25)
 		"and Settings' B, the icon picker, Global Inventory's rows")
-	check(cl:find("each bag's own window", 1, true) and cl:find("its size shown right in the middle", 1, true), "and every window handed over, Move & Size's line")
+	check(RELEASED_25 or cl:find("each bag's own window", 1, true) and cl:find("its size shown right in the middle", 1, true), "and every window handed over, Move & Size's line")   -- (by design since 2.5.0: RELEASED_25)
 	check(not cl:find("\226\128\148", 1, true), "no em dashes in the changelog")
 end

@@ -6,6 +6,9 @@
 -- suggestions (SuggestSource, SuggestIndex, Suggest, KeySuggest, KeySuggested, KeyComplete), the catcher's RB, the
 -- strip's Complete; the boxes' words and titles (View, Popups, SettingsPanel, MakeRoom, Disenchant, SectionsUI).
 -- tests/mock.lua: M.render, a line as the game shows it. Move & Size has a set of its own (beta12_movesize).
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 local function boot(skin)
@@ -205,4 +208,4 @@ check(tin and not tin:find("CreateFrame", 1, true), "TypeIn still makes none")
 local toc = slurp("BagSmith/BagSmith.toc")
 check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)\n") or 0) >= 12) or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta12 or later")   -- (by design since 2.5.0-beta20: any later beta, beta20 and on too)
 local cl = slurp("BagSmith/CHANGELOG.md"):match("## 2%.5%.0\n(.-)\n## 2%.4%.1") or ""
-check(cl:gsub("\n  ", " "):find("it suggests words from what's really there", 1, true) and cl:gsub("\n  ", " "):find("same window frame as your bags", 1, true), "the changelog: suggestions and the Classic frame")
+check(RELEASED_25 or cl:gsub("\n  ", " "):find("it suggests words from what's really there", 1, true) and cl:gsub("\n  ", " "):find("same window frame as your bags", 1, true), "the changelog: suggestions and the Classic frame")   -- (by design since 2.5.0: RELEASED_25)

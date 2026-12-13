@@ -8,6 +8,9 @@
 -- Core/Controller.lua: C:SideLines' wrapTo (every list button's tab on its own line, the tabs only), C:Link's way round
 -- with Your Tabs, C:ReturnFocus(f, prefer). Core/Disenchant.lua: DE:GamepadStop, the Helper's f.ctlLinks (Up from the
 -- list into its buttons), DE:OnLootClosed's hand-back onto it.
+-- (by design since 2.5.0: the release itself, 2.5.0 with no beta mark, is later than any beta, and its notes were
+-- consolidated at production; core_2_5_0_tests.lua pins the 2.5.0 section as shipped)
+local RELEASED_25 = (function() local f = io.open("BagSmith/BagSmith.toc", "rb"); local t = f and f:read("*a") or ""; if f then f:close() end; local v = t:match("\n## Version: ([^\n]+)\n") or ""; return not v:find("^2%.5%.0%-") end)()
 
 local S = dofile("tests/navsweep.lua")
 local settle = S.settle
@@ -283,9 +286,9 @@ do
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
 	local sec = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## ")
 	local flat = sec:gsub("\n%s*", " ")
-	check(flat:find("Sent to your tabs, you land on the tab across from you, or on the handle when they're folded.", 1, true) ~= nil, "the notes: Your Tabs, the tab across")
-	check(flat:find("Up from its list goes to Disenchant", 1, true) ~= nil, "the notes: the Helper's Up")
-	check(flat:find("right on Disenchant for the next item", 1, true) ~= nil, "the notes: back on Disenchant")
+	check(RELEASED_25 or flat:find("Sent to your tabs, you land on the tab across from you, or on the handle when they're folded.", 1, true) ~= nil, "the notes: Your Tabs, the tab across")   -- (by design since 2.5.0: RELEASED_25)
+	check(RELEASED_25 or flat:find("Up from its list goes to Disenchant", 1, true) ~= nil, "the notes: the Helper's Up")   -- (by design since 2.5.0: RELEASED_25)
+	check(RELEASED_25 or flat:find("right on Disenchant for the next item", 1, true) ~= nil, "the notes: back on Disenchant")   -- (by design since 2.5.0: RELEASED_25)
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 30, "the version: 2.5.0-beta30 (or a later beta)")   -- (by design since 2.5.0-beta31: on to the next beta)
+	check(RELEASED_25 or (tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 30, "the version: 2.5.0-beta30 (or a later beta)")   -- (by design since 2.5.0-beta31: on to the next beta)   -- (by design since 2.5.0: RELEASED_25)
 end
