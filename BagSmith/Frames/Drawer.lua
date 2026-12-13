@@ -27,7 +27,11 @@ function Drawer:Create()
 	f:HookScript("OnShow", syncButton); f:HookScript("OnHide", syncButton)
 	-- (2.5.0-beta25, Shweep on beta24: "Can't get to Currency Panel anymore after opening it") with a controller, the
 	-- bags' ways into it and out of it are read again once it opens, closes or changes (Core/Controller.lua)
-	local function beside() if ns.Controller and ns.Controller.BesideChanged then ns.Controller:BesideChanged() end end
+	-- (2.5.0-beta32) and Filters, open beside the bags where BagSmith put it, moves past it (Popups:FollowBeside)
+	local function beside()
+		if ns.Controller and ns.Controller.BesideChanged then ns.Controller:BesideChanged() end
+		if ns.Popups and ns.Popups.FollowBeside then ns.Popups:FollowBeside() end
+	end
 	f:HookScript("OnShow", beside); f:HookScript("OnHide", beside)
 	f:SetWidth(WIDTH)
 	f:SetFrameStrata("HIGH")

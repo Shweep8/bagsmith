@@ -2085,7 +2085,8 @@ end)()
 	P:OpenFilters(main, "browse"); P.filter.dragBar:GetScript("OnDragStop")(); P.filter:Hide()
 	bank.btnFilter:GetScript("OnClick")(bank.btnFilter)
 	local bf = P.filters[bank]
-	check(bf and bf:IsShown() and bf:GetNumPoints() > 0 and bf.points[1][2] == bank.search,
+	-- (by design since 2.5.0-beta32: placed beside its window, or under its search box while the window has no place yet)
+	check(bf and bf:IsShown() and bf:GetNumPoints() > 0 and (bf.points[1][2] == bank.frame or bf.points[1][2] == bank.search),
 		"bank Filter button opens a placed panel after the bags panel was moved")
 	bf:Hide()
 	bank.tabAdd:GetScript("OnClick")(bank.tabAdd)

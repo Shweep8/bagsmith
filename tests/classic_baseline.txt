@@ -126,6 +126,10 @@
 #   group is 182 (main.6.1, bank.6.1; was 178), which leaves 12 px a button to share and Classic shares it evenly, as it
 #   has since 1.4.0-beta8 (By Section 72, was 64; By Bag 50 at 132, was 54 at 124); Sort follows 4 px later (main.6.2,
 #   bank.6.2: 250, was 246). Both scenarios checked to differ in those 9 lines only; then re-recorded.
+# 2.5.0-beta32 (Shweep: "can we have filters window go the the left or right of the bag window from now on and not
+#   directly over it by default"): Filters opens beside its window, top to top (filter: at TOPLEFT of the window's
+#   TOPRIGHT, 10 px out, where the snapshot's screen has room on the right; was under its search box). Both scenarios
+#   checked to differ in that one line only; then re-recorded.
 == classic
 look main bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=540 h=560 at=BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-80,140
 look main.1 w=nil h=54 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
@@ -413,7 +417,7 @@ look settings.7.r1 w=58 h=58 at=TOPLEFT,parent,TOPLEFT,-5,7 layer=OVERLAY/nil
 look settings.7.r4 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/2
 look settings.7.r5 color=0.07,0.07,0.06,0.35 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/4
 look settings.8 w=nil h=nil at=TOPRIGHT,settings,TOPRIGHT,-4,-4 level=11
-look filter bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=480 h=440 at=TOPLEFT,BagSmithFrameSearch,BOTTOMLEFT,-4,-2
+look filter bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=480 h=440 at=TOPLEFT,BagSmithFrame,TOPRIGHT,10,0
 look filter.r2 text=0.60,0.55,0.45,1.00
 look filter.r3 text=0.60,0.55,0.45,1.00
 look filter.r4 text=0.98,0.78,0.46,1.00
@@ -917,7 +921,7 @@ look settings.7.r1 w=58 h=58 at=TOPLEFT,parent,TOPLEFT,-5,7 layer=OVERLAY/nil
 look settings.7.r4 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/2
 look settings.7.r5 color=0.07,0.07,0.06,0.35 w=nil h=nil at=TOPLEFT,parent,TOPLEFT,4,-4;BOTTOMRIGHT,parent,BOTTOMRIGHT,-4,4 layer=BACKGROUND/4
 look settings.8 w=nil h=nil at=TOPRIGHT,settings,TOPRIGHT,-4,-4 level=11
-look filter bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=480 h=440 at=TOPLEFT,BagSmithFrameSearch,BOTTOMLEFT,-4,-2
+look filter bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=480 h=440 at=TOPLEFT,BagSmithFrame,TOPRIGHT,10,0
 look filter.r2 text=0.60,0.55,0.45,1.00
 look filter.r3 text=0.60,0.55,0.45,1.00
 look filter.r4 text=0.98,0.78,0.46,1.00

@@ -125,6 +125,159 @@ do
 end
 
 ------------------------------------------------------------------------
+-- 5. Filters, a window of its own beside the bags
+-- Shweep on beta31: "when filters window is up you can get dropped behind it back to the bag", "seems to happen if you
+-- go the edge of the filters window and keep going left or right", "doesn't seem like it is being treated like a
+-- proper window, can't switch to it either", and "can we have filters window go the the left or right of the bag
+-- window from now on and not directly over it by default". Frames/Popups.lua: built on its own (it was inside the bags
+-- window, its buttons the bags' too: their links led its outer edges to the bags' pieces beside it), handed over as
+-- BagSmith's other windows are, closed with its window, placed beside it (Popups:PlaceFilters).
+------------------------------------------------------------------------
+local S = dofile("tests/navsweep.lua")
+local function has(list, s) for _, x in ipairs(list) do if x == s then return true end end return false end
+local function stripWords(pad, f) local ft = f.ctlStrip; return (ft and ft.shown) and pad.prompts(ft) or {} end
+local function glowing(f) local face = f.ctlFace; return (face and face.ctlGlow and face.ctlGlow:IsShown()) and true or false end
+local function jumpHint(f, which) local face = f.ctlFace; local h = face and face.ctlHints and face.ctlHints[which]; return (h and h:IsShown()) and true or false end
+local function beside(f, win)
+	local fl, fr, wl, wr = f:GetLeft(), f:GetRight(), win:GetLeft(), win:GetRight()
+	if not (fl and fr and wl and wr) then return nil end
+	if fr <= wl then return "left" elseif fl >= wr then return "right" end
+	return nil
+end
+-- every way out of each of its stops, by the links set on them (a way round answered as the game would ask)
+local function waysOut(pad, C, f)
+	local mine, out = {}, {}
+	for _, s in ipairs(C:StopsIn(f)) do mine[s.b] = true end
+	for b in pairs(mine) do
+		for _, d in ipairs({ "up", "down", "left", "right" }) do
+			local o = pad.links[b] and pad.links[b][d]
+			if pad.isWrap and pad.isWrap(o) then o = o() end
+			if type(o) == "table" and not mine[o] then out[#out + 1] = d end
+		end
+	end
+	return out, mine
+end
+for _, skin in ipairs({ "modern", "classic" }) do
+	local L = " (" .. skin .. ")"
+	local n, M, pad, N = S.boot({ skin = skin })
+	local C, V, Pp = n.Controller, n.Window.main, n.Popups
+	C:Link(V, true); S.settle(M)
+	pad.select(V.frame, C:FirstItem(V)); S.settle(M)
+	check(pad.focused == V.frame, "(setup) your bags have the gamepad" .. L)
+	Pp:OpenFilters(V, "browse"); S.settle(M)
+	local f = Pp.filter
+	check(f:GetParent() ~= V.frame, "Filters is a window of its own, not inside the bags window" .. L)
+	check(pad.focused == f and pad.current == f.checks[1], "opened, it has the gamepad, on its first choice" .. L)
+	check(f.ctlWindow == true and f.ctlStripKind == "window", "handed over as BagSmith's other windows are" .. L)
+	local w = stripWords(pad, f)
+	check(has(w, "PAD1 Select") and has(w, "PADLTRIGGER/PADRTRIGGER Switch Window") and has(w, "PAD2 Close"),
+		"its strip: Select, Switch Window, Close" .. L .. " (" .. table.concat(w, ", ") .. ")")
+	check(glowing(f), "it glows while it has the gamepad" .. L)
+	-- the report: its buttons the bags' too, and its edges leading into the bags
+	local inBags = 0
+	local _, mine = waysOut(pad, C, f)
+	for _, s in ipairs(C:ViewStops(V)) do if mine[s.b] then inBags = inBags + 1 end end
+	check(next(mine) ~= nil and inBags == 0, "none of its buttons is the bags' (" .. inBags .. ")" .. L)
+	C:Link(V, true); S.settle(M)
+	local out = waysOut(pad, C, f)
+	check(#out == 0, "the bags linked again: no press leads out of Filters into the bags (" .. table.concat(out, ", ") .. ")" .. L)
+	pad.click(f.checks[2]); S.settle(M)   -- a filter changed: the bags filter and are linked again
+	C:Link(V, true); S.settle(M)
+	out = waysOut(pad, C, f)
+	check(#out == 0 and pad.focused == f, "a filter changed: still none, Filters still has the gamepad" .. L)
+	S.check("Filters" .. L, N, f, f.checks[1])
+	-- the triggers, both ways
+	local side = beside(f, V.frame)
+	check(side ~= nil, "Filters stands beside the bags, not over them" .. L)
+	local toBags = side == "left" and "right" or "left"
+	check(pad.trigger(toBags) and pad.focused == V.frame, "a trigger: the bags" .. L)
+	check(jumpHint(f, side) and not glowing(f), "Filters shows the trigger back to it, unlit" .. L)
+	check(pad.trigger(side) and pad.focused == f and glowing(f), "the other trigger: Filters again (switching to it works)" .. L)
+	pad.back(f); S.settle(M)
+	check(not f:IsShown() and pad.focused == V.frame, "Back closes it, the gamepad back on the bags" .. L)
+	check((n.errors or 0) == 0, "no errors" .. L)
+end
+
+-- its place
+do
+	local n, M, pad = S.boot({ skin = "modern" })
+	local V, Pp = n.Window.main, n.Popups
+	local win = V.frame
+	local function at(x)   -- the bags' top left at x
+		win:ClearAllPoints(); win:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, 700); S.settle(M)
+	end
+	local function open() Pp:OpenFilters(V, "browse"); S.settle(M); return Pp.filter end
+	local sw = UIParent:GetWidth()
+	at(sw - (win:GetWidth() or 540) - 40)
+	local f = open()
+	check(beside(f, win) == "left", "bags at the screen's right: Filters to their left")
+	check(math.abs((f:GetTop() or 0) - (win:GetTop() or -1)) < 1, "top to top with the bags")
+	check(math.abs((win:GetLeft() - f:GetRight()) - Pp.FILTERS_GAP) < 1, "a small gap between them")
+	f:Hide(); S.settle(M)
+	at(40)
+	f = open()
+	check(beside(f, win) == "right", "bags at the screen's left: to their right")
+	f:Hide(); S.settle(M)
+	-- the side with more room when both fit
+	at(math.floor((sw - (win:GetWidth() or 540)) / 2) + 30)
+	f = open()
+	check(beside(f, win) == "left", "both sides fit: the one with more room (left)")
+	f:Hide(); S.settle(M)
+	-- past the tabs standing on that side
+	at(sw - (win:GetWidth() or 540) - 40)
+	local tp = V.TabsPast
+	V.TabsPast = function(_, s) return s == "left" and 36 or 0 end
+	f = open()
+	check(math.abs((win:GetLeft() - f:GetRight()) - (Pp.FILTERS_GAP + 36)) < 1, "past the bags' tabs on that side")
+	V.TabsPast = tp
+	f:Hide(); S.settle(M)
+	-- past the Currency Drawer when it's open there; opening it moves Filters along
+	f = open()
+	n.Drawer.side = nil
+	n.db.side = "left"; n.Drawer:Show(); S.settle(M)
+	local d = n.Drawer.frame
+	check(d:IsShown() and n.Drawer.side == "left", "(setup) the Currency Drawer open on the bags' left")
+	check(f:GetRight() <= d:GetLeft() + 0.5, "the drawer opened: Filters moves past it, not over it")
+	n.Drawer:Hide(); S.settle(M)
+	check(math.abs((win:GetLeft() - f:GetRight()) - Pp.FILTERS_GAP) < 1, "the drawer closed: beside the bags again")
+	f:Hide(); S.settle(M)
+	-- moved by the player: kept
+	f = open()
+	f:ClearAllPoints(); f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", 100, 500); f.moved = true
+	f:Hide(); S.settle(M)
+	f = open()
+	check(math.abs((f:GetLeft() or 0) - 100) < 1, "moved by the player: it opens where they put it")
+	f.moved = nil
+	f:Hide(); S.settle(M)
+	-- drawn at the bags' Scale, as it was inside them
+	-- (the mock keeps a scale set and doesn't read it back: the game's GetScale, as the window's own)
+	win.GetScale = function(self) return self.scale or 1 end
+	n.db.scale = 0.8; n:Fire("SETTINGS_CHANGED", "scale"); V:ApplySize(); S.settle(M)
+	f = open()
+	check(math.abs((f.scale or 1) - 0.8) < 0.001 and math.abs((f.scale or 1) - win:GetScale()) < 0.001, "drawn at the bags' Scale")
+	n.db.scale = 1; V:ApplySize(); n:Fire("SETTINGS_CHANGED", "scale"); S.settle(M)
+	check(math.abs((f.scale or 0) - 1) < 0.001 and beside(f, win) ~= nil, "Scale changed while open: it follows, still beside")
+	-- closes with its window, and doesn't come back on its own
+	win:Hide(); S.settle(M)
+	check(not f:IsShown(), "the bags closed: Filters closes with them")
+	n.Window:Show(); S.settle(M)
+	check(not f:IsShown(), "the bags opened again: Filters stays closed until asked for")
+	check((n.errors or 0) == 0, "its place: no errors")
+end
+-- with the mouse (no gamepad)
+do
+	local n, M = boot("classic")
+	n.Window:Show(); settle(M)
+	local V = n.Window.main
+	n.Popups:OpenFilters(V, "browse"); settle(M)
+	local f = n.Popups.filter
+	check(f:IsShown() and f:GetParent() ~= V.frame, "with the mouse: Filters opens, a window of its own")
+	n.Popups:ToggleFilters(V); settle(M)
+	check(not f:IsShown(), "the Filter button closes it again")
+	check((n.errors or 0) == 0, "with the mouse: no errors")
+end
+
+------------------------------------------------------------------------
 -- The version
 ------------------------------------------------------------------------
 do

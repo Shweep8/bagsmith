@@ -335,9 +335,17 @@ local function whereBags(view)
 end
 
 function Popups:BuildFilters(view)
-	local f = popupFrame(nil, view.frame, FW)
+	-- (2.5.0-beta32, Shweep on beta31: "when filters window is up you can get dropped behind it back to the bag", "if
+	-- you go the edge of the filters window and keep going left or right", "doesn't seem like it is being treated like a
+	-- proper window, can't switch to it either") A window of its own, no longer inside its bags window: inside it, its
+	-- buttons were the bags' too (the bags' gamepad links took them in and, each time they were linked again, led their
+	-- outer edges to the bags' pieces beside them, while the game still had Filters as the window in use, so the
+	-- triggers couldn't go back to it). It still closes with its window and is drawn at the window's Scale
+	-- (Popups:PlaceFilters).
+	local f = popupFrame(nil, UIParent, FW)
 	f:SetMovable(true); f:SetClampedToScreen(true)
 	f.view = view
+	view.frame:HookScript("OnHide", function() if f:IsShown() then f:Hide() end end)
 	self.filters = self.filters or {}
 	self.filters[view] = f
 	-- Every color painted here is remembered and painted again on a skin
@@ -406,10 +414,12 @@ function Popups:BuildFilters(view)
 	end)
 	search:SetScript("OnEscapePressed", function(box) box:ClearFocus() end)
 	f.search = search
-	-- (2.5.0-beta4) with a controller, the panel takes it, starting on its first choice; (2.5.0-beta10) its strip says
-	-- Select and Back, and A on its search box opens BagSmith's keyboard
-	if ns.Controller and ns.Controller.WatchPopup then
-		ns.Controller:WatchPopup(f, function(fr) return fr.checks and fr.checks[1] end, "basic")
+	-- (2.5.0-beta4) with a controller, the panel takes it, starting on its first choice; (2.5.0-beta10) A on its search
+	-- box opens BagSmith's keyboard; (2.5.0-beta32) handed over as BagSmith's other windows are: its glow, its own strip
+	-- (Select, Switch Window, Close) and the game's LT / RT pictures, the triggers going between it and the bags
+	if ns.Controller and ns.Controller.WatchWindow then
+		f.ctlFirst = function(fr) return fr.checks and fr.checks[1] end
+		ns.Controller:WatchWindow(f)
 		ns.Controller:TypingBox(search)
 	end
 	local shint = fs(f); shint:SetPoint("TOPLEFT", FPAD, y - 28); tint(shint, "muted")
@@ -759,6 +769,64 @@ function Popups:SyncFilters()
 	self:UpdateCount(v)
 end
 
+-- (2.5.0-beta32, Shweep: "can we have filters window go the the left or right of the bag window from now on and not
+-- directly over it by default") Filters' place: beside its window, top to top, on the side with more room on the
+-- screen (the side it fits on, when it fits on only one), past the window's tabs when they stand on that side and past
+-- the Currency Drawer when it's open there. Drawn at its window's Scale, as it was inside it.
+Popups.FILTERS_GAP = 10
+function Popups:FiltersScale(view)
+	local win = view and view.frame
+	return (win and win.GetScale and win:GetScale()) or 1
+end
+function Popups:FiltersPast(view, side)
+	local past = (view.TabsPast and view:TabsPast(side)) or 0
+	local d = view.isMain and ns.Drawer and ns.Drawer.frame
+	if d and d:IsShown() and ns.Drawer.side == side then
+		past = 4 + (ns.Drawer.beyond or past) + ((d.GetWidth and d:GetWidth()) or 0)
+	end
+	return past
+end
+function Popups:FiltersSide(f, view)
+	local win = view.frame
+	local l, r = win:GetLeft(), win:GetRight()
+	if not (l and r) then return nil end
+	local w = (f.GetWidth and f:GetWidth()) or FW
+	local screenW = (UIParent:GetWidth() or 0) / self:FiltersScale(view)
+	local gap = self.FILTERS_GAP
+	local roomL = l - gap - self:FiltersPast(view, "left") - w
+	local roomR = screenW - (r + gap + self:FiltersPast(view, "right")) - w
+	if roomL >= 0 and roomR < 0 then return "left" end
+	if roomR >= 0 and roomL < 0 then return "right" end
+	return roomL >= roomR and "left" or "right"
+end
+function Popups:PlaceFilters(f, view)
+	f:SetScale(self:FiltersScale(view))
+	f:ClearAllPoints()
+	local side = self:FiltersSide(f, view)
+	if side == "left" then
+		f:SetPoint("TOPRIGHT", view.frame, "TOPLEFT", -self.FILTERS_GAP - self:FiltersPast(view, "left"), 0)
+	elseif side == "right" then
+		f:SetPoint("TOPLEFT", view.frame, "TOPRIGHT", self.FILTERS_GAP + self:FiltersPast(view, "right"), 0)
+	else
+		f:SetPoint("TOPLEFT", view.search, "BOTTOMLEFT", -4, -2)   -- (its window not placed yet: under its search box)
+	end
+	f.filtersSide = side
+end
+-- The Currency Drawer opened or closed beside the bags while Filters is open where BagSmith put it: placed again.
+function Popups:FollowBeside()
+	local f = self.filter
+	if f and f:IsShown() and not f.moved and self.view then self:PlaceFilters(f, self.view) end
+end
+ns:OnSignal("SETTINGS_CHANGED", function(key)
+	if not (key == nil or key == "scale" or key == "bagScale") then return end
+	-- (the next frame: once its window has its new Scale)
+	ns:NextFrame("popups:filters:scale", function()
+		for v, f in pairs(Popups.filters or {}) do
+			if f:IsShown() then if f.moved then f:SetScale(Popups:FiltersScale(v)) else Popups:PlaceFilters(f, v) end end
+		end
+	end)
+end)
+
 -- mode: nil/"browse" (Filter button), "new" (plus next to the tabs), "edit" (pencil on a custom tab)
 function Popups:OpenFilters(view, mode, sheetName)
 	-- One panel per window, built once.
@@ -772,11 +840,12 @@ function Popups:OpenFilters(view, mode, sheetName)
 	self.editing = (mode == "edit") and sheetName or nil
 	self.editingDB = self.editing and ns.db or nil   -- the profile this edit belongs to
 	self.editTab = self.editing and view.st.sheet or nil   -- (1.10.0-beta4) and the tab it was started on
-	-- Under its window's search box unless the player moved it. A panel with
-	-- no position would never draw, so one without any is always placed.
+	-- Beside its window unless the player moved it (2.5.0-beta32; under its search box before). A panel with no
+	-- position would never draw, so one without any is always placed.
 	if not f.moved or f:GetNumPoints() == 0 then
-		f:ClearAllPoints()
-		f:SetPoint("TOPLEFT", view.search, "BOTTOMLEFT", -4, -2)
+		self:PlaceFilters(f, view)
+	else
+		f:SetScale(self:FiltersScale(view))
 	end
 	if mode == "edit" then
 		-- Load the sheet's saved filters so they can be adjusted.

@@ -72,6 +72,9 @@ Changed:
   list already out. With a gamepad, Select or Right opens the list.
 - Rarity everywhere: the Sort button, the Filters window, rules and /bs sort now say Rarity, as Settings and Quick
   Setup already did.
+- The Filters window opens beside your bags now, on whichever side has room, instead of on top of them, so you can
+  watch your items change as you pick. It's a window of its own and closes with your bags, and with a gamepad it
+  glows while it's yours, the triggers switch between it and your bags, and moving past its edge keeps you in it.
 - With the Controller UI on, the magnifying glass on letters and books and the dressing-room cursor while you hold
   Ctrl don't show over items in your bags window. You can still read them and try items on just as before.
 - With the Controller UI on, Shift+click on an item in a bag window opens its menu at Split Stack, where the mouse
