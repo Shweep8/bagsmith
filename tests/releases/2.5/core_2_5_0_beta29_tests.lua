@@ -157,15 +157,16 @@ do
 	check(math.abs(scroll(V) + visible(V) - (ft + fh + 4)) <= 0.5 and inView(C, V, cons), "down onto it: its first row's bottom at the list's bottom, not its last row's (" .. scroll(V) .. ")")
 end
 do
-	-- a section of one item: the item itself, its whole height
-	local n, M, pad, N, V, C = boot({}, nil, { { id = 901, name = "Old Sword", q = 1, count = 1, stack = 1, class = 2, subclass = 7, type = "Weapon", sub = "One-Handed Swords", price = 7, equip = "INVTYPE_WEAPON" } })
-	local sword
-	for _, b in ipairs(V.used or {}) do if b:IsShown() and b.rec and b.rec.name == "Old Sword" then sword = b end end
-	local name = sword and C.SectionName(V, sword)
+	-- a section of one item, its name at the list's bottom edge: the item itself, its whole height
+	local n, M, pad, N, V, C = boot({}, nil, { { id = 902, name = "Broken Fang", q = 0, count = 1, stack = 1, class = 15, subclass = 0, type = "Miscellaneous", sub = "Junk", price = 3 } })
+	local fang
+	for _, b in ipairs(V.used or {}) do if b:IsShown() and b.rec and b.rec.name == "Broken Fang" then fang = b end end
+	local name = fang and C.SectionName(V, fang)
 	check(name and #itemsOf(V, name) == 1, "(setup) a section holding one item (" .. nm(name) .. ")")
-	V:SetScrollTagged(math.max(0, topOf(C, name) + select(4, C.Place(name)) + 4 - visible(V)))
+	V:SetScrollTagged(topOf(C, name) + select(4, C.Place(name)) + 4 - visible(V))
+	check(scroll(V) > 0 and inView(C, V, name) and not inView(C, V, fang), "(setup) its name at the bottom edge, the item below (" .. scroll(V) .. ")")
 	pad.select(V.frame, name)
-	check(inView(C, V, name) and inView(C, V, sword), "down onto its name: the one item in view, its whole height")
+	check(inView(C, V, name) and inView(C, V, fang), "down onto its name: the one item in view, its whole height")
 end
 
 ------------------------------------------------------------------------
@@ -345,8 +346,8 @@ do
 	check(not C:WindowHasGamepad(f), "C:WindowHasGamepad: no while BagSmith's gamepad support is off")
 	C.enabled = true
 	-- a window hidden, even one still marked as handed over (its hide not yet heard): nothing shown again
-	FCM.isUIFocused = false
 	f:Hide(); f.ctlOpen = true
+	FCM.isUIFocused = false
 	pad.calls = {}
 	C:ReturnFocus(f)
 	local back = false
