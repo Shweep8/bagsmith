@@ -18,7 +18,7 @@ local KINDS = {
 	{ 0, 5, "Consumable", "Food & Drink", "Food" }, { 7, 5, "Trade Goods", "Cloth", "Cloth" }, { 9, 1, "Recipe", "Leatherworking", "Recipe" },
 	{ 12, 0, "Quest", "Quest", "Quest" }, { 0, 7, "Consumable", "Bandage", "Bandage" }, { 0, 1, "Consumable", "Potion", "Potion" },
 }
-local function boot(p, recent)
+local function boot(p, recent, extra)
 	local all = {}
 	for k, kd in ipairs(KINDS) do for i = 1, 5 do all[#all + 1] = item(k * 100 + i, kd[5] .. " " .. i, kd[1], kd[2], kd[3], kd[4]) end end
 	local B0 = {}
@@ -27,6 +27,7 @@ local function boot(p, recent)
 	for k, v in pairs(p or {}) do prof[k] = v end
 	local n, M, pad, N = S.boot(prof, B0)
 	for i = 17, #all do M.put(1, i - 16, all[i]) end
+	for i, it in ipairs(extra or {}) do M.put(1, #all - 16 + i, it) end
 	M.fire("BAG_UPDATE", 1); M.fire("BAG_UPDATE_DELAYED"); settle(M, 4)
 	if recent then
 		local rec
@@ -129,12 +130,42 @@ do
 	pad.select(V.frame, recipes)
 	check(inView(C, V, recipes) and math.abs(topOf(C, recipes) - scroll(V) - 4) <= 0.5, "too short for both: the name in view, at the top (" .. topOf(C, recipes) - scroll(V) .. ")")
 	V.ScrollRange, V.scroll.GetHeight = realRange, realGH
+	-- a name already in view at the list's bottom edge, its first row cut off below it: the row comes in, just far enough
+	V:SetScrollTagged(topOf(C, trade) + select(4, C.Place(trade)) + 4 - visible(V))
+	check(inView(C, V, trade) and not inView(C, V, row[1]), "(setup) Trade Goods' name at the bottom edge, its first row below")
+	pad.select(V.frame, trade)
+	check(inView(C, V, trade) and inView(C, V, row[1]) and math.abs(scroll(V) + visible(V) - (rt + rh + 4)) <= 0.5, "a name in view, its row cut off: the row comes in, just far enough")
 	-- moving onto an item: as before, just the item
 	V:SetScrollTagged(0)
 	local qrow = itemsOf(V, head(C, V, "Quest"))
 	pad.select(V.frame, qrow[1])
 	local _, qt, _, qh = C.Place(qrow[1])
 	check(math.abs(scroll(V) + visible(V) - (qt + qh + 4)) <= 0.5, "down onto an item: just far enough for it, as before")
+end
+
+do
+	-- a section of two rows below another: just its first row, not its last
+	local n, M, pad, N, V, C = boot({ recentSection = true }, "Cloth 3")
+	local cons = head(C, V, "Consumables")
+	local rows = itemsOf(V, cons)
+	local _, ft, _, fh = C.Place(rows[1])
+	local _, lt = C.Place(rows[#rows])
+	check(lt > ft + 0.5, "(setup) Consumables has two rows, below Recent")
+	V:SetScrollTagged(0)
+	check(inView(C, V, cons) and not inView(C, V, rows[1]), "(setup) its name in view, its first row cut off")
+	pad.select(V.frame, cons)
+	check(math.abs(scroll(V) + visible(V) - (ft + fh + 4)) <= 0.5 and inView(C, V, cons), "down onto it: its first row's bottom at the list's bottom, not its last row's (" .. scroll(V) .. ")")
+end
+do
+	-- a section of one item: the item itself, its whole height
+	local n, M, pad, N, V, C = boot({}, nil, { { id = 901, name = "Old Sword", q = 1, count = 1, stack = 1, class = 2, subclass = 7, type = "Weapon", sub = "One-Handed Swords", price = 7, equip = "INVTYPE_WEAPON" } })
+	local sword
+	for _, b in ipairs(V.used or {}) do if b:IsShown() and b.rec and b.rec.name == "Old Sword" then sword = b end end
+	local name = sword and C.SectionName(V, sword)
+	check(name and #itemsOf(V, name) == 1, "(setup) a section holding one item (" .. nm(name) .. ")")
+	V:SetScrollTagged(math.max(0, topOf(C, name) + select(4, C.Place(name)) + 4 - visible(V)))
+	pad.select(V.frame, name)
+	check(inView(C, V, name) and inView(C, V, sword), "down onto its name: the one item in view, its whole height")
 end
 
 ------------------------------------------------------------------------
@@ -223,6 +254,8 @@ do
 	check(pad.focused == LF, "(setup) the loot window takes the gamepad")
 	LF:Hide(); FCM2:FrameHidden(LF)
 	check(not FCM2.isUIFocused and pad.returnedToPlayer, "(setup) and on closing gives it to the player, not the Helper (the report)")
+	local idle = FCM2.focusedFrame
+	check(idle ~= nil and not C:WindowHasGamepad(idle), "C:WindowHasGamepad: no for the window the game keeps as its first while off its windows (" .. tostring(idle ~= nil) .. ")")
 	pad.calls = {}
 	M.fire("LOOT_CLOSED"); settle(M, 4)
 	check(pad.focused == f and FCM2.isUIFocused, "the loot window closed: the Helper has your gamepad again")
@@ -308,6 +341,18 @@ do
 	C:ReturnFocus(f)
 	check(pad.focused == f and FCM.isUIFocused, "the Helper, the game off its windows: handed back")
 	check(not C:WindowHasGamepad(plain), "C:WindowHasGamepad: no for a window without it")
+	C.enabled = false
+	check(not C:WindowHasGamepad(f), "C:WindowHasGamepad: no while BagSmith's gamepad support is off")
+	C.enabled = true
+	-- a window hidden, even one still marked as handed over (its hide not yet heard): nothing shown again
+	FCM.isUIFocused = false
+	f:Hide(); f.ctlOpen = true
+	pad.calls = {}
+	C:ReturnFocus(f)
+	local back = false
+	for _, x in ipairs(pad.shown) do if x == f then back = true end end
+	check(not f:IsShown() and not back and pad.focused ~= f, "a hidden window: nothing handed back")
+	f.ctlOpen = nil
 	pad.switch(false)
 	check(not C:WindowHasGamepad(f), "C:WindowHasGamepad: no with the Controller UI off")
 end

@@ -4544,12 +4544,13 @@ function C:ScrollIntoView(view, btn, how)
 		local nt, nh
 		if name then local _; _, nt, _, nh = place(name) end   -- (all four: "a and f()" keeps only the first)
 		if nt and top < nt + nh + h / 2 and top + h + margin - (nt - margin) <= visible then want = nt - margin end
-	elseif top + h + margin > cur + visible then
-		want = top + h + margin - visible
-		-- (2.5.0-beta29) a section's name: its first row too, the name kept in view
+	else
+		if top + h + margin > cur + visible then want = top + h + margin - visible end
+		-- (2.5.0-beta29) a section's name: its first row too, the name kept in view (also a name already in view with
+		-- its first row cut off below it, as at the list's bottom edge)
 		if not btn.rec and btn.laneId ~= nil then
 			local rb = firstRowBottom(view, btn)
-			if rb then want = math.min(math.max(want, rb + margin - visible), top - margin) end
+			if rb and rb + margin > cur + visible then want = math.min(math.max(want or cur, rb + margin - visible), top - margin) end
 		end
 	end
 	if not want then return end

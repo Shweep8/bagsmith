@@ -30,6 +30,7 @@ return function(M, opts)
 		if pad.on == on then return end
 		pad.on = on
 		pad.shown, pad.focused, pad.current, pad.active = {}, nil, nil, nil
+		pad.focusedIdle = nil
 		for _, s in pairs(subs) do
 			if on then if s.init then s.init() end else if s.uninit then s.uninit() end end
 		end
@@ -38,7 +39,9 @@ return function(M, opts)
 	local FCM = { isUIFocused = false }
 	FCM.shownFrames = pad.shown
 	-- (2.5.0-beta25) the game's own field for the window with the focus (C:TakeFocus reads it)
-	setmetatable(FCM, { __index = function(_, k) if k == "focusedFrame" then return pad.focused end end })
+	-- (2.5.0-beta29) and, as the game's, the first window shown while the game is off its windows after a window marked
+	-- to return to player control closed (pad.focusedIdle)
+	setmetatable(FCM, { __index = function(_, k) if k == "focusedFrame" then return pad.focused or (not rawget(FCM, "isUIFocused") and pad.focusedIdle) or nil end end })
 	-- (2.5.0-beta3) the selection each window had when another took the focus: it gets it back on its return
 	pad.lastButton = setmetatable({}, { __mode = "k" })
 	pad.popupReturn = setmetatable({}, { __mode = "k" })
@@ -53,6 +56,7 @@ return function(M, opts)
 			if pad.active then pad.lastButton[pad.active] = pad.current end
 			pad.current = nil
 			pad.focused = frame; FCM.isUIFocused = true; pad.active = frame
+			pad.focusedIdle = nil
 			if pad.panelCb and pad.panelCb[frame] then pad.panelCb[frame]({}) end
 			if frame.StartFocus then frame:StartFocus() end
 		elseif not FCM.isUIFocused then FCM.isUIFocused = true end
