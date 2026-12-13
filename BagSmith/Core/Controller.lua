@@ -721,7 +721,8 @@ function C:Link(view, refresh)
 						-- column's two ends went round over every stop, a tab among them); or, with Your Tabs and the tabs at the
 						-- other side, out to the tab on its line (or the handle): where its row's end toward them goes
 						if not C.ConeHas(me, d, stops, skip) then
-							if doorDir and d ~= doorDir and self:WrapToTabs() then t = (lines and lines.fromList[e.b]) or door
+							-- (2.5.0-beta30) the tab on its own line while the tabs show (C:SideLines' wrapTo), the handle folded
+							if doorDir and d ~= doorDir and self:WrapToTabs() then t = (lines and lines.wrapTo and lines.wrapTo[e.b]) or door
 							else t = self:WrapTarget(me, d, listStops, skip) end
 						end
 					else
@@ -1068,7 +1069,8 @@ local function pieceOf(b)
 	if not l then return nil end
 	return { b = b, x = l, w = w, h = h, my = bt + h / 2 }
 end
--- For tabs at a side: { fromList = { [list button] = piece }, toList = { [piece] = button }, away = the handle's tab };
+-- For tabs at a side: { fromList = { [list button] = piece }, toList = { [piece] = button }, away = the handle's tab,
+-- wrapTo = { [list button] = the tab on its line } (2.5.0-beta30) };
 -- nil when the tabs aren't at a side or where things are can't be read.
 function C:SideLines(view, els)
 	local side, h, _, tabs = self:EdgePieces(view)
@@ -1092,7 +1094,13 @@ function C:SideLines(view, els)
 	local inKey = side == "left" and function(c) return c.x end or function(c) return -(c.x + c.w) end
 	local shown = {}
 	els = els or self:Elements(view)
-	local out = { fromList = {}, toList = {} }
+	-- (2.5.0-beta30, Shweep on beta29: "wrap around to tabs goes to handle if set to collapse (regardless if open or not)
+	-- and not all the way to tabs when shown", and "when tabs are inside ... seems to want to go to the top tab instead of
+	-- one across") wrapTo: for every list button, the tab on its own line (the nearest line where none is level), the
+	-- tabs only, never the handle: where Wrap Around To: Your Tabs goes round to from the far side. fromList is only the
+	-- row ends on the tabs' side, so the far side's fell back to the handle, or the current tab. Folded, there are no
+	-- tabs shown: none (the handle, C:Link's door).
+	local out = { fromList = {}, toList = {}, wrapTo = {} }
 	for _, e in ipairs(els) do
 		local mid = e.y + e.h / 2
 		local c = { b = e.b, x = sl + e.x, w = e.w, h = e.h, my = st - (e.y - off) - e.h / 2 }
@@ -1100,6 +1108,10 @@ function C:SideLines(view, els)
 		if self:AtRowEdge(els, e, side) then
 			local p = lineBest(pieces, c.my, c.h, outKey)
 			out.fromList[e.b] = p and p.b or nil
+		end
+		if #tabP > 0 then
+			local p = lineBest(tabP, c.my, c.h, outKey)
+			out.wrapTo[e.b] = p and p.b or nil
 		end
 	end
 	if #shown > 0 then
@@ -2591,7 +2603,10 @@ function C:WindowHasGamepad(f)
 	local M = fcm()
 	return (self.enabled and f ~= nil and M ~= nil and M.isUIFocused and M.focusedFrame == f) and true or false
 end
-function C:ReturnFocus(f)
+-- (2.5.0-beta30, Shweep on beta29: "we are now retaining focus after each Disenchant but not staying on the Disenchant
+-- button if it is still available for next item") prefer(f): the stop to land on (the Disenchant Helper's own,
+-- DE:GamepadStop), else the window's first stop as before.
+function C:ReturnFocus(f, prefer)
 	if not (self.enabled and f and f.IsShown and f:IsShown() and f.ctlOpen) or self:Locked() then return end
 	local M = fcm()
 	-- only when the game left its windows (the player has the gamepad): a window the player moved to since keeps it
@@ -2600,7 +2615,8 @@ function C:ReturnFocus(f)
 	pcall(M.HandlePopupHide, M, f)
 	pcall(M.HandlePopupShown, M, f)
 	self.popupFocus = f
-	local b = self:WindowFirst(f)
+	local b = type(prefer) == "function" and prefer(f) or nil
+	if not (b and b.IsShown and b:IsShown()) then b = self:WindowFirst(f) end
 	if b then self:TargetIn(f, b) end
 end
 -- (2.5.0-beta19) Windows still showing that the controller doesn't have yet (opened in a fight, or before the Controller

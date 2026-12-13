@@ -1412,6 +1412,17 @@ function DE:OnLootOpened()
 	end
 end
 -- The loot window closing ends the cast's attribution: nothing after it is the cast's.
+-- (2.5.0-beta30) With a gamepad, the Helper's main stop: Disenchant Anyway where it lies over the Disenchant button (a
+-- held-back piece in the panel), else the Disenchant button while a piece is in the panel; nil when none is (All done).
+-- Where the gamepad goes back to after a disenchant (DE:OnLootClosed), and where Up from the list's top row goes.
+function DE:GamepadStop()
+	local f = self.frame
+	if not (f and f.cur and f.cur:IsShown()) then return nil end
+	if f.offer and f.offer:IsShown() then return f.offer end
+	local b = self.button
+	if b and b:IsShown() then return b end
+	return nil
+end
 function DE:OnLootClosed()
 	self:CloseCast("loot closed")
 	if self.frame and self.frame:IsShown() then self:Refresh() end
@@ -1422,8 +1433,10 @@ function DE:OnLootClosed()
 		self.ctlReturn = nil
 		local C, f = ns.Controller, self.frame
 		if C and C.ReturnFocus and f and f:IsShown() then
-			C_Timer.After(0, function() C:ReturnFocus(f) end)
-			C_Timer.After(0.25, function() C:ReturnFocus(f) end)
+			-- (2.5.0-beta30) back on the Disenchant button for the next item (DE:GamepadStop)
+			local stop = function() return DE:GamepadStop() end
+			C_Timer.After(0, function() C:ReturnFocus(f, stop) end)
+			C_Timer.After(0.25, function() C:ReturnFocus(f, stop) end)
 		end
 	end
 end
@@ -1714,6 +1727,18 @@ function DE:Frame()
 			if r:IsShown() and r.entry and r.dotFill and r.dotFill:IsShown() then return r end
 		end
 		return nil
+	end
+	-- (2.5.0-beta30, Shweep on beta29: "when moving up on line items in DE helper it brings you to Hold Back first and not
+	-- Disenchant") the rows run the list's width, so Up by the line rule took the button over a row's middle (Hold Back,
+	-- Exclude): Up from the list into the buttons above it goes to the Disenchant button (or Disenchant Anyway over it)
+	f.ctlLinks = function(fr, want)
+		local main = DE:GamepadStop()
+		if not main then return end
+		for _, r in ipairs(fr.rows or {}) do
+			local n = want[r]
+			local up = n and n.UP
+			if type(up) == "table" and up ~= main and up.GetParent and up:GetParent() == fr.cur then n.UP = main end
+		end
 	end
 	-- (2.5.0-beta5) with a controller: watched once its own scripts are set (its OnShow is set above, and a set script
 	-- replaces a hook made before it)

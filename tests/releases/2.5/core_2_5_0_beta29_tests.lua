@@ -369,5 +369,5 @@ do
 	check(flat:find("so Recent's name is there as your bags open", 1, true) ~= nil, "the notes: Recent's name")
 	check(flat:find("gets your gamepad back as each disenchant's loot window closes", 1, true) ~= nil, "the notes: the Disenchant Helper")
 	local toc = io.open("BagSmith/BagSmith.toc"):read("*a")
-	check(toc:find("## Version: 2.5.0-beta29", 1, true) ~= nil, "the version: 2.5.0-beta29")
+	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)")) or 0) >= 29, "the version: 2.5.0-beta29 (or a later beta)")   -- (by design since 2.5.0-beta30: on to the next beta)
 end
