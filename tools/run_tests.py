@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """BagSmith test runner (Lua 5.1 via lupa). Run from the repository root (the folder holding BagSmith/,
-BagSmith_Gamepad/, BagSmith_ExamplePlugin/ and tests/).
+BagSmith_ExamplePlugin/ and tests/).
 
     pip install lupa            # once
     python3 tools/run_tests.py                 # everything: the core suite and every set (about 4 to 5 minutes)
@@ -11,7 +11,7 @@ BagSmith_Gamepad/, BagSmith_ExamplePlugin/ and tests/).
 Sets are found, not listed (since 1.9.4): the core suite, tests/run.lua, and every .lua file in tests/features,
 tests/releases, tests/audits and tests/plugins, and their subfolders (see tests/README.md). Any other .lua file under
 tests/ must be one of the helpers named in HELPERS below, or sit in tests/tools (probes and scripts, never run as
-sets); anything else stops the run before it starts, so a set can't be skipped by being put in the wrong place.
+sets) or tests/fixtures (other addons' folders the sets load, such as the retired Gamepad companion); anything else stops the run before it starts, so a set can't be skipped by being put in the wrong place.
 
 Each set runs in its own Lua runtime, as it always has. With more than one job the sets run in separate worker
 processes; each set's output is captured whole, as the bytes it printed, and printed one set after another in a
@@ -123,7 +123,7 @@ def discover():
         dirs.sort()
         rel = os.path.relpath(root, "tests").replace(os.sep, "/")
         top = rel.split("/")[0]
-        if top == "tools":
+        if top in ("tools", "fixtures"):   # (2.5.0, after release) fixtures: other addons' folders the sets load
             dirs[:] = []; continue
         for f in files:
             if not f.endswith(".lua"): continue

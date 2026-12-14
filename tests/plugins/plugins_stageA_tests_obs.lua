@@ -37,7 +37,7 @@
 	_G.BagSmithCharDB = { version = 1, firstSeen = {}, junkMarks = { [1] = true } }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 	local core = M.loadAddon("BagSmith")
-	local gpns = dofile("tests/companion_loader.lua")(M, "BagSmith_Gamepad", "BagSmith_Gamepad")
+	local gpns = dofile("tests/companion_loader.lua")(M, "tests/fixtures/BagSmith_Gamepad", "BagSmith_Gamepad")
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("ADDON_LOADED", "BagSmith_Gamepad"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local n = setmetatable({ Gamepad = gpns.Gamepad }, { __index = core })   -- (the test reads core state through n, the companion through n.Gamepad)
 	local function saved() return ser(_G.BagSmithDB) .. "|" .. ser(_G.BagSmithCharDB) end
@@ -47,7 +47,7 @@
 	n.Gamepad:Command("")
 	local text = n.Gamepad:Text()
 	check(text:find("BagSmith Gamepad " .. gpns.version .. " (a BagSmith companion, API 1.0)", 1, true), "the log's first line names the companion and its version, and the API it runs on")
-	local tocf = io.open("BagSmith_Gamepad/BagSmith_Gamepad.toc"); local toc = tocf and tocf:read("*a") or ""; if tocf then tocf:close() end
+	local tocf = io.open("tests/fixtures/BagSmith_Gamepad/BagSmith_Gamepad.toc"); local toc = tocf and tocf:read("*a") or ""; if tocf then tocf:close() end
 	check(toc:find("## X%-BagSmith%-Plugin: bagsmith%-gamepad\n") and toc:find("## X%-BagSmith%-API: 1\n") and toc:find("## Dependencies: BagSmith\n") and toc:find("## SavedVariables: BagSmithGamepadDB\n"), "the companion's TOC declares the plugin marker, the API major, the dependency and its own saved variable")
 	local coreToc = io.open("BagSmith/BagSmith.toc"):read("*a")
 	check(not coreToc:find("Gamepad%.lua") and not coreToc:find("X%-BagSmith%-Probe"), "the core TOC no longer loads a controller runtime or carries the probe field")

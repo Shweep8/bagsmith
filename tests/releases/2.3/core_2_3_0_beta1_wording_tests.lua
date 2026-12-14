@@ -340,8 +340,8 @@ local function strings(text)
 end
 -- The addons' Lua files, as the TOCs list them
 local FILES = {}
-for _, toc in ipairs({ "BagSmith/BagSmith.toc", "BagSmith_Gamepad/BagSmith_Gamepad.toc", "BagSmith_ExamplePlugin/BagSmith_ExamplePlugin.toc" }) do
-	local dir = toc:match("^(.-/)")
+for _, toc in ipairs({ "BagSmith/BagSmith.toc", "tests/fixtures/BagSmith_Gamepad/BagSmith_Gamepad.toc", "BagSmith_ExamplePlugin/BagSmith_ExamplePlugin.toc" }) do
+	local dir = toc:match("^(.*/)")   -- (by design since the Gamepad companion moved to tests/fixtures: the whole folder path)
 	for line in (slurp(toc) .. "\n"):gmatch("(.-)\r?\n") do
 		local f = line:match("^%s*([^#%s][^%s]-%.lua)%s*$")
 		if f and not f:find("^Libs[/\\]") then FILES[#FILES + 1] = dir .. f:gsub("\\", "/") end
@@ -367,12 +367,12 @@ do
 	check(scanned > 5000, "(strings read: " .. scanned .. ")")
 	check(#found == 0, "no \"tick\" or \"untick\" in a player-facing string: " .. table.concat(found, " | "))
 	-- and none in the READMEs that ship with the addons
-	for _, f in ipairs({ "BagSmith/README.md", "BagSmith_Gamepad/README.md" }) do
+	for _, f in ipairs({ "BagSmith/README.md", "tests/fixtures/BagSmith_Gamepad/README.md" }) do
 		local l = " " .. slurp(f):lower():gsub("[^%a]", " ") .. " "
 		check(not l:find(" tick ", 1, true) and not l:find(" untick ", 1, true), "no \"tick\" in " .. f)
 	end
 	check(slurp("BagSmith/README.md"):find("Currencies you check Show on Backpack for in the game are pinned for you.", 1, true), "the README: Currencies you check Show on Backpack")
-	check(slurp("BagSmith_Gamepad/README.md"):find('and turn on "Controller browsing (alpha)".', 1, true), "the Gamepad README: turn on Controller browsing (a setting)")
+	check(slurp("tests/fixtures/BagSmith_Gamepad/README.md"):find('and turn on "Controller browsing (alpha)".', 1, true), "the Gamepad README: turn on Controller browsing (a setting)")
 	-- and the public docs that quote the addon's words
 	check(slurp("docs/USING-PLUGINS.md"):find("| Installed, unavailable in this version of the game |", 1, true) and not slurp("docs/USING-PLUGINS.md"):find("on this client", 1, true),
 		"Using Plugins quotes the Plugins page's status as it reads now (audit #20)")

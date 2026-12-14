@@ -19,7 +19,10 @@ code's behaviour, not the real game client's.
   `releases/1.9/core_1_9_4_beta2_tests.lua`.
 - `audits/<x.y>/`: the probes the independent audits supplied or asked for, by the release they audited. Their file
   names are how the audit reports refer to them, so they keep them.
-- `plugins/`: the plugin API, the example plugin and the Gamepad companion.
+- `plugins/`: the plugin API, the example plugin and the retired Gamepad companion.
+- `fixtures/`: other addons' folders the sets load, never run themselves: `BagSmith_Gamepad`, the Gamepad
+  companion, retired in 2.5.0 (gamepad support is built into BagSmith), kept so the sets can still check BagSmith
+  with it installed.
 - `tools/`: probes and scripts that never run with the suite (see `tools/README.md`).
 - At the top: `mock.lua`, the files the core suite and sets load (`look.lua`, `lifecycle.lua`, `invariants.lua`,
   `modern_check.lua`, `classic_check.lua`, `companion_loader.lua`), the look baselines and two saved-variables fixtures.
