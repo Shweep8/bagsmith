@@ -191,6 +191,15 @@ do
 	local rec = n.Inventory.WornRecord({ itemID = 7777, link = "|cffffffff|Hitem:7777::::::::|h[Plain Hat]|h|r" })
 	check(rec.icon == 135000, "a worn item not described yet: its picture by C_Item.GetItemIconByID")
 	C_Item.GetItemIconByID = nil
+	-- the bag slot menu's title: the bag's name through C_Item.GetItemInfo (no C_Item.GetItemNameByID, no plain call)
+	C_Item.GetItemNameByID = nil
+	C_Item.GetItemInfo = function(x) if x == 4245 then return "Linen Bag" end return inner(x) end
+	local shown
+	local realShow = n.ShowMenu
+	n.ShowMenu = function(items) shown = items end
+	n.Controller:BagSlotMenu(n.Window.main, { inv = 20, bag = 1 })
+	n.ShowMenu, C_Item.GetItemInfo = realShow, inner
+	check(shown and shown[1] and shown[1].text == "Linen Bag" and shown[1].title, "the bag slot menu's title: the bag's name (" .. tostring(shown and shown[1] and shown[1].text) .. ")")
 	check((n.errors or 0) == 0, "no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
 end
 
