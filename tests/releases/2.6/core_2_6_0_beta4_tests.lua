@@ -164,6 +164,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for i = 1, 2 do
 		local a = deep(mine)
 		a.name, a.guid = "Alt" .. i, "Player-1-ALT0000" .. i
+		a.gold = 12340000 * i
 		a.bank = { { bag = 6, slot = 1, itemID = 4306, name = "Silk Cloth", count = 7, quality = 1, classID = 7, subclassID = 5 } }
 		a.bankBags = { ["6"] = { size = 10, free = 9, name = "Runecloth Bag", id = 14046 } }
 		keys[i] = "Alt" .. i .. " - " .. mine.realm
@@ -187,6 +188,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(not V:IsCached() and B:IsCached(), skin .. ": your bags live, the bank as saved")
 	local recs = B:Records()
 	check(#recs == 1 and recs[1].itemID == 4306, skin .. ": the bank window lists Alt1's bank (" .. #recs .. ")")
+	check(B.bankBar and B.bankBar.altKey == keys[1], skin .. ": its bag strip: Alt1's bank bags")
+	check(tostring(B.moneyText.text or B.moneyText:GetText()) == tostring(GetMoneyString(12340000, true)) and tostring(V.moneyText:GetText()) ~= tostring(B.moneyText:GetText()),
+		skin .. ": its gold: Alt1's, your bags' your own (" .. tostring(B.moneyText:GetText()) .. ", " .. tostring(V.moneyText:GetText()) .. ")")
 	-- its own picker and X: the bank window only
 	n.Popups:ToggleCharacters(B); settle()
 	local row
