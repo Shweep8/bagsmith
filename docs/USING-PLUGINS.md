@@ -45,10 +45,6 @@ boundary, not a security boundary: a plugin can do anything any addon can. BagSm
 to the plugin that raised them and stops calling a failed plugin, but it cannot undo side effects or
 clear protected state a plugin created. Enable only plugins you trust.
 
-The first official plugin, **BagSmith Gamepad**, is coming soon and in alpha testing: controller
-browsing of the open bags (a D-pad highlight, item tooltips, East to close). Testers will be wanted when
-it reaches beta; the Discord is the place to say so. Its hand-back of the D-pad when combat begins is
-implemented through the game's secure state driver but has not yet been verified in the Forever client;
-until it has, use it out of combat. It performs no item actions. Its CurseForge page:
-https://www.curseforge.com/wow/addons/bagsmith-gamepad-support (the Plugins page offers it as a
-copyable link while the companion is not installed).
+BagSmith Gamepad, the first official plugin, is retired: since 2.5.0, gamepad support is built into
+BagSmith itself (turn on the game's 'Controller UI'). If you still have its `BagSmith_Gamepad` folder,
+you can delete it; while it's turned on, BagSmith leaves the gamepad to it and says once how to switch.

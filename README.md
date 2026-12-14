@@ -20,18 +20,22 @@ are on CurseForge and under this repository's Releases.
 - **Your bank and other characters,** including their bags, gold and currencies.
 - **Item icons that tell you more:** item level, junk, gear sets, gear upgrades and cooldowns, with Icon Corners
   to choose what shows where, and marks from other addons too.
+- **Gamepad support, built in:** turn on the game's 'Controller UI' and your gamepad moves through your bags, your
+  bank and every BagSmith window, with prompts that show what each button does.
 - **Helpers:** marking and selling junk, a Disenchant Helper for enchanters with Results for what your disenchants
   gave you, and optional auto-confirm for some yes/no boxes, all off until you turn them on.
 - **Works with other addons, none required:** auction prices from Auctionator, Blackthornes Tradeskills or
   TradeSkillMaster, gear upgrades from Pawn, Sharpie's Gear Judge or Forever Leveling BiS, and what ItemTree knows
   about your items.
-- **Plugins:** a public API for other addons, and a gamepad companion, BagSmith Gamepad (in alpha).
+- **Plugins:** a public API for other addons.
 
 ## Installing
 
 From CurseForge, or download a release here and put the `BagSmith` folder in your game's `Interface/AddOns`
-folder (the `BagSmith_Gamepad` folder too, if you want the companion). Then `/bs settings` opens Settings, and
-`/bs new` shows what's new.
+folder. Then `/bs settings` opens Settings, and `/bs new` shows what's new.
+
+BagSmith Gamepad, the separate gamepad add-on, is retired: gamepad support has been built into BagSmith since
+2.5.0. If you still have its `BagSmith_Gamepad` folder, you can delete it.
 
 ## For addon authors
 
