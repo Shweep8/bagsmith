@@ -751,8 +751,8 @@ function ns:Safely(key, fn)
 end
 -- (2.3.0-beta5, his reply to two players: "Clean Up and sorting, will still wait until the fight ends, and I'll have
 -- messages explaining that") What Clean Up says when it's asked for during a fight: in chat, and under its button.
-ns.CLEAN_IN_COMBAT = "Clean Up can't run during a fight. Try again once it's over."
-ns.CLEAN_IN_COMBAT_TIP = "Can't run during a fight"
+ns.CLEAN_IN_COMBAT = "Clean Up can't run in combat. Try again once combat ends."
+ns.CLEAN_IN_COMBAT_TIP = "Can't run in combat"
 -- (2.3.0-beta5) As Safely, for work the game blocks only while `locked` says so: a bag window's layout, which waits
 -- for the end of a fight only when the game protects that window (View:CombatLocked). Otherwise it runs at once.
 function ns:SafelyIf(locked, key, fn)

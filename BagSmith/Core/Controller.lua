@@ -27,8 +27,8 @@ ns.filesRead = ns.filesRead or {}; ns.filesRead["Core/Controller.lua"] = true   
 local C = {}
 ns.Controller = C
 
-C.COMBAT_NOTE = "With a gamepad, your bags close when a fight starts, since the game won't let an addon's bags work with a gamepad in combat. You can open them again once the fight is over."   -- (2.5.0-beta28: gamepad, his word)
-C.COMBAT_ERROR = "Your bags can't open with a gamepad during a fight."
+C.COMBAT_NOTE = "With a gamepad, your bags close when combat starts, since the game won't let an addon's bags work with a gamepad in combat. You can open them again once combat ends."   -- (2.5.0-beta28: gamepad, his word)
+C.COMBAT_ERROR = "Your bags can't open with a gamepad in combat."
 -- The retired Gamepad companion still turned on: it drives the controller its own way (its own bindings, highlight and
 -- combat driver), so BagSmith stays out of its way rather than both answering the same buttons.
 C.COMPANION = "BagSmith_Gamepad"

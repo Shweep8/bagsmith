@@ -190,7 +190,7 @@ Hint.SWAP_STEP, Hint.SWAP_TRIES = 0.25, 12
 local SWAP_LABEL = "Swapping bags"
 Hint.NO_ROOM = "To swap in %s, BagSmith first moves it out of %s, so it needs a free slot in another bag. Free one and drop it again."
 Hint.REFUSED = "The game didn't swap the bags (%s may be too small for what %s holds)."   -- (where N is: only if seen)
-Hint.IN_COMBAT = "Bags can't be swapped in combat. Try again after the fight."
+Hint.IN_COMBAT = "Bags can't be swapped in combat. Try again once combat ends."
 Hint.SAME = "%s is the same kind of bag as the one in that slot, so there's nothing to swap."
 local function itemName(id)
 	local n = id and C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(id)

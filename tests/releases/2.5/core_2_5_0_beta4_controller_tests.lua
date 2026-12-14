@@ -185,7 +185,7 @@ do
 	for _, w in ipairs(P.pools.cmd or {}) do if w:IsShown() then cmds[#cmds + 1] = w.cmd.text end end
 	check(table.concat(cmds, ",") == "Select,Use,More Actions,Shoulders,Triggers,Back", "what each button does, by name (" .. table.concat(cmds, ",") .. ")")
 	local note
-	for _, w in ipairs(P.pools.mininote or {}) do if w:IsShown() and w.label == "In a Fight" then note = w end end
+	for _, w in ipairs(P.pools.mininote or {}) do if w:IsShown() and w.label == "In Combat" then note = w end end   -- (by design, 14 Dec: "in combat", never "in a fight", Brian)
 	local L = n4.SettingsPanel.CONTROLLER_COLOR
 	check(note and note.title.textColor[1] == L[1] and note.title.textColor[3] == L[3], "the fight rule in a soft lavender note")
 	check(note and tostring(note.icon.texture):find("ui%-controller%.tga$"), "with a controller picture")

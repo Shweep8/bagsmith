@@ -317,7 +317,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local fade, lock, hov = row("combatFade"), row("combatLock"), row("combatHover")
 	check(hov and hov.text.text == "Brighten on Mouseover" and (hov.help.text or ""):gsub("\n", " ") == "In combat, pointing at a window brings it back to normal until you move the pointer away.", S .. "Settings: Brighten on Mouseover for combat, its line word for word")
 	check(fade and lock and hov and top(fade) < top(hov) and top(hov) < top(lock) and (hov.points[1][4] or 0) > (fade.points[1][4] or 0), S .. "under Fade in Combat, indented, above Prevent Accidental Clicks")
-	check(lock and (lock.help.text or ""):gsub("\n", " ") == "In combat, clicks on your windows go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully during a fight.", S .. "Prevent Accidental Clicks' line: in combat, faded or not")
+	check(lock and (lock.help.text or ""):gsub("\n", " ") == "In combat, clicks on your windows go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully in combat.", S .. "Prevent Accidental Clicks' line: in combat, faded or not")   -- (by design, 14 Dec: "in combat", never "in a fight", Brian)
 	check(hov and hov.box:IsEnabled() and not hov.box:GetChecked() and lock.box:IsEnabled(), S .. "with the fade on: both live; the mouseover off, as it comes")
 	fade.box:SetChecked(false); fade.box:GetScript("OnClick")(fade.box); settle(M)
 	lock, hov = row("combatLock"), row("combatHover")

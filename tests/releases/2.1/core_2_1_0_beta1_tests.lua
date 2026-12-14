@@ -121,7 +121,7 @@ do
 	local it = stepOf(QS, "Collapsible")
 	local ic, sc = stepOf(QS, "Combat")
 	check(ic == it + 1 and stepOf(QS, "Helpers") == ic + 1, "the Combat step comes after Collapsible, before Helpers")
-	check(sc.ask == "What happens in combat?" and sc.line == "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in a fight.", "its question and its line")   -- (by design since 2.3.0-beta5, Shweep: "inform that those with it turned off have more they can do in combat now")
+	check(sc.ask == "What happens in combat?" and sc.line == "Your windows fade in combat, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in combat.", "its question and its line")   -- (by design since 2.3.0-beta5, Shweep: "inform that those with it turned off have more they can do in combat now")   -- (by design, 14 Dec: "in combat", never "in a fight", Brian)
 	check(#sc.rows == 3 and sc.rows[1] == "combatFade" and sc.rows[2] == "combatLock" and sc.rows[3] == "combatHover", "its rows: Fade in Combat, Prevent Accidental Clicks in Combat (by design since 2.4.1: and Brighten on Mouseover, Shweep: \"and that should be in Quick Setup\")")
 	check(QS.Where(sc) == "Find these later in Settings > Windows.", "it says where they are in Settings: " .. tostring(QS.Where(sc)))
 	P:Show(); settle(M); click(M, P.frame.quick)

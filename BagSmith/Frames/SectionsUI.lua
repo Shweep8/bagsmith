@@ -798,7 +798,7 @@ S.DESTROY_BLOCKED = "The game wouldn't let BagSmith destroy that, so it's back i
 S.DESTROY_MOVED = "That item moved, so nothing was destroyed."
 function S:DestroyFromMenu(rec)
 	if not (rec and rec.bag and rec.slot and rec.itemID) then return false end
-	if InCombatLockdown() then ns:Print("Not during a fight."); return false end
+	if InCombatLockdown() then ns:Print("Not in combat."); return false end
 	local info = C_Container.GetContainerItemInfo(rec.bag, rec.slot)
 	if not (info and info.itemID == rec.itemID) or info.isLocked then ns:Print(S.DESTROY_MOVED); return false end
 	ClearCursor()
