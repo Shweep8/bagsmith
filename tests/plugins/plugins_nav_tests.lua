@@ -34,7 +34,7 @@
 		_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 		_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern" } } }
 		local n = M.loadAddon("BagSmith")
-		local gpns = dofile("tests/companion_loader.lua")(M, "BagSmith_Gamepad", "BagSmith_Gamepad")
+		local gpns = dofile("tests/companion_loader.lua")(M, "tests/fixtures/BagSmith_Gamepad", "BagSmith_Gamepad")
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("ADDON_LOADED", "BagSmith_Gamepad"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 		S.n, S.GP, S.gpns = n, gpns.Gamepad, gpns
 		S.GP.obsEvents.IsEventRegistered = function(self, e) return self.events[e] == true end
