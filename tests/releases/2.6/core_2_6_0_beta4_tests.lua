@@ -73,3 +73,56 @@ do
 	check(card and card:IsShown(), "no Controller UI: What's New opens as always")
 	check((n.errors or 0) + (n2.errors or 0) == 0, "no errors")
 end
+
+------------------------------------------------------------------------
+-- 4. The character list with a controller: handed over as a pop-up, the controller in it, not on the items behind
+------------------------------------------------------------------------
+-- (Shweep: "after opening the alt dropdown and trying to move into it, there is no way to get into it w/ a controller -
+-- you are selecting item behind it in the bag")
+do
+	local S = dofile("tests/navsweep.lua")
+	local n, M, pad, N = S.boot({ skin = "modern" })
+	local V, C = n.Window.main, n.Controller
+	n:SaveCache()
+	local mine = BagSmithDB.cache[n:CharKey()]
+	for i = 1, 3 do
+		local a = {}
+		for k, v in pairs(mine) do a[k] = v end
+		a.name, a.guid = "Alt" .. i, "Player-1-ALT0000" .. i
+		BagSmithDB.cache["Alt" .. i .. " - " .. mine.realm] = a
+	end
+	S.settle(M, 4)
+	check(pad.focused == V.frame, "(setup) the bags have the controller")
+	local btn = V.charBtn
+	pad.current = btn
+	btn:GetScript("OnClick")(btn); S.settle(M, 6)
+	local f = n.Popups.chars
+	local rows = {}
+	for _, r in ipairs(f.rows) do if r:IsShown() then rows[#rows + 1] = r end end
+	check(f:IsShown() and #rows >= 4, "(setup) A on the picker: the list, with you and three others")
+	check(pad.focused == f, "the list has the controller, not the bags")
+	check(pad.current == rows[1], "on the first character")
+	local down = pad.go(rows[1], "down")
+	check(down == rows[2], "down: the next character (" .. tostring(down and N.name(down)) .. ")")
+	local up = pad.go(rows[1], "up")
+	check(up == f.search or up == nil or up == C.STAY, "up from the first: its search box, never an item behind (" .. tostring(up and type(up) ~= "function" and N.name(up)) .. ")")
+	local leaks = 0
+	for _, r in ipairs(rows) do
+		for _, d in ipairs({ "up", "down", "left", "right" }) do
+			local t = pad.go(r, d)
+			if type(t) == "table" and t.rec then leaks = leaks + 1 end
+		end
+	end
+	check(leaks == 0, "no press from a character leads to an item behind the list (" .. leaks .. ")")
+	check(f.search.OnSmartNavClick ~= nil, "A on its search box opens BagSmith's keyboard")
+	-- A on a character: picked, the list closes, the bags have the controller again
+	rows[2]:GetScript("OnClick")(rows[2]); S.settle(M, 6)
+	check(not f:IsShown() and n.ui.owner ~= nil and pad.focused == V.frame, "A on a character: picked, the list closes, back to the bags")
+	-- B closes it too
+	V:SetOwner(nil); S.settle(M, 4)
+	btn:GetScript("OnClick")(btn); S.settle(M, 6)
+	check(f:IsShown() and pad.focused == f, "(setup) open again")
+	f.SmartNavigationCloseHandler(); S.settle(M, 6)
+	check(not f:IsShown() and pad.focused == V.frame, "B: closed, back to the bags")
+	check((n.errors or 0) == 0, "no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
+end
