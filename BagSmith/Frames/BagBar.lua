@@ -462,10 +462,16 @@ end
 local function altKind(info)
 	return (info.reagent and "reagent") or (type(info.kind) == "string" and info.kind) or nil
 end
--- their ordinary bags' free and total slots, and each special kind's ({ key, free, total }), in Settings' order
-function BB:AltFree(saved)
+-- their ordinary bags' free and total slots, and each special kind's ({ key, free, total }), in Settings' order; list:
+-- only those bags (the strip's), else every saved bag
+function BB:AltFree(saved, list)
+	saved = type(saved) == "table" and saved or {}
+	local keys = {}
+	if list then for _, bag in ipairs(list) do keys[#keys + 1] = tostring(bag) end
+	else for k in pairs(saved) do keys[#keys + 1] = k end end
 	local g, gt, byKind, kinds = 0, 0, {}, {}
-	for k, info in pairs(type(saved) == "table" and saved or {}) do
+	for _, k in ipairs(keys) do
+		local info = saved[k]
 		if type(info) == "table" and tostring(k) ~= tostring(ns.KEYRING) then
 			local size, free = tonumber(info.size) or 0, tonumber(info.free) or 0
 			local kind = altKind(info)
@@ -483,40 +489,57 @@ function BB:AltFree(saved)
 	end
 	return g, gt, kinds
 end
+-- (2.6.0-beta2) a bank tab's own slots (Forever's placeholder "bag", saved under the name ns:BagName gives it)
+local function bankTab(info) return type(info) == "table" and info.name == "Default" end
 function BB:AltTooltip(btn)
 	local info = btn.altInfo
 	if info and (tonumber(info.size) or 0) > 0 then
-		local name = (type(info.name) == "string" and info.name ~= "" and info.name) or (btn.bag == 0 and (BACKPACK_TOOLTIP or "Backpack")) or "Bag"
+		local name
+		if btn.altBank and bankTab(info) then name = "Bank Tab"
+		else name = (type(info.name) == "string" and info.name ~= "" and info.name) or (btn.bag == 0 and (BACKPACK_TOOLTIP or "Backpack")) or "Bag" end
 		ns.TipText(GameTooltip, name, 1, 1, 1)
 		BB:InfoLine(("%d of %d slots free"):format(tonumber(info.free) or 0, tonumber(info.size) or 0))
 		local holds = BB.HOLDS[altKind(info) or ""]
 		if holds then BB:InfoLine(holds[2], true) end
+	elseif btn.altBank then
+		ns.TipText(GameTooltip, "Empty Bank Bag Slot", 1, 1, 1)
 	else
 		ns.TipText(GameTooltip, ns:IsReagentBag(btn.bag) and "Empty Reagent Bag Slot" or "Empty Bag Slot", 1, 1, 1)
 	end
-	ns.TipLine(GameTooltip, BB.ALT_NOTE, 0.6, 0.6, 0.6)
+	ns.TipLine(GameTooltip, btn.altNote or BB.ALT_NOTE, 0.6, 0.6, 0.6)
 	GameTooltip:Show()
 end
 function BB:AltFreeTooltip(owner, bar)
 	if not ns.TooltipsOK() then return end
-	local data = BB:AltData(bar.altKey)
-	local g, gt, kinds = BB:AltFree(data and data.bags)
+	local g, gt, kinds = BB:AltFree(bar.altSaved, bar.altList)
 	GameTooltip:SetOwner(owner, "ANCHOR_TOP")
 	ns.TipText(GameTooltip, "Free slots", 1, 0.82, 0)
-	GameTooltip:AddDoubleLine(#kinds > 0 and "Bags (anything fits)" or "Bags", ("%d / %d"):format(g, gt), 1, 1, 1, 1, 1, 1)
+	local name = bar.altBank and "Bank" or "Bags"
+	GameTooltip:AddDoubleLine(#kinds > 0 and (name .. " (anything fits)") or name, ("%d / %d"):format(g, gt), 1, 1, 1, 1, 1, 1)
 	for _, k in ipairs(kinds) do
 		local r, gg, b = ns:BagKindColor(k.key)
 		GameTooltip:AddDoubleLine(ns:BagKindName(k.key), ("%d / %d"):format(k.free, k.total), r, gg, b, 1, 1, 1)
 	end
-	ns.TipLine(GameTooltip, BB.ALT_NOTE, 0.6, 0.6, 0.6)
+	ns.TipLine(GameTooltip, bar.altNote or BB.ALT_NOTE, 0.6, 0.6, 0.6)
 	GameTooltip:Show()
 end
-function BB:FillAlt(bar, key, data)
-	bar.altKey = key
-	local saved = type(data.bags) == "table" and data.bags or {}
-	local g, gt = BB:AltFree(saved)
+-- (2.6.0-beta2) the bank's bag slots, in the strip's order: the bank tabs (Forever) or bank bag slots, one per slot
+function BB:BankStripBags()
+	local out = {}
+	for i = 1, (ns.NUM_BANK_BAGS or 0) do out[#out + 1] = ns.NUM_BAGS + i end
+	return out
+end
+-- Another character's bags (the bags strip), or a character's bank bags (the bank window's strip at the bank, or the bags
+-- window's Bank tab), as saved: spec = { key, saved, list, label, note, bank, field }. field: which of the bar's slot lists
+-- the strip uses (the bags strip shares its own; the bank window's keeps its live slots apart). Read only throughout.
+function BB:FillAltStrip(bar, spec)
+	bar.altKey, bar.altSaved, bar.altList, bar.altNote, bar.altBank = spec.key, spec.saved, spec.list, spec.note, spec.bank
+	BB:MakeLabels(bar)
+	if not bar.line1 then bar.line1 = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); bar.line1:SetPoint("LEFT", 10, 6) end
+	local saved = type(spec.saved) == "table" and spec.saved or {}
+	local g, gt = BB:AltFree(saved, spec.list)
 	bar.line1:Hide(); bar.label:Show(); bar.hint:Show()
-	bar.label:SetText("Bags")
+	bar.label:SetText(spec.label)
 	bar.label:SetTextColor(ns.Skins:Color("accent"))
 	bar.hint:SetText(("%d of %d slots free"):format(g, gt))
 	bar.hint:SetTextColor(ns.Skins:Color("muted"))
@@ -525,20 +548,25 @@ function BB:FillAlt(bar, key, data)
 	local x = textW + 24
 	if bar.keySlot then bar.keySlot:Hide() end   -- (their keys: in their items, not a keyring to show)
 	local classic = ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn()
-	local list = bags()
-	for i, bag in ipairs(list) do
-		local b = bar.slots[i]
-		if not b then b = makeSlot(bar, bag); bar.slots[i] = b end
+	local slots = bar[spec.field]
+	if not slots then slots = {}; bar[spec.field] = slots end
+	for i, bag in ipairs(spec.list) do
+		local b = slots[i]
+		if not b then b = makeSlot(bar, bag); slots[i] = b end
 		local info = saved[tostring(bag)]
 		if type(info) ~= "table" then info = nil end
-		b.bag, b.inv, b.altKey, b.altInfo, b.bsBagSlot = bag, nil, key, info, nil   -- (not a bag slot for the gamepad's menu)
+		b.bag, b.inv, b.altKey, b.altInfo, b.bsBagSlot = bag, nil, spec.key, info, nil   -- (not a bag slot for the gamepad's menu)
+		b.altNote, b.altBank = spec.note, spec.bank
 		local filled = info and (tonumber(info.size) or 0) > 0
-		local tex = (bag == 0 and BACKPACK) or (filled and (BB:AltIcon(info) or BB.ALT_BAG_ICON)) or nil
+		local tex
+		if bag == 0 then tex = BACKPACK
+		elseif filled and spec.bank and bankTab(info) then tex = nil   -- (a bank tab's own slots: the empty slot's picture)
+		elseif filled then tex = BB:AltIcon(info) or BB.ALT_BAG_ICON end
 		b:SetBackdropColor(0, 0, 0, 0.35)
 		BB:ClassicFrame(b, classic)
 		if classic then b:SetBackdropBorderColor(0, 0, 0, 0); b.classicFrame:SetVertexColor(1, 1, 1)
 		else b:SetBackdropBorderColor(1, 1, 1, 0.12) end
-		b.icon:SetTexture(tex or EMPTY); b.icon:SetDesaturated(tex == nil); b.icon:SetAlpha(tex and 1 or 0.5)
+		b.icon:SetTexture(tex or EMPTY); b.icon:SetDesaturated(tex == nil); b.icon:SetAlpha(tex and 1 or 0.5); b.icon:Show()
 		if b.sortMark then b.sortMark:Hide() end
 		b.sortAtlas = nil
 		BB:SlotCount(b)
@@ -546,8 +574,17 @@ function BB:FillAlt(bar, key, data)
 		b:Show()
 		x = x + SLOT + 4
 	end
-	for j = #list + 1, #bar.slots do bar.slots[j]:Hide() end
+	for j = #spec.list + 1, #slots do slots[j]:Hide() end
 	return SLOT + 14
+end
+function BB:FillAlt(bar, key, data)
+	return BB:FillAltStrip(bar, { key = key, saved = data.bags, list = bags(), label = "Bags", note = BB.ALT_NOTE, field = "slots" })
+end
+-- (2.6.0-beta2) a character's bank bags as saved at their last bank visit (you, or another character): the bags window's
+-- Bank tab, and the bank window's strip with another character picked
+BB.ALT_BANK_NOTE = "As of the last visit to the bank"
+function BB:FillBankAlt(bar, key, data, field)
+	return BB:FillAltStrip(bar, { key = key, saved = data.bankBags, list = BB:BankStripBags(), label = "Bank Bags", note = BB.ALT_BANK_NOTE, bank = true, field = field or "slots" })
 end
 
 -- The words' font strings and their hover, made once.
@@ -564,7 +601,7 @@ function BB:MakeLabels(bar)
 	bar.freeHover = CreateFrame("Frame", nil, bar)
 	bar.freeHover:SetPoint("LEFT", 6, 0)
 	bar.freeHover:EnableMouse(true)
-	bar.freeHover:SetScript("OnEnter", function(h) if bar.altKey then BB:AltFreeTooltip(h, bar) else BB:FreeTooltip(h) end end)
+	bar.freeHover:SetScript("OnEnter", function(h) if bar.altKey then BB:AltFreeTooltip(h, bar) else BB:FreeTooltip(h, bar.bankStrip) end end)
 	bar.freeHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
@@ -572,6 +609,15 @@ end
 function BB:FillBar(bar)
 	-- (2.6.0-beta1) another character picked in the top left: their bags, as last saved (BB:FillAlt)
 	local alt = ns.ui.owner and self:AltData(ns.ui.owner) or nil
+	-- (2.6.0-beta2) on the Bank tab: the bank bags of whoever's shown (you or another character), as last saved
+	local bankTabKey = (ns.ui.sheet == "Bank" and not ns.ui.global) and (ns.ui.owner or ns:CharKey()) or nil
+	local bankData = bankTabKey and self:AltData(bankTabKey) or nil
+	if bankData and type(bankData.bankBags) ~= "table" then bankData = nil end
+	if self:Open() and bankData then
+		BB:MakeLabels(bar)
+		bar.slots = bar.slots or {}
+		return self:FillBankAlt(bar, bankTabKey, bankData, "slots")
+	end
 	if not self:Open() or (ns.ui.owner and not alt) or ns.ui.global or ns.ui.sheet == "Bank" then   -- (1.9.0-beta3) not in Global Inventory
 		for _, b in ipairs(bar.slots or {}) do b:Hide() end
 		if bar.keySlot then bar.keySlot:Hide() end

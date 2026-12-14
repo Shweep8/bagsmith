@@ -347,6 +347,7 @@ local commands = {
 	-- seconds: scroll, open windows or loot meanwhile to measure that. The client's own addon profiler
 	-- (C_AddOnProfiler, the numbers the game's addon list shows), read once a frame; nothing is changed.
 	cpu = function(arg) ns:CpuProbe(tonumber(arg)) end,
+	perf = function() ns:PerfProbe() end,   -- (2.6.0-beta2)
 	-- What's New. "reset" and "reset skipped" are for testing (not in help).
 	new = function(rest)
 		rest = tostring(rest or ""):lower()
@@ -367,6 +368,51 @@ local commands = {
 do local names = {}; for n in pairs(commands) do names[#names + 1] = n end; if ns.API then ns.API:ReserveCommands(names) end end
 SLASH_BAGSMITH1 = "/bagsmith"
 SLASH_BAGSMITH2 = "/bs"
+-- (2.6.0-beta2, Shweep: "slightly worried about what you mentioned w/ AH data and load times, how bad is that really?")
+-- /bs perf: how long BagSmith takes to read your bags once and to draw your bags window (PERF_DRAWS times), with the
+-- auction prices' share of each drawing apart: the time the price addon took to answer, and how many items it was
+-- asked about. Only measures, by the game's own clock (debugprofilestop): nothing is changed or saved.
+ns.PERF_DRAWS = 5
+function ns:PerfProbe()
+	local clock = rawget(_G, "debugprofilestop")
+	if type(clock) ~= "function" then ns:Print("This version of the game has no timer, so /bs perf can't measure."); return end
+	if InCombatLockdown and InCombatLockdown() then ns:Print("Not in combat. Try again once combat ends."); return end
+	local V = ns.Window and ns.Window.main
+	if not (V and V.frame and V.frame:IsShown()) then ns:Print("Open your bags first, then type /bs perf again."); return end
+	local AH = ns.AH
+	local priceMs, asked = 0, 0
+	local realPrice, realFrom = AH and AH.Price, AH and AH.PriceFrom
+	local function timed(real)
+		return function(self, ...)
+			local t = clock()
+			local p = real(self, ...)
+			priceMs, asked = priceMs + (clock() - t), asked + 1
+			return p
+		end
+	end
+	if realPrice then AH.Price = timed(realPrice) end
+	if realFrom then AH.PriceFrom = timed(realFrom) end
+	local scanMs, total, peak, draws = 0, 0, 0, 0
+	local ok, err = pcall(function()
+		local t = clock(); ns:Scan(); scanMs = clock() - t
+		for _ = 1, ns.PERF_DRAWS do
+			local t1 = clock(); V:Refresh(true); local d = clock() - t1
+			total, draws = total + d, draws + 1
+			if d > peak then peak = d end
+		end
+	end)
+	if AH then AH.Price, AH.PriceFrom = realPrice, realFrom end
+	if not ok then ns:Print("/bs perf stopped: %s", tostring(err)); return end
+	ns:Print("Reading your bags: %.1f ms (%d items).", scanMs, #(ns.items or {}))
+	ns:Print("Drawing your bags window: %.1f ms on average, %.1f ms at most (%d times).", total / draws, peak, draws)
+	local source = AH and AH.SourceName and AH:SourceName()
+	if asked > 0 then
+		ns:Print("Auction prices from %s: %.1f ms of each drawing, %d items asked each time.", source or "your price addon", priceMs / draws, math.floor(asked / draws + 0.5))
+	else
+		ns:Print("Auction prices: none asked%s.", source and "" or " (no price addon in use)")
+	end
+end
+
 -- /bs cpu [seconds]: BagSmith's time per frame, by the game's addon profiler (average and peak, in milliseconds).
 ns.CPU_SECONDS = 5
 function ns:CpuProbe(seconds)

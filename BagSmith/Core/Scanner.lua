@@ -241,17 +241,34 @@ local function readSlot(bag, slot, now, bagIndex, firstStamp)
 end
 
 -- The unique IDs of what you're wearing (empty when the client can't say).
+-- (2.6.0-beta2, the first of Recent Items' two gaps, Shweep: "yes let's include that") and the bags in your bag slots (at
+-- the bank, the bank's bag slots too): a bag you take off was yours already, so it isn't new. It read slots 1 to 19 only,
+-- so a bag taken off its slot showed in Recent Items.
 function ns.WornGuids()
 	local out = {}
 	if not (ItemLocation and type(ItemLocation.CreateFromEquipmentSlot) == "function" and C_Item and type(C_Item.GetItemGUID) == "function"
 		and type(GetInventoryItemID) == "function") then return out end
-	for slot = 1, 19 do
-		if GetInventoryItemID("player", slot) then
-			local ok, loc = pcall(ItemLocation.CreateFromEquipmentSlot, ItemLocation, slot)
-			if ok and loc then
-				local okG, guid = pcall(C_Item.GetItemGUID, loc)
-				if okG and guid then out[#out + 1] = guid end
-			end
+	local function take(slot)
+		if not slot or not GetInventoryItemID("player", slot) then return end
+		local ok, loc = pcall(ItemLocation.CreateFromEquipmentSlot, ItemLocation, slot)
+		if ok and loc then
+			local okG, guid = pcall(C_Item.GetItemGUID, loc)
+			if okG and guid then out[#out + 1] = guid end
+		end
+	end
+	for slot = 1, 19 do take(slot) end
+	local function invOf(bag)
+		local ok, inv = pcall(C_Container.ContainerIDToInventoryID, bag)
+		if ok and inv then return inv end
+		if ns:IsBankBag(bag) and ns.Bank and ns.Bank.InvSlot then return ns.Bank:InvSlot(bag - ns.NUM_BAGS) end
+		return nil
+	end
+	for _, bag in ipairs(ns.BAGS or {}) do
+		if bag ~= ns.BACKPACK and bag ~= ns.KEYRING then take(invOf(bag)) end
+	end
+	if ns.atBank then
+		for _, bag in ipairs(ns.BANK_BAGS or {}) do
+			if bag ~= ns.BANK and bag ~= ns.KEYRING and ns:BagName(bag) ~= "Default" then take(invOf(bag)) end
 		end
 	end
 	return out

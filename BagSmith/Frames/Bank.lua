@@ -227,6 +227,20 @@ end
 
 -- Fills the bar for the main view. Returns the height the bar needs (0 = hidden).
 function Bank:FillBar(bar)
+	-- (2.6.0-beta2, Shweep: "add the bank window's strip for other characters too") another character picked: their bank
+	-- bags as saved at their last bank visit, read only (Frames/BagBar.lua, BB:FillBankAlt), in slots of their own; the
+	-- live slots (placing, swapping, buying) are yours alone
+	bar.bankStrip = true   -- (the bank's: its words' hover is the bank's free slots, whoever made them)
+	local alt = ns.ui.owner and ns.BagBar and ns.BagBar:AltData(ns.ui.owner) or nil
+	if alt and type(alt.bankBags) ~= "table" then alt = nil end
+	if self.supported and ns.atBank and alt and self:Replacing() then
+		for _, b in ipairs(bar.slots or {}) do b:Hide() end
+		if bar.freeHover then bar.freeHover:Hide() end
+		return ns.BagBar:FillBankAlt(bar, ns.ui.owner, alt, "altSlots")
+	end
+	bar.altKey = nil
+	for _, b in ipairs(bar.altSlots or {}) do b:Hide() end
+	if bar.line1 then bar.line1:Hide() end
 	if not (self.supported and ns.atBank and not ns.ui.owner and self:Replacing()) then
 		for _, b in ipairs(bar.slots or {}) do b:Hide() end
 		if bar.label then bar.label:Hide(); bar.hint:Hide(); bar.freeHover:Hide() end
@@ -242,7 +256,10 @@ function Bank:FillBar(bar)
 		bar.freeHover = CreateFrame("Frame", nil, bar)
 		bar.freeHover:SetPoint("LEFT", 6, 0)
 		bar.freeHover:EnableMouse(true)
-		bar.freeHover:SetScript("OnEnter", function(h) if ns.BagBar then ns.BagBar:FreeTooltip(h, true) end end)
+		bar.freeHover:SetScript("OnEnter", function(h)
+			if not ns.BagBar then return end
+			if bar.altKey then ns.BagBar:AltFreeTooltip(h, bar) else ns.BagBar:FreeTooltip(h, true) end   -- (2.6.0-beta2)
+		end)
 		bar.freeHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	end
 	local purchased, max, cost, canBuy = self:Info()

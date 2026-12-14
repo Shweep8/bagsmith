@@ -528,6 +528,39 @@ function View.New(name, opts)
 	return self
 end
 
+-- The character picker (the bags window's since 1.4; the bank window's too since 2.6.0-beta2, Shweep: "a picker for
+-- both and just have both window's dropdown follow each other"). One choice for both windows (ns.ui.owner): picking in
+-- either switches both, and each shows it (View:UpdateChrome). Its X goes back to your own, in both.
+function View:MakePicker(title)
+	local MEDIA = "Interface\\AddOns\\BagSmith\\Media\\"
+	self.charBtn = textButton(title, "", 170, function() ns.Popups:ToggleCharacters(self) end)
+	self.charBtn:SetHeight(22)
+	self.charBtn:SetPoint("LEFT", self.subText, "RIGHT", 10, 0)
+	self.charIcon = self.charBtn:CreateTexture(nil, "ARTWORK")
+	self.charIcon:SetSize(14, 14)
+	self.charIcon:SetPoint("LEFT", 6, 0)
+	-- (1.6.0-beta11, Shweep: "feel free to ellipse names") the level stands on its own at the right, before the arrow, and
+	-- the name takes what's left, cut short with "..." in a narrow picker; the level is never cut
+	self.charBtn.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
+	self.charLevel = fontString(self.charBtn, faceFont(), "RIGHT")
+	self.charLevel:SetPoint("RIGHT", self.charBtn, "RIGHT", -View.PICKER_ARROW, 0)
+	self.charLevel:SetTextColor(0.56, 0.55, 0.51)
+	self.charBtn.label:ClearAllPoints()
+	self.charBtn.label:SetPoint("LEFT", self.charIcon, "RIGHT", 5, 0)
+	self.charBtn.label:SetPoint("RIGHT", self.charLevel, "LEFT", -5, 0)
+	self.charBtn.label:SetJustifyH("LEFT")
+	if self.charBtn.label.SetWordWrap then self.charBtn.label:SetWordWrap(false) end
+	self.charArrow = self.charBtn:CreateTexture(nil, "OVERLAY")
+	self.charArrow:SetSize(11, 11)
+	self.charArrow:SetPoint("RIGHT", -6, 0)
+	self.charArrow:SetTexture("Interface\\AddOns\\BagSmith\\Media\\ui-chev-down.tga")
+	self.charArrow:SetVertexColor(0.62, 0.6, 0.55)
+	self.charReset = iconButton(title, MEDIA .. "ui-close.tga", self.isBank and "Back to Your Own Bank" or "Back to Your Own Bags", function() ns.Window.main:SetOwner(nil) end)
+	self.charReset.tex:SetSize(11, 11)
+	self.charReset:SetPoint("LEFT", self.charBtn, "RIGHT", 2, 0)
+	self.charReset:Hide()
+end
+
 function View:Build()
 	local f = CreateFrame("Frame", self.name, UIParent, "BackdropTemplate")
 	self.frame = f
@@ -690,32 +723,7 @@ function View:Build()
 		self.btnLanesTravel:Hide()
 
 		-- Character picker
-		self.charBtn = textButton(title, "", 170, function() ns.Popups:ToggleCharacters(self) end)
-		self.charBtn:SetHeight(22)
-		self.charBtn:SetPoint("LEFT", self.subText, "RIGHT", 10, 0)
-		self.charIcon = self.charBtn:CreateTexture(nil, "ARTWORK")
-		self.charIcon:SetSize(14, 14)
-		self.charIcon:SetPoint("LEFT", 6, 0)
-		-- (1.6.0-beta11, Shweep: "feel free to ellipse names") the level stands on its own at the right, before the arrow, and
-		-- the name takes what's left, cut short with "..." in a narrow picker; the level is never cut
-		self.charBtn.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
-		self.charLevel = fontString(self.charBtn, faceFont(), "RIGHT")
-		self.charLevel:SetPoint("RIGHT", self.charBtn, "RIGHT", -View.PICKER_ARROW, 0)
-		self.charLevel:SetTextColor(0.56, 0.55, 0.51)
-		self.charBtn.label:ClearAllPoints()
-		self.charBtn.label:SetPoint("LEFT", self.charIcon, "RIGHT", 5, 0)
-		self.charBtn.label:SetPoint("RIGHT", self.charLevel, "LEFT", -5, 0)
-		self.charBtn.label:SetJustifyH("LEFT")
-		if self.charBtn.label.SetWordWrap then self.charBtn.label:SetWordWrap(false) end
-		self.charArrow = self.charBtn:CreateTexture(nil, "OVERLAY")
-		self.charArrow:SetSize(11, 11)
-		self.charArrow:SetPoint("RIGHT", -6, 0)
-		self.charArrow:SetTexture("Interface\\AddOns\\BagSmith\\Media\\ui-chev-down.tga")
-		self.charArrow:SetVertexColor(0.62, 0.6, 0.55)
-		self.charReset = iconButton(title, MEDIA .. "ui-close.tga", "Back to Your Own Bags", function() self:SetOwner(nil) end)
-		self.charReset.tex:SetSize(11, 11)
-		self.charReset:SetPoint("LEFT", self.charBtn, "RIGHT", 2, 0)
-		self.charReset:Hide()
+		self:MakePicker(title)
 	end
 	if self.big then
 		-- Search + filter
@@ -952,6 +960,8 @@ function View:Build()
 		tools:SetScript("OnSizeChanged", function() self:LayoutTools() end)
 		anchorLeft = tools
 	end
+	-- (2.6.0-beta2) the bank window's own character picker, in its title row as the bags window's (View:MakePicker)
+	if self.isBank then self:MakePicker(title) end
 	if self.kind == "main" then
 		-- The bag strip (backpack, bag slots, reagent bag slot): the same band
 		-- as the bank window's, shown with the footer's bag-slots button.
@@ -1761,7 +1771,8 @@ function View:ApplyTravel()
 		end
 		if ns.Classic and ns.Classic.SyncDropdown then ns.Classic.SyncDropdown(self) end
 		-- (2.6.0-beta1) with another character picked too: their bags, to look at (Frames/BagBar.lua, BB:FillAlt)
-		if self.btnBagBar then self.btnBagBar:SetShown(self.st.sheet ~= "Bank" and not View.BagBarBtnHidden()) end   -- stays in Travel Mode
+		-- (2.6.0-beta2) and on the Bank tab: the bank's bags, as last saved
+		if self.btnBagBar then self.btnBagBar:SetShown(not View.BagBarBtnHidden()) end   -- stays in Travel Mode
 		if self.btnLanesTravel then self.btnLanesTravel:SetShown(on and #(self.laneIds or {}) > 0) end   -- (1.5.5)
 		if self.btnViewTravel then self.btnViewTravel:SetShown(on) end   -- (2.0.0-beta18)
 		self:PlaceSearch()
@@ -2420,6 +2431,16 @@ function View:UpdateChrome(shown, total, bagInfo, cached)
 		end
 		self.charBtn:SetActive(ns.ui.owner ~= nil)
 		self.charReset:SetShown(ns.ui.owner ~= nil and not self:TravelOn())
+		-- (2.6.0-beta2) the bank window's picker: not while the bags are in Travel Mode, which shows only your own
+		if self.isBank then
+			local main = ns.Window and ns.Window.main
+			local travel = main and main.TravelOn and main:TravelOn() or false
+			self.charBtn:SetShown(not travel)
+			if travel then self.charReset:Hide() end
+			if ns.Classic and ns.Classic.SyncDropdown then ns.Classic.SyncDropdown(self) end
+		end
+	end
+	if self.charBtn and self.isMain then   -- (the bags window's own buttons)
 		self.btnBank:SetActive(self.st.sheet == "Bank")
 		if self.btnGearSets then
 			local gs = ns.GearSets and ns.GearSets:Available() and true or false
@@ -3008,7 +3029,7 @@ function View:UpdateFooter(bagInfo)
 			local left = (self.btnReagent and self.btnReagent:IsShown()) and self.btnReagent or self.btnBags
 			b:SetPoint("RIGHT", left, "LEFT", -6, 0)
 		end
-		b:SetShown(self.st.sheet ~= "Bank" and not View.BagBarBtnHidden())   -- (2.6.0-beta1: and another character's)
+		b:SetShown(not View.BagBarBtnHidden())   -- (2.6.0-beta1: and another character's; 2.6.0-beta2: on the Bank tab too)
 		b:SetActive(ns.db.bagBar and true or false)
 		self:ColorBagBarButton()
 	end

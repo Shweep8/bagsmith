@@ -860,8 +860,9 @@ function Classic:Apply(view, on)
 		view.classicTitle:SetText(on and (view.opts.title or "") or "")
 	end
 
-	-- The bank has nothing on its title row in Classic: collapse it.
-	if on then view.title:SetHeight(view.isBank and 1 or C.TITLE_H) end
+	-- The bank had nothing on its title row in Classic, so it was collapsed; since 2.6.0-beta2 it holds the bank's own
+	-- character picker (View:MakePicker), so it keeps its height, as the bags window's.
+	if on then view.title:SetHeight((view.isBank and not view.charBtn) and 1 or C.TITLE_H) end
 
 	-- Buttons: full height so Blizzard's art isn't squashed.
 	local function each(list, fn) for _, b in pairs(list or {}) do fn(b) end end
