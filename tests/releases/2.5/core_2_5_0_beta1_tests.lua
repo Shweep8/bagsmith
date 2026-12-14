@@ -22,7 +22,7 @@ check(toc:find("\nCore\\Hooks.lua\nCore\\Controller.lua\n", 1, true) ~= nil, "th
 ------------------------------------------------------------------------
 local log = slurp("BagSmith/CHANGELOG.md")
 local top = ("\n" .. log):match("\n## 2%.5%.0\n(.-)\n## 2%.4%.1\n")   -- (by design since 2.4.1 came into dev: the hotfix sits between)
-check(top ~= nil and log:find("^## 2%.5%.0\n") and not log:find("## 2%.5%.0%-beta"), "one 2.5.0 section, at the top, right above 2.4.1, no beta sections")
+check(top ~= nil and ("\n" .. log):find("\n## 2%.5%.0\n") and not log:find("## 2%.5%.0%-beta"), "one 2.5.0 section, at the top, right above 2.4.1, no beta sections")   -- (by design since 2.5.1: under a later release's section)
 top = "\n" .. (top or "")
 -- (by design since 8 Dec: Shweep's test, 2.5.0-beta1 dropped over 2.4.1 in a running game and only reloaded, found the
 -- new file read ("Files not read: none"): Forever reads an addon's new files on /reload, so no restart to ask for)

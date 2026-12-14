@@ -105,7 +105,10 @@ function Hooks:Install()
 		handled = true
 		C_Timer.After(0, function() handled = false; frameWasOpen, frameWasAuto = nil, nil end)
 	end
-	ns:OnSignal("MAIN_HIDDEN", function() autoOpened = false end)
+	-- (2.5.1) the game's own bag frame whose OpenAllBags(itself) opened BagSmith, as the game remembers its
+	-- FRAME_THAT_OPENED_BAGS (hook("CloseAllBags"), below)
+	local openedBy
+	ns:OnSignal("MAIN_HIDDEN", function() autoOpened = false; openedBy = nil end)
 	-- (2.5.0-beta1) for controller support (Core/Controller.lua): bags opened for a window don't take the controller's focus
 	function ns:BagsAutoOpened() return autoOpened end
 	-- (1.11.0-beta2, Shweep: "auto open with, and then list out all the places that BagSmith auto opens when you go
@@ -209,8 +212,19 @@ function Hooks:Install()
 		end
 		request("ToggleBackpack_Combined", "toggle")
 	end)
+	-- (2.5.1) One of the game's own bag frames (the combined bags, ContainerFrame1 and on), by its name.
+	local function gameBagFrame(frame)
+		if type(frame) ~= "table" or type(frame.GetName) ~= "function" then return nil end
+		local ok, name = pcall(frame.GetName, frame)
+		return (ok and type(name) == "string" and name:find("^ContainerFrame")) and name or nil
+	end
 	-- Direct calls: cinematics, vehicles, the game menu (CloseAllWindows).
-	hook("OpenAllBags", function(frame) request("OpenAllBags", "open", nil, frame ~= nil, placeOf(frame)) end)
+	hook("OpenAllBags", function(frame)
+		local shut = not ns.Window:IsShown() or (handled and frameWasOpen == false)   -- (or opened by this call's toggle)
+		request("OpenAllBags", "open", nil, frame ~= nil, placeOf(frame))
+		local bagFrame = gameBagFrame(frame)
+		if bagFrame and shut and ns.Window:IsShown() and not openedBy then openedBy = bagFrame end   -- (2.5.1)
+	end)
 	-- (1.11.0-beta3, Shweep in game: "Never close doesn't seem to work at a mailbox, worked at vendor though") The
 	-- vendor, the bank and the auction house close the bags naming themselves; the mail window's close names no window,
 	-- which is the call Escape and the game menu make, so BagSmith took it for one of those and closed whatever When I
@@ -230,7 +244,21 @@ function Hooks:Install()
 		local ok, shown = pcall(f.IsShown, f)
 		return (ok and shown) and true or false
 	end
+	-- (2.5.1, players' reports on 2.5.0, "bags autoclosing on them", and Shweep's /bs debug with a gamepad: "CloseAllBags
+	-- acted; window open -> closed (called from: CloseAllBags < ...ContainerFrame.lua:588)") In gamepad mode the game's
+	-- own combined bags call CloseAllBags(themselves) on every CURRENT_SPELL_CAST_CHANGED (a cast starting, stopping or
+	-- changing) unless a spell waits for an item, from ContainerFrame_OnEvent (line 588). By the game's own rule that
+	-- closes nothing unless that frame opened the bags; BagSmith closed on it, so casting or using an item closed the bags.
+	-- Now a close from one of the game's bag frames acts only if that frame opened BagSmith (OpenAllBags(itself): a spell
+	-- waiting for an item to target), as the game does. Every other close is as it was.
 	hook("CloseAllBags", function(frame)
+		local bagFrame = gameBagFrame(frame)
+		if bagFrame and bagFrame ~= openedBy then
+			if ns.db and ns.db.debug then
+				ns:Debug("Bag key: CloseAllBags ignored: the game's own bags (%s) didn't open them; window %s", bagFrame, ns.Window:IsShown() and "open" or "closed")
+			end
+			return
+		end
 		if frame == nil and (mailLeaving or (mailOpen and mailShowing() == false)) then
 			return request("CloseAllBags (the mail window's)", "close", nil, true, "mail")
 		end
