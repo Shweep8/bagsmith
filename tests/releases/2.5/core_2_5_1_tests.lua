@@ -18,6 +18,8 @@ local function boot(opt)
 	opt = opt or {}
 	package.loaded.mock = nil
 	local M = require("mock")
+	-- separate bags: the game's OpenAllBags opens them through its own toggle, which BagSmith hears first
+	if opt.separate then _G.OpenAllBags = function() ToggleBackpack() end end
 	M.put(0, 1, { id = 2589, name = "Linen Cloth", q = 1, count = 5, class = 7, subclass = 5, type = "Trade Goods", sub = "Cloth", price = 13 })
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", view = "icons", grp = "type", closeOnLeave = opt.leave } }, whatsNewSeen = "2.5.0" }
@@ -78,6 +80,16 @@ do
 	CloseAllBags(COMBINED); M.runTimers()
 	check(n.Window:IsShown(), "after closing and opening with the bag key: the game's bags can't close them again")
 	check((n.errors or 0) == 0, "no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
+end
+
+-- separate bags: the game's own toggle inside its OpenAllBags opens BagSmith first; still the frame that opened them
+do
+	local n, M = boot({ separate = true })
+	OpenAllBags(COMBINED); M.runTimers()
+	check(n.Window:IsShown(), "separate bags: a spell waiting for an item opens the bags (through the game's toggle)")
+	CloseAllBags(COMBINED); M.runTimers()
+	check(not n.Window:IsShown(), "separate bags: the item picked, they close")
+	check((n.errors or 0) == 0, "no errors")
 end
 
 ------------------------------------------------------------------------
