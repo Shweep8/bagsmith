@@ -114,6 +114,18 @@ do
 		end
 	end
 	check(leaks == 0, "no press from a character leads to an item behind the list (" .. leaks .. ")")
+	-- and nothing of the bags leads into it while it's open (the triggers can take you back to the bags meanwhile)
+	local function inList(b) local p = b; for _ = 1, 8 do if p == f then return true end p = p and p.GetParent and p:GetParent() end return false end
+	local into = 0
+	for _, st in ipairs(N.stops(V.frame)) do
+		if not inList(st.b) then
+			for _, d in ipairs({ "up", "down", "left", "right" }) do
+				local t = pad.go(st.b, d)
+				if type(t) == "table" and inList(t) then into = into + 1 end
+			end
+		end
+	end
+	check(into == 0, "no press from the bags leads into the open list (" .. into .. ")")
 	check(f.search.OnSmartNavClick ~= nil, "A on its search box opens BagSmith's keyboard")
 	-- A on a character: picked, the list closes, the bags have the controller again
 	rows[2]:GetScript("OnClick")(rows[2]); S.settle(M, 6)

@@ -1885,7 +1885,7 @@ function C:Beside(view)
 	local d = view.isMain and ns.Drawer and ns.Drawer.frame
 	if d then out[#out + 1] = d end
 	local chars = view.isMain and ns.Popups and ns.Popups.chars
-	if chars and not chars.ctlOpen then out[#out + 1] = chars end   -- (2.5.2) handed to the game as a pop-up: its own
+	if chars then out[#out + 1] = chars end
 	return out
 end
 -- (2.5.0-beta25, Shweep on beta24: "Can't get to Currency Panel anymore after opening it", "at least from a header item")
