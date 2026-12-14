@@ -820,7 +820,8 @@ function ns:SaveCache(atLogout)
 	entry.bags = {}
 	for _, bag in ipairs(ns.BAGS) do
 		local info = ns.bagInfo[bag]
-		if info then entry.bags[tostring(bag)] = { size = info.size, free = info.free, name = info.name, reagent = ns:IsReagentBag(bag) or nil, kind = info.kind } end
+		-- (2.6.0-beta1) and which item each bag is, for its picture when another character looks (Frames/BagBar.lua)
+		if info then entry.bags[tostring(bag)] = { size = info.size, free = info.free, name = info.name, reagent = ns:IsReagentBag(bag) or nil, kind = info.kind, id = ns:BagItemID(bag) } end
 	end
 	entry.items = serialize(ns.items)
 	-- (1.9.0-beta1) what this character is wearing, for the item tooltips' counts (and Global Inventory)
@@ -829,7 +830,7 @@ function ns:SaveCache(atLogout)
 		entry.bankBags = {}
 		for _, bag in ipairs(ns.BANK_BAGS) do
 			local info = ns.bagInfo[bag]
-			if info then entry.bankBags[tostring(bag)] = { size = info.size, free = info.free, name = info.name, kind = info.kind } end
+			if info then entry.bankBags[tostring(bag)] = { size = info.size, free = info.free, name = info.name, kind = info.kind, id = ns:BagItemID(bag) } end
 		end
 		entry.bank = serialize(ns.bankItems)
 	end

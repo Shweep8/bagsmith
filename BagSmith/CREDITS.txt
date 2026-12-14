@@ -20,3 +20,7 @@ are the ones FlareUI (by Malkkav) ships, shared under the same names.
 Techniques for taint-free bag replacement and combat-safe button pooling
 follow the approach used by Bagnon (Jaliborc) and lessons documented by
 AKForeverBags (ajkatz) during the Forever beta.
+
+Library Books (2.6.0): the item IDs of Forever's library collection books come from the book list in
+Librarian (by thoriphes, MIT licensed), which gathers them from foreverchanges.pro, Wowhead Forever and
+zockify.com.

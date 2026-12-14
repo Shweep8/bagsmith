@@ -137,10 +137,58 @@ end
 -- three, one with two spaces before it; spaces are run together when read). Read only for an item that would be in
 -- Reagents. English only: in another language they stay in Reagents.
 ns.LIBRARY_WORDS = "a fine addition to any library"
+-- (2.6.0-beta1, Shweep: "treat IDs as primary w/ our current solution as a back for any future books") The 40 library
+-- collection books by item ID, so they're found in every language and whatever their tooltip says; the words above
+-- stay the fallback for a book added later. The IDs: Librarian's book list (MIT, thoriphes), from foreverchanges.pro,
+-- Wowhead Forever and zockify.com (CREDITS.txt).
+ns.LIBRARY_BOOK_IDS = {
+	[203755] = true,   -- Archmage Theocritus' Research Journal
+	[203754] = true,   -- Archmage Antonidas: The Unabridged Autobiography
+	[209845] = true,   -- Bewitchments and Glamours
+	[208860] = true,   -- Rumi of Gnomeregan: The Collected Works
+	[209849] = true,   -- Crimes Against Anatomy
+	[209850] = true,   -- Runes of the Sorcerer-Kings
+	[209848] = true,   -- Goaz Scrolls
+	[209844] = true,   -- The Dalaran Digest, Vol. 23
+	[210177] = true,   -- Ataeric: On Arcane Curiosities
+	[208185] = true,   -- The Apothecary's Metaphysical Primer
+	[209843] = true,   -- Nar'thalas Almanac, Vol. 74
+	[209847] = true,   -- Arcanic Systems Manual
+	[208800] = true,   -- Baxtan: On Destructive Magics
+	[209846] = true,   -- Secrets of the Dreamers
+	[209851] = true,   -- Fury of the Land
+	[207972] = true,   -- The Lessons of Ta'zo
+	[213165] = true,   -- Basilisks: Should Petrification be Feared?
+	[215683] = true,   -- Geomancy: The Stone-Cold Truth
+	[215815] = true,   -- Defensive Magics 101
+	[215822] = true,   -- RwlRwlRwlRwl!
+	[215816] = true,   -- A Web of Lies: Debunking Myths and Legends
+	[215817] = true,   -- Demons and You
+	[215820] = true,   -- Mummies: A Guide to the Unsavory Undead
+	[220345] = true,   -- Sanguine Sorcery
+	[220346] = true,   -- Legends of the Tidesages
+	[220349] = true,   -- Stonewrought Design
+	[228134] = true,   -- Northern Kalimdor - A Comprehensive Guide
+	[228141] = true,   -- Necromancy 101
+	[228135] = true,   -- A Study of the Light
+	[228138] = true,   -- The Knight and the Lady
+	[228136] = true,   -- Ka-Boom!
+	[215824] = true,   -- A Luddite's Guide to Caring for Your Demonic Pet
+	[220347] = true,   -- The Liminal and the Arcane
+	[220348] = true,   -- Everyday Etiquette
+	[220350] = true,   -- Venomous Journeys
+	[220352] = true,   -- A Mind of Metal
+	[220353] = true,   -- Conjurer's Codex
+	[228132] = true,   -- Undead Potatoes
+	[228140] = true,   -- Scourge: Undead Menace or Misunderstood?
+	[228133] = true,   -- Magma or Lava?
+}
 -- true, false, or nil while the item's tooltip isn't known (then the scanner is asked to look again when it is)
 function ns:IsLibraryBook(rec)
+	if type(rec) ~= "table" then return false end
+	if rec.itemID and ns.LIBRARY_BOOK_IDS[tonumber(rec.itemID)] then return true end   -- (2.6.0-beta1) by ID first
 	local U = ns.Usability
-	if type(rec) ~= "table" or not (U and U.TooltipHas) then return false end
+	if not (U and U.TooltipHas) then return false end
 	local has = U:TooltipHas(rec, ns.LIBRARY_WORDS)
 	if has == nil and U:TextPending(rec) then ns:WaitForItem(rec.itemID) end   -- (a rescan when its data arrives; only that item's)
 	return has
@@ -157,6 +205,7 @@ function ns:Categorize(rec)
 	if key and catCache[key] then return catCache[key] end
 	local cat
 	if rec.itemID and ns.TOKEN_IDS[rec.itemID] then cat = "Tokens"
+	elseif rec.itemID and ns.LIBRARY_BOOK_IDS[rec.itemID] then cat = "LibraryBooks"   -- (2.6.0-beta1) a known book, whatever the game types it
 	elseif rec.isQuest or class == CLASS.Questitem or rec.bindType == 4 then cat = "Quest"
 	elseif class == CLASS.Key then cat = "Keys"
 	elseif class == CLASS.Weapon or class == CLASS.Armor then cat = gearSection(rec) or "Gear"

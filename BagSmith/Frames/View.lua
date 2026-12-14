@@ -1760,7 +1760,8 @@ function View:ApplyTravel()
 			self.titleDivider:SetPoint("RIGHT", self.btnGlobal, "LEFT", -4, 0)
 		end
 		if ns.Classic and ns.Classic.SyncDropdown then ns.Classic.SyncDropdown(self) end
-		if self.btnBagBar then self.btnBagBar:SetShown(self.st.sheet ~= "Bank" and not ns.ui.owner and not View.BagBarBtnHidden()) end   -- stays in Travel Mode
+		-- (2.6.0-beta1) with another character picked too: their bags, to look at (Frames/BagBar.lua, BB:FillAlt)
+		if self.btnBagBar then self.btnBagBar:SetShown(self.st.sheet ~= "Bank" and not View.BagBarBtnHidden()) end   -- stays in Travel Mode
 		if self.btnLanesTravel then self.btnLanesTravel:SetShown(on and #(self.laneIds or {}) > 0) end   -- (1.5.5)
 		if self.btnViewTravel then self.btnViewTravel:SetShown(on) end   -- (2.0.0-beta18)
 		self:PlaceSearch()
@@ -2934,16 +2935,20 @@ function View:UpdateFooter(bagInfo)
 		k.free, k.total = k.free + (f or 0), k.total + (t or 0)
 		special[kind] = k
 	end
+	-- (2.6.0-beta1) a saved bag that isn't what it should be counts as none, never stops the window
+	local function num(v) return tonumber(v) or 0 end
 	if owner then
 		for bag, info in pairs(bagInfo or {}) do
-			if info.reagent then rfree, rtotal = rfree + (info.free or 0), rtotal + (info.size or 0)
-			elseif bag ~= ns.KEYRING and info.kind and ns.BAG_KIND[info.kind] then addSpecial(info.kind, info.free, info.size)
-			elseif bag ~= ns.KEYRING then free, total = free + (info.free or 0), total + (info.size or 0) end
+			if type(info) ~= "table" then -- (nothing to count)
+			elseif info.reagent then rfree, rtotal = rfree + num(info.free), rtotal + num(info.size)
+			elseif bag ~= ns.KEYRING and info.kind and ns.BAG_KIND[info.kind] then addSpecial(info.kind, num(info.free), num(info.size))
+			elseif bag ~= ns.KEYRING then free, total = free + num(info.free), total + num(info.size) end
 		end
 	elseif (self.isMain and self.st.sheet == "Bank") or (self.isBank and not ns.atBank) then
 		for _, info in pairs(bagInfo or {}) do
-			if info.kind and ns.BAG_KIND[info.kind] then addSpecial(info.kind, info.free, info.size)
-			else free, total = free + (info.free or 0), total + (info.size or 0) end
+			if type(info) ~= "table" then -- (nothing to count)
+			elseif info.kind and ns.BAG_KIND[info.kind] then addSpecial(info.kind, num(info.free), num(info.size))
+			else free, total = free + num(info.free), total + num(info.size) end
 		end
 	else
 		free, total, rfree, rtotal, special = ns:FreeSlots(self.kind == "main" and self.st.sheet ~= "Bank" and ns.BAGS or self:Bags())
@@ -2991,8 +2996,8 @@ function View:UpdateFooter(bagInfo)
 		self.btnReagent:Fit()
 	end
 	if self.btnBags then self.btnBags:Fit(); self.btnBags:SetShown(not countsHidden) end
-	-- The bag strip's button sits just left of the counts (not in Travel Mode,
-	-- on the Bank sheet, or while browsing another character).
+	-- The bag strip's button sits just left of the counts (not on the Bank sheet; since 2.6.0-beta1 while browsing
+	-- another character too, for their bags, to look at).
 	-- (2.2.0-beta1) with the counts hidden, where they were; and not at all with Hide the Bag Bar Button
 	if self.btnBagBar then
 		local b = self.btnBagBar
@@ -3003,7 +3008,7 @@ function View:UpdateFooter(bagInfo)
 			local left = (self.btnReagent and self.btnReagent:IsShown()) and self.btnReagent or self.btnBags
 			b:SetPoint("RIGHT", left, "LEFT", -6, 0)
 		end
-		b:SetShown(self.st.sheet ~= "Bank" and not owner and not View.BagBarBtnHidden())
+		b:SetShown(self.st.sheet ~= "Bank" and not View.BagBarBtnHidden())   -- (2.6.0-beta1: and another character's)
 		b:SetActive(ns.db.bagBar and true or false)
 		self:ColorBagBarButton()
 	end

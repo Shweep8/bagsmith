@@ -1,3 +1,19 @@
+## 2.6.0
+
+New:
+- See your other characters' bags: pick a character in the top left and show the bag bar with the button beside your
+  free slots. Each bag shows its picture and free slots, and pointing at one shows its name and how full it is. It's
+  only to look at, as of that character's last login, so you can tell who needs the next bag you find.
+
+Changed:
+- 'Library Books' now finds Forever's library books by their item IDs, so all 40 go in it whatever language your
+  game is in. A book added later is still found by its tooltip.
+- With a gamepad in the Modern look, the window you're on glows with a simple outline along its edge, in the color
+  and opacity you picked in the game's gamepad settings.
+- BagSmith now says "in combat" everywhere it used to say "in a fight".
+- Ready for ItemTree: once ItemTree treats BagSmith's windows as bags, the gamepad's View button switches between
+  your bags and ItemTree's window while it's open. Until then, View opens your bags' search, as before.
+
 ## 2.5.0
 
 *Heads up:*

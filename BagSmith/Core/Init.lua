@@ -102,6 +102,19 @@ function ns:BagIcon(bag)
 	if okT and tex and tex ~= "" then return tex end
 	return nil
 end
+-- (2.6.0-beta1) Which item a bag is (its item ID), read from its slot as ns:BagName reads its name; nil for the backpack,
+-- the keyring, the bank's own slots, a bank tab's placeholder and an empty slot. Saved with each character's bags, so
+-- other characters' bags show their pictures (Frames/BagBar.lua).
+function ns:BagItemID(bag)
+	if bag == ns.BACKPACK or bag == ns.KEYRING or bag == ns.BANK then return nil end
+	local ok, invID = pcall(C_Container.ContainerIDToInventoryID, bag)
+	if not ok then invID = nil end
+	if not invID and ns:IsBankBag(bag) and ns.Bank and ns.Bank.InvSlot then invID = ns.Bank:InvSlot(bag - ns.NUM_BAGS) end
+	if not invID or type(GetInventoryItemID) ~= "function" then return nil end
+	if ns:BagName(bag) == "Default" then return nil end   -- (a bank tab's placeholder)
+	local okI, id = pcall(GetInventoryItemID, "player", invID)
+	return okI and tonumber(id) or nil
+end
 function ns:BagName(bag)
 	if bag == ns.BACKPACK then return BACKPACK_TOOLTIP or "Backpack" end
 	if bag == ns.KEYRING then return KEYRING or "Keyring" end

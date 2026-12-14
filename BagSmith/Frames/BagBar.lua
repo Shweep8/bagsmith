@@ -173,8 +173,8 @@ end
 -- corner a stack count uses; the top corner when the bag wears the picture of what it's assigned to there. (The bank
 -- window's strip uses it too, for the bags in your bank.)
 function BB:SlotCount(b)
-	local info = b.bag and ns.bagInfo[b.bag]
-	if not (info and (info.size or 0) > 0) then if b.freeCount then b.freeCount:Hide() end; return end
+	local info = b.altKey and b.altInfo or (b.bag and ns.bagInfo[b.bag])   -- (2.6.0-beta1) another character's: as saved
+	if not (info and (tonumber(info.size) or 0) > 0) then if b.freeCount then b.freeCount:Hide() end; return end
 	if not b.freeCount then
 		b.freeCount = b:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
 		if b.freeCount.SetJustifyH then b.freeCount:SetJustifyH("RIGHT") end
@@ -182,8 +182,9 @@ function BB:SlotCount(b)
 	local fc = b.freeCount
 	fc:ClearAllPoints()
 	if b.sortMark and b.sortMark:IsShown() then fc:SetPoint("TOPRIGHT", -2, -2) else fc:SetPoint("BOTTOMRIGHT", -2, 2) end
-	fc:SetText(tostring(info.free or 0))
-	local kind = kindOf(b.bag)
+	fc:SetText(tostring(tonumber(info.free) or 0))
+	local kind
+	if b.altKey then kind = (info.reagent and "reagent") or (type(info.kind) == "string" and info.kind) or nil else kind = kindOf(b.bag) end
 	if kind then fc:SetTextColor(ns:BagKindColor(kind)) else fc:SetTextColor(1, 1, 1) end
 	fc:Show()
 end
@@ -216,6 +217,7 @@ end
 local function tooltip(btn)
 	if not ns.TooltipsOK() then return end
 	GameTooltip:SetOwner(btn, "ANCHOR_TOP")
+	if btn.altKey then BB:AltTooltip(btn); return end   -- (2.6.0-beta1)
 	local info = ns.bagInfo[btn.bag]
 	if btn.inv and GetInventoryItemLink("player", btn.inv) then
 		GameTooltip:SetInventoryItem("player", btn.inv)
@@ -294,11 +296,12 @@ local function makeSlot(parent, bag)
 	b:RegisterForDrag("LeftButton")
 	b.bsBagSlot = true   -- (2.5.0-beta15) a bag slot, for the controller (Y's menu, its words while holding a bag)
 	b:SetScript("OnClick", function(self)
+		if self.altKey then return end   -- (2.6.0-beta1) another character's bag: only to look at
 		if drop(self) then return end
 		if (ns.bagInfo[self.bag] and ns.bagInfo[self.bag].size or 0) > 0 then BB:ToggleWindow(self.bag) end
 	end)
-	b:SetScript("OnDragStart", function(self) if self.inv and GetInventoryItemID and GetInventoryItemID("player", self.inv) then PickupBagFromSlot(self.inv) end end)
-	b:SetScript("OnReceiveDrag", function(self) drop(self) end)
+	b:SetScript("OnDragStart", function(self) if not self.altKey and self.inv and GetInventoryItemID and GetInventoryItemID("player", self.inv) then PickupBagFromSlot(self.inv) end end)
+	b:SetScript("OnReceiveDrag", function(self) if not self.altKey then drop(self) end end)
 	b:SetScript("OnEnter", tooltip)
 	b:SetScript("OnLeave", function() GameTooltip:Hide(); ResetCursor() end)
 	ns.HoverWash(b, 0)
@@ -381,7 +384,7 @@ end
 -- The strip's status only (free slots, bag icons, key dimming, open-window
 -- borders), with no layout: used while rows hold still under the pointer.
 function BB:UpdateStatus(bar)
-	if not (bar and bar.label and bar:IsShown()) then return end
+	if not (bar and bar.label and bar:IsShown()) or bar.altKey then return end   -- (2.6.0-beta1) another character's: as saved
 	BB:FreeLines(bar)   -- (2.4.0-beta1) by kind of bag
 	local ks = bar.keySlot
 	if ks then ks.icon:SetAlpha(#keys() > 0 and 1 or 0.5); if not ks.drawn then ks.icon:SetDesaturated(#keys() == 0) end end
@@ -395,30 +398,191 @@ function BB:UpdateStatus(bar)
 	end
 end
 
+------------------------------------------------------------------------
+-- Another character's bags (2.6.0-beta1)
+------------------------------------------------------------------------
+-- (2.6.0-beta1, a player on Discord: "Is there a way to see what size bags your alts have equipped? I had a bag drop
+-- tonight and I couldn't figure out who needed it the most", and Shweep: "showing bag bar in a read only as you swap
+-- between alts") With another character picked in the top left, the strip shows that character's bags as BagSmith last
+-- saved them: each bag's picture, its free slots on it, and on hover its name and slots. Only to look at: nothing to
+-- click, drag, equip or take out, and no Keys slot. A bag's picture comes from its item ID (saved since 2.6.0-beta1,
+-- ns:BagItemID), else from its name among the items BagSmith has saved for any character (bags and bank) or the game
+-- already knows, else a plain bag.
+BB.ALT_BAG_ICON = "Interface\\Icons\\INV_Misc_Bag_08"
+BB.ALT_NOTE = "As of this character's last login"
+function BB:AltData(key)
+	local c = BagSmithDB and BagSmithDB.cache
+	local d = type(c) == "table" and c[key] or nil
+	return type(d) == "table" and d or nil
+end
+local function iconOfID(id)
+	if C_Item and type(C_Item.GetItemIconByID) == "function" then
+		local ok, t = pcall(C_Item.GetItemIconByID, id); if ok and t then return t end
+	end
+	if type(GetItemIcon) == "function" then local ok, t = pcall(GetItemIcon, id); if ok and t then return t end end
+	return nil
+end
+-- every item name BagSmith has saved for any character, with its picture (made once a session: other characters' saved
+-- items don't change while you play)
+function BB:NameIcons()
+	if BB.nameIcons then return BB.nameIcons end
+	local map = {}
+	for _, data in pairs(BagSmithDB and type(BagSmithDB.cache) == "table" and BagSmithDB.cache or {}) do
+		if type(data) == "table" then
+			for _, list in ipairs({ data.items, data.bank }) do
+				if type(list) == "table" then
+					for _, r in ipairs(list) do
+						if type(r) == "table" and type(r.name) == "string" and r.name ~= "" and map[r.name] == nil then
+							local t = (type(r.icon) == "number" or type(r.icon) == "string") and r.icon or nil
+							if not t and tonumber(r.itemID) then t = iconOfID(tonumber(r.itemID)) end
+							if t then map[r.name] = t end
+						end
+					end
+				end
+			end
+		end
+	end
+	BB.nameIcons = map
+	return map
+end
+function BB:AltIcon(info)
+	if type(info) ~= "table" then return nil end
+	local id = tonumber(info.id)
+	if id then local t = iconOfID(id); if t then return t end end
+	local name = type(info.name) == "string" and (info.name:gsub(" %(%d+%)$", "")) or nil   -- ("Linen Bag (3)": the slot's mark)
+	if not name or name == "" then return nil end
+	local t = BB:NameIcons()[name]
+	if t then return t end
+	if type(GetItemInfo) == "function" then
+		local ok, _, _, _, _, _, _, _, _, _, icon = pcall(GetItemInfo, name)
+		if ok and icon then return icon end
+	end
+	return nil
+end
+local function altKind(info)
+	return (info.reagent and "reagent") or (type(info.kind) == "string" and info.kind) or nil
+end
+-- their ordinary bags' free and total slots, and each special kind's ({ key, free, total }), in Settings' order
+function BB:AltFree(saved)
+	local g, gt, byKind, kinds = 0, 0, {}, {}
+	for k, info in pairs(type(saved) == "table" and saved or {}) do
+		if type(info) == "table" and tostring(k) ~= tostring(ns.KEYRING) then
+			local size, free = tonumber(info.size) or 0, tonumber(info.free) or 0
+			local kind = altKind(info)
+			if kind then
+				local v = byKind[kind] or { free = 0, total = 0 }
+				v.free, v.total = v.free + free, v.total + size
+				byKind[kind] = v
+			else g, gt = g + free, gt + size end
+		end
+	end
+	if byKind.reagent and byKind.reagent.total > 0 then kinds[#kinds + 1] = { key = "reagent", free = byKind.reagent.free, total = byKind.reagent.total } end
+	for _, k in ipairs(ns:BagKindsSorted()) do
+		local v = k.key ~= "reagent" and byKind[k.key]
+		if v and v.total > 0 then kinds[#kinds + 1] = { key = k.key, free = v.free, total = v.total } end
+	end
+	return g, gt, kinds
+end
+function BB:AltTooltip(btn)
+	local info = btn.altInfo
+	if info and (tonumber(info.size) or 0) > 0 then
+		local name = (type(info.name) == "string" and info.name ~= "" and info.name) or (btn.bag == 0 and (BACKPACK_TOOLTIP or "Backpack")) or "Bag"
+		ns.TipText(GameTooltip, name, 1, 1, 1)
+		BB:InfoLine(("%d of %d slots free"):format(tonumber(info.free) or 0, tonumber(info.size) or 0))
+		local holds = BB.HOLDS[altKind(info) or ""]
+		if holds then BB:InfoLine(holds[2], true) end
+	else
+		ns.TipText(GameTooltip, ns:IsReagentBag(btn.bag) and "Empty Reagent Bag Slot" or "Empty Bag Slot", 1, 1, 1)
+	end
+	ns.TipLine(GameTooltip, BB.ALT_NOTE, 0.6, 0.6, 0.6)
+	GameTooltip:Show()
+end
+function BB:AltFreeTooltip(owner, bar)
+	if not ns.TooltipsOK() then return end
+	local data = BB:AltData(bar.altKey)
+	local g, gt, kinds = BB:AltFree(data and data.bags)
+	GameTooltip:SetOwner(owner, "ANCHOR_TOP")
+	ns.TipText(GameTooltip, "Free slots", 1, 0.82, 0)
+	GameTooltip:AddDoubleLine(#kinds > 0 and "Bags (anything fits)" or "Bags", ("%d / %d"):format(g, gt), 1, 1, 1, 1, 1, 1)
+	for _, k in ipairs(kinds) do
+		local r, gg, b = ns:BagKindColor(k.key)
+		GameTooltip:AddDoubleLine(ns:BagKindName(k.key), ("%d / %d"):format(k.free, k.total), r, gg, b, 1, 1, 1)
+	end
+	ns.TipLine(GameTooltip, BB.ALT_NOTE, 0.6, 0.6, 0.6)
+	GameTooltip:Show()
+end
+function BB:FillAlt(bar, key, data)
+	bar.altKey = key
+	local saved = type(data.bags) == "table" and data.bags or {}
+	local g, gt = BB:AltFree(saved)
+	bar.line1:Hide(); bar.label:Show(); bar.hint:Show()
+	bar.label:SetText("Bags")
+	bar.label:SetTextColor(ns.Skins:Color("accent"))
+	bar.hint:SetText(("%d of %d slots free"):format(g, gt))
+	bar.hint:SetTextColor(ns.Skins:Color("muted"))
+	local textW = math.max(bar.label:GetStringWidth(), bar.hint:GetStringWidth())
+	bar.freeHover:SetSize(textW + 8, SLOT); bar.freeHover:Show()
+	local x = textW + 24
+	if bar.keySlot then bar.keySlot:Hide() end   -- (their keys: in their items, not a keyring to show)
+	local classic = ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn()
+	local list = bags()
+	for i, bag in ipairs(list) do
+		local b = bar.slots[i]
+		if not b then b = makeSlot(bar, bag); bar.slots[i] = b end
+		local info = saved[tostring(bag)]
+		if type(info) ~= "table" then info = nil end
+		b.bag, b.inv, b.altKey, b.altInfo, b.bsBagSlot = bag, nil, key, info, nil   -- (not a bag slot for the gamepad's menu)
+		local filled = info and (tonumber(info.size) or 0) > 0
+		local tex = (bag == 0 and BACKPACK) or (filled and (BB:AltIcon(info) or BB.ALT_BAG_ICON)) or nil
+		b:SetBackdropColor(0, 0, 0, 0.35)
+		BB:ClassicFrame(b, classic)
+		if classic then b:SetBackdropBorderColor(0, 0, 0, 0); b.classicFrame:SetVertexColor(1, 1, 1)
+		else b:SetBackdropBorderColor(1, 1, 1, 0.12) end
+		b.icon:SetTexture(tex or EMPTY); b.icon:SetDesaturated(tex == nil); b.icon:SetAlpha(tex and 1 or 0.5)
+		if b.sortMark then b.sortMark:Hide() end
+		b.sortAtlas = nil
+		BB:SlotCount(b)
+		b:ClearAllPoints(); b:SetPoint("LEFT", bar, "LEFT", x, 0)
+		b:Show()
+		x = x + SLOT + 4
+	end
+	for j = #list + 1, #bar.slots do bar.slots[j]:Hide() end
+	return SLOT + 14
+end
+
+-- The words' font strings and their hover, made once.
+function BB:MakeLabels(bar)
+	if bar.label then return end
+	bar.label = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	bar.label:SetPoint("LEFT", 10, 6)
+	bar.hint = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	bar.hint:SetPoint("LEFT", 10, -8)
+	-- (2.4.0-beta1) with a special bag, the first line is your ordinary bags' free slots, in the small font
+	bar.line1 = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	bar.line1:SetPoint("LEFT", 10, 6)
+	-- and hovering the words tells the whole of it
+	bar.freeHover = CreateFrame("Frame", nil, bar)
+	bar.freeHover:SetPoint("LEFT", 6, 0)
+	bar.freeHover:EnableMouse(true)
+	bar.freeHover:SetScript("OnEnter", function(h) if bar.altKey then BB:AltFreeTooltip(h, bar) else BB:FreeTooltip(h) end end)
+	bar.freeHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
 -- Fills the strip for the bags window. Returns the height it needs (0 = hidden).
 function BB:FillBar(bar)
-	if not self:Open() or ns.ui.owner or ns.ui.global or ns.ui.sheet == "Bank" then   -- (1.9.0-beta3) not in Global Inventory
+	-- (2.6.0-beta1) another character picked in the top left: their bags, as last saved (BB:FillAlt)
+	local alt = ns.ui.owner and self:AltData(ns.ui.owner) or nil
+	if not self:Open() or (ns.ui.owner and not alt) or ns.ui.global or ns.ui.sheet == "Bank" then   -- (1.9.0-beta3) not in Global Inventory
 		for _, b in ipairs(bar.slots or {}) do b:Hide() end
 		if bar.keySlot then bar.keySlot:Hide() end
 		if bar.label then bar.label:Hide(); bar.hint:Hide(); bar.line1:Hide(); bar.freeHover:Hide() end
 		return 0
 	end
 	bar.slots = bar.slots or {}
-	if not bar.label then
-		bar.label = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-		bar.label:SetPoint("LEFT", 10, 6)
-		bar.hint = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		bar.hint:SetPoint("LEFT", 10, -8)
-		-- (2.4.0-beta1) with a special bag, the first line is your ordinary bags' free slots, in the small font
-		bar.line1 = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		bar.line1:SetPoint("LEFT", 10, 6)
-		-- and hovering the words tells the whole of it
-		bar.freeHover = CreateFrame("Frame", nil, bar)
-		bar.freeHover:SetPoint("LEFT", 6, 0)
-		bar.freeHover:EnableMouse(true)
-		bar.freeHover:SetScript("OnEnter", function(h) BB:FreeTooltip(h) end)
-		bar.freeHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	end
+	BB:MakeLabels(bar)
+	if alt then return self:FillAlt(bar, ns.ui.owner, alt) end
+	bar.altKey = nil
+	for _, b in ipairs(bar.slots) do b.altKey, b.altInfo, b.bsBagSlot = nil, nil, true end
 	local textW = BB:FreeLines(bar)
 	bar.hint:Show()
 	bar.freeHover:SetSize(textW + 8, SLOT); bar.freeHover:Show()
