@@ -30,6 +30,18 @@ Fixed:
 - With Sharpie's Gear Judge, BagSmith asks about upgrades for gear only again. In Forever it had been asking about
   every item, because the check it used isn't in Forever's game.
 
+## 2.5.2
+
+Fixed:
+- With a gamepad, you can move into the character list under your bags' character picker again. You start on the
+  first character, A picks one and B closes the list, instead of the gamepad jumping to the items behind it.
+
+## 2.5.1
+
+Fixed:
+- With a gamepad, your bags no longer close by themselves when you cast a spell or use an item. When a spell needs
+  you to pick an item, like a poison or a sharpening stone, your bags still open for it and close again after.
+
 ## 2.5.0
 
 *Heads up:*
