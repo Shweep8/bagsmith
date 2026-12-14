@@ -131,6 +131,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for _, b in ipairs(bar.slots or {}) do if b:IsShown() then own = own + 1 end end
 	check(own == 0, skin .. ": your live slots hidden meanwhile (" .. own .. ")")
 	local s6, s7, s8 = shownIn(bar.altSlots, 6), shownIn(bar.altSlots, 7), shownIn(bar.altSlots, 8)
+	local shownAlt, first = 0, nil
+	for _, b in ipairs(bar.altSlots or {}) do if b:IsShown() then shownAlt = shownAlt + 1; first = first or b.bag end end
+	check(shownAlt == n.NUM_BANK_BAGS and first == n.NUM_BAGS + 1 and not shownIn(bar.altSlots, n.NUM_BAGS), skin .. ": one slot for each of the bank's bag slots, from the first (" .. shownAlt .. ", " .. tostring(first) .. ")")
 	check(s6 and s6.icon.texture == 133654 and s6.freeCount and s6.freeCount.text == "4", skin .. ": a bag in their bank: its picture by ID, its free slots")
 	check(s7 and s7.icon.texture == n.BagBar.EMPTY and s7.freeCount and s7.freeCount.text == "12", skin .. ": a bank tab's own slots: the empty slot's picture, its free slots")
 	check(s8 and s8.icon.texture == n.BagBar.EMPTY and s8.altInfo == nil, skin .. ": nothing saved there: an empty slot")
