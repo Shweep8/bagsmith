@@ -100,7 +100,7 @@ end
 ------------------------------------------------------------------------
 -- Blizzard bank frame visibility
 ------------------------------------------------------------------------
--- (2.6.0-beta5, Shweep at the bank: "when I'm at bank and I move my cursor out into the top left area of screen I see
+-- (2.5.3, Shweep at the bank: "when I'm at bank and I move my cursor out into the top left area of screen I see
 -- tool tips and if I click i even grab items ... this is BAD! we can't have that") Turning the mouse off on the window
 -- itself left everything inside it (its item slots) taking the mouse, and the game's window layout puts the window back
 -- at its usual place, the top left, whenever it runs. So, while it's concealed: every part of it that takes the mouse
@@ -167,7 +167,7 @@ function Bank:Reveal()
 	if self.watch then self.watch:SetScript("OnUpdate", nil) end
 	BankFrame:SetAlpha(1)
 	BankFrame:EnableMouse(true)
-	-- (2.6.0-beta5) its parts take the mouse and the wheel again, as they did, at its own size
+	-- (2.5.3) its parts take the mouse and the wheel again, as they did, at its own size
 	for _, c in ipairs(self.offList and self.offList.mouse or {}) do pcall(c.EnableMouse, c, true) end
 	for _, c in ipairs(self.offList and self.offList.wheel or {}) do pcall(c.EnableMouseWheel, c, true) end
 	self.offList = nil
