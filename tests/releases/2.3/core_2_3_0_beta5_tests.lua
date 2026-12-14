@@ -138,13 +138,13 @@ do
 	C_Container.SortBags = function() sorted = sorted + 1 end
 	fight(M)
 	V:CleanUp(); frames(M)
-	check(sorted == 0 and said(M):find("Clean Up can't run in combat. Try again once combat ends.", 1, true) ~= nil, "Clean Up in a fight: nothing sorted, and chat says why (" .. said(M) .. ")")   -- (by design, 14 Dec: "in combat", never "in a fight", Brian)
+	check(sorted == 0 and said(M):find("Clean Up can't run in combat. Try again once combat ends.", 1, true) ~= nil, "Clean Up in a fight: nothing sorted, and chat says why (" .. said(M) .. ")")   -- (by design, 14 Dec: "in combat", never "in a fight", Shweep)
 	n.MakeRoom:CleanUp(); frames(M)
-	check(sorted == 0 and said(M):find("Clean Up can't run in combat.", 1, true) ~= nil, "the Loot Helper's Clean Up says the same")   -- (by design, 14 Dec: "in combat", never "in a fight", Brian)
+	check(sorted == 0 and said(M):find("Clean Up can't run in combat.", 1, true) ~= nil, "the Loot Helper's Clean Up says the same")   -- (by design, 14 Dec: "in combat", never "in a fight", Shweep)
 	local tip = V.btnClean.tipSub
-	check(type(tip) == "function" and tip() == "Can't run in combat", "and the broom's tooltip says so in a fight")   -- (by design, 14 Dec: "in combat", never "in a fight", Brian)
+	check(type(tip) == "function" and tip() == "Can't run in combat", "and the broom's tooltip says so in a fight")   -- (by design, 14 Dec: "in combat", never "in a fight", Shweep)
 	peace(M)
-	check(tip() ~= "Can't run in combat", "but not once it's over")   -- (by design, 14 Dec: "in combat", never "in a fight", Brian)
+	check(tip() ~= "Can't run in combat", "but not once it's over")   -- (by design, 14 Dec: "in combat", never "in a fight", Shweep)
 	V:CleanUp(); frames(M)
 	check(sorted == 1, "and then it runs")
 	check((n.errors or 0) == 0, "no errors")
@@ -158,16 +158,16 @@ do
 	local P = n.SettingsPanel
 	-- (by design since 2.4.1, Shweep: "Can't they work independently from each other?": it works faded or not, so its line
 	-- no longer says "faded"; what turning it off gives is unchanged)
-	check(P.ROWS.combatLock.help == "In combat, clicks on your windows go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully in combat.",   -- (by design, 14 Dec: "in combat", never "in a fight", Brian)
+	check(P.ROWS.combatLock.help == "In combat, clicks on your windows go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully in combat.",   -- (by design, 14 Dec: "in combat", never "in a fight", Shweep)
 		"Prevent Accidental Clicks in Combat's help says what turning it off gives")
 	local step
 	for _, s in ipairs(n.QuickSetup.STEPS or {}) do if s.key == "combat" then step = s end end
-	check(step and step.line == "Your windows fade in combat, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in combat.",   -- (by design, 14 Dec: "in combat", never "in a fight", Brian)
+	check(step and step.line == "Your windows fade in combat, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in combat.",   -- (by design, 14 Dec: "in combat", never "in a fight", Shweep)
 		"Quick Setup's Combat step says so too")
 	local card
 	for _, e in ipairs(n.WhatsNew.ENTRIES) do if e.v == "2.3.0" then card = e end end
 	local first = card and card.items[1] or ""
-	check(first:find("^|cfffac775More You Can Do in Combat:|r with Prevent Accidental Clicks in Combat turned off, your bags now work in combat") ~= nil   -- (by design, 14 Dec: "in combat", never "in a fight", Brian)
+	check(first:find("^|cfffac775More You Can Do in Combat:|r with Prevent Accidental Clicks in Combat turned off, your bags now work in combat") ~= nil   -- (by design, 14 Dec: "in combat", never "in a fight", Shweep)
 		and first:find("Settings > Windows > Opacity, Fading & Combat.", 1, true) ~= nil, "the 2.3 card leads with it, and says where the setting is")
 	for _, s in ipairs({ P.ROWS.combatLock.help, step and step.line or "", first, n.CLEAN_IN_COMBAT }) do
 		check(not s:find("\226\128\148") and not s:find("\226\128\147") and not s:find(";", 1, true) and not s:find("(", 1, true), "no dashes, semicolons or parentheses: " .. s:sub(1, 40))
