@@ -100,6 +100,44 @@ end
 ------------------------------------------------------------------------
 -- Blizzard bank frame visibility
 ------------------------------------------------------------------------
+-- (2.6.0-beta5, Shweep at the bank: "when I'm at bank and I move my cursor out into the top left area of screen I see
+-- tool tips and if I click i even grab items ... this is BAD! we can't have that") Turning the mouse off on the window
+-- itself left everything inside it (its item slots) taking the mouse, and the game's window layout puts the window back
+-- at its usual place, the top left, whenever it runs. So, while it's concealed: every part of it that takes the mouse
+-- or the wheel is turned off (and back on as it was when revealed), it's shrunk to almost nothing, and it's sent off
+-- the screen again whenever the game brings it back (Bank.WATCH seconds; never in combat, where it can't be moved).
+Bank.WATCH, Bank.WALK, Bank.TINY, Bank.AWAY = 0.2, 1, 0.001, 4000
+-- every part that takes the mouse (or the wheel) turned off, each noted once to be turned back on (a part the game
+-- turns back on, or makes later, is caught on the next walk)
+local function mouseOff(f, out, depth)
+	if depth > 14 or not (f and f.GetChildren) then return end
+	for _, c in ipairs({ f:GetChildren() }) do
+		if c.IsMouseEnabled and c.EnableMouse then
+			local ok, on = pcall(c.IsMouseEnabled, c)
+			if ok and on and pcall(c.EnableMouse, c, false) and not out.isMouse[c] then out.isMouse[c] = true; out.mouse[#out.mouse + 1] = c end
+		end
+		if c.IsMouseWheelEnabled and c.EnableMouseWheel then
+			local ok, on = pcall(c.IsMouseWheelEnabled, c)
+			if ok and on and pcall(c.EnableMouseWheel, c, false) and not out.isWheel[c] then out.isWheel[c] = true; out.wheel[#out.wheel + 1] = c end
+		end
+		mouseOff(c, out, depth + 1)
+	end
+end
+-- Off the screen, shrunk, and nothing in it taking the mouse; again for anything the game changed since. walk: the
+-- parts too (every Bank.WALK seconds; the place and size every Bank.WATCH).
+function Bank:Hold(walk)
+	if not (BankFrame and self.concealed) or (InCombatLockdown and InCombatLockdown()) then return end
+	local p, _, _, x = BankFrame:GetPoint(1)
+	if not (p == "TOPLEFT" and x == Bank.AWAY) then
+		pcall(function()
+			BankFrame:ClearAllPoints()
+			BankFrame:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", Bank.AWAY, -Bank.AWAY)
+		end)
+	end
+	if BankFrame.GetScale and BankFrame:GetScale() ~= Bank.TINY then pcall(BankFrame.SetScale, BankFrame, Bank.TINY) end
+	if (BankFrame:GetAlpha() or 0) > 0 then BankFrame:SetAlpha(0) end
+	if walk and self.offList then mouseOff(BankFrame, self.offList, 0) end
+end
 function Bank:Conceal()
 	if not BankFrame or self.concealed or not self:Replacing() then return end
 	BankFrame:SetAlpha(0)
@@ -107,17 +145,34 @@ function Bank:Conceal()
 	-- Remember where Blizzard had it, so Reveal can put it back exactly.
 	self.savedPoints = {}
 	for i = 1, (BankFrame.GetNumPoints and BankFrame:GetNumPoints() or 0) do self.savedPoints[i] = { BankFrame:GetPoint(i) } end
-	pcall(function()
-		BankFrame:ClearAllPoints()
-		BankFrame:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", 4000, -4000)
-	end)
+	self.savedScale = BankFrame.GetScale and BankFrame:GetScale() or nil
+	self.offList = { mouse = {}, wheel = {}, isMouse = {}, isWheel = {} }
 	self.concealed = true
+	self:Hold(true)
+	-- and held there while it's concealed
+	self.watch = self.watch or CreateFrame("Frame")
+	local wait, walkWait = 0, Bank.WALK
+	self.watch:SetScript("OnUpdate", function(_, elapsed)
+		wait, walkWait = wait - (elapsed or 0), walkWait - (elapsed or 0)
+		if wait > 0 then return end
+		wait = Bank.WATCH
+		local walk = walkWait <= 0
+		if walk then walkWait = Bank.WALK end
+		Bank:Hold(walk)
+	end)
 end
 
 function Bank:Reveal()
 	if not BankFrame or not self.concealed then return end
+	if self.watch then self.watch:SetScript("OnUpdate", nil) end
 	BankFrame:SetAlpha(1)
 	BankFrame:EnableMouse(true)
+	-- (2.6.0-beta5) its parts take the mouse and the wheel again, as they did, at its own size
+	for _, c in ipairs(self.offList and self.offList.mouse or {}) do pcall(c.EnableMouse, c, true) end
+	for _, c in ipairs(self.offList and self.offList.wheel or {}) do pcall(c.EnableMouseWheel, c, true) end
+	self.offList = nil
+	if self.savedScale and BankFrame.SetScale then pcall(BankFrame.SetScale, BankFrame, self.savedScale) end
+	self.savedScale = nil
 	-- Back where Blizzard had it (or its usual spot if it had none).
 	pcall(function()
 		BankFrame:ClearAllPoints()
