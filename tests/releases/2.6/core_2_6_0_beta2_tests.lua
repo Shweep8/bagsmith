@@ -244,7 +244,7 @@ do
 	SlashCmdList.BAGSMITH("perf")
 	local out = said(at)
 	check(out:find("Reading your bags: [%d%.]+ ms %(%d+ items%)%."), "it times reading your bags (" .. out .. ")")
-	check(out:find("Drawing your bags window: [%d%.]+ ms on average, [%d%.]+ ms at most %(5 times%)%."), "and drawing the window, five times")
+	check(out:find("Drawing your bags window in full: [%d%.]+ ms on average, [%d%.]+ ms at most %(5 times%)%."), "and drawing the window, five times")   -- (by design since 2.6.0-beta5: "in full", beside the redraw when nothing moves)
 	check(out:find("Auction prices from Fake Prices: [%d%.]+ ms of each drawing, %d+ items asked each time%."), "and the auction prices apart, with the addon's name")
 	check(calls > 0, "(the price addon was asked: " .. calls .. ")")
 	check(AH.Price == stub and AH.PriceFrom == saved.PriceFrom, "afterwards the price lookups are as they were (nothing left wrapped)")

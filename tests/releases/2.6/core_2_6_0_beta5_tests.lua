@@ -93,3 +93,108 @@ do
 	M.fire("BANKFRAME_CLOSED"); M.runTimers()
 	check((n.errors or 0) == 0, "no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
 end
+
+------------------------------------------------------------------------
+-- 3. Faster after a loot: the layout kept when nothing moves, drawn as a full layout would draw it
+------------------------------------------------------------------------
+-- (Shweep: "want to get something in 2.6 - any ideas that don't degrade functionality?", then "yes add all three perf
+-- ideas to beta5 - but first check that nothing it changes was a fix for something that broke before")
+local ITEMS = {
+	{ bag = 0, slot = 1, it = { id = 2589, name = "Linen Cloth", q = 1, count = 5, class = 7, subclass = 5, type = "Trade Goods", sub = "Cloth", price = 13 } },
+	{ bag = 0, slot = 2, it = { id = 2592, name = "Wool Cloth", q = 1, count = 8, class = 7, subclass = 5, type = "Trade Goods", sub = "Cloth", price = 33 } },
+	{ bag = 0, slot = 3, it = { id = 858, name = "Lesser Healing Potion", q = 1, count = 4, class = 0, subclass = 1, type = "Consumable", sub = "Potion", price = 5 } },
+	{ bag = 0, slot = 4, it = { id = 117, name = "Tough Jerky", q = 1, count = 10, class = 0, subclass = 5, type = "Consumable", sub = "Food & Drink", price = 6 } },
+	{ bag = 1, slot = 1, it = { id = 25, name = "Worn Shortsword", q = 1, count = 1, class = 2, subclass = 7, type = "Weapon", sub = "One-Handed Swords", price = 7, equip = "INVTYPE_WEAPON" } },
+}
+local function bootList(o)
+	o = o or {}
+	package.loaded.mock = nil
+	local M = require("mock")
+	M.sizes[0], M.sizes[1] = 16, 6
+	for _, e in ipairs(ITEMS) do local c = {}; for k, v in pairs(e.it) do c[k] = v end; M.put(e.bag, e.slot, c) end
+	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
+	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = o.skin or "modern", view = o.view or "icons", grp = "type", sort = o.sort } }, whatsNewSeen = "9.9.9" }
+	local n = M.loadAddon("BagSmith")
+	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD", true, false); M.runTimers()
+	n.Window:Show(); for _ = 1, 6 do M.runTimers() end
+	local V = n.Window.main
+	local layouts = 0
+	local real = n.View.Layout
+	n.View.Layout = function(self, ...) if self == V then layouts = layouts + 1 end return real(self, ...) end
+	return n, M, V, function() return layouts end
+end
+local function fs(f) return f and f.IsShown and f:IsShown() and tostring(f:GetText()) or "-" end
+-- what the window shows: every row's item and count, every section's name, count and values, the gold
+local function picture(n, V)
+	local rows = {}
+	for _, b in ipairs(V.used or {}) do
+		local r = b.rec
+		if b:IsShown() and r then rows[#rows + 1] = ("%s:%s:%s:%s:%s"):format(tostring(r.bag), tostring(r.slot), tostring(r.itemID), tostring(r.count), tostring(b.Count and b.Count:GetText())) end
+	end
+	table.sort(rows)
+	local heads = {}
+	for _, i in ipairs(V.headerInfos or {}) do
+		local h = i.h
+		heads[#heads + 1] = table.concat({ fs(h.text), fs(h.count), fs(h.sub), fs(h.vAmt), fs(h.aAmt), (h.valCoin and h.valCoin:IsShown()) and tostring(h.valCoin.v) or "-" }, "|")
+	end
+	table.sort(heads)
+	return table.concat(rows, " ") .. " // " .. table.concat(heads, " ; ") .. " // " .. tostring(V.moneyText:GetText())
+end
+local function setCount(M, bag, slot, count) M.bags[bag][slot].count = count end
+for _, o in ipairs({ { skin = "modern", view = "icons" }, { skin = "classic", view = "icons" }, { skin = "modern", view = "list" } }) do
+	local tag = o.skin .. " " .. o.view
+	local n, M, V, layouts = bootList(o)
+	check(V.layoutSig ~= nil and V.headerInfos ~= nil, tag .. ": (setup) a full layout, remembered")
+	-- a stack used up a little (a potion drunk): nothing moves
+	local before, refills = layouts(), V.inPlaceRefills or 0
+	setCount(M, 0, 3, 2); n:Scan(); M.runTimers()
+	check(layouts() == before and (V.inPlaceRefills or 0) == refills + 1, tag .. ": a potion drunk: refilled in place, no full layout")
+	local quick = picture(n, V)
+	check(quick:find(":858:2:", 1, true) ~= nil, tag .. ": its row shows 2")
+	V:Refresh(true); M.runTimers()
+	check(picture(n, V) == quick, tag .. ": the same as a full layout draws it, rows, sections' values and gold (" .. quick .. ")")
+	-- cloth looted onto its stack, cloth first in Recent Items (farming): nothing moves after the first
+	setCount(M, 0, 1, 7); n:Scan(); M.runTimers()
+	before = layouts()
+	setCount(M, 0, 1, 9); n:Scan(); M.runTimers()
+	check(layouts() == before, tag .. ": more cloth on the stack already first in Recent Items: refilled in place")
+	quick = picture(n, V)
+	V:Refresh(true); M.runTimers()
+	check(picture(n, V) == quick, tag .. ": more cloth on the same stack: drawn as a full layout would")
+	-- something new, something gone: a full layout, as before
+	before = layouts()
+	M.put(1, 2, { id = 2770, name = "Copper Ore", q = 1, count = 3, class = 7, subclass = 7, type = "Trade Goods", sub = "Metal & Stone", price = 5 })
+	n:Scan(); M.runTimers()
+	check(layouts() == before + 1, tag .. ": a new item: a full layout")
+	before = layouts()
+	M.bags[0][4] = nil; n:Scan(); M.runTimers()
+	check(layouts() == before + 1, tag .. ": an item gone: a full layout")
+	check((n.errors or 0) == 0, tag .. ": no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
+end
+-- sorted by something a count can change (a column) or by time: a full layout
+do
+	local n, M, V, layouts = bootList({ view = "list" })
+	n:SortByColumn(V.st, "c"); V:Refresh(true); M.runTimers()
+	local before = layouts()
+	setCount(M, 0, 3, 1); n:Scan(); M.runTimers()
+	check(layouts() == before + 1, "sorted by the Qty column: a count changed means a full layout")
+	local n2, M2, V2, layouts2 = bootList({ sort = "newest" })
+	setCount(M2, 0, 1, 6); n2:Scan(); M2.runTimers()   -- (more: a fresh time)
+	before = layouts2()
+	M2.now = M2.now + 30
+	setCount(M2, 0, 1, 7); n2:Scan(); M2.runTimers()
+	check(layouts2() == before + 1, "sorted by Newest: a stack's new time means a full layout")
+	check((n.errors or 0) + (n2.errors or 0) == 0, "no errors")
+end
+-- the pointer over the window: rows still hold still for what moves (1.5.0), and what doesn't move is refilled
+do
+	local n, M, V, layouts = bootList()
+	V.frame.IsMouseOver = function() return true end
+	local before = layouts()
+	M.bags[0][2] = nil; n:Scan(); M.runTimers()
+	check(layouts() == before and V.held, "pointer over the window, an item gone: the rows hold still (a gap), as before")
+	V.frame.IsMouseOver = function() return false end
+	for _ = 1, 3 do M.tick() end
+	check(not V.held and layouts() == before + 1, "the pointer leaves: tidied up with a full layout, as before")
+	check((n.errors or 0) == 0, "no errors")
+end

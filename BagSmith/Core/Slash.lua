@@ -393,19 +393,41 @@ function ns:PerfProbe()
 	if realPrice then AH.Price = timed(realPrice) end
 	if realFrom then AH.PriceFrom = timed(realFrom) end
 	local scanMs, total, peak, draws = 0, 0, 0, 0
+	local light, lightN = 0, 0
+	local fullPrice, fullAsked
+	-- (2.6.0-beta5) the reading timed on its own: a scan ends by redrawing the windows (ITEMS_CHANGED), which "Reading" used
+	-- to include, so it read as large as a drawing (Shweep's numbers: 11 ms, mostly that redraw)
+	local realRefresh = ns.RefreshViews
 	local ok, err = pcall(function()
+		ns.RefreshViews = function() end
 		local t = clock(); ns:Scan(); scanMs = clock() - t
+		ns.RefreshViews = realRefresh
 		for _ = 1, ns.PERF_DRAWS do
 			local t1 = clock(); V:Refresh(true); local d = clock() - t1
 			total, draws = total + d, draws + 1
 			if d > peak then peak = d end
 		end
+		fullPrice, fullAsked = priceMs, asked   -- (the prices: the full drawings' only)
+		-- and the redraw after a change where nothing moves (a stack growing): refilled in place
+		local before = V.inPlaceRefills or 0
+		for _ = 1, ns.PERF_DRAWS do
+			local t1 = clock(); V:Refresh(nil, "items"); light = light + (clock() - t1)
+		end
+		lightN = (V.inPlaceRefills or 0) - before
 	end)
+	ns.RefreshViews = realRefresh
 	if AH then AH.Price, AH.PriceFrom = realPrice, realFrom end
 	if not ok then ns:Print("/bs perf stopped: %s", tostring(err)); return end
-	ns:Print("Reading your bags: %.1f ms (%d items).", scanMs, #(ns.items or {}))
-	ns:Print("Drawing your bags window: %.1f ms on average, %.1f ms at most (%d times).", total / draws, peak, draws)
+	local bankN = ns.atBank and #(ns.bankItems or {}) or 0
+	ns:Print("Reading your bags: %.1f ms (%d items%s).", scanMs, #(ns.items or {}), bankN > 0 and (", and %d in your bank"):format(bankN) or "")
+	ns:Print("Drawing your bags window in full: %.1f ms on average, %.1f ms at most (%d times).", total / draws, peak, draws)
+	if lightN > 0 then
+		ns:Print("Redrawing it when nothing moves (a stack growing): %.1f ms on average (%d times).", light / lightN, lightN)
+	else
+		ns:Print("Redrawing it when nothing moves: not used right now (it is for your own bags, out of combat).")
+	end
 	local source = AH and AH.SourceName and AH:SourceName()
+	priceMs, asked = fullPrice or priceMs, fullAsked or asked
 	if asked > 0 then
 		ns:Print("Auction prices from %s: %.1f ms of each drawing, %d items asked each time.", source or "your price addon", priceMs / draws, math.floor(asked / draws + 0.5))
 	else

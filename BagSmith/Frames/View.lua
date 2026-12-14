@@ -93,7 +93,7 @@ end
 -- (1.4.1) A change of sort, view or grouping is a fresh layout: slots moved to the end of All Items this session go
 -- back to their real place.
 local FRESH_KEYS = { sort = true, view = true, grp = true }
-function View:FreshLayout() self.freedSlots, self.lastOmitted, self.freedSeq = nil, nil, nil end
+function View:FreshLayout() self.freedSlots, self.lastOmitted, self.freedSeq = nil, nil, nil; self.layoutSig = nil end   -- (2.6.0-beta5: and what was laid out)
 function View:SetPref(key, value)
 	if FRESH_KEYS[key] then self:FreshLayout() end
 	-- (1.9.0-beta4) In Global Inventory: its own sort and sections; List and Merge are fixed there (beta5: Merge greyed)
