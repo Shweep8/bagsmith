@@ -1,3 +1,9 @@
+## 2.5.1
+
+Fixed:
+- With a gamepad, your bags no longer close by themselves when you cast a spell or use an item. When a spell needs
+  you to pick an item, like a poison or a sharpening stone, your bags still open for it and close again after.
+
 ## 2.5.0
 
 *Heads up:*
