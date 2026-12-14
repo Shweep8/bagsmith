@@ -886,7 +886,7 @@ function Popups:BuildCharacters(view)
 	box:HookScript("OnTextChanged", function() Popups:FillCharacters() end)
 	box:SetScript("OnEscapePressed", function() f:Hide() end)
 	f.search = box
-	-- (2.6.0-beta4, Shweep: "after opening the alt dropdown and trying to move into it, there is no way to get into it w/
+	-- (2.5.2, Shweep: "after opening the alt dropdown and trying to move into it, there is no way to get into it w/
 	-- a controller - you are selecting item behind it in the bag") With a controller, the list is handed to the game as
 	-- a pop-up as it opens, as the questions and Filters are: the controller starts on the first character and stays in
 	-- the list (not the items behind it), A picks, B closes it and gives the controller back to the window, and A on the

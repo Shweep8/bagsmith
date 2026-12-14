@@ -1619,7 +1619,7 @@ function C:StopsIn(root, out, sf, depth, cache)
 		if c.bsArt then
 			self:PassArt(c)
 		elseif c.ctlOpen and self.popups[c] then
-			-- (2.6.0-beta4) a pop-up handed to the game inside this window (the Characters list): its stops are its own,
+			-- (2.5.2) a pop-up handed to the game inside this window (the Characters list): its stops are its own,
 			-- never linked with the window's (which would lead from it to what's behind it)
 		elseif c.IsShown and c:IsShown() and c.smartNavigationIgnored ~= true then
 			if c.smartNavigationIgnoredDontPropagate ~= true and isStop(c) then
@@ -1885,7 +1885,7 @@ function C:Beside(view)
 	local d = view.isMain and ns.Drawer and ns.Drawer.frame
 	if d then out[#out + 1] = d end
 	local chars = view.isMain and ns.Popups and ns.Popups.chars
-	if chars and not chars.ctlOpen then out[#out + 1] = chars end   -- (2.6.0-beta4) handed to the game as a pop-up: its own
+	if chars and not chars.ctlOpen then out[#out + 1] = chars end   -- (2.5.2) handed to the game as a pop-up: its own
 	return out
 end
 -- (2.5.0-beta25, Shweep on beta24: "Can't get to Currency Panel anymore after opening it", "at least from a header item")
