@@ -886,6 +886,19 @@ function Popups:BuildCharacters(view)
 	box:HookScript("OnTextChanged", function() Popups:FillCharacters() end)
 	box:SetScript("OnEscapePressed", function() f:Hide() end)
 	f.search = box
+	-- (2.5.2, Shweep: "after opening the alt dropdown and trying to move into it, there is no way to get into it w/
+	-- a controller - you are selecting item behind it in the bag") With a controller, the list is handed to the game as
+	-- a pop-up as it opens, as the questions and Filters are: the controller starts on the first character and stays in
+	-- the list (not the items behind it), A picks, B closes it and gives the controller back to the window, and A on the
+	-- search box opens BagSmith's keyboard. Before, it was only linked beside the bags, and the game wouldn't step onto
+	-- its search box from the picker, so a press went past it to the items behind.
+	if ns.Controller and ns.Controller.WatchPopup then
+		ns.Controller:WatchPopup(f, function(fr)
+			for _, r in ipairs(fr.rows or {}) do if r:IsShown() then return r end end
+			return fr.search
+		end, "basic")
+		ns.Controller:TypingBox(box)
+	end
 	local scroll = CreateFrame("ScrollFrame", "BagSmithCharScroll", f, "UIPanelScrollFrameTemplate")
 	scroll:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -6)
 	scroll:SetSize(240, ROW_H * VISIBLE)

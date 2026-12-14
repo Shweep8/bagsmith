@@ -1,3 +1,9 @@
+## 2.5.2
+
+Fixed:
+- With a gamepad, you can move into the character list under your bags' character picker again. You start on the
+  first character, A picks one and B closes the list, instead of the gamepad jumping to the items behind it.
+
 ## 2.5.1
 
 Fixed:
