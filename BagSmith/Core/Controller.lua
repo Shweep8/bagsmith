@@ -1574,6 +1574,9 @@ function C:StopsIn(root, out, sf, depth, cache)
 		-- passed theirs over since beta6; a note's button in the list area, Gear Sets' Create Gear Set, kept its copy)
 		if c.bsArt then
 			self:PassArt(c)
+		elseif c.ctlOpen and self.popups[c] then
+			-- (2.5.2) a pop-up handed to the game inside this window (the Characters list): its stops are its own,
+			-- never linked with the window's (which would lead from it to what's behind it)
 		elseif c.IsShown and c:IsShown() and c.smartNavigationIgnored ~= true then
 			if c.smartNavigationIgnoredDontPropagate ~= true and isStop(c) then
 				local l, bt, w, h = rectOf(c)
