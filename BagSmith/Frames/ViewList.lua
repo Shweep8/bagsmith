@@ -15,7 +15,7 @@ local PAD, HEADER_H, LANE_H, GAP, COLW, COLPAD, NUMERIC, COLKEY = C.PAD, C.HEADE
 -- What this view shows
 ------------------------------------------------------------------------
 function View:IsCached()
-	if ns.ui.owner then return true end
+	if self:Owner() then return true end   -- (2.6.0-beta4) this window's: the bank window's own while unlinked
 	if self.isMain and ns.ui.global then return true end   -- (1.9.0-beta2) Global Inventory: read only
 	if self.isMain and self.st.sheet == "Bank" then return true end   -- main's Bank sheet is always the saved view
 	if self.isBank and not ns.atBank then return true end
@@ -46,8 +46,9 @@ function View:Records()
 	local want = {}
 	for _, b in ipairs(bags) do want[b] = true end
 	local src, bagInfo
-	if ns.ui.owner then
-		src, bagInfo = ns:CachedRecords(ns.ui.owner, bank)
+	local owner = self:Owner()   -- (2.6.0-beta4)
+	if owner then
+		src, bagInfo = ns:CachedRecords(owner, bank)
 	elseif bank and (not ns.atBank or self.isMain) then
 		-- The dedicated bank window owns the live bank buttons; the main
 		-- window's Bank sheet always reads the saved copy.

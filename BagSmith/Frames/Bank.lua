@@ -231,17 +231,18 @@ function Bank:FillBar(bar)
 	-- bags as saved at their last bank visit, read only (Frames/BagBar.lua, BB:FillBankAlt), in slots of their own; the
 	-- live slots (placing, swapping, buying) are yours alone
 	bar.bankStrip = true   -- (the bank's: its words' hover is the bank's free slots, whoever made them)
-	local alt = ns.ui.owner and ns.BagBar and ns.BagBar:AltData(ns.ui.owner) or nil
+	local owner = ns.Window.bank and ns.Window.bank.Owner and ns.Window.bank:Owner() or ns.ui.owner   -- (2.6.0-beta4)
+	local alt = owner and ns.BagBar and ns.BagBar:AltData(owner) or nil
 	if alt and type(alt.bankBags) ~= "table" then alt = nil end
 	if self.supported and ns.atBank and alt and self:Replacing() then
 		for _, b in ipairs(bar.slots or {}) do b:Hide() end
 		if bar.freeHover then bar.freeHover:Hide() end
-		return ns.BagBar:FillBankAlt(bar, ns.ui.owner, alt, "altSlots")
+		return ns.BagBar:FillBankAlt(bar, owner, alt, "altSlots")
 	end
 	bar.altKey = nil
 	for _, b in ipairs(bar.altSlots or {}) do b:Hide() end
 	if bar.line1 then bar.line1:Hide() end
-	if not (self.supported and ns.atBank and not ns.ui.owner and self:Replacing()) then
+	if not (self.supported and ns.atBank and not owner and self:Replacing()) then
 		for _, b in ipairs(bar.slots or {}) do b:Hide() end
 		if bar.label then bar.label:Hide(); bar.hint:Hide(); bar.freeHover:Hide() end
 		return 0

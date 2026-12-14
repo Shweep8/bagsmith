@@ -172,6 +172,7 @@ local DEFAULTS = {
 	-- (autoCloseOwnBags: on is "always", off is "auto"; validateProfile carries a saved one across).
 	autoOpenVendor = true, autoOpenMail = true, autoOpenTrade = true, autoOpenAH = true, autoOpenBank = true, autoOpenGuildBank = true,
 	closeOnLeave = "always",
+	bankFollowsBags = true,   -- (2.6.0-beta4) the bank window's link button: it shows your bags' choice of character
 	-- Plugin preferences: one bounded plain-data namespace per plugin ID ({ schemaVersion, data }), owned by
 	-- the plugin through BagSmith.API; core only persists and validates the shape.
 	plugins = {},

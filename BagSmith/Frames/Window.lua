@@ -106,7 +106,7 @@ function ns:ApplyLayout()
 	end
 	-- Bank bag windows: only at a banker, with the bank window open, and only
 	-- while the bank window's footer icon has them turned on.
-	local bankOpen = W.bank and W.bank:IsShown() and ns.atBank and not ns.ui.owner
+	local bankOpen = W.bank and W.bank:IsShown() and ns.atBank and not W.bank:Owner()   -- (2.6.0-beta4) its own while unlinked
 	local anyNewBank = false
 	for _, bag in ipairs(W.bankBagViews and ns.BANK_BAGS or {}) do
 		local want = bankOpen and ns.ui.bankBagWindows and not (ns.ui.closedBankBags and ns.ui.closedBankBags[bag])

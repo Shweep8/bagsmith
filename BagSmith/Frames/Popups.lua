@@ -931,7 +931,7 @@ function Popups:FillCharacters()
 				local face = ns.View and ns.View.FaceFont and ns.View.FaceFont() or nil
 				r.name = fs(r, face); r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0); r.name:SetPoint("RIGHT", -60, 0)
 				r.lvl = fs(r, face, "RIGHT"); r.lvl:SetPoint("RIGHT", -6, 0); r.lvl:SetWidth(54)
-				r:SetScript("OnClick", function(btn) ns.Window.main:SetOwner(btn.isMe and nil or btn.key); f:Hide() end)
+				r:SetScript("OnClick", function(btn) (Popups.charsView or ns.Window.main):PickOwner(btn.isMe and nil or btn.key); f:Hide() end)   -- (2.6.0-beta4) for its window
 				f.rows[i] = r
 			end
 			r.key, r.isMe = c.key, c.isMe

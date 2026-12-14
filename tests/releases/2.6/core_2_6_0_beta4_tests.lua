@@ -138,3 +138,75 @@ do
 	check(not f:IsShown() and pad.focused == V.frame, "B: closed, back to the bags")
 	check((n.errors or 0) == 0, "no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
 end
+
+------------------------------------------------------------------------
+-- 5. The bank window's link button: following your bags (the default), or picking on its own
+------------------------------------------------------------------------
+-- (Shweep: "a toggle beside the alt dropdown in bank to have it follow main bag or toggle independently would be a nice
+-- QOL, by default it should always follow ... an icon button could work like a link icon that is together or broken")
+local function deep(t) if type(t) ~= "table" then return t end local o = {}; for k, v in pairs(t) do o[k] = deep(v) end return o end
+for _, skin in ipairs({ "modern", "classic" }) do
+	package.loaded.mock = nil
+	local M = require("mock")
+	for b, size in pairs({ [0] = 16, [1] = 6, [6] = 10, [7] = 12 }) do M.sizes[b] = size end
+	M.put(0, 1, { id = 2589, name = "Linen Cloth", q = 1, count = 5, class = 7, subclass = 5, type = "Trade Goods", sub = "Cloth", price = 13 })
+	M.put(6, 1, { id = 2592, name = "Wool Cloth", q = 1, count = 4, class = 7, subclass = 5, type = "Trade Goods", sub = "Cloth", price = 33 })
+	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
+	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = skin, view = "icons", grp = "type", bagBar = true, replaceBank = true } }, whatsNewSeen = "9.9.9" }
+	local n = M.loadAddon("BagSmith")
+	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD", true, false); M.runTimers()
+	n.Window:Show(); M.runTimers()
+	M.fire("BANKFRAME_OPENED"); for _ = 1, 6 do M.runTimers() end
+	local V, B = n.Window.main, n.Window.bank
+	n:SaveCache()
+	local mine = BagSmithDB.cache[n:CharKey()]
+	local keys = {}
+	for i = 1, 2 do
+		local a = deep(mine)
+		a.name, a.guid = "Alt" .. i, "Player-1-ALT0000" .. i
+		a.bank = { { bag = 6, slot = 1, itemID = 4306, name = "Silk Cloth", count = 7, quality = 1, classID = 7, subclassID = 5 } }
+		a.bankBags = { ["6"] = { size = 10, free = 9, name = "Runecloth Bag", id = 14046 } }
+		keys[i] = "Alt" .. i .. " - " .. mine.realm
+		BagSmithDB.cache[keys[i]] = a
+	end
+	local settle = function() for _ = 1, 6 do M.runTimers() end end
+	local L = B.charLink
+	local function icon() return tostring(L and L.tex and (L.tex.texture or L.tex.tex) or "") end
+	check(L and L:IsShown() and n:BankFollowsBags() and L.tip == n.View.LINK_ON and icon():find("ui%-link%.tga"), skin .. ": the bank window's link button, linked by default (" .. icon() .. ")")
+	check(not V.charLink, skin .. ": the bags window has none")
+	-- linked: one choice, as before
+	V:SetOwner(keys[1]); settle()
+	check(B:Owner() == keys[1] and B.charBtn.fullName == "Alt1", skin .. ": linked: picking in your bags shows them in the bank too")
+	-- unlinked: it keeps whoever it shows, and each picker chooses for its own window
+	L:GetScript("OnClick")(L); settle()
+	check(not n:BankFollowsBags() and n.db.bankFollowsBags == false and L.tip == n.View.LINK_OFF and icon():find("ui%-link%-off%.tga"), skin .. ": a click: picks on its own, the broken link")
+	check(B:Owner() == keys[1], skin .. ": it keeps showing Alt1")
+	V:SetOwner(nil); settle()
+	check(V:Owner() == nil and B:Owner() == keys[1] and B.charBtn.fullName == "Alt1", skin .. ": your bags back to you: the bank stays on Alt1")
+	check(not V:IsCached() and B:IsCached(), skin .. ": your bags live, the bank as saved")
+	local recs = B:Records()
+	check(#recs == 1 and recs[1].itemID == 4306, skin .. ": the bank window lists Alt1's bank (" .. #recs .. ")")
+	-- its own picker and X: the bank window only
+	n.Popups:ToggleCharacters(B); settle()
+	local row
+	for _, r in ipairs(n.Popups.chars.rows) do if r:IsShown() and r.key == keys[2] then row = r end end
+	row:GetScript("OnClick")(row); settle()
+	check(B:Owner() == keys[2] and V:Owner() == nil, skin .. ": the bank's picker: Alt2 in the bank, your bags still yours")
+	B.charReset:GetScript("OnClick")(B.charReset); settle()
+	check(B:Owner() == nil and not B:IsCached(), skin .. ": the bank's X: back to your own bank, live")
+	V:SetOwner(keys[2]); settle()
+	check(V:Owner() == keys[2] and B:Owner() == nil, skin .. ": the bags' picker: Alt2 in your bags, the bank still yours")
+	-- linked again: the bank follows your bags
+	L:GetScript("OnClick")(L); settle()
+	check(n:BankFollowsBags() and B:Owner() == keys[2], skin .. ": linked again: the bank shows your bags' choice (Alt2)")
+	-- the choice to follow is kept; the bank's own pick lasts while it's open
+	L:GetScript("OnClick")(L); settle()
+	n.Popups:ToggleCharacters(B); settle()
+	for _, r in ipairs(n.Popups.chars.rows) do if r:IsShown() and r.key == keys[1] then row = r end end
+	row:GetScript("OnClick")(row); settle()
+	check(B:Owner() == keys[1], skin .. ": (setup) the bank on Alt1, unlinked")
+	M.fire("BANKFRAME_CLOSED"); settle()
+	M.fire("BANKFRAME_OPENED"); settle()
+	check(not n:BankFollowsBags() and n.Window.bank:Owner() == nil, skin .. ": the bank closed and opened: still unlinked, back to your own bank")
+	check((n.errors or 0) == 0, skin .. ": no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
+end

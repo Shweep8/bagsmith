@@ -906,7 +906,7 @@ function Classic:Apply(view, on)
 	-- Bank, Currencies, Settings and back-to-own-bags: Blizzard's square
 	-- buttons with BagSmith's icons in gold. The character picker: Blizzard's
 	-- dropdown look.
-	squareButton(view.btnBank, on); if view.btnGearSets then squareButton(view.btnGearSets, on) end; squareButton(view.btnCurrency, on); squareButton(view.btnSettings, on); squareButton(view.charReset, on)
+	squareButton(view.btnBank, on); if view.btnGearSets then squareButton(view.btnGearSets, on) end; squareButton(view.btnCurrency, on); squareButton(view.btnSettings, on); squareButton(view.charReset, on); if view.charLink then squareButton(view.charLink, on) end
 	dropdownArt(view, on)
 
 	-- Broom: BagSmith's own icon in the same square button as the others.

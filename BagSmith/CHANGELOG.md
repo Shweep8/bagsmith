@@ -7,8 +7,9 @@ New:
   bags show the same way on the 'Bank' tab of your bags, and in the bank window when you're at the bank, as of their
   last visit to the bank. You don't need to log into each character first to see their bags' pictures: the first
   time you look, BagSmith finds them in the game's own list of bags, quietly and never in combat.
-- The bank window has a character picker of its own. It and your bags' picker always show the same character: pick
-  in either one and both switch.
+- The bank window has a character picker of its own. It and your bags' picker show the same character: pick in
+  either one and both switch. The link button beside it lets the bank window pick its own character instead, and a
+  second click links them again.
 - /bs perf shows how long BagSmith takes to read your bags and draw your bags window, and how much of that is your
   price addon's auction prices. Handy if something feels slow.
 
