@@ -115,8 +115,8 @@ local found
 for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == "recentKeys" then found = w end end
 check(found and found.text.text == "Keys in Recent Items", "Settings > Dynamic Sections > Recent Items Options: Keys in Recent Items")
 check(found and found.help and found.help.text:find("Turn it off to keep your keyring out of Recent Items", 1, true), "its help says what off does")
-check(P.NEW.release == "2.4" and P.NEW.keys.recentKeys == "dynamic" and P.NEW.heads["dynamic/Recent Items Options"] == "dynamic",
-	"it's new in 2.4, and so is its card")
+check(P.NEW.release == "2.5" and P.NEW.keys.recentKeys == nil and P.NEW.heads["dynamic/Recent Items Options"] == nil,
+	"it was new in 2.4 with its card; 2.5's list no longer carries them")   -- (by design since 2.5.0-beta18: each release's NEW list replaces the last; it is 2.5's now, Teozard's two settings)
 P:Hide()
 
 package.loaded.mock = nil

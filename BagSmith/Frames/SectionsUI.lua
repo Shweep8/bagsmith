@@ -5,7 +5,8 @@
 	- a small menu (ns.ShowMenu) and a name prompt (ns.Prompt);
 	- the item menu: Alt+Left-click an item, or the Move to Section
 	  keybinding (Move to Section, Reset to Its Original Section, Favorite, Mark as
-	  Junk, Track as Currency);
+	  Junk, Track as Currency); with a controller, More Actions (Core/Controller.lua)
+	  opens it too, with Share in Chat;
 	- section titles (Sections By Section): drop a dragged item on one to move it
 	  there (the item goes straight back to its slot); right-click one for Show
 	  at Vendor / Show at AH, and Rename / Delete for your own sections;
@@ -19,6 +20,7 @@ local Skins = ns.Skins
 -- A small menu. items: { text, onClick, checked, disabled, title, gap }
 ------------------------------------------------------------------------
 local MENU_W, ROW_H, MENU_MAX = 220, 20, 300
+ns.MENU_TWO_STEP = 5   -- (2.5.0-beta4) seconds a two-press entry waits for its second press
 -- (1.8.0) it.font: the row's text in that font file, at the row's size. Without one, the text goes back to its font
 -- object's own face: a face set directly stays until set again (the font object alone doesn't undo it, beta2's bug:
 -- Default Font kept the last font picked), and rows are reused.
@@ -87,7 +89,12 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			if key == "ESCAPE" then self:SetPropagateKeyboardInput(false); self:Hide()
 			else self:SetPropagateKeyboardInput(true) end
 		end)
-		m:SetScript("OnHide", function(self) self.catcher:Hide(); self.owner = nil end)
+		m:SetScript("OnHide", function(self)
+			self.catcher:Hide(); self.owner = nil; self.armed = nil
+			if self.sub then self.sub:Hide() end; self.subOpener = nil   -- (2.5.0-beta17) its row's list goes with it
+		end)
+		m.Redraw = function(self) ns.ShowMenu(self.items, nil, true) end
+		m.ctlBack = function() return ns.MenuBack(m) end   -- (2.5.0-beta17) a controller's B: out of the list first
 		-- Opened from an item, its dots or a section title: when that's no
 		-- longer on screen (the window closed), the menu goes too.
 		m:SetScript("OnUpdate", function(self)
@@ -102,11 +109,30 @@ function ns.ShowMenu(items, anchor, keepPlace)
 		m:Hide()
 		ns.menuFrame = m
 	end
+	if anchor or not keepPlace then m.owner = anchor end   -- (2.0.0-beta12: a menu opened again in place by one of its own rows keeps its owner; a click on a row hides the menu first, which forgets it)
+	-- (2.5.0-beta17) another menu, or this one placed anew: a row's list open beside it closes
+	if m.sub and m.sub:IsShown() and (m.items ~= items or not keepPlace) then ns.MenuCloseSub(m) end
+	ns.DrawMenu(m, items)
+	if not keepPlace then
+		m:ClearAllPoints()
+		local x, cy = GetCursorPosition()
+		local sc = UIParent:GetEffectiveScale()
+		m:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / sc + 4, cy / sc - 4)
+	end
+	m.catcher:Show(); m:Show()
+	-- (2.5.0-beta3) opened with a controller: its rows drawn again (a scroll arrow), the game's navigation finds them again.
+	-- (2.5.0-beta4, Shweep: "when you open alt dropdown it doesn't keep focus there ... check for similar elsewhere") any
+	-- of BagSmith's menus, however it was opened, is handed to the controller while one of BagSmith's windows has it
+	if ns.Controller and ns.Controller.MenuShown then ns.Controller:MenuShown(m, anchor, keepPlace) end
+	return m
+end
+-- (2.5.0-beta17) A menu's rows drawn on a frame: the menu itself, or a row's list beside it (m.rootMenu: the menu it
+-- belongs to). Sized to its rows.
+function ns.DrawMenu(m, items)
 	local classic = ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn()
 	local pad = classic and 14 or 6
 	if m.items ~= items then m.listOffset, m.offset = nil, 0 end
 	m.items, m.pad = items, pad
-	if anchor or not keepPlace then m.owner = anchor end   -- (2.0.0-beta12: a menu opened again in place by one of its own rows keeps its owner; a click on a row hides the menu first, which forgets it)
 	-- Width: wide enough for the longest row, up to MENU_MAX; a row still
 	-- too long wraps to two lines.
 	m.measure = m.measure or m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -116,7 +142,11 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			m.measure:SetFontObject(it.big and "GameFontNormal" or "GameFontHighlightSmall")
 			ns.MenuFace(m.measure, it.font, it.big and "GameFontNormal" or "GameFontHighlightSmall")
 			m.measure:SetText(it.text)
-			widest = math.max(widest, m.measure:GetStringWidth() + (it.icon and 28 or 22) + 10)
+			local w = m.measure:GetStringWidth()
+			-- (2.5.0-beta6) a value on the row's right (Split Stack's amount): room for it, at its widest
+			if it.value then m.measure:SetText(it.valueWidest or it.value); w = w + m.measure:GetStringWidth() + 12 end
+			if it.sub then w = w + 16 end   -- (2.5.0-beta17) a row with its own list: its arrow
+			widest = math.max(widest, w + (it.icon and 28 or 22) + 10)
 		end
 	end
 	m.measure:SetText("")
@@ -128,6 +158,8 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			m.measure:SetFontObject(it.big and "GameFontNormal" or "GameFontHighlightSmall")
 			ns.MenuFace(m.measure, it.font, it.big and "GameFontNormal" or "GameFontHighlightSmall")
 			m.measure:SetText(it.text); need = m.measure:GetStringWidth()
+			if it.value then m.measure:SetText(it.valueWidest or it.value); need = need + m.measure:GetStringWidth() + 12 end
+			if it.sub then need = need + 16 end
 		end
 		it.wrap = need > textRoom
 	end
@@ -220,14 +252,31 @@ function ns.ShowMenu(items, anchor, keepPlace)
 				if self.arrowDir then
 					if self.arrowWhole then m.offset = (m.offset or 0) + self.arrowDir * 3   -- (1.11.0-beta1: the whole menu's)
 					else m.listOffset = (m.listOffset or 0) + self.arrowDir * 3 end
-					ns.ShowMenu(m.items, nil, true)
+					m:Redraw()
 					return
 				end
-				if not self.fn and self.tipText then return end   -- (1.9.0-beta17) a greyed entry with a tip: nothing to do
-				local fn = self.fn; m:Hide(); if fn then fn() end
+				-- (1.9.0-beta17) a greyed entry with a tip: nothing to do. (2.5.0-beta3) Nor any row with nothing to do (a
+				-- title, a greyed entry, a spent arrow): a controller's A reaches rows the mouse can't, and leaves the menu open.
+				if not self.fn then return end
+				-- (2.5.0-beta17) a row with its own list (Move to Section): a click opens it beside the menu (with a
+				-- controller, the choice goes into it); the menu stays
+				if self.subItems then ns.MenuOpenSub(m, self, true) return end
+				-- (2.5.0-beta4) a two-press entry (Destroy, with a controller): the first press asks on the row itself, a second
+				-- within ns.MENU_TWO_STEP seconds does it (as the Loot Helper's own Destroy button: the game refuses a delete
+				-- from a pop-up's Yes)
+				if self.twoStep then
+					local now = GetTime and GetTime() or 0
+					if not (m.armed == self.twoItem and now <= (m.armedUntil or 0)) then
+						m.armed, m.armedUntil = self.twoItem, now + ns.MENU_TWO_STEP
+						self.text:SetText(self.twoStep); self.text:SetTextColor(1, 0.35, 0.3)
+						return
+					end
+				end
+				local fn = self.fn; (m.rootMenu or m):Hide(); fn()   -- (2.5.0-beta17: a row of a list beside the menu closes the menu)
 			end)
 			-- (1.9.0-beta17) an entry's tip on hover (it.tip, with it.tipNote above it), greyed entries included
 			r:SetScript("OnEnter", function(self)
+				ns.MenuHover(m, self)   -- (2.5.0-beta17) the mouse on a row with its own list opens it; on another, it closes
 				if not (self.tipText and ns.TooltipsOK()) then return end
 				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 				ns.TipText(GameTooltip, self.tipTitle or "")
@@ -236,9 +285,12 @@ function ns.ShowMenu(items, anchor, keepPlace)
 				GameTooltip:Show()
 			end)
 			r:SetScript("OnLeave", function(self) if self.tipText then GameTooltip:Hide() end end)
+			-- (2.5.0-beta9) the mouse wheel over Split Stack's row changes its amount (the wheel is on for that row only)
+			r:SetScript("OnMouseWheel", function(self, delta) if self.split then S.StepSplit(self.split, self, delta > 0 and 1 or -1) end end)
 			m.rows[i] = r
 		end
 		r:ClearAllPoints(); r:SetPoint("TOPLEFT", pad, -y); r:SetPoint("TOPRIGHT", -pad, -y)
+		r.topOff = y   -- (2.5.0-beta17) from the frame's top: where a list beside it starts
 		local s = Skins:Current()
 		if it.arrow then
 			-- A scroll arrow for the list: lit when there's more that way.
@@ -254,6 +306,9 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			if r.ring then r.ring:Hide() end
 			r.boxed, r.radio, r.ringed = nil, nil, nil
 			r.fn = nil
+			r.listRow, r.twoStep, r.twoItem, r.macro, r.split, r.subItems = nil, nil, nil, nil, nil, nil
+			if r.value then r.value:Hide() end
+			if r.subArrow then r.subArrow:Hide() end
 			r:SetHeight(16)
 			r:EnableMouse(it.enabled and true or false)
 			r.hl:SetShown(it.enabled and true or false)
@@ -270,7 +325,32 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			else
 				r.icon:Hide()
 			end
-			r.text:ClearAllPoints(); r.text:SetPoint("LEFT", it.icon and 26 or 22, 0); r.text:SetPoint("RIGHT", -6, 0)
+			r.text:ClearAllPoints(); r.text:SetPoint("LEFT", it.icon and 26 or 22, 0)
+			-- (2.5.0-beta6) a value on the right (Split Stack's amount, in the accent's color), the name beside it
+			-- (2.5.0-beta17) a row with its own list: the game's own arrow for a menu's list at its right
+			local rightPad = 6
+			if it.sub then
+				if not r.subArrow then
+					r.subArrow = r:CreateTexture(nil, "OVERLAY"); r.subArrow:SetSize(12, 12); r.subArrow:SetPoint("RIGHT", -2, 0)
+					r.subArrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+				end
+				r.subArrow:Show()
+				rightPad = 18
+			elseif r.subArrow then
+				r.subArrow:Hide()
+			end
+			if it.value then
+				if not r.value then
+					r.value = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+					r.value:SetJustifyH("RIGHT"); r.value:SetWordWrap(false)
+				end
+				r.value:ClearAllPoints(); r.value:SetPoint("RIGHT", -rightPad, 0)
+				r.value:SetText(it.value); r.value:SetTextColor(Skins:Accent()); r.value:Show()
+				r.text:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
+			else
+				if r.value then r.value:Hide() end
+				r.text:SetPoint("RIGHT", -rightPad, 0)
+			end
 			-- The item's name: one size larger, in its quality color.
 			r.text:SetFontObject(it.big and "GameFontNormal" or "GameFontHighlightSmall")
 			ns.MenuFace(r.text, it.font, it.big and "GameFontNormal" or "GameFontHighlightSmall")   -- (1.8.0) a row in its own face (the Font setting)
@@ -322,7 +402,15 @@ function ns.ShowMenu(items, anchor, keepPlace)
 				r.check:SetPoint("LEFT", 6, 0)
 			end
 			r.boxed = boxed
-			r.fn = (not it.disabled and not it.title) and it.onClick or nil
+			r.fn = (not it.disabled and not it.title) and (it.onClick or (it.sub and ns.MenuNoop)) or nil
+			r.subItems = (r.fn and it.sub) or nil   -- (2.5.0-beta17) its own list (a function that gives its rows)
+			-- (2.5.0-beta4) for a controller: a row of the section list (it scrolls as you move past its ends), a two-press
+			-- entry, and an entry the game must do itself (A is bound to BagSmith's secure button while it's chosen)
+			r.listRow = it.group and true or nil
+			r.twoStep, r.twoItem = it.twoStep, it.twoStep and it or nil
+			r.macro = (r.fn and it.macro) or nil
+			r.split = (r.fn and it.split) or nil   -- (2.5.0-beta6) Split Stack's amount: the shoulders change it while chosen
+			if r.EnableMouseWheel then r:EnableMouseWheel(r.split ~= nil) end   -- (2.5.0-beta9) and the mouse wheel over it
 			r.tipTitle, r.tipNote, r.tipText = it.text, it.tipNote, it.tip
 			r:EnableMouse(r.fn ~= nil or it.tip ~= nil)
 			if it.color then r.text:SetTextColor(it.color[1], it.color[2], it.color[3])
@@ -345,19 +433,99 @@ function ns.ShowMenu(items, anchor, keepPlace)
 			else
 				return
 			end
-			ns.ShowMenu(self.items, nil, true)
+			self:Redraw()
 		end)
 		m.wheelSet = true
 	end
 	m:SetSize(innerW + pad * 2, y + pad)
-	if not keepPlace then
-		m:ClearAllPoints()
-		local x, cy = GetCursorPosition()
-		local sc = UIParent:GetEffectiveScale()
-		m:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / sc + 4, cy / sc - 4)
+end
+-- (2.5.0-beta17, a tester on beta15: "i need to press down a lot in this to get to share or disenchant opt"; Shweep:
+-- "maybe a subpop out menu and condense? can bring this to mouse users too", then "yes flyout") A row's own list (it.sub,
+-- a function that gives its rows; Move to Section's sections) opens beside the menu, as the game's own menus do: with the
+-- mouse when pointed at, staying while the pointer goes over to it; with a controller on A or the way it opened (the
+-- list is part of the menu for the game's navigation: a child of it). Its first row level with the row that opened it, on
+-- the right, or on the left with no room there. A row of it picked closes the menu.
+ns.MENU_LIST_LINGER = 0.3   -- seconds the list stays after the pointer moves to another row of the menu
+function ns.MenuNoop() end
+local function listFrameOf(m)
+	if m.sub then return m.sub end
+	local sub = CreateFrame("Frame", "BagSmithMenuList", m, "BackdropTemplate")
+	sub:SetFrameStrata("FULLSCREEN_DIALOG"); sub:SetFrameLevel((m:GetFrameLevel() or 1) + 20)
+	sub:SetClampedToScreen(true); sub:EnableMouse(true)
+	sub.rows, sub.rootMenu = {}, m
+	sub.Redraw = function(self)
+		ns.DrawMenu(self, self.items)
+		if ns.Controller and ns.Controller.MenuListShown then ns.Controller:MenuListShown(m, self, m.subOpener, false) end
 	end
-	m.catcher:Show(); m:Show()
-	return m
+	sub.classicSpec = { template = "DialogBorderTemplate",
+		restore = function() Skins:ApplyBackdrop(sub); local s = Skins:Current(); sub:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end }
+	Skins:Register(sub, function(fr)
+		Skins:ApplyBackdrop(fr); local s = Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
+		ns.Classic:Dress(fr, fr.classicSpec, ns.Classic.IsOn())
+	end)
+	sub:Hide()
+	m.sub = sub
+	return sub
+end
+-- Opens row's list beside menu m (enter: a click or A; with a controller the choice goes into it). The list, or nil.
+function ns.MenuOpenSub(m, row, enter)
+	local make = row and row.subItems
+	if not (make and m and m:IsShown()) then return nil end
+	local sub = listFrameOf(m)
+	m.subCloseToken = (m.subCloseToken or 0) + 1   -- a close on its way: off
+	if not (sub:IsShown() and m.subOpener == row) then
+		local items = type(make) == "function" and make() or make
+		if type(items) ~= "table" then return nil end
+		ns.DrawMenu(sub, items)
+		m.subOpener = row
+		local dy = -(row.topOff or 0) + (sub.pad or 6)
+		local okR, right = pcall(m.GetRight, m)
+		local sw = UIParent and UIParent.GetWidth and UIParent:GetWidth() or 0
+		sub:ClearAllPoints()
+		if okR and right and sw > 0 and right + (sub:GetWidth() or 0) + 2 > sw then
+			sub:SetPoint("TOPRIGHT", m, "TOPLEFT", -2, dy); sub.side = "left"
+		else
+			sub:SetPoint("TOPLEFT", m, "TOPRIGHT", 2, dy); sub.side = "right"
+		end
+		sub:Show()
+	end
+	if ns.Controller and ns.Controller.MenuListShown then ns.Controller:MenuListShown(m, sub, row, enter) end
+	return sub
+end
+function ns.MenuCloseSub(m)
+	if not m then return end
+	m.subCloseToken = (m.subCloseToken or 0) + 1
+	if m.sub then m.sub:Hide() end
+	m.subOpener = nil
+end
+-- A controller's B on the menu: out of the list back to its row, else the menu closes.
+function ns.MenuBack(m)
+	if m.sub and m.sub:IsShown() then
+		local row = m.subOpener
+		ns.MenuCloseSub(m)
+		if row and ns.Controller and ns.Controller.TargetIn then
+			ns.Controller:TargetIn(m, row)
+			if ns.Controller.MenuChosen then ns.Controller:MenuChosen(m, row) end
+		end
+		return true
+	end
+	m:Hide()
+	return true
+end
+-- The mouse on a row of the menu (not with a controller, which opens the list with A and leaves it with B): a row with a
+-- list opens it; another row closes it after a moment, unless the pointer is on the list by then.
+function ns.MenuHover(m, row)
+	if m.rootMenu or m.ctlOpen then return end
+	if row.subItems then ns.MenuOpenSub(m, row); return end
+	local sub = m.sub
+	if not (sub and sub:IsShown()) then return end
+	local token = (m.subCloseToken or 0) + 1
+	m.subCloseToken = token
+	C_Timer.After(ns.MENU_LIST_LINGER, function()
+		if m.subCloseToken ~= token or not sub:IsShown() then return end
+		if sub.IsMouseOver and sub:IsMouseOver() then return end
+		ns.MenuCloseSub(m)
+	end)
 end
 
 ------------------------------------------------------------------------
@@ -398,6 +566,12 @@ function ns.Prompt(title, default, onOK, maxLetters, note)
 		end)
 		f:Hide()
 		ns.promptFrame = f
+		-- (2.5.0-beta10) with a controller, it takes it (Select and Back on its strip), starting on its box
+		if ns.Controller and ns.Controller.WatchPopup then
+			ns.Controller:WatchPopup(f, function(fr) return fr.edit end, "basic")
+			ns.Controller:TypingBox(f.edit)
+			f.edit.bsTitle = function() return f.title:GetText() end   -- (2.5.0-beta12) the keyboard's title strip (Classic)
+		end
 	end
 	f.title:SetText(title)
 	if ns.Classic then ns.Classic:RefreshTitle(f) end
@@ -406,7 +580,11 @@ function ns.Prompt(title, default, onOK, maxLetters, note)
 	f.edit:SetMaxLetters(maxLetters or 40)
 	f.onOK = onOK
 	f.edit:SetText(default or "")
-	f:Show(); f.edit:SetFocus(); f.edit:HighlightText()
+	f:Show()
+	-- (2.5.0-beta10) handed to the controller: its keyboard opens on the box at once, as a phone's does
+	local C = ns.Controller
+	if f.ctlOpen and C and C.TypeIn and C:TypeIn(f.edit) then return f end
+	f.edit:SetFocus(); f.edit:HighlightText()
 	return f
 end
 
@@ -442,8 +620,202 @@ local UNDO = "Interface\\AddOns\\BagSmith\\Media\\ui-undo.tga"
 local STAR = "Interface\\AddOns\\BagSmith\\Media\\ui-star.tga"
 local POUCH = "Interface\\AddOns\\BagSmith\\Media\\ui-pouch.tga"
 local WALLET = "Interface\\AddOns\\BagSmith\\Media\\ui-wallet.tga"
+local CHAT = "Interface\\AddOns\\BagSmith\\Media\\ui-chat.tga"   -- (2.5.0-beta4, Shweep: "Share in Chat needs a Chat bubble icon")
+local DE_ICON = "Interface\\AddOns\\BagSmith\\Media\\ui-disenchant.tga"
 S.KEY_NOTE = "Keys always stay in Keys."
-function S:ItemMenu(rec, owner)
+S.MOVE_ROW = "Move to Section"   -- (2.5.0-beta17) one row; its sections in a list beside the menu
+S.MOVE_HERE = "Move Here"
+S.SHARE = "Share in Chat"
+-- (2.5.0-beta3) An item's link into the chat box being typed in, else a new one (as the game's own bags do).
+-- (2.5.0-beta16, a tester on beta15: "Linking item in chat cause action block") With the Controller UI on, BagSmith never
+-- opens chat itself: opened from an addon's code, the game's chat open runs its controller code under BagSmith's mark and
+-- keeps the chat box it chose (ACTIVE_CHAT_EDIT_BOX, LAST_ACTIVE_CHAT_EDIT_BOX) with that mark, so every later open by
+-- the player's own button read it and the game blocked its controller bars (SetPreferredGamepadInteractTarget) until a
+-- /reload. Nor the game's InsertLink: on a chat box open but not being typed in, it calls SetFocus, the same open. So:
+-- the link goes straight into a chat box being typed in (Insert only); otherwise BagSmith holds it for a minute and puts
+-- it in when the player opens chat by their own press (the game's Open Chat passes no text, so nothing overwrites it).
+S.SHARE_WAIT = "Open your chat and the link will be waiting there."
+S.SHARE_HOLD = 60
+-- The chat box being typed in, if any: the game's active one, with the keyboard's focus, and no text of the game's own
+-- about to be set (OpenChat with text sets it on the box's next frame).
+function S:TypingChatBox()
+	local U = ChatFrameUtil
+	local box
+	if U and type(U.GetActiveWindow) == "function" then box = U.GetActiveWindow()
+	elseif type(ChatEdit_GetActiveWindow) == "function" then box = ChatEdit_GetActiveWindow() end
+	if box and box.HasFocus and box:HasFocus() and box.setText ~= 1 and type(box.Insert) == "function" then return box end
+	return nil
+end
+local function controllerUI() return ns.Controller and ns.Controller.On and ns.Controller:On() and true or false end
+-- An item's link, put into whatever is being typed in (the Shift+click of BagSmith's item buttons, 1.4.1). True when it
+-- went somewhere. With the Controller UI on, a chat box is only written into while it's being typed in, never focused
+-- by BagSmith (the game's InsertLink would). The global ChatEdit_InsertLink first, as before: the Currency Drawer's
+-- box listens to it.
+function S:LinkToChat(link)
+	if not link then return false end
+	if controllerUI() then
+		local box = S:TypingChatBox()
+		if box then box:Insert(link) return true end
+		local U = ChatFrameUtil
+		local open = (U and type(U.GetActiveWindow) == "function" and U.GetActiveWindow())
+			or (type(ChatEdit_GetActiveWindow) == "function" and ChatEdit_GetActiveWindow())
+		if open then return false end
+	end
+	local insert = (type(ChatEdit_InsertLink) == "function" and ChatEdit_InsertLink)
+		or (ChatFrameUtil and type(ChatFrameUtil.InsertLink) == "function" and ChatFrameUtil.InsertLink)
+	return insert and insert(link) and true or false
+end
+-- The held link goes in from BagSmith's own frame, a frame after the player's open, never from inside the game's.
+function S:PassHeldLink()
+	local w = S.chatWatch
+	if not S.heldLink or (GetTime() > (S.heldUntil or 0)) then
+		S.heldLink, S.heldUntil = nil, nil
+		if w then w:Hide() end
+		return false
+	end
+	local box = S:TypingChatBox()
+	if not box then return false end
+	local link = S.heldLink
+	S.heldLink, S.heldUntil = nil, nil
+	if w then w:Hide() end
+	box:Insert(link)
+	return true
+end
+function S:HoldLink(link)
+	S.heldLink, S.heldUntil = link, GetTime() + S.SHARE_HOLD
+	if not S.chatWatch then
+		S.chatWatch = CreateFrame("Frame")
+		S.chatWatch:SetScript("OnUpdate", function() S:PassHeldLink() end)
+	end
+	S.chatWatch:Show()
+	ns:Print(S.SHARE_WAIT)
+end
+function S:ShareInChat(rec)
+	local link = rec and rec.link
+	if not link and rec and rec.bag and rec.slot and C_Container and C_Container.GetContainerItemLink then
+		link = C_Container.GetContainerItemLink(rec.bag, rec.slot)
+	end
+	if not link then return false end
+	if controllerUI() then
+		local box = S:TypingChatBox()
+		if box then box:Insert(link) else S:HoldLink(link) end
+		return true
+	end
+	local U = ChatFrameUtil
+	if U and type(U.InsertLink) == "function" then
+		if not U.InsertLink(link) and type(U.OpenChat) == "function" then U.OpenChat(link) end
+		return true
+	end
+	if type(ChatEdit_InsertLink) == "function" then
+		if not ChatEdit_InsertLink(link) and type(ChatFrame_OpenChat) == "function" then ChatFrame_OpenChat(link) end
+		return true
+	end
+	return false
+end
+-- (2.5.0-beta4) More Actions' own entries with a controller. What the game must do itself (Disenchant, Feed Pet: spells
+-- on the item) carry a macro: while one is chosen, A is bound to BagSmith's secure button (Core/Controller.lua); the
+-- row's own click is only reached if the game kept A for itself, and says so.
+S.DESTROY = "Destroy"
+S.DESTROY_AGAIN = "Press again to destroy it"
+S.DESTROY_COLOR = { 1, 0.35, 0.3 }
+S.MENU_REFUSED = "The game didn't let BagSmith's menu do that. %s"
+local function spellName(id, fallback)
+	local get = (C_Spell and C_Spell.GetSpellName) or GetSpellInfo
+	local ok, name = pcall(get, id)
+	return (ok and type(name) == "string" and name ~= "") and name or fallback
+end
+S.DISENCHANT_SPELL, S.FEED_PET_SPELL = 13262, 6991
+function S:ControllerActions(rec, owner)
+	local out = {}
+	if not (rec and rec.bag and rec.slot and not rec.empty) then return out end
+	local info = C_Container and C_Container.GetContainerItemInfo and C_Container.GetContainerItemInfo(rec.bag, rec.slot)
+	local count = (info and info.stackCount) or rec.count or 1
+	if count > 1 and not (info and info.isLocked) and owner then
+		-- (2.5.0-beta6) the amount on the row, from 1; A splits that many off
+		local split = { amount = 1, count = count, max = count - 1 }
+		local it = { text = S.SPLIT, split = split, tip = S.SPLIT_TIP, onClick = function() S:SplitFromMenu(rec, split.amount) end }
+		it.value = S.SplitValue(split)
+		it.valueWidest = S.SplitValue({ amount = split.max, count = count })
+		split.item = it
+		out[#out + 1] = it
+	end
+	local q = rec.quality or 0
+	if ns.Disenchant and ns.Disenchant.Known and ns.Disenchant:Known() and q >= 2 and q <= 4 and (rec.classID == 2 or rec.classID == 4) then
+		out[#out + 1] = { text = "Disenchant", icon = DE_ICON,
+			macro = ("/cast %s\n/use %d %d"):format(spellName(S.DISENCHANT_SPELL, "Disenchant"), rec.bag, rec.slot),
+			onClick = function() ns:Print(S.MENU_REFUSED, "Try the Disenchant Helper instead.") end }
+	end
+	-- (2.5.0-beta16, a tester on beta15: "Put on action bar option is not working, it's instantly cause action block")
+	-- No Put on Action Bar here (beta5 to beta15): the game's own way, its action bar edit mode (BindItem), only works
+	-- from the game's own bag menu. Started from an addon's menu, its controller bars ran under BagSmith's mark and the
+	-- game blocked them (SetPreferredGamepadInteractTarget), and a pcall can't catch that. Dragging with the mouse works.
+	local class = UnitClass and select(2, UnitClass("player"))
+	if class == "HUNTER" and UnitExists and UnitExists("pet") and not (UnitIsDead and UnitIsDead("pet")) and rec.classID == 0 and rec.subclassID == 5 then
+		out[#out + 1] = { text = "Feed Pet",
+			macro = ("/cast %s\n/use %d %d"):format(spellName(S.FEED_PET_SPELL, "Feed Pet"), rec.bag, rec.slot),
+			onClick = function() ns:Print(S.MENU_REFUSED, "Use Feed Pet from your spellbook or action bar instead.") end }
+	end
+	return out
+end
+-- (2.5.0-beta6, a tester on beta5: "any item move in bag ... and then press split on anything", the game "very upset
+-- right when split menu opens") With a controller BagSmith never opens the game's own split box: opened from an addon's
+-- code it left the game's controller handling refusing the D-pad ("Interface action failed") until a /reload. The amount
+-- is chosen on the menu's row (the shoulders, while the row is chosen; Core/Controller.lua) and the split is BagSmith's
+-- own call, which the game allows. From 1 to one less than the stack (all of it is just picking it up).
+S.SPLIT = "Split Stack"
+S.SPLIT_MOVED = "That stack moved, so nothing was split."
+function S.SplitValue(split)
+	local C = ns.Controller
+	local less, more = C and C.KeyName and C:KeyName("PREV") or "LB", C and C.KeyName and C:KeyName("NEXT") or "RB"
+	return ("%s  %d of %d  %s"):format(less, split.amount, split.count, more)
+end
+-- (2.5.0-beta9) One step of the amount on Split Stack's row, from the shoulders (Core/Controller.lua: SplitStep) or the
+-- mouse wheel over the row: from 1 to one less than the stack. True when it changed.
+S.SPLIT_TIP = "The shoulder buttons or the mouse wheel change the amount."
+function S.StepSplit(split, row, by)
+	if not split then return false end
+	local n = math.max(1, math.min(split.max or 1, (split.amount or 1) + (by or 0)))
+	if n == split.amount then return false end
+	split.amount = n
+	local text = S.SplitValue(split)
+	if split.item then split.item.value = text end
+	if row and row.split == split and row.value then row.value:SetText(text) end
+	return true
+end
+function S:SplitFromMenu(rec, amount)
+	if not (rec and rec.bag and rec.slot) or InCombatLockdown() or CursorHasItem() then return false end
+	local info = C_Container.GetContainerItemInfo(rec.bag, rec.slot)
+	local count = info and info.stackCount or 0
+	if not info or info.isLocked or count < 2 or (rec.itemID and info.itemID ~= rec.itemID) then ns:Print(S.SPLIT_MOVED); return false end
+	local n = math.max(1, math.min(count - 1, math.floor(amount or 1)))
+	if ns.NoteSplit then ns:NoteSplit(rec.bag, rec.slot, info.itemID) end   -- (2.4.0-beta1) the stack split off keeps its own row
+	C_Container.SplitContainerItem(rec.bag, rec.slot, n)
+	return true
+end
+-- Destroy, from the controller's menu, on its second press: the item picked up from its slot (still the same item)
+-- and deleted, and checked gone; if the game refuses, it goes back to its slot and chat says so (the Loot Helper's way).
+S.DESTROY_BLOCKED = "The game wouldn't let BagSmith destroy that, so it's back in your bags. You can still drag it out of your bags to destroy it yourself."
+S.DESTROY_MOVED = "That item moved, so nothing was destroyed."
+function S:DestroyFromMenu(rec)
+	if not (rec and rec.bag and rec.slot and rec.itemID) then return false end
+	if InCombatLockdown() then ns:Print("Not during a fight."); return false end
+	local info = C_Container.GetContainerItemInfo(rec.bag, rec.slot)
+	if not (info and info.itemID == rec.itemID) or info.isLocked then ns:Print(S.DESTROY_MOVED); return false end
+	ClearCursor()
+	C_Container.PickupContainerItem(rec.bag, rec.slot)
+	local kind, id = GetCursorInfo()
+	if not (kind == "item" and id == rec.itemID) then ClearCursor(); ns:Print(S.DESTROY_MOVED); return false end
+	local ok = pcall(DeleteCursorItem)
+	kind, id = GetCursorInfo()
+	if ok and not (kind == "item" and id == rec.itemID) then return true end
+	ClearCursor()
+	ns:Print(S.DESTROY_BLOCKED)
+	return false
+end
+-- opts.controller (2.5.0-beta3, More Actions on a controller): Share in Chat at the end (a mouse shift-clicks for that);
+-- (2.5.0-beta10) the entries that need typing are back (the controller's keyboard)
+function S:ItemMenu(rec, owner, opts)
+	local ctl = opts and opts.controller
 	if not (rec and rec.itemID) then return end
 	local id = rec.itemID
 	local db = ns.db
@@ -478,24 +850,54 @@ function S:ItemMenu(rec, owner)
 		local names = #sets == 1 and sets[1] or (table.concat(sets, ", ", 1, #sets - 1) .. " and " .. sets[#sets])
 		items[#items + 1] = { text = (#sets == 1 and "In gear set %s" or "In gear sets %s"):format(names), disabled = true, gap = not moved }
 	end
+	-- (2.5.0-beta4) with a controller, what the game's own bags offer first: Split Stack, Disenchant, Feed Pet
+	if ctl then
+		local acts = S:ControllerActions(rec, owner)
+		if #acts > 0 then
+			items[#items].gap = false
+			for _, a in ipairs(acts) do items[#items + 1] = a end
+			items[#items].gap = true
+		end
+	end
+	-- (2.5.0-beta15, Shweep on beta14) a bag with every bag slot full: which worn bag to swap it in for, the list a
+	-- refused right-click offers (Core/SwapHint.lua); your own bags only
+	local H = ns.SwapHint
+	if H and H.CanOfferFor and not rec.global and not ns.ui.owner and H:CanOfferFor(rec.bag, rec.slot, id) then
+		items[#items].gap = false
+		items[#items + 1] = { text = H.MENU_ENTRY, onClick = guard(function() H:OfferFor(rec.bag, rec.slot, id, owner) end), gap = true }
+	end
 	-- Moved: the way back comes first, right under the name.
 	if moved and not isKey then
 		items[#items + 1] = { text = ("Reset to Its Original Section (%s)"):format(S:Label(own)), icon = UNDO, onClick = guard(function() S:Clear(id) end), gap = true }
 	end
+	-- (2.5.0-beta17, a tester on beta15: "i need to press down a lot in this to get to share or disenchant opt"; Shweep:
+	-- "maybe a subpop out menu and condense? can bring this to mouse users too", then "yes flyout") Move to Section is one
+	-- row, the item's section on its right; its sections open in a list beside the menu (ns.MenuOpenSub), with the mouse
+	-- when pointed at, with a controller on A or Right. The list is what the menu listed before: a round mark on the
+	-- section that holds it, (default), (on a tab), New Section... and New Section From This Item... at its end.
 	if not isKey then
-		items[#items + 1] = { text = "Move to Section:", title = true }
-		for _, sec in ipairs(S:Targets()) do
-			-- The item's default section is marked; picking it moves the item back.
-			local label = S:Label(sec) .. (sec == own and " (default)" or "")
-			-- (1.10.0-beta5) a section that isn't shown on this tab says where it is
-			local sc = S:Custom(sec)
-			if sc and sc.sheets and not S:OnSheet(sc, sheet) then label = ("%s (on %s)"):format(label, S:SheetsText(sc.sheets)) end
-			-- (2.0.0-beta14, Shweep: "Round marks on the four pick-one lists") one section holds the item: a round mark
-			items[#items + 1] = { text = "   " .. label, radio = true, checked = sec == current, group = true, onClick = guard(function() S:Move(id, sec) end) }
+		local function sectionList()
+			local list = {}
+			for _, sec in ipairs(S:Targets()) do
+				-- The item's default section is marked; picking it moves the item back.
+				local label = S:Label(sec) .. (sec == own and " (default)" or "")
+				-- (1.10.0-beta5) a section that isn't shown on this tab says where it is
+				local sc = S:Custom(sec)
+				if sc and sc.sheets and not S:OnSheet(sc, sheet) then label = ("%s (on %s)"):format(label, S:SheetsText(sc.sheets)) end
+				-- (2.0.0-beta14, Shweep: "Round marks on the four pick-one lists") one section holds the item: a round mark
+				list[#list + 1] = { text = label, radio = true, checked = sec == current, group = true, onClick = guard(function() S:Move(id, sec) end) }
+			end
+			if #list > 0 then list[#list].gap = true end
+			-- (2.5.0-beta10) with a controller too, now that it can type a name (its keyboard)
+			list[#list + 1] = { text = "New Section...", onClick = guard(function() S:PromptNew(id) end) }
+			-- (1.10.0-beta1) a section that fills itself with items like this one
+			list[#list + 1] = { text = "New Section From This Item...", onClick = guard(function() S:PromptFromItem(rec) end) }
+			-- with a controller, as many sections as the screen has room for (the list scrolls as you move past its ends)
+			if ctl then list.listRows = 99 end
+			list.selectWord = S.MOVE_HERE   -- the controller's strip, while in the list
+			return list
 		end
-		items[#items + 1] = { text = "   New Section...", onClick = guard(function() S:PromptNew(id) end) }
-		-- (1.10.0-beta1) a section that fills itself with items like this one
-		items[#items + 1] = { text = "   New Section From This Item...", onClick = guard(function() S:PromptFromItem(rec) end), gap = true }
+		items[#items + 1] = { text = S.MOVE_ROW, value = current and S:Label(current) or nil, sub = sectionList, gap = true }
 	end
 	if ns.Marks then
 		local fav = ns.Marks:IsFavorite(id)
@@ -512,7 +914,20 @@ function S:ItemMenu(rec, owner)
 		local tracked = ns.Marks:IsTracked(id)
 		items[#items + 1] = { text = tracked and "Stop Tracking as Currency" or "Track as Currency", icon = WALLET, onClick = guard(function() ns.Marks:ToggleCurrency(rec) end) }
 	end
-	return ns.ShowMenu(items, owner)
+	if ctl then
+		items[#items + 1] = { text = S.SHARE, icon = CHAT, onClick = function() S:ShareInChat(rec) end }
+		-- (2.5.0-beta4) Destroy, last and apart: a press asks on the row, a second does it
+		items[#items].gap = true
+		items[#items + 1] = { text = S.DESTROY, color = S.DESTROY_COLOR, twoStep = S.DESTROY_AGAIN, onClick = function() S:DestroyFromMenu(rec) end }
+	end
+	local m = ns.ShowMenu(items, owner)
+	-- (2.5.0-beta17) the Move to Section key: the menu with its sections already out
+	if opts and opts.sections and m then
+		for _, r in ipairs(m.rows or {}) do
+			if r:IsShown() and r.subItems then ns.MenuOpenSub(m, r); break end
+		end
+	end
+	return m
 end
 
 -- The hovered item, for the keybinding.
@@ -522,13 +937,13 @@ local function hovered()
 		local x = f
 		for _ = 1, 3 do
 			if not x then break end
-			if x.rec and x.hasItem then return x.rec, x end
+			if x.rec and x.filled then return x.rec, x end
 			x = x.GetParent and x:GetParent()
 		end
 	end
 end
 S.Hovered = hovered
-function BagSmith_MoveToSection() if ns.ready then local rec, btn = hovered(); if rec then S:ItemMenu(rec, btn) end end end
+function BagSmith_MoveToSection() if ns.ready then local rec, btn = hovered(); if rec then S:ItemMenu(rec, btn, { sections = true }) end end end
 
 ------------------------------------------------------------------------
 -- Section titles: drops and the right-click menu
@@ -682,6 +1097,7 @@ function S:IntoAllItems(itemID)
 	S:Move(itemID, own)
 	return true
 end
+S.CLEAR_RECENT, S.CLEAR_SHARDS = "Clear Recent", "Clear Shards"
 function S:SectionMenu(laneId, owner)
 	-- (2.0.0-beta12, Shweep: "also yes the bag section header menus - add it there too") a By Bag section is a bag: its
 	-- menu is that bag's sorting choices, the game's own (Core/BagSorting.lua). It had no menu until then, and has
@@ -730,6 +1146,16 @@ function S:SectionMenu(laneId, owner)
 		items[#items + 1] = { text = "Show Gear Sets at Auction House", box = true, checked = S:Shown("~gs", "ah"), onClick = function() if same() then S:SetShown("~gs", "ah", not S:Shown("~gs", "ah")) end end }
 		return ns.ShowMenu(items, owner)
 	end
+	-- (2.5.0-beta8, a tester on beta7: "Can't navigate to 'Clear Recent' button") the header's own Clear Recent and Clear
+	-- Shards here too, whenever the header shows them: with the controller, More Actions on the header reaches them
+	local function shows(k) local b = owner and owner[k]; return b and b.IsShown and b:IsShown() and b or nil end
+	local recentBtn, shardsBtn = shows("clearRecent"), shows("clearShards")
+	if recentBtn then
+		items[#items + 1] = { text = S.CLEAR_RECENT, tip = recentBtn.tip, gap = true, onClick = function() if same() then ns:ClearRecent() end end }
+	end
+	if shardsBtn then
+		items[#items + 1] = { text = S.CLEAR_SHARDS, tip = shardsBtn.tip, gap = true, onClick = function() if same() and ns.MakeRoom then ns.MakeRoom:ShowShards() end end }
+	end
 	-- Pin to Top (1.4.0): item sections only (not Recent, Favorites, Keys, Reagent Bag, gear sets or All Items).
 	-- (1.10.0-beta10, Shweep) Pin Section / Unpin Section: a pinned section can sit below All Items now, so "to Top"
 	-- no longer says it
@@ -768,6 +1194,7 @@ function S:MovedWindow()
 	local f = self.movedFrame
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithMovedItems", UIParent, "BackdropTemplate")
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(NW, 380); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
 	f:SetMovable(true); f:RegisterForDrag("LeftButton")
@@ -884,6 +1311,7 @@ function S:SheetWindow()
 	local f = self.sheetFrame
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithSheetSections", UIParent, "BackdropTemplate")
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(SW, 170 + SVIEW * SROW); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
 	f:SetMovable(true); f:RegisterForDrag("LeftButton")
@@ -1038,6 +1466,7 @@ function S:FromItemWindow()
 	local f = self.fromFrame
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithSectionFromItem", UIParent, "BackdropTemplate")
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta14) with a controller: handed over like the other windows
 	f:SetSize(FW, 320); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
 	f:SetMovable(true); f:RegisterForDrag("LeftButton")

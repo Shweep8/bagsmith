@@ -142,7 +142,7 @@ function M:Paint(b, kind)
 	local c = b[k.field]
 	if not c then return end
 	local state = c.state or "none"
-	local show = b[k.column] and b.mode == "row" and b.hasItem and state ~= "none"
+	local show = b[k.column] and b.mode == "row" and b.filled and state ~= "none"
 	c:SetShown(show and true or false)
 	local over = c.hover or b.rowHover or (b.IsMouseOver and b:IsMouseOver())
 	if state == "eligible" then
@@ -218,7 +218,7 @@ local function hovered()
 		local x = f
 		for _ = 1, 3 do
 			if not x then break end
-			if x.rec and x.hasItem then return x.rec end
+			if x.rec and x.filled then return x.rec end
 			x = x.GetParent and x:GetParent()
 		end
 	end

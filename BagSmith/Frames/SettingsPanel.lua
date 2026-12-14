@@ -148,13 +148,76 @@ Panel.NEW = {
 	-- (2.4.0-beta1) 2.4's: Keys in Recent Items, inside the folded Recent Items Options card on Dynamic Sections. (2.3's:
 	-- Item Icons' two sub-pages; the Pinned Sections and Width & Height cards; Dim Junk's cards, Show Empty Pinned
 	-- Sections, Auto Width, Auto Height, Icons Across.)
-	release = "2.4",
+	-- (2.5.0-beta18) 2.5's: All Tab Shows Combined on Sections and Recent Tab on Dynamic Sections, Teozard's
+	-- (Shweep8/bagsmith#39 and #40). (2.4's: Keys in Recent Items and its Recent Items Options card.)
+	-- (2.5.0-beta32, Shweep: "why doesn't Gamepad in Windows get a new tag for primary and secondary settings section?")
+	-- and the Gamepad card on Windows (its line wears the tag while it's folded, and Windows' in the page list), Wrap
+	-- Around at the Edges and Wrap Around To inside it, and the Move & Size Your Bags button (with the Controller UI on)
+	release = "2.5",
 	pages = {},
-	heads = { ["dynamic/Recent Items Options"] = "dynamic" },
-	keys = { recentKeys = "dynamic" },
-	buttons = {},
+	heads = { ["window/Gamepad"] = "window" },
+	keys = { allCombined = "sections", __recentTab = "dynamic", ctlWrap = "window", ctlWrapTo = "window" },
+	buttons = { ["Move & Size Your Bags"] = "window" },
 	added = {},
 }
+-- (2.5.0-beta4) Settings > Windows > Controller
+Panel.CONTROLLER_COLOR = { 0.70, 0.57, 0.94 }   -- #b392f0, the controller notes' soft lavender (the plan, decision 6)
+Panel.CONTROLLER_ON = "Controller UI is on"
+Panel.CONTROLLER_OFF = "Controller UI is off"
+Panel.CONTROLLER_INTRO = "BagSmith works with the game's Controller UI, which you turn on in the game's Options. Your gamepad then moves through your bags and bank, and the prompts under the window show which button does what."
+Panel.CONTROLLER_BUTTONS = {
+	{ "Select", "Picks an item up or puts it down, and opens or closes a section." },
+	{ "Use", "Uses the item: eats or drinks it, equips gear, sells at a vendor, moves it to or from the bank." },
+	{ "More Actions", "Opens the item's menu: split it, disenchant it, move it to a section, favorite it, share it in chat and more. On the toolbar, the window's own menu: clean up, sort each bag, move and size it, or lock your windows. On a bag slot, take the bag out or open its window." },   -- (2.5.0-beta15)
+	{ "Shoulders", "Jump to the previous or next section." },
+	{ "Triggers", "Move between your bags, your bank and the game's other open windows." },
+	{ "Back", "Cancels a spell waiting for an item, puts back what you're holding, folds the Settings card or the characters in Global Inventory you're in, or closes the window." },   -- (2.5.0-beta14)
+}
+-- (2.5.0-beta5) The controller's fight rule as a lavender note wherever combat is set (Settings' In Combat group, Quick
+-- Setup's Combat step): only while the Controller UI is on, and not while searching (as every callout).
+function Panel.ControllerCombatNote(P)
+	local ctl = ns.Controller
+	if P.filter or not (ctl and ctl.On and ctl:On()) then return end
+	P:MiniNote("With a Gamepad", ctl.COMBAT_NOTE or "", { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" })
+end
+-- (2.5.0-beta12, Shweep: Move & Size, "can we make sure this is handled in Quick Setup too for Controller players") With
+-- the Controller UI on, Settings > Windows has a button that moves and sizes the bags right on the screen (the controller
+-- stays on Settings; A or B brings it back here), with a lavender note saying where else it starts. Not while searching.
+Panel.MOVE_SIZE_TITLE = "With a Gamepad"
+Panel.MOVE_SIZE_TEXT = "Move and size your bags right on your screen with the D-pad. You can also start it from More Actions on the bags' toolbar."
+Panel.MOVE_SIZE_BUTTON = "Move & Size Your Bags"
+-- (2.5.0-beta28) Wrap Around at the Edges and Wrap Around To (Panel.ROWS ctlWrap, ctlWrapTo)
+Panel.WRAP_HELP = "At the far end of a row or column, with nothing more that way, your gamepad goes round to the other end. Off, it stops at the edge."
+Panel.WRAP_TO_HELP = "With your tabs at the side, going round can stay in your bags, back to the start of the line, or go out to the tab on that line."
+Panel.WRAP_OFF_WHY = "Turn on Wrap Around at the Edges to choose this."
+Panel.WRAP_SIDE_WHY = "This applies when your tabs are at the side."
+function Panel.WrapToWhy(db)
+	db = db or {}
+	if db.ctlWrap == false then return Panel.WRAP_OFF_WHY end
+	if db.tabsHidden == true or not (db.tabPosition == "left" or db.tabPosition == "right") then return Panel.WRAP_SIDE_WHY end
+	return nil
+end
+-- (2.5.0-beta32, Shweep: "add in Quick Setup on the dedicated Gamepad page and same in settings a Callout that if you
+-- are using Controller - we highly suggest having 'Show Input Legend' enabled to fully realize all input functions
+-- available to you at any given time") The game's input legend is what draws the prompts under BagSmith's windows; with
+-- it off, nothing says what each button does. A lavender note in the Gamepad card and Quick Setup's Gamepad Setup (as
+-- every callout: not while searching).
+Panel.LEGEND_TITLE = "Show Input Legend"
+Panel.LEGEND_TEXT = "If you use a gamepad, we highly suggest turning on 'Show Input Legend' in the game's controller settings. It shows what every button does, wherever you are, so you can see everything you can do at any moment."
+function Panel.ControllerLegendNote(P)
+	if P.filter then return end
+	P:MiniNote(Panel.LEGEND_TITLE, Panel.LEGEND_TEXT, { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" })
+end
+function Panel.ControllerMoveSize(P)
+	local ctl = ns.Controller
+	if P.filter or not (ctl and ctl.On and ctl:On()) then return end
+	P:MiniNote(Panel.MOVE_SIZE_TITLE, Panel.MOVE_SIZE_TEXT, { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" })
+	P:Button(Panel.MOVE_SIZE_BUTTON, function()
+		ctl:MoveSizeStart(ns.Window and ns.Window.main, { fromSetup = true, onEnd = function()
+			if P.frame and P.frame:IsShown() and P.Refresh then P:Refresh() end
+		end })
+	end)
+end
 Panel.NEW_QUICK = "quicksetup"   -- what Quick Setup's tag is remembered under (not a page of Settings)
 local NEW_KINDS = { "heads", "keys", "buttons" }   -- what a page holds besides itself
 Panel.NEW_COLOR = { 0.55, 0.78, 1 }   -- the soft blue of What's New's links
@@ -336,6 +399,12 @@ local NAV_TOP = 36   -- (2.0.0-beta2) 36 (was 32): 4 px above Quick Setup
 function Panel:Create()
 	if self.frame then return end
 	local f = CreateFrame("Frame", "BagSmithSettings", UIParent, "BackdropTemplate")
+	-- (2.5.0-beta14, Shweep: "in global settings is there a way to open and close the accordion?") With a controller, B
+	-- inside an open folded card folds it, the choice going back to its line; B anywhere else closes Settings as before
+	f.ctlBack = function() if Panel:FoldFromInside() then return true end f:Hide(); return true end
+	-- (2.5.0-beta19) the strip under it says which: Fold inside an open card, else Close
+	f.ctlBackWord = function() return Panel:FoldFromInside(true) and ns.Controller and ns.Controller.FOLD_WORD or nil end
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(WIN_W, WIN_H)
 	f:SetFrameStrata("DIALOG")
 	f:SetToplevel(true)
@@ -377,6 +446,9 @@ function Panel:Create()
 		Panel:SetQuery(box:GetText())
 	end)
 	search:SetScript("OnEscapePressed", function(box) box:SetText(""); box:ClearFocus() end)
+	-- (2.5.0-beta12) the controller keyboard: its title strip, and suggestions from the pages' and settings' names
+	search.bsSearch, search.bsTitle = true, "Search Settings"
+	search.bsSuggest = function() return { names = Panel.SearchNames() } end
 	f.search = search
 	f.sub:SetPoint("RIGHT", search, "LEFT", -12, 0)   -- a long profile name shortens instead of running under it
 
@@ -518,7 +590,7 @@ function Panel:Create()
 	shade.fade:SetAlpha(0)
 	f.headShade = shade
 	scroll:HookScript("OnVerticalScroll", function() Panel:SyncHeadShade() end)
-	self.pools = { note = {}, notebox = {}, steps = {}, toggles = {}, more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {}, fold = {}, foldbox = {}, vrule = {}, mininote = {} }   -- (1.6.0) sub: sub-headings inside a card; (2.0.0-beta32) fold, foldbox: a folded card inside a card, and its box; (beta33) vrule: the rule between two rows side by side; (2.3.0-beta3) mininote: a small callout inside a card (Panel:MiniNote)
+	self.pools = { note = {}, notebox = {}, steps = {}, toggles = {}, more = {}, pick = {}, caption = {}, cornerCards = {}, head = {}, check = {}, seg = {}, step = {}, dropdown = {}, list = {}, text = {}, edit = {}, btn = {}, color = {}, profiles = {}, cmd = {}, bind = {}, about = {}, csec = {}, csechead = {}, moved = {}, gset = {}, ptitle = {}, pagetitle = {}, listhead = {}, card = {}, sep = {}, plug = {}, pnotice = {}, feat = {}, sub = {}, fold = {}, foldbox = {}, vrule = {}, mininote = {}, kicker = {} }   -- (1.6.0) sub: sub-headings inside a card; (2.0.0-beta32) fold, foldbox: a folded card inside a card, and its box; (beta33) vrule: the rule between two rows side by side; (2.3.0-beta3) mininote: a small callout inside a card (Panel:MiniNote)
 	-- (2.0.0-beta1) the first page of the list: Style then. (2.0.0-beta3, Shweep: "yes open on General") General leads
 	-- the list again, so a Settings with no page opened before opens on General.
 	self.page = self.page or "general"
@@ -1000,7 +1072,9 @@ end
 -- and faintly over its fill, an (i) and its title in the heading color), then its text. Explanation, not a setting: in
 -- search results it shows only with its whole card, as Panel:Text does.
 Panel.MINI_NOTE_TEXT_GAP = 4
-function Panel:MiniNote(title, text)
+-- (2.5.0-beta4) opts: color { r, g, b } for its bar, wash and title (a controller note's soft lavender), icon (a file in
+-- BagSmith's Media folder) in place of the (i)
+function Panel:MiniNote(title, text, opts)
 	local w = acquire(self, "mininote", function(p)
 		local f = CreateFrame("Frame", nil, p); f:SetSize(ROW_W, 40)
 		f.wash = f:CreateTexture(nil, "BACKGROUND", nil, 2); f.wash:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -1016,10 +1090,14 @@ function Panel:MiniNote(title, text)
 	w.title:ClearAllPoints(); w.title:SetPoint("LEFT", w.icon, "RIGHT", 6, 0)
 	w.text:ClearAllPoints(); w.text:SetPoint("TOPLEFT", inner, -(top + 26))
 	local ar, ag, ab = Skins:Accent()
+	local c = opts and opts.color
+	if c then ar, ag, ab = c[1], c[2], c[3] end
 	w.bar:SetVertexColor(ar, ag, ab, 0.9); w.wash:SetVertexColor(ar, ag, ab, Panel.NOTE_WASH)
-	Panel.IconColor(w.icon, true)
+	w.icon:SetTexture("Interface\\AddOns\\BagSmith\\Media\\" .. ((opts and opts.icon) or "ui-info.tga"))
+	if c then w.icon:SetVertexColor(c[1], c[2], c[3]) else Panel.IconColor(w.icon, true) end
 	w.label = title
-	w.title:SetText(title); w.title:SetTextColor(Skins:Color("heading"))
+	w.title:SetText(title)
+	if c then w.title:SetTextColor(c[1], c[2], c[3]) else w.title:SetTextColor(Skins:Color("heading")) end
 	w.text:SetText(text); w.text:SetTextColor(Skins:Color("text"))
 	local h = wrapText(w.text, rowW - inner - 10)
 	local total = top + 26 + h + 10 + top
@@ -1109,13 +1187,16 @@ function Panel:Check(key, label, help, opts)
 		return w
 	end)
 	c.key = key; c.onSet = nil; c.why = nil
+	-- (issue #35) opts.get / opts.set: a switch that stands for something other than one saved value (Recent Tab, a tab
+	-- shown or hidden); key is then a name of its own, "__" first like Global Inventory's
+	if opts and opts.set then c.onSet = function(v) opts.set(v); Panel:Refresh() end end
 	c.box:Enable()   -- a pooled row: whatever its last use set (a plugin getter failure disables the box), a core setting is usable
 	local cy = layoutRow(c, label, not (opts and opts.info) and help or nil, 24, 24)
 	-- (2.0.0-beta1) opts.info: the help behind an (i); (2.1.0-beta1) opts.more: a note of its own there, the help in view
 	Panel.RowInfo(c, label, (opts and opts.info and help) or (opts and opts.more) or nil)
 	Panel.RowView(c, opts and opts.view)   -- (2.0.0-beta8) opts.view: "Icons view" or "List view", a tag after the name
 	c.box:ClearAllPoints(); c.box:SetPoint("TOPRIGHT", 0, cy)
-	c.box:SetChecked(ns.db[key] and true or false)
+	if opts and opts.get then c.box:SetChecked(opts.get() and true or false) else c.box:SetChecked(ns.db[key] and true or false) end
 	c.box:SetAlpha(1)
 	if opts and opts.disabled then
 		c.box:SetChecked(opts.checked and true or false); c.box:Disable(); c.box:SetAlpha(0.5)
@@ -1827,6 +1908,54 @@ do
 		end,
 	}
 end
+-- (2.5.0-beta28, Shweep: "can we make wraparound a setting", "a setting about if wraparound escapes to tabs or stays
+-- within the grid?", "ideally this is quick setup if using a controller") Wrap Around at the Edges and Wrap Around To: a
+-- window with two rows of icons, the second row's last one chosen. On, an arrow out past it, under the rows and up into
+-- the row's first icon; Off, a short one stopping at a bar. Your Bags and Your Tabs: the same with the tabs at the side
+-- (on the right, mirrored), the arrow up into the row's first icon, or on out to the tab on its line, lit.
+do
+	local function wrapPicture(mode, db)
+		db = db or ns.db or {}
+		local withTabs = mode == "bags" or mode == "tabs"
+		local flip = withTabs and db.tabPosition == "right"
+		local wx = withTabs and 34 or 20
+		local o = {}
+		local function R(x, y, w, h, tone) o[#o + 1] = { flip and (120 - x - w) or x, y, w, h, tone } end
+		R(wx, 8, 80, 40, "panel")
+		R(wx, 8, 80, 1, "edge"); R(wx, 47, 80, 1, "edge"); R(wx, 8, 1, 40, "edge"); R(wx + 79, 8, 1, 40, "edge")
+		for r = 0, 1 do for c = 0, 5 do R(wx + 7 + c * 10, 14 + r * 10, 7, 7, (r == 1 and c == 5) and "accent" or "block") end end
+		local ex, my = wx + 64, 27   -- the chosen icon's right edge, its middle
+		if mode == "off" then
+			R(ex, my, 6, 1.2, "accent"); R(ex + 6, 22, 2, 11, "accent")
+			return o
+		end
+		if withTabs then
+			for i, ty in ipairs({ 10, 22, 34 }) do
+				local sel = mode == "tabs" and i == 2
+				local tone = sel and "accent" or "edge"
+				if sel then R(8, ty, 20, 10, "accentfill") end
+				R(8, ty, 20, 1, tone); R(8, ty + 9, 20, 1, tone); R(8, ty, 1, 10, tone); R(27, ty, 1, 10, tone)
+				R(12, ty + 4, 12, 2, sel and "bar" or "dim")
+			end
+		end
+		local toX = (mode == "tabs") and 17.4 or (wx + 10)
+		local tipY = (mode == "tabs") and 33 or 32
+		R(ex, my, 5, 1.2, "accent"); R(ex + 5, my, 1.2, 14, "accent")
+		R(toX, 39.8, ex + 6.2 - toX, 1.2, "accent")
+		R(toX, tipY + 3, 1.2, 41 - (tipY + 3), "accent")
+		R(toX - 0.4, tipY, 2, 1, "accent"); R(toX - 1.4, tipY + 1, 4, 1, "accent"); R(toX - 2.4, tipY + 2, 6, 1, "accent")
+		return o
+	end
+	PICTURES.ctlWrap = {
+		[true] = function(db) return wrapPicture("on", db) end,
+		[false] = function(db) return wrapPicture("off", db) end,
+	}
+	PICTURES.ctlWrapTo = {
+		bags = function(db) return wrapPicture("bags", db) end,
+		tabs = function(db) return wrapPicture("tabs", db) end,
+	}
+	Panel.WrapPicture = wrapPicture
+end
 Panel.HANDLE_CARD = "Interface\\AddOns\\BagSmith\\Media\\ui-tabhandle-card-"   -- (2.0.0-beta30) the card's handle
 -- (2.0.0-beta5) Item Icons' drawings. They show item icons and one bag slot, not a window, so they have two pieces of
 -- their own. The borders are in the game's rarity colors (the tones "q0", Poor's grey, to "q4", Epic's purple): what
@@ -2315,6 +2444,35 @@ end
 -- opened previously?") One open at a time on a page: opening one folds the other.
 Panel.moreOpen = {}
 Panel.MORE_H = 30
+-- (2.5.0-beta14) B with a controller inside the open folded card (More or Fold): folds it, and the choice goes back to
+-- its line. True when it did (false: the choice isn't inside one, and B does what it always did).
+function Panel:FoldLine(key)
+	for _, kind in ipairs({ "more", "fold" }) do
+		for _, w in ipairs(self.pools and self.pools[kind] or {}) do
+			if w.key == key and w:IsShown() then return w end
+		end
+	end
+	return nil
+end
+-- dry: only whether B would fold (the strip's word), changing nothing
+function Panel:FoldFromInside(dry)
+	local span, f = self.openSpan, self.frame
+	local C = ns.Controller
+	if not (span and f and f:IsShown() and C and self.moreOpen[span.key]) then return false end
+	local line = self:FoldLine(span.key)
+	local SN = SmartNavigation
+	local cur = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
+	if not (line and cur and cur ~= line and cur.GetCenter and line.GetBottom) then return false end
+	local _, y = cur:GetCenter()
+	local bottom = line:GetBottom()
+	if not (y and bottom and y < bottom and y > bottom - span.h) then return false end
+	if dry then return true end
+	self:OpenMore(span.key, false)
+	self:Refresh()
+	local back = self:FoldLine(span.key)
+	if back and C.TargetIn then C:TargetIn(f, back) end
+	return true
+end
 function Panel:OpenMore(key, on)
 	local page = tostring(key):match("^(.-/)") or ""
 	for k in pairs(self.moreOpen) do if k:sub(1, #page) == page then self.moreOpen[k] = nil end end
@@ -2367,11 +2525,13 @@ function Panel:More(title, summary, fn, also, head, icon)
 	self.y = self.y + Panel.MORE_H
 	if open then
 		-- its settings on a card that hangs from the line: the card's top edge is the line's bottom edge
+		local y0 = self.y
 		self.card = { top = self.y - 1, rows = 0 }
 		inset(CARD_PAD, ROW_W - CARD_PAD * 2)
 		self.y = self.y + 6
 		fn()
 		self:CloseCard()
+		self.openSpan = { key = key, h = self.y - y0 }   -- (2.5.0-beta14) where its settings are (Panel:FoldFromInside)
 	else
 		self.y = self.y + 6
 	end
@@ -2436,6 +2596,7 @@ function Panel:Fold(title, summary, fn, also)
 		self.card = nil   -- (the box is no row: no hairline for it)
 		if not ok then self.card = outer; error(err, 0) end
 		local bottom = self.y + 6
+		self.openSpan = { key = key, h = bottom - top }   -- (2.5.0-beta14) where its settings are (Panel:FoldFromInside)
 		local f = acquire(self, "foldbox", function(p)
 			local box = CreateFrame("Frame", nil, p)
 			box:SetFrameLevel(p:GetFrameLevel())   -- under the rows
@@ -2534,6 +2695,7 @@ function Panel:Step(key, label, step, fmt, help, info, opts)
 		w.value = CreateFrame("EditBox", nil, w, "InputBoxTemplate")
 		w.value:SetSize(48, 22); w.value:SetAutoFocus(false); w.value:SetMaxLetters(4)
 		if w.value.SetNumeric then w.value:SetNumeric(true) end   -- digits only: no decimals, no minus sign
+		w.value.bsNumeric = true   -- (2.5.0-beta10) the controller's number pad
 		w.value:SetJustifyH("CENTER")
 		w.value:SetScript("OnEnterPressed", stepCommit)
 		w.value:SetScript("OnEscapePressed", function(box) stepShow(box:GetParent()); box:ClearFocus() end)
@@ -2547,6 +2709,8 @@ function Panel:Step(key, label, step, fmt, help, info, opts)
 		return w
 	end)
 	s.key, s.step = key, step
+	s.value.bsStep = step   -- (2.5.0-beta10) the controller's shoulders step the number pad's number by the row's own step
+	s.value.bsTitle = label   -- (2.5.0-beta12) the keyboard's title strip (Classic)
 	s.percent = fmt:find("%%%%") ~= nil
 	local cy = layoutRow(s, label, help, 24 + 56 + 24 + 12, 22)
 	s.plus:ClearAllPoints(); s.plus:SetPoint("TOPRIGHT", s, "TOPRIGHT", 0, cy)
@@ -3526,6 +3690,14 @@ function Panel.TabsInsideNow(db)
 	if db.tabBottom == "inside" then return true elseif db.tabBottom == "below" then return false end
 	return not (ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn())
 end
+-- (2.5.0-beta12) The names Settings' search can find, for the controller keyboard's suggestions: every page's, and the
+-- settings written once in Panel.ROWS
+function Panel.SearchNames()
+	local out = {}
+	for _, p in ipairs(PAGES) do if type(p[2]) == "string" then out[#out + 1] = p[2] end end
+	for _, r in pairs(Panel.ROWS or {}) do if type(r) == "table" and type(r.label) == "string" then out[#out + 1] = r.label end end
+	return out
+end
 Panel.ROWS = {
 	-- General
 	-- (2.0.1-beta1, Shweep: "we should update Quick Setup w/ Combat Fading and Clicks in Combat so players are not surprised
@@ -3545,6 +3717,19 @@ Panel.ROWS = {
 	combatHover = { page = "window", kind = "Check", key = "combatHover", label = "Brighten on Mouseover",
 		help = "In combat, pointing at a window brings it back to normal until you move the pointer away.",
 		opts = function(db) if not db.combatFade then return { disabled = true, checked = db.combatHover, why = "Works only while Fade in Combat is on." } end end },
+	-- (2.5.0-beta28, Shweep: "can we make wraparound a setting", then "Yes to all above (not the alternative)") with a
+	-- gamepad: Wrap Around at the Edges, and under it Wrap Around To (greyed, saying why, while the first is off or the
+	-- tabs aren't at a side). Settings > Windows > Gamepad, and Quick Setup's Gamepad Setup. Found by "controller" too.
+	ctlWrap = { page = "window", kind = "Pick", key = "ctlWrap", label = "Wrap Around at the Edges",
+		options = function(db) return { { true, "On" }, { false, "Off" }, keywords = "wrap wraparound wrap around edges edge loop round gamepad controller" } end,
+		help = function(db) return Panel.WRAP_HELP end },
+	ctlWrapTo = { page = "window", kind = "Pick", key = "ctlWrapTo", label = "Wrap Around To",
+		options = function(db)
+			local why = Panel.WrapToWhy(db)
+			local off = why ~= nil
+			return { { "bags", "Your Bags", off = off, why = why }, { "tabs", "Your Tabs", off = off, why = why }, keywords = "wrap wraparound wrap around tabs grid bags gamepad controller" }
+		end,
+		help = function(db) return Panel.WrapToWhy(db) or Panel.WRAP_TO_HELP end },
 	minimap = { page = "general", kind = "Check", key = "minimap", label = "Show Minimap Button",
 		help = "With it off, you can still open BagSmith with /bs or from the game's addon list.", opts = { info = true } },
 	-- Style
@@ -4520,6 +4705,7 @@ pages.window = function(self, db)
 	-- (1.7.0-beta2, Shweep)
 	-- (2.3.0-beta1, the plain-words pass, batch 3 #7)
 	self:Check("lockWindows", "Lock Windows", "Stops your bags, bank, bag windows and both helpers from being moved or resized.", { info = true })
+	Panel.ControllerMoveSize(self)   -- (2.5.0-beta12) with the Controller UI on: Move & Size
 	self:Caption("More")
 	local auto = db.sizeMode == "auto"
 	-- (2.0.0-beta18) Width & Height: it also holds the fixed width and height, and Global Inventory's own size. It was
@@ -4590,7 +4776,25 @@ pages.window = function(self, db)
 		-- (1.8.0-beta5, Shweep) a plainer name (was "Ignore Clicks While Faded"); it still works with the combat fade
 		-- (Window.lua: ApplyCombatFade), as before. (2.0.0-beta1) here, beside the fade it goes with; it had a card of its own
 		self:Row("combatLock")
+		-- (2.5.0-beta5, the plan's decisions 2 and 6) with the Controller UI on, the controller's fight rule here too
+		Panel.ControllerCombatNote(self)
 	end, { "Opacity and Fading", "Opacity", "Combat" }, { noIcon = true, keywords = "opacity and fading" })
+	-- (2.5.0-beta4, the plan's decisions 2 and 6) Controller: always here (the one place a mouse player learns BagSmith
+	-- works with one), no switches (controller mode follows the game's Controller UI), its line says whether that's on;
+	-- what the buttons do in your bags, and the fight rule in a soft lavender note with a controller picture.
+	-- (2.5.0-beta28, Shweep: "we should change it all to Gamepad but let you search controller anytime for these") the card
+	-- is Gamepad now, found by "controller" too; and its first switches, Wrap Around at the Edges with Wrap Around To under
+	-- it (his "Yes to all above"), shown whether or not the Controller UI is on
+	local ctl = ns.Controller
+	self:More("Gamepad", (ctl and ctl.On and ctl:On()) and Panel.CONTROLLER_ON or Panel.CONTROLLER_OFF, function()
+		self:Text(Panel.CONTROLLER_INTRO)
+		Panel.ControllerLegendNote(self)   -- (2.5.0-beta32) Show Input Legend
+		self:Row("ctlWrap")
+		self:Indented(function() self:Row("ctlWrapTo") end)
+		for _, row in ipairs(Panel.CONTROLLER_BUTTONS) do self:Command(row[1], row[2]) end
+		-- (as every callout: not while searching)
+		if not self.filter then self:MiniNote("In a Fight", (ctl and ctl.COMBAT_NOTE) or "", { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" }) end
+	end, { "Gamepad", "Controller" }, { noIcon = true, keywords = "gamepad controller wrap wraparound input legend prompts" })
 	-- (1.8.0-beta5, Shweep) was "Bag Windows": each bag in its own small window
 	self:More("Individual Bag Windows", OPEN_WINDOWS[db.bagWindows and "all" or (db.reagentWindow and "reagent" or "main")], function()
 		self:Seg("__openWindows", "When the Main Window Opens",
@@ -4671,6 +4875,11 @@ pages.sections = function(self, db)
 	self:Text("Group your items into sections. Click a header to collapse it, and drag headers to reorder them.")
 	self:Card("Sections")   -- (the heading these sat under: a search or a link that names it still lands here)
 	self:Row("grp")   -- (2.0.0-beta9) written once, in Panel.ROWS: Quick Setup shows it too
+	-- (issue #35) All Tab Shows Combined: right under the choice it changes, so it reads as a part of it. It only means
+	-- something while that choice is By Section, so it's greyed otherwise and says why.
+	local bySection = db.grp == "type"
+	self:Check("allCombined", "All Tab Shows Combined", "Your All tab shows every item in one grid, and your other tabs keep their sections.",
+		not bySection and { disabled = true, checked = db.allCombined, why = "Works when Open with Sections is By Section." } or nil)
 	self:Check("remember", "Remember Which Sections Are Collapsed")
 	-- (1.9.4-beta2, Shweep: "let's make that a setting to turn showing V and AH in section headers")
 	-- (1.9.4, Shweep: "add one sentence to end ... At smaller widths this is displayed as a coin (show coin icon)") the
@@ -4814,9 +5023,13 @@ pages.dynamic = function(self, db)
 	self:Text("Sections that fill themselves: what you just picked up, what you starred, and your gear sets.")
 	self:Card("Dynamic Sections")
 	self:Check("recentSection", "Recent Items", "What you've picked up since logging in, newest first. The items stay in their default sections too, and Clear Recent empties the list.", { info = true })
+	-- (issue #35) Recent Tab: the same list as a tab of its own, right under the section it mirrors so the two read as one
+	-- choice: a section on every tab, a tab, or both. It shows or hides the Recent tab, as its box in Bag Tabs does.
+	self:Check("__recentTab", "Recent Tab", "The same items on a tab of their own, right after All, in your sections. Right-click the tab to clear it. With the tab on, you can turn Recent Items off to keep your other tabs tidy.",
+		{ info = true, get = function() return ns:RecentTabShown() end, set = function(v) ns:SetRecentTab(v) end })
 	self:Check("favSection", "Favorites", "Starred items get their own section at the top. Grey favorites can still be sold as junk.", { info = true })
 	self:Caption("More")
-	if db.recentSection then
+	if db.recentSection or ns:RecentTabShown() then   -- (issue #35) its choices apply to the Recent tab too
 		local shown = tonumber(db.recentMax) or 0
 		-- (2.0.0-beta18, Shweep: "Should Full Width Recent go into Dynamic Sections > Recent Item Options?") Full-Width Recent
 		-- is here, with Recent Items' other choices; it was on Style's Icons View Extras. Greyed, as there, while Icons View
@@ -5261,6 +5474,16 @@ Panel.ABOUT_ME = {
 Panel.CONTRIBUTORS = {
 	-- (2.0.0-beta3, Shweep: "can we shorten the contrib line for Jeor and keep it simple")
 	{ "Jeor", "thank you for the code you've contributed." },
+	-- (2.5.0-beta18, Shweep: "Let's add Teozard to the Contributor section after Jeor") All Tab Shows Combined and the
+	-- Recent tab (Shweep8/bagsmith#39 and #40)
+	{ "Teozard", "thank you for the code you've contributed." },
+}
+-- (2.5.0-beta22, Shweep: "a credit is added as a new part of about under contribs that is general credits "Special
+-- Thanks" for final version for legendiguess and how much help they were with testing gamepad") Its own small heading
+-- after Contributors: a name in Panel.NAME_COLOR, then what for. (Shweep on the first wording: "Can be more simple name
+-- followed by - GamePad Testing")
+Panel.SPECIAL_THANKS = {
+	{ "legendiguess", "Gamepad Testing" },   -- (2.5.0-beta23, Shweep: "Gamepad with a lowercase p next time")
 }
 local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" }
 -- "Version 0.13.2, released October 14, 2026" (the date is set in the TOC at each release).
@@ -5314,6 +5537,8 @@ function Panel:About()
 		w.discord = linkButton(w, "discord")
 		w.contribHead = fs(w); w.contribs = {}
 		for i = 1, #Panel.CONTRIBUTORS do w.contribs[i] = fs(w); w.contribs[i]:SetJustifyH("LEFT") end
+		w.thanksHead = fs(w); w.thanks = {}   -- (2.5.0-beta22) Special Thanks
+		for i = 1, #Panel.SPECIAL_THANKS do w.thanks[i] = fs(w); w.thanks[i]:SetJustifyH("LEFT") end
 		return w
 	end)
 	local s = Skins:Current()
@@ -5371,6 +5596,16 @@ function Panel:About()
 	for i, line in ipairs(w.contribs) do
 		line:ClearAllPoints(); line:SetPoint("TOPLEFT", 2, -y)
 		line:SetText(Panel.NAME_COLOR .. Panel.CONTRIBUTORS[i][1] .. "|r: " .. Panel.CONTRIBUTORS[i][2]); line:SetTextColor(Skins:Color("text"))
+		y = y + wrapText(line, textW) + 6
+	end
+	-- Special Thanks (2.5.0-beta22)
+	y = y + 4 + 10
+	w.thanksHead:ClearAllPoints(); w.thanksHead:SetPoint("TOPLEFT", 2, -y)
+	w.thanksHead:SetText("Special Thanks"); w.thanksHead:SetTextColor(Skins:Accent())
+	y = y + FONT_H + 8
+	for i, line in ipairs(w.thanks) do
+		line:ClearAllPoints(); line:SetPoint("TOPLEFT", 2, -y)
+		line:SetText(Panel.NAME_COLOR .. Panel.SPECIAL_THANKS[i][1] .. "|r - " .. Panel.SPECIAL_THANKS[i][2]); line:SetTextColor(Skins:Color("text"))
 		y = y + wrapText(line, textW) + 6
 	end
 	y = y + 4
@@ -5491,7 +5726,7 @@ pages.plugins = function(self, db)
 	for _, item in ipairs(list) do if item.status.pending then pending = pending + 1 end end
 	if #list == 0 then
 		-- (2.0.0-beta8) shorter: the page's opening line now says what plugins are
-		self:Text("No plugins installed yet. See Featured plugins below.")
+		self:Text("No plugins installed yet.")
 	else
 		-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 5 #5)
 		if api and not api:CanToggle() then self:Text("This version of the game offers no addon enable controls here: use the game's AddOns screen to enable or disable plugins. Their status is shown below.")
@@ -5499,13 +5734,8 @@ pages.plugins = function(self, db)
 		if pending > 0 then self:PluginNotice(pending) end
 		for _, item in ipairs(list) do self:PluginRow(item) end
 	end
-	-- Featured: the official companion, only while it is not installed (an installed one has its row above)
-	local gpItem = api and api:PluginItemByAddon("BagSmith_Gamepad")   -- the curated addon, not whichever addon claims the ID
-	if not gpItem then
-		self:Caption("Featured plugins")
-		self:Card("Featured plugins")
-		self:FeaturedCard({ title = "BagSmith Gamepad: coming soon", text = "Browse your bags from a gamepad or controller: friendly and easy to use, just like with a keyboard and mouse. It's in alpha testing now; when it reaches beta we'll be looking for testers. Interested? Join the Discord." })
-	end
+	-- (2.5.0-beta1, Shweep: "in beta 1 also remove info about gamepad plug within plugin area") No featured plugin: the
+	-- Gamepad companion is retired, controller support is built into BagSmith itself (Core/Controller.lua).
 	-- (2.0.0-beta31, the 2.1.0 list, Shweep: "can we make sure the plugin page also has a brief outline of what can done
 	-- w/ plugins") what a plugin can do, as a callout: it explains, it isn't a setting. Nothing is said about what one
 	-- can't do: the API gives no item actions, but a plugin is an addon and can call the game itself.
@@ -5579,6 +5809,7 @@ function Panel:Refresh()
 	if not self.frame or not self.frame:IsShown() then return end
 	self.counts, self.y = {}, 4
 	self.card, rowX, rowW, indent = nil, 0, ROW_W, 0
+	self.openSpan = nil   -- (2.5.0-beta14) drawn again with the page
 	for _, pool in pairs(self.pools) do for _, w in ipairs(pool) do w:Hide() end end
 	-- (1.11.0-beta4, Shweep: "should we always show the full version number in top left?", "Header is fine for 1.11")
 	-- the version as the TOC has it, a beta's suffix included, in the muted line beside the title, before the profile:
@@ -5859,6 +6090,20 @@ function Panel:SetQuery(text)
 end
 function Panel:Searching() return self.query ~= nil end
 -- A page's name as a big title (the results list).
+-- (2.5.0-beta12) A small word in capitals over a page's title, in a color of its own (Quick Setup's Place Your Bags:
+-- "WITH A CONTROLLER", in the controller notes' lavender)
+function Panel:Kicker(text, color, indent)
+	local w = acquire(self, "kicker", function(p)
+		local w = CreateFrame("Frame", nil, p); w:SetSize(ROW_W, 16)
+		w.text = fs(w, "GameFontNormalSmall"); w.text:SetPoint("BOTTOMLEFT", 2, 0)
+		return w
+	end)
+	w.text:ClearAllPoints(); w.text:SetPoint("BOTTOMLEFT", 2 + (indent or 0), 0)
+	w.text:SetText(text)
+	local c = color or { Skins:Color("muted") }
+	w.text:SetTextColor(c[1], c[2], c[3])
+	self.y = self.y + 16
+end
 function Panel:PageTitle(text, indent)
 	local w = acquire(self, "ptitle", function(p)
 		local w = CreateFrame("Frame", nil, p); w:SetSize(ROW_W, 30)
@@ -5934,7 +6179,7 @@ local SEARCHED = {
 		return table.concat(t, " ")
 	end,
 	Edit = function(placeholder) return placeholder end,
-	About = function() return "about support version discord curseforge buy me a coffee bagsmith contributors thanks jeor" end,
+	About = function() return "about support version discord curseforge buy me a coffee bagsmith contributors thanks special thanks jeor teozard legendiguess" end,
 	PluginRow = function(item) local e, st = item.entry, item.status; return (e.title or "") .. " " .. (e.author or "") .. " " .. (e.notes or "") .. " " .. tostring(st.text), "plugin plugins addon controller gamepad" end,
 	PluginNotice = function() return "plugins reload required pending change" end,
 	FeaturedCard = function(info) return (info.title or "") .. " " .. (info.text or ""), "plugin plugins featured official controller gamepad curseforge discord" end,

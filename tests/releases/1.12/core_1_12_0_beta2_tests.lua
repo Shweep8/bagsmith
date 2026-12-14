@@ -45,10 +45,10 @@ local function boot(o)
 	end
 	return n, M, main
 end
-local function row(v, id) for _, b in ipairs(v.used or {}) do if b:IsShown() and b.rec and b.hasItem and b.rec.itemID == id then return b end end end
+local function row(v, id) for _, b in ipairs(v.used or {}) do if b:IsShown() and b.rec and b.filled and b.rec.itemID == id then return b end end end
 local function cell(v, id) local b = row(v, id); local fs = b and b.colX_pawn; return fs and fs.text or nil, fs end
 local function keys(v) local t = {}; for _, c in ipairs((v:ColumnPlan())) do t[#t + 1] = c.key end; return table.concat(t, ",") end
-local function names(v) local t = {}; for _, b in ipairs(v.used or {}) do if b:IsShown() and b.rec and b.hasItem then t[#t + 1] = b.rec.name end end; return table.concat(t, " | ") end
+local function names(v) local t = {}; for _, b in ipairs(v.used or {}) do if b:IsShown() and b.rec and b.filled then t[#t + 1] = b.rec.name end end; return table.concat(t, " | ") end
 local function seq(t) return table.concat(t, ",") end
 local OLD_ORDER = { "c", "n", "t", "bd", "v", "w", "age", "fv", "cc", "jk", "il", "rq", "sl", "ah" }   -- every profile's default until 1.12
 local function with(t, extra) local o = {}; for i, v in ipairs(t) do o[i] = v end; for k, v in pairs(extra or {}) do o[k] = v end; return o end

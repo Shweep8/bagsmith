@@ -61,6 +61,8 @@ local GROUPS = {
 		{ k = "bind", hint = "Soulbound, Binds when equipped, No binding..." },
 		{ k = "ilvl", hint = "At least, at most, or between two numbers." },
 		{ k = "name", hint = "Its name contains a word you type." },
+		-- (2.5.0-beta22, Shweep: "yes for 2.5")
+		{ k = "tip", hint = "Its tooltip says words you type, like \"library's collection\"." },
 	} },
 	{ title = "What it is for", kinds = {
 		{ k = "cons", menu = "Food, Drink and Potions", hint = "What kind of consumable it is: Food, Drink, Potions, Bandages..." },
@@ -210,7 +212,9 @@ local function numInput(parent, onChange)
 	for i, tag in ipairs({ "g", "s", "c" }) do
 		local b = CreateFrame("EditBox", nil, n, "InputBoxTemplate")
 		b:SetAutoFocus(false); b:SetNumeric(true); b:SetHeight(20); b:SetMaxLetters(i == 1 and 4 or 2)
-		b:SetScript("OnTextChanged", function(box, user) if user then onChange(n) end end)
+		b.bsNumeric = true   -- (2.5.0-beta10) the controller's number pad
+		-- what's typed, or (2.5.0-beta10) typed on the controller's keyboard
+		b:SetScript("OnTextChanged", function(box, user) if user or ns.typedByKeyboard then onChange(n) end end)
 		b:SetScript("OnEnterPressed", function(box) box:ClearFocus() end)
 		b:SetScript("OnEscapePressed", function(box) box:ClearFocus() end)
 		b:SetScript("OnTabPressed", function(box)

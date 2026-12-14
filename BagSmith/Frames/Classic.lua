@@ -597,6 +597,7 @@ function Classic.DropdownArt(btn)
 		if art then break end
 	end
 	if not art then return nil end
+	art.bsArt = true   -- (2.5.0-beta6) the look only: a controller passes it over (Core/Controller.lua)
 	art:ClearAllPoints(); art:SetAllPoints(btn)
 	if art.SetFrameLevel and btn.GetFrameLevel then art:SetFrameLevel(math.max(0, btn:GetFrameLevel() - 1)) end
 	if art.EnableMouse then art:EnableMouse(false) end
@@ -627,6 +628,7 @@ local function dropdownArt(view, on)
 			if art then break end
 		end
 		if not art then view.classicDropdown = false; note("Dropdown", false); return end
+		art.bsArt = true   -- (2.5.0-beta6) the look only: a controller passes it over (Core/Controller.lua)
 		-- Behind the picker (a sibling one layer down), so the picker keeps its
 		-- icon, name and clicks; the art only provides the look.
 		art:ClearAllPoints(); art:SetAllPoints(btn)
@@ -751,6 +753,7 @@ local function decorateSegment(b)
 	if b.classicArt ~= nil then return end
 	local ok, art = pcall(CreateFrame, "Button", nil, b, "UIPanelButtonTemplate")
 	if not ok or not art then b.classicArt = false; return end
+	art.bsArt = true   -- (2.5.0-beta6) the look only: a controller passes it over (Core/Controller.lua)
 	art:SetAllPoints(b); art:EnableMouse(false)
 	if art.SetText then art:SetText("") end
 	art:Hide()
@@ -784,7 +787,8 @@ local function layoutSegments(view, on)
 		-- (1.4.0-beta8) Classic's separate buttons share the group's Modern width so every label gets the same room on
 		-- each side ("By Section" had almost none). The total stays the same, so the toolbar keeps its layout; if the
 		-- labels are too wide to share it that way, the Modern widths stay.
-		for _, b in ipairs(btns) do b.modernW = b.modernW or b:GetWidth() end
+		-- (2.5.0-beta20) from the width the words need (View:FitSegments), as Modern has it
+		for _, b in ipairs(btns) do b.modernW = b.fitW or b.modernW or b:GetWidth() end
 		local widths, total, labels = {}, 0, 0
 		for i, b in ipairs(btns) do
 			widths[i] = b.modernW
@@ -815,6 +819,7 @@ local function layoutSegments(view, on)
 	end
 	if view.LayoutTools then view:LayoutTools() end
 end
+Classic.LayoutSegments = layoutSegments   -- (2.5.0-beta20) View:FitSegments, when the words' widths change
 
 function Classic:Apply(view, on)
 	local was = view.classicApplied
@@ -1006,6 +1011,9 @@ local function setPortrait(tex, path, chrome)
 end
 
 local function hidePortrait(chrome)
+	-- (2.5.0-beta25) marked, for the controller's glow (Core/Controller.lua, C:GlowShape): the game's own way hides the
+	-- portrait's texture and leaves its container shown, so that alone doesn't say there's no portrait
+	chrome.bsNoPortrait = true
 	if ButtonFrameTemplate_HidePortrait and pcall(ButtonFrameTemplate_HidePortrait, chrome) then return end
 	if chrome.PortraitContainer then chrome.PortraitContainer:Hide() end
 	if chrome.portrait then chrome.portrait:Hide() end
@@ -1127,6 +1135,7 @@ function Classic:Dress(frame, spec, on)
 					if not portrait then
 						portrait = chrome:CreateTexture(nil, "OVERLAY"); portrait:SetSize(58, 58); portrait:SetPoint("TOPLEFT", -5, 7)
 					end
+					chrome.bsNoPortrait = nil
 					st.portrait = portrait
 				else
 					hidePortrait(chrome)

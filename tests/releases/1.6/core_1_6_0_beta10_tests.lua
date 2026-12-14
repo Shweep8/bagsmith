@@ -35,12 +35,12 @@
 		M.bags[0][1] = nil; quests[1] = nil
 		M.fire("BAG_UPDATE_DELAYED"); M.runTimers(); M.runTimers()
 		mk, sh = shows(b)
-		check(b:IsShown() and not b.hasItem and not mk and not sh, skin .. " icons: the item gone, its empty square shows neither the mark nor the shadow")
+		check(b:IsShown() and not b.filled and not mk and not sh, skin .. " icons: the item gone, its empty square shows neither the mark nor the shadow")
 		M.put(0, 1, { id = 3002, name = "Stained Map", q = 1, count = 1, class = 12, subclass = 0, price = 0 }); quests[1] = { questID = 102, isActive = false }
 		M.fire("BAG_UPDATE_DELAYED"); M.runTimers(); M.runTimers()
 		b = n.Buttons:Get(0, 1); n.Corners:Apply(b, true)
 		mk, sh = shows(b)
-		check(b.hasItem and mk and sh, skin .. " icons: another quest starter in that slot wears them again")
+		check(b.filled and mk and sh, skin .. " icons: another quest starter in that slot wears them again")
 		local c = n.Buttons:Get(0, 2); n.Corners:Apply(c, true)
 		mk, sh = shows(c)
 		check(not mk and not sh, skin .. " icons: (and the cloth beside it never did)")
@@ -59,7 +59,7 @@
 			M.bags[0][1] = nil; quests[1] = nil
 			M.fire("BAG_UPDATE_DELAYED"); M.runTimers(); M.runTimers()
 			mk, sh = shows(b)
-			check(not b.hasItem and not mk and not sh, skin .. " " .. view .. ": the item gone in combat, the blanked slot shows neither")
+			check(not b.filled and not mk and not sh, skin .. " " .. view .. ": the item gone in combat, the blanked slot shows neither")
 			M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); M.runTimers(); M.runTimers()
 			mk, sh = shows(b)
 			check(not (b:IsVisible() and (mk or sh)), skin .. " " .. view .. ": nor after combat")
@@ -72,7 +72,7 @@
 		local before = #(c.regions or {})
 		M.bags[0][2] = nil
 		M.fire("BAG_UPDATE_DELAYED"); M.runTimers(); M.runTimers()
-		check(not c.hasItem and #(c.regions or {}) == before, "emptying a slot makes no new textures (" .. before .. " before, " .. #(c.regions or {}) .. " after)")
+		check(not c.filled and #(c.regions or {}) == before, "emptying a slot makes no new textures (" .. before .. " before, " .. #(c.regions or {}) .. " after)")
 	end
 end)()
 

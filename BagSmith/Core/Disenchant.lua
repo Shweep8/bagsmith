@@ -673,6 +673,7 @@ function DE:NeverWindow()
 	local f = self.neverFrame
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithDisenchantNever", UIParent, "BackdropTemplate")
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(NW, 360); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end
 	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() f:Hide() end)
@@ -687,6 +688,13 @@ function DE:NeverWindow()
 	f.search = CreateFrame("EditBox", "BagSmithDisenchantNeverSearch", f, "SearchBoxTemplate")
 	f.search:SetSize(NW - 32, 22); f.search:SetAutoFocus(false); f.search:SetPoint("TOPLEFT", 18, -58)
 	f.search:SetScript("OnTextChanged", function(box) if SearchBoxTemplate_OnTextChanged then SearchBoxTemplate_OnTextChanged(box) end; DE:RefreshNeverWindow() end)
+	-- (2.5.0-beta12) the controller keyboard: the list's title, and suggestions from the names on it
+	f.search.bsSearch, f.search.bsTitle = true, "DE Exclusion List"
+	f.search.bsSuggest = function()
+		local names = {}
+		for _, e in ipairs(DE:NeverList() or {}) do if e.name then names[#names + 1] = e.name end end
+		return { names = names, phrase = true }
+	end
 	f.search:SetScript("OnEscapePressed", function(box) box:SetText(""); box:ClearFocus() end)
 	f.scroll = CreateFrame("ScrollFrame", "BagSmithDisenchantNeverScroll", f, "UIPanelScrollFrameTemplate")
 	f.scroll:SetPoint("TOPLEFT", 10, -88); f.scroll:SetPoint("BOTTOMRIGHT", -30, 44)
@@ -1129,6 +1137,11 @@ function DE:OfferAnyway(e, sure)
 		end)
 	end
 	self:Refresh()
+	-- (2.5.0-beta24, Shweep on beta23: "I could get to the Disenchant Anyway button but pressing it did nothing") with a
+	-- controller, the choice moves onto the Disenchant button now in that place (live DE.ARM_HOLD seconds later, as for
+	-- the mouse)
+	local C = ns.Controller
+	if C and C.enabled and C.TargetIn and self.frame and self.button and self.button:IsShown() then C:TargetIn(self.frame, self.button) end
 	return true
 end
 -- Hold Back: the offer on this piece is taken back, all of it.
@@ -1253,6 +1266,9 @@ function DE:Button(parent)
 		end
 		if ns.MarkAction then ns.MarkAction("disenchant") end
 		DE.castingEntry = DE.current
+		-- (2.5.0-beta29) the gamepad on this window as the disenchant starts: handed back once its loot window closes
+		local C = ns.Controller
+		DE.ctlReturn = (C and C.WindowHasGamepad and C:WindowHasGamepad(DE.frame)) and true or nil
 	end)
 	b:SetScript("PostClick", function() if DE.lastDisarm then DE.lastDisarm = nil end end)
 	self.button = b
@@ -1396,12 +1412,37 @@ function DE:OnLootOpened()
 	end
 end
 -- The loot window closing ends the cast's attribution: nothing after it is the cast's.
+-- (2.5.0-beta30) With a gamepad, the Helper's main stop: Disenchant Anyway where it lies over the Disenchant button (a
+-- held-back piece in the panel), else the Disenchant button while a piece is in the panel; nil when none is (All done).
+-- Where the gamepad goes back to after a disenchant (DE:OnLootClosed), and where Up from the list's top row goes.
+function DE:GamepadStop()
+	local f = self.frame
+	if not (f and f.cur and f.cur:IsShown()) then return nil end
+	if f.offer and f.offer:IsShown() then return f.offer end
+	local b = self.button
+	if b and b:IsShown() then return b end
+	return nil
+end
 function DE:OnLootClosed()
 	self:CloseCast("loot closed")
 	if self.frame and self.frame:IsShown() then self:Refresh() end
+	-- (2.5.0-beta29, Shweep on beta28: "after a disenchant you lose focus of the DE helper") the loot window gave the
+	-- gamepad back to the player: the Helper takes it back, on the next item (and once more a moment later, as the
+	-- Loot Helper does, in case the game was still settling)
+	if self.ctlReturn then
+		self.ctlReturn = nil
+		local C, f = ns.Controller, self.frame
+		if C and C.ReturnFocus and f and f:IsShown() then
+			-- (2.5.0-beta30) back on the Disenchant button for the next item (DE:GamepadStop)
+			local stop = function() return DE:GamepadStop() end
+			C_Timer.After(0, function() C:ReturnFocus(f, stop) end)
+			C_Timer.After(0.25, function() C:ReturnFocus(f, stop) end)
+		end
+	end
 end
 function DE:OnCastFailed(unit, spellID)
 	if unit ~= "player" or tonumber(spellID) ~= self.SPELL_ID then return end
+	self.ctlReturn = nil   -- (2.5.0-beta29) no loot window coming
 	self.castingEntry = nil
 	if self.frame and self.frame:IsShown() then self:Refresh() end
 end
@@ -1474,6 +1515,7 @@ function DE:Frame()
 	if f.SetResizable then f:SetResizable(true) end
 	if f.SetResizeBounds then f:SetResizeBounds(self.MIN_W, self.MIN_H) elseif f.SetMinResize then f:SetMinResize(self.MIN_W, self.MIN_H) end
 	f.grip = CreateFrame("Button", nil, f); f.grip:SetSize(16, 16); f.grip:SetPoint("BOTTOMRIGHT", -4, 4)
+	f.grip.bsNoNav = true   -- (2.5.0-beta14) not a place for the controller to stop (A did nothing there): passed over, as the bags' grip
 	f.grip.tex = f.grip:CreateTexture(nil, "OVERLAY"); f.grip.tex:SetAllPoints(); f.grip.tex:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
 	-- (1.7.3-beta4, Shweep: "extend this to all our windows that resize") the grip drags the shared outline
 	-- (Frames/Outline.lua), not the window: the window keeps its size until the button is let go. The outline goes at
@@ -1529,7 +1571,7 @@ function DE:Frame()
 	f.cur.info:SetPoint("LEFT", f.cur.basis, "RIGHT", 4, 0)
 	f.cur.info.title = "Your Disenchant Results"
 	f.cur.info.lines = {
-		"Items of the same quality and level range share this count. Uncommon weapons and armor count separately.",
+		"Items of the same rarity and level range share this count. Uncommon weapons and armor count separately.",   -- (2.5.0-beta3: "Rarity everywhere")
 		-- (2.3.0-beta1, the plain-words pass, batch 1 #5 and audit #26)
 		("After %d disenchants, the estimates come from your own results."):format(DE.CALIBRATE_AT),
 	}
@@ -1679,6 +1721,28 @@ function DE:Frame()
 	end)
 	self.frame = f
 	self:Layout()
+	-- (2.5.0-beta19) with a controller, it starts on the item chosen to disenchant (its row's dot filled)
+	f.ctlFirst = function(fr)
+		for _, r in ipairs(fr.rows or {}) do
+			if r:IsShown() and r.entry and r.dotFill and r.dotFill:IsShown() then return r end
+		end
+		return nil
+	end
+	-- (2.5.0-beta30, Shweep on beta29: "when moving up on line items in DE helper it brings you to Hold Back first and not
+	-- Disenchant") the rows run the list's width, so Up by the line rule took the button over a row's middle (Hold Back,
+	-- Exclude): Up from the list into the buttons above it goes to the Disenchant button (or Disenchant Anyway over it)
+	f.ctlLinks = function(fr, want)
+		local main = DE:GamepadStop()
+		if not main then return end
+		for _, r in ipairs(fr.rows or {}) do
+			local n = want[r]
+			local up = n and n.UP
+			if type(up) == "table" and up ~= main and up.GetParent and up:GetParent() == fr.cur then n.UP = main end
+		end
+	end
+	-- (2.5.0-beta5) with a controller: watched once its own scripts are set (its OnShow is set above, and a set script
+	-- replaces a hook made before it)
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	return f
 end
 -- (1.6.0-beta6, F4) Ends a move or resize: stops it, saves the spot or size, lays the window out again. Out of combat only
@@ -2033,7 +2097,7 @@ end
 -- parent); the Disenchant button is disarmed while the view is up.
 ------------------------------------------------------------------------
 local QUALITY_NAME = { [2] = "Uncommon", [3] = "Rare", [4] = "Epic", [5] = "Legendary" }
-function DE.QualityName(q) return _G["ITEM_QUALITY" .. tostring(q) .. "_DESC"] or QUALITY_NAME[q] or ("Quality " .. tostring(q)) end
+function DE.QualityName(q) return _G["ITEM_QUALITY" .. tostring(q) .. "_DESC"] or QUALITY_NAME[q] or ("Rarity " .. tostring(q)) end
 local function ahPrice(id)
 	if not (ns.AH and ns.AH:Available()) then return nil end
 	return ns.AH:Price({ itemID = id, link = "item:" .. id })
@@ -2787,6 +2851,9 @@ function DE:OfferFrame()
 	local f = self.offer
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithDisenchantOffer", UIParent, "BackdropTemplate")
+	f.ctlBack = function() DE:OfferAnswer("later"); return true end   -- (2.5.0-beta14) B is Ask Later, as Escape is
+	f.ctlBackWord = function() return "Ask Later" end   -- (2.5.0-beta19) and its strip says so
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta14) with a controller: handed over like the other windows
 	f:SetSize(440, 148); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end
 	f:SetMovable(true); f:RegisterForDrag("LeftButton"); f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)

@@ -25,7 +25,7 @@ KB.LIST = {
 	{ "BAGSMITH_MARKJUNK", "Mark as Junk", "The item under the pointer, in either view." },
 	{ "BAGSMITH_FAVORITE", "Favorite Item", "The item under the pointer, in either view." },
 	{ "BAGSMITH_CURRENCYITEM", "Track as Currency", "The item under the pointer, in either view." },
-	{ "BAGSMITH_MOVESECTION", "Move to Section", "Opens the item menu for the item under the pointer (the same as Alt+Left-click)." },
+	{ "BAGSMITH_MOVESECTION", "Move to Section", "Opens the item menu for the item under the pointer, with its sections already out." },   -- (2.5.0-beta17: the list beside the menu)
 	{ "BAGSMITH_TRAVEL", "Toggle Travel Mode" },
 	{ "BAGSMITH_CURRENCY", "Toggle Currency Drawer" },
 	{ "CLICK BagSmithDisenchantButton:LeftButton", "Disenchant Next Item", "In the Disenchant Helper: the same as clicking its Disenchant button." },
@@ -167,6 +167,11 @@ function KB:Capture(action, done)
 	local f = KB.capture
 	if not f then
 		f = CreateFrame("Frame", "BagSmithKeyCapture", UIParent)
+		-- (2.5.0-beta14) with a controller: handed over, so B stops waiting for a key (as Escape does) instead of leaving
+		-- the controller on Settings behind it with the wait still on
+		f.ctlBack = function() KB:CancelCapture(); return true end
+		f.ctlPlain, f.ctlStripKind = true, false   -- (2.5.0-beta19) it covers the screen: no glow or strip round it
+		if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end
 		f:SetAllPoints(UIParent); f:SetFrameStrata("FULLSCREEN_DIALOG"); f:EnableMouse(false)
 		f:SetScript("OnKeyDown", function(self, key)
 			if MODIFIER[key] then return end

@@ -199,15 +199,19 @@ local commands = {
 	end,
 	-- (1.5.0-beta4) every icon-corner mark, where it is, and anything wrong with it
 	corners = function() if ns.Corners then ns.Corners:Report() end end,
+	-- (2.5.0-beta7) for a tester: what of the game's controller, bag and character state an add-on has marked
+	taint = function() if ns.Controller and ns.Controller.TaintReport then ns.Controller:TaintReport() end end,
 	debug = function()
 		ns.db.debug = not ns.db.debug
 		ns:Print("Debug output %s.", ns.db.debug and "on" or "off")
 	end,
 	sort = function(arg)
-		if ns:Set("sort", arg) then
-			ns:Print("Sorting by %s.", arg)
+		-- (2.5.0-beta3, Shweep: "Rarity everywhere") rarity, the word players read; quality, the setting's own value, still works
+		local key = (arg == "rarity") and "quality" or arg
+		if ns:Set("sort", key) then
+			ns:Print("Sorting by %s.", key == "quality" and "rarity" or arg)
 		else
-			ns:Print("Sort options: quality, name, ilvl, newest, oldest.")
+			ns:Print("Sort options: rarity, name, ilvl, newest, oldest.")
 		end
 	end,
 	scale = function(arg)
@@ -410,6 +414,7 @@ SlashCmdList.BAGSMITH = function(msg)
 	-- name the diagnostics used, and answered with a plain message when the companion is absent
 	if ns.API and ns.API:DispatchCommand(cmd, arg) then return end
 	-- (2.3.0-beta1, the plain-words pass, batch 11 #3 and audit #19)
-	if cmd == "gamepad" then ns:Print("The BagSmith Gamepad companion isn't installed or isn't running. See Settings > Plugins."); return end
+	-- (2.5.0-beta1) the companion is retired: controller support is built in
+	if cmd == "gamepad" then ns:Print("Gamepad support is built into BagSmith now. Turn on the game's Controller UI, and your bags work with your gamepad."); return end
 	commands.help()
 end

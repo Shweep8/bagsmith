@@ -173,7 +173,7 @@ function Columns:Changed(key)
 	if not self.defs[key] then return end
 	if ns.Buttons and ns.Buttons.EachLive then
 		ns.Buttons:EachLive(function(b)
-			if b.mode == "row" and b.xcols and b.hasItem and b.rec and (not b.IsShown or b:IsShown()) then Columns:Fill(b, b.rec) end
+			if b.mode == "row" and b.xcols and b.filled and b.rec and (not b.IsShown or b:IsShown()) then Columns:Fill(b, b.rec) end
 		end)
 	end
 	local sorted = false

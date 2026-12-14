@@ -72,8 +72,8 @@ do
 	check((n.errors or 0) == 0, "no errors")
 	-- Settings' NEW list is 2.4's
 	local P = n.SettingsPanel
-	check(P.NEW.release == "2.4" and P:InRelease("keys", "recentKeys") and P:InRelease("heads", "dynamic/Recent Items Options"),
-		"Settings' NEW list is 2.4's: Keys in Recent Items and its card")
+	check(P.NEW.release == "2.5" and P.NEW.keys.recentKeys == nil and P.NEW.heads["dynamic/Recent Items Options"] == nil,
+		"Settings' NEW list is 2.5's now: 2.4's Keys in Recent Items and its card are no longer listed")   -- (by design since 2.5.0-beta18: each release's NEW list replaces the last; it is 2.5's now, Teozard's two settings)
 	check(not P:InRelease("keys", "autoWidth"), "2.3's no longer listed")
 end
 

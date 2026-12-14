@@ -17,6 +17,12 @@ local function protectedTree(f, depth)
 	return false
 end
 M.ProtectedTree = protectedTree
+-- (2.5.0-beta14) a frame's true parent (see IsVisible below); a frame built by hand in a check may only have .parent
+function M.parentOf(f)
+	if f.mockParent ~= nil then return f.mockParent end
+	local p = f.parent
+	return type(p) == "table" and p or nil
+end
 local function blocked(self, what) if M.combat and protectedTree(self) then error("ADDON_ACTION_BLOCKED " .. what) end end
 local function frameMethods(f)
 	local shown = f.startShown or false
@@ -48,7 +54,10 @@ local function frameMethods(f)
 	f.ClearAllPoints = function(self) blocked(self, "ClearAllPoints"); self.points = {} end
 	f.GetPoint = function(self, i) local p = self.points[i or 1]; if p then return unpack(p) end end
 	f.GetNumPoints = function(self) return #self.points end
-	f.IsVisible = function(self) local x = self; while x do if x.IsShown and not x:IsShown() then return false end x = x.parent end return true end
+	-- (2.5.0-beta14) the true parent is kept in .mockParent: BagSmith keeps its own data in .parent on some frames (the
+	-- Settings page buttons keep their parent page's id there), which the game's GetParent never sees. .parent is still
+	-- set as before, for the checks that read it.
+	f.IsVisible = function(self) local x = self; while x do if x.IsShown and not x:IsShown() then return false end x = M.parentOf(x) end return true end
 	f.SetSize = function(self, w, h) blocked(self, "SetSize"); self.w, self.h = w, h end
 	f.SetWidth = function(self, w) self.w = w end
 	f.SetHeight = function(self, h) self.h = h end
@@ -57,20 +66,28 @@ local function frameMethods(f)
 	f.SetAllPoints = noop
 	f.SetParent = function(self, p)
 		blocked(self, "SetParent")
-		local old = self.parent
+		local old = M.parentOf(self)
+		local was = M.faithfulVisibility and self:IsVisible()
 		if old ~= p then
 			if old and old.children then for i, c in ipairs(old.children) do if c == self then table.remove(old.children, i); break end end end
 			if p and p.children then p.children[#p.children + 1] = self end
 		end
-		self.parent = p
+		self.parent, self.mockParent = p, p
+		-- (2.5.0-beta8) like the game: a shown frame moved under a hidden parent stops being visible (its OnHide runs), and
+		-- the other way round (its OnShow); a hidden frame moves without either
+		if M.faithfulVisibility then
+			local now = self:IsVisible()
+			if was and not now and self.scripts.OnHide then self.scripts.OnHide(self)
+			elseif now and not was and self.scripts.OnShow then self.scripts.OnShow(self) end
+		end
 	end
 	f.IsProtected = function(self) return protectedTree(self), self.protected and true or false end   -- (2.3.0-beta5)
-	f.GetParent = function(self) return self.parent end
+	f.GetParent = function(self) return M.parentOf(self) end
 	f.SetID = function(self, id) self.id = id end
 	f.GetID = function(self) return self.id or 0 end
 	f.SetAlpha = function(self, a) self.alpha = a end
 	f.GetAlpha = function(self) return self.alpha or 1 end
-	f.EnableMouseWheel = noop
+	f.EnableMouseWheel = function(self, on) self.mouseWheel = on and true or false end   -- (2.5.0-beta9) recorded
 	f.SetBackdropColor = function(self, r, g, b, a) self.bgColor = { r, g, b, a } end
 	f.SetBackdropBorderColor = function(self, r, g, b, a) self.borderColor = { r, g, b, a } end
 	f.CreateMaskTexture = function(self) local mk = M.tex(); return mk end
@@ -106,10 +123,20 @@ local function frameMethods(f)
 	f.SetScrollChild = function(self, c) self.child = c end
 	f.SetVerticalScroll = function(self, v) self.verticalScroll = v end
 	f.GetVerticalScroll = function(self) return self.verticalScroll or 0 end
-	f.SetAutoFocus, f.ClearFocus, f.SetMaxLetters, f.SetFocus, f.SetNumeric, f.SetJustifyH = noop, noop, noop, noop, noop, noop
+	f.SetAutoFocus, f.ClearFocus, f.SetFocus, f.SetJustifyH = noop, noop, noop, noop
+	-- (2.5.0-beta10) recorded: a box for numbers only, and how many letters it holds (the controller's keyboard reads both)
+	f.SetNumeric = function(self, on) self.numeric = on and true or false end
+	f.IsNumeric = function(self) return self.numeric == true end
+	f.SetMaxLetters = function(self, n) self.maxLetters = n end
+	f.GetMaxLetters = function(self) return self.maxLetters or 0 end
 	f.SetMultiLine = f.SetMultiLine or noop
 	f.EnableKeyboard = f.EnableKeyboard or function(self, on) self.keyboard = on end
-	f.SetPropagateKeyboardInput = f.SetPropagateKeyboardInput or noop
+	-- (2.5.0-beta8) a frame that takes controller presses first: whether it's on, and whether the press it just had goes
+	-- on to the game (tests/controller.lua's pad.press asks such frames before the bindings)
+	f.SetPropagateKeyboardInput = function(self, on) self.propagate = on and true or false end
+	f.GetPropagateKeyboardInput = function(self) return self.propagate ~= false end
+	f.EnableGamePadButton = function(self, on) self.gamePadButtons = on and true or false end
+	f.IsGamePadButtonEnabled = function(self) return self.gamePadButtons == true end
 	f.SetFontObject = f.SetFontObject or noop
 	f.GetText = f.GetText or function(self) return self.text or "" end
 	f.HighlightText = function(self) self.highlighted = true end
@@ -119,7 +146,12 @@ local function frameMethods(f)
 	f.GetObjectType = function(self) return self.kind or "Frame" end
 	f.GetName = function(self) return self.name end
 	f.GetChildren = function(self) return unpack(self.children) end
-	f.SetText = function(self, t) self.text = t end
+	-- (2.5.0-beta10) with M.faithfulEditBox, as the game does: a box's text set from code runs its OnTextChanged, as not
+	-- typed (userInput false)
+	f.SetText = function(self, t)
+		self.text = t
+		if M.faithfulEditBox and self.kind == "EditBox" and self.scripts and self.scripts.OnTextChanged then self.scripts.OnTextChanged(self, false) end
+	end
 	f.GetText = function(self) return self.text or "" end
 	f.regions = {}
 	-- Regions are remembered on their frame so the look checks can read them.
@@ -176,6 +208,9 @@ function M.fs()
 	s.GetText = function(self) return self.text end
 	s.SetWordWrap, s.SetNonSpaceWrap, s.SetJustifyV = noop, noop, noop
 	s.SetFontObject = function(self, o) self.fontObject = o end   -- (1.9.0-beta8) recorded: which font a text uses
+	-- (2.5.0-beta11) recorded: a font set directly (path, size, flags), as the controller's keyboard sets its own
+	s.SetFont = function(self, path, size, flags) self.font = { path, size, flags }; return true end
+	s.GetFont = function(self) local f = self.font; if f then return f[1], f[2], f[3] end return nil end
 	-- 1.7.0-beta11: the justification is recorded (a fontstring given a width centers its text unless set to LEFT)
 	function s:SetJustifyH(j) self.justifyH = j end
 	function s:GetJustifyH() return self.justifyH or "CENTER" end
@@ -191,7 +226,7 @@ function _G.CreateFrame(kind, name, parent, template)
 	-- except when a check asks for child frames to start shown like the client
 	-- (M.childrenStartShown), so "hide, then put back as it was" behaves as in game.
 	local startShown = M.allStartShown or (M.childrenStartShown and parent ~= nil and parent ~= _G.UIParent) or nil
-	local f = frameMethods({ kind = kind, name = name, parent = parent, template = template, startShown = startShown })
+	local f = frameMethods({ kind = kind, name = name, parent = parent, mockParent = parent, template = template, startShown = startShown })
 	if parent and parent.children then parent.children[#parent.children + 1] = f end
 	if template == "ContainerFrameItemButtonTemplate" and M.itemButtonsProtected then f.protected = true end   -- (2.3.0-beta5) not on Forever
 	if template and tostring(template):find("SecureActionButtonTemplate", 1, true) then f.protected = true end   -- (2.3.0-beta5)
@@ -469,6 +504,28 @@ function M.reopenBags()
 	return true
 end
 
+-- (2.5.0-beta12) A line as the game shows it: its escape codes read the game's way ("||" a bar, "|cAARRGGBB" and "|r" a
+-- color's start and end, "|T...|t" a picture, dropped), so a test checks what a player sees, not how it was written. The
+-- mock's font strings keep the text as given, so beta11's caret ("||r": a bar, then a plain r) passed a check that only
+-- looked for "||" in it (Shweep's screenshot of "|r" before the search: "why the pipe r '|r' at start of search?").
+function M.render(t)
+	t = tostring(t or "")
+	local out, i, n = {}, 1, #t
+	while i <= n do
+		local c = t:sub(i, i)
+		if c == "|" then
+			local nx = t:sub(i + 1, i + 1)
+			if nx == "|" then out[#out + 1] = "|"; i = i + 2
+			elseif nx == "c" then i = i + 10
+			elseif nx == "r" then i = i + 2
+			elseif nx == "T" then local e = t:find("|t", i + 2, true); i = e and (e + 2) or (n + 1)
+			else out[#out + 1] = c; i = i + 1 end
+		else
+			out[#out + 1] = c; i = i + 1
+		end
+	end
+	return table.concat(out)
+end
 function M.runTimers()
 	local t = M.timers or {}; M.timers = {}
 	for _, fn in ipairs(t) do fn() end

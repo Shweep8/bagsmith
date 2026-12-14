@@ -64,7 +64,7 @@ do
 	local n2 = boot("2.1.0", "2.2.1")
 	check(n2.WhatsNew:Pending() and n2.WhatsNew:UnseenReleases()[1].v == "2.2.0", "running 2.2.1 after 2.1.0: the 2.2 card is waiting")
 	check(plain((n2.WhatsNew:Latest()[1] or { items = {} }).items[1]):find("^Upgrade Arrows From More Addons: ") ~= nil, "its bullets as 2.2.0 shipped them")   -- (by design since 2.3.0-beta1: the 2.3 card on top of the list; the 2.2 card leads what 2.2.1 shows)
-	check(n.SettingsPanel.NEW.release == "2.4", "Settings' NEW tags are 2.4's now (the hotfix added none)")   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; it is 2.4's now)
+	check(n.SettingsPanel.NEW.release == "2.5", "Settings' NEW tags are 2.4's now (the hotfix added none)")   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.5.0-beta18: each release's NEW list replaces the last; it is 2.5's now, Teozard's two settings)
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")
 end
 

@@ -490,7 +490,7 @@ function C:Apply(b, fresh)
 	if fresh then b.cornerFill = (b.cornerFill or 0) + 1 end
 	local rec = b.rec
 	if b.bsPreview then return end   -- the settings preview draws itself (C:DrawPreview)
-	local live = (b.mode == "cell" or b.mode == "row") and rec and not rec.empty and b.hasItem and ns.db and ns.db.iconCorners
+	local live = (b.mode == "cell" or b.mode == "row") and rec and not rec.empty and b.filled and ns.db and ns.db.iconCorners
 	if b.cornerHolder then b.cornerHolder:SetShown(live and true or false) end
 	if not live then
 		-- (1.6.0-beta10, the beta9 audit's B9 R1) nothing in the slot (an empty slot shown, or a slot blanked in combat): the

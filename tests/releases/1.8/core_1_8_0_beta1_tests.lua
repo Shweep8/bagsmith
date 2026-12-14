@@ -46,7 +46,7 @@
 		check(F:RowNeed() == 20, S .. "a List row needs 20 px at 100% (under every Row Height, so nothing changes)")
 		-- Text Size
 		local main = n.Window.main
-		local function rowH() for _, b in ipairs(main.used or {}) do if b:IsShown() and b.hasItem then return b.h end end end
+		local function rowH() for _, b in ipairs(main.used or {}) do if b:IsShown() and b.filled then return b.h end end end
 		local h100 = rowH()
 		n:Set("textScale", 1.5); M.runTimers()
 		check(small.size == 15 and _G.BagSmithFont_GameFontNormal.size == 18, S .. "150%: 10 px becomes 15, 12 becomes 18")

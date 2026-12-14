@@ -57,6 +57,7 @@ function Window:Create()
 		local v = View.New("BagSmithBag" .. id(bag), { kind = "bag", title = ns:BagName(bag), bags = { bag },
 			width = bag == ns.BACKPACK and 306 or 264, anchor = function() return self.main.frame end })
 		rawset(t, bag, v)
+		if ns.Controller and ns.Controller.AddView then ns.Controller:AddView(v) end   -- (2.5.0-beta14) with a controller
 		return v
 	end })
 	self.bankBagViews = setmetatable({}, { __index = function(t, bag)
@@ -64,6 +65,7 @@ function Window:Create()
 		local v = View.New("BagSmithBankBag" .. id(bag), { kind = "bag", bank = true, title = "Bank", bags = { bag },
 			anchor = function() return self.bank.frame end })
 		rawset(t, bag, v)
+		if ns.Controller and ns.Controller.AddView then ns.Controller:AddView(v) end   -- (2.5.0-beta14) with a controller
 		return v
 	end })
 	self.bagWhy = {}
@@ -541,7 +543,10 @@ local function hoverWanted(inCombat)
 	return (db.fadeMoving and db.movingHover and ns.moving) and true or false
 end
 local function pointedAt(f)
-	return (f.IsShown and f:IsShown() and f.IsMouseOver and f:IsMouseOver()) and true or false
+	if not (f.IsShown and f:IsShown()) then return false end
+	-- (2.5.0-beta4) a window with the controller's focus counts as pointed at
+	if ns.Controller and ns.Controller.HasFocus and ns.Controller:HasFocus(f) then return true end
+	return (f.IsMouseOver and f:IsMouseOver()) and true or false
 end
 function ns:ApplyCombatFade(inCombat)
 	local db = ns.db

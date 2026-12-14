@@ -8,8 +8,10 @@ local ADDON, ns = ...
 local DB_VERSION = 2
 local DEFAULT_PROFILE = "Default"
 
-ns.CATS = { "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Keys", "Junk", "Other" }
-ns.CAT_LABEL = { Gear = "Gear", Consumables = "Consumables", Reagents = "Reagents", TradeGoods = "Trade Goods",
+-- (2.5.0-beta22, Shweep: a built-in "Library Books" section, "yes, and yes 2.5") LibraryBooks: Forever's library
+-- collection books, which the game calls reagents (Core/Classify.lua tells them apart by their tooltip)
+ns.CATS = { "Gear", "Consumables", "Reagents", "LibraryBooks", "TradeGoods", "Recipes", "Quest", "Tokens", "Keys", "Junk", "Other" }
+ns.CAT_LABEL = { Gear = "Gear", Consumables = "Consumables", Reagents = "Reagents", LibraryBooks = "Library Books", TradeGoods = "Trade Goods",
 	Recipes = "Recipes", Quest = "Quest", Tokens = "Tokens", Keys = "Keys", Junk = "Junk", Other = "Other" }
 -- (1.5.0-beta9) Split Consumables: the sections Consumables can split into, by the game's own consumable types
 -- (Food and Drink share the game's "Food & Drink" type; the item's use spell tells them apart). Each counts as part
@@ -52,9 +54,12 @@ function ns.AddonColKey(key) return type(key) == "string" and #key <= 42 and key
 -- Where and Vendor are fixed; AH Price is one of these, greyed without a price source as in Bag Columns.
 ns.GLOBAL_COLS = { "c", "il", "rq", "t", "sl", "bd", "ah" }
 ns.BASE_TABS = { "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "GearSets", "Bank" }
-ns.TAB_LABEL = { All = "All", Gear = "Gear", GearSets = "Gear Sets", Consumables = "Consumables", TradeGoods = "Trade Goods", Quest = "Quest", Junk = "Junk", Bank = "Bank" }
+ns.TAB_LABEL = { All = "All", Recent = "Recent", Gear = "Gear", GearSets = "Gear Sets", Consumables = "Consumables", TradeGoods = "Trade Goods", Quest = "Quest", Junk = "Junk", Bank = "Bank" }
 -- Tabs the bank window doesn't have (its own Bank tab is the window itself; gear sets are equipped from your bags).
 local NOT_BANK_TABS = { Bank = true, GearSets = true }
+-- (issue #35) BagSmith's tabs that are there only once you turn them on, never in BASE_TABS: Recent (Settings >
+-- Dynamic Sections > Recent Tab, ns:SetRecentTab) joins the bags' tab order then, and leaves it when turned off.
+ns.OPTIONAL_TABS = { Recent = true }
 
 local DEFAULTS = {
 	debug = false,
@@ -89,6 +94,7 @@ local DEFAULTS = {
 	recentMax = 0,             -- how many recent items (0 = all)
 	recentKeys = true,         -- (2.4.0-beta1) keys from the keyring show in Recent Items (off: they stay out)
 	sheetViews = false,        -- each sheet tab remembers its own view (Sheets page)
+	allCombined = false,       -- All Tab Shows Combined: the All tab lays out as Combined while the window is By Section (Sections page)
 	sheetPrefs = {},           -- { bags = { [sheet] = { grp, sort, view, mergeStacks, collapsed } }, bank = { ... } }
 	whatsNew = true,           -- show the What's New card after notable updates
 	travelMode = false,        -- Travel Mode (the signpost beside the close button): toolbar hidden, search in the title row
@@ -149,6 +155,10 @@ local DEFAULTS = {
 	combatHover = false,   -- (2.4.1) Brighten on Mouseover in combat: while faded in a fight, the window pointed at shows at its normal opacity
 	combatLockOwn = true,  -- (2.4.1) Prevent Accidental Clicks in Combat works on its own; a profile from before has been brought along once
 	lockWindows = false,                     -- (1.7.0-beta2) BagSmith's windows can't be moved or resized
+	-- (2.5.0-beta28, Shweep: "can we make wraparound a setting", "a setting about if wraparound escapes to tabs or stays
+	-- within the grid?") with a gamepad: Wrap Around at the Edges (beta24's way round; off, it stops at the edge) and
+	-- Wrap Around To, with the tabs at a side: "bags" (within your bags) or "tabs" (out to the tab on that line)
+	ctlWrap = true, ctlWrapTo = "bags",
 	bgOpacity = 1,                           -- (1.6.0) the bag windows' frame and backdrop (items and text stay crisp)
 	bgWhole = false,                         -- (1.6.0) Whole Window: the bag windows' items, text and buttons follow it too
 	fadeMoving = false, movingAlpha = 0.5,   -- (1.6.0) the bag windows fade while the character moves (until it stops)
@@ -215,7 +225,7 @@ local DEFAULTS = {
 	splitGearTypes = {},       -- (1.7.0-beta6) Soulbound/BoE -> false to keep it in Gear (missing means split)
 	-- (1.10.0-beta10) "~all" is All Items, the list Sections: All shows: a section beside it there shows above it when
 	-- it comes before it here, below when after. By Section and By Bag have no All Items and pass over it.
-	laneOrder = { "~recent", "~fav", "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Other", "Junk", "~all", "~ky", "~rb", "~gs" },
+	laneOrder = { "~recent", "~fav", "Gear", "Consumables", "Reagents", "LibraryBooks", "TradeGoods", "Recipes", "Quest", "Tokens", "Other", "Junk", "~all", "~ky", "~rb", "~gs" },
 	tabOrder = { "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "GearSets", "Bank" },
 	hiddenTabs = {},
 	-- (2.0.0-beta2, Shweep's icon tabs) text | icons: what a tab shows. tabIcons: the icons chosen for BagSmith's own
@@ -251,7 +261,10 @@ local DEFAULTS = {
 	blizzUnpinned = {},        -- (1.7.1-beta1) currency ID -> true: unpinned in this profile, never pinned again by the game's picks
 	-- size
 	textScale = 1.0, fontName = "",   -- (1.8.0) Text Size (80% to 150%) and Font ("" = the game's) for the item windows
-	scale = 1.0, sizeMode = "fixed", maxW = 680, maxH = 720, fixW = 620, fixH = 560,   -- new players start Scalable ("fixed")
+	-- (2.5.0-beta20, Shweep on a handheld: "bag window kinda wide ... less wide?") new players start 540 wide (about 12
+	-- icons across; it was 620): Quick Setup and the bags fit side by side on a smaller screen. A saved profile keeps its
+	-- own width (every profile saves all its settings).
+	scale = 1.0, sizeMode = "fixed", maxW = 680, maxH = 720, fixW = 540, fixH = 560,   -- new players start Scalable ("fixed")
 	-- (2.3.0-beta2, the maintainer's design, settled 5 Dec with the mockups) Fit to Items' Auto Width and Auto Height, for
 	-- the bags window: as wide as Icons Across icons (in List view, as its columns need), and as tall as its items need,
 	-- up to the screen (Frames/View.lua, View:AutoSize). Both off for everyone, so an update changes nothing.
@@ -370,6 +383,7 @@ local function tabIconsValidator(v)
 	if type(v) ~= "table" then return nil end
 	local out = {}
 	for _, id in ipairs(ns.BASE_TABS) do if ns.IconOK(v[id]) then out[id] = v[id] end end
+	for id in pairs(ns.OPTIONAL_TABS) do if ns.IconOK(v[id]) then out[id] = v[id] end end   -- (issue #35)
 	return out
 end
 
@@ -522,6 +536,7 @@ local validators = {
 	tabStyle = oneOf("text", "both", "icons"), tabIcons = tabIconsValidator,   -- (2.0.0-beta2; beta26: "both", Icons and Names)
 	tabPosition = oneOf("bottom", "left", "right"),   -- (2.0.0-beta3)
 	tabBottom = oneOf("auto", "below", "inside"),   -- (2.0.0-beta4)
+	ctlWrapTo = oneOf("bags", "tabs"),   -- (2.5.0-beta28)
 	skin = oneOf("modern", "classic"), border = oneOf("all", "unc", "off"), borderWeight = oneOf("normal", "bold"),
 	accent = function(v) v = type(v) == "string" and v:lower():gsub("^#", "") or ""; return v:match("^%x%x%x%x%x%x$") and v or nil end,
 	iconItemLevelColor = function(v) v = type(v) == "string" and v:lower():gsub("^#", "") or ""; return v:match("^%x%x%x%x%x%x$") and v or nil end,
@@ -847,6 +862,7 @@ local function fixTabs(out)
 	if type(out.hiddenTabs) ~= "table" then out.hiddenTabs = {} end
 	local known = {}
 	for _, t in ipairs(ns.BASE_TABS) do known[t] = true end
+	for t in pairs(ns.OPTIONAL_TABS) do known[t] = true end   -- (issue #35) kept where it is when on; never added here
 	for _, s in ipairs(out.sheets) do known[s.n] = true end
 	local tabs, seen = {}, {}
 	for _, t in ipairs(out.tabOrder) do if known[t] and not seen[t] then tabs[#tabs + 1] = t; seen[t] = true end end
@@ -1045,6 +1061,12 @@ local function validateProfile(saved)
 		end
 		-- Gear Sets (0.15) joins at the very bottom.
 		if not ns.IndexOf(saved.laneOrder, "~gs") then table.insert(saved.laneOrder, "~gs") end
+		-- (2.5.0-beta22) Library Books joins right after Reagents, where its books were (else at the bottom, as any
+		-- section missing from a saved order is).
+		if not ns.IndexOf(saved.laneOrder, "LibraryBooks") then
+			local r = ns.IndexOf(saved.laneOrder, "Reagents")
+			if r then table.insert(saved.laneOrder, r + 1, "LibraryBooks") end
+		end
 		-- (1.10.0-beta10) All Items joins where it keeps Sections: All looking as it did: right before the first dynamic
 		-- section that follows your item sections (Keys, Reagent Bag and Gear Sets in the usual order), so what came
 		-- before your items still shows above All Items and what came after still shows below. A pinned section
@@ -1195,6 +1217,12 @@ local function loadDB(saved)
 	if type(saved) == "table" and type(saved.whatsNewButtonSeen) == "string" and #saved.whatsNewButtonSeen <= 16 and saved.whatsNewButtonSeen:find("^%d+%.%d+%.%d+$") then
 		db.whatsNewButtonSeen = saved.whatsNewButtonSeen
 	end
+	-- (2.5.0-beta1) controller support's one-time chat lines, said once per account: why the bags close in a fight
+	-- with a controller, and that the Gamepad companion is retired (Core/Controller.lua)
+	if type(saved) == "table" then
+		if saved.controllerCombatNoted == true then db.controllerCombatNoted = true end
+		if saved.companionRetiredNoted == true then db.companionRetiredNoted = true end
+	end
 	-- (1.8.0-beta18) The Settings pages whose "NEW" tags this account has opened, per release ({ ["1.8"] = { look = true } }).
 	-- (1.9.0-beta1) The Disenchant Helper's log, shared by your characters: results and learned materials, checked as the
 	-- per-character ones are.
@@ -1225,7 +1253,7 @@ local function loadDB(saved)
 			return o
 		end
 		local function isCol(id) return ns.COL_LABEL[id] ~= nil or id == "n" end
-		local function isTab(id) return ns.TAB_LABEL[id] ~= nil end
+		local function isTab(id) return ns.TAB_LABEL[id] ~= nil and id ~= "Recent" end   -- (issue #35) Recent is one character's
 		out.cols, out.colOrder = ids(g.cols, isCol), ids(g.colOrder, isCol)
 		out.tabOrder, out.hiddenTabs = ids(g.tabOrder, isTab), ids(g.hiddenTabs, isTab)
 		if out.tabOrder then for _, id in ipairs(ns.BASE_TABS) do if not ns.IndexOf(out.tabOrder, id) then out.tabOrder[#out.tabOrder + 1] = id end end end

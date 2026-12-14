@@ -1,3 +1,4 @@
+-- (by design since 2.5.0-beta3, Shweep: "Rarity everywhere": BagSmith's own word for an item's quality is Rarity: the sort button, the Filters window's heading and its note, a rule's name)
 -- ======== 1.10.0-beta1 (Shweep, 20 Nov) ========
 -- Custom sections that fill themselves (a player's idea, built Shweep's way: "rules on custom sections", "an item can
 -- only appear in one category", "incredibly user-friendly"). Core/Rules.lua: a section's rules, { mode, rows }; the
@@ -93,7 +94,7 @@ end)()
 	check(not R:Fits(typeRule(CLOTH), blank) and not R:Fits(row("type", { CLOTH }, true), blank) and not R:Fits(row("bind", { "bop" }, true), blank), "a detail not known yet never fits, even with \"is not\"")
 	-- words
 	check(R:RowText({ k = "bind", v = { "bop" }, n = true }) == "Binding is not Soulbound", "in words: Binding is not Soulbound")
-	check(R:RowText({ k = "quality", v = { 1, 2, 3 } }) == "Quality is Common, Uncommon or Rare", "Quality is Common, Uncommon or Rare")
+	check(R:RowText({ k = "quality", v = { 1, 2, 3 } }) == "Rarity is Common, Uncommon or Rare", "Quality is Common, Uncommon or Rare")
 	check(R:Summary(typeRule(CLOTH)) == "Type is Trade Goods: Cloth", "a type named from an item in your bags: " .. R:Summary(typeRule(CLOTH)))
 	check(R:Summary(both):find("^Fits all: Type is Armor; Binding is Binds when equipped$"), "more than one row: \"Fits all: ...\" (" .. R:Summary(both) .. ")")
 	check(R:Summary(either):find("^Fits any: "), "or \"Fits any: ...\"")
@@ -185,10 +186,18 @@ end)()
 	local _, gloves = cat(n, 4040)
 	-- the item menu offers it, and says where a rule put an item
 	local menu
-	n.ShowMenu = function(items) menu = items end
+	n.ShowMenu = function(items)
+		-- (by design since 2.5.0-beta17: Move to Section is one row, its sections in a list beside the menu, it.sub)
+		local all = {}
+		for _, it in ipairs(items) do
+			all[#all + 1] = it
+			if it.sub then for _, x in ipairs(it.sub()) do all[#all + 1] = x end end
+		end
+		menu = all
+	end
 	S:ItemMenu(silk)
 	local offer
-	for _, it in ipairs(menu) do if it.text == "   New Section From This Item..." then offer = it end end
+	for _, it in ipairs(menu) do if it.text == "New Section From This Item..." then offer = it end end
 	check(offer ~= nil, "the item menu (Alt+Left-click): New Section From This Item...")
 	n.Marks:ToggleFavorite(select(2, cat(n, 2592))); M.runTimers()   -- Wool Cloth starred
 	offer.onClick(); M.runTimers()
@@ -221,7 +230,7 @@ end)()
 	S:ItemMenu(select(2, cat(n, 4306)))
 	local marked
 	for _, it in ipairs(menu) do if it.checked then marked = it.text end end
-	check(marked == "   Cloth", "the item menu ticks the section its rules put it in (" .. tostring(marked) .. ")")
+	check(marked == "Cloth", "the item menu ticks the section its rules put it in (" .. tostring(marked) .. ")")
 	-- a name already used
 	S:PromptFromItem(select(2, cat(n, 2318))); M.runTimers()
 	check(f:IsShown() and f.edit:GetText() == "Leather" and #f.preview.here == 1, "for Light Leather: named Leather, one item")

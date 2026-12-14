@@ -1,3 +1,4 @@
+-- (by design since 2.5.0-beta3, Shweep: "Rarity everywhere": BagSmith's own word for an item's quality is Rarity: the sort button, the Filters window's heading and its note, a rule's name)
 ;(function()
 	-- 1.6.0-beta5 (Shweep's look at beta4): the empty space right of Filter, and Classic's tabs stacking below the window.
 	--  * both rows end at the window's edge, at every width: the toolbar's last control (List / Icons) sits at the row's
@@ -76,10 +77,10 @@
 		check(V.toolsLevel == 3 and V.btnGrpMenu:IsShown() and not V.segBoxes[1]:IsShown(), skin .. ": a little too narrow for the third step: Sections becomes its menu button")
 		-- (by design since 2.0.0-beta18, Shweep: Merge Stacks and List / Icons are their icon buttons at every width ("both
 		-- places a square button"); they were words here, Merge and the List | Icons group)
-		check(V.btnSort.label.text == "Sort: Quality" and not V.btnMerge:IsShown() and V.segBoxes[2] == nil
+		check(V.btnSort.label.text == "Sort: Rarity" and not V.btnMerge:IsShown() and V.segBoxes[2] == nil
 			and V.btnMergeIcon:IsShown() and V.btnViewIcon:IsShown(), skin .. ": Sort, and the Merge Stacks and List / Icons buttons, stay as they are")
 		V.tools.w = V:ToolsTotal(3) - 1; V:LayoutTools(); V:SyncTools()
-		check(V.toolsLevel == 4 and V.btnMergeIcon:IsShown() and V.btnViewIcon:IsShown() and V.btnSort.label.text == "Quality", skin .. ": only narrower than that do the icons come in")
+		check(V.toolsLevel == 4 and V.btnMergeIcon:IsShown() and V.btnViewIcon:IsShown() and V.btnSort.label.text == "Rarity", skin .. ": only narrower than that do the icons come in")
 		V.tools.w = nil; V:LayoutTools()
 
 		-- ---- both rows end at the window's edge, at every width

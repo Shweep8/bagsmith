@@ -92,6 +92,9 @@
 #   2.2.1's snapshot with the slot left out of the numbering: they differ in those lines only. Then re-recorded.
 #   2.3.0-beta2  search, main and bank: full width at rest (the note's room, 118, is held only while a search or filter narrows the list, or a note stands); the room's slot 0.1 wide, 0.1 inside the box's end
 # 2.4.0-beta1: the bank strip (bank.7) gains a hover area over its words (its first child, so its bag slots are numbered one later: bank.7.2 on); nothing moved or changed color
+# 2.5.0-beta20 (a player on a handheld: the Sections switch's words ran together): the switch's buttons are as wide as their
+#   words need, never narrower than before; "By Section" is 68 wide here (was 64), so Sort sits 4 px further right (btnSort
+#   252, was 248). Every scenario checked to differ in that line only; then re-recorded.
 title | w=nil h=26 shown=true | TOPLEFT,window,TOPLEFT,12,-12 ; TOPRIGHT,window,TOPRIGHT,-12,-12
 scroll | w=nil h=nil shown=true | TOPLEFT,header,BOTTOMLEFT,0,-2 ; BOTTOMRIGHT,tabs,TOPRIGHT,0,4
 tabs | w=nil h=38 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,40 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,40
@@ -99,7 +102,7 @@ tabAdd | w=20 h=20 shown=true | TOPLEFT,tabs,TOPLEFT,428,-8
 tabEdit | w=20 h=20 shown=true | 
 footer | w=nil h=26 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,6 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,6
 header | w=nil h=20 shown=true | TOPLEFT,tools,BOTTOMLEFT,0,-4 ; TOPRIGHT,tools,BOTTOMRIGHT,0,-4
-btnSort | w=96 h=20 shown=true | LEFT,tools,LEFT,248,0
+btnSort | w=96 h=20 shown=true | LEFT,tools,LEFT,252,0
 btnMerge | w=92 h=20 shown=true | 
 btnFilter | w=64 h=22 shown=true | LEFT,Frame,RIGHT,6,0
 scrollbar | w=nil h=nil shown=true | TOPLEFT,scroll,TOPRIGHT,6,-2 ; BOTTOMLEFT,scroll,BOTTOMRIGHT,6,2

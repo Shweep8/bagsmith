@@ -30,7 +30,7 @@ local function tip(link)
 end
 local function tint(n)
 	local t
-	n.Buttons:EachLive(function(b) if b.hasItem and b.rec and b.rec.itemID == 10001 then t = b.unusableOverlay end end)
+	n.Buttons:EachLive(function(b) if b.filled and b.rec and b.rec.itemID == 10001 then t = b.unusableOverlay end end)
 	return t
 end
 

@@ -2085,7 +2085,8 @@ end)()
 	P:OpenFilters(main, "browse"); P.filter.dragBar:GetScript("OnDragStop")(); P.filter:Hide()
 	bank.btnFilter:GetScript("OnClick")(bank.btnFilter)
 	local bf = P.filters[bank]
-	check(bf and bf:IsShown() and bf:GetNumPoints() > 0 and bf.points[1][2] == bank.search,
+	-- (by design since 2.5.0-beta32: placed beside its window, or under its search box while the window has no place yet)
+	check(bf and bf:IsShown() and bf:GetNumPoints() > 0 and (bf.points[1][2] == bank.frame or bf.points[1][2] == bank.search),
 		"bank Filter button opens a placed panel after the bags panel was moved")
 	bf:Hide()
 	bank.tabAdd:GetScript("OnClick")(bank.tabAdd)
@@ -2190,7 +2191,7 @@ end)()
 	check(ok, "every item icon has exactly one thin frame: Classic default slots for ordinary items, rarity outlines when allowed " .. why)
 	n6:Set("skin", "modern"); n6:Set("view", "icons"); n6:Set("border", "off"); n6.ui.bagWindows = true; n6:RefreshViews(true)
 	local empty
-	for _, b in ipairs(n6.Buttons.all) do if not b.hasItem then empty = b; break end end
+	for _, b in ipairs(n6.Buttons.all) do if not b.filled then empty = b; break end end
 	n6.Buttons:SetMode(empty, "cell"); n6.Buttons:Blank(empty, { bag = 0, slot = 9 })
 	n6.Buttons:RefreshSkin()
 	check(empty and not M.modernFrame(empty) and not empty.defaultFrame:IsShown() and not empty.qFrame:IsShown(), "empty slots get no frame, also after a skin refresh")
@@ -4765,7 +4766,8 @@ end)()
 	-- (by design since 2.0.0-beta18, Shweep: Size Limits is called Width & Height and Opacity and Fading is called
 	-- Opacity, Fading & Combat, and the bag window rows read Scale of Individual Bag Windows and Max Height of
 	-- Individual Bag Windows, the pattern Icons per Row in Individual Bag Windows already had)
-	grouped("window", "Width & Height | Opacity, Fading & Combat | Individual Bag Windows | Currency Drawer | Free Slot Count", {
+	-- (by design since 2.5.0-beta4: Settings' Controller card, after Opacity, Fading & Combat; no settings of its own)
+	grouped("window", "Width & Height | Opacity, Fading & Combat | Gamepad | Individual Bag Windows | Currency Drawer | Free Slot Count", {   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 		__openWindows = "Individual Bag Windows", ["Icons per Row in Individual Bag Windows"] = "Individual Bag Windows", ["Scale of Individual Bag Windows"] = "Individual Bag Windows", ["Max Height of Individual Bag Windows"] = "Individual Bag Windows",
 		side = "Currency Drawer", combatFade = "Opacity, Fading & Combat", fadeMoving = "Opacity, Fading & Combat", combatLock = "Opacity, Fading & Combat", bagSlotCount = "Free Slot Count",
 	})
@@ -6811,7 +6813,7 @@ end)()
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
 -- (by design since 2.0.0: the version pin moves on, to the release itself)
-check(toc:find("## Version: 2%.4%.1\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.4.1, with a release date in YYYY-MM-DD form")   -- (by design since 2.1.0: the version pin moves on, to the release itself)   -- (by design since 2.2.0-beta1: on to the new beta)   -- (by design since 2.2.0: on to the release itself)   -- (by design since 2.2.1-beta1: on to the hotfix beta)   -- (by design since 2.2.1: on to the release itself)   -- (by design since 2.3.0-beta1: on to the new beta)   -- (by design since 2.3.0-beta2: on to the next beta)   -- (by design since 2.3.0-beta3: on to the next beta)   -- (by design since 2.3.0-beta4: on to the next beta)   -- (by design since 2.3.0-beta5: on to the next beta)   -- (by design since 2.3.0-beta6: on to the next beta)   -- (by design since 2.3.0-beta7: on to the next beta)   -- (by design since 2.3.0-beta8: on to the next beta)   -- (by design since 2.3.0: on to the release itself)   -- (by design since 2.3.1-beta1: on to the hotfix beta)   -- (by design since 2.3.1-beta2: on to the next beta)   -- (by design since 2.3.1: on to the hotfix itself)   -- (by design since 2.3.1-beta3: production withdrawn, back to a beta)   -- (by design since 2.3.1, approved on beta3 with its Icons view fix: on to the hotfix itself)   -- (by design since 2.3.2: on to the Loot Helper hotfix)   -- (by design since 2.4.0-beta1: on to the new beta)   -- (by design since 2.4.0-beta2: on to the next beta)   -- (by design since 2.4.0-beta3: on to the next beta)   -- (by design since 2.4.0-beta4: on to the next beta)   -- (by design since 2.4.0-beta5: on to the next beta)   -- (by design since 2.4.0: on to the release itself)   -- (by design since 2.4.1-beta1: on to the hotfix beta)   -- (by design since 2.4.1: on to the hotfix itself)
+check(toc:find("## Version: 2%.5%.0\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.5.0, with a release date in YYYY-MM-DD form")   -- (by design since 2.1.0: the version pin moves on, to the release itself)   -- (by design since 2.2.0-beta1: on to the new beta)   -- (by design since 2.2.0: on to the release itself)   -- (by design since 2.2.1-beta1: on to the hotfix beta)   -- (by design since 2.2.1: on to the release itself)   -- (by design since 2.3.0-beta1: on to the new beta)   -- (by design since 2.3.0-beta2: on to the next beta)   -- (by design since 2.3.0-beta3: on to the next beta)   -- (by design since 2.3.0-beta4: on to the next beta)   -- (by design since 2.3.0-beta5: on to the next beta)   -- (by design since 2.3.0-beta6: on to the next beta)   -- (by design since 2.3.0-beta7: on to the next beta)   -- (by design since 2.3.0-beta8: on to the next beta)   -- (by design since 2.3.0: on to the release itself)   -- (by design since 2.3.1-beta1: on to the hotfix beta)   -- (by design since 2.3.1-beta2: on to the next beta)   -- (by design since 2.3.1: on to the hotfix itself)   -- (by design since 2.3.1-beta3: production withdrawn, back to a beta)   -- (by design since 2.3.1, approved on beta3 with its Icons view fix: on to the hotfix itself)   -- (by design since 2.3.2: on to the Loot Helper hotfix)   -- (by design since 2.4.0-beta1: on to the new beta)   -- (by design since 2.4.0-beta2: on to the next beta)   -- (by design since 2.4.0-beta3: on to the next beta)   -- (by design since 2.4.0-beta4: on to the next beta)   -- (by design since 2.4.0-beta5: on to the next beta)   -- (by design since 2.4.0: on to the release itself)   -- (by design since 2.5.0-beta1: on to the new beta)   -- (by design since 2.5.0-beta2: on to the next beta)   -- (by design since 2.5.0-beta3: on to the next beta)   -- (by design since 2.5.0-beta4: on to the next beta)   -- (by design since 2.5.0-beta5: on to the next beta)   -- (by design since 2.5.0-beta6: on to the next beta)   -- (by design since 2.5.0-beta7: on to the next beta)   -- (by design since 2.5.0-beta8: on to the next beta)   -- (by design since 2.5.0-beta9: on to the next beta)   -- (by design since 2.5.0-beta10: on to the next beta)   -- (by design since 2.5.0-beta11: on to the next beta)   -- (by design since 2.5.0-beta12: on to the next beta)   -- (by design since 2.5.0-beta13: on to the next beta)   -- (by design since 2.5.0-beta14: on to the next beta)   -- (by design since 2.5.0-beta15: on to the next beta)   -- (by design since 2.5.0-beta16: on to the next beta)   -- (by design since 2.5.0-beta17: on to the next beta)   -- (by design since 2.5.0-beta23: on to the next beta)   -- (by design since 2.5.0-beta24: on to the next beta)   -- (by design since 2.5.0-beta25: on to the next beta)   -- (by design since 2.5.0-beta26: on to the next beta)   -- (by design since 2.5.0-beta27: on to the next beta)   -- (by design since 2.5.0-beta28: on to the next beta)   -- (by design since 2.5.0-beta29: on to the next beta)   -- (by design since 2.5.0-beta30: on to the next beta)   -- (by design since 2.5.0-beta31: on to the release candidate)   -- (by design since 2.5.0-beta32: on to the revised candidate)   -- (by design since 2.5.0-beta33: on to the next beta)   -- (by design since 2.5.0-beta34: on to the next beta)   -- (by design since 2.5.0: on to the release itself)
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
@@ -6845,7 +6847,7 @@ end)()
 	local n = M.loadAddon("BagSmith")
 	if n.SettingsPanel then n.SettingsPanel.moreOpen = setmetatable({}, { __index = function() return true end }) end   -- (by design since 2.0.0-beta1: every More card open; the note at the top of this file)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
-	check(n.db.sizeMode == "fixed" and n.db.fixW == 620 and n.db.fixH == 560, "a new player starts Scalable at 620 x 560 (the supported minimum width)")
+	check(n.db.sizeMode == "fixed" and n.db.fixW == 540 and n.db.fixH == 560, "a new player starts Scalable at 540 x 560 (by design since 2.5.0-beta20, was 620: room beside Quick Setup on smaller screens)")
 	local P = n.SettingsPanel; P:Show(); P:ShowPage("window")
 	local seg
 	-- (by design since 2.0.0-beta1: two picture cards in place of the written buttons; a card answers as a button did)
@@ -6915,7 +6917,7 @@ end)()
 	local first = main.bagBar.slots[1]
 	first:GetScript("OnEnter")(first)
 	local changed = false
-	for _, b in ipairs(main.used or {}) do if b.hasItem and b:GetAlpha() ~= 1 then changed = true end end
+	for _, b in ipairs(main.used or {}) do if b.filled and b:GetAlpha() ~= 1 then changed = true end end
 	first:GetScript("OnLeave")(first)
 	check(not changed, "hovering a bag slot doesn't dim anything (tooltip only)")
 	-- Click opens that bag's own window.
@@ -6969,7 +6971,7 @@ end)()
 		n:Set("view", view); M.runTimers()
 		n:ToggleTravel(); M.runTimers()
 		local shown = 0
-		for _, b in ipairs(main.used or {}) do if b:IsShown() and b.hasItem then shown = shown + 1 end end
+		for _, b in ipairs(main.used or {}) do if b:IsShown() and b.filled then shown = shown + 1 end end
 		check(main.header.points[1][2] == main.bagBar and main.bagBar.points[1][2] == main.title and shown == 2,
 			view .. " view: strip open, then Travel Mode: header under the strip, the strip under the title, items shown")
 		n:ToggleTravel(); M.runTimers()
@@ -7063,7 +7065,7 @@ end)()
 	check(now >= 1 and rebuilt > now, "after the drag: laid out at once, and again once the size has settled")
 	main.Layout = realLayout
 	local shown = 0
-	for _, b in ipairs(main.used or {}) do if b:IsShown() and b.hasItem then shown = shown + 1 end end
+	for _, b in ipairs(main.used or {}) do if b:IsShown() and b.filled then shown = shown + 1 end end
 	check(not main.sizing and n.db.fixW == 660 and n.db.fixH == 420 and f:GetWidth() == 660, "after the drag: the window takes the outline's size, saved and kept")
 	check(not main.outline:IsShown(), "and the outline is gone")
 	check(shown == 6, "and the items are laid out")
@@ -7102,11 +7104,11 @@ end)()
 	check(tip:find("Skeleton Key") and tip:find("Click to show only your keys"), "hovering it lists the keys you carry")
 	ks:GetScript("OnClick")(ks); M.runTimers()
 	local shown = {}
-	for _, b in ipairs(main.used or {}) do if b:IsShown() and b.hasItem and b.rec then shown[#shown + 1] = b.rec.name end end
+	for _, b in ipairs(main.used or {}) do if b:IsShown() and b.filled and b.rec then shown[#shown + 1] = b.rec.name end end
 	check(#shown == 1 and shown[1] == "Skeleton Key", "clicking it shows only your keys")
 	ks:GetScript("OnClick")(ks); M.runTimers()
 	shown = 0
-	for _, b in ipairs(main.used or {}) do if b:IsShown() and b.hasItem then shown = shown + 1 end end
+	for _, b in ipairs(main.used or {}) do if b:IsShown() and b.filled then shown = shown + 1 end end
 	check(shown == 2, "clicking again shows everything")
 end)()
 
@@ -7539,18 +7541,24 @@ end)()
 	n.Marks:ToggleFavorite(rec(7001))
 	_G.GetCursorInfo = function() return nil end
 	-- The item menu (Alt+Left-click).
+	-- (by design since 2.5.0-beta17, a tester on beta15: Move to Section is one row, its sections in a list beside the
+	-- menu, opened here as the pointer opens it)
 	local m = S:ItemMenu(rec(7001))
 	local texts = {}
 	for _, r in ipairs(m.rows) do if r:IsShown() then texts[#texts + 1] = r.text.text end end
 	local joined = table.concat(texts, "|")
-	check(m:IsShown() and joined:find("Skinning Knife") and joined:find("Move to Section:") and joined:find("Profession Tools") and joined:find("Reset to Its Original Section %(Gear%)")
-		and joined:find("Favorite") and joined:find("Mark as Junk") and joined:find("Track as Currency"), "the item menu: Move to Section, Reset to Its Original Section, and the marks")
-	for _, r in ipairs(m.rows) do if r:IsShown() and r.text.text == "   Consumables" then r:GetScript("OnClick")(r) end end
+	for _, r in ipairs(m.rows) do if r:IsShown() and r.text.text == "Move to Section" then r:GetScript("OnEnter")(r) end end
+	local listTexts = {}
+	for _, r in ipairs(m.sub and m.sub.rows or {}) do if r:IsShown() then listTexts[#listTexts + 1] = r.text.text end end
+	local listJoined = table.concat(listTexts, "|")
+	check(m:IsShown() and joined:find("Skinning Knife") and joined:find("Move to Section") and listJoined:find("Profession Tools") and joined:find("Reset to Its Original Section %(Gear%)")
+		and joined:find("Favorite") and joined:find("Mark as Junk") and joined:find("Track as Currency"), "the item menu: Move to Section (its sections beside it), Reset to Its Original Section, and the marks")
+	for _, r in ipairs(m.sub and m.sub.rows or {}) do if r:IsShown() and r.text.text == "Consumables" then r:GetScript("OnClick")(r) end end
 	check(S:MovedTo(7001) == "Consumables" and not m:IsShown(), "picking a section in the menu moves the item")
 	local secure = n.Buttons:Get(0, 1)
 	local realAlt = _G.IsAltKeyDown
 	_G.IsAltKeyDown = function() return true end
-	secure.rec, secure.hasItem = rec(7001), true
+	secure.rec, secure.filled = rec(7001), true
 	secure:GetScript("OnClick")(secure, "LeftButton")
 	check(n.menuFrame:IsShown(), "Alt+Left-click on an item opens the item menu")
 	n.menuFrame:Hide()
@@ -7569,7 +7577,7 @@ end)()
 	-- Show at Vendor off for Gear: hidden while a vendor is open, in every view, with the footer offer.
 	S:Move(7001, "Gear")
 	S:SetShown("Gear", "vendor", false)
-	local function shownIDs() local t = {}; for _, b in ipairs(main.used or {}) do if b:IsShown() and b.hasItem and b.rec then t[b.rec.itemID] = true end end; return t end
+	local function shownIDs() local t = {}; for _, b in ipairs(main.used or {}) do if b:IsShown() and b.filled and b.rec then t[b.rec.itemID] = true end end; return t end
 	check(shownIDs()[7001], "away from vendors, hidden sections still show")
 	M.fire("MERCHANT_SHOW"); M.runTimers()
 	-- (Light Leather was moved into Gear above, so it's hidden too; the belt is in the custom section.)
@@ -8153,36 +8161,43 @@ end)()
 	for _, r in ipairs(n.items) do if r.itemID == 7003 then rec = r end end
 	S:Move(7003, ids[25])
 	local m = S:ItemMenu(rec)
-	local function shown() local t = {}; for _, r in ipairs(m.rows) do if r:IsShown() then t[#t + 1] = r end end; return t end
+	-- (by design since 2.5.0-beta17, a tester on beta15: the sections are in Move to Section's list beside the menu, opened
+	-- here as the pointer opens it; the list scrolls as the menu's own list did, and the menu keeps the name and actions)
+	for _, r in ipairs(m.rows) do if r:IsShown() and r.text.text == "Move to Section" then r:GetScript("OnEnter")(r) end end
+	local L = m.sub
+	local function shown(f) local t = {}; for _, r in ipairs((f or L).rows) do if r:IsShown() then t[#t + 1] = r end end; return t end
 	local rows = shown()
 	local secRows, arrows, labels = 0, 0, {}
 	for _, r in ipairs(rows) do
 		if r.arrow:IsShown() then arrows = arrows + 1 end
 		local t = r.text.text or ""
-		if t:find("^   Section") then secRows = secRows + 1 end
+		if t:find("^Section") then secRows = secRows + 1 end
 		labels[#labels + 1] = t
 	end
 	local all = table.concat(labels, "|")
-	check(secRows <= 12 and arrows == 2, "with many sections, the menu shows 12 or fewer at a time, with up and down arrows (" .. secRows .. " shown)")
-	check(all:find("Linen Belt") and all:find("Move to Section:") and all:find("New Section") and all:find("Favorite") and all:find("Mark as Junk") and all:find("Track as Currency"),
-		"the item's name, New Section and the actions all stay in view")
+	local menuLabels = {}
+	for _, r in ipairs(shown(m)) do menuLabels[#menuLabels + 1] = r.text.text or "" end
+	local menuAll = table.concat(menuLabels, "|")
+	check(secRows <= 12 and arrows == 2, "with many sections, the list shows 12 or fewer at a time, with up and down arrows (" .. secRows .. " shown)")
+	check(menuAll:find("Linen Belt") and menuAll:find("Move to Section") and all:find("New Section") and menuAll:find("Favorite") and menuAll:find("Mark as Junk") and menuAll:find("Track as Currency"),
+		"the item's name and the actions stay in view in the menu, New Section in the list")
 	local current
 	-- (by design since 2.0.0-beta14: Move to Section is a pick-one list with round marks now, so every section's mark
 	-- is drawn and the current one's is the filled one; until then only the current section had a mark, a tick)
 	for _, r in ipairs(rows) do if r.check:IsShown() and r.radio and (r.check.texCoord or {})[1] == 0.25 then current = r.text.text end end
-	check(current == "   Section 25", "it opens with the item's current section in view (" .. tostring(current) .. ")")
+	check(current == "Section 25", "it opens with the item's current section in view (" .. tostring(current) .. ")")
 	local firstSec
-	for _, r in ipairs(rows) do if (r.text.text or ""):find("^   ") then firstSec = r.text.text; break end end
-	m:GetScript("OnMouseWheel")(m, 1)
+	for _, r in ipairs(rows) do if (r.text.text or ""):find("^Section") then firstSec = r.text.text; break end end
+	L:GetScript("OnMouseWheel")(L, 1)
 	local after
-	for _, r in ipairs(shown()) do if (r.text.text or ""):find("^   ") then after = r.text.text; break end end
-	check(after ~= firstSec and all:find("Favorite"), "the mouse wheel scrolls the list (" .. tostring(firstSec) .. " to " .. tostring(after) .. ")")
+	for _, r in ipairs(shown()) do if (r.text.text or ""):find("^Section") then after = r.text.text; break end end
+	check(after ~= firstSec and menuAll:find("Favorite"), "the mouse wheel scrolls the list (" .. tostring(firstSec) .. " to " .. tostring(after) .. ")")
 	local down
 	for _, r in ipairs(shown()) do if r.arrow:IsShown() and r.arrowDir == 1 then down = r end end
 	local before = after
 	down:GetScript("OnClick")(down)
-	for _, r in ipairs(shown()) do if (r.text.text or ""):find("^   ") then after = r.text.text; break end end
-	check(after ~= before and m:IsShown(), "the down arrow scrolls it too, and the menu stays open")
+	for _, r in ipairs(shown()) do if (r.text.text or ""):find("^Section") then after = r.text.text; break end end
+	check(after ~= before and m:IsShown() and L:IsShown(), "the down arrow scrolls it too, and the menu stays open")
 	-- The item's name: bigger row, quality color.
 	local title = m.rows[1]
 	check(title.text.text == "Linen Belt" and title:GetHeight() > 20 and title.text.textColor and math.abs(title.text.textColor[2] - 1) < 0.01 and title.text.textColor[1] < 0.2,
@@ -8215,10 +8230,19 @@ end)()
 		n:Set("skin", skin); M.runTimers()
 		local m = S:ItemMenu(rec)
 		local seen = {}
-		local function collect() for _, r in ipairs(m.rows) do if r:IsShown() and r.text.text then seen[r.text.text] = true end end end
+		-- (by design since 2.5.0-beta17, a tester on beta15: the sections and New Section... are in Move to Section's
+		-- list beside the menu, opened as the pointer opens it; both scrolled to their ends)
+		for _, r in ipairs(m.rows) do if r:IsShown() and r.text.text == "Move to Section" then r:GetScript("OnEnter")(r) end end
+		local L = m.sub
+		local function collectF(f) for _, r in ipairs(f.rows) do if r:IsShown() and r.text.text then seen[r.text.text] = true end end end
+		local function collect() collectF(m); if L and L:IsShown() then collectF(L) end end
 		collect()
 		for _ = 1, 30 do m:GetScript("OnMouseWheel")(m, -1); collect() end
 		for _ = 1, 30 do m:GetScript("OnMouseWheel")(m, 1); collect() end
+		if L then
+			for _ = 1, 30 do L:GetScript("OnMouseWheel")(L, -1); collect() end
+			for _ = 1, 30 do L:GetScript("OnMouseWheel")(L, 1); collect() end
+		end
 		m:Hide()
 		return seen
 	end
@@ -8226,18 +8250,21 @@ end)()
 	for _, h in ipairs({ 768, 600, 480, 450, 400, 300 }) do
 		for _, skin in ipairs({ "modern", "classic" }) do
 			local seen = labelsAt(h, skin)
-			if not (seen["Track as Currency"] and seen["Favorite"] and seen["Mark as Junk"] and seen["   New Section..."] and seen["Reset to Its Original Section (Gear)"]) then ok = false; print("MISSING at", h, skin) end
+			if not (seen["Track as Currency"] and seen["Favorite"] and seen["Mark as Junk"] and seen["New Section..."] and seen["Reset to Its Original Section (Gear)"] and seen["Section 40"]) then ok = false; print("MISSING at", h, skin) end
 		end
 	end
 	check(ok, "every action stays reachable at UI heights 768 down to 300, in both skins, for a moved item")
-	UIParent.GetHeight = function() return 450 end
+	-- (by design since 2.5.0-beta17: the sections in Move to Section's list beside the menu, which carries only its two
+	-- New Section rows besides them, so 12 fit at 450 now; at 300 it shrinks)
+	UIParent.GetHeight = function() return 300 end
 	local m = S:ItemMenu(rec)
+	for _, r in ipairs(m.rows) do if r:IsShown() and r.text.text == "Move to Section" then r:GetScript("OnEnter")(r) end end
 	local secRows, arrows = 0, 0
-	for _, r in ipairs(m.rows) do if r:IsShown() then
+	for _, r in ipairs(m.sub and m.sub.rows or {}) do if r:IsShown() then
 		if r.arrow:IsShown() then arrows = arrows + 1 end
-		if (r.text.text or ""):find("^   Section") then secRows = secRows + 1 end
+		if (r.text.text or ""):find("^Section") then secRows = secRows + 1 end
 	end end
-	check(arrows == 2 and secRows >= 3 and secRows < 12, "at height 450 the section list shrinks to fit (" .. secRows .. " sections, with arrows)")
+	check(arrows == 2 and secRows >= 3 and secRows < 12, "at height 300 the section list shrinks to fit (" .. secRows .. " sections, with arrows)")
 	m:Hide()
 	UIParent.GetHeight = realH
 	n:Set("skin", "modern"); M.runTimers()
@@ -8317,10 +8344,10 @@ end)()
 	check(rows[1].text.text == "Linen Cloth" and rows[2].text.text == "Reset to Its Original Section (Trade Goods)" and rows[2].icon:IsShown() and rows[2].icon.texture:find("ui%-undo"),
 		"Reset to Its Original Section sits right under the name, with the undo icon")
 	local usual, icons = false, {}
-	for _, r in ipairs(rows) do
-		if r.text.text == "   Trade Goods (default)" then usual = true end
-		if r.icon:IsShown() then icons[r.text.text] = r.icon.texture end
-	end
+	for _, r in ipairs(rows) do if r.icon:IsShown() then icons[r.text.text] = r.icon.texture end end
+	-- (by design since 2.5.0-beta17: the sections in Move to Section's list beside the menu)
+	for _, r in ipairs(rows) do if r.text.text == "Move to Section" then r:GetScript("OnEnter")(r) end end
+	for _, r in ipairs(m.sub and m.sub.rows or {}) do if r:IsShown() and r.text.text == "Trade Goods (default)" then usual = true end end
 	check(usual, "the item's default section is marked (default)")
 	check(icons["Favorite"] and icons["Favorite"]:find("ui%-star") and icons["Mark as Junk"] and icons["Mark as Junk"]:find("ui%-pouch") and icons["Track as Currency"] and icons["Track as Currency"]:find("ui%-wallet"),
 		"Favorite, Mark as Junk and Track as Currency have their icons (star, pouch, wallet)")
@@ -9457,13 +9484,13 @@ end)()
 	local function scan(frame)
 		for _, c in ipairs(frame.children or {}) do scan(c) end
 		for _, r in ipairs(frame.regions or {}) do
-			if r.text == "Quality" then found = true end
+			if r.text == "Rarity" then found = true end   -- (by design since 2.5.0-beta3, Shweep: "Rarity everywhere")
 			if r.text == "Quick picks" then picks = true end
 			if r.text == "Type / Sections" or r.text == "Category" then oldName = true end
 		end
 	end
 	scan(f)
-	check(found and picks and not oldName, "the Filters window is headed Quality and Quick picks; the old category row is a rule now")
+	check(found and picks and not oldName, "the Filters window is headed Rarity and Quick picks; the old category row is a rule now")
 	f:Hide()
 end)()
 
@@ -11565,7 +11592,7 @@ end)()
 ;(function()
 	-- 0.15.0 (prod): one clean 0.15.0 changelog section; the sword-and-shield replaces the helmet everywhere.
 	local log = io.open("BagSmith/CHANGELOG.md"):read("*a")
-	check(log:find("^## 2%.4%.1\n") and log:find("\n## 2%.4%.0\n") and log:find("\n## 2%.3%.2\n") and log:find("\n## 2%.3%.1\n") and log:find("\n## 2%.3%.0\n") and log:find("\n## 2%.2%.1\n") and log:find("\n## 2%.2%.0\n") and log:find("\n## 2%.1%.0\n") and log:find("\n## 2%.0%.0\n") and log:find("\n## 1%.12%.3\n") and log:find("\n## 1%.12%.2\n") and log:find("\n## 1%.12%.1\n") and log:find("\n## 1%.12%.0\n") and log:find("\n## 1%.11%.0\n") and log:find("\n## 1%.10%.1\n") and log:find("\n## 1%.10%.0\n") and log:find("\n## 1%.9%.8\n") and log:find("\n## 1%.9%.7\n") and log:find("\n## 1%.9%.6\n") and log:find("\n## 1%.9%.5\n") and log:find("\n## 1%.9%.4\n") and log:find("\n## 1%.9%.3\n") and log:find("\n## 1%.9%.2\n") and log:find("\n## 1%.9%.1\n") and log:find("\n## 1%.9%.0\n") and log:find("\n## 1%.8%.0\n") and log:find("\n## 1%.7%.5\n") and log:find("\n## 1%.7%.4\n") and log:find("\n## 1%.7%.3\n") and log:find("\n## 1%.7%.2\n") and log:find("\n## 1%.7%.1\n") and log:find("\n## 1%.7%.0\n") and log:find("\n## 1%.6%.3\n") and log:find("\n## 1%.6%.2\n") and log:find("\n## 1%.6%.1\n") and log:find("\n## 1%.6%.0\n") and log:find("\n## 1%.5%.8\n") and log:find("\n## 1%.5%.7\n") and log:find("\n## 1%.5%.6\n") and log:find("\n## 1%.5%.5\n") and log:find("\n## 1%.5%.4\n") and log:find("\n## 1%.5%.3\n") and log:find("\n## 1%.5%.2\n") and log:find("\n## 1%.5%.1\n") and log:find("\n## 1%.5%.0\n") and log:find("\n## 1%.4%.2\n") and log:find("\n## 1%.4%.1\n") and log:find("\n## 1%.4%.0\n") and log:find("\n## 1%.3%.1\n") and log:find("\n## 1%.3%.0\n") and log:find("\n## 1%.2%.0\n") and log:find("\n## 1%.1%.0\n") and log:find("\n## 1%.0%.1\n") and log:find("\n## 1%.0%.0\n") and log:find("\n## 0%.15%.0\n") and not log:find("## 0%.15%.0%-beta") and not log:find("## 0%.15%.0%-rc"), "the changelog leads with 2.4.1 (by design since 2.4.1-beta1), then 2.4.0 (published 7 Dec), then 2.3.2 (published 6 Dec), then 2.3.1 (published 6 Dec), then 2.3.0 (published 6 Dec), then 2.2.1 (published 5 Dec), then 2.2.0 (published 5 Dec), then 2.1.0 (published 4 Dec), then 2.0.0 (published 3 Dec), then 1.12.2 (by design since it was published, 30 Nov), 1.12.1, 1.12.0, 1.11.0, 1.10.1, 1.10.0, 1.9.8, 1.9.7, 1.9.6, 1.9.5, 1.9.4, 1.9.3, 1.9.2, 1.9.1, 1.9.0, 1.8.0, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.3, 1.6.2, 1.6.1, 1.6.0, 1.5.8, 1.5.7, 1.5.6, 1.5.5, 1.5.4, 1.5.3, 1.5.2, 1.5.1, 1.5.0, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.0, 1.1.0, 1.0.1 and 1.0.0, then one 0.15.0 section (the beta and rc entries folded in)")
+	check(log:find("^## 2%.5%.0\n") and log:find("\n## 2%.4%.1\n") and log:find("\n## 2%.4%.0\n") and log:find("\n## 2%.3%.2\n") and log:find("\n## 2%.3%.1\n") and log:find("\n## 2%.3%.0\n") and log:find("\n## 2%.2%.1\n") and log:find("\n## 2%.2%.0\n") and log:find("\n## 2%.1%.0\n") and log:find("\n## 2%.0%.0\n") and log:find("\n## 1%.12%.3\n") and log:find("\n## 1%.12%.2\n") and log:find("\n## 1%.12%.1\n") and log:find("\n## 1%.12%.0\n") and log:find("\n## 1%.11%.0\n") and log:find("\n## 1%.10%.1\n") and log:find("\n## 1%.10%.0\n") and log:find("\n## 1%.9%.8\n") and log:find("\n## 1%.9%.7\n") and log:find("\n## 1%.9%.6\n") and log:find("\n## 1%.9%.5\n") and log:find("\n## 1%.9%.4\n") and log:find("\n## 1%.9%.3\n") and log:find("\n## 1%.9%.2\n") and log:find("\n## 1%.9%.1\n") and log:find("\n## 1%.9%.0\n") and log:find("\n## 1%.8%.0\n") and log:find("\n## 1%.7%.5\n") and log:find("\n## 1%.7%.4\n") and log:find("\n## 1%.7%.3\n") and log:find("\n## 1%.7%.2\n") and log:find("\n## 1%.7%.1\n") and log:find("\n## 1%.7%.0\n") and log:find("\n## 1%.6%.3\n") and log:find("\n## 1%.6%.2\n") and log:find("\n## 1%.6%.1\n") and log:find("\n## 1%.6%.0\n") and log:find("\n## 1%.5%.8\n") and log:find("\n## 1%.5%.7\n") and log:find("\n## 1%.5%.6\n") and log:find("\n## 1%.5%.5\n") and log:find("\n## 1%.5%.4\n") and log:find("\n## 1%.5%.3\n") and log:find("\n## 1%.5%.2\n") and log:find("\n## 1%.5%.1\n") and log:find("\n## 1%.5%.0\n") and log:find("\n## 1%.4%.2\n") and log:find("\n## 1%.4%.1\n") and log:find("\n## 1%.4%.0\n") and log:find("\n## 1%.3%.1\n") and log:find("\n## 1%.3%.0\n") and log:find("\n## 1%.2%.0\n") and log:find("\n## 1%.1%.0\n") and log:find("\n## 1%.0%.1\n") and log:find("\n## 1%.0%.0\n") and log:find("\n## 0%.15%.0\n") and not log:find("## 0%.15%.0%-beta") and not log:find("## 0%.15%.0%-rc"), "the changelog leads with 2.5.0 (by design since 2.5.0-beta1), then 2.4.1 (the hotfix, merged from main), then 2.4.0 (published 7 Dec), then 2.3.2 (published 6 Dec), then 2.3.1 (published 6 Dec), then 2.3.0 (published 6 Dec), then 2.2.1 (published 5 Dec), then 2.2.0 (published 5 Dec), then 2.1.0 (published 4 Dec), then 2.0.0 (published 3 Dec), then 1.12.2 (by design since it was published, 30 Nov), 1.12.1, 1.12.0, 1.11.0, 1.10.1, 1.10.0, 1.9.8, 1.9.7, 1.9.6, 1.9.5, 1.9.4, 1.9.3, 1.9.2, 1.9.1, 1.9.0, 1.8.0, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.3, 1.6.2, 1.6.1, 1.6.0, 1.5.8, 1.5.7, 1.5.6, 1.5.5, 1.5.4, 1.5.3, 1.5.2, 1.5.1, 1.5.0, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.0, 1.1.0, 1.0.1 and 1.0.0, then one 0.15.0 section (the beta and rc entries folded in)")
 	local section = log:match("(## 0%.15%.0\n.-)\n## ") or ""
 	local bad = false
 	for _, w in ipairs({ "colour", "favourite", "behaviour", "cancelled", "helmet", "\226\128\148" }) do if section:find(w) then bad = true end end

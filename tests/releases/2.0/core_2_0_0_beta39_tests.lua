@@ -56,7 +56,7 @@ do
 	local f = fold(P)
 	check(f and f.title == "Placement, Collapsing & Hiding", "Settings > Tabs draws it by its new name: " .. tostring(f and f.title))
 	-- (by design since 2.1.0-beta1: each release's NEW list replaces the last; 2.0's named the fold by its new name, 2.1's by neither)
-	check(P.NEW.release == "2.4" and P.NEW.heads["sheets/Placement, Collapsing & Hiding"] == nil and P.NEW.heads["sheets/Placement and Collapsing"] == nil, "its NEW tag went by its new name in 2.0; 2.4's list names neither")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; it is 2.4's now)
+	check(P.NEW.release == "2.5" and P.NEW.heads["sheets/Placement, Collapsing & Hiding"] == nil and P.NEW.heads["sheets/Placement and Collapsing"] == nil, "its NEW tag went by its new name in 2.0; 2.4's list names neither")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last; it is 2.2's now)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.5.0-beta18: each release's NEW list replaces the last; it is 2.5's now, Teozard's two settings)
 	-- a link that names it, by either name, or names a setting in it, opens it
 	for _, name in ipairs({ "Placement, Collapsing & Hiding", "Placement and Collapsing", "Hide Tabs in Travel Mode" }) do
 		P.moreOpen = {}; P:Hide(); M.runTimers()

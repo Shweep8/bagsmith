@@ -21,7 +21,7 @@ local S = {}
 ns.Sections = S
 
 -- Built-in sections an item can be moved into (Junk is by marking; Keys has its own setting).
-S.BUILTIN = { "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Other" }
+S.BUILTIN = { "Gear", "Consumables", "Reagents", "LibraryBooks", "TradeGoods", "Recipes", "Quest", "Tokens", "Other" }   -- (2.5.0-beta22: Library Books)
 -- (1.5.0-beta9) Split Consumables' sections are built-in sections too (listed in Section Order only while split)
 for _, k in ipairs(ns.CONS_KINDS) do S.BUILTIN[#S.BUILTIN + 1] = ns.CONS_ID[k] end
 -- (1.7.0-beta6) and Split Gear by Binding's
@@ -293,7 +293,9 @@ end
 function S:TabChoices()
 	local out, seen = {}, {}
 	local function add(id, label) if not seen[id] then seen[id] = true; out[#out + 1] = { id = id, label = label } end end
-	for _, id in ipairs(ns.db.tabOrder or {}) do if ns.TAB_LABEL[id] and id ~= "GearSets" then add(id, ns.TAB_LABEL[id]) end end
+	-- (2.5.0-beta18) never the Recent tab (Teozard's, Shweep8/bagsmith#40): it lists recent items in your sections, and a
+	-- section shown only there would go nowhere once the tab is turned off
+	for _, id in ipairs(ns.db.tabOrder or {}) do if ns.TAB_LABEL[id] and id ~= "GearSets" and not (ns.OPTIONAL_TABS and ns.OPTIONAL_TABS[id]) then add(id, ns.TAB_LABEL[id]) end end
 	for _, id in ipairs({ "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "Bank" }) do add(id, ns.TAB_LABEL[id]) end
 	for _, key in ipairs({ "sheets", "bankSheets" }) do
 		for _, sh in ipairs(ns.db[key] or {}) do if type(sh) == "table" and type(sh.n) == "string" then add(sh.n, sh.n) end end
@@ -317,6 +319,7 @@ end
 -- table a caller keeps while it asks about many items, so a sheet's filters are read once.
 function S:OnTab(rec, sheet, bank, memo)
 	if not sheet or sheet == S.ANY or sheet == "All" then return true end
+	if sheet == "Recent" then return not bank end   -- (issue #35) as All; which items are recent is decided as the tab draws
 	if sheet == "Bank" then return bank and true or false end
 	if sheet == "GearSets" then return false end
 	if ns.TAB_LABEL[sheet] then

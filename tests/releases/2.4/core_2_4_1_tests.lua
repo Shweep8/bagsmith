@@ -39,4 +39,4 @@ for line in (top .. "\n"):gmatch("(.-)\n") do
 	if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
 end
 check(not long and not dash, "no line over 116 characters, no em or en dashes")
-check(log:find("^## 2%.4%.1\n") ~= nil, "it leads the changelog")
+check(log:find("^## 2%.4%.1\n") ~= nil or log:find("^## 2%.[5-9]%.%d+\n") ~= nil, "it leads the changelog (or a later release does)")   -- (by design since 2.4.1 came into dev: 2.5.0 leads)

@@ -62,7 +62,7 @@ end
 	check(reads > 0, "(setup) the bags open: each armor piece read once (" .. reads .. ")")
 	check(n.Usability.Unknown()[10003], "(setup) one piece read before its data was there: no answer yet")
 	-- (1.9.2-beta2) the two red pieces really tinted, the others not
-	local function btn(id) local f; n.Buttons:EachLive(function(b) if b.hasItem and b.rec and b.rec.itemID == id then f = b end end); return f end
+	local function btn(id) local f; n.Buttons:EachLive(function(b) if b.filled and b.rec and b.rec.itemID == id then f = b end end); return f end
 	local function tinted(id) local b = btn(id); return b and b.unusableOverlay and b.unusableOverlay:IsShown() or false end
 	check(tinted(10001) and tinted(10002) and not tinted(10004), "(setup) the two pieces above your level tinted red, the rest not")
 	local r0 = reads

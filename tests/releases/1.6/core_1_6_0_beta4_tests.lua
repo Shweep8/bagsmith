@@ -1,3 +1,4 @@
+-- (by design since 2.5.0-beta3, Shweep: "Rarity everywhere": BagSmith's own word for an item's quality is Rarity: the sort button, the Filters window's heading and its note, a rule's name)
 -- (by design since 2.0.0-beta5) Settings is being redesigned in 2.0: on a redone page (Item Icons and Automations in
 -- this beta) the settings beyond the essentials sit in folded More cards. This set is about those settings, not the
 -- fold, so wherever it loads the addon it reads Settings with every More card open (SettingsPanel.moreOpen). The fold
@@ -109,7 +110,7 @@
 		check(V.btnGrpMenu:IsShown() and V.btnMergeIcon:IsShown() and V.btnViewIcon:IsShown() and V.btnSort:IsShown(), skin .. ": Sections button, Sort, Merge Stacks and List / Icons icons show")
 		-- (by design since 2.0.0-beta18: one joined group is left, Sections; the worded Merge Stacks is never drawn)
 		check(not V.btnMerge:IsShown() and not V.segBoxes[1]:IsShown() and V.segBoxes[2] == nil, skin .. ": the joined group and the Merge Stacks words step aside")
-		check(V.btnGrpMenu.label.text == "By Section" and V.btnSort.label.text == "Quality", skin .. ": the Sections button names the choice; Sort drops \"Sort:\" (" .. tostring(V.btnSort.label.text) .. ")")
+		check(V.btnGrpMenu.label.text == "By Section" and V.btnSort.label.text == "Rarity", skin .. ": the Sections button names the choice; Sort drops \"Sort:\" (" .. tostring(V.btnSort.label.text) .. ")")
 		check(V.btnViewIcon.tex.texture:find("ui%-list") and V.btnViewIcon.tip == "List View", skin .. ": the view icon shows List")
 		-- the Sections menu
 		V.btnGrpMenu:GetScript("OnClick")(V.btnGrpMenu)
@@ -134,7 +135,7 @@
 		V.tools.w = full + 20; V:LayoutTools(); V:SyncTools()
 		-- (by design since 2.0.0-beta18: the two icon buttons are the full toolbar's too, so they stay)
 		check(V.toolsLevel == 0 and not V.btnMerge:IsShown() and V.segBoxes[1]:IsShown() and V.btnMergeIcon:IsShown() and V.btnViewIcon:IsShown(), skin .. ": room for everything: the full toolbar again, with the two icon buttons")
-		check(not V.btnGrpMenu:IsShown() and V.btnSort.label.text == "Sort: Quality", skin .. ": and the Sections menu hides; Sort says \"Sort:\" again")
+		check(not V.btnGrpMenu:IsShown() and V.btnSort.label.text == "Sort: Rarity", skin .. ": and the Sections menu hides; Sort says \"Sort:\" again")
 		V.tools.w = nil; V:LayoutTools()
 	end
 

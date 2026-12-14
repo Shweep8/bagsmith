@@ -147,13 +147,22 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	for _, r in ipairs(n.items or {}) do if r.itemID == 2589 then rec = r end end
 	check(rec ~= nil, skin .. ": (setup) the linen is in the bags")
 	S:ItemMenu(rec, { view = V }); M.runTimers()
+	-- (by design since 2.5.0-beta17, a tester on beta15: Move to Section is one row, its sections in a list beside the
+	-- menu: opened here as the pointer opens it, its rows read there, without the indent they had under a heading)
+	local function openList()
+		local mv = row(n, "Move to Section")
+		if mv then mv:GetScript("OnEnter")(mv) end
+		return n.menuFrame.sub
+	end
+	local list = openList()
+	local function srow(label)
+		for _, r in ipairs(list and list.rows or {}) do if r:IsShown() and r.text.text == label then return r end end
+	end
 	local rounds, filled, filledText, others = 0, 0, nil, {}
-	local past = false
-	for _, r in ipairs(n.menuFrame.rows) do
+	for _, r in ipairs(list and list.rows or {}) do
 		if r:IsShown() then
 			local label = r.text.text
-			if label == "Move to Section:" then past = true
-			elseif past and label:find("^   ") and not label:find("New Section") then
+			if label ~= "" and not label:find("New Section") then
 				local m = mark(r)
 				if m == "round" or m == "round*" then rounds = rounds + 1 end
 				if m == "round*" then filled = filled + 1; filledText = label end
@@ -161,21 +170,22 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			end
 		end
 	end
-	check(rounds >= 3 and filled == 1 and #others == 0 and filledText == "   Trade Goods (default)", skin .. ": Move to Section: a round mark on every section, filled on the one the item is in (" .. tostring(filledText) .. "; " .. table.concat(others, ", ") .. ")")
-	check(mark(row(n, "   New Section...")) == "" and mark(row(n, "Move to Section:")) == "", skin .. ": New Section... and the heading have none")
+	check(rounds >= 3 and filled == 1 and #others == 0 and filledText == "Trade Goods (default)", skin .. ": Move to Section: a round mark on every section, filled on the one the item is in (" .. tostring(filledText) .. "; " .. table.concat(others, ", ") .. ")")
+	check(mark(srow("New Section...")) == "" and mark(row(n, "Move to Section")) == "", skin .. ": New Section... and the Move to Section row have none")
 	local fav = row(n, "Favorite")
 	check(fav ~= nil and not fav.radio and not fav.boxed and not (fav.box and fav.box:IsShown()), skin .. ": Favorite, worded as an action, has neither")
 	-- moved to another section, the filled mark is on that one, and its default section's is empty
 	local other
-	for _, r in ipairs(n.menuFrame.rows) do
+	for _, r in ipairs(list and list.rows or {}) do
 		if r:IsShown() and r.fn and mark(r) == "round" and not other then other = r.text.text end
 	end
-	check(other ~= nil and other ~= "   Trade Goods (default)", skin .. ": (setup) another section to move the linen to: " .. tostring(other))
-	click(row(n, other)); M.runTimers(); M.runTimers()
+	check(other ~= nil and other ~= "Trade Goods (default)", skin .. ": (setup) another section to move the linen to: " .. tostring(other))
+	click(srow(other)); M.runTimers(); M.runTimers()
 	rec = nil
 	for _, r in ipairs(n.items or {}) do if r.itemID == 2589 then rec = r end end
 	S:ItemMenu(rec, { view = V }); M.runTimers()
-	check(mark(row(n, other)) == "round*" and mark(row(n, "   Trade Goods (default)")) == "round", skin .. ": moved there: the filled mark is on the section it is in now, not on its default one: " .. tostring(other))
+	list = openList()
+	check(mark(srow(other)) == "round*" and mark(srow("Trade Goods (default)")) == "round", skin .. ": moved there: the filled mark is on the section it is in now, not on its default one: " .. tostring(other))
 	n.menuFrame:Hide()
 	-- a rule's comparison
 	local f = S:EditSection(); M.runTimers()

@@ -31,7 +31,7 @@ for file in ([[Libs/LibStub/LibStub.lua Libs/CallbackHandler-1.0/CallbackHandler
 	BASE[file] = true
 end
 local TEXT = "BagSmith was updated while the game was running, so part of it hasn't loaded. Exit the game fully and start it again."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #9)
-local ADDED = { "Core/BagSorting.lua", "Core/TabIcons.lua", "Frames/IconPicker.lua", "Frames/QuickSetup.lua" }
+local ADDED = { "Core/BagSorting.lua", "Core/TabIcons.lua", "Frames/IconPicker.lua", "Frames/QuickSetup.lua", "Core/Controller.lua" }   -- (by design since 2.5.0-beta1: and the controller support)
 
 local function tocFiles()
 	local out = {}
@@ -90,7 +90,7 @@ do
 	check(type(LC) == "table" and type(LC.FILES) == "table", "the load check is there, with its list of files")
 	local files = tocFiles()
 	local inToc, listed = set(files), set(LC.FILES)
-	check(#LC.FILES == 4 and table.concat(LC.FILES, " ") == table.concat(ADDED, " "), "the four files 2.0 adds over 1.12.3, in the TOC's order (" .. table.concat(LC.FILES, " ") .. ")")
+	check(#LC.FILES == #ADDED and table.concat(LC.FILES, " ") == table.concat(ADDED, " "), "the files added since 1.12.3 (four in 2.0, one in 2.5), in the TOC's order (" .. table.concat(LC.FILES, " ") .. ")")
 	local unlisted, stale, twice, seen = {}, {}, {}, {}
 	for _, rel in ipairs(files) do
 		if not BASE[rel] and not listed[rel] then unlisted[#unlisted + 1] = rel end

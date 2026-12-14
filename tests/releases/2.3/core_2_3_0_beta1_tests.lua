@@ -140,7 +140,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		local r = item(pics[look]())
 		check(r and r.desat and r.tint == J.LOOKS[look].tint and r.alpha == J.LOOKS[look].alpha, skin .. ": " .. look .. "'s picture: its junk item greyed, tinted and faded in " .. look)   -- (by design since 2.3.0-beta2: Dim Junk as four cards)
 	end
-	check(P.NEW.release == "2.4" and P.NEW.keys.__dimJunk == nil and P.NEW.keys.dimJunkLook == nil and P.NEW.keys.showEmptyPinned == nil, skin .. ": Dim Junk and Show Empty Pinned Sections were NEW in 2.3; 2.4's list does not carry them")   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; 2.4's no longer carries 2.3's)    -- (by design since 2.3.0-beta2: Dim Junk as four cards)
+	check(P.NEW.release == "2.5" and P.NEW.keys.__dimJunk == nil and P.NEW.keys.dimJunkLook == nil and P.NEW.keys.showEmptyPinned == nil, skin .. ": Dim Junk and Show Empty Pinned Sections were NEW in 2.3; 2.4's list does not carry them")   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; 2.4's no longer carries 2.3's)    -- (by design since 2.3.0-beta2: Dim Junk as four cards)   -- (by design since 2.5.0-beta18: each release's NEW list replaces the last; it is 2.5's now, Teozard's two settings)
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 

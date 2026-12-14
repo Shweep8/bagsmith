@@ -792,7 +792,7 @@ do
 	check(mores(P) == "Scale, Text Size & Font = Scale 100%, text 100%, Default Font"
 		and #shown(P, "toggles") == 0 and texts(P)[1] == "The look of your bags, bank and helpers.", "Style is as it was: " .. mores(P))
 	P:ShowPage("window"); M.runTimers()
-	check(#shown(P, "more") == 5 and #shown(P, "toggles") == 0 and row(P, "check", "lockWindows") ~= nil, "so is Windows")
+	check(#shown(P, "more") == 6 and #shown(P, "toggles") == 0 and row(P, "check", "lockWindows") ~= nil, "so is Windows")   -- (by design since 2.5.0-beta4: six folded cards, Controller among them)
 	P:ShowPage("loothelper"); M.runTimers()
 	-- (by design since 2.0.0-beta8: the Loot Helper's page is redone too: its two lists are folded More cards. It had
 	-- no More cards until then. No round toggles, and its switch is where it was, on the page.)

@@ -24,6 +24,24 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
+	-- (2.5.0-beta31, the release candidate) the 2.5 card, in the voice Shweep asked for ("following our rules for it written
+	-- plainly and with normal spoken and understandable phrasing"); the sixth as he asked ("should be more about Recent
+	-- section as a Tab in addiion to or instead of"). A new minor release: it opens by itself once for someone updating,
+	-- as 2.4's did. (2.5.0-beta33, Shweep: "noticed there were no single quotes added in What's New", then "want to see
+	-- it, can this be a quick beta?") The names a player turns on, picks or presses in single quotes, his convention of
+	-- 13 Dec ("strategically use ' ' to surround words so they can be easily understood as functionals"): not the
+	-- "Settings > ..." paths (linked by their capital words), the gold titles or item names.
+	{ v = "2.5.0", heading = "BagSmith 2.5", items = {
+		"|cfffac775Gamepad Support, Built In:|r turn on the game's 'Controller UI' and your gamepad works in your bags, your bank and every BagSmith window. Pick up, move and use items, jump between sections with the shoulder buttons, and press 'More Actions' to open an item's menu. Prompts under each window show what each button does. You don't need the separate BagSmith Gamepad add-on anymore.",
+		"|cfffac775Type With Your Gamepad:|r pick a search box or a name box and an on-screen keyboard pops up. While you search, it suggests words from what's actually in your bags.",
+		"|cfffac775Move and Resize With Your Gamepad:|r choose 'Move & Size' from 'More Actions' on your bags' toolbar, or in Settings > Windows, then use the D-pad to move your bags or change their size.",
+		"|cfffac775Gamepad Settings:|r Settings > Windows > Gamepad shows what each button does and lets you choose what happens when you reach the edge of your bags. Quick Setup has a 'Gamepad Setup' step for it too.",
+		"|cfffac775Everything in One Grid on All:|r turn on 'All Tab Shows Combined' in Settings > Sections, and your 'All' tab shows every item together while your other tabs keep their sections. Thanks, Teozard!",
+		"|cfffac775Recent Items as a Tab:|r your 'Recent Items' can now have a tab of their own, right after 'All'. Turn on 'Recent Tab' in Settings > Dynamic Sections and use it alongside the 'Recent Items' section, or turn the section off and keep just the tab. Right-click the tab to clear it. Thanks, Teozard!",
+		"|cfffac775Library Books Get Their Own Section:|r books like Everyday Etiquette no longer end up in with your reagents. This works when the game is in English.",
+		"|cfffac775Custom Sections Can Check Tooltips:|r add a 'Tooltip' rule in Settings > Custom Sections to catch items by words in their tooltip, like \"library's collection\".",
+		"|cfffac775A Shorter Item Menu:|r 'Move to Section' is now a single row, and your sections open in a list right beside the menu.",
+	} },
 	-- (2.4.0-beta1) the 2.4 card, drafted in the voice of 2.3's for Shweep to keep, change or strike: a small release of
 	-- four players' reports. A new minor release: it opens by itself once for someone updating, as 2.3's did.
 	{ v = "2.4.0", heading = "BagSmith 2.4", items = {
@@ -234,7 +252,7 @@ WN.ENTRIES = {
 		"|cfffac775Smarter Disenchant Advice:|r the Disenchant Helper counts the AH's cut and leans toward disenchanting while you level Enchanting (Settings > Disenchant Helper).",
 	} },
 	{ v = "1.5.1", heading = "BagSmith 1.5.1", items = {
-		"|cfffac775Faster Destroying:|r when the Loot Helper helps you make room, choosing an item and pressing Destroy now removes it right away. Blue and epic items, and anything whose quality the game hasn't shown yet, still ask first, just like the game does. Junk is still one click.",
+		"|cfffac775Faster Destroying:|r when the Loot Helper helps you make room, choosing an item and pressing Destroy now removes it right away. Blue and epic items, and anything whose rarity the game hasn't shown yet, still ask first, just like the game does. Junk is still one click.",
 		"|cfffac775Your Choice:|r prefer to be asked every time? Turn on Ask Before Destroying in Settings > Automations > Loot Helper. Want blue and epic items gone at once too? Untick Always Ask for Rare or Better.",
 		"|cfffac775Smoother Looting:|r after you make room, the Loot Helper takes one item at a time and waits for each to land in your bags, so it no longer runs into \"your bags are full\". Loot with no price gets suggestions too.",
 	} },
@@ -450,6 +468,7 @@ local card
 local function create()
 	if card then return card end
 	local f = CreateFrame("Frame", "BagSmithWhatsNew", UIParent, "BackdropTemplate")
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(WIDTH, 200)
 	f:SetFrameStrata("DIALOG")
 	f:SetToplevel(true)
@@ -535,6 +554,7 @@ local function create()
 	f.copyHint:Hide()
 	f.url = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
 	f.url:SetSize(fieldW - 6, 20); f.url:SetAutoFocus(false)
+	f.url.bsNoTyping = true   -- (2.5.0-beta10) only to copy from: the controller's keyboard passes it over
 	f.url:Hide()
 	-- Read only: always shows the address, selected for copying.
 	f.url:SetScript("OnTextChanged", function(box) if box:GetText() ~= WN.URL then box:SetText(WN.URL) end end)

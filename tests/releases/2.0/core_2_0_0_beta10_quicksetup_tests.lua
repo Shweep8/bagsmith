@@ -109,7 +109,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local at = pt(f.points[1])
 	click(M, f.quick)
 	check(QS.WIN_W == 820 and QS.WIN_H == 520 and f:GetWidth() == 820 and f:GetHeight() == 520 and QS.WIN_W > QS.WIN_H * 1.5, skin .. ": Quick Setup's window is 820 by 520: wider than tall")
-	check(pt(f.points[1]) == at and #f.points == 1, skin .. ": it hangs from the point Settings does: " .. pt(f.points[1]))
+	check((pt(f.points[1]) == at or (QS.movedBeside and f.points[1][4] == 8)) and #f.points == 1, skin .. ": it hangs from the point Settings does, or the screen's left edge: " .. pt(f.points[1]))   -- (by design since 2.5.0-beta20: in the test client both windows overlap with no room left of the bags, so Quick Setup stands at the left edge)
 	-- the room a step has, in each skin, and the tallest step
 	local room = 520 - (skin == "classic" and 66 or 50) - 46
 	local tallest, which = 0, 0

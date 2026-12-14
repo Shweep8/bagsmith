@@ -69,6 +69,8 @@ local function isBag(itemID)
 	return equipLoc == "INVTYPE_BAG" or equipLoc == "INVTYPE_QUIVER" or classID == 1 or classID == 11
 end
 
+Hint.IsBag = isBag   -- (2.5.0-beta15) for the controller's words on a bag slot
+
 local function cursorItem()
 	if not GetCursorInfo then return nil end
 	local kind, id = GetCursorInfo()
@@ -746,7 +748,7 @@ end
 -- The menu. False when there is nothing to offer (and nothing is shown).
 -- (A newer offer needs no separate retiring of the older: Hint.offered becomes the new one, which is all a pick of
 -- an old row checks, and the shared menu shows the new rows.)
-function Hint:OfferSlots(c)
+function Hint:OfferSlots(c, anchor)
 	local list = self:OfferOK(c)
 	if not list or not ns.ShowMenu then return false end
 	local items = { { text = Hint.MENU_TITLE:format(itemName(c.id)), title = true } }
@@ -755,7 +757,11 @@ function Hint:OfferSlots(c)
 			onClick = function() Hint:SwapFromMenu(c, w) end }
 	end
 	ns:Debug("Swap menu: offered for the bag in bag %d slot %d (%d worn bags)", c.bag, c.slot, #list)
-	ns.ShowMenu(items)
+	-- (2.5.0-beta15, Shweep: "is changing bag slot bags all good from a bag in your bags and it's dropdown") with a
+	-- controller the menu opens beside the bag (the pointer is hidden, its last spot anywhere); with the mouse, at the
+	-- pointer as before
+	local C = ns.Controller
+	ns.ShowMenu(items, anchor or (C and C.MenuAnchorFor and C:MenuAnchorFor(c.bag, c.slot)) or nil)
 	c.items = items
 	Hint.offered = c
 	return true
@@ -795,3 +801,21 @@ ns:OnSignal("BANK_OPENED", function() Hint:RetireOffer("the bank opened") end)
 ns:OnSignal("COMBAT_STARTED", function() Hint:RetireOffer("combat started") end)
 ns:OnSignal("ITEMS_CHANGED", function() Hint:RecheckOffer("the bags changed") end)
 ns:On("BAG_UPDATE", function() Hint:RecheckOffer("a bag changed") end)
+
+-- (2.5.0-beta15) The same list from the bag's own menu (More Actions, or Alt+click): "Swap In For...", there while every
+-- bag slot is full (with one empty, Use or a right-click equips the bag). CanOfferFor: whether the entry belongs in the
+-- menu now; OfferFor: the list, as a new attempt (an older offer is void), beside the bag's button.
+Hint.MENU_ENTRY = "Swap In For..."
+function Hint:CanOfferFor(bag, slot, id)
+	if self.swapping or InCombatLockdown() or atAWindow() or CursorHasItem() then return false end
+	if not (bag and slot and isBag(id)) then return false end
+	local i = info(bag, slot)
+	if not (i and i.itemID == id and not i.isLocked) then return false end
+	local list = self:SlotChoices(bag, slot, id)
+	return (list ~= nil and #list > 0) and true or false
+end
+function Hint:OfferFor(bag, slot, id, anchor)
+	attempt = attempt + 1
+	if self.offered then self:RetireOffer("offered again from the bag's menu") end
+	return self:OfferSlots({ bag = bag, slot = slot, id = id, gen = attempt, t = GetTime() }, anchor)
+end

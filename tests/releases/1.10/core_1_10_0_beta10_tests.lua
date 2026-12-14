@@ -9,7 +9,8 @@
 -- (3) Settings: Other Addons is Addon Sources ("can we call it Addon Sources"), its first line ends "None are
 -- required.", and Plugins sits just above Advanced ("let's move plugins above advanced").
 
-local DEFAULT_ORDER = "~recent,~fav,Gear,Consumables,Reagents,TradeGoods,Recipes,Quest,Tokens,Other,Junk,~all,~ky,~rb,~gs"
+-- (by design since 2.5.0-beta22: Library Books right after Reagents, in a new profile and joining a saved order)
+local DEFAULT_ORDER = "~recent,~fav,Gear,Consumables,Reagents,LibraryBooks,TradeGoods,Recipes,Quest,Tokens,Other,Junk,~all,~ky,~rb,~gs"
 local OLD_ORDER = { "~recent", "~fav", "Gear", "Consumables", "Reagents", "TradeGoods", "Recipes", "Quest", "Tokens", "Other", "Junk", "~ky", "~rb", "~gs" }
 local function copy(t) local c = {}; for i, v in ipairs(t) do c[i] = v end; return c end
 

@@ -75,8 +75,20 @@ function View:Pref(key)
 		local p = self:SheetPrefs(false)
 		if p and p[key] ~= nil then return p[key] end
 	end
-	if self.isBank and BANK_PREF[key] then return ns.db[BANK_PREF[key]] end
-	return ns.db[key]
+	local v
+	if self.isBank and BANK_PREF[key] then v = ns.db[BANK_PREF[key]] else v = ns.db[key] end
+	-- (issue #35) All Tab Shows Combined: the bags window's All tab lays out as Combined while the window is set to By
+	-- Section, so every item shows in one grid there and the other tabs keep their sections. By Bag is left as it is,
+	-- and so is the bank, which keeps its own Sections (Settings > Sections says Open with Sections is for your bags).
+	if key == "grp" and v == "type" and ns.db.allCombined and self.isMain and self.st and self.st.sheet == "All" then return "none" end
+	return v
+end
+-- (2.5.0-beta18) Whether All Tab Shows Combined is what lays this window out now: the bags' All tab, the window By
+-- Section, outside Global Inventory (View:Pref answers "none" for grp then).
+function View:AllCombinedHere()
+	if not (ns.db.allCombined and self.isMain and self.st and self.st.sheet == "All") then return false end
+	if ns.ui.global then return false end
+	return ns.db.grp == "type"
 end
 -- (1.4.1) A change of sort, view or grouping is a fresh layout: slots moved to the end of All Items this session go
 -- back to their real place.
@@ -90,6 +102,14 @@ function View:SetPref(key, value)
 		if key == "sort" then G.sort = value; return true end
 		if key == "grp" then G.grp = (value == "bag") and "type" or value; return true end
 		if key == "view" or key == "mergeStacks" then return true end
+	end
+	-- (2.5.0-beta18, Shweep: "merge both and add all to beta18"; Teozard's question on Shweep8/bagsmith#39) the toolbar's
+	-- Sections switch on an All tab that All Tab Shows Combined lays out as Combined: By Section there turns the setting
+	-- off, so the pick shows at once; Combined is what All already shows, so nothing changes (the window's own By
+	-- Section stays for the other tabs). By Bag changes the window as before.
+	if key == "grp" and self:AllCombinedHere() then
+		if value == "none" then return true end
+		if value == "type" then return ns:Set("allCombined", false) end
 	end
 	if SHEET_KEYS[key] then
 		local p = self:SheetPrefs(true)
@@ -300,6 +320,7 @@ local function textButton(parent, text, width, onClick, template, name)
 		if on and not self.classic then
 			local ok, art = pcall(CreateFrame, "Button", nil, self, template or "UIPanelButtonTemplate")
 			if not ok or not art then return end
+			art.bsArt = true   -- (2.5.0-beta6) the look only: a controller passes it over (Core/Controller.lua)
 			art:SetAllPoints(self)
 			art:EnableMouse(false)
 			if art.SetText then art:SetText("") end
@@ -465,6 +486,16 @@ function View:FooterNeed()
 	return math.ceil(PAD * 2 + MONEY_X + mw + 20 + right + 12)
 end
 -- (2.3.0-beta2) the narrowest the window may be right now, worked out apart from applying it: Auto Width starts from it
+-- (2.5.0-beta12) The records this window's search looks through, for the controller keyboard's suggestions: the bags',
+-- or the bank's (live at the bank, else as last seen)
+function View:SearchRecords()
+	if self.isBank then
+		local live = ns.bankItems
+		if type(live) == "table" and #live > 0 then return live end
+		return (ns.SavedBank and ns:SavedBank()) or {}
+	end
+	return ns.items or {}
+end
 function View:MinWidthNow()
 	local minW = math.max(View.MinWidthFor(self.isBank), self:FooterNeed())   -- (beta8) and the footer's text
 	-- (2.0.0-beta28) a sidebar of tabs inside the window takes its room from the list: the list keeps what it needs;
@@ -608,7 +639,7 @@ function View:Build()
 		self.titleDivider = title:CreateTexture(nil, "ARTWORK")
 		self.titleDivider:SetSize(1, 16)
 		-- (1.9.0-beta2, Shweep) Global Inventory: left of Travel Mode, the divider moving to its left
-		self.btnGlobal = iconButton(title, MEDIA .. "ui-globe.tga", "Global Inventory", function() self:SetGlobal(not ns.ui.global) end)
+		self.btnGlobal = iconButton(title, MEDIA .. "ui-globe.tga", "Global Inventory", function() self:ToggleGlobal() end)   -- (2.5.0-beta25) with its Loading line
 		self.btnGlobal.tipSub = function() return ns.ui.global and "Click to go back to your bags." or "Every item on your characters on this realm, in one list." end
 		self.btnGlobal:SetPoint("RIGHT", self.btnTravel, "LEFT", 0, 0)
 		self.titleDivider:SetPoint("RIGHT", self.btnGlobal, "LEFT", -4, 0)
@@ -693,6 +724,11 @@ function View:Build()
 		search:SetPoint("TOPRIGHT", title, "BOTTOMRIGHT", -70, -2)
 		search:SetHeight(TOOL_H)
 		search:SetAutoFocus(false)
+		search.bsSearch = true   -- (2.5.0-beta10) the controller's keyboard: a search starts without a capital
+		search.bsHint = function() return self.isBank and "Search your bank" or "Search your bags" end   -- (2.5.0-beta11) its hint
+		-- (2.5.0-beta12) the controller keyboard's title strip (Classic) and its suggestions: this window's own items
+		search.bsTitle = function() return self.isBank and "Search Your Bank" or "Search Your Bags" end
+		search.bsSuggest = function() return { recs = self:SearchRecords() } end
 		-- Above the drag band: in Travel Mode the search sits in the title row.
 		search:SetFrameLevel(drag:GetFrameLevel() + 3)
 		search:HookScript("OnTextChanged", function(box)
@@ -771,6 +807,7 @@ function View:Build()
 				local w = it[3] or 54
 				local b = CreateFrame("Button", nil, box, "BackdropTemplate")
 				b:SetSize(w, 18)
+				b.baseW = w   -- (2.5.0-beta20) its least width; wider when its words need it (View:FitSegments)
 				b:SetPoint("LEFT", box, "LEFT", sx, 0)
 				b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
 				b.label = fontString(b, faceFont(), "CENTER"); b.label:SetPoint("CENTER"); b.label:SetText(it[2])
@@ -854,7 +891,7 @@ function View:Build()
 		self.btnGrpMenu.chev:SetVertexColor(MUTED[1], MUTED[2], MUTED[3])
 		self.btnGrpMenu.riders = { self.btnGrpMenu.chev }
 		self.toolItems[#self.toolItems + 1] = { frame = self.btnGrpMenu, width = 88, gap = 14, onlyAt = 3 }
-		self.btnSort = textButton(tools, "Sort: quality", 96, function()
+		self.btnSort = textButton(tools, "Sort: Rarity", 96, function()
 			local modes, cur = { "quality", "name", "ilvl", "newest", "oldest", "off" }, self:Pref("sort")
 			local i = ns.IndexOf(modes, cur) or 1
 			-- A header sort is let go of, as always. (1.12.1-beta1) With one exception: a choice made on the other side
@@ -1261,8 +1298,47 @@ function View:ToolsTotal(level)
 	end
 	return w
 end
+-- (2.5.0-beta20, Shweep's screenshot on a handheld: "CombineBy SectionBy Bag") The Sections switch's buttons as wide as
+-- their words need, never narrower than they were drawn: the words are the game's small text in the chosen Font at
+-- Text Size, larger on some clients than the fixed widths (60, 64, 54) were made for. Measured on every toolbar layout
+-- (a font, Text Size or look change lays it out again). Classic lays the same buttons out its own way, from these
+-- widths (Classic.LayoutSegments). Returns "classic" when Classic laid the toolbar out itself.
+View.SEG_PAD = 4   -- the least room each side of a segment's words
+function View:FitSegments()
+	local changed = false
+	for _, box in ipairs(self.segBoxes or {}) do
+		for _, b in ipairs(box.btns or {}) do
+			local tw = (b.label and b.label.GetStringWidth and b.label:GetStringWidth()) or 0
+			local need = math.max(b.baseW or 0, math.ceil(tw) + View.SEG_PAD * 2)
+			if b.fitW ~= need then b.fitW = need; changed = true end
+			if not self.classicApplied and math.abs((b:GetWidth() or 0) - need) > 0.5 then changed = true end
+		end
+	end
+	if not changed then return false end
+	if self.classicApplied and ns.Classic and ns.Classic.LayoutSegments then
+		ns.Classic.LayoutSegments(self, true)   -- (it lays the toolbar out again)
+		return "classic"
+	end
+	for _, box in ipairs(self.segBoxes or {}) do
+		local sx = 1
+		for _, b in ipairs(box.btns or {}) do
+			local w = b.fitW
+			b.modernW = w
+			b:SetWidth(w); b:ClearAllPoints(); b:SetPoint("LEFT", box, "LEFT", sx, 0)
+			if b.divider then
+				b.divider:ClearAllPoints()
+				b.divider:SetPoint("TOP", box, "TOPLEFT", sx + w, -1); b.divider:SetPoint("BOTTOM", box, "BOTTOMLEFT", sx + w, 1)
+			end
+			sx = sx + w
+		end
+		box:SetSize(sx + 1, 20)
+		for _, item in ipairs(self.toolItems or {}) do if item.frame == box then item.width = sx + 1 end end
+	end
+	return true
+end
 function View:LayoutTools()
 	if not self.toolItems then return end
+	if self:FitSegments() == "classic" then return end   -- (2.5.0-beta20)
 	-- (1.9.0-beta19) the group labels in the chosen Font: measured again (a font change lays the header out anew)
 	for _, it in ipairs(self.toolItems) do if it.isLabel and it.frame.GetStringWidth then it.width = it.frame:GetStringWidth() end end
 	local avail = self.tools:GetWidth()
@@ -1336,7 +1412,8 @@ function View:LayoutTools()
 end
 
 -- (1.6.0) The toolbar's narrowest step: the Sort button without "Sort:", the Sections button naming the choice.
-local SORT_NAME = { quality = "Quality", name = "Name", ilvl = "iLvl", newest = "Newest", oldest = "Oldest", off = "Off" }
+-- (2.5.0-beta3, Shweep: "Rarity everywhere") the toolbar says Rarity, as Settings' Open Sorted By does
+local SORT_NAME = { quality = "Rarity", name = "Name", ilvl = "iLvl", newest = "Newest", oldest = "Oldest", off = "Off" }
 function View:SyncSortLabel()
 	local cs = ns:ActiveColSort(self.st, self)   -- (1.12.0-beta7, B6-A1: not a column that has left the row; 1.12.1-beta1: nor one this window doesn't have)
 	local name = cs and (ns.COL_LABEL[cs.key] or "Item") or (SORT_NAME[self:Pref("sort")] or self:Pref("sort"))
@@ -1512,6 +1589,7 @@ function View:FirstTab()
 	local hidden = {}
 	for _, t in ipairs(G and G.hiddenTabs or (self.isBank and db.bankHiddenTabs or db.hiddenTabs) or {}) do hidden[t] = true end
 	if not (ns.GearSets and ns.GearSets:Available()) then hidden.GearSets = true end
+	if self.isBank or (self.isMain and (ns.ui.global or ns.ui.owner)) then hidden.Recent = true end   -- (issue #35) your bags, this session
 	for _, id in ipairs(G and G.tabOrder or (self.isBank and db.bankTabOrder or db.tabOrder) or {}) do
 		if not hidden[id] then return id end
 	end
@@ -1751,6 +1829,8 @@ function View:ApplySkin()
 			ns.Classic:DressSmall(self, ns.db.skin == "classic")   -- does nothing in Modern unless dressed before
 		end
 	end
+	-- (2.5.0-beta16) the controller's focus glow follows the look (Classic's on the frame's border, as the game's)
+	if ns.Controller and ns.Controller.LookChanged then ns.Controller:LookChanged(self) end
 end
 
 
@@ -1850,7 +1930,8 @@ function View:ApplySize()
 		end
 		f:ClearAllPoints()
 		local p = db.point
-		f:SetPoint(p[1], UIParent, p[3], p[4], p[5] - (self.autoDrop or 0))
+		-- (2.5.0-beta20) asideX: nudged aside for Quick Setup's showing (QS:Beside), never saved
+		f:SetPoint(p[1], UIParent, p[3], p[4] + (self.asideX or 0), p[5] - (self.autoDrop or 0))
 		self.sizeProfile = db
 	elseif self.isBank then
 		f:SetSize(db.bankW, db.bankH)
@@ -2718,6 +2799,7 @@ function View:UpdateTabs()
 	for _, t in ipairs(G and G.hiddenTabs or (self.isBank and db.bankHiddenTabs or db.hiddenTabs)) do hidden[t] = true end
 	-- No equipment sets on this client: no Gear Sets tab.
 	if not (ns.GearSets and ns.GearSets:Available()) then hidden.GearSets = true end
+	if self.isBank or (self.isMain and (ns.ui.global or ns.ui.owner)) then hidden.Recent = true end   -- (issue #35) your bags, this session
 	-- (1.9.0-beta5, Shweep: "Can we show Gear Sets tab just disabled?") in Global Inventory: shown, greyed (beta4 hid it)
 	local gbl = self.isMain and ns.ui.global and true or false
 	local order = G and G.tabOrder or (self.isBank and db.bankTabOrder or db.tabOrder)
@@ -3012,6 +3094,45 @@ end
 -- (1.9.0-beta2) Global Inventory on or off. On: another character's view and Travel Mode step aside, a saved-bank or
 -- Gear Sets tab goes to All, and the search starts empty and focused. Off (the globe again, or closing the window):
 -- the tab, the search and the scroll come back as they were.
+-- (2.5.0-beta25, Shweep on beta24: "anything we can do to make sure you know it is loading") The globe: Global Inventory
+-- reads every character's items and draws a row for each, all in one go, so a line over the list says it's loading,
+-- and the list comes the next frame (the game draws the line first). Leaving it is quick: at once.
+View.GLOBAL_LOADING = "Loading Global Inventory..."
+function View:ShowLoading(on)
+	local host = self.scroll or self.frame
+	if not host then return end
+	local cover = self.loadingCover
+	if on and not cover then
+		cover = CreateFrame("Frame", nil, self.frame)
+		cover:SetAllPoints(host)
+		cover.bg = cover:CreateTexture(nil, "BACKGROUND")
+		cover.bg:SetAllPoints(cover)
+		cover.bg:SetColorTexture(0, 0, 0, 0.55)
+		cover.text = cover:CreateFontString(nil, "OVERLAY", ns.Fonts and ns.Fonts:Name("GameFontHighlight") or "GameFontHighlight")
+		cover.text:SetPoint("CENTER", cover, "CENTER", 0, 0)
+		cover.text:SetText(View.GLOBAL_LOADING)
+		cover:EnableMouse(true)   -- (the list under it waits)
+		self.loadingCover = cover
+	end
+	if not cover then return end
+	if on then
+		cover:SetFrameLevel((host.GetFrameLevel and host:GetFrameLevel() or 1) + 40)
+		cover:Show()
+	else
+		cover:Hide()
+	end
+end
+function View:ToggleGlobal()
+	if ns.ui.global or not (self.isMain and C_Timer and C_Timer.After) then return self:SetGlobal(not ns.ui.global) end
+	if self.globalPending then return end
+	self.globalPending = true
+	self:ShowLoading(true)
+	C_Timer.After(0, function()
+		self.globalPending = nil
+		if self.frame:IsShown() then self:SetGlobal(true) end
+		self:ShowLoading(false)
+	end)
+end
 function View:SetGlobal(on)
 	if not self.isMain then return end
 	on = on and true or false
@@ -3026,7 +3147,7 @@ function View:SetGlobal(on)
 		-- set aside with it and come back on leaving
 		local G = ns.Inventory and ns.Inventory:Settings()
 		if not ns.TAB_LABEL[self.st.sheet] then self.globalSaved.filters = self.st.filters; self.st.filters = ns.EmptyFilters() end
-		if self.st.sheet == "Bank" or self.st.sheet == "GearSets" or not ns.TAB_LABEL[self.st.sheet]
+		if self.st.sheet == "Bank" or self.st.sheet == "GearSets" or self.st.sheet == "Recent" or not ns.TAB_LABEL[self.st.sheet]
 			or (G and ns.IndexOf(G.hiddenTabs, self.st.sheet)) then self.st.sheet = "All" end
 		if self.st.filters then self.st.filters.text = "" end
 		if self.search then self.search:SetText("") end
@@ -4355,6 +4476,7 @@ function View:TabMenu(btn)
 	if not ns.TAB_LABEL[id] then
 		items[#items + 1] = { text = "Edit Tab...", gap = true, onClick = function() self:SetSheet(id); ns.Popups:OpenFilters(self, "edit", id) end }
 	end
+	if id == "Recent" then items[#items + 1] = { text = "Clear Recent", gap = true, onClick = function() ns:ClearRecent() end } end   -- (issue #35)
 	ns.ShowMenu(items, btn)
 end
 
@@ -4373,6 +4495,9 @@ function View:SetSheet(id)
 		if self.search then self.search:SetText("") end
 	end
 	ns:RefreshViews(true)
+	-- (2.5.0-beta21, Shweep's log on beta20: the list left unplaced coming back to All, where the scrollbar showed again)
+	-- a new tab can bring the scrollbar or take it away, which places the list anew: checked as on opening
+	if self.frame:IsShown() and self.ScheduleListPlaced then self:ScheduleListPlaced() end
 end
 
 function View:SetOwner(key)
@@ -4382,6 +4507,7 @@ function View:SetOwner(key)
 	if key and self.TravelOn and self:TravelOn() then return end
 	ns.ui.owner = key
 	if key and not BagSmithDB.cache[key] then ns.ui.owner = nil end
+	if ns.ui.owner and self.st and self.st.sheet == "Recent" then self.st.sheet = "All" end   -- (issue #35) Recent is your own bags'
 	ns:RefreshViews(true)
 	if ns.ui.owner then ns:Print("Viewing %s, read only.", BagSmithDB.cache[ns.ui.owner].name) end
 	if ns.ui.owner then ns:DebugOwner(ns.ui.owner) end
@@ -4666,8 +4792,16 @@ function View:PlaceScroll(classic)
 	sc:ClearAllPoints()
 	if self.big then
 		-- (1.5.5) Icons view has no column headers: the list starts where they would, not below their hidden row
+		-- (2.5.0-beta21, Shweep: "a blank bag (no item icons in All tab)", "Seems to only impact Icons View"; his /bs debug
+		-- read "list area 0x0 stale" with "header stale") The column header is hidden in Icons view, and the client can
+		-- leave a hidden frame unplaced: a list hung from it had no place then, and drew nothing. So in Icons view the list
+		-- hangs where the header's top does, from what the header hangs from (View:HeaderTopLeft); View:PlaceHeader
+		-- moves it with the header.
 		if self:Pref("view") == "list" and self.kind ~= "bag" then sc:SetPoint("TOPLEFT", self.header, "BOTTOMLEFT", 0, -2)
-		else sc:SetPoint("TOPLEFT", self.header, "TOPLEFT", 0, 0) end
+		else
+			local rel, relP, x, y = self:HeaderTopLeft()
+			if rel then sc:SetPoint("TOPLEFT", rel, relP, x, y) else sc:SetPoint("TOPLEFT", self.header, "TOPLEFT", 0, 0) end
+		end
 		-- (1.9.0-beta8) Global Inventory's Total row takes the list's last line, pinned above the tabs
 		local below = (self.totalRow and self.totalRow.on) and (self.totalRow:GetHeight() + 2) or 0
 		local base, y = self.tabs or self.footer, 4
@@ -4824,8 +4958,25 @@ function View:PlaceHeader(travel)
 	-- (beta29) and a little from the edge the handle is on (View:ListSteps)
 	local insL, insR = self:ListSteps()
 	self.header:ClearAllPoints()
-	self.header:SetPoint("TOPLEFT", above, "BOTTOMLEFT", ((above == self.title) and shift or 0) + insL, gap)
+	-- (2.5.0-beta21) headerNudge: View:EnsureListPlaced moves it 1 px for a frame, so a stale header is placed again
+	self.header:SetPoint("TOPLEFT", above, "BOTTOMLEFT", ((above == self.title) and shift or 0) + insL + (self.headerNudge or 0), gap)
 	self.header:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", (insR > 0) and -insR or 0, gap)
+	-- (2.5.0-beta21) in Icons view the list hangs from the header's spot, not the header (View:PlaceScroll): it follows,
+	-- where the game allows moving it (the item buttons it holds are protected in combat: after the fight then)
+	if self.scroll and self.big and not (self:Pref("view") == "list" and self.kind ~= "bag") then
+		ns:SafelyIf(self:CombatLocked(), "headerList" .. tostring(self.name), function() self:PlaceScroll() end)
+	end
+end
+-- (2.5.0-beta21) Where the column header's top-left hangs: the frame, its point and the offsets, as View:PlaceHeader
+-- (or the window's build) set them. The list hangs there in Icons view, where the header itself is hidden.
+function View:HeaderTopLeft()
+	local h = self.header
+	if not (h and h.GetNumPoints and h.GetPoint) then return nil end
+	for i = 1, h:GetNumPoints() do
+		local point, rel, relP, x, y = h:GetPoint(i)
+		if point == "TOPLEFT" and type(rel) == "table" and rel ~= h then return rel, relP or "TOPLEFT", x or 0, y or 0 end
+	end
+	return nil
 end
 
 -- The bag-strip button's icon. Modern: the toolbar icons' colors (resting

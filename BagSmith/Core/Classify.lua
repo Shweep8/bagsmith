@@ -130,6 +130,21 @@ function ns:IsKey(rec)
 	if ns.KEYRING and rec.bag == ns.KEYRING then return true end
 	return rec.classID ~= nil and rec.classID == CLASS.Key
 end
+-- (2.5.0-beta22, BearAE on Discord: "library collection books are "Reagents"", and Shweep: a built-in "Library Books"
+-- section, "yes, and yes 2.5") Forever's library collection books (Mummies: A Guide to the Unsavory Undead, Everyday
+-- Etiquette, Nar'thalas Almanac, Vol. 74...) are Miscellaneous: Reagent to the game, with no use spell to tell them by.
+-- Their tooltip does: each description ends "A fine addition to any library's collection." (Shweep's tooltips of
+-- three, one with two spaces before it; spaces are run together when read). Read only for an item that would be in
+-- Reagents. English only: in another language they stay in Reagents.
+ns.LIBRARY_WORDS = "a fine addition to any library"
+-- true, false, or nil while the item's tooltip isn't known (then the scanner is asked to look again when it is)
+function ns:IsLibraryBook(rec)
+	local U = ns.Usability
+	if type(rec) ~= "table" or not (U and U.TooltipHas) then return false end
+	local has = U:TooltipHas(rec, ns.LIBRARY_WORDS)
+	if has == nil and U:TextPending(rec) then ns:WaitForItem(rec.itemID) end   -- (a rescan when its data arrives; only that item's)
+	return has
+end
 function ns:Categorize(rec)
 	if ns:IsKey(rec) then return "Keys" end
 	if rec.quality == 0 then return "Junk" end
@@ -155,10 +170,13 @@ function ns:Categorize(rec)
 	elseif class == CLASS.Tradegoods or class == CLASS.Gem then cat = "TradeGoods"
 	elseif class == CLASS.Recipe then cat = "Recipes"
 	elseif class == CLASS.CurrencyTokenObsolete then cat = "Tokens"
-	elseif class == CLASS.Reagent then cat = "Reagents"
+	elseif class == CLASS.Reagent or (class == CLASS.Miscellaneous and sub == MISC_REAGENT) then
+		-- (2.5.0-beta22) a library collection book is a reagent to the game: Library Books, once its tooltip says so
+		local book = ns:IsLibraryBook(rec)
+		cat = book and "LibraryBooks" or "Reagents"
+		if book == nil then key = nil end   -- (its tooltip not known yet: asked again on the rescan its data brings)
 	elseif class == CLASS.Miscellaneous then
-		if sub == MISC_REAGENT then cat = "Reagents"
-		elseif rec.isCraftingReagent then cat = "TradeGoods"
+		if rec.isCraftingReagent then cat = "TradeGoods"
 		else cat = "Other" end
 	elseif rec.isCraftingReagent then cat = "TradeGoods"
 	else cat = "Other" end

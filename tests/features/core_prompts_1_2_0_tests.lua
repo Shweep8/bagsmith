@@ -64,7 +64,7 @@
 	-- BagSmith's own actions stamp the clock: a gear-set equip, a junk sale, an item click
 	n:Set("autoConfirm", true); n:Set("autoConfirmEverywhere", false)
 	clock = clock + 100
-	local b = n.Buttons.byBag[0][1]; b.hasItem = true
+	local b = n.Buttons.byBag[0][1]; b.filled = true
 	b:GetScript("OnClick")(b, "LeftButton")
 	check(P.lastAction == clock and P.lastActionWhat == "item click", "clicking an item in the bag counts as a BagSmith action")
 	-- safeguards: which BagSmith actions count

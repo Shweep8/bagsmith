@@ -75,7 +75,7 @@ end)()
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	local function tinted(id)
 		local t
-		n.Buttons:EachLive(function(b) if b.hasItem and b.rec and b.rec.itemID == id then t = b.unusableOverlay and b.unusableOverlay:IsShown() or false end end)
+		n.Buttons:EachLive(function(b) if b.filled and b.rec and b.rec.itemID == id then t = b.unusableOverlay and b.unusableOverlay:IsShown() or false end end)
 		return t
 	end
 	check(tinted(20001) == true and tinted(20002) == true, "the bags: the gun and the sword tinted red")
@@ -133,7 +133,7 @@ end)()
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	local function tinted(id)
 		local t
-		n.Buttons:EachLive(function(b) if b.hasItem and b.rec and b.rec.itemID == id then t = b.unusableOverlay and b.unusableOverlay:IsShown() or false end end)
+		n.Buttons:EachLive(function(b) if b.filled and b.rec and b.rec.itemID == id then t = b.unusableOverlay and b.unusableOverlay:IsShown() or false end end)
 		return t
 	end
 	check(tinted(20001) == true, "Guns not learned: the gun red")

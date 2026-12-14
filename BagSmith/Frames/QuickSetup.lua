@@ -87,7 +87,9 @@ QS.GO_W, QS.GO_H = 170, 32   -- the first and last page's one button
 -- the column shows beside the step's name.
 -- (2.0.0-beta10) nine (seven until then), so no step is taller than two rows of picture cards: Tab Position and
 -- Finishing Touches are new, and take the rows that made Sections, Item Icons and Tabs three rows tall.
-QS.STEPS = {
+-- (2.5.0-beta12) Every step, those shown only sometimes too (hide: Place Your Bags, with the Controller UI on); QS.STEPS is
+-- the ones there now (QS.RefreshSteps), so a step's number is its place among them.
+QS.ALL_STEPS = {
 	{ name = "Skin", key = "skin", ask = "Pick a look", line = "Modern is flat. Classic looks like the game's own windows.",
 		rows = { "skin" }, says = { "skin" } },
 	-- (2.0.1-beta1, Shweep's pick A) View and Sections set the bank too (SettingsPanel.lua, QS_BANK), and their lines say so
@@ -113,6 +115,30 @@ QS.STEPS = {
 			if db.sizeMode ~= "auto" then return "" end   -- (greyed: nothing said, as a greyed choice says nothing)
 			if db.autoHeight and db.autoWidth then return QS.TELL.autoBoth end
 			return (db.autoHeight and QS.TELL.autoHeight) or (db.autoWidth and QS.TELL.autoWidth) or QS.TELL.off
+		end },
+	-- (2.5.0-beta12, Shweep on the mockup: "can we make sure this is handled in Quick Setup too for Controller players fresh
+	-- downloading", then "add it to beta12 and build") Place Your Bags, under Windows: shown only with the Controller UI on
+	-- (hide), so a fresh install with a controller meets it on its first run; mouse players never see it (they drag the
+	-- title and the corner) and its place in the count and the bar isn't there for them. No Settings rows: a button that
+	-- starts Move & Size on the bags (the controller stays here; A or B brings it back, the line under it updated).
+	{ name = "Place Your Bags", key = "place", sub = true, ask = "Where do your bags go?", kicker = "WITH A GAMEPAD",   -- (2.5.0-beta28: Gamepad, his word)
+		line = "Move and size your bags right on your screen. You can do this again anytime from More Actions on the bags' toolbar, or Settings > Windows.",
+		rows = {}, noWhere = true,
+		hide = function() local c = ns.Controller; return not (c and c.On and c:On()) end,
+		draw = function(P) QS.DrawPlace(P) end,
+		tell = function() return QS.PlaceWhere(true) or "" end },
+	-- (2.5.0-beta28, Shweep: "ideally this is quick setup if using a controller, with the other controller only setting", then
+	-- "call it Gamepad Setup in Quick Setup") Gamepad Setup, right after Place Your Bags and like it shown only with the
+	-- Controller UI on: Wrap Around at the Edges and Wrap Around To (Settings > Windows > Gamepad), as picture cards
+	{ name = "Gamepad Setup", key = "gamepad", sub = true, ask = "What happens at the edge of your bags?", kicker = "WITH A GAMEPAD",
+		line = "At the far end of a row, with nothing more that way, your gamepad can go round to the other end, or out to your tabs at the side.",
+		rows = { "ctlWrap", "ctlWrapTo" },
+		hide = function() local c = ns.Controller; return not (c and c.On and c:On()) end,
+		tell = function()
+			local db = ns.db or {}
+			if db.ctlWrap == false then return QS.TELL.wrapOff end
+			if db.ctlWrapTo == "tabs" and Panel.WrapToWhy(db) == nil then return QS.TELL.wrapTabs end
+			return QS.TELL.wrapBags
 		end },
 	{ name = "Sections", key = "sections", ask = "Group your items?", line = "By type, by bag, or not at all. Your bags and bank both open this way.",
 		rows = { "grp", "reagent" }, says = { "grp" } },
@@ -185,6 +211,8 @@ QS.STEPS = {
 	{ name = "A Few More", key = "more", ask = "A few extras",
 		rows = { "sort", "autoSellJunk", "openAt", "minimap" } },
 }
+QS.STEPS = {}
+-- (filled at the end of this file, once QS.IndexOf is there: QS.RefreshSteps)
 QS.WELCOME = {
 	ask = "Welcome to BagSmith",
 	-- (2.0.0-beta11) his second line, without "in this setup" so it stays on one line. The line that told someone who
@@ -214,7 +242,9 @@ QS.TELL = { loot = "Loot", de = "Disenchant", off = "Off",
 	solidLock = "Solid, clicks go to the game", fadeHover = "Fades, brightens on mouseover",
 	fadeHoverLock = "Fades, brightens, no clicks",
 	-- (2.3.0-beta2) the Auto Size step's: which of the two grow
-	autoBoth = "Height and width", autoHeight = "Height", autoWidth = "Width" }
+	autoBoth = "Height and width", autoHeight = "Height", autoWidth = "Width",
+	-- (2.5.0-beta28) the Gamepad Setup step's
+	wrapBags = "Within your bags", wrapTabs = "To your tabs", wrapOff = "Stops at the edge" }
 -- the Helpers step's line, a sentence for each helper it shows
 QS.HELPERS = {
 	loot = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest.",
@@ -320,6 +350,7 @@ end
 -- The page: one step, drawn with Settings' own rows
 ------------------------------------------------------------------------
 function QS:Draw(P, db)
+	QS.RefreshSteps()   -- (2.5.0-beta12) the steps there now (the Controller UI may have switched)
 	local n = #QS.STEPS
 	P.frame.sub:SetText("")   -- (2.0.0-beta10) nothing beside the title: the count is in the footer
 	-- (2.0.0-beta36, BS35-01) the rows on the page now, for the step in hand: what the player sees, which is what Next
@@ -327,9 +358,12 @@ function QS:Draw(P, db)
 	QS.drawn = {}
 	if self.step >= 1 and self.step <= n then
 		local s = QS.STEPS[self.step]
+		-- (2.5.0-beta12) a word over the question, in the controller notes' lavender (Place Your Bags)
+		if s.kicker then P:Kicker(s.kicker, Panel.CONTROLLER_COLOR, QS.TitleIndent()) end
 		P:PageTitle(s.ask, QS.TitleIndent())   -- (2.3.0-beta5) past the Classic portrait
 		local line = s.lineFor and s.lineFor(s) or s.line   -- (2.0.0-beta35) the Helpers step's, by what it shows
 		if line then P:Text(line) end
+		if s.draw then s.draw(P) else   -- (2.5.0-beta12) a step drawn its own way
 		P:Card(s.name)
 		for _, id in ipairs(QS.Rows(s)) do
 			-- (2.3.0-beta2) a row with number rows beside its cards (the Auto Size step)
@@ -338,6 +372,11 @@ function QS:Draw(P, db)
 			QS.drawn[id] = true   -- (2.0.0-beta35) the rows it shows
 		end
 		P:CloseCard()
+		end
+		-- (2.5.0-beta5) the Combat step, with the Controller UI on: the controller's fight rule
+		if s.key == "combat" and Panel.ControllerCombatNote then Panel.ControllerCombatNote(P) end
+		-- (2.5.0-beta32) Gamepad Setup: Show Input Legend, as in Settings' Gamepad card
+		if s.key == "gamepad" and Panel.ControllerLegendNote then Panel.ControllerLegendNote(P) end
 		local where = (not s.noWhere) and QS.Where(s)
 		if where then P:Text(where) end
 	end
@@ -390,8 +429,9 @@ function QS:Build()
 	col.line = col:CreateTexture(nil, "ARTWORK"); col.line:SetWidth(1)
 	col.line:SetPoint("TOPLEFT", -10, 0); col.line:SetPoint("BOTTOMLEFT", -10, 0)
 	col.head = fs(col, "GameFontNormalSmall"); col.head:SetPoint("TOPLEFT", 8, -10); col.head:SetText("Your Setup")
-	col.rows = {}
-	for i, step in ipairs(QS.STEPS) do
+	col.rows, col.byKey = {}, {}
+	-- (2.5.0-beta12) a line for every step, kept by its key; the column shows the steps there now (QS:PlaceRows)
+	for i, step in ipairs(QS.ALL_STEPS) do
 		local b = CreateFrame("Button", nil, col)
 		b:SetHeight(QS.ROW_H - 2); b:SetPoint("TOPLEFT", 0, -(32 + (i - 1) * QS.ROW_H)); b:SetPoint("RIGHT", col, "RIGHT", 0, 0)
 		b.bar = b:CreateTexture(nil, "ARTWORK"); b.bar:SetTexture("Interface\\Buttons\\WHITE8X8"); b.bar:SetWidth(3)
@@ -408,7 +448,7 @@ function QS:Build()
 			-- (2.0.0-beta32) the line: the first of the run starts just under the name above it (6 over its own top: the
 			-- 2 between rows, then the lower half of the row above less the text's own half); the rest carry it on from
 			-- the gap above; the last stops at its middle, the others run to their foot
-			local prev, nextStep = QS.STEPS[i - 1], QS.STEPS[i + 1]
+			local prev, nextStep = QS.ALL_STEPS[i - 1], QS.ALL_STEPS[i + 1]
 			local first, last = not (prev and prev.sub), not (nextStep and nextStep.sub)
 			b.guide = b:CreateTexture(nil, "ARTWORK"); b.guide:SetTexture("Interface\\Buttons\\WHITE8X8"); b.guide:SetWidth(1)
 			b.guide:SetPoint("TOPLEFT", QS.GUIDE_X, first and 6 or 2)
@@ -427,11 +467,12 @@ function QS:Build()
 		b.value:SetPoint("LEFT", b.name, "RIGHT", 8, 0)
 		if b.value.SetWordWrap then b.value:SetWordWrap(false) end
 		b:SetHighlightTexture("Interface\\Buttons\\WHITE8X8"); b:GetHighlightTexture():SetVertexColor(1, 1, 1, 0.05)
-		b.step = i
+		b.step, b.key = i, step.key
 		b:SetScript("OnClick", function(btn) QS:Go(btn.step) end)
-		col.rows[i] = b
+		col.byKey[step.key] = b
 	end
 	self.col = col
+	self:PlaceRows()
 	-- the progress bar, under the header's line and across the window
 	local bar = CreateFrame("Frame", nil, f)
 	bar:SetHeight(QS.BAR_H)
@@ -468,6 +509,33 @@ function QS:Build()
 	self.sep = fs(foot, "GameFontNormal", "CENTER"); self.sep:SetText("|")
 end
 
+-- (2.5.0-beta12) Your Setup's lines for the steps there now, one under the other, each numbered as its step; a step
+-- under another keeps its guide from the one above it to the last of the run among them
+function QS:PlaceRows()
+	local col = self.col
+	if not col then return end
+	QS.RefreshSteps()
+	local rows = col.rows
+	for i = #rows, 1, -1 do rows[i] = nil end
+	local here = {}
+	for i, st in ipairs(QS.STEPS) do
+		local b = col.byKey[st.key]
+		rows[i], b.step, here[b] = b, i, true
+		b:ClearAllPoints(); b:SetPoint("TOPLEFT", 0, -(32 + (i - 1) * QS.ROW_H)); b:SetPoint("RIGHT", col, "RIGHT", 0, 0)
+		b:Show()
+		if b.guide then
+			local prev, nextStep = QS.STEPS[i - 1], QS.STEPS[i + 1]
+			local first, last = not (prev and prev.sub), not (nextStep and nextStep.sub)
+			if first ~= b.guideFirst or last ~= b.guideLast then
+				b.guide:ClearAllPoints()
+				b.guide:SetPoint("TOPLEFT", QS.GUIDE_X, first and 6 or 2)
+				b.guide:SetPoint("BOTTOMLEFT", QS.GUIDE_X, last and (QS.ROW_H / 2 - 1) or 0)
+				b.guideFirst, b.guideLast = first, last
+			end
+		end
+	end
+	for _, b in pairs(col.byKey) do if not here[b] then b:Hide() end end
+end
 -- (2.3.0-beta8, Shweep, a screenshot of the last step in Classic: "found a minor bug - only in classic") The progress
 -- bar's width, the same for the bar and its fill: in Classic from the portrait's right (beta6), in Modern across the
 -- list. The fill was worked out from Modern's width in both, so in Classic a full bar ran 50 past the window's edge.
@@ -653,6 +721,7 @@ function QS:Sync()
 	-- Your Setup
 	self.col.line:SetColorTexture(lr, lg, lb)
 	self.col.head:SetTextColor(Skins:Color("muted"))
+	self:PlaceRows()   -- (2.5.0-beta12) the rows of the steps there now
 	for i, b in ipairs(self.col.rows) do
 		local here = i == step
 		local picked = self.picked[i] and not here
@@ -741,6 +810,7 @@ function QS:Open(auto, at)
 	-- the bags open after Quick Setup has closed (one opened by hand stays)
 	if ns.WhatsNew and ns.WhatsNew.Withdraw then ns.WhatsNew:Withdraw() end
 	self.step, self.picked, self.importedName = 0, {}, nil
+	QS.RefreshSteps()   -- (2.5.0-beta12) the steps there now
 	-- (2.0.0-beta36, BS35-02) where a reload left it, by the steps' keys: a key this version does not have is the first page
 	if type(at) == "table" then
 		self.step = QS.IndexOf(at.at) or 0
@@ -750,6 +820,8 @@ function QS:Open(auto, at)
 		end
 	end
 	self.opened = auto and "auto" or (at and "resume" or "hand")
+	-- (2.5.0-beta20) where the controller starts in Settings while Quick Setup is open (Next, back from placing the bags)
+	f.ctlFirst = QS.FirstStop
 	if Panel.MarkPageSeen then Panel:MarkPageSeen(Panel.NEW_QUICK) end   -- (2.0.0-beta11) its NEW tag goes, from the next time Settings opens
 	Panel:ApplyPosition()
 	self:Chrome(true)
@@ -783,16 +855,159 @@ function QS:Beside()
 	bl, br, fl, fr, fb = bl * bs, br * bs, fl * ws, fr * ws, fb * ws
 	if fr <= bl or fl >= br then return end   -- already side by side
 	local to = bl - 12 - (fr - fl)
-	if to < 8 then return end   -- no room to the left of the bags: leave it, the player can drag either
+	if to < 8 then
+		-- (2.5.0-beta20, Shweep on a handheld: "hard to see each other as they overlap ... could they be more separated
+		-- left and right?") No room left of the bags: Quick Setup at the screen's left edge, and the bags, still where
+		-- BagSmith first puts them (nothing dragged), nudged right just enough to clear it, as far as the screen allows.
+		-- For this showing only: nothing is saved, and both go back when Quick Setup closes (QS:Leave).
+		f:ClearAllPoints()
+		f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 8, fb)
+		self.movedBeside = true
+		local need = 8 + (fr - fl) + 12 - bl
+		local W = UIParent.GetWidth and UIParent:GetWidth() or 0
+		if need > 0 and main and QS.BagsUntouched() and W > 0 then
+			local shift = math.min(need, math.max(0, (W - 8) - br))
+			if shift > 0 and main.ApplySize then main.asideX = shift / (bs > 0 and bs or 1); main:ApplySize() end
+		end
+		return
+	end
 	f:ClearAllPoints()
 	f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", to, fb)
 	self.movedBeside = true
 end
+-- (2.5.0-beta20) The bags still where BagSmith first puts them (their place never dragged or moved)
+function QS.BagsUntouched()
+	local p, d = ns.db and ns.db.point, ns.DEFAULTS and ns.DEFAULTS.point
+	if type(p) ~= "table" or type(d) ~= "table" then return false end
+	for i = 1, 5 do if p[i] ~= d[i] then return false end end
+	return true
+end
+-- (2.5.0-beta20) The bags nudged aside for Quick Setup go back to their own place
+function QS.BagsBack()
+	local main = ns.Window and ns.Window.main
+	if main and main.asideX then main.asideX = nil; if main.ApplySize then main:ApplySize() end end
+end
 
+-- (2.5.0-beta12) The Controller UI switched on or off: the steps follow, and an open Quick Setup is drawn again
+function QS:ControllerChanged()
+	if QS.RefreshSteps() and Panel.wizard == QS and Panel.frame and Panel.frame:IsShown() then Panel:Refresh() end
+end
+-- (2.5.0-beta12) Place Your Bags: the button that starts Move & Size on the bags, and where they are now
+QS.PLACE = { button = "Move & Size Now", now = "Your bags now: %s, %s." }
+-- Where the bags are on the screen, in a word or two ("bottom right"); cap: with a capital (Your Setup's column)
+function QS.PlaceWhere(cap)
+	local v = ns.Window and ns.Window.main
+	local f = v and v.frame
+	local W, H = UIParent and UIParent:GetWidth(), UIParent and UIParent:GetHeight()
+	local L, B, w, hh
+	if f and f.GetRect and W and H and W > 0 and H > 0 then
+		local ok, l, b, ww, h2 = pcall(f.GetRect, f)
+		if ok and l and b and ww and h2 then
+			local s = ((f.GetEffectiveScale and f:GetEffectiveScale()) or 1) / ((UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1)
+			L, B, w, hh = l * s, b * s, ww * s, h2 * s
+		end
+	end
+	local h, vv
+	if L then
+		-- the side it's nearer: its gap to that edge less than half the other side's
+		local gl, gr, gb, gt = L, W - (L + w), B, H - (B + hh)
+		h = (gl < gr / 2 and "left") or (gr < gl / 2 and "right") or nil
+		vv = (gb < gt / 2 and "bottom") or (gt < gb / 2 and "top") or nil
+	else
+		-- not laid out yet: the corner its saved place is measured from
+		local p = ns.db and ns.db.point
+		local pt = type(p) == "table" and tostring(p[1]) or ""
+		h = (pt:find("LEFT") and "left") or (pt:find("RIGHT") and "right") or nil
+		vv = (pt:find("TOP") and "top") or (pt:find("BOTTOM") and "bottom") or nil
+	end
+	local t = (vv and h) and (vv .. " " .. h) or (vv or h or "middle")
+	if cap then t = t:sub(1, 1):upper() .. t:sub(2) end
+	return t
+end
+function QS.PlaceLine()
+	local size = (Panel.SizeSummary and ns.db) and Panel.SizeSummary(ns.db) or ""
+	if size ~= "" then size = size:sub(1, 1):lower() .. size:sub(2) end
+	return QS.PLACE.now:format(QS.PlaceWhere(false), size)
+end
+function QS.DrawPlace(P)
+	P:Button(QS.PLACE.button, function() QS:PlaceNow() end)
+	P:Text(QS.PlaceLine(), "text")
+end
+-- (2.5.0-beta20, Shweep on a handheld: "hard to figure out how to leave out and get back into quick setup ... feel easier
+-- to leave when done? I ended up moving and then staying and then closing out of all windows") A round trip: Quick Setup
+-- steps aside while you move and size (nothing over your bags; its step kept, as a reload keeps it), the strip's Done
+-- says Back to Quick Setup, and Done or Back brings it back on this step with the controller on Next. With Lock Windows
+-- on (a question comes first) it stays as it was.
+function QS:Here()
+	local done = {}
+	for i, st in ipairs(QS.STEPS) do if self.picked[i] then done[#done + 1] = st.key end end
+	return { at = QS.KeyOf(self.step), done = done }
+end
+function QS:PlaceNow()
+	local ctl = ns.Controller
+	if not (ctl and ctl.MoveSizeStart) then return false end
+	local main = ns.Window and ns.Window.main
+	local aside = not ns:WindowsLocked() and Panel.frame and Panel.frame:IsShown()
+	local back = self:Here()
+	local function onEnd()
+		if aside then
+			local function reopen() QS.landOnNext = true; QS:Open(false, back) end
+			-- a fight starting ended it (the bags close then): back once the fight is over
+			local fighting = (InCombatLockdown and InCombatLockdown()) or (UnitAffectingCombat and UnitAffectingCombat("player"))
+			if fighting then QS.afterCombat = reopen else reopen() end
+		elseif Panel.wizard == QS and Panel.frame and Panel.frame:IsShown() then
+			Panel:Refresh()
+		end
+	end
+	if aside then Panel.frame:Hide() end   -- (Quick Setup leaves: the bags go back to their own place first)
+	local ok = ctl:MoveSizeStart(main, { fromSetup = true, onEnd = onEnd, doneWord = ctl.MS_BACK_SETUP })   -- (2.5.0-beta25: its word, Quick Setup's alone)
+	if not ok and aside and not ctl.moveSize then QS:Open(false, back) end   -- (refused: a fight) back as it was
+	return ok
+end
+-- (2.5.0-beta20) Back from placing the bags: the controller lands on Next
+function QS.FirstStop()
+	if QS.landOnNext and Panel.wizard == QS and QS.buttons and QS.buttons.next and QS.buttons.next:IsShown() then return QS.buttons.next end
+	return nil
+end
 -- (2.3.1-beta3) a step that doesn't apply as things are set (Auto Size, with Window Size on Scalable): passed by
 function QS.Off(i)
 	local s = QS.STEPS[i]
 	return s and s.off and s.off() and true or false
+end
+-- (2.5.0-beta12) The steps there now, from every step: one that isn't there as things are (Place Your Bags without the
+-- Controller UI) is left out, so it's not in Your Setup, the count or the bar. Kept in place (the same table). Changed
+-- while Quick Setup runs (the Controller UI switched on or off), the step in hand and the steps gone through stay, by
+-- their keys. True when the list changed.
+function QS.RefreshSteps()
+	local want = {}
+	for _, st in ipairs(QS.ALL_STEPS) do if not (st.hide and st.hide()) then want[#want + 1] = st end end
+	local same = #want == #QS.STEPS
+	if same then for i, st in ipairs(want) do if QS.STEPS[i] ~= st then same = false; break end end end
+	if same then return false end
+	local n = #QS.STEPS
+	local step = QS.step or 0
+	local hereKey = (step >= 1 and step <= n) and QS.STEPS[step].key or nil
+	local after = step > n and n > 0
+	local done = {}
+	for i in pairs(QS.picked or {}) do local st = QS.STEPS[i]; if st then done[st.key] = true end end
+	for i = #QS.STEPS, 1, -1 do QS.STEPS[i] = nil end
+	for i, st in ipairs(want) do QS.STEPS[i] = st end
+	local picked = {}
+	for i, st in ipairs(QS.STEPS) do if done[st.key] then picked[i] = true end end
+	QS.picked = picked
+	if after then QS.step = #QS.STEPS + 1
+	elseif hereKey then
+		local at = QS.IndexOf(hereKey)
+		if not at then
+			-- the step in hand went: the next one there after it
+			local past = false
+			for _, st in ipairs(QS.ALL_STEPS) do
+				if st.key == hereKey then past = true elseif past and QS.IndexOf(st.key) then at = QS.IndexOf(st.key); break end
+			end
+		end
+		QS.step = at or math.min(step, #QS.STEPS + 1)
+	end
+	return true
 end
 -- the next step on from here, one way or the other, passing by those that don't apply
 function QS.NextFrom(i, dir)
@@ -840,9 +1055,11 @@ function QS:Exit() Panel:Hide() end
 function QS:Leave()
 	if Panel.wizard ~= self then return end
 	Panel.wizard = nil
+	QS.landOnNext = nil   -- (2.5.0-beta20)
 	ns.ShareWindowImported = nil   -- an import box left open no longer ends in Quick Setup
 	self:Chrome(false)
 	if self.movedBeside then self.movedBeside = nil; Panel:ApplyPosition() end
+	QS.BagsBack()   -- (2.5.0-beta20)
 end
 function QS:OpenSettings()
 	Panel:Show()   -- (Settings asked for: Quick Setup steps aside there)
@@ -941,3 +1158,5 @@ ns:On("PLAYER_REGEN_ENABLED", function()
 	local fn = QS.afterCombat
 	if fn then QS.afterCombat = nil; fn() end
 end)
+
+QS.RefreshSteps()   -- (2.5.0-beta12) the steps there as the file loads (again whenever Quick Setup draws)

@@ -71,6 +71,9 @@
 		local n = M.loadAddon("BagSmith")
 		local gpns = dofile("tests/companion_loader.lua")(M, "BagSmith_Gamepad", "BagSmith_Gamepad")
 		M.fire("ADDON_LOADED", "BagSmith"); M.fire("ADDON_LOADED", "BagSmith_Gamepad"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
+		-- (by design since 2.5.0-beta8: BagSmith parks the game's closed bag frames from the start, so the set puts the
+		-- combined bag back where each scenario wants it; this set is about how the observer names a parent)
+		cb:SetParent(opts.parked and parked or ContainerFrameContainer)
 		S.n, S.GP, S.gpns = n, gpns.Gamepad, gpns
 		-- count every call into the share window and any EditBox focus
 		S.shareCalls = 0

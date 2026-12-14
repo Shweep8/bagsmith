@@ -168,7 +168,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	if r then r.box:SetChecked(true); r.box:GetScript("OnClick")(r.box); settle(M) end
 	check(n.db.movingHover == true, skin .. ": ticking it turns it on")
 	n.version = "2.2.0-beta4"
-	check(P.NEW.release == "2.4" and P.NEW.keys.movingHover == nil and P.NEW.heads["window/Opacity, Fading & Combat"] == nil and not P:InRelease("keys", "movingHover"), skin .. ": the row and its folded card were listed NEW in 2.2; 2.4's list does not carry them")   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; it is 2.4's now)
+	check(P.NEW.release == "2.5" and P.NEW.keys.movingHover == nil and P.NEW.heads["window/Opacity, Fading & Combat"] == nil and not P:InRelease("keys", "movingHover"), skin .. ": the row and its folded card were listed NEW in 2.2; 2.4's list does not carry them")   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.5.0-beta18: each release's NEW list replaces the last; it is 2.5's now, Teozard's two settings)
 	P.moreOpen = {}
 	P:Refresh(); settle(M)
 	local m = more(P, "Opacity, Fading & Combat")

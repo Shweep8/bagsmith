@@ -342,7 +342,7 @@ for _, view in ipairs({ "icons", "list" }) do
 	local RED = { [10001] = true, [10002] = true }
 	local n, M, P = boot("classic", { view = view }, { armor = 6, red = RED })
 	n.Window:Show(); M.runTimers(); M.runTimers()
-	local function btn(id) local f; n.Buttons:EachLive(function(b) if b.hasItem and b.rec and b.rec.itemID == id then f = b end end); return f end
+	local function btn(id) local f; n.Buttons:EachLive(function(b) if b.filled and b.rec and b.rec.itemID == id then f = b end end); return f end
 	local S = "Classic, " .. view .. " view: "
 	local b1, b3 = btn(10001), btn(10003)
 	local o = b1 and b1.unusableOverlay
@@ -373,7 +373,7 @@ do
 	-- Modern from the start
 	local n, M, P = boot("modern", { view = "icons" }, { armor = 4, red = { [10001] = true } })
 	n.Window:Show(); M.runTimers(); M.runTimers()
-	local function btn(id) local f; n.Buttons:EachLive(function(b) if b.hasItem and b.rec and b.rec.itemID == id then f = b end end); return f end
+	local function btn(id) local f; n.Buttons:EachLive(function(b) if b.filled and b.rec and b.rec.itemID == id then f = b end end); return f end
 	local o = btn(10001).unusableOverlay
 	check(o and o:IsShown() and o.texture == FLAT and o.color[1] == 1 and o.color[2] == 0 and o.color[3] == 0 and o.color[4] == 0.35 and not o.colorTexture and o.allPoints == btn(10001).icon,
 		"Modern: the tint is a plain square over the icon, red at the opacity set")
@@ -383,7 +383,7 @@ do
 	-- the look changed with nothing decorating the buttons again: the frame's own pass gives the tint its shape
 	local n, M, P = boot("classic", { view = "icons" }, { armor = 4, red = { [10001] = true } })
 	n.Window:Show(); M.runTimers(); M.runTimers()
-	local function btn(id) local f; n.Buttons:EachLive(function(b) if b.hasItem and b.rec and b.rec.itemID == id then f = b end end); return f end
+	local function btn(id) local f; n.Buttons:EachLive(function(b) if b.filled and b.rec and b.rec.itemID == id then f = b end end); return f end
 	local b = btn(10001)
 	check(b.unusableOverlay.texture == MASK, "(setup) Classic: the contour")
 	local decorated = 0
@@ -433,7 +433,7 @@ do
 	local n, M, P = boot("classic", { view = "icons" }, { armor = 4, red = { [10001] = true }, noMasks = true })
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	local b
-	n.Buttons:EachLive(function(x) if x.hasItem and x.rec and x.rec.itemID == 10001 then b = x end end)
+	n.Buttons:EachLive(function(x) if x.filled and x.rec and x.rec.itemID == 10001 then b = x end end)
 	check(b and b.classicMask == nil and b.unusableOverlay and b.unusableOverlay:IsShown() and b.unusableOverlay.texture == FLAT and b.unusableOverlay.color[4] == 0.35,
 		"without mask textures the artwork is not cut, and the tint stays the square it covers")
 	check((n.errors or 0) == 0, "no errors")

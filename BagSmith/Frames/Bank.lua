@@ -201,6 +201,7 @@ local function makeSlot(parent, i)
 	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	b:RegisterForDrag("LeftButton")
 	b:SetScript("OnClick", slotClick)
+	b.bsBagSlot = true   -- (2.5.0-beta15) a bag slot, for the controller (Y's menu, its words while holding a bag)
 	-- A secure overlay for the purchasable slot: its click is passed to
 	-- Blizzard's purchase button, so the purchase runs as Blizzard's code.
 	b.secureBuy = CreateFrame("Button", nil, b, "SecureActionButtonTemplate")
@@ -291,6 +292,9 @@ function Bank:FillBar(bar)
 		else
 			b.secureBuy:Hide()
 		end
+		-- (2.5.0-beta14) with a controller, the purchase overlay is where it stops, not the slot under it (both had the
+		-- same middle, and the overlay could never be reached)
+		if ns.Controller and ns.Controller.PassUnder then ns.Controller:PassUnder(b, target ~= nil) end
 		if ns.BagBar then ns.BagBar:SlotCount(b) end   -- (2.4.0-beta1) its own free slots, as the bags strip
 		b:ClearAllPoints(); b:SetPoint("LEFT", bar, "LEFT", x, 0)
 		b:Show()

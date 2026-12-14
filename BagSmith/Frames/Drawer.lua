@@ -25,6 +25,14 @@ function Drawer:Create()
 	-- The Currencies button follows the drawer itself, however it closes.
 	local function syncButton() local m = ns.Window.main; if m and m.btnCurrency then m.btnCurrency:SetActive(f:IsVisible() and true or false) end end
 	f:HookScript("OnShow", syncButton); f:HookScript("OnHide", syncButton)
+	-- (2.5.0-beta25, Shweep on beta24: "Can't get to Currency Panel anymore after opening it") with a controller, the
+	-- bags' ways into it and out of it are read again once it opens, closes or changes (Core/Controller.lua)
+	-- (2.5.0-beta32) and Filters, open beside the bags where BagSmith put it, moves past it (Popups:FollowBeside)
+	local function beside()
+		if ns.Controller and ns.Controller.BesideChanged then ns.Controller:BesideChanged() end
+		if ns.Popups and ns.Popups.FollowBeside then ns.Popups:FollowBeside() end
+	end
+	f:HookScript("OnShow", beside); f:HookScript("OnHide", beside)
 	f:SetWidth(WIDTH)
 	f:SetFrameStrata("HIGH")
 	f:EnableMouse(true)
@@ -180,6 +188,8 @@ local function row(f, i)
 	r.down:SetSize(20, 20); r.down:SetPoint("RIGHT", 0, 0)
 	r.remove = ns.IconButton(r, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Stop Tracking", function(b) ns.Marks:Untrack(b:GetParent().id); Drawer:Refresh() end)
 	r.remove:SetSize(16, 16); r.remove:SetPoint("RIGHT", -2, 0)
+	-- (2.5.0-beta24) with a controller the row is the stop: Select pins it, More Actions has the rest (Core/Controller.lua)
+	if ns.Controller and ns.Controller.DrawerRowMade then ns.Controller:DrawerRowMade(r) end
 	f.rows[i] = r
 	return r
 end
@@ -284,6 +294,7 @@ function Drawer:Refresh()
 	f.add:SetShown(not owner and not global); f.addHint:SetShown(not owner and not global)
 	if owner or global then for _, s in ipairs(f.suggest) do s:Hide() end end
 	if ns.Classic and self.frame then ns.Classic:DressButtons(self.frame) end
+	if ns.Controller and ns.Controller.BesideChanged then ns.Controller:BesideChanged() end   -- (2.5.0-beta25) its rows changed
 end
 
 -- Add Item: candidates matching the typed name (items BagSmith has seen),

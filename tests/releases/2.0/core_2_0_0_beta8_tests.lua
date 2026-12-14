@@ -354,7 +354,8 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- it left the card it was buried in
 	click(M, more(P, "Move, Pin and Hide Sections"))
 	local k = keysShown(P)
-	check(more(P, "Move, Pin and Hide Sections").open and not k.pinnedHighlight and not k.pinnedHighlightAlpha and #shown(P, "check") == 2 and #shown(P, "list") == 1, skin .. ": Move, Pin and Hide Sections holds its list and no highlight setting")
+	-- (by design since issue #35: the Sections card has three switches, All Tab Shows Combined under Open with Sections)
+	check(more(P, "Move, Pin and Hide Sections").open and not k.pinnedHighlight and not k.pinnedHighlightAlpha and #shown(P, "check") == 3 and #shown(P, "list") == 1, skin .. ": Move, Pin and Hide Sections holds its list and no highlight setting")
 	-- search and links
 	P:ShowPage("look"); M.runTimers()
 	P:SetQuery("highlight pinned sections"); M.runTimers()
@@ -407,7 +408,7 @@ do
 	-- (by design since 2.0.0-beta26: forty-two with Tab Type's fourth, Icons and Names; it was forty-one)
 	-- (by design since 2.0.0-beta28: forty-four with Collapsible Tabs' two; it was forty-two)
 	-- (by design since 2.0.0-beta31: forty-six with Hide Tabs in Travel Mode's two; it was forty-four)
-	check(inside and count == 56, "both inside the 120 by 56 field, square and flat; fifty-six drawings in all")   -- (by design since 2.3.0-beta1: forty-nine with Dim Junk Look's three, Sepia, Grayscale and Black and White; it was forty-six)   -- (by design since 2.3.0-beta2: Dim Junk as four cards: Dim Junk's Off, Sepia, Grayscale and Black and White in place of Dim Junk Look's three)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: fifty-four with their four, Off and On each)   -- (by design since 2.3.0-beta4: fifty-six with Unusable Items' two, Red Overlay and Off)
+	check(inside and count == 60, "both inside the 120 by 56 field, square and flat; sixty drawings in all")   -- (by design since 2.5.0-beta28: Wrap Around at the Edges' two and Wrap Around To's two, for Quick Setup's Gamepad Setup)   -- (by design since 2.3.0-beta1: forty-nine with Dim Junk Look's three, Sepia, Grayscale and Black and White; it was forty-six)   -- (by design since 2.3.0-beta2: Dim Junk as four cards: Dim Junk's Off, Sepia, Grayscale and Black and White in place of Dim Junk Look's three)   -- (by design since 2.3.0-beta2: Auto Width and Auto Height: fifty-four with their four, Off and On each)   -- (by design since 2.3.0-beta4: fifty-six with Unusable Items' two, Red Overlay and Off)
 	check((n.errors or 0) == 0, "no errors")
 end
 

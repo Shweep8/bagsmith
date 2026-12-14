@@ -401,11 +401,11 @@ do
 	local e = (function() for _, x in ipairs(n.WhatsNew.ENTRIES) do if x.v == "2.1.0" then return x end end return { items = {} } end)()   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.1 card found by its version, not its place)
 	check(e.v == "2.1.0" and e.heading == "BagSmith 2.1" and #e.items == 3, "What's New: the 2.1 card, three bullets")
 	check(n.WhatsNew:Pending(), "it is waiting for someone who saw 2.0's")
-	local n2 = select(1, boot("modern", nil, "2.4.0"))   -- (by design since 2.3.0-beta1: under 2.3 someone who saw only 2.2's card has 2.3's waiting; seen 2.3 here)   -- (by design since 2.4.0-beta1: and 2.4's after it; seen 2.4 here)
+	local n2 = select(1, boot("modern", nil, "2.5.0"))   -- (by design since 2.3.0-beta1: under 2.3 someone who saw only 2.2's card has 2.3's waiting; seen 2.3 here)   -- (by design since 2.4.0-beta1: and 2.4's after it; seen 2.4 here)   -- (by design since 2.5.0-beta31: and 2.5's; seen 2.5 here)
 	n2.version = ver
 	check(not n2.WhatsNew:Pending(), "and not for someone who has seen it")   -- (by design since 2.2.0-beta1: under 2.2 someone who saw only 2.1's card has 2.2's waiting; seen 2.2 here)
 	-- Settings' NEW tags: 2.1's
 	local P = n.SettingsPanel
-	check(P.NEW.release == "2.4" and P.NEW.keys.hideCleanBtn == nil and next(P.NEW.buttons) == nil, "Settings' NEW list is 2.4's now, which no longer names Hide the Clean Up Button")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; it is 2.4's now)
+	check(P.NEW.release == "2.5" and P.NEW.keys.hideCleanBtn == nil and P.NEW.buttons["Hide the Clean Up Button"] == nil, "Settings' NEW list is 2.4's now, which no longer names Hide the Clean Up Button")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last)   -- (by design since 2.3.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.4.0-beta1: each release's NEW list replaces the last; it is 2.4's now)   -- (by design since 2.5.0-beta18: each release's NEW list replaces the last; it is 2.5's now, Teozard's two settings)   -- (by design since 2.5.0-beta32: 2.5's list has a button of its own, Move & Size Your Bags; 2.1's is the one checked gone)
 	check(P:InRelease("keys", "hideCleanBtn") == false and P:InRelease("keys", "tabStyle") == false, "2.0's and 2.1's tags are no longer new")   -- (by design since 2.2.0-beta1: each release's NEW list replaces the last)
 end

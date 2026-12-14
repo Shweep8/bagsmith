@@ -39,6 +39,7 @@ function ns.ShowLink(title, url)
 	local f = Popups.link
 	if not f then
 		f = CreateFrame("Frame", "BagSmithLink", UIParent, "BackdropTemplate")
+		if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta14) with a controller: handed over like the other windows
 		f:SetSize(420, 132)
 		f:SetFrameStrata("FULLSCREEN_DIALOG")
 		f:SetClampedToScreen(true)
@@ -55,6 +56,7 @@ function ns.ShowLink(title, url)
 		f.edit = CreateFrame("EditBox", "BagSmithLinkBox", f, "InputBoxTemplate")
 		f.edit:SetHeight(22); f.edit:SetPoint("TOPLEFT", 22, -60); f.edit:SetPoint("TOPRIGHT", -18, -60)
 		f.edit:SetAutoFocus(false)
+		f.edit.bsNoTyping = true   -- (2.5.0-beta10) only to copy from: the controller's keyboard passes it over
 		f.edit:SetScript("OnTextChanged", function(e, user) if user and e:GetText() ~= f.url then e:SetText(f.url); e:HighlightText() end end)
 		f.edit:SetScript("OnEditFocusGained", function(e) e:HighlightText() end)
 		f.edit:SetScript("OnMouseUp", function(e) e:HighlightText() end)
@@ -94,6 +96,7 @@ function ns.ShareWindow(mode, mode2)
 	local f = Popups.share
 	if not f then
 		f = CreateFrame("Frame", "BagSmithShare", UIParent, "BackdropTemplate")
+		if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta14) with a controller: handed over like the other windows
 		f:SetSize(440, 270)
 		f:SetFrameStrata("DIALOG")
 		f:SetClampedToScreen(true)
@@ -113,11 +116,13 @@ function ns.ShareWindow(mode, mode2)
 		f.scroll:SetPoint("TOPLEFT", 6, -6); f.scroll:SetPoint("BOTTOMRIGHT", -6, 6)
 		f.edit = CreateFrame("EditBox", nil, f.scroll)
 		f.edit:SetMultiLine(true); f.edit:SetAutoFocus(false); f.edit:SetFontObject(ChatFontNormal)
+		f.edit.bsNoTyping = true   -- (2.5.0-beta10) a profile's code, pasted or copied: not typed on the controller's keyboard
 		f.edit:SetWidth(440 - 32 - 12)
 		f.scroll:SetScrollChild(f.edit)
 		f.scroll:EnableMouseWheel(true)
 		f.scroll:SetScript("OnMouseWheel", function(sf, d) sf:SetVerticalScroll(math.max(0, (sf:GetVerticalScroll() or 0) - d * 20)) end)
 		f.box:EnableMouse(true); f.box:SetScript("OnMouseDown", function() f.edit:SetFocus() end)
+		f.box.bsNoNav = true   -- (2.5.0-beta14) a stop for the game's navigation (its mouse script) where A does nothing: passed over
 		f.edit:SetScript("OnEscapePressed", function() f:Hide() end)
 		-- Share: the code stays as it is, selected; Ctrl+C (Cmd+C) says Copied!
 		f.edit:SetScript("OnTextChanged", function(e, user)
@@ -242,6 +247,8 @@ function ns.Confirm(anchor, text, onYes, onNo)
 		end)
 		f:SetScript("OnKeyDown", function(s, key) if key == "ESCAPE" then s:Hide() end end)
 		Popups.confirm = f
+		-- (2.5.0-beta4) with a controller, the question takes it; it starts on Cancel (B cancels too)
+		if ns.Controller and ns.Controller.WatchPopup then ns.Controller:WatchPopup(f, function(fr) return fr.no end, "ask") end   -- (2.5.0-beta10) its strip: Select, Cancel
 	end
 	if f:IsShown() then f:Hide() end   -- an earlier question closes first (its Cancel runs)
 	f.text:SetText(text)
@@ -328,9 +335,17 @@ local function whereBags(view)
 end
 
 function Popups:BuildFilters(view)
-	local f = popupFrame(nil, view.frame, FW)
+	-- (2.5.0-beta32, Shweep on beta31: "when filters window is up you can get dropped behind it back to the bag", "if
+	-- you go the edge of the filters window and keep going left or right", "doesn't seem like it is being treated like a
+	-- proper window, can't switch to it either") A window of its own, no longer inside its bags window: inside it, its
+	-- buttons were the bags' too (the bags' gamepad links took them in and, each time they were linked again, led their
+	-- outer edges to the bags' pieces beside them, while the game still had Filters as the window in use, so the
+	-- triggers couldn't go back to it). It still closes with its window and is drawn at the window's Scale
+	-- (Popups:PlaceFilters).
+	local f = popupFrame(nil, UIParent, FW)
 	f:SetMovable(true); f:SetClampedToScreen(true)
 	f.view = view
+	view.frame:HookScript("OnHide", function() if f:IsShown() then f:Hide() end end)
 	self.filters = self.filters or {}
 	self.filters[view] = f
 	-- Every color painted here is remembered and painted again on a skin
@@ -384,6 +399,9 @@ function Popups:BuildFilters(view)
 	local search = CreateFrame("EditBox", nil, f, "SearchBoxTemplate")
 	search:SetPoint("TOPLEFT", FPAD + 4, y); search:SetPoint("TOPRIGHT", -FPAD, y); search:SetHeight(24)
 	search:SetAutoFocus(false)
+	search.bsSearch = true   -- (2.5.0-beta10) the controller's keyboard: no capital to start
+	-- (2.5.0-beta12) its suggestions: the items of the window it filters
+	search.bsSuggest = function() local v = Popups.view; return { recs = (v and v.SearchRecords and v:SearchRecords()) or ns.items or {} } end
 	search:HookScript("OnTextChanged", function(box)
 		local v = Popups.view
 		if not v or Popups.syncing then return end
@@ -396,6 +414,14 @@ function Popups:BuildFilters(view)
 	end)
 	search:SetScript("OnEscapePressed", function(box) box:ClearFocus() end)
 	f.search = search
+	-- (2.5.0-beta4) with a controller, the panel takes it, starting on its first choice; (2.5.0-beta10) A on its search
+	-- box opens BagSmith's keyboard; (2.5.0-beta32) handed over as BagSmith's other windows are: its glow, its own strip
+	-- (Select, Switch Window, Close) and the game's LT / RT pictures, the triggers going between it and the bags
+	if ns.Controller and ns.Controller.WatchWindow then
+		f.ctlFirst = function(fr) return fr.checks and fr.checks[1] end
+		ns.Controller:WatchWindow(f)
+		ns.Controller:TypingBox(search)
+	end
 	local shint = fs(f); shint:SetPoint("TOPLEFT", FPAD, y - 28); tint(shint, "muted")
 	shint:SetText("Words match names and types. Shortcuts: boe, bop, new, q:rare, t:herb, il>20. A saved tab keeps its search.")
 	shint:SetWidth(FW - FPAD * 2); shint:SetWordWrap(true)
@@ -417,7 +443,7 @@ function Popups:BuildFilters(view)
 	end
 	local function filters() return f.view.st.filters end
 	-- Quality: any of the ones lit
-	heading("Quality")
+	heading("Rarity")   -- (2.5.0-beta3, Shweep: "Rarity everywhere")
 	local chips = {}
 	for _, q in ipairs(QUALITY) do
 		local c = chip(f, q[2], function(on) filters().q[q[1]] = on or nil; ns:RefreshViews(true) end)
@@ -645,7 +671,7 @@ function Popups:SectionRules(filters)
 			table.insert(rows, 1, { k = "quality", v = v })
 			if #rows == 1 then rules.mode = "all" end
 		else
-			leave("Quality")
+			leave("Rarity")
 		end
 	end
 	if f.new then leave("New") end
@@ -743,6 +769,64 @@ function Popups:SyncFilters()
 	self:UpdateCount(v)
 end
 
+-- (2.5.0-beta32, Shweep: "can we have filters window go the the left or right of the bag window from now on and not
+-- directly over it by default") Filters' place: beside its window, top to top, on the side with more room on the
+-- screen (the side it fits on, when it fits on only one), past the window's tabs when they stand on that side and past
+-- the Currency Drawer when it's open there. Drawn at its window's Scale, as it was inside it.
+Popups.FILTERS_GAP = 10
+function Popups:FiltersScale(view)
+	local win = view and view.frame
+	return (win and win.GetScale and win:GetScale()) or 1
+end
+function Popups:FiltersPast(view, side)
+	local past = (view.TabsPast and view:TabsPast(side)) or 0
+	local d = view.isMain and ns.Drawer and ns.Drawer.frame
+	if d and d:IsShown() and ns.Drawer.side == side then
+		past = 4 + (ns.Drawer.beyond or past) + ((d.GetWidth and d:GetWidth()) or 0)
+	end
+	return past
+end
+function Popups:FiltersSide(f, view)
+	local win = view.frame
+	local l, r = win:GetLeft(), win:GetRight()
+	if not (l and r) then return nil end
+	local w = (f.GetWidth and f:GetWidth()) or FW
+	local screenW = (UIParent:GetWidth() or 0) / self:FiltersScale(view)
+	local gap = self.FILTERS_GAP
+	local roomL = l - gap - self:FiltersPast(view, "left") - w
+	local roomR = screenW - (r + gap + self:FiltersPast(view, "right")) - w
+	if roomL >= 0 and roomR < 0 then return "left" end
+	if roomR >= 0 and roomL < 0 then return "right" end
+	return roomL >= roomR and "left" or "right"
+end
+function Popups:PlaceFilters(f, view)
+	f:SetScale(self:FiltersScale(view))
+	f:ClearAllPoints()
+	local side = self:FiltersSide(f, view)
+	if side == "left" then
+		f:SetPoint("TOPRIGHT", view.frame, "TOPLEFT", -self.FILTERS_GAP - self:FiltersPast(view, "left"), 0)
+	elseif side == "right" then
+		f:SetPoint("TOPLEFT", view.frame, "TOPRIGHT", self.FILTERS_GAP + self:FiltersPast(view, "right"), 0)
+	else
+		f:SetPoint("TOPLEFT", view.search, "BOTTOMLEFT", -4, -2)   -- (its window not placed yet: under its search box)
+	end
+	f.filtersSide = side
+end
+-- The Currency Drawer opened or closed beside the bags while Filters is open where BagSmith put it: placed again.
+function Popups:FollowBeside()
+	local f = self.filter
+	if f and f:IsShown() and not f.moved and self.view then self:PlaceFilters(f, self.view) end
+end
+ns:OnSignal("SETTINGS_CHANGED", function(key)
+	if not (key == nil or key == "scale" or key == "bagScale") then return end
+	-- (the next frame: once its window has its new Scale)
+	ns:NextFrame("popups:filters:scale", function()
+		for v, f in pairs(Popups.filters or {}) do
+			if f:IsShown() then if f.moved then f:SetScale(Popups:FiltersScale(v)) else Popups:PlaceFilters(f, v) end end
+		end
+	end)
+end)
+
 -- mode: nil/"browse" (Filter button), "new" (plus next to the tabs), "edit" (pencil on a custom tab)
 function Popups:OpenFilters(view, mode, sheetName)
 	-- One panel per window, built once.
@@ -756,11 +840,12 @@ function Popups:OpenFilters(view, mode, sheetName)
 	self.editing = (mode == "edit") and sheetName or nil
 	self.editingDB = self.editing and ns.db or nil   -- the profile this edit belongs to
 	self.editTab = self.editing and view.st.sheet or nil   -- (1.10.0-beta4) and the tab it was started on
-	-- Under its window's search box unless the player moved it. A panel with
-	-- no position would never draw, so one without any is always placed.
+	-- Beside its window unless the player moved it (2.5.0-beta32; under its search box before). A panel with no
+	-- position would never draw, so one without any is always placed.
 	if not f.moved or f:GetNumPoints() == 0 then
-		f:ClearAllPoints()
-		f:SetPoint("TOPLEFT", view.search, "BOTTOMLEFT", -4, -2)
+		self:PlaceFilters(f, view)
+	else
+		f:SetScale(self:FiltersScale(view))
 	end
 	if mode == "edit" then
 		-- Load the sheet's saved filters so they can be adjusted.
@@ -792,6 +877,9 @@ local ROW_H, VISIBLE = 26, 6
 function Popups:BuildCharacters(view)
 	local f = popupFrame("BagSmithCharPopup", view.frame, 280)
 	self.chars = f
+	-- (2.5.0-beta25) with a controller, the bags' ways beside them read again as it opens and closes (as the drawer's)
+	local function beside() if ns.Controller and ns.Controller.BesideChanged then ns.Controller:BesideChanged(view) end end
+	f:HookScript("OnShow", beside); f:HookScript("OnHide", beside)
 	local box = CreateFrame("EditBox", "BagSmithCharSearch", f, "SearchBoxTemplate")
 	box:SetPoint("TOPLEFT", 10, -10); box:SetPoint("TOPRIGHT", -10, -10); box:SetHeight(22)
 	box:SetAutoFocus(false)

@@ -40,11 +40,11 @@ for _,skin in ipairs({'modern','classic'})do for _,view in ipairs({'icons','list
    local visible=b:IsVisible()
    local markShown=b.questMark and b.questMark:IsShown()or false
    local shadeShown=shade and shade:IsShown()or false
-   print('QUEST_CASE',label,'visible='..tostring(visible),'hasItem='..tostring(b.hasItem),'empty='..tostring(b.rec and b.rec.empty),'mark='..tostring(markShown),'shade='..tostring(shadeShown))
+   print('QUEST_CASE',label,'visible='..tostring(visible),'hasItem='..tostring(b.filled),'empty='..tostring(b.rec and b.rec.empty),'mark='..tostring(markShown),'shade='..tostring(shadeShown))
    check(not(visible and markShown),label..' no quest mark on absent/accepted/nonquest item')
    if shade then check(not(visible and shadeShown),label..' no shadow on absent/accepted/nonquest item')end
    if route=='combat_gone'then
-    check(not b.hasItem and b.rec and b.rec.empty and not b.icon:IsShown(),label..' actual item is blanked')
+    check(not b.filled and b.rec and b.rec.empty and not b.icon:IsShown(),label..' actual item is blanked')
     M.combat=false;M.fire('PLAYER_REGEN_ENABLED');M.runTimers();M.runTimers()
     check(not b:IsVisible(),label..' normal postcombat layout hides old button')
    end

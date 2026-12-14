@@ -31,16 +31,33 @@ local function boot(skin)
 end
 local function open(n, M) ToggleAllBags(); M.runTimers(); return n.Window.main end
 local function linen(n) for _, r in ipairs(n.items or {}) do if r.itemID == 2589 then return r end end end
--- the rows drawn, top to bottom, each as its words or "(arrow)"
-local function drawn(n)
+-- the rows drawn, top to bottom, each as its words or "(arrow)" (f: a frame other than the menu, its list)
+local function drawn(n, f)
 	local t = {}
-	for _, r in ipairs(n.menuFrame.rows) do if r:IsShown() then t[#t + 1] = r end end
+	for _, r in ipairs((f or n.menuFrame).rows) do if r:IsShown() then t[#t + 1] = r end end
 	return t
 end
+-- (by design since 2.5.0-beta17, a tester on beta15: an item's Move to Section is one row, its sections in a list beside
+-- the menu, in a frame of its own drawn by the same lines. The menu's own rows are still used again from menu to menu,
+-- so a long pick-one list in the menu itself, shaped as the item's menu was, is made here; and the item's list is
+-- checked in its frame)
+local function longPick(n, owner)
+	local items = { { text = "Linen Cloth", title = true, big = true }, { text = "Move to Section:", title = true } }
+	for i = 1, 24 do items[#items + 1] = { text = "   Section " .. i, radio = true, checked = i == 1, group = true, onClick = function() end } end
+	items[#items + 1] = { text = "Favorite", onClick = function() end }
+	return n.ShowMenu(items, owner)
+end
+local function itemList(n, V, S)
+	S:ItemMenu(linen(n), { view = V })
+	for _, r in ipairs(n.menuFrame.rows) do
+		if r:IsShown() and r.text.text == "Move to Section" then r:GetScript("OnEnter")(r) end
+	end
+	return n.menuFrame.sub
+end
 -- what is wrong with the scroll arrows' rows, as words ("" when nothing is)
-local function arrowFaults(n)
+local function arrowFaults(n, f)
 	local arrows, faults = 0, {}
-	for i, r in ipairs(drawn(n)) do
+	for i, r in ipairs(drawn(n, f)) do
 		if r.arrow:IsShown() then
 			arrows = arrows + 1
 			if r.box and r.box:IsShown() then faults[#faults + 1] = "row " .. i .. " has a box" end
@@ -70,16 +87,21 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local rows = drawn(n)
 	check(rows[3].text.text == "Show at Vendor" and rows[3].boxed and rows[3].box:IsShown(), skin .. ": (setup) a section's menu: Show at Vendor wears a box on the third row")
 	n.menuFrame:Hide()
-	-- then an item's menu: the list is long, so it scrolls between two arrows
-	S:ItemMenu(linen(n), { view = V }); M.runTimers()
+	-- then a menu with a long pick-one list (as an item's was): it scrolls between two arrows
+	longPick(n, V.frame); M.runTimers()
 	rows = drawn(n)
-	check(rows[2].text.text == "Move to Section:" and rows[3].arrow:IsShown(), skin .. ": (setup) an item's menu: the up arrow is on that same third row")
+	check(rows[2].text.text == "Move to Section:" and rows[3].arrow:IsShown(), skin .. ": (setup) a long pick-one list: the up arrow is on that same third row")
 	local arrows, faults = arrowFaults(n)
 	check(arrows == 2 and faults == "", skin .. ": neither arrow's row has a box left over from the menu before (" .. faults .. ")")
-	-- the rows between them are the sections, with their round marks; nothing else on the menu has a box
+	n.menuFrame:Hide()
+	-- an item's menu: its sections in a list beside it, between two arrows of its own; no row of either has a box
+	local list = itemList(n, V, S); M.runTimers()
+	arrows, faults = arrowFaults(n, list)
+	check(list and list:IsShown() and arrows == 2 and faults == "", skin .. ": an item's Move to Section list: its arrows' rows are bare (" .. faults .. ")")
 	local boxes = 0
-	for _, r in ipairs(rows) do if (r.box and r.box:IsShown()) or r.boxed then boxes = boxes + 1 end end
-	check(boxes == 0, skin .. ": no row of an item's menu has a box (" .. boxes .. ")")
+	for _, r in ipairs(drawn(n)) do if (r.box and r.box:IsShown()) or r.boxed then boxes = boxes + 1 end end
+	for _, r in ipairs(drawn(n, list)) do if (r.box and r.box:IsShown()) or r.boxed then boxes = boxes + 1 end end
+	check(boxes == 0, skin .. ": no row of an item's menu or its list has a box (" .. boxes .. ")")
 	n.menuFrame:Hide()
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
@@ -98,7 +120,7 @@ do
 	n.BagSorting:Menu(1, broom); M.runTimers()
 	check(drawn(n)[3].boxed and drawn(n)[11].boxed, "(setup) a bag's sorting menu: boxes from the third row to the eleventh")
 	n.menuFrame:Hide()
-	S:ItemMenu(linen(n), { view = V }); M.runTimers()
+	longPick(n, broom); M.runTimers()
 	local arrows, faults = arrowFaults(n)
 	check(arrows == 2 and faults == "", "after a bag's sorting menu: the arrows' rows are bare (" .. faults .. ")")
 	-- scrolled: the arrows stay bare and the list's rows keep their round marks
@@ -114,7 +136,7 @@ do
 	for i = 1, 16 do items[i] = { text = "Row " .. i, radio = (i % 2 == 0) or nil, checked = true, box = (i % 3 == 0) or nil, onClick = function() end } end
 	n.ShowMenu(items, broom); M.runTimers()
 	n.menuFrame:Hide()
-	S:ItemMenu(linen(n), { view = V }); M.runTimers()
+	longPick(n, broom); M.runTimers()
 	arrows, faults = arrowFaults(n)
 	check(arrows == 2 and faults == "", "after a menu with a mark of some kind on every row: the arrows' rows are bare (" .. faults .. ")")
 	-- after the Sections button's menu with By Bag in use: its filled mark, ring and dot, is on the third row
@@ -122,9 +144,17 @@ do
 	V.btnGrpMenu:GetScript("OnClick")(V.btnGrpMenu); M.runTimers()
 	check(drawn(n)[3].text.text == "By Bag" and drawn(n)[3].ring ~= nil and drawn(n)[3].ring:IsShown(), "(setup) the Sections menu, By Bag in use: a ring under the dot on the third row")
 	n.menuFrame:Hide()
-	S:ItemMenu(linen(n), { view = V }); M.runTimers()
+	longPick(n, broom); M.runTimers()
 	arrows, faults = arrowFaults(n)
 	check(arrows == 2 and faults == "", "after it: the up arrow's row has no ring left over (" .. faults .. ")")
+	-- and the item's list, scrolled: its arrows bare, its sections round
+	n.menuFrame:Hide()
+	local list = itemList(n, V, S); M.runTimers()
+	list:GetScript("OnMouseWheel")(list, -1); M.runTimers()
+	arrows, faults = arrowFaults(n, list)
+	local rounds = 0
+	for _, r in ipairs(drawn(n, list)) do if r.radio and r.check:IsShown() then rounds = rounds + 1 end end
+	check(list:IsShown() and arrows == 2 and faults == "" and rounds >= 10, "an item's list, scrolled: the same (" .. faults .. "; " .. rounds .. " round marks)")
 	-- and a whole menu that scrolls (too tall for the screen) has bare arrows too
 	n.menuFrame:Hide()
 	local long = {}
@@ -182,8 +212,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(left == 0, skin .. ": a section's menu drawn on the same rows has no ring left over (" .. left .. ")")
 	n.menuFrame:Hide()
 	-- every pick-one list is drawn by the same lines: Move to Section's filled mark, and a list made here
-	S:ItemMenu(linen(n), { view = V }); M.runTimers()
-	check(round(row(n, "   Trade Goods (default)")) == "ring+dot" and round(row(n, "   Consumables")) == "ring", skin .. ": Move to Section: the section the item is in has its ring too (" .. round(row(n, "   Trade Goods (default)")) .. ")")
+	-- (by design since 2.5.0-beta17: in the list beside the menu)
+	local list = itemList(n, V, S); M.runTimers()
+	local function lrow(text) for _, rr in ipairs(list.rows) do if rr:IsShown() and rr.text.text == text then return rr end end end
+	check(round(lrow("Trade Goods (default)")) == "ring+dot" and round(lrow("Consumables")) == "ring", skin .. ": Move to Section: the section the item is in has its ring too (" .. round(lrow("Trade Goods (default)")) .. ")")
 	n.menuFrame:Hide()
 	n.ShowMenu({ { text = "One", radio = true, checked = true, onClick = function() end }, { text = "Two", radio = true, onClick = function() end },
 		{ text = "Box", box = true, checked = true, onClick = function() end }, { text = "Tick", checked = true, onClick = function() end } }, V.btnClean)

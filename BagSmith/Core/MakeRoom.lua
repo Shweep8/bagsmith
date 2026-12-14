@@ -148,6 +148,13 @@ local function listWindow(kind)
 	f.search:SetSize(NW - 32, 22); f.search:SetAutoFocus(false); f.search:SetPoint("TOPLEFT", 18, -58)
 	f.search:SetScript("OnTextChanged", function(box) if SearchBoxTemplate_OnTextChanged then SearchBoxTemplate_OnTextChanged(box) end; MR:RefreshListWindow(kind) end)
 	f.search:SetScript("OnEscapePressed", function(box) box:SetText(""); box:ClearFocus() end)
+	-- (2.5.0-beta12) the controller keyboard: the list's title, and suggestions from the names on it
+	f.search.bsSearch, f.search.bsTitle = true, spec.title
+	f.search.bsSuggest = function()
+		local names = {}
+		for _, e in ipairs(spec.list() or {}) do if e.name then names[#names + 1] = e.name end end
+		return { names = names, phrase = true }
+	end
 	f.scroll = CreateFrame("ScrollFrame", spec.global .. "Scroll", f, "UIPanelScrollFrameTemplate")
 	f.scroll:SetPoint("TOPLEFT", 10, -88); f.scroll:SetPoint("BOTTOMRIGHT", -30, 44)
 	f.child = CreateFrame("Frame", nil, f.scroll); f.child:SetSize(NW - 44, 1); f.scroll:SetScrollChild(f.child)
@@ -165,6 +172,8 @@ local function listWindow(kind)
 	f:Hide()
 	ns:CloseOnEscape(f, function() f:Hide() end)   -- (1.5.4) Escape closes it like its Close button
 	ns:CombatWindow(f)   -- (1.5.6) fades in combat like the bags window
+	-- (2.5.0-beta14) with a controller: handed over (the Disenchant Helper's list always was; these two never were)
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end
 	MR[spec.frameKey] = f
 	return f
 end
@@ -1542,6 +1551,30 @@ function MR:Frame()
 	local f = self.frame
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithMakeRoom", UIParent, "BackdropTemplate")
+	-- (2.5.0-beta19) with a controller, it starts on the way to make room already chosen (choosing is all Select does
+	-- there; the button below does it): never on a button that lets an item go
+	f.ctlFirst = function(fr)
+		local rows = { fr.cleanup }
+		for _, list in ipairs({ fr.combineRows or {}, fr.destroyRows or {} }) do for _, r in ipairs(list) do rows[#rows + 1] = r end end
+		for _, r in ipairs(rows) do
+			if r and r:IsShown() and r.choosable and r.dotFill and r.dotFill:IsShown() then return r end
+		end
+		return nil
+	end
+	-- (2.5.0-beta24, Shweep on beta23: "with a long list like you see here, it feels awkward to get to the Destroy / Protect
+	-- buttons as you have to scroll list first") Up from the button under the list (and Protect) goes back to the way
+	-- chosen, while it shows; Select on a way (MR:Paint, onPick) takes the controller down to that button.
+	f.ctlLinks = function(fr, want, stops)
+		local chosen = fr.ctlFirst and fr.ctlFirst(fr)
+		if not chosen then return end
+		for _, s in ipairs(stops or {}) do
+			if s.b == chosen and s.inView == false then return end
+		end
+		for _, b in ipairs({ fr.act, fr.protect }) do
+			if b and b:IsShown() then want[b] = want[b] or {}; want[b].UP = chosen end
+		end
+	end
+	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(W, 200); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end   -- above the bags window, and forward when clicked
 	-- Drag to move; the spot is remembered (beside the loot window until then).
@@ -1957,7 +1990,12 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 		for _, o in ipairs(options) do
 			local on = o == chosen
 			o.row.hl:SetShown(on); o.row.dotFill:SetShown(on)
-			o.row.onPick = function() MR.sel = o.key; MR.selPicked = true; MR:Disarm(); MR:Paint() end
+			o.row.onPick = function()
+				MR.sel = o.key; MR.selPicked = true; MR:Disarm(); MR:Paint()
+				-- (2.5.0-beta24) with a controller: on to the button that does it (Destroy still asks on it, twice)
+				local C = ns.Controller
+				if C and C.enabled and C.TargetIn and MR.frame and MR.frame.act and MR.frame.act:IsShown() then C:TargetIn(MR.frame, MR.frame.act) end
+			end
 		end
 		placeRule(f, f.rule2, y + 6); y = y + 14
 		local withProtect = chosen.protect ~= nil
@@ -2040,7 +2078,16 @@ function MR:Show(mode)
 		f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", LootFrame:GetRight() * k + 8, LootFrame:GetTop() * k)
 	else f:SetPoint("CENTER", UIParent, "CENTER", 200, 0) end
 	if f.Raise then f:Raise() end
+	local was = f:IsShown()
 	f:Show()
+	-- (2.5.0-beta25, Shweep on beta24: "would be nice if when it opens the window is focused immediately so you don't have
+	-- to move to it from loot window") with a controller, the Loot Helper takes it from the game's loot window as it opens
+	-- (the loot window has just taken it); Back gives it back there
+	local C = ns.Controller
+	if not was and C and C.enabled and C.TakeFocus then
+		C_Timer.After(0, function() C:TakeFocus(f) end)
+		C_Timer.After(0.25, function() C:TakeFocus(f) end)   -- (and once more, if the loot window took it back)
+	end
 end
 function MR:Refresh()
 	local f = self.frame
