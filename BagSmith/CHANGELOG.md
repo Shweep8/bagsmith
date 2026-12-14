@@ -22,6 +22,7 @@ Changed:
 - BagSmith now says "in combat" everywhere it used to say "in a fight".
 - Ready for ItemTree: once ItemTree treats BagSmith's windows as bags, the gamepad's View button switches between
   your bags and ItemTree's window while it's open. Until then, View opens your bags' search, as before.
+- With a gamepad, What's New takes the gamepad as it opens, on its 'Got It' button, so one press closes it.
 
 Fixed:
 - A bag you take off your bag bar no longer shows up in 'Recent Items' as if you'd just found it.

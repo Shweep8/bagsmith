@@ -469,6 +469,9 @@ local function create()
 	if card then return card end
 	local f = CreateFrame("Frame", "BagSmithWhatsNew", UIParent, "BackdropTemplate")
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
+	-- (2.6.0-beta4, Shweep: "when What's New opens, we have focus on that window and the 'Got It' button so a player can
+	-- close it easily") with a gamepad, it starts on Got It
+	f.ctlFirst = function(fr) return fr.gotIt end
 	f:SetSize(WIDTH, 200)
 	f:SetFrameStrata("DIALOG")
 	f:SetToplevel(true)
@@ -1033,9 +1036,18 @@ function WN:Open(entries, sel)
 		besideBags(f, main, roomSide(main, (f:GetWidth() or WIDTH) * fk) or "left")
 	else f:SetPoint("CENTER", UIParent, "CENTER", 0, 80) end
 	f.placed = true   -- (2.0.0-beta38) BagSmith's place, until the player drags it
+	local was = f:IsShown()
 	f:Show()
 	-- Settings brings itself to the front when shown; the card does the same.
 	f:Raise()
+	-- (2.6.0-beta4) with a gamepad, the card takes it as it opens: opened with the bags after an update, the bags take the
+	-- gamepad a frame after they show (C:Shown), so the card takes it back the game's own way (C:TakeFocus, as the Loot
+	-- Helper does), on Got It, then once more a moment later in case the bags took it again
+	local C = ns.Controller
+	if not was and C and C.enabled and C.TakeFocus then
+		C_Timer.After(0, function() C:TakeFocus(f) end)
+		C_Timer.After(0.25, function() C:TakeFocus(f) end)
+	end
 end
 
 -- From Settings or /bs new: the latest notable entries, nothing changes.
