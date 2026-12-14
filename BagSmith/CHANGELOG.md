@@ -30,6 +30,12 @@ Fixed:
 - With Sharpie's Gear Judge, BagSmith asks about upgrades for gear only again. In Forever it had been asking about
   every item, because the check it used isn't in Forever's game.
 
+## 2.5.3
+
+Fixed:
+- At the bank, the game's own bank window, hidden behind BagSmith's, could still show tooltips and let you pick up
+  items when you moved the mouse over the top left of your screen. Nothing there reacts to the mouse anymore.
+
 ## 2.5.2
 
 Fixed:
