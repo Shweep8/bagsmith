@@ -211,3 +211,19 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(not n:BankFollowsBags() and n.Window.bank:Owner() == nil, skin .. ": the bank closed and opened: still unlinked, back to your own bank")
 	check((n.errors or 0) == 0, skin .. ": no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
 end
+
+------------------------------------------------------------------------
+-- 6. The build
+------------------------------------------------------------------------
+do
+	local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
+	local toc = slurp("BagSmith/BagSmith.toc")
+	check(toc:find("\n## Version: 2%.6%.0%-beta4\n") or toc:find("\n## Version: 2%.6%.0%-beta[5-9]") or toc:find("\n## Version: 2%.6%.0%-beta%d%d") or toc:find("\n## Version: 2%.6%.%d+\n") or toc:find("## Version: 2%.[7-9]") or toc:find("## Version: [3-9]%."), "the version: 2.6.0-beta4 or later")
+	local log = slurp("BagSmith/CHANGELOG.md")
+	local sec = log:match("## 2%.6%.0\n(.-)\n## 2%.5%.2\n") or ""
+	check(sec:find("What's New takes the gamepad", 1, true) and sec:find("link button", 1, true), "the changelog tells of What's New with a gamepad and the bank's link button")
+	check(log:find("\n## 2%.5%.2\n") and log:find("\n## 2%.5%.1\n"), "the hotfixes' sections, merged in")
+	local long = 0
+	for line in (sec .. "\n"):gmatch("(.-)\n") do if #line > 116 then long = long + 1 end end
+	check(long == 0 and not sec:find("\226\128\148", 1, true), "no line longer than 116, no dashes")
+end

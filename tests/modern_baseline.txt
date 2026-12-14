@@ -96,6 +96,7 @@
 #   words need, never narrower than before; "By Section" is 68 wide here (was 64), so Sort sits 4 px further right (btnSort
 #   252, was 248). Every scenario checked to differ in that line only; then re-recorded.
 # 2.6.0-beta2 (Shweep: "a picker for both and just have both window's dropdown follow each other"): the bank window's own character picker in its title row (bank.2.3, its level and name and the chevron, r1, r3, r4); nothing else moved or changed
+# 2.6.0-beta4 (Shweep: "a toggle beside the alt dropdown in bank to have it follow main bag or toggle independently"): the bank window's link button after its picker (its icon, bank.2.4.r1); nothing else moved or changed. Every scenario checked to differ in that line only; then re-recorded.
 title | w=nil h=26 shown=true | TOPLEFT,window,TOPLEFT,12,-12 ; TOPRIGHT,window,TOPRIGHT,-12,-12
 scroll | w=nil h=nil shown=true | TOPLEFT,header,BOTTOMLEFT,0,-2 ; BOTTOMRIGHT,tabs,TOPRIGHT,0,4
 tabs | w=nil h=38 shown=true | BOTTOMLEFT,window,BOTTOMLEFT,12,40 ; BOTTOMRIGHT,window,BOTTOMRIGHT,-12,40
@@ -361,6 +362,7 @@ look bank.2.3 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look bank.2.3.r1 text=0.56,0.55,0.51,1.00
 look bank.2.3.r3 text=0.56,0.55,0.51,1.00
 look bank.2.3.r4 color=0.62,0.60,0.55,1.00
+look bank.2.4.r1 color=0.62,0.60,0.55,1.00
 look bank.5 bg=0.15,0.14,0.13,1.00 border=0.23,0.22,0.20,1.00
 look bank.5.r1 text=0.56,0.55,0.51,1.00
 look bank.6.r1 text=0.56,0.55,0.51,1.00
