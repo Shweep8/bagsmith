@@ -5,7 +5,8 @@ New:
   free slots. Each bag shows its picture and free slots, and pointing at one shows its name and how full it is. It's
   only to look at, as of that character's last login, so you can tell who needs the next bag you find. Their bank
   bags show the same way on the 'Bank' tab of your bags, and in the bank window when you're at the bank, as of their
-  last visit to the bank.
+  last visit to the bank. You don't need to log into each character first to see their bags' pictures: the first
+  time you look, BagSmith finds them in the game's own list of bags, quietly and never in combat.
 - The bank window has a character picker of its own. It and your bags' picker always show the same character: pick
   in either one and both switch.
 - /bs perf shows how long BagSmith takes to read your bags and draw your bags window, and how much of that is your
@@ -24,6 +25,8 @@ Changed:
 
 Fixed:
 - A bag you take off your bag bar no longer shows up in 'Recent Items' as if you'd just found it.
+- With Sharpie's Gear Judge, BagSmith asks about upgrades for gear only again. In Forever it had been asking about
+  every item, because the check it used isn't in Forever's game.
 
 ## 2.5.0
 

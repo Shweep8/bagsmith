@@ -415,12 +415,32 @@ function BB:AltData(key)
 	local d = type(c) == "table" and c[key] or nil
 	return type(d) == "table" and d or nil
 end
+-- (2.6.0-beta3) Forever keeps the item calls under C_Item (its plain GetItemInfoInstant is gone: Shweep's test in game,
+-- "attempt to call a nil value"), so C_Item's are asked first and the plain ones only where a client still has them.
 local function iconOfID(id)
 	if C_Item and type(C_Item.GetItemIconByID) == "function" then
 		local ok, t = pcall(C_Item.GetItemIconByID, id); if ok and t then return t end
 	end
+	if C_Item and type(C_Item.GetItemInfoInstant) == "function" then   -- (its fifth answer: the picture)
+		local ok, _, _, _, _, t = pcall(C_Item.GetItemInfoInstant, id); if ok and t then return t end
+	end
 	if type(GetItemIcon) == "function" then local ok, t = pcall(GetItemIcon, id); if ok and t then return t end end
 	return nil
+end
+BB.IconOfID = iconOfID
+-- an item's picture by its name, if the game already knows the item
+local function iconOfName(name)
+	for _, fn in ipairs({ C_Item and C_Item.GetItemInfo, rawget(_G, "GetItemInfo") }) do
+		if type(fn) == "function" then
+			local ok, _, _, _, _, _, _, _, _, _, icon = pcall(fn, name)
+			if ok and icon then return icon end
+		end
+	end
+	return nil
+end
+-- a saved bag's name without the slot's mark ("Linen Bag (3)")
+local function bareName(name)
+	return type(name) == "string" and (name:gsub(" %(%d+%)$", "")) or nil
 end
 -- every item name BagSmith has saved for any character, with its picture (made once a session: other characters' saved
 -- items don't change while you play)
@@ -449,15 +469,144 @@ function BB:AltIcon(info)
 	if type(info) ~= "table" then return nil end
 	local id = tonumber(info.id)
 	if id then local t = iconOfID(id); if t then return t end end
-	local name = type(info.name) == "string" and (info.name:gsub(" %(%d+%)$", "")) or nil   -- ("Linen Bag (3)": the slot's mark)
+	local name = bareName(info.name)
 	if not name or name == "" then return nil end
 	local t = BB:NameIcons()[name]
 	if t then return t end
-	if type(GetItemInfo) == "function" then
-		local ok, _, _, _, _, _, _, _, _, _, icon = pcall(GetItemInfo, name)
-		if ok and icon then return icon end
+	return iconOfName(name)
+end
+
+------------------------------------------------------------------------
+-- Every bag's ID, from the game's own list (2.6.0-beta3)
+------------------------------------------------------------------------
+-- (Shweep: "find IDs of every single bag in the game so that way we could have a way to add them as almost a migration
+-- when this loads instead of having to wait for everyone to log into their next character", then "would a command in
+-- game do the same thing?", and "go ahead") Bags saved before 2.6.0-beta1 have a name and a size but no ID, so their
+-- pictures waited for that character's next login. The first time BagSmith shows such a bag, it looks through the game's
+-- own item list for every bag and quiver (by what each item is, not by its name), asks the game their names (in the
+-- player's own language), matches them to the saved bags' names and saves the IDs into every character's saved bags.
+-- Once for the account: a little each frame, waiting while in combat, quiet. A name it can't match isn't looked for
+-- again until the game itself changes (a new build).
+BB.LEARN_MAX_ID = 300000   -- the highest item ID looked at (Forever's run to about 230000)
+BB.LEARN_STEP = 1500       -- item IDs looked at each frame
+BB.LEARN_ASK = 20          -- names asked of the game each frame
+BB.LEARN_WAIT = 20         -- seconds to wait for names the game hasn't sent yet
+BB.LEARN_CLASSES = { [1] = true, [11] = true }   -- Container (bags), Quiver (quivers, ammo pouches)
+local learn = { state = "idle" }
+BB.learn = learn
+local function gameBuild()
+	if type(GetBuildInfo) ~= "function" then return "?" end
+	local ok, _, build = pcall(GetBuildInfo)
+	return ok and tostring(build or "?") or "?"
+end
+local function nameOfID(id)
+	for _, fn in ipairs({ C_Item and C_Item.GetItemNameByID, C_Item and C_Item.GetItemInfo, rawget(_G, "GetItemInfo") }) do
+		if type(fn) == "function" then
+			local ok, name = pcall(fn, id)
+			if ok and type(name) == "string" and name ~= "" then return name end
+		end
 	end
 	return nil
+end
+-- every character's saved bags (and bank bags) with a name but no ID, by name: { name = { info, ... } }, and how many
+-- names. Not your own bags: they're saved afresh, with their IDs, every time BagSmith saves (your bank's only at the bank).
+function BB:BagsWithoutID()
+	local want, n = {}, 0
+	local skip = { [tostring(ns.BACKPACK or 0)] = true, [tostring(ns.KEYRING)] = true, [tostring(ns.BANK)] = true }
+	local me = ns.CharKey and ns:CharKey() or nil
+	for key, data in pairs(BagSmithDB and type(BagSmithDB.cache) == "table" and BagSmithDB.cache or {}) do
+		if type(data) == "table" then
+			for _, field in ipairs(key == me and { "bankBags" } or { "bags", "bankBags" }) do
+				local t = data[field]
+				if type(t) == "table" then
+					for k, info in pairs(t) do
+						if type(info) == "table" and not skip[tostring(k)] and not tonumber(info.id) and (tonumber(info.size) or 0) > 0 then
+							local name = bareName(info.name)
+							if name and name ~= "" and name ~= "Default" then
+								if not want[name] then want[name] = {}; n = n + 1 end
+								table.insert(want[name], info)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	return want, n
+end
+-- one name heard: every saved bag of that name gets this ID (the lowest ID wins when two bags share a name)
+local function heard(id, name)
+	local list = learn.want and learn.want[name]
+	if not list then return end
+	local had = learn.got[name]
+	if had and had <= id then return end
+	if not had then learn.left = learn.left - 1 end
+	learn.got[name] = id
+	for _, info in ipairs(list) do info.id = id end
+	learn.idle = 0
+end
+local function finish()
+	learn.state = "done"
+	if learn.frame then learn.frame:SetScript("OnUpdate", nil) end
+	local missed = {}
+	for name in pairs(learn.want or {}) do if not learn.got[name] then missed[name] = true end end
+	if BagSmithDB then BagSmithDB.bagIDScan = { build = gameBuild(), missed = missed } end
+	learn.want, learn.queue, learn.pending = nil, nil, nil
+	if next(learn.got) and ns.RefreshViews then ns:RefreshViews() end   -- (the pictures, where a strip shows them)
+end
+local function tick(_, elapsed)
+	if learn.state ~= "running" then return end
+	if InCombatLockdown and InCombatLockdown() then return end   -- (never in combat: it waits)
+	learn.idle = learn.idle + (tonumber(elapsed) or 0)
+	-- the game's list, a stretch at a time: bags and quivers, by what they are
+	local instant = C_Item and C_Item.GetItemInfoInstant
+	local last = math.min(learn.nextID + BB.LEARN_STEP - 1, BB.LEARN_MAX_ID)
+	for id = learn.nextID, last do
+		local ok, _, _, _, _, _, classID = pcall(instant, id)
+		if ok and BB.LEARN_CLASSES[classID] then learn.queue[#learn.queue + 1] = id end
+	end
+	learn.nextID = last + 1
+	-- their names, a few at a time; the ones the game must send arrive later (GET_ITEM_INFO_RECEIVED)
+	for _ = 1, BB.LEARN_ASK do
+		local id = table.remove(learn.queue, 1)
+		if not id then break end
+		local name = nameOfID(id)
+		if name then heard(id, name)
+		else
+			learn.pending[id] = true; learn.idle = 0
+			if C_Item and type(C_Item.RequestLoadItemDataByID) == "function" then pcall(C_Item.RequestLoadItemDataByID, id) end
+		end
+	end
+	local walked = learn.nextID > BB.LEARN_MAX_ID and #learn.queue == 0
+	if learn.left <= 0 or (walked and (next(learn.pending) == nil or learn.idle >= BB.LEARN_WAIT)) then finish() end
+end
+-- Start it if a shown bag needs it; once a session at most, and not again for names already looked for in this build.
+function BB:LearnBagIDs()
+	if learn.state ~= "idle" then return end
+	learn.state = "done"
+	if not (C_Item and type(C_Item.GetItemInfoInstant) == "function") then return end
+	local want, n = BB:BagsWithoutID()
+	if n == 0 then return end
+	local rec = BagSmithDB and BagSmithDB.bagIDScan
+	if type(rec) == "table" and rec.build == gameBuild() and type(rec.missed) == "table" then
+		local fresh = false
+		for name in pairs(want) do if not rec.missed[name] then fresh = true; break end end
+		if not fresh then return end
+	end
+	learn.state, learn.want, learn.left, learn.got = "running", want, n, {}
+	learn.nextID, learn.queue, learn.pending, learn.idle = 1, {}, {}, 0
+	if not learn.listening then
+		learn.listening = true
+		ns:On("GET_ITEM_INFO_RECEIVED", function(id)
+			id = tonumber(id)
+			if learn.state ~= "running" or not (id and learn.pending[id]) then return end
+			learn.pending[id] = nil
+			local name = nameOfID(id)
+			if name then heard(id, name) end
+		end)
+	end
+	learn.frame = learn.frame or CreateFrame("Frame")
+	learn.frame:SetScript("OnUpdate", tick)
 end
 local function altKind(info)
 	return (info.reagent and "reagent") or (type(info.kind) == "string" and info.kind) or nil
@@ -561,7 +710,10 @@ function BB:FillAltStrip(bar, spec)
 		local tex
 		if bag == 0 then tex = BACKPACK
 		elseif filled and spec.bank and bankTab(info) then tex = nil   -- (a bank tab's own slots: the empty slot's picture)
-		elseif filled then tex = BB:AltIcon(info) or BB.ALT_BAG_ICON end
+		elseif filled then
+			tex = BB:AltIcon(info) or BB.ALT_BAG_ICON
+			if not tonumber(info.id) then BB:LearnBagIDs() end   -- (2.6.0-beta3) saved before its ID was: find it
+		end
 		b:SetBackdropColor(0, 0, 0, 0.35)
 		BB:ClassicFrame(b, classic)
 		if classic then b:SetBackdropBorderColor(0, 0, 0, 0); b.classicFrame:SetVertexColor(1, 1, 1)

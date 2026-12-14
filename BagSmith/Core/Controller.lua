@@ -2493,7 +2493,7 @@ function C:BagSlotMenu(view, btn)
 	local inv = btn.inv or btn.invID
 	local id = inv and GetInventoryItemID and GetInventoryItemID("player", inv) or nil
 	local bag = btn.bag
-	local name = id and ((C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (GetItemInfo and GetItemInfo(id))) or nil
+	local name = id and ((C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(id)) or (GetItemInfo and GetItemInfo(id))) or nil
 	local items = { { text = name or (bag == 0 and (BACKPACK_TOOLTIP or "Backpack")) or "Bag Slot", title = true } }
 	if id and bag ~= 0 then
 		local size = bag and C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerNumSlots(bag) or 0

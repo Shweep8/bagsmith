@@ -192,7 +192,10 @@ local function wornRecord(e)
 		if not (ok and name and quality) then rec.qualityUnknown = true end
 		if not (ok and name) and not (e.link and (e.link:match("%[(.-)%]") or "") ~= "") then rec.nameUnknown = true end
 	end
-	if not rec.icon and GetItemIcon then rec.icon = GetItemIcon(id) end
+	if not rec.icon then   -- (2.6.0-beta3) C_Item's first: Forever keeps its item calls there
+		local icon = (C_Item and C_Item.GetItemIconByID) or rawget(_G, "GetItemIcon")
+		if type(icon) == "function" and id then local ok, t = pcall(icon, id); if ok then rec.icon = t end end
+	end
 	rec.isBound = true
 	rec.ownCat = (ns.Sections and ns.Sections:OwnCategory(rec)) or ns:Categorize(rec)
 	rec.cat = ns.Sections and ns.Sections:Apply(rec, rec.ownCat) or rec.ownCat
