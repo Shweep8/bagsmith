@@ -195,8 +195,8 @@ do
 	gameLevels(V.frame); refocus()
 	local glow, base = V.ctlGlow, V.frame:GetFrameLevel()
 	local holder = glow:GetParent()
-	check(holder.layoutType == "Dialog" and holder.NineSlice == nil and M.parentOf(holder) == V.frame,
-		"Modern: the diamond ring round the window, on a holder of BagSmith's (nothing written on the window)")
+	check(holder.layoutType == nil and holder.NineSlice == nil and M.parentOf(holder) == V.frame and V.ctlGlow and V.ctlGlow.bsModernGlow,
+		"Modern: BagSmith's own glow round the window, on a holder of BagSmith's (nothing written on the window)")   -- (by design since 2.6.0-beta1, Shweep: "weird corners": the diamond dialog ring is gone)
 	local top, who = topOf(focusPieces())
 	check(glow:GetFrameLevel() == base + 505 and glow:GetFrameLevel() > top and glow:GetFrameStrata() == V.frame:GetFrameStrata(),
 		("Modern: the glow at the game's height over the window (%d), above all the window draws (%d), in its strata"):format(glow:GetFrameLevel() - base, top - base))

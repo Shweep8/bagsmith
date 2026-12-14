@@ -262,7 +262,7 @@ end
 do
 	local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)\n") or 0) >= 15) or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta15 or later")   -- (by design since 2.5.0-beta20: any later beta, beta20 and on too)
+	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)\n") or 0) >= 15) or toc:find("## Version: 2%.5%.%d+\n") or toc:find("## Version: 2%.[6-9]") or toc:find("## Version: [3-9]%."), "the version: 2.5.0-beta15 or later")   -- (by design since 2.6.0-beta1: a later release too)   -- (by design since 2.5.0-beta20: any later beta, beta20 and on too)
 	local P = BagSmith and BagSmith.SettingsPanel
 	local cl = (slurp("BagSmith/CHANGELOG.md"):match("## 2%.5%.0\n(.-)\n## 2%.4%.1") or ""):gsub("\n  ", " ")
 	check(RELEASED_25 or cl:find("Swap In For...", 1, true) and cl:find("can take a bag out", 1, true) and cl:find("Clean Up and Bag Sorting", 1, true) and cl:find("right stick scrolls", 1, true),   -- (by design since 2.5.0: RELEASED_25)

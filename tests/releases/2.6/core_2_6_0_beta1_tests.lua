@@ -157,11 +157,14 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		check(g.borderColor and math.abs(g.borderColor[1] - 0.3) < 1e-6 and math.abs(g.borderColor[3] - 1) < 1e-6 and math.abs(g:GetAlpha() - 0.5) < 1e-6,
 			"modern: the game's Blue at half opacity: the glow follows")
 		_G.C_CVar.GetCVar = function(k) if k == "GamepadFocusStateColor" then return "9" elseif k == "GamepadFocusStateOpacity" then return "7" end end
+		local onShow = g:GetScript("OnShow")
+		g:SetScript("OnShow", nil)   -- (already showing: the game runs no OnShow, so ShowGlow itself recolors)
 		C:ShowGlow(V, true)
+		g:SetScript("OnShow", onShow)
 		check(math.abs(g.borderColor[2] - 0.9) < 1e-6 and math.abs(g:GetAlpha() - 1) < 1e-6, "modern: values the game doesn't have: gold, full")
 		_G.C_CVar.GetCVar = nil
 		local p1 = { g:GetPoint(1) }
-		check(p1[4] == -C.MODERN_GLOW_OUT and p1[5] == C.MODERN_GLOW_OUT, "modern: just outside the window's edge")
+		check(C.MODERN_GLOW_OUT >= 2 and C.MODERN_GLOW_OUT <= 8 and p1[4] == -C.MODERN_GLOW_OUT and p1[5] == C.MODERN_GLOW_OUT, "modern: just outside the window's edge (" .. tostring(p1[4]) .. ")")
 		check(V.ctlGlow:GetFrameLevel() == V.frame:GetFrameLevel() + C.GLOW_LEVEL, "modern: at the game's glow height, over the window's art, as before")
 	else
 		check(look == "classic" and V.ctlGlow == V.ctlGlows.classic and not V.ctlGlow.bsModernGlow, "classic: the game's own glow, as before")
@@ -236,12 +239,15 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local wasWindows = n.ui.bagWindows
 	slot(1):GetScript("OnClick")(slot(1), "LeftButton"); settle(M)
 	check(n.ui.bagWindows == wasWindows and not (rawget(n.Window.bagViews, 1) and rawget(n.Window.bagViews, 1):IsShown()), skin .. ": a click opens no window")
+	-- (with the slot's inventory slot set, as it is on your own strip: the read-only guard alone)
+	slot(1).inv = 20
 	slot(1):GetScript("OnDragStart")(slot(1))
 	check(M.pickedBag == nil, skin .. ": a drag picks no bag up")
 	M.cursorItem = 4245
 	slot(1):GetScript("OnReceiveDrag")(slot(1))
 	check(M.putInBag == nil, skin .. ": a dropped bag isn't equipped")
 	M.cursorItem = nil
+	slot(1).inv = nil
 	-- the hover
 	local lines = {}
 	local rt, rl, rs = n.TipText, n.TipLine, GameTooltip.SetInventoryItem
