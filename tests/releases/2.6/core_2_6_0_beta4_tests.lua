@@ -173,6 +173,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local L = B.charLink
 	local function icon() return tostring(L and L.tex and (L.tex.texture or L.tex.tex) or "") end
 	check(L and L:IsShown() and n:BankFollowsBags() and L.tip == n.View.LINK_ON and icon():find("ui%-link%.tga"), skin .. ": the bank window's link button, linked by default (" .. icon() .. ")")
+	check(n.View.LINK_ON == "Linked - Follows Bags" and n.View.LINK_OFF == "Unlinked - Doesn't Follow Bags", skin .. ": its words, Shweep's")
 	check(not V.charLink, skin .. ": the bags window has none")
 	-- linked: one choice, as before
 	V:SetOwner(keys[1]); settle()

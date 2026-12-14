@@ -4562,9 +4562,9 @@ end
 -- Linked (the default, ns.db.bankFollowsBags), the bank window shows your bags' choice (ns.ui.owner) and both pickers make
 -- that one choice, as since 2.6.0-beta2. Unlinked, the bank window has its own (ns.ui.bankOwner, for as long as it's open)
 -- and each picker chooses for its own window.
-View.LINK_ON, View.LINK_OFF = "Linked to Your Bags", "Picks on Its Own"
-View.LINK_ON_SUB = "This window shows the same character as your bags. Click to pick on its own."
-View.LINK_OFF_SUB = "This window picks its own character. Click to show the same character as your bags again."
+View.LINK_ON, View.LINK_OFF = "Linked - Follows Bags", "Unlinked - Doesn't Follow Bags"   -- (Shweep's words)
+View.LINK_ON_SUB = "The bank shows the same character as your bags. Click to let it pick its own."
+View.LINK_OFF_SUB = "The bank picks its own character. Click to follow your bags again."
 function ns:BankFollowsBags() return not (ns.db and ns.db.bankFollowsBags == false) end
 -- whose items this window shows: your bags' choice, or the bank window's own while it's unlinked (nil: your own)
 function View:Owner()
