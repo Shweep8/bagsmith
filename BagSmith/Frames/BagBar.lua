@@ -487,7 +487,7 @@ end
 -- player's own language), matches them to the saved bags' names and saves the IDs into every character's saved bags.
 -- Once for the account: a little each frame, waiting while in combat, quiet. A name it can't match isn't looked for
 -- again until the game itself changes (a new build).
-BB.LEARN_MAX_ID = 300000   -- the highest item ID looked at (Forever's run to about 230000)
+BB.LEARN_MAX_ID = 400000   -- the highest item ID looked at (2.6.0-beta5: Forever's run to about 280000, ForeverDB)
 BB.LEARN_STEP = 1500       -- item IDs looked at each frame
 BB.LEARN_ASK = 20          -- names asked of the game each frame
 BB.LEARN_WAIT = 20         -- seconds to wait for names the game hasn't sent yet

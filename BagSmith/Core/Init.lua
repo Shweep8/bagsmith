@@ -115,6 +115,8 @@ function ns:BagItemID(bag)
 	local okI, id = pcall(GetInventoryItemID, "player", invID)
 	return okI and tonumber(id) or nil
 end
+-- (2.6.0-beta5) the bank tabs' placeholder bags, by item ID (ns:BagName)
+ns.BANK_TAB_BAG_IDS = { [242709] = true }   -- Character Bank Tab Bag (DNT)
 function ns:BagName(bag)
 	if bag == ns.BACKPACK then return BACKPACK_TOOLTIP or "Backpack" end
 	if bag == ns.KEYRING then return KEYRING or "Keyring" end
@@ -124,6 +126,13 @@ function ns:BagName(bag)
 	if not ok then invID = nil end
 	-- Forever's C_Bank tabs: the bag in each tab lives in its own inventory slot.
 	if not invID and ns:IsBankBag(bag) and ns.Bank and ns.Bank.InvSlot then invID = ns.Bank:InvSlot(bag - ns.NUM_BAGS) end
+	-- (2.6.0-beta5, Shweep: "#6 should be in next beta - thought it was done at same time as other one") Forever's bank
+	-- tabs hold a hidden placeholder "bag", known first by its item ID (Shweep's /run at the bank: "1 242709 [Character
+	-- Bank Tab Bag (DNT)]"), then, for one not on the list, by its name's untranslated (DNT) marker or its words
+	if invID and ns:IsBankBag(bag) and type(GetInventoryItemID) == "function" then
+		local okI, id = pcall(GetInventoryItemID, "player", invID)
+		if okI and ns.BANK_TAB_BAG_IDS[tonumber(id) or 0] then return "Default" end
+	end
 	local link = invID and GetInventoryItemLink("player", invID)
 	if link then
 		local name = link:match("%[(.-)%]")
