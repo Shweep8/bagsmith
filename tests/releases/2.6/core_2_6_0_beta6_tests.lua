@@ -1,0 +1,181 @@
+-- ======== 2.6.0 (next beta): /bs perf times the refill wherever the mouse is, and says why when it isn't used ========
+-- Shweep's /bs perf on beta5 (Classic, Icons, Travel Mode, the character's own bags): "Redrawing it when nothing moves:
+-- not used for this view (a list sorted by a column, or another character's bags)". Neither was so: with the mouse over
+-- the bags they hold still instead (1.5.0), and the probe gave that one line for every reason. Frames/ViewList.lua:
+-- View:RefillWhyNot and View.REFILL_WHY (the refill's own tests, each with a name), view.refillWhy, the debug line "not
+-- refilled in place: ...". Core/Slash.lua: the probe tells the window the mouse is away for its refills, and names the
+-- reason when there is one.
+
+local ITEMS = {
+	{ bag = 0, slot = 1, it = { id = 2589, name = "Linen Cloth", q = 1, count = 5, class = 7, subclass = 5, type = "Trade Goods", sub = "Cloth", price = 13 } },
+	{ bag = 0, slot = 2, it = { id = 2592, name = "Wool Cloth", q = 1, count = 8, class = 7, subclass = 5, type = "Trade Goods", sub = "Cloth", price = 33 } },
+	{ bag = 0, slot = 3, it = { id = 858, name = "Lesser Healing Potion", q = 1, count = 4, class = 0, subclass = 1, type = "Consumable", sub = "Potion", price = 5 } },
+	{ bag = 0, slot = 4, it = { id = 117, name = "Tough Jerky", q = 1, count = 10, class = 0, subclass = 5, type = "Consumable", sub = "Food & Drink", price = 6 } },
+	{ bag = 1, slot = 1, it = { id = 25, name = "Worn Shortsword", q = 1, count = 1, class = 2, subclass = 7, type = "Weapon", sub = "One-Handed Swords", price = 7, equip = "INVTYPE_WEAPON" } },
+}
+local function boot(o)
+	o = o or {}
+	package.loaded.mock = nil
+	local M = require("mock")
+	M.sizes[0], M.sizes[1] = 16, 6
+	for _, e in ipairs(ITEMS) do local c = {}; for k, v in pairs(e.it) do c[k] = v end; M.put(e.bag, e.slot, c) end
+	_G.C_EquipmentSet, _G.MAX_EQUIPMENT_SETS_PER_PLAYER = nil, nil
+	if o.gearSet then M.installEquipmentSets(); M.addSet("Tank", { [16] = M.bagLoc(1, 1) }, 135000) end
+	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
+	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = o.skin or "modern", view = o.view or "icons", grp = "type", travelMode = o.travel, debug = o.debug } }, whatsNewSeen = "9.9.9" }
+	local n = M.loadAddon("BagSmith")
+	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD", true, false); M.runTimers()
+	n.Window:Show(); for _ = 1, 6 do M.runTimers() end
+	local V = n.Window.main
+	local layouts = 0
+	local real = n.View.Layout
+	n.View.Layout = function(self, ...) if self == V then layouts = layouts + 1 end return real(self, ...) end
+	return n, M, V, function() return layouts end
+end
+local function plain(s) return (tostring(s):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+local function said(M, at) local t = {}; for i = at, #M.log do t[#t + 1] = plain(M.log[i]) end; return table.concat(t, " // ") end
+local function perf(M)
+	local ms = 0
+	_G.debugprofilestop = function() ms = ms + 1; return ms end
+	local at = #M.log + 1
+	SlashCmdList.BAGSMITH("perf")
+	_G.debugprofilestop = nil
+	return said(M, at)
+end
+local REFILL = "Redrawing it when nothing moves %(a stack growing%): [%d%.]+ ms on average %(5 times%)%."
+
+------------------------------------------------------------------------
+-- 1. /bs perf with the mouse over the bags: the refill is timed all the same
+------------------------------------------------------------------------
+for _, o in ipairs({ { skin = "classic", travel = true }, { skin = "modern" }, { skin = "classic", view = "list" } }) do
+	local tag = o.skin .. " " .. (o.view or "icons") .. (o.travel and ", Travel Mode" or "")
+	local n, M, V, layouts = boot(o)
+	local over = function() return true end
+	V.frame.IsMouseOver = over
+	local out = perf(M)
+	check(out:find(REFILL), tag .. ": the mouse over the bags: the refill timed, five times (" .. out .. ")")
+	check(not out:find("not used", 1, true), tag .. ": and no \"not used\" line")
+	check(rawget(V.frame, "IsMouseOver") == over and V.frame:IsMouseOver() == true, tag .. ": the window knows where the mouse is again afterwards")
+	-- and under the mouse the bags hold still as ever
+	local before, refills = layouts(), V.inPlaceRefills or 0
+	M.bags[0][3].count = 2; n:Scan(); M.runTimers()
+	check(V.held and layouts() == before and (V.inPlaceRefills or 0) == refills and V.refillWhy == "pointer", tag .. ": a count changed under the mouse: held still as before (" .. tostring(V.refillWhy) .. ")")
+	V.frame.IsMouseOver = function() return false end
+	for _ = 1, 3 do M.tick() end
+	check((n.errors or 0) == 0, tag .. ": no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
+end
+-- the mouse away, as before
+do
+	local n, M, V = boot({ skin = "classic" })
+	local out = perf(M)
+	check(out:find(REFILL), "the mouse away: the refill timed, as in beta5")
+	check(rawget(V.frame, "IsMouseOver") == nil or V.frame:IsMouseOver() == false, "nothing left on the window")
+end
+-- stopped part way: the window still knows where the mouse is
+do
+	local n, M, V = boot()
+	local over = function() return true end
+	V.frame.IsMouseOver = over
+	local real = V.Refresh
+	V.Refresh = function(self, force, reason) if reason == "items" then error("stopped here") end return real(self, force, reason) end
+	local out = perf(M)
+	V.Refresh = nil
+	check(out:find("/bs perf stopped", 1, true) and rawget(V.frame, "IsMouseOver") == over, "a probe that stops part way puts the window's mouse test back (" .. out .. ")")
+end
+
+------------------------------------------------------------------------
+-- 2. When the refill isn't used, /bs perf says which reason it was
+------------------------------------------------------------------------
+do
+	-- a list sorted by a column
+	local n, M, V = boot({ view = "list" })
+	n:SortByColumn(V.st, "n"); V:Refresh(true); M.runTimers()
+	local out = perf(M)
+	check(out:find("Redrawing it when nothing moves: not used while your bags are sorted by a column.", 1, true), "sorted by a column: it says so (" .. out .. ")")
+	check(not out:find("another character", 1, true), "and names no other reason")
+	-- the Gear Sets tab
+	local n2, M2, V2 = boot({ gearSet = true })
+	V2:SetSheet("GearSets"); for _ = 1, 6 do M2.runTimers() end
+	out = perf(M2)
+	check(V2.st.sheet == "GearSets" and out:find("Redrawing it when nothing moves: not used on the 'Gear Sets' tab.", 1, true), "the Gear Sets tab: it says so (" .. out .. ")")
+	-- another character's bags
+	local n3, M3, V3 = boot()
+	n3:SaveCache()
+	local mine = BagSmithDB.cache[n3:CharKey()]
+	local alt = {}
+	for k, v in pairs(mine) do alt[k] = v end
+	alt.name, alt.guid = "Alt1", "Player-1-ALT00001"
+	local key = "Alt1 - " .. tostring(mine.realm)
+	BagSmithDB.cache[key] = alt
+	V3:SetOwner(key); for _ = 1, 6 do M3.runTimers() end
+	out = perf(M3)
+	check(V3:IsCached() and out:find("Redrawing it when nothing moves: not used for another character's bags.", 1, true), "another character's bags: it says so (" .. out .. ")")
+	-- anything else: the reason in plain words, and a word to report it
+	local n4, M4, V4 = boot()
+	local real = V4.RefillSame
+	V4.RefillSame = function() return false end
+	out = perf(M4)
+	V4.RefillSame = nil
+	check(out:find("Redrawing it when nothing moves: not used this time (a row changed since the last layout). If /bs perf says so again, please report it.", 1, true),
+		"any other reason: said in plain words (" .. out .. ")")
+	check(real ~= nil and (n.errors or 0) + (n2.errors or 0) + (n3.errors or 0) + (n4.errors or 0) == 0, "no errors")
+end
+
+------------------------------------------------------------------------
+-- 3. The refill's reasons, each with a name (view.refillWhy), and said in the debug log
+------------------------------------------------------------------------
+do
+	local n, M, V, layouts = boot({ debug = true })
+	local W = n.View.REFILL_WHY
+	for _, k in ipairs({ "asked", "small", "cached", "gearsets", "colsort", "bags", "combat", "cleaning", "held", "pointer", "empty", "moved", "rows" }) do
+		check(type(W[k]) == "string" and #W[k] > 0, "a name for \"" .. k .. "\"")
+	end
+	-- nothing moves: refilled, no reason
+	local at = #M.log + 1
+	M.bags[0][3].count = 2; n:Scan(); M.runTimers()
+	check(V.refillWhy == nil and said(M, at):find("refilled in place: nothing moved", 1, true) and not said(M, at):find("not refilled", 1, true), "a count changed: refilled, and the debug log says so")
+	-- something new: a full layout, "something moved"
+	at = #M.log + 1
+	local before = layouts()
+	M.put(1, 2, { id = 2770, name = "Copper Ore", q = 1, count = 3, class = 7, subclass = 7, type = "Trade Goods", sub = "Metal & Stone", price = 5 })
+	n:Scan(); M.runTimers()
+	check(layouts() == before + 1 and said(M, at):find("not refilled in place: something moved", 1, true), "a new item: a full layout, and the debug log says why (" .. said(M, at):sub(1, 200) .. ")")
+	-- a full redraw asked for: no debug line (it was never a candidate)
+	at = #M.log + 1
+	V:Refresh(true); M.runTimers()
+	check(V.refillWhy == "asked" and not said(M, at):find("not refilled in place", 1, true), "a full redraw asked for: its reason kept, nothing said")
+	-- a row not as the layout left it
+	at = #M.log + 1
+	local row
+	for _, b in ipairs(V.used) do if b:IsShown() and b.rec and b.rec.itemID == 858 then row = b end end
+	n.Buttons:Blank(row, { empty = true, bag = 0, slot = 3 })
+	n:Scan(); M.runTimers()
+	check(said(M, at):find("not refilled in place: a row changed since the last layout", 1, true), "a row blanked since: a full layout, and why")
+	-- the mouse over the window
+	at = #M.log + 1
+	V.frame.IsMouseOver = function() return true end
+	M.bags[0][3].count = 1; n:Scan(); M.runTimers()
+	check(V.refillWhy == "pointer" and said(M, at):find("not refilled in place: your mouse is over the window", 1, true), "the mouse over the window: held still, and why")
+	-- and while it holds still
+	at = #M.log + 1
+	V.frame.IsMouseOver = function() return false end
+	M.bags[0][3].count = 3
+	check(V.held, "(setup) held still")
+	V:Refresh(nil, "items")
+	check(V.refillWhy == "held" and said(M, at):find("not refilled in place: holding still under your mouse", 1, true), "while held still: a full layout, and why")
+	for _ = 1, 3 do M.tick() end
+	-- sorted by a column
+	n:SortByColumn(V.st, "n"); V:Refresh(true); M.runTimers()
+	at = #M.log + 1
+	M.bags[0][1].count = 6; n:Scan(); M.runTimers()
+	check(V.refillWhy == "colsort" and said(M, at):find("not refilled in place: sorted by a column", 1, true), "sorted by a column: a full layout, and why")
+	check((n.errors or 0) == 0, "no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
+end
+-- with debug off, nothing is said
+do
+	local n, M, V = boot()
+	local at = #M.log + 1
+	M.put(1, 2, { id = 2770, name = "Copper Ore", q = 1, count = 3, class = 7, subclass = 7, type = "Trade Goods", sub = "Metal & Stone", price = 5 })
+	n:Scan(); M.runTimers()
+	check(V.refillWhy == "moved" and said(M, at) == "", "debug off: the reason kept, nothing printed (" .. said(M, at) .. ")")
+end

@@ -925,6 +925,30 @@ function View:LayoutSig(shown, total, cached, all)
 	end
 	return table.concat(parts, "\2")
 end
+-- (next beta) Why a redraw can't be a refill in place, as a short word (nil: it can, if its rows are still as the last
+-- layout left them, View:RefillSame). The same tests as before, in the same order of meaning, each with a name now.
+View.REFILL_WHY = {
+	asked = "a full redraw was asked for", small = "a single bag's window", cached = "another character's bags",
+	gearsets = "the Gear Sets tab", colsort = "sorted by a column", bags = "a bag was added or removed",
+	combat = "locked in combat", cleaning = "Clean Up is running", held = "holding still under your mouse",
+	pointer = "your mouse is over the window", empty = "nothing laid out yet", moved = "something moved",
+	rows = "a row changed since the last layout",
+}
+function View:RefillWhyNot(reason, force, bagsChanged, cached, cleaning, sigNow)
+	if reason ~= "items" or force then return "asked" end
+	if not self.big then return "small" end
+	if cached then return "cached" end
+	if self.st.sheet == "GearSets" then return "gearsets" end
+	if bagsChanged then return "bags" end
+	if self:CombatLocked() then return "combat" end
+	if cleaning then return "cleaning" end
+	if self.held then return "held" end
+	if self.frame:IsMouseOver() then return "pointer" end
+	if not (self.used and #self.used > 0) then return "empty" end
+	if not sigNow then return "colsort" end   -- (View:LayoutSig gives none for a window sorted by a column)
+	if sigNow ~= self.layoutSig then return "moved" end
+	return nil
+end
 -- The item rows a full layout just placed, each with its row's key: what a refill in place may fill again.
 function View:NoteLaid()
 	local laid = {}
@@ -1004,9 +1028,13 @@ refresh = function(self, force, reason)
 	local cleaning = ns.cleanupUntil and GetTime() < ns.cleanupUntil
 	-- (2.6.0-beta5) nothing would move: the rows refilled in place (above View.RowKey)
 	local sigNow = (self.big and not cached and self.st.sheet ~= "GearSets") and self:LayoutSig(shown, total, cached, all) or nil
-	if reason == "items" and not force and not bagsChanged and self.big and not cached and not self:CombatLocked() and not cleaning
-		and not self.held and not self.frame:IsMouseOver() and self.used and #self.used > 0 and sigNow and sigNow == self.layoutSig
-		and self:RefillSame(shown) then
+	-- (next beta) and why not, when not: kept for /bs perf and said in the debug log (Shweep's /bs perf on a plain Icons
+	-- view of the character's own bags: "not used for this view (a list sorted by a column, or another character's bags)")
+	local whyNot = self:RefillWhyNot(reason, force, bagsChanged, cached, cleaning, sigNow)
+	if not whyNot and not self:RefillSame(shown) then whyNot = "rows" end
+	self.refillWhy = whyNot
+	if reason == "items" and not force and whyNot then ns:Debug("%s not refilled in place: %s", self.name, View.REFILL_WHY[whyNot] or whyNot) end
+	if not whyNot then
 		self:RefreshHeaderValues(shown)
 		self:UpdateFooter(bagInfo)
 		if self.bagBar and ns.BagBar then ns.BagBar:UpdateStatus(self.bagBar) end

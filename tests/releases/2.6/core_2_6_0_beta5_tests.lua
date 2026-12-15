@@ -254,7 +254,8 @@ do
 	n:SortByColumn(V.st, "n"); V:Refresh(true); M.runTimers()
 	at = #M.log + 1
 	SlashCmdList.BAGSMITH("perf")
-	check(said(at):find("Redrawing it when nothing moves: not used for this view", 1, true), "a list sorted by a column: it says the refill isn't used there")
+	-- (by design since the next beta: each reason has its own line; core_2_6_0_beta6_tests.lua)
+	check(said(at):find("Redrawing it when nothing moves: not used while your bags are sorted by a column", 1, true), "a list sorted by a column: it says the refill isn't used there")
 	_G.debugprofilestop = nil
 	check((n.errors or 0) == 0, "no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
 end

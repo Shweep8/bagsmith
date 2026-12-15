@@ -393,7 +393,8 @@ function ns:PerfProbe()
 	if realPrice then AH.Price = timed(realPrice) end
 	if realFrom then AH.PriceFrom = timed(realFrom) end
 	local scanMs, total, peak, draws = 0, 0, 0, 0
-	local light, lightN = 0, 0
+	local light, lightN, lightWhy = 0, 0, nil
+	local mouseFrame, mouseHad
 	local settleMs
 	local fullPrice, fullAsked
 	-- (2.6.0-beta5) the reading timed on its own: a scan ends by redrawing the windows (ITEMS_CHANGED), which "Reading" used
@@ -409,12 +410,19 @@ function ns:PerfProbe()
 			if d > peak then peak = d end
 		end
 		fullPrice, fullAsked = priceMs, asked   -- (the prices: the full drawings' only)
-		-- and the redraw after a change where nothing moves (a stack growing): refilled in place
+		-- and the redraw after a change where nothing moves (a stack growing): refilled in place. (next beta) Timed
+		-- wherever the mouse is: over the bags they hold still instead (1.5.0), so the probe said "not used for this
+		-- view" to anyone whose mouse rested there (Shweep's Classic Icons run). The window is told the mouse is away
+		-- for these redraws only.
+		mouseFrame, mouseHad = V.frame, rawget(V.frame, "IsMouseOver")
+		mouseFrame.IsMouseOver = function() return false end
 		local before = V.inPlaceRefills or 0
 		for _ = 1, ns.PERF_DRAWS do
 			local t1 = clock(); V:Refresh(nil, "items"); light = light + (clock() - t1)
 		end
 		lightN = (V.inPlaceRefills or 0) - before
+		lightWhy = V.refillWhy
+		mouseFrame.IsMouseOver = mouseHad; mouseFrame = nil
 		-- and what follows any redraw: the item borders settling, every visible one measured again on each of the next
 		-- few frames (Core/Buttons.lua, the border driver); one frame's worth timed here
 		local B = ns.Buttons
@@ -423,6 +431,7 @@ function ns:PerfProbe()
 		end
 	end)
 	ns.RefreshViews = realRefresh
+	if mouseFrame then mouseFrame.IsMouseOver = mouseHad end   -- (had it stopped part way)
 	if AH then AH.Price, AH.PriceFrom = realPrice, realFrom end
 	-- every window drawn again from what was just read (the reading above redrew none of them)
 	pcall(ns.RefreshViews, ns, true)
@@ -432,8 +441,17 @@ function ns:PerfProbe()
 	ns:Print("Drawing your bags window in full: %.1f ms on average, %.1f ms at most (%d times).", total / draws, peak, draws)
 	if lightN > 0 then
 		ns:Print("Redrawing it when nothing moves (a stack growing): %.1f ms on average (%d times).", light / lightN, lightN)
+	elseif lightWhy == "cached" then
+		ns:Print("Redrawing it when nothing moves: not used for another character's bags.")
+	elseif lightWhy == "gearsets" then
+		ns:Print("Redrawing it when nothing moves: not used on the 'Gear Sets' tab.")
+	elseif lightWhy == "colsort" then
+		ns:Print("Redrawing it when nothing moves: not used while your bags are sorted by a column.")
 	else
-		ns:Print("Redrawing it when nothing moves: not used for this view (a list sorted by a column, or another character's bags).")
+		-- (next beta) anything else is worth hearing about: the reason in plain words
+		local View = ns.View
+		ns:Print("Redrawing it when nothing moves: not used this time (%s). If /bs perf says so again, please report it.",
+			tostring(View and View.REFILL_WHY and View.REFILL_WHY[lightWhy] or lightWhy))
 	end
 	if settleMs then
 		ns:Print("After any redraw, the item borders settle: %.1f ms on each of the next %d frames.", settleMs, (ns.Buttons and ns.Buttons.LAYOUT_SETTLE) or 4)
