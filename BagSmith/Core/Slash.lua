@@ -439,7 +439,6 @@ function ns:PerfProbe()
 		end
 		lightN = (V.inPlaceRefills or 0) - before
 		lightWhy = V.refillWhy
-		unwrap()
 		mouseFrame.IsMouseOver = mouseHad; mouseFrame = nil
 		-- and what follows any redraw: the item borders settling, every visible one measured again on each of the next
 		-- few frames (Core/Buttons.lua, the border driver); one frame's worth timed here
@@ -450,7 +449,7 @@ function ns:PerfProbe()
 	end)
 	ns.RefreshViews = realRefresh
 	if mouseFrame then mouseFrame.IsMouseOver = mouseHad end   -- (had it stopped part way)
-	unwrap()
+	unwrap()   -- (the split's timers, off the window before it is drawn again below)
 	if AH then AH.Price, AH.PriceFrom = realPrice, realFrom end
 	-- every window drawn again from what was just read (the reading above redrew none of them)
 	pcall(ns.RefreshViews, ns, true)
