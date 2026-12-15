@@ -258,3 +258,44 @@ do
 	_G.debugprofilestop = nil
 	check((n.errors or 0) == 0, "no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
 end
+
+------------------------------------------------------------------------
+-- 5. The 2.6 What's New card
+------------------------------------------------------------------------
+-- (drafted for Shweep to keep, change or strike, in the voice of 2.5's: the names a player picks or presses in single
+-- quotes, no dashes, the Settings paths and gold titles unquoted)
+do
+	local n, M = boot()
+	n.version = "2.6.0"   -- (the mock's own is 0.1.0, older than every card)
+	local WN = n.WhatsNew
+	local card = WN.ENTRIES[1]
+	check(card.v == "2.6.0" and card.heading == "BagSmith 2.6" and #card.items == 6, "the 2.6 card leads, six bullets")
+	local items = table.concat(card.items, "\n")
+	local titles = {}
+	for t in items:gmatch("|cfffac775(.-):|r") do titles[#titles + 1] = t end
+	check(table.concat(titles, " | ") == "See Your Other Characters' Bags | A Character Picker on Your Bank | Library Books in Any Language | A Cleaner Gamepad Highlight | Less Redrawing | See Where the Time Goes",
+		"its titles (" .. table.concat(titles, " | ") .. ")")
+	check(items:find("on the 'Bank' tab", 1, true) and items:find("'Library Books' now finds", 1, true), "the names a player picks, in single quotes")
+	check(not items:find("\226\128\148") and not items:find("\226\128\147") and not items:find("in a fight", 1, true), "no dashes, no \"in a fight\"")
+	BagSmithDB.whatsNewSeen = "2.5.0"
+	check(WN:Pending(), "it is waiting for someone who saw 2.5's")
+	BagSmithDB.whatsNewSeen = "2.6.0"
+	check(not WN:Pending(), "and not for someone who has seen it")
+	check((n.errors or 0) == 0, "no errors")
+end
+
+------------------------------------------------------------------------
+-- 6. The build
+------------------------------------------------------------------------
+do
+	local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
+	local toc = slurp("BagSmith/BagSmith.toc")
+	check(toc:find("\n## Version: 2%.6%.0%-beta5\n") or toc:find("\n## Version: 2%.6%.0%-beta[6-9]") or toc:find("\n## Version: 2%.6%.0%-beta%d%d") or toc:find("\n## Version: 2%.6%.%d+\n") or toc:find("## Version: 2%.[7-9]") or toc:find("## Version: [3-9]%."), "the version: 2.6.0-beta5 or later")
+	local log = slurp("BagSmith/CHANGELOG.md")
+	local sec = log:match("## 2%.6%.0\n(.-)\n## 2%.5%.3\n") or ""
+	check(sec:find("Less redrawing", 1, true) and sec:find("settle its item", 1, true), "the changelog tells of less redrawing and what /bs perf times")
+	check(log:find("\n## 2%.5%.3\n") and log:find("top left", 1, true), "2.5.3's section, merged in")
+	local long = 0
+	for line in (sec .. "\n"):gmatch("(.-)\n") do if #line > 116 then long = long + 1 end end
+	check(long == 0 and not sec:find("\226\128\148", 1, true), "no line longer than 116, no dashes")
+end

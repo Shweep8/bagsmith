@@ -10,8 +10,8 @@ New:
 - The bank window has a character picker of its own. It and your bags' picker show the same character: pick in
   either one and both switch. The link button beside it lets the bank window pick its own character instead, and a
   second click links them again.
-- /bs perf shows how long BagSmith takes to read your bags and draw your bags window, and how much of that is your
-  price addon's auction prices. Handy if something feels slow.
+- /bs perf shows how long BagSmith takes to read your bags, to draw your bags window and to settle its item
+  borders, and how much of that is your price addon's auction prices. Handy if something feels slow.
 
 Changed:
 - 'Library Books' now finds Forever's library books by their item IDs, so all 40 go in it whatever language your
@@ -24,6 +24,8 @@ Changed:
 - Ready for ItemTree: once ItemTree treats BagSmith's windows as bags, the gamepad's View button switches between
   your bags and ItemTree's window while it's open. Until then, View opens your bags' search, as before.
 - With a gamepad, What's New takes the gamepad as it opens, on its 'Got It' button, so one press closes it.
+- Less redrawing: when a stack's count changes and nothing moves, like loot landing on a stack you already have,
+  BagSmith updates those items in place instead of laying out your bags again.
 
 Fixed:
 - A bag you take off your bag bar no longer shows up in 'Recent Items' as if you'd just found it.

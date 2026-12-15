@@ -27,7 +27,7 @@ local function count(s, plain) return select(2, s:gsub(plain:gsub("[%p]", "%%%0"
 do
 	local n = bootWN("2.4.1", "2.5.0-beta33")
 	local WN = n.WhatsNew
-	local card = WN.ENTRIES[1]
+	local card = (function() for _, e in ipairs(WN.ENTRIES) do if e.v == "2.5.0" then return e end end return {} end)()   -- (by design since 2.6.0-beta5: found by its release, under the 2.6 card)
 	check(card.v == "2.5.0" and #(card.items or {}) == 9, "(setup) the 2.5 card, nine bullets")
 	local items = table.concat(card.items, "\n")
 	-- the bodies, without their gold titles
