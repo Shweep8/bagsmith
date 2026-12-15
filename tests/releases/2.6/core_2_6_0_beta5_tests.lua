@@ -97,6 +97,8 @@ end
 ------------------------------------------------------------------------
 -- 3. Faster after a loot: the layout kept when nothing moves, drawn as a full layout would draw it
 ------------------------------------------------------------------------
+-- (the whole window compared piece by piece, under a spread of settings and a run of changes: the two refill sets,
+-- core_2_6_0_beta5_refill_a_tests.lua and _b_tests.lua, with tests/refill.lua)
 -- (Shweep: "want to get something in 2.6 - any ideas that don't degrade functionality?", then "yes add all three perf
 -- ideas to beta5 - but first check that nothing it changes was a fix for something that broke before")
 local ITEMS = {

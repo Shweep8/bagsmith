@@ -417,6 +417,8 @@ function ns:PerfProbe()
 	end)
 	ns.RefreshViews = realRefresh
 	if AH then AH.Price, AH.PriceFrom = realPrice, realFrom end
+	-- every window drawn again from what was just read (the reading above redrew none of them)
+	pcall(ns.RefreshViews, ns, true)
 	if not ok then ns:Print("/bs perf stopped: %s", tostring(err)); return end
 	local bankN = ns.atBank and #(ns.bankItems or {}) or 0
 	ns:Print("Reading your bags: %.1f ms (%d items%s).", scanMs, #(ns.items or {}), bankN > 0 and (", and %d in your bank"):format(bankN) or "")
@@ -424,7 +426,7 @@ function ns:PerfProbe()
 	if lightN > 0 then
 		ns:Print("Redrawing it when nothing moves (a stack growing): %.1f ms on average (%d times).", light / lightN, lightN)
 	else
-		ns:Print("Redrawing it when nothing moves: not used right now (it is for your own bags, out of combat).")
+		ns:Print("Redrawing it when nothing moves: not used for this view (a list sorted by a column, or another character's bags).")
 	end
 	local source = AH and AH.SourceName and AH:SourceName()
 	priceMs, asked = fullPrice or priceMs, fullAsked or asked

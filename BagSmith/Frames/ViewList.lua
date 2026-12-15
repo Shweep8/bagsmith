@@ -879,24 +879,32 @@ local refresh   -- the redraw itself, below
 -- other change to the items, the window was laid out in full unless the pointer was over it (1.5.0: rows hold still
 -- under the pointer; the light refill, View:RefreshInPlace, was used only then), and a full layout is most of what a
 -- loot costs (Shweep's /bs perf: about 9 ms of a loot's 11). Now, when everything a full layout lays out would come out
--- the same (the same items in the same slots, sections, order, Recent items and merged rows; counts only where the
--- window is sorted by a column, which can use them), the rows are refilled in place, with the sections' values summed
--- again, and the footer and the bag strips brought up to date: what a full layout would draw. Anything else, as before.
+-- the same (the same stacks in the same slots, the same rows in the same sections and order, the same Recent items;
+-- never in a window sorted by a column), every row is filled again with the very record a full layout would give it
+-- (View:RefillSame), the sections' values are summed again, and the footer and the bag strips brought up to date: what
+-- a full layout would draw. Anything else, as before. (The audit, Shweep: "Do one more audit of these ideas": the first
+-- build refilled through View:RefreshInPlace, the pointer's hold-still refill, which rebuilds a merged row roughly; with
+-- Merge Stacks on it left a row's "+1" and stacks stale and rows behind a stack that had gone. tests/refill.lua.)
 -- It's the direction planned for 2.2.0's stutter ("item changes that don't move anything ... use the light update whether
 -- or not the pointer is over the window"), kept as a plan when that turned out to have another cause (2.2.1).
 function View.RowKey(r)
 	if r.merged then return "m" .. tostring(ns.MergeKey and ns.MergeKey(r) or r.itemID) end
 	return tostring(r.bag) .. ":" .. tostring(r.slot)
 end
-function View:LayoutSig(shown, total, cached)
-	local cs = ns.ActiveColSort and ns:ActiveColSort(self.st, self)
-	local colSort = cs ~= nil
-	-- an item's time only where the order uses it (Newest, Oldest, the Age column); its new dot is drawn by the refill,
-	-- and 'Recent Items' is compared below
+-- What a full layout of these items would be decided by: which stacks are in this window's bags (all, shown or not: one
+-- that comes or goes can open or close an empty slot's place and changes a merged row), and for every row its slot, item,
+-- name, rarity, level, section here (gear sets and Favorites among them), and its time where the order goes by time;
+-- then 'Recent Items' in order. nil where the order can go by anything (a column's sort: a count, a price, another
+-- addon's number): no refill in place there.
+function View:LayoutSig(shown, total, cached, all)
+	if ns.ActiveColSort and ns:ActiveColSort(self.st, self) then return nil end
 	local sortMode = self:Pref("sort")
-	local byTime = sortMode == "newest" or sortMode == "oldest" or (cs and cs.key == "age")
-	local parts = { tostring(cached), tostring(self:Owner()), tostring(self.st.sheet), tostring(ns.ui.global), tostring(ns.atBank),
-		tostring(total), tostring(#shown), tostring(self.hiddenNow) }
+	local byTime = sortMode == "newest" or sortMode == "oldest"
+	local sheet, S = self.st.sheet, ns.Sections
+	local parts = { tostring(cached), tostring(self:Owner()), tostring(sheet), tostring(ns.ui.global), tostring(ns.atBank), tostring(S and S.Where and S:Where()),
+		tostring(ns.ui.showHidden), tostring(total), tostring(#shown), tostring(self.hiddenNow), table.concat(self.hiddenSecs or {}, ",") }
+	for _, r in ipairs(all or {}) do parts[#parts + 1] = tostring(r.bag) .. ":" .. tostring(r.slot) .. ":" .. tostring(r.itemID) end
+	parts[#parts + 1] = "rows"
 	for _, r in ipairs(shown) do
 		local sets = r.gearSets
 		if type(sets) == "table" then
@@ -904,16 +912,33 @@ function View:LayoutSig(shown, total, cached)
 			for k, v in pairs(sets) do names[#names + 1] = tostring(type(k) == "number" and v or k) end
 			table.sort(names); sets = table.concat(names, ",")
 		end
-		parts[#parts + 1] = table.concat({ tostring(r.bag), tostring(r.slot), tostring(r.itemID), tostring(r.link), tostring(r.quality),
-			tostring(r.cat), tostring(r.ownCat), byTime and tostring(r.firstSeen) or "", tostring(r.ilvl), tostring(r.name),
-			r.merged and "m" or "", r.empty and "e" or "", tostring(sets or ""), (ns.SplitApart and ns:SplitApart(r)) and "s" or "",
-			colSort and tostring(r.count) or "" }, "\1")
+		parts[#parts + 1] = table.concat({ tostring(r.bag), tostring(r.slot), tostring(r.bagIndex), tostring(r.itemID), tostring(r.link), tostring(r.quality),
+			tostring(S and S.EffectiveSection and S:EffectiveSection(r, sheet)), tostring(r.cat), tostring(r.ownCat), byTime and tostring(r.firstSeen) or "",
+			tostring(r.ilvl), tostring(r.name), r.merged and ("m" .. tostring(r.stacks)) or "", r.empty and "e" or "", tostring(sets or ""),
+			(ns.SplitApart and ns:SplitApart(r)) and "s" or "" }, "\1")
 	end
 	-- the Recent section's items, which time alone can change
-	if self.kind == "main" and ns.db and ns.db.recentSection and self.st.sheet ~= "Bank" and self.st.sheet ~= "GearSets" and self.st.sheet ~= "Recent" then
+	if self.kind == "main" and ns.db and ns.db.recentSection and sheet ~= "Bank" and sheet ~= "GearSets" and sheet ~= "Recent" then
 		for _, r in ipairs(ns:RecentRecords(shown)) do parts[#parts + 1] = "R" .. View.RowKey(r) end
 	end
 	return table.concat(parts, "\2")
+end
+-- Every row on screen filled again with the item a full layout would give it: the same records, to the same Fill. False
+-- (nothing changed) if any row's item isn't where it was, so the caller lays the window out in full instead.
+function View:RefillSame(shown)
+	local byKey = {}
+	for _, r in ipairs(shown) do if not r.empty then byKey[View.RowKey(r)] = r end end
+	local plan = {}
+	for _, b in ipairs(self.used or {}) do
+		local old = b.rec
+		if old and not old.empty and old.bag and old.slot then   -- (a section's name has no item; an empty slot stays as it is)
+			local r = byKey[View.RowKey(old)]
+			if not r or r.bag ~= old.bag or r.slot ~= old.slot or r.itemID ~= old.itemID then return false end
+			plan[#plan + 1] = { b, r }
+		end
+	end
+	for _, p in ipairs(plan) do Buttons:Fill(p[1], p[2]) end
+	return true
 end
 -- The sections' values summed again from the items now in their rows, and written as a full layout writes them.
 function View:RefreshHeaderValues(shown)
@@ -965,10 +990,9 @@ refresh = function(self, force, reason)
 	-- so no item shows in its new slot and its old place together until the pointer leaves.
 	local cleaning = ns.cleanupUntil and GetTime() < ns.cleanupUntil
 	-- (2.6.0-beta5) nothing would move: the rows refilled in place (above View.RowKey)
+	local sigNow = (self.big and not cached and self.st.sheet ~= "GearSets") and self:LayoutSig(shown, total, cached, all) or nil
 	if reason == "items" and not force and not bagsChanged and self.big and not cached and not self:CombatLocked() and not cleaning
-		and not self.held and self.st.sheet ~= "GearSets" and self.used and #self.used > 0 and self.layoutSig
-		and self:LayoutSig(shown, total, cached) == self.layoutSig then
-		self:RefreshInPlace(bank, false)
+		and not self.held and self.used and #self.used > 0 and sigNow and sigNow == self.layoutSig and self:RefillSame(shown) then
 		self:RefreshHeaderValues(shown)
 		self:UpdateFooter(bagInfo)
 		if self.bagBar and ns.BagBar then ns.BagBar:UpdateStatus(self.bagBar) end
@@ -1016,6 +1040,7 @@ refresh = function(self, force, reason)
 		return
 	end
 	self.held = false   -- a full rebuild lays everything out fresh
+	self.layoutSig = nil   -- (2.6.0-beta5) remembered again once this layout is done
 	local waiting = false
 	for _, b in ipairs(self:Bags()) do if ns.bagInfo[b] and ns.bagInfo[b].pendingGrow then waiting = true end end
 	self.statusText:SetText(waiting and "New bag slots appear after combat" or "")
@@ -1049,7 +1074,7 @@ refresh = function(self, force, reason)
 	-- The list ends at the bottom of its last row: no padding below it, so
 	-- there is nothing to scroll past.
 	self.contentHeight = height
-	self.layoutSig = self:LayoutSig(shown, total, cached)   -- (2.6.0-beta5) what this layout laid out
+	self.layoutSig = sigNow   -- (2.6.0-beta5) what this layout laid out
 	local oldHeight = self.child and self.child.GetHeight and self.child:GetHeight() or 0
 	local savedScroll = self.trustedScroll or (self.scroll.GetVerticalScroll and self.scroll:GetVerticalScroll()) or 0
 	ns:Debug("%s rebuilt (%s): list height %d -> %d, width %d, scroll %d", self.name, self.refreshTag or reason or (force and "forced") or "update", oldHeight, height, width or 0, math.floor(savedScroll or 0))
