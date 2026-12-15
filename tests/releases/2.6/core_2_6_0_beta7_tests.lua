@@ -1,4 +1,4 @@
--- ======== 2.6.0 (next beta): /bs perf during a Clean Up says to try again; the card's first item is the bags themselves ========
+-- ======== 2.6.0-beta7: /bs perf during a Clean Up says to try again; the card's first item is the bags themselves ========
 -- Shweep's /bs perf in Modern on beta6, within six seconds of a Clean Up: "Redrawing it when nothing moves: not used this
 -- time (Clean Up is running). If /bs perf says so again, please report it." Nothing was wrong: while a Clean Up runs
 -- (ns.CLEANUP_SECONDS) the bags lay out in full on purpose. Core/Slash.lua: its own line.
@@ -64,4 +64,21 @@ do
 	for line in (sec .. "\n"):gmatch("(.-)\n") do if #line > 116 then long = long + 1 end end
 	check(long == 0, "no changelog line longer than 116")
 	check((n.errors or 0) == 0, "no errors")
+end
+
+------------------------------------------------------------------------
+-- 3. The build
+------------------------------------------------------------------------
+do
+	local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
+	local toc = slurp("BagSmith/BagSmith.toc")
+	check(toc:find("\n## Version: 2%.6%.0%-beta7\n") or toc:find("\n## Version: 2%.6%.0%-beta[89]") or toc:find("\n## Version: 2%.6%.0%-beta%d%d") or toc:find("\n## Version: 2%.6%.%d+\n") or toc:find("## Version: 2%.[7-9]") or toc:find("## Version: [3-9]%."), "the version: 2.6.0-beta7 or later")
+	local log = slurp("BagSmith/CHANGELOG.md")
+	local sec = log:match("## 2%.6%.0\n(.-)\n## 2%.5%.3\n") or ""
+	local fixed = sec:match("\nFixed:\n(.*)$") or ""
+	check(fixed:find("- Clean Up from the bank window no longer sorts your own bags and bank while that window shows another character's", 1, true), "the changelog's Fixed: Clean Up from a bank window showing another character")
+	check(fixed:find("- If the bank closes while you're in combat, BagSmith's bank window now closes when combat ends.", 1, true), "and the bank closing in combat")
+	local long = 0
+	for line in (sec .. "\n"):gmatch("(.-)\n") do if #line > 116 then long = long + 1 end end
+	check(long == 0 and not sec:find("\226\128\148", 1, true) and not fixed:find("in a fight", 1, true), "no line longer than 116, no dashes, and the new lines say \"in combat\"")
 end

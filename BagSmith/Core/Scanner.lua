@@ -834,7 +834,7 @@ function ns:SaveCache(atLogout)
 		ns.liveGold = nowGold
 	end
 	entry.updated = time()
-	-- (next beta, the self-audit) a bag's item ID as the game gives it now, or the one already saved for a bag of that
+	-- (2.6.0-beta7, the self-audit) a bag's item ID as the game gives it now, or the one already saved for a bag of that
 	-- name in that slot: a save the game doesn't answer for (it can go quiet as a character logs out) no longer wipes it
 	local function bagID(old, bag, name)
 		local id = ns:BagItemID(bag)

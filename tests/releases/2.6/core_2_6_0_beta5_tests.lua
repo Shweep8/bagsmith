@@ -254,7 +254,7 @@ do
 	n:SortByColumn(V.st, "n"); V:Refresh(true); M.runTimers()
 	at = #M.log + 1
 	SlashCmdList.BAGSMITH("perf")
-	-- (by design since the next beta: each reason has its own line; core_2_6_0_beta6_tests.lua)
+	-- (by design since 2.6.0-beta6: each reason has its own line; core_2_6_0_beta6_tests.lua)
 	check(said(at):find("Redrawing it when nothing moves: not used while your bags are sorted by a column", 1, true), "a list sorted by a column: it says the refill isn't used there")
 	_G.debugprofilestop = nil
 	check((n.errors or 0) == 0, "no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
@@ -270,13 +270,13 @@ do
 	n.version = "2.6.0"   -- (the mock's own is 0.1.0, older than every card)
 	local WN = n.WhatsNew
 	local card = WN.ENTRIES[1]
-	-- (by design since the next beta: the card in Shweep's own words, five items, /bs perf left to the changelog;
+	-- (by design since 2.6.0-beta6: the card in Shweep's own words, five items, /bs perf left to the changelog;
 	-- core_2_6_0_beta6_tests.lua has its wording)
 	check(card.v == "2.6.0" and card.heading == "BagSmith 2.6" and #card.items == 5, "the 2.6 card leads, five items")
 	local items = table.concat(card.items, "\n")
 	local titles = {}
 	for t in items:gmatch("|cfffac775(.-):|r") do titles[#titles + 1] = t end
-	-- (by design since the beta after beta6: the first item's title says it is the bags themselves; core_2_6_0_beta7_tests.lua)
+	-- (by design since 2.6.0-beta7: the first item's title says it is the bags themselves; core_2_6_0_beta7_tests.lua)
 	check(table.concat(titles, " | ") == "See the Bags Your Alts Have Equipped | A Character Picker on Your Bank | Library Books in Any Language | A Cleaner Gamepad Highlight | Less Redrawing",
 		"its titles (" .. table.concat(titles, " | ") .. ")")
 	check(items:find("on the 'Bank' tab", 1, true) and items:find("'Library Books' section now holds", 1, true), "the names a player picks, in single quotes")

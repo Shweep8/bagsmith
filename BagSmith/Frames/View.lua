@@ -228,7 +228,7 @@ View.GLOBAL_WHY = {
 	byBag = "Global Inventory brings all your characters' bags together, so it groups items by section.",   -- (beta17)
 }
 View.CLEAN_BANK_AWAY = "Only at the bank. Away from it, this is a saved view of your bank."   -- (1.12.4; 2.0.0-beta29)
-View.CLEAN_BANK_OTHER = "Only for your own bank. This is another character's, as saved."   -- (next beta, the self-audit)
+View.CLEAN_BANK_OTHER = "Only for your own bank. This is another character's, as saved."   -- (2.6.0-beta7, the self-audit)
 View.CLEAN_BANK_GAP = 4   -- (the bank's broom, either side of it in the search row)
 function View.GlobalOff(b, off, name, reason, head)
 	if not b then return end
@@ -527,7 +527,7 @@ function View.New(name, opts)
 	-- after Build, which sets the frame's own OnHide)
 	if self.frame and self.frame.HookScript then self.frame:HookScript("OnHide", function() self:FreshLayout() end) end
 	-- (2.6.0-beta4) the bank window's own choice of character (unlinked) lasts while it's open
-	-- (next beta, the self-audit, finding 4) and the one choice while linked, when your bags aren't open to let go of it
+	-- (2.6.0-beta7, the self-audit, finding 4) and the one choice while linked, when your bags aren't open to let go of it
 	-- themselves (ns:OnMainHidden): picked on the bank's picker with the bags closed, it stayed for their next opening
 	if self.isBank and self.frame and self.frame.HookScript then
 		self.frame:HookScript("OnHide", function()
@@ -1773,7 +1773,7 @@ function View:ApplyTravel()
 		-- Travel Mode always shows your own bags (there's no picker to leave
 		-- another character's), and closes the picker's list and the Filter
 		-- panel so a stale list can't switch characters behind it.
-		-- (next beta, the self-audit, finding 3) and the bank window's own choice while unlinked: its picker, X and link
+		-- (2.6.0-beta7, the self-audit, finding 3) and the bank window's own choice while unlinked: its picker, X and link
 		-- button are hidden in Travel Mode too, so it was left on another character until it closed
 		if on and ns.ui.bankOwner then
 			ns.ui.bankOwner = nil
@@ -2761,7 +2761,7 @@ function View:SyncTools()
 	-- (1.12.4; 2.0.0-beta29) Clean Up: at the bank, the bags and the bank together from either window; the bank's broom
 	-- greyed away from it
 	if self.btnClean then self.btnClean.tip = ns.atBank and "Clean Up Bags and Bank" or "Clean Up Bags" end
-	local otherBank = self.isBank and self:Owner() ~= nil   -- (next beta, the self-audit: greyed there too)
+	local otherBank = self.isBank and self:Owner() ~= nil   -- (2.6.0-beta7, the self-audit: greyed there too)
 	View.GlobalOff(self.btnCleanBank, not ns.atBank or otherBank, "Clean Up Bags and Bank", (ns.atBank and otherBank) and View.CLEAN_BANK_OTHER or View.CLEAN_BANK_AWAY, false)
 	if self.btnReagent then self.btnReagent:SetActive(sr and true or false) end
 	self:SyncSortLabel()
@@ -4583,7 +4583,7 @@ View.LINK_ON_SUB = "The bank shows the same character as your bags. Click to let
 View.LINK_OFF_SUB = "The bank picks its own character. Click to follow your bags again."
 function ns:BankFollowsBags() return not (ns.db and ns.db.bankFollowsBags == false) end
 -- whose items this window shows: your bags' choice, or the bank window's own while it's unlinked (nil: your own)
--- (next beta, the self-audit, finding 1) and each bank bag's own window is the bank window's: it shows only beside a bank
+-- (2.6.0-beta7, the self-audit, finding 1) and each bank bag's own window is the bank window's: it shows only beside a bank
 -- on your own character (Frames/Window.lua). Asked as a bags' window, unlinked with your bags on another character it
 -- listed that character's saved items over your live bank, and a click or its item menu reached your own slots.
 function View:Owner()
@@ -4714,7 +4714,7 @@ local function syncBrooms() for _, v in pairs(ns.views or {}) do if v.big and v.
 ns:OnSignal("BANK_CLOSED", syncBrooms)
 function View:CleanUp()
 	if not self.isBank and (ns.ui.owner or ns.ui.global) then ns:Print("You can only clean up your own bags."); return end
-	-- (next beta, the self-audit, finding 2) nor from a bank window showing another character's saved bank: its broom,
+	-- (2.6.0-beta7, the self-audit, finding 2) nor from a bank window showing another character's saved bank: its broom,
 	-- its bag icon's right-click and the gamepad's menu sorted your own bags and bank from a window marked read only
 	if self.isBank and self:Owner() then ns:Print("You can only clean up your own bank."); return end
 	if InCombatLockdown() then ns:Print(ns.CLEAN_IN_COMBAT); return end   -- (2.3.0-beta5) says why

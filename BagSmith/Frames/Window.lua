@@ -764,7 +764,7 @@ ns:OnSignal("BANK_OPENED", function()
 	if ns.Hooks and ns.Hooks.OpenedFor then ns.Hooks.OpenedFor(wasShut, opens) end
 end)
 ns:OnSignal("BANK_CLOSED", function()
-	-- (next beta, found on the way through the self-audit; not new in 2.6) The bank window holds a secure button, so the
+	-- (2.6.0-beta7, found on the way through the self-audit; not new in 2.6) The bank window holds a secure button, so the
 	-- game protects it in combat and refuses to hide it there: walking away from the bank in a fight left it open, with
 	-- "Interface action failed". There it closes when the fight ends, unless you're back at the bank by then.
 	local bank = Window.bank

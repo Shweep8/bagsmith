@@ -26,7 +26,7 @@ ns.WhatsNew = WN
 WN.ENTRIES = {
 	-- (2.6.0-beta5) the 2.6 card, drafted; (2.6.0-beta6) in Shweep's words ("Feel free to slightly improve, but these are a
 	-- bit closer to what I want", "don't need 6 shown to players": five, /bs perf left to the changelog), tidied only where
-	-- the cards' own rules ask (a body starts lower-case, no dash between sentences). (next beta) The first item says it
+	-- the cards' own rules ask (a body starts lower-case, no dash between sentences). (2.6.0-beta7) The first item says it
 	-- is the bags themselves, not what is in them (Shweep: "convey better we are talking aboiut the bags themself not what
 	-- is in them.. basically now you can see the actual bags not just what is in them"). A new minor release: it opens
 	-- by itself once for someone updating, as 2.5's did.

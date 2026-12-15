@@ -729,7 +729,7 @@ function S:ControllerActions(rec, owner)
 	local out = {}
 	if not (rec and rec.bag and rec.slot and not rec.empty) then return out end
 	local info = C_Container and C_Container.GetContainerItemInfo and C_Container.GetContainerItemInfo(rec.bag, rec.slot)
-	-- (next beta, the self-audit, finding 1) These act on a bag slot (Disenchant and Feed Pet by a macro that names only
+	-- (2.6.0-beta7, the self-audit, finding 1) These act on a bag slot (Disenchant and Feed Pet by a macro that names only
 	-- the slot), so they are offered only for an item that is in that slot of your own bags now: never for a saved
 	-- item of another character, a Global Inventory row, or a slot that holds something else by now.
 	if rec.global or (C_Container and C_Container.GetContainerItemInfo and not (info and info.itemID == rec.itemID)) then return out end

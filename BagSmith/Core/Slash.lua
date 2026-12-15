@@ -470,7 +470,7 @@ function ns:PerfProbe()
 	elseif lightWhy == "colsort" then
 		ns:Print("Redrawing it when nothing moves: not used while your bags are sorted by a column.")
 	elseif lightWhy == "cleaning" then
-		-- (next beta, Shweep's Modern run on beta6, within six seconds of a Clean Up: "not used this time (Clean Up is
+		-- (2.6.0-beta7, Shweep's Modern run on beta6, within six seconds of a Clean Up: "not used this time (Clean Up is
 		-- running). If /bs perf says so again, please report it") nothing to report: the bags lay out in full on purpose
 		-- while a Clean Up runs (ns.CLEANUP_SECONDS), so it is said as the passing thing it is
 		ns:Print("Redrawing it when nothing moves: not timed while Clean Up is running. Type /bs perf again in a few seconds.")

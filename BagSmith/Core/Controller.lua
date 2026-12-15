@@ -2250,7 +2250,7 @@ function C:MoreKind(view, btn)
 	if self:ItemName(btn) then return "item" end
 	-- (2.5.0-beta15) a bag's own window: its cells are plain (never secure), so Use stays the main window's, but its
 	-- item menu is BagSmith's own (as Alt+click there)
-	-- (next beta, the self-audit, finding 1) only a live one: a saved item has no slot of its own to act on
+	-- (2.6.0-beta7, the self-audit, finding 1) only a live one: a saved item has no slot of its own to act on
 	if view and view.kind == "bag" and not (view.IsCached and view:IsCached()) and btn.rec and not btn.rec.empty and btn.rec.itemID then return "item" end
 	-- (2.5.0-beta15) a bag slot on the bag strip or the bank's: Take Out, Open Its Window
 	if btn.bsBagSlot then return "bagslot" end
@@ -4037,7 +4037,7 @@ function C:WindowMenu(view, btn)
 	}
 	-- (2.5.0-beta15, Shweep: "anything else we may have missed?") what only a right-click did: Clean Up (the bag icon's,
 	-- with the broom hidden), and the game's sorting choices for each bag (the broom's)
-	-- (next beta, the self-audit, finding 2) the bank's only while it shows your own
+	-- (2.6.0-beta7, the self-audit, finding 2) the bank's only while it shows your own
 	if view.CleanUp and ((view.isBank and not (view.Owner and view:Owner())) or (not view.isBank and not (ns.ui.owner or ns.ui.global))) then
 		table.insert(items, 2, { text = view.isBank and C.CLEAN_UP_BANK or C.CLEAN_UP_BAGS, onClick = function() view:CleanUp() end })
 	end

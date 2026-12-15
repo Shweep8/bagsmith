@@ -1203,7 +1203,7 @@ local function loadDB(saved)
 	-- What's New existed counts as "seen nothing yet"; no saved data at all
 	-- (a first install) stays empty and is marked seen once loaded.
 	if type(saved) == "table" then db.whatsNewSeen = type(saved.whatsNewSeen) == "string" and saved.whatsNewSeen or "0.0.0" end
-	-- (next beta, the self-audit, finding 5) The bag finder's record (Frames/BagBar.lua): the game build it last walked the
+	-- (2.6.0-beta7, the self-audit, finding 5) The bag finder's record (Frames/BagBar.lua): the game build it last walked the
 	-- item list for, and the bag names that build doesn't know. Dropped here, "not again in this build" lasted a session
 	-- only, and a saved bag the list can't name sent the whole walk round again at every login. Kept, and kept small.
 	local scan = type(saved) == "table" and saved.bagIDScan or nil

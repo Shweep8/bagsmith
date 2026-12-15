@@ -246,7 +246,7 @@ do
 	local items = table.concat(card.items, "\n")
 	local body = {}
 	for b in (items .. "\n"):gmatch("|r (.-)\n") do body[#body + 1] = b end
-	-- (by design since the beta after beta6: Shweep asked for the first item to say it is the bags themselves, not what
+	-- (by design since 2.6.0-beta7: Shweep asked for the first item to say it is the bags themselves, not what
 	-- is in them; core_2_6_0_beta7_tests.lua has its words)
 	check(body[1]:find("with the bag bar open (the center button in the footer), pick an alt in the top left dropdown", 1, true) and body[1]:find("Their bank bags show on the 'Bank' tab too.", 1, true),
 		"other characters' bags (" .. tostring(body[1]) .. ")")

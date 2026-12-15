@@ -1,4 +1,4 @@
--- ======== 2.6.0 (next beta): what the self-audit of 2.6 found ========
+-- ======== 2.6.0-beta7: what the self-audit of 2.6 found ========
 -- Shweep on an audit for 2.6: "not this one - feel free to self audit tho". An independent read of everything since 2.5.3
 -- found six things, each traced in the code and fixed:
 --   1. Unlinked, with your bags on another character and the bank your own: the bank's bag strip showed that character's

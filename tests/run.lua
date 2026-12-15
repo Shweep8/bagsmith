@@ -6813,7 +6813,7 @@ end)()
 	-- (1.5.7) the date's format only: which day it must be is the packaging check's job (it knows the build day). Pinning the
 -- day here carried 7 November into 1.5.6, built on the 8th.
 -- (by design since 2.0.0: the version pin moves on, to the release itself)
-check(toc:find("## Version: 2%.6%.0%-beta6\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.6.0-beta6, with a release date in YYYY-MM-DD form")   -- (by design since 2.6.0-beta6: on to the next beta)
+check(toc:find("## Version: 2%.6%.0%-beta7\n") and toc:find("## X%-Date: %d%d%d%d%-%d%d%-%d%d\n"), "the TOC version is 2.6.0-beta7, with a release date in YYYY-MM-DD form")   -- (by design since 2.6.0-beta7: on to the next beta)
 	n.version = "0.14.0"
 	local e
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "0.13.0" then e = x end end
