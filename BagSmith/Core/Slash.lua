@@ -394,6 +394,7 @@ function ns:PerfProbe()
 	if realFrom then AH.PriceFrom = timed(realFrom) end
 	local scanMs, total, peak, draws = 0, 0, 0, 0
 	local light, lightN = 0, 0
+	local settleMs
 	local fullPrice, fullAsked
 	-- (2.6.0-beta5) the reading timed on its own: a scan ends by redrawing the windows (ITEMS_CHANGED), which "Reading" used
 	-- to include, so it read as large as a drawing (Shweep's numbers: 11 ms, mostly that redraw)
@@ -414,6 +415,12 @@ function ns:PerfProbe()
 			local t1 = clock(); V:Refresh(nil, "items"); light = light + (clock() - t1)
 		end
 		lightN = (V.inPlaceRefills or 0) - before
+		-- and what follows any redraw: the item borders settling, every visible one measured again on each of the next
+		-- few frames (Core/Buttons.lua, the border driver); one frame's worth timed here
+		local B = ns.Buttons
+		if B and B.BorderDriverRunning and B.BorderDriverRunning() and B.RealignModernBorders then
+			local t1 = clock(); B:RealignModernBorders(); settleMs = clock() - t1
+		end
 	end)
 	ns.RefreshViews = realRefresh
 	if AH then AH.Price, AH.PriceFrom = realPrice, realFrom end
@@ -427,6 +434,9 @@ function ns:PerfProbe()
 		ns:Print("Redrawing it when nothing moves (a stack growing): %.1f ms on average (%d times).", light / lightN, lightN)
 	else
 		ns:Print("Redrawing it when nothing moves: not used for this view (a list sorted by a column, or another character's bags).")
+	end
+	if settleMs then
+		ns:Print("After any redraw, the item borders settle: %.1f ms on each of the next %d frames.", settleMs, (ns.Buttons and ns.Buttons.LAYOUT_SETTLE) or 4)
 	end
 	local source = AH and AH.SourceName and AH:SourceName()
 	priceMs, asked = fullPrice or priceMs, fullAsked or asked

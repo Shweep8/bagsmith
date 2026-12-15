@@ -200,3 +200,34 @@ do
 	check(not V.held and layouts() == before + 1, "the pointer leaves: tidied up with a full layout, as before")
 	check((n.errors or 0) == 0, "no errors")
 end
+
+------------------------------------------------------------------------
+-- 4. /bs perf, honest: the reading alone, a full drawing, the refill when nothing moves, the borders settling
+------------------------------------------------------------------------
+do
+	local n, M, V, layouts = bootList()
+	local ms = 0
+	_G.debugprofilestop = function() ms = ms + 1; return ms end
+	local function plain(s) return (tostring(s):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+	local function said(at) local t = {}; for i = at, #M.log do t[#t + 1] = plain(M.log[i]) end; return table.concat(t, " // ") end
+	local draws = 0
+	local realRefresh = n.RefreshViews
+	n.RefreshViews = function(...) draws = draws + 1; return realRefresh(...) end
+	local at, laid = #M.log + 1, layouts()
+	SlashCmdList.BAGSMITH("perf")
+	local out = said(at)
+	check(out:find("Reading your bags: [%d%.]+ ms %(5 items%)%."), "the reading (" .. out .. ")")
+	check(layouts() - laid == 6, "timed on its own: six full layouts in all, the five drawings and the one at the end, none inside the reading (" .. (layouts() - laid) .. ")")
+	check(out:find("Drawing your bags window in full: [%d%.]+ ms on average, [%d%.]+ ms at most %(5 times%)%."), "a full drawing, five times")
+	check(out:find("Redrawing it when nothing moves %(a stack growing%): [%d%.]+ ms on average %(5 times%)%."), "the refill when nothing moves, five times")
+	check(out:find("After any redraw, the item borders settle: [%d%.]+ ms on each of the next 4 frames%."), "and the borders settling after a redraw")
+	check(n.RefreshViews ~= nil and draws >= 1, "afterwards every window is drawn again from what was read, and redraws work as before (" .. draws .. ")")
+	n.RefreshViews = realRefresh
+	-- sorted by a column: no refill in place, and it says so
+	n:SortByColumn(V.st, "n"); V:Refresh(true); M.runTimers()
+	at = #M.log + 1
+	SlashCmdList.BAGSMITH("perf")
+	check(said(at):find("Redrawing it when nothing moves: not used for this view", 1, true), "a list sorted by a column: it says the refill isn't used there")
+	_G.debugprofilestop = nil
+	check((n.errors or 0) == 0, "no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
+end
