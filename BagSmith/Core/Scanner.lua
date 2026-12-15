@@ -241,17 +241,34 @@ local function readSlot(bag, slot, now, bagIndex, firstStamp)
 end
 
 -- The unique IDs of what you're wearing (empty when the client can't say).
+-- (2.6.0-beta2, the first of Recent Items' two gaps, Shweep: "yes let's include that") and the bags in your bag slots (at
+-- the bank, the bank's bag slots too): a bag you take off was yours already, so it isn't new. It read slots 1 to 19 only,
+-- so a bag taken off its slot showed in Recent Items.
 function ns.WornGuids()
 	local out = {}
 	if not (ItemLocation and type(ItemLocation.CreateFromEquipmentSlot) == "function" and C_Item and type(C_Item.GetItemGUID) == "function"
 		and type(GetInventoryItemID) == "function") then return out end
-	for slot = 1, 19 do
-		if GetInventoryItemID("player", slot) then
-			local ok, loc = pcall(ItemLocation.CreateFromEquipmentSlot, ItemLocation, slot)
-			if ok and loc then
-				local okG, guid = pcall(C_Item.GetItemGUID, loc)
-				if okG and guid then out[#out + 1] = guid end
-			end
+	local function take(slot)
+		if not slot or not GetInventoryItemID("player", slot) then return end
+		local ok, loc = pcall(ItemLocation.CreateFromEquipmentSlot, ItemLocation, slot)
+		if ok and loc then
+			local okG, guid = pcall(C_Item.GetItemGUID, loc)
+			if okG and guid then out[#out + 1] = guid end
+		end
+	end
+	for slot = 1, 19 do take(slot) end
+	local function invOf(bag)
+		local ok, inv = pcall(C_Container.ContainerIDToInventoryID, bag)
+		if ok and inv then return inv end
+		if ns:IsBankBag(bag) and ns.Bank and ns.Bank.InvSlot then return ns.Bank:InvSlot(bag - ns.NUM_BAGS) end
+		return nil
+	end
+	for _, bag in ipairs(ns.BAGS or {}) do
+		if bag ~= ns.BACKPACK and bag ~= ns.KEYRING then take(invOf(bag)) end
+	end
+	if ns.atBank then
+		for _, bag in ipairs(ns.BANK_BAGS or {}) do
+			if bag ~= ns.BANK and bag ~= ns.KEYRING and ns:BagName(bag) ~= "Default" then take(invOf(bag)) end
 		end
 	end
 	return out
@@ -817,10 +834,20 @@ function ns:SaveCache(atLogout)
 		ns.liveGold = nowGold
 	end
 	entry.updated = time()
+	-- (2.6.0-beta7, the self-audit) a bag's item ID as the game gives it now, or the one already saved for a bag of that
+	-- name in that slot: a save the game doesn't answer for (it can go quiet as a character logs out) no longer wipes it
+	local function bagID(old, bag, name)
+		local id = ns:BagItemID(bag)
+		if id then return id end
+		local was = type(old) == "table" and old[tostring(bag)] or nil
+		return type(was) == "table" and was.name == name and tonumber(was.id) or nil
+	end
+	local oldBags, oldBankBags = entry.bags, entry.bankBags
 	entry.bags = {}
 	for _, bag in ipairs(ns.BAGS) do
 		local info = ns.bagInfo[bag]
-		if info then entry.bags[tostring(bag)] = { size = info.size, free = info.free, name = info.name, reagent = ns:IsReagentBag(bag) or nil, kind = info.kind } end
+		-- (2.6.0-beta1) and which item each bag is, for its picture when another character looks (Frames/BagBar.lua)
+		if info then entry.bags[tostring(bag)] = { size = info.size, free = info.free, name = info.name, reagent = ns:IsReagentBag(bag) or nil, kind = info.kind, id = bagID(oldBags, bag, info.name) } end
 	end
 	entry.items = serialize(ns.items)
 	-- (1.9.0-beta1) what this character is wearing, for the item tooltips' counts (and Global Inventory)
@@ -829,7 +856,7 @@ function ns:SaveCache(atLogout)
 		entry.bankBags = {}
 		for _, bag in ipairs(ns.BANK_BAGS) do
 			local info = ns.bagInfo[bag]
-			if info then entry.bankBags[tostring(bag)] = { size = info.size, free = info.free, name = info.name, kind = info.kind } end
+			if info then entry.bankBags[tostring(bag)] = { size = info.size, free = info.free, name = info.name, kind = info.kind, id = bagID(oldBankBags, bag, info.name) } end
 		end
 		entry.bank = serialize(ns.bankItems)
 	end

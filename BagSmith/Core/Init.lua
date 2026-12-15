@@ -102,6 +102,21 @@ function ns:BagIcon(bag)
 	if okT and tex and tex ~= "" then return tex end
 	return nil
 end
+-- (2.6.0-beta1) Which item a bag is (its item ID), read from its slot as ns:BagName reads its name; nil for the backpack,
+-- the keyring, the bank's own slots, a bank tab's placeholder and an empty slot. Saved with each character's bags, so
+-- other characters' bags show their pictures (Frames/BagBar.lua).
+function ns:BagItemID(bag)
+	if bag == ns.BACKPACK or bag == ns.KEYRING or bag == ns.BANK then return nil end
+	local ok, invID = pcall(C_Container.ContainerIDToInventoryID, bag)
+	if not ok then invID = nil end
+	if not invID and ns:IsBankBag(bag) and ns.Bank and ns.Bank.InvSlot then invID = ns.Bank:InvSlot(bag - ns.NUM_BAGS) end
+	if not invID or type(GetInventoryItemID) ~= "function" then return nil end
+	if ns:BagName(bag) == "Default" then return nil end   -- (a bank tab's placeholder)
+	local okI, id = pcall(GetInventoryItemID, "player", invID)
+	return okI and tonumber(id) or nil
+end
+-- (2.6.0-beta5) the bank tabs' placeholder bags, by item ID (ns:BagName)
+ns.BANK_TAB_BAG_IDS = { [242709] = true }   -- Character Bank Tab Bag (DNT)
 function ns:BagName(bag)
 	if bag == ns.BACKPACK then return BACKPACK_TOOLTIP or "Backpack" end
 	if bag == ns.KEYRING then return KEYRING or "Keyring" end
@@ -111,6 +126,13 @@ function ns:BagName(bag)
 	if not ok then invID = nil end
 	-- Forever's C_Bank tabs: the bag in each tab lives in its own inventory slot.
 	if not invID and ns:IsBankBag(bag) and ns.Bank and ns.Bank.InvSlot then invID = ns.Bank:InvSlot(bag - ns.NUM_BAGS) end
+	-- (2.6.0-beta5, Shweep: "#6 should be in next beta - thought it was done at same time as other one") Forever's bank
+	-- tabs hold a hidden placeholder "bag", known first by its item ID (Shweep's /run at the bank: "1 242709 [Character
+	-- Bank Tab Bag (DNT)]"), then, for one not on the list, by its name's untranslated (DNT) marker or its words
+	if invID and ns:IsBankBag(bag) and type(GetInventoryItemID) == "function" then
+		local okI, id = pcall(GetInventoryItemID, "player", invID)
+		if okI and ns.BANK_TAB_BAG_IDS[tonumber(id) or 0] then return "Default" end
+	end
 	local link = invID and GetInventoryItemLink("player", invID)
 	if link then
 		local name = link:match("%[(.-)%]")
@@ -751,8 +773,8 @@ function ns:Safely(key, fn)
 end
 -- (2.3.0-beta5, his reply to two players: "Clean Up and sorting, will still wait until the fight ends, and I'll have
 -- messages explaining that") What Clean Up says when it's asked for during a fight: in chat, and under its button.
-ns.CLEAN_IN_COMBAT = "Clean Up can't run during a fight. Try again once it's over."
-ns.CLEAN_IN_COMBAT_TIP = "Can't run during a fight"
+ns.CLEAN_IN_COMBAT = "Clean Up can't run in combat. Try again once combat ends."
+ns.CLEAN_IN_COMBAT_TIP = "Can't run in combat"
 -- (2.3.0-beta5) As Safely, for work the game blocks only while `locked` says so: a bag window's layout, which waits
 -- for the end of a fight only when the game protects that window (View:CombatLocked). Otherwise it runs at once.
 function ns:SafelyIf(locked, key, fn)

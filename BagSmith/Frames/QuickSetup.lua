@@ -181,7 +181,7 @@ QS.ALL_STEPS = {
 	-- if they don't want either of those") both are on to start, as ever; this asks. Settings' own rows (Panel.ROWS).
 	{ name = "Combat", key = "combat", ask = "What happens in combat?",
 		-- (2.3.0-beta5) the bags work fully in combat with the second off, and the line says so
-		line = "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in a fight.",
+		line = "Your windows fade in combat, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in combat.",
 		-- (2.4.1, Shweep: "and that should be in Quick Setup") and Brighten on Mouseover for combat; the click lock works on
 		-- its own now, faded or not, so the summary says so for solid windows too
 		rows = { "combatFade", "combatLock", "combatHover" },

@@ -3713,7 +3713,7 @@ Panel.ROWS = {
 		-- (2.3.0-beta1, the plain-words pass, batch 3 #11)
 		-- (2.3.0-beta5, Shweep: "keep people with the settings they have and inform that those with it turned off have more
 		-- they can do in combat now") the bags work fully in combat with it off
-		help = "In combat, clicks on your windows go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully during a fight." },
+		help = "In combat, clicks on your windows go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully in combat." },
 	combatHover = { page = "window", kind = "Check", key = "combatHover", label = "Brighten on Mouseover",
 		help = "In combat, pointing at a window brings it back to normal until you move the pointer away.",
 		opts = function(db) if not db.combatFade then return { disabled = true, checked = db.combatHover, why = "Works only while Fade in Combat is on." } end end },
@@ -4793,7 +4793,7 @@ pages.window = function(self, db)
 		self:Indented(function() self:Row("ctlWrapTo") end)
 		for _, row in ipairs(Panel.CONTROLLER_BUTTONS) do self:Command(row[1], row[2]) end
 		-- (as every callout: not while searching)
-		if not self.filter then self:MiniNote("In a Fight", (ctl and ctl.COMBAT_NOTE) or "", { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" }) end
+		if not self.filter then self:MiniNote("In Combat", (ctl and ctl.COMBAT_NOTE) or "", { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" }) end
 	end, { "Gamepad", "Controller" }, { noIcon = true, keywords = "gamepad controller wrap wraparound input legend prompts" })
 	-- (1.8.0-beta5, Shweep) was "Bag Windows": each bag in its own small window
 	self:More("Individual Bag Windows", OPEN_WINDOWS[db.bagWindows and "all" or (db.reagentWindow and "reagent" or "main")], function()

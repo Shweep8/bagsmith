@@ -168,7 +168,7 @@ local STEPS = {
 		rows = "pick:tabsCollapsible > pick:tabsTravelHide", where = "Find these later in Settings > Tabs." },
 	-- (by design since 2.1.0-beta1, Shweep: "update Quick Setup w/ Combat Fading and Clicks in Combat so players are not
 	-- surprised": twelve steps, Combat the tenth, Settings' own two rows)
-	{ name = "Combat", ask = "What happens in combat?", line = "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in a fight.",   -- (by design since 2.3.0-beta5, Shweep: "inform that those with it turned off have more they can do in combat now")
+	{ name = "Combat", ask = "What happens in combat?", line = "Your windows fade in combat, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in combat.",   -- (by design since 2.3.0-beta5, Shweep: "inform that those with it turned off have more they can do in combat now")   -- (by design, 14 Dec: "in combat", never "in a fight", Shweep)
 		rows = "check:combatFade > check:combatLock > check:combatHover", where = "Find these later in Settings > Windows." },   -- (by design since 2.4.1: and Brighten on Mouseover)
 	-- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": eleven steps, Helpers the tenth): its line says what the Loot Helper does (a sentence more for a warlock and for a character with
 	-- Enchanting, whose rows show only for them; not this one)
@@ -354,7 +354,7 @@ do
 		minimap = "check | Show Minimap Button |  | With it off, you can still open BagSmith with /bs or from the game's addon list. |  | true",
 		-- (by design since 2.1.0-beta1: Quick Setup's Combat step, Settings' own two rows)
 		combatFade = "check | Fade in Combat |  | Dims every BagSmith window during combat, including the helpers. |  | true",
-		combatLock = "check | Prevent Accidental Clicks in Combat |  | In combat, clicks on your windows go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully during a fight. |  | true",   -- (by design since 2.3.0-beta5: with it off, the bags work fully in combat, and the help says so)   -- (by design since 2.3.0-beta1: the plain-words pass, batch 3 #11)   -- (by design since 2.4.1: it works on its own, faded or not)
+		combatLock = "check | Prevent Accidental Clicks in Combat |  | In combat, clicks on your windows go to the game instead, so you can't use an item by accident. Turn it off to use your bags fully in combat. |  | true",   -- (by design since 2.3.0-beta5: with it off, the bags work fully in combat, and the help says so)   -- (by design since 2.3.0-beta1: the plain-words pass, batch 3 #11)   -- (by design since 2.4.1: it works on its own, faded or not)   -- (by design, 14 Dec: "in combat", never "in a fight", Shweep)
 		combatHover = "check | Brighten on Mouseover |  | In combat, pointing at a window brings it back to normal until you move the pointer away. |  | false",   -- (by design since 2.4.1: a third combat row)
 		-- (by design since 2.0.0-beta35, Shweep: "Should we add DE Helper and Loot Helper to Setup": twenty-three, with the Loot Helper's and the Disenchant Helper's switches and Soul Shards to Keep, on their pages, for Quick Setup's Helpers step; compared as an enchanting warlock, who sees all three)
 		makeRoom = "check | Show Loot Helper When Loot Won't Fit |  |  |  | true",

@@ -106,7 +106,7 @@ function ns:ApplyLayout()
 	end
 	-- Bank bag windows: only at a banker, with the bank window open, and only
 	-- while the bank window's footer icon has them turned on.
-	local bankOpen = W.bank and W.bank:IsShown() and ns.atBank and not ns.ui.owner
+	local bankOpen = W.bank and W.bank:IsShown() and ns.atBank and not W.bank:Owner()   -- (2.6.0-beta4) its own while unlinked
 	local anyNewBank = false
 	for _, bag in ipairs(W.bankBagViews and ns.BANK_BAGS or {}) do
 		local want = bankOpen and ns.ui.bankBagWindows and not (ns.ui.closedBankBags and ns.ui.closedBankBags[bag])
@@ -764,7 +764,11 @@ ns:OnSignal("BANK_OPENED", function()
 	if ns.Hooks and ns.Hooks.OpenedFor then ns.Hooks.OpenedFor(wasShut, opens) end
 end)
 ns:OnSignal("BANK_CLOSED", function()
-	Window.bank:Hide()
+	-- (2.6.0-beta7, found on the way through the self-audit; not new in 2.6) The bank window holds a secure button, so the
+	-- game protects it in combat and refuses to hide it there: walking away from the bank in a fight left it open, with
+	-- "Interface action failed". There it closes when the fight ends, unless you're back at the bank by then.
+	local bank = Window.bank
+	ns:SafelyIf(bank:CombatLocked(), "bankClosed", function() if not ns.atBank then bank:Hide() end end)
 	ns.ui.bankBagWindows = false
 	ns.ui.closedBankBags = {}
 	ns:ApplyLayout()

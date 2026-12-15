@@ -729,6 +729,10 @@ function S:ControllerActions(rec, owner)
 	local out = {}
 	if not (rec and rec.bag and rec.slot and not rec.empty) then return out end
 	local info = C_Container and C_Container.GetContainerItemInfo and C_Container.GetContainerItemInfo(rec.bag, rec.slot)
+	-- (2.6.0-beta7, the self-audit, finding 1) These act on a bag slot (Disenchant and Feed Pet by a macro that names only
+	-- the slot), so they are offered only for an item that is in that slot of your own bags now: never for a saved
+	-- item of another character, a Global Inventory row, or a slot that holds something else by now.
+	if rec.global or (C_Container and C_Container.GetContainerItemInfo and not (info and info.itemID == rec.itemID)) then return out end
 	local count = (info and info.stackCount) or rec.count or 1
 	if count > 1 and not (info and info.isLocked) and owner then
 		-- (2.5.0-beta6) the amount on the row, from 1; A splits that many off
@@ -798,7 +802,7 @@ S.DESTROY_BLOCKED = "The game wouldn't let BagSmith destroy that, so it's back i
 S.DESTROY_MOVED = "That item moved, so nothing was destroyed."
 function S:DestroyFromMenu(rec)
 	if not (rec and rec.bag and rec.slot and rec.itemID) then return false end
-	if InCombatLockdown() then ns:Print("Not during a fight."); return false end
+	if InCombatLockdown() then ns:Print("Not in combat."); return false end
 	local info = C_Container.GetContainerItemInfo(rec.bag, rec.slot)
 	if not (info and info.itemID == rec.itemID) or info.isLocked then ns:Print(S.DESTROY_MOVED); return false end
 	ClearCursor()

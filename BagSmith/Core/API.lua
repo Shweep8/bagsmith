@@ -360,7 +360,7 @@ end
 -- Enable or disable ONE installed addon (by its folder name, the canonical identity of a row) for THIS CHARACTER,
 -- read back before reporting; takes effect after a user-requested reload. The character must be known.
 function API:SetPluginEnabled(addon, enabled)
-	if InCombatLockdown and InCombatLockdown() then return false, C.COMBAT, "Not in combat. Try again when the fight is over." end
+	if InCombatLockdown and InCombatLockdown() then return false, C.COMBAT, "Not in combat. Try again when combat ends." end
 	if not self:CanToggle() then return false, C.UNAVAILABLE, "This client offers no addon enable controls here; use the game's AddOns screen." end
 	local e = self.discoveredByAddon and self.discoveredByAddon[addon]
 	if not e or not addonInfo(addon) then return false, C.INVALID_ARGUMENT, "No installed plugin addon named " .. tostring(addon) .. "." end
@@ -382,7 +382,7 @@ function API:PendingReloadCount()
 	return n
 end
 function API:RequestReload()
-	if InCombatLockdown and InCombatLockdown() then return false, C.COMBAT, "Reloading the interface is not possible in combat. Try again when the fight is over." end
+	if InCombatLockdown and InCombatLockdown() then return false, C.COMBAT, "Reloading the interface is not possible in combat. Try again when combat ends." end
 	if type(ReloadUI) ~= "function" then return false, C.UNAVAILABLE, "Reload is not available here." end
 	ReloadUI()
 	return true

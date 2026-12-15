@@ -121,7 +121,7 @@ do
 	local it = stepOf(QS, "Collapsible")
 	local ic, sc = stepOf(QS, "Combat")
 	check(ic == it + 1 and stepOf(QS, "Helpers") == ic + 1, "the Combat step comes after Collapsible, before Helpers")
-	check(sc.ask == "What happens in combat?" and sc.line == "Your windows fade while you fight, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in a fight.", "its question and its line")   -- (by design since 2.3.0-beta5, Shweep: "inform that those with it turned off have more they can do in combat now")
+	check(sc.ask == "What happens in combat?" and sc.line == "Your windows fade in combat, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in combat.", "its question and its line")   -- (by design since 2.3.0-beta5, Shweep: "inform that those with it turned off have more they can do in combat now")   -- (by design, 14 Dec: "in combat", never "in a fight", Shweep)
 	check(#sc.rows == 3 and sc.rows[1] == "combatFade" and sc.rows[2] == "combatLock" and sc.rows[3] == "combatHover", "its rows: Fade in Combat, Prevent Accidental Clicks in Combat (by design since 2.4.1: and Brighten on Mouseover, Shweep: \"and that should be in Quick Setup\")")
 	check(QS.Where(sc) == "Find these later in Settings > Windows.", "it says where they are in Settings: " .. tostring(QS.Where(sc)))
 	P:Show(); settle(M); click(M, P.frame.quick)
@@ -401,7 +401,7 @@ do
 	local e = (function() for _, x in ipairs(n.WhatsNew.ENTRIES) do if x.v == "2.1.0" then return x end end return { items = {} } end)()   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the 2.1 card found by its version, not its place)
 	check(e.v == "2.1.0" and e.heading == "BagSmith 2.1" and #e.items == 3, "What's New: the 2.1 card, three bullets")
 	check(n.WhatsNew:Pending(), "it is waiting for someone who saw 2.0's")
-	local n2 = select(1, boot("modern", nil, "2.5.0"))   -- (by design since 2.3.0-beta1: under 2.3 someone who saw only 2.2's card has 2.3's waiting; seen 2.3 here)   -- (by design since 2.4.0-beta1: and 2.4's after it; seen 2.4 here)   -- (by design since 2.5.0-beta31: and 2.5's; seen 2.5 here)
+	local n2 = select(1, boot("modern", nil, "2.6.0"))   -- (by design since 2.3.0-beta1: under 2.3 someone who saw only 2.2's card has 2.3's waiting; seen 2.3 here)   -- (by design since 2.4.0-beta1: and 2.4's after it; seen 2.4 here)   -- (by design since 2.5.0-beta31: and 2.5's; seen 2.5 here)   -- (by design since 2.6.0-beta5: and 2.6's; seen 2.6 here)
 	n2.version = ver
 	check(not n2.WhatsNew:Pending(), "and not for someone who has seen it")   -- (by design since 2.2.0-beta1: under 2.2 someone who saw only 2.1's card has 2.2's waiting; seen 2.2 here)
 	-- Settings' NEW tags: 2.1's

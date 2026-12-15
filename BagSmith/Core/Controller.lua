@@ -27,13 +27,15 @@ ns.filesRead = ns.filesRead or {}; ns.filesRead["Core/Controller.lua"] = true   
 local C = {}
 ns.Controller = C
 
-C.COMBAT_NOTE = "With a gamepad, your bags close when a fight starts, since the game won't let an addon's bags work with a gamepad in combat. You can open them again once the fight is over."   -- (2.5.0-beta28: gamepad, his word)
-C.COMBAT_ERROR = "Your bags can't open with a gamepad during a fight."
+C.COMBAT_NOTE = "With a gamepad, your bags close when combat starts, since the game won't let an addon's bags work with a gamepad in combat. You can open them again once combat ends."   -- (2.5.0-beta28: gamepad, his word)
+C.COMBAT_ERROR = "Your bags can't open with a gamepad in combat."
 -- The retired Gamepad companion still turned on: it drives the controller its own way (its own bindings, highlight and
 -- combat driver), so BagSmith stays out of its way rather than both answering the same buttons.
 C.COMPANION = "BagSmith_Gamepad"
 C.COMPANION_NOTE = "Gamepad support is built into BagSmith now. The BagSmith Gamepad add-on is still on, so BagSmith leaves your gamepad to it. To use the built-in support, disable BagSmith Gamepad in the game's AddOns list."
-C.GLOW_LAYOUT = "Dialog"   -- the game's focus glow shape (its diamond metal frame, close to the window's edge)
+-- (2.6.0-beta1) Modern's focus glow is BagSmith's own (C:ModernGlow); before, the game's diamond metal dialog frame
+-- ("Dialog"). Classic keeps the game's glow for its framed windows (C:GlowShape).
+C.GLOW_LAYOUT = nil
 
 local DIRS = { "UP", "DOWN", "LEFT", "RIGHT" }
 local function canBindKeys() return type(SetOverrideBindingClick) == "function" and type(SetOverrideBinding) == "function" and type(ClearOverrideBindings) == "function" end
@@ -98,8 +100,8 @@ local function viewOf(frame) for _, v in ipairs(C:Views()) do if v.frame == fram
 -- The focused window's glow: the game's own (FrameGlowTemplate), on a holder frame of ours that names the glow's shape,
 -- so nothing is written on the window itself beyond the handlers the game asks windows for.
 -- (2.5.0-beta16, a tester on beta15: the bags' outline "barely visible ... inside window", the RT hint "blocked by window
--- border") One glow per look, made the first time that look has the focus. Modern: the diamond ring round the window
--- (C.GLOW_LAYOUT). Classic: laid out as the game lays out its own windows' (FrameGlowMixin: the frame's layout, on its
+-- border") One glow per look, made the first time that look has the focus. Modern: its own rounded edge, outside the
+-- window (C:ModernGlow, 2.6.0-beta1; the game's diamond ring before). Classic: laid out as the game lays out its own windows' (FrameGlowMixin: the frame's layout, on its
 -- border, the NineSlice), the bright ring the game's quest log wears. And both, with the hints, raised above the
 -- window's art each time they show (C:RaiseFocusArt).
 C.GLOW_LEVEL, C.HINT_LEVEL = 505, 515   -- the game's (FocusFramesInterfaceTemplate), over the window's own level
@@ -111,7 +113,47 @@ function C:GlowLook(view)
 		chrome = st and st.on and st.chrome or nil
 	end
 	if chrome then return "classic", C:GlowShape(chrome), chrome.NineSlice end
-	return "modern", C.GLOW_LAYOUT, nil
+	return "modern", nil, nil
+end
+-- (2.6.0-beta1, Shweep: "in gamepad mode I've noticed the highlight for modern has these weird corners that make no sense
+-- on any window when it is in focus", then "use the game's color") Modern's focus glow: Modern's own rounded edge drawn
+-- again just outside the window, in the game's gamepad focus color and opacity (Settings > Gamepad in the game, as the
+-- game's own glow reads them: FrameGlowMixin), with no ornaments. It was the game's art for its diamond metal dialog
+-- boxes, whose studs sat at every Modern window's corners.
+C.MODERN_GLOW_EDGE = "Interface\\Tooltips\\UI-Tooltip-Border"   -- Modern's own edge (Core/Skins.lua)
+C.MODERN_GLOW_OUT, C.MODERN_GLOW_SIZE = 3, 16   -- how far outside the window it starts, and the edge's width
+C.FOCUS_COLORS = { [1] = { 1, 0.9, 0.4 }, [2] = { 0, 0, 0 }, [3] = { 0.3, 0.5, 1 } }   -- the game's: gold, black, blue
+C.FOCUS_DEFAULT = { 1, 0.9, 0.4 }   -- none chosen: gold, as the game's glow art is
+function C:FocusColor()
+	local get = C_CVar and C_CVar.GetCVar
+	local c, a
+	if type(get) == "function" then
+		local ok, v = pcall(get, "GamepadFocusStateColor"); c = ok and tonumber(v) or nil
+		local okA, o = pcall(get, "GamepadFocusStateOpacity"); a = okA and tonumber(o) or nil
+	end
+	local rgb = C.FOCUS_COLORS[c] or C.FOCUS_DEFAULT
+	return rgb[1], rgb[2], rgb[3], (a and a >= 0 and a <= 1) and a or 1
+end
+function C:ModernGlow(holder)
+	local g = CreateFrame("Frame", nil, holder, BackdropTemplateMixin and "BackdropTemplate" or nil)
+	g:SetPoint("TOPLEFT", holder, "TOPLEFT", -C.MODERN_GLOW_OUT, C.MODERN_GLOW_OUT)
+	g:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", C.MODERN_GLOW_OUT, -C.MODERN_GLOW_OUT)
+	if g.SetBackdrop then g:SetBackdrop({ edgeFile = C.MODERN_GLOW_EDGE, edgeSize = C.MODERN_GLOW_SIZE }) end
+	g.bsModernGlow = true
+	g.Recolor = function(self)
+		local r, gg, b, a = C:FocusColor()
+		if self.SetBackdropBorderColor then self:SetBackdropBorderColor(r, gg, b, 1) end
+		self:SetAlpha(a)
+	end
+	g:SetScript("OnShow", function(self) self:Recolor() end)
+	-- the game's own color and opacity settings, followed while it shows (as the game's glow does)
+	local reg = rawget(_G, "CVarCallbackRegistry")
+	if type(reg) == "table" and type(reg.RegisterCallback) == "function" then
+		local function follow() if g:IsShown() then g:Recolor() end end
+		pcall(reg.RegisterCallback, reg, "GamepadFocusStateColor", follow, g)
+		pcall(reg.RegisterCallback, reg, "GamepadFocusStateOpacity", follow, g)
+	end
+	return g
 end
 -- (2.5.0-beta24, Shweep on beta23, a screenshot of the Loot Helper: "weird glow around loot helper") The Classic glow's
 -- shape is the frame's layout name, and a window of BagSmith's that wears the game's window frame without its portrait
@@ -146,7 +188,9 @@ local function makeGlow(view)
 	if view.ctlGlows[key] == nil then
 		view.ctlGlows[key] = false
 		local holder = glowHolder(view, key, layout, nine)
-		local ok, glow = pcall(CreateFrame, "Frame", nil, holder, "FrameGlowTemplate")
+		local ok, glow
+		if key == "modern" then ok, glow = pcall(C.ModernGlow, C, holder)   -- (2.6.0-beta1) BagSmith's own
+		else ok, glow = pcall(CreateFrame, "Frame", nil, holder, "FrameGlowTemplate") end
 		if ok and glow then glow:Hide(); view.ctlGlows[key] = glow end
 	end
 	view.ctlGlow = view.ctlGlows[key] or nil
@@ -197,7 +241,7 @@ function C:ShowGlow(view, show)
 	view.ctlFocused = show and true or false
 	local glow = show and makeGlow(view) or nil
 	for _, g in pairs(view.ctlGlows or {}) do if g and g ~= glow then g:Hide() end end
-	if glow then self:RaiseFocusArt(view); glow:Show() end
+	if glow then self:RaiseFocusArt(view); glow:Show(); if glow.Recolor then glow:Recolor() end end
 end
 -- (2.5.0-beta16) The look switched: the focused window's glow follows it, and the hints shown are placed again.
 function C:LookChanged(view)
@@ -2206,7 +2250,8 @@ function C:MoreKind(view, btn)
 	if self:ItemName(btn) then return "item" end
 	-- (2.5.0-beta15) a bag's own window: its cells are plain (never secure), so Use stays the main window's, but its
 	-- item menu is BagSmith's own (as Alt+click there)
-	if view and view.kind == "bag" and btn.rec and not btn.rec.empty and btn.rec.itemID then return "item" end
+	-- (2.6.0-beta7, the self-audit, finding 1) only a live one: a saved item has no slot of its own to act on
+	if view and view.kind == "bag" and not (view.IsCached and view:IsCached()) and btn.rec and not btn.rec.empty and btn.rec.itemID then return "item" end
 	-- (2.5.0-beta15) a bag slot on the bag strip or the bank's: Take Out, Open Its Window
 	if btn.bsBagSlot then return "bagslot" end
 	if btn.bsDrawerRow and btn.key and not btn.kid then return "currency" end   -- (2.5.0-beta24) a Currency Drawer row
@@ -2452,7 +2497,7 @@ function C:BagSlotMenu(view, btn)
 	local inv = btn.inv or btn.invID
 	local id = inv and GetInventoryItemID and GetInventoryItemID("player", inv) or nil
 	local bag = btn.bag
-	local name = id and ((C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (GetItemInfo and GetItemInfo(id))) or nil
+	local name = id and ((C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(id)) or (GetItemInfo and GetItemInfo(id))) or nil
 	local items = { { text = name or (bag == 0 and (BACKPACK_TOOLTIP or "Backpack")) or "Bag Slot", title = true } }
 	if id and bag ~= 0 then
 		local size = bag and C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerNumSlots(bag) or 0
@@ -3088,6 +3133,27 @@ end
 -- (2.5.0-beta10) While BagSmith's keyboard is open: X "delete", Y "space" (letters), the shoulders "step" (a number);
 -- in a BagSmith window with the controller, the View button "search" (the window's search box, as in the game's bags).
 C.KEY_SEARCH = GAMEPAD_MENU_LEFT or "PADBACK"
+-- (2.6.0-beta1, Shweep, after his note to ItemTree's author: "a bridge to support item tree once they make that change")
+-- ItemTree's gamepad mode uses View too: beside windows it counts as bags (the game's, Baganator's), View switches
+-- between them and ItemTree's window. So while ItemTree's window is open, and ItemTree's own check counts this window
+-- as bags, View is ItemTree's: BagSmith lets the press go on. Read only, through ItemTree's public window
+-- (ItemTreeAPI.GetWindow, 1.4.2) and its own check (ItemTree.UI.Frame.PadIsBag, not part of its API: if it's renamed
+-- or gone, View stays BagSmith's search). Until ItemTree counts BagSmith's windows, nothing changes.
+function C:ItemTreeTakesView(view)
+	local api = rawget(_G, "ItemTreeAPI")
+	if type(api) ~= "table" or type(rawget(api, "GetWindow")) ~= "function" then return false end
+	local okW, win = pcall(api.GetWindow)
+	if not okW or type(win) ~= "table" or type(win.IsShown) ~= "function" then return false end
+	local okS, shown = pcall(win.IsShown, win)
+	if not (okS and shown == true) then return false end
+	local it = rawget(_G, "ItemTree")
+	local ui = type(it) == "table" and rawget(it, "UI") or nil
+	local fr = type(ui) == "table" and rawget(ui, "Frame") or nil
+	local isBag = type(fr) == "table" and rawget(fr, "PadIsBag") or nil
+	if type(isBag) ~= "function" or not (view and view.frame) then return false end
+	local ok, yes = pcall(isBag, view.frame)
+	return ok and yes == true
+end
 function C:ShoulderUse(key)
 	if not self.enabled or self:Locked() then return nil end
 	-- (2.5.0-beta12) Move & Size: the D-pad, A, B, X and Y are its own, the shoulders, triggers and View do nothing
@@ -3108,7 +3174,7 @@ function C:ShoulderUse(key)
 		if (key == C.KEY_PREV or key == C.KEY_NEXT) and k.numbers then return "step", key == C.KEY_PREV and -1 or 1 end
 		if key == C.KEY_NEXT and self:KeySuggested() then return "complete", 1 end   -- (2.5.0-beta12) the first suggestion
 	end
-	if key == C.KEY_SEARCH and self.boundView and self:SearchBox(self.boundView) then return "search", 1 end
+	if key == C.KEY_SEARCH and self.boundView and self:SearchBox(self.boundView) and not self:ItemTreeTakesView(self.boundView) then return "search", 1 end
 	-- (2.5.0-beta14) a window with a use of its own for the shoulders or X (the icon picker: a page; Use Icon)
 	local pf = self.popupFocus
 	if pf and pf.ctlUse and key == C.KEY_USE then return "windowuse", 1 end
@@ -3971,7 +4037,8 @@ function C:WindowMenu(view, btn)
 	}
 	-- (2.5.0-beta15, Shweep: "anything else we may have missed?") what only a right-click did: Clean Up (the bag icon's,
 	-- with the broom hidden), and the game's sorting choices for each bag (the broom's)
-	if view.CleanUp and (view.isBank or not (ns.ui.owner or ns.ui.global)) then
+	-- (2.6.0-beta7, the self-audit, finding 2) the bank's only while it shows your own
+	if view.CleanUp and ((view.isBank and not (view.Owner and view:Owner())) or (not view.isBank and not (ns.ui.owner or ns.ui.global))) then
 		table.insert(items, 2, { text = view.isBank and C.CLEAN_UP_BANK or C.CLEAN_UP_BAGS, onClick = function() view:CleanUp() end })
 	end
 	local BS = ns.BagSorting

@@ -1,3 +1,42 @@
+## 2.6.0
+
+New:
+- See which bags your other characters have equipped, not only what's in them: pick a character in the top left and
+  show the bag bar with the button beside your free slots. Each bag shows its picture and free slots, and pointing
+  at one shows its name and how full it is. It's only to look at, as of that character's last login, so you can tell
+  who needs the next bag you find. Their bank bags show the same way on the 'Bank' tab of your bags, and in the bank
+  window when you're at the bank, as of their last visit to the bank. You don't need to log into each character
+  first to see their bags' pictures: the first time you look, BagSmith finds them in the game's own list of bags,
+  quietly and never in combat.
+- The bank window has a character picker of its own. It and your bags' picker show the same character: pick in
+  either one and both switch. The link button beside it lets the bank window pick its own character instead, and a
+  second click links them again.
+- /bs perf shows how long BagSmith takes to read your bags, to draw your bags window and to settle its item
+  borders, and how much of that is your price addon's auction prices. Handy if something feels slow.
+
+Changed:
+- 'Library Books' now finds Forever's library books by their item IDs, so all 40 go in it whatever language your
+  game is in. A book added later is still found by its tooltip.
+- With a gamepad in the Modern look, the window you're on glows with a simple outline along its edge, in the color
+  and opacity you picked in the game's gamepad settings.
+- In the Classic look, the bank window keeps a row under its title for its new character picker, so its search box
+  and buttons sit a little lower.
+- BagSmith now says "in combat" everywhere it used to say "in a fight".
+- Ready for ItemTree: once ItemTree treats BagSmith's windows as bags, the gamepad's View button switches between
+  your bags and ItemTree's window while it's open. Until then, View opens your bags' search, as before.
+- With a gamepad, What's New takes the gamepad as it opens, on its 'Got It' button, so one press closes it.
+- Less redrawing: when a stack's count changes and nothing moves, like loot landing on a stack you already have,
+  BagSmith updates those items in place instead of laying out your bags again.
+
+Fixed:
+- A bag you take off your bag bar no longer shows up in 'Recent Items' as if you'd just found it.
+- With Sharpie's Gear Judge, BagSmith asks about upgrades for gear only again. In Forever it had been asking about
+  every item, because the check it used isn't in Forever's game.
+- Clean Up from the bank window no longer sorts your own bags and bank while that window shows another character's
+  bank. Its broom is greyed there and says why.
+- If the bank closes while you're in combat, BagSmith's bank window now closes when combat ends. The game doesn't
+  let it close during combat, so it used to stay open.
+
 ## 2.5.3
 
 Fixed:

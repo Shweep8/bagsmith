@@ -479,7 +479,7 @@ do
 	r.M.combat = true
 	from = #r.M.log + 1
 	pick(); r.run()
-	check(#r.st.puts == 0 and r.equipped[21] == LINEN and said(r.M, from, "Bags can't be swapped in combat. Try again after the fight."), "combat began before the pick: nothing is swapped, and it says so")
+	check(#r.st.puts == 0 and r.equipped[21] == LINEN and said(r.M, from, "Bags can't be swapped in combat. Try again once combat ends."), "combat began before the pick: nothing is swapped, and it says so")   -- (by design, 14 Dec: "in combat", never "in a fight", Shweep)
 	r = bagBoot()
 	r.H.swapping = { stop = function() end }
 	r.rightClick()

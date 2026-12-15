@@ -130,6 +130,8 @@
 #   directly over it by default"): Filters opens beside its window, top to top (filter: at TOPLEFT of the window's
 #   TOPRIGHT, 10 px out, where the snapshot's screen has room on the right; was under its search box). Both scenarios
 #   checked to differ in that one line only; then re-recorded.
+# 2.6.0-beta2 (Shweep: "a picker for both"): the bank's title row keeps its height for its own character picker (bank.2 h=26, was 1; bank.1, the drag band, 54 as the bags', was 29), the picker (bank.2.2, 170 x 22, after the note) and the game's dropdown look behind it (bank.2.3); nothing else moved or changed
+# 2.6.0-beta4: the bank window's link button after its picker (bank.2.3, its gold icon and square art; the dropdown art behind the picker now bank.2.4); nothing else moved or changed. Both scenarios checked; then re-recorded.
 == classic
 look main bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=540 h=560 at=BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-80,140
 look main.1 w=nil h=54 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
@@ -479,12 +481,20 @@ look bagwin.4.r5 color=0.07,0.07,0.06,0.35 w=nil h=nil at=TOPLEFT,parent,TOPLEFT
 look bagwin.5 w=nil h=nil at=TOPRIGHT,bagwin,TOPRIGHT,-4,-4 level=11
 look bagwin.6 w=58 h=58 at=TOPLEFT,bagwin,TOPLEFT,-5,7 level=21
 look bank bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=620 h=520 at=TOPLEFT,UIParent,TOPLEFT,40,-120
-look bank.1 w=nil h=29 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
-look bank.2 w=nil h=1 at=TOPLEFT,bank,TOPLEFT,60,-26;TOPRIGHT,bank,TOPRIGHT,-10,-26 level=3
+look bank.1 w=nil h=54 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
+look bank.2 w=nil h=26 at=TOPLEFT,bank,TOPLEFT,60,-26;TOPRIGHT,bank,TOPRIGHT,-10,-26 level=3
 look bank.2.r2 text=0.98,0.78,0.46,1.00
 look bank.2.1 w=26 h=26 at=LEFT,bank.4,RIGHT,4,0
 look bank.2.1.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
 look bank.2.1.r3 w=nil h=nil at= layer=BACKGROUND/nil
+look bank.2.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=170 h=22 at=LEFT,frame,RIGHT,10,0
+look bank.2.2.r1 text=1.00,1.00,1.00,1.00
+look bank.2.2.r2 w=14 h=14 at=LEFT,parent,LEFT,6,0 layer=ARTWORK/nil
+look bank.2.2.r3 text=0.56,0.55,0.51,1.00
+look bank.2.3 w=26 h=26 at=LEFT,bank.2.2,RIGHT,2,0
+look bank.2.3.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
+look bank.2.3.r3 w=nil h=nil at= layer=BACKGROUND/nil
+look bank.2.4 w=nil h=nil at= level=3
 look bank.3 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,4,-2;TOPRIGHT,bank.2,BOTTOMLEFT,454,-2 level=4
 look bank.4 w=0.1 h=26 at=LEFT,bank.3,RIGHT,-0.1,0
 look bank.5 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,bank.2.1,RIGHT,4,0
@@ -983,12 +993,20 @@ look bagwin.4.r5 color=0.07,0.07,0.06,0.35 w=nil h=nil at=TOPLEFT,parent,TOPLEFT
 look bagwin.5 w=nil h=nil at=TOPRIGHT,bagwin,TOPRIGHT,-4,-4 level=11
 look bagwin.6 w=58 h=58 at=TOPLEFT,bagwin,TOPLEFT,-5,7 level=21
 look bank bg=0.09,0.09,0.10,0.00 border=0.00,0.00,0.00,0.00 w=620 h=520 at=TOPLEFT,UIParent,TOPLEFT,40,-120
-look bank.1 w=nil h=29 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
-look bank.2 w=nil h=1 at=TOPLEFT,bank,TOPLEFT,60,-26;TOPRIGHT,bank,TOPRIGHT,-10,-26 level=3
+look bank.1 w=nil h=54 at=TOPLEFT,parent,TOPLEFT,0,0;TOPRIGHT,parent,TOPRIGHT,0,0
+look bank.2 w=nil h=26 at=TOPLEFT,bank,TOPLEFT,60,-26;TOPRIGHT,bank,TOPRIGHT,-10,-26 level=3
 look bank.2.r2 text=0.98,0.78,0.46,1.00
 look bank.2.1 w=26 h=26 at=LEFT,bank.4,RIGHT,4,0
 look bank.2.1.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
 look bank.2.1.r3 w=nil h=nil at= layer=BACKGROUND/nil
+look bank.2.2 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=170 h=22 at=LEFT,frame,RIGHT,10,0
+look bank.2.2.r1 text=1.00,1.00,1.00,1.00
+look bank.2.2.r2 w=14 h=14 at=LEFT,parent,LEFT,6,0 layer=ARTWORK/nil
+look bank.2.2.r3 text=0.56,0.55,0.51,1.00
+look bank.2.3 w=26 h=26 at=LEFT,bank.2.2,RIGHT,2,0
+look bank.2.3.r1 color=1.00,0.82,0.00,1.00 w=14 h=14 at=CENTER,parent,CENTER,0,0 layer=ARTWORK/nil
+look bank.2.3.r3 w=nil h=nil at= layer=BACKGROUND/nil
+look bank.2.4 w=nil h=nil at= level=3
 look bank.3 w=nil h=26 at=TOPLEFT,bank.2,BOTTOMLEFT,4,-2;TOPRIGHT,bank.2,BOTTOMLEFT,454,-2 level=4
 look bank.4 w=0.1 h=26 at=LEFT,bank.3,RIGHT,-0.1,0
 look bank.5 bg=0.00,0.00,0.00,0.00 border=0.00,0.00,0.00,0.00 w=64 h=22 at=LEFT,bank.2.1,RIGHT,4,0

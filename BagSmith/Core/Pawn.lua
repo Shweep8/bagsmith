@@ -140,8 +140,10 @@ SOURCES.sharpies = {
 		local a = sgjApi()
 		if not a then return nil, true end
 		-- not gear: nothing to evaluate, and nothing counted
-		if GetItemInfoInstant then
-			local _, _, _, equipLoc = GetItemInfoInstant(link)
+		-- (2.6.0-beta3) C_Item's first: Forever has no plain GetItemInfoInstant, so this check was skipped there
+		local instant = (C_Item and C_Item.GetItemInfoInstant) or rawget(_G, "GetItemInfoInstant")
+		if type(instant) == "function" then
+			local _, _, _, equipLoc = instant(link)
 			if equipLoc == "" or equipLoc == "INVTYPE_NON_EQUIP" or equipLoc == "INVTYPE_BAG" then return false end
 		end
 		if not fresh then

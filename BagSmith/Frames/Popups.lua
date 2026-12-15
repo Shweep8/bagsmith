@@ -878,7 +878,7 @@ function Popups:BuildCharacters(view)
 	local f = popupFrame("BagSmithCharPopup", view.frame, 280)
 	self.chars = f
 	-- (2.5.0-beta25) with a controller, the bags' ways beside them read again as it opens and closes (as the drawer's)
-	local function beside() if ns.Controller and ns.Controller.BesideChanged then ns.Controller:BesideChanged(view) end end
+	local function beside() if ns.Controller and ns.Controller.BesideChanged then ns.Controller:BesideChanged(Popups.charsView or view) end end
 	f:HookScript("OnShow", beside); f:HookScript("OnHide", beside)
 	local box = CreateFrame("EditBox", "BagSmithCharSearch", f, "SearchBoxTemplate")
 	box:SetPoint("TOPLEFT", 10, -10); box:SetPoint("TOPRIGHT", -10, -10); box:SetHeight(22)
@@ -931,7 +931,7 @@ function Popups:FillCharacters()
 				local face = ns.View and ns.View.FaceFont and ns.View.FaceFont() or nil
 				r.name = fs(r, face); r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0); r.name:SetPoint("RIGHT", -60, 0)
 				r.lvl = fs(r, face, "RIGHT"); r.lvl:SetPoint("RIGHT", -6, 0); r.lvl:SetWidth(54)
-				r:SetScript("OnClick", function(btn) ns.Window.main:SetOwner(btn.isMe and nil or btn.key); f:Hide() end)
+				r:SetScript("OnClick", function(btn) (Popups.charsView or ns.Window.main):PickOwner(btn.isMe and nil or btn.key); f:Hide() end)   -- (2.6.0-beta4) for its window
 				f.rows[i] = r
 			end
 			r.key, r.isMe = c.key, c.isMe
@@ -951,11 +951,21 @@ function Popups:FillCharacters()
 	f.child:SetHeight(math.max(1, i * ROW_H))
 end
 
+-- (2.6.0-beta2) The list opens under the picker that was clicked, the bags window's or the bank window's (both pickers
+-- make one choice): it moves to that window, and a click on the other picker while it's open moves it there.
 function Popups:ToggleCharacters(view)
 	if not self.chars then self:BuildCharacters(view) end
 	if self.filter then self.filter:Hide() end
 	local f = self.chars
-	if f:IsShown() then f:Hide(); return end
+	if f:IsShown() and self.charsView == view then f:Hide(); return end
+	if f:IsShown() then f:Hide() end
+	self.charsView = view
+	if view.frame and f:GetParent() ~= view.frame then
+		local strata, level = f:GetFrameStrata(), f:GetFrameLevel()
+		f:SetParent(view.frame)
+		if strata then f:SetFrameStrata(strata) end
+		if level then f:SetFrameLevel(level) end
+	end
 	f:ClearAllPoints()
 	f:SetPoint("TOP", view.charBtn, "BOTTOM", 0, -4)
 	f.search:SetText("")

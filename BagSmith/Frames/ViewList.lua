@@ -15,7 +15,7 @@ local PAD, HEADER_H, LANE_H, GAP, COLW, COLPAD, NUMERIC, COLKEY = C.PAD, C.HEADE
 -- What this view shows
 ------------------------------------------------------------------------
 function View:IsCached()
-	if ns.ui.owner then return true end
+	if self:Owner() then return true end   -- (2.6.0-beta4) this window's: the bank window's own while unlinked
 	if self.isMain and ns.ui.global then return true end   -- (1.9.0-beta2) Global Inventory: read only
 	if self.isMain and self.st.sheet == "Bank" then return true end   -- main's Bank sheet is always the saved view
 	if self.isBank and not ns.atBank then return true end
@@ -46,8 +46,9 @@ function View:Records()
 	local want = {}
 	for _, b in ipairs(bags) do want[b] = true end
 	local src, bagInfo
-	if ns.ui.owner then
-		src, bagInfo = ns:CachedRecords(ns.ui.owner, bank)
+	local owner = self:Owner()   -- (2.6.0-beta4)
+	if owner then
+		src, bagInfo = ns:CachedRecords(owner, bank)
 	elseif bank and (not ns.atBank or self.isMain) then
 		-- The dedicated bank window owns the live bank buttons; the main
 		-- window's Bank sheet always reads the saved copy.
@@ -873,6 +874,139 @@ local refresh   -- the redraw itself, below
 -- (2.3.0-beta1, the maintainer's pick A: AH on section headers) Each redraw asks the price addon at most once per item:
 -- the headers, the AH Price column, the Total row and a sort by AH Price share one memo, started fresh here and
 -- dropped when the redraw ends (Core/AH.lua, AH:BeginPass), so no redraw reads another's prices.
+-- (2.6.0-beta5, Shweep: "want to get something in 2.6 - any ideas that don't degrade functionality?", and "first check that
+-- nothing it changes was a fix for something that broke before") Keep the layout when nothing moves. After a loot or any
+-- other change to the items, the window was laid out in full unless the pointer was over it (1.5.0: rows hold still
+-- under the pointer; the light refill, View:RefreshInPlace, was used only then), and a full layout is most of what a
+-- loot costs (Shweep's /bs perf: about 9 ms of a loot's 11). Now, when everything a full layout lays out would come out
+-- the same (the same stacks in the same slots, the same rows in the same sections and order, the same Recent items;
+-- never in a window sorted by a column), every row is filled again with the very record a full layout would give it
+-- (View:RefillSame), the sections' values are summed again, and the footer and the bag strips brought up to date: what
+-- a full layout would draw. Anything else, as before: with the pointer over the window its rows hold still exactly as
+-- they have since 1.5.0 (this takes the place only of the full layout made with the pointer away), and a row that isn't
+-- as the last layout left it means a full layout. (The audit, Shweep: "Do one more audit of these ideas": the first
+-- build refilled through View:RefreshInPlace, the pointer's hold-still refill, which rebuilds a merged row roughly; with
+-- Merge Stacks on it left a row's "+1" and stacks stale and rows behind a stack that had gone. tests/refill.lua.)
+-- It's the direction planned for 2.2.0's stutter ("item changes that don't move anything ... use the light update whether
+-- or not the pointer is over the window"), kept as a plan when that turned out to have another cause (2.2.1).
+function View.RowKey(r)
+	if r.merged then return "m" .. tostring(ns.MergeKey and ns.MergeKey(r) or r.itemID) end
+	return tostring(r.bag) .. ":" .. tostring(r.slot)
+end
+-- What a full layout of these items would be decided by: which stacks are in this window's bags (all, shown or not: one
+-- that comes or goes can open or close an empty slot's place and changes a merged row), and for every row its slot, item,
+-- name, rarity, level, section here (gear sets and Favorites among them), and its time where the order goes by time;
+-- then 'Recent Items' in order. nil where the order can go by anything (a column's sort: a count, a price, another
+-- addon's number): no refill in place there.
+function View:LayoutSig(shown, total, cached, all)
+	if ns.ActiveColSort and ns:ActiveColSort(self.st, self) then return nil end
+	local sortMode = self:Pref("sort")
+	local byTime = sortMode == "newest" or sortMode == "oldest"
+	local sheet, S = self.st.sheet, ns.Sections
+	local parts = { tostring(cached), tostring(self:Owner()), tostring(sheet), tostring(ns.ui.global), tostring(ns.atBank), tostring(S and S.Where and S:Where()),
+		tostring(ns.ui.showHidden), tostring(total), tostring(#shown), tostring(self.hiddenNow), table.concat(self.hiddenSecs or {}, ",") }
+	for _, r in ipairs(all or {}) do parts[#parts + 1] = tostring(r.bag) .. ":" .. tostring(r.slot) .. ":" .. tostring(r.itemID) end
+	-- (2.6.0-beta7, the self-audit, finding 6) and which bag each one is, not only how big (View:BagSetKey): a bag swapped for
+	-- another of its size, its items staying in their slots, changes a By Bag section's name, the special bags' section
+	-- and what an empty cell's glow says
+	for _, bag in ipairs(self:Bags() or {}) do
+		local info = ns.bagInfo and ns.bagInfo[bag]
+		parts[#parts + 1] = table.concat({ "bag", tostring(bag), tostring(info and info.name), tostring(info and info.kind), tostring(info and info.family), tostring(info and info.size) }, ":")
+	end
+	parts[#parts + 1] = "rows"
+	for _, r in ipairs(shown) do
+		local sets = r.gearSets
+		if type(sets) == "table" then
+			local names = {}
+			for k, v in pairs(sets) do names[#names + 1] = tostring(type(k) == "number" and v or k) end
+			table.sort(names); sets = table.concat(names, ",")
+		end
+		parts[#parts + 1] = table.concat({ tostring(r.bag), tostring(r.slot), tostring(r.bagIndex), tostring(r.itemID), tostring(r.link), tostring(r.quality),
+			tostring(S and S.EffectiveSection and S:EffectiveSection(r, sheet)), tostring(r.cat), tostring(r.ownCat), byTime and tostring(r.firstSeen) or "",
+			tostring(r.ilvl), tostring(r.name), r.merged and ("m" .. tostring(r.stacks)) or "", r.empty and "e" or "", tostring(sets or ""),
+			(ns.SplitApart and ns:SplitApart(r)) and "s" or "" }, "\1")
+	end
+	-- the Recent section's items, which time alone can change
+	if self.kind == "main" and ns.db and ns.db.recentSection and sheet ~= "Bank" and sheet ~= "GearSets" and sheet ~= "Recent" then
+		for _, r in ipairs(ns:RecentRecords(shown)) do parts[#parts + 1] = "R" .. View.RowKey(r) end
+	end
+	return table.concat(parts, "\2")
+end
+-- (2.6.0-beta6) Why a redraw can't be a refill in place, as a short word (nil: it can, if its rows are still as the last
+-- layout left them, View:RefillSame). The same tests as before, in the same order of meaning, each with a name now.
+View.REFILL_WHY = {
+	asked = "a full redraw was asked for", small = "a single bag's window", cached = "another character's bags",
+	gearsets = "the Gear Sets tab", colsort = "sorted by a column", bags = "a bag was added or removed",
+	combat = "locked in combat", cleaning = "Clean Up is running", held = "holding still under your mouse",
+	pointer = "your mouse is over the window", empty = "nothing laid out yet", moved = "something moved",
+	rows = "a row changed since the last layout",
+}
+function View:RefillWhyNot(reason, force, bagsChanged, cached, cleaning, sigNow)
+	if reason ~= "items" or force then return "asked" end
+	if not self.big then return "small" end
+	if cached then return "cached" end
+	if self.st.sheet == "GearSets" then return "gearsets" end
+	if bagsChanged then return "bags" end
+	if self:CombatLocked() then return "combat" end
+	if cleaning then return "cleaning" end
+	if self.held then return "held" end
+	if self.frame:IsMouseOver() then return "pointer" end
+	if not (self.used and #self.used > 0) then return "empty" end
+	if not sigNow then return "colsort" end   -- (View:LayoutSig gives none for a window sorted by a column)
+	if sigNow ~= self.layoutSig then return "moved" end
+	return nil
+end
+-- The item rows a full layout just placed, each with its row's key: what a refill in place may fill again.
+function View:NoteLaid()
+	local laid = {}
+	for _, b in ipairs(self.used or {}) do
+		local r = b.rec
+		if r and not r.empty and r.bag and r.slot then laid[#laid + 1] = { b = b, key = View.RowKey(r) } end   -- (not a section's name, nor an empty slot)
+	end
+	self.laid = laid
+end
+-- Every row the last full layout placed, filled again with the item a full layout would give it now: the same records, to
+-- the same Fill. False (nothing changed) if any of those rows isn't as that layout left it (blanked or hidden since, or
+-- showing another item) or its item isn't where it was: the caller lays the window out in full instead, as before.
+function View:RefillSame(shown)
+	local laid = self.laid
+	if not laid then return false end
+	local byKey = {}
+	for _, r in ipairs(shown) do if not r.empty then byKey[View.RowKey(r)] = r end end
+	local plan = {}
+	for _, e in ipairs(laid) do
+		local b, old = e.b, e.b.rec
+		if not (old and not old.empty and b.filled and b:IsShown() and View.RowKey(old) == e.key) then return false end
+		local r = byKey[e.key]
+		if not r or r.bag ~= old.bag or r.slot ~= old.slot or r.itemID ~= old.itemID then return false end
+		plan[#plan + 1] = { b, r }
+	end
+	for _, p in ipairs(plan) do Buttons:Fill(p[1], p[2]) end
+	return true
+end
+-- The sections' values summed again from the items now in their rows, and written as a full layout writes them.
+function View:RefreshHeaderValues(shown)
+	local infos = self.headerInfos
+	if not infos then return end
+	local byKey = {}
+	for _, r in ipairs(shown) do if not r.empty then byKey[View.RowKey(r)] = r end end
+	local ah = ns.AH and ns.AH:Available()
+	for _, i in ipairs(infos) do
+		if not i.recent and i.keys then
+			local value, total = 0, 0
+			for _, k in ipairs(i.keys) do
+				local r = byKey[k]
+				if r then
+					if r.sellPrice and not r.hasNoValue then value = value + r.sellPrice * r.count end
+					if ah then total = total + (ns.AH:StackValue(r) or 0) end
+				end
+			end
+			i.v = value > 0 and ns.Money(value) or "-"
+			i.ah = ah and (total > 0 and ns.Money(total) or "-") or nil
+		end
+	end
+	writeHeaderValues(infos)
+end
 function View:Refresh(force, reason)
 	local memo = ns.AH:BeginPass()
 	refresh(self, force, reason)
@@ -899,6 +1033,23 @@ refresh = function(self, force, reason)
 	-- (1.4.1) ...except while a Clean Up you asked for is rearranging the bags: then everything lays out at once,
 	-- so no item shows in its new slot and its old place together until the pointer leaves.
 	local cleaning = ns.cleanupUntil and GetTime() < ns.cleanupUntil
+	-- (2.6.0-beta5) nothing would move: the rows refilled in place (above View.RowKey)
+	local sigNow = (self.big and not cached and self.st.sheet ~= "GearSets") and self:LayoutSig(shown, total, cached, all) or nil
+	-- (2.6.0-beta6) and why not, when not: kept for /bs perf and said in the debug log (Shweep's /bs perf on a plain Icons
+	-- view of the character's own bags: "not used for this view (a list sorted by a column, or another character's bags)")
+	local whyNot = self:RefillWhyNot(reason, force, bagsChanged, cached, cleaning, sigNow)
+	if not whyNot and not self:RefillSame(shown) then whyNot = "rows" end
+	self.refillWhy = whyNot
+	if reason == "items" and not force and whyNot then ns:Debug("%s not refilled in place: %s", self.name, View.REFILL_WHY[whyNot] or whyNot) end
+	if not whyNot then
+		self:RefreshHeaderValues(shown)
+		self:UpdateFooter(bagInfo)
+		if self.bagBar and ns.BagBar then ns.BagBar:UpdateStatus(self.bagBar) end
+		if self.bankBar and ns.BagBar then for _, b in ipairs(self.bankBar.slots or {}) do if b:IsShown() then ns.BagBar:SlotCount(b) end end end
+		self.inPlaceRefills = (self.inPlaceRefills or 0) + 1
+		ns:Debug("%s refilled in place: nothing moved", self.name)
+		return
+	end
 	if reason == "items" and not force and not bagsChanged and self.big and not cached and not self:CombatLocked()
 		and not cleaning and self.frame:IsMouseOver() and self.used and #self.used > 0 then
 		self:RefreshInPlace(bank, true)
@@ -938,6 +1089,7 @@ refresh = function(self, force, reason)
 		return
 	end
 	self.held = false   -- a full rebuild lays everything out fresh
+	self.layoutSig, self.laid = nil, nil   -- (2.6.0-beta5) remembered again once this layout is done
 	local waiting = false
 	for _, b in ipairs(self:Bags()) do if ns.bagInfo[b] and ns.bagInfo[b].pendingGrow then waiting = true end end
 	self.statusText:SetText(waiting and "New bag slots appear after combat" or "")
@@ -971,6 +1123,8 @@ refresh = function(self, force, reason)
 	-- The list ends at the bottom of its last row: no padding below it, so
 	-- there is nothing to scroll past.
 	self.contentHeight = height
+	self.layoutSig = sigNow   -- (2.6.0-beta5) what this layout laid out
+	self:NoteLaid()
 	local oldHeight = self.child and self.child.GetHeight and self.child:GetHeight() or 0
 	local savedScroll = self.trustedScroll or (self.scroll.GetVerticalScroll and self.scroll:GetVerticalScroll()) or 0
 	ns:Debug("%s rebuilt (%s): list height %d -> %d, width %d, scroll %d", self.name, self.refreshTag or reason or (force and "forced") or "update", oldHeight, height, width or 0, math.floor(savedScroll or 0))
@@ -1709,6 +1863,9 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			-- The values are written after every header is placed, in one
 			-- format for the whole window (see writeHeaderValues above).
 			local info = { h = h, colW = colW, recent = lane.recent, emptyCustom = lane.emptyCustom, emptyHint = lane.emptyCustom and iconMode, emptySet = lane.noteOnly, setNote = lane.setNote, compact = compact }
+			-- (2.6.0-beta5) its rows, so its values can be summed again in place (View:RefreshHeaderValues)
+			info.keys = {}
+			for _, r in ipairs(lane.items) do if not r.empty then info.keys[#info.keys + 1] = View.RowKey(r) end end
 			if not lane.recent then
 				info.v = value > 0 and ns.Money(value) or "-"
 				-- (2.3.0-beta1, the maintainer's pick A: AH on section headers) AH whenever a price addon is installed,
@@ -2026,6 +2183,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	end
 	for i = pinIdx + 1, #pinPool do pinPool[i]:Hide() end
 	writeHeaderValues(headerInfos)
+	self.headerInfos = headerInfos   -- (2.6.0-beta5) for View:RefreshHeaderValues
 	self.animate = false
 	self:HideUnused(usedSet, host)
 	self.used = used

@@ -347,6 +347,7 @@ local commands = {
 	-- seconds: scroll, open windows or loot meanwhile to measure that. The client's own addon profiler
 	-- (C_AddOnProfiler, the numbers the game's addon list shows), read once a frame; nothing is changed.
 	cpu = function(arg) ns:CpuProbe(tonumber(arg)) end,
+	perf = function() ns:PerfProbe() end,   -- (2.6.0-beta2)
 	-- What's New. "reset" and "reset skipped" are for testing (not in help).
 	new = function(rest)
 		rest = tostring(rest or ""):lower()
@@ -367,6 +368,130 @@ local commands = {
 do local names = {}; for n in pairs(commands) do names[#names + 1] = n end; if ns.API then ns.API:ReserveCommands(names) end end
 SLASH_BAGSMITH1 = "/bagsmith"
 SLASH_BAGSMITH2 = "/bs"
+-- (2.6.0-beta2, Shweep: "slightly worried about what you mentioned w/ AH data and load times, how bad is that really?")
+-- /bs perf: how long BagSmith takes to read your bags once and to draw your bags window (PERF_DRAWS times), with the
+-- auction prices' share of each drawing apart: the time the price addon took to answer, and how many items it was
+-- asked about. Only measures, by the game's own clock (debugprofilestop): nothing is changed or saved.
+ns.PERF_DRAWS = 5
+function ns:PerfProbe()
+	local clock = rawget(_G, "debugprofilestop")
+	if type(clock) ~= "function" then ns:Print("This version of the game has no timer, so /bs perf can't measure."); return end
+	if InCombatLockdown and InCombatLockdown() then ns:Print("Not in combat. Try again once combat ends."); return end
+	local V = ns.Window and ns.Window.main
+	if not (V and V.frame and V.frame:IsShown()) then ns:Print("Open your bags first, then type /bs perf again."); return end
+	local AH = ns.AH
+	local priceMs, asked = 0, 0
+	local realPrice, realFrom = AH and AH.Price, AH and AH.PriceFrom
+	local function timed(real)
+		return function(self, ...)
+			local t = clock()
+			local p = real(self, ...)
+			priceMs, asked = priceMs + (clock() - t), asked + 1
+			return p
+		end
+	end
+	if realPrice then AH.Price = timed(realPrice) end
+	if realFrom then AH.PriceFrom = timed(realFrom) end
+	local scanMs, total, peak, draws = 0, 0, 0, 0
+	local light, lightN, lightWhy = 0, 0, nil
+	local mouseFrame, mouseHad
+	-- (2.6.0-beta6, Shweep: "yes add the split") where a refill's time goes: listing the items (View:Filtered), checking that
+	-- nothing moved (View:LayoutSig), filling the rows again (View:RefillSame), and the rest (the sections' values, the
+	-- footer, the bag strip). Each is timed by a wrapper put on this window for the refills only, and taken off after.
+	local split, wrapped = { list = 0, check = 0, fill = 0 }, {}
+	local function unwrap() for _, w in ipairs(wrapped) do V[w[1]] = w[2] end; wrapped = {} end
+	local function wrap(name, key)
+		local real = V[name]
+		if type(real) ~= "function" then return end
+		wrapped[#wrapped + 1] = { name, rawget(V, name) }
+		V[name] = function(self, ...)
+			local t = clock()
+			local a, b, c, d, e = real(self, ...)
+			split[key] = split[key] + (clock() - t)
+			return a, b, c, d, e
+		end
+	end
+	local settleMs
+	local fullPrice, fullAsked
+	-- (2.6.0-beta5) the reading timed on its own: a scan ends by redrawing the windows (ITEMS_CHANGED), which "Reading" used
+	-- to include, so it read as large as a drawing (Shweep's numbers: 11 ms, mostly that redraw)
+	local realRefresh = ns.RefreshViews
+	local ok, err = pcall(function()
+		ns.RefreshViews = function() end
+		local t = clock(); ns:Scan(); scanMs = clock() - t
+		ns.RefreshViews = realRefresh
+		for _ = 1, ns.PERF_DRAWS do
+			local t1 = clock(); V:Refresh(true); local d = clock() - t1
+			total, draws = total + d, draws + 1
+			if d > peak then peak = d end
+		end
+		fullPrice, fullAsked = priceMs, asked   -- (the prices: the full drawings' only)
+		-- and the redraw after a change where nothing moves (a stack growing): refilled in place. (2.6.0-beta6) Timed
+		-- wherever the mouse is: over the bags they hold still instead (1.5.0), so the probe said "not used for this
+		-- view" to anyone whose mouse rested there (Shweep's Classic Icons run). The window is told the mouse is away
+		-- for these redraws only.
+		mouseFrame, mouseHad = V.frame, rawget(V.frame, "IsMouseOver")
+		mouseFrame.IsMouseOver = function() return false end
+		wrap("Filtered", "list"); wrap("LayoutSig", "check"); wrap("RefillSame", "fill")
+		local before = V.inPlaceRefills or 0
+		for _ = 1, ns.PERF_DRAWS do
+			local t1 = clock(); V:Refresh(nil, "items"); light = light + (clock() - t1)
+		end
+		lightN = (V.inPlaceRefills or 0) - before
+		lightWhy = V.refillWhy
+		mouseFrame.IsMouseOver = mouseHad; mouseFrame = nil
+		-- and what follows any redraw: the item borders settling, every visible one measured again on each of the next
+		-- few frames (Core/Buttons.lua, the border driver); one frame's worth timed here
+		local B = ns.Buttons
+		if B and B.BorderDriverRunning and B.BorderDriverRunning() and B.RealignModernBorders then
+			local t1 = clock(); B:RealignModernBorders(); settleMs = clock() - t1
+		end
+	end)
+	ns.RefreshViews = realRefresh
+	if mouseFrame then mouseFrame.IsMouseOver = mouseHad end   -- (had it stopped part way)
+	unwrap()   -- (the split's timers, off the window before it is drawn again below)
+	if AH then AH.Price, AH.PriceFrom = realPrice, realFrom end
+	-- every window drawn again from what was just read (the reading above redrew none of them)
+	pcall(ns.RefreshViews, ns, true)
+	if not ok then ns:Print("/bs perf stopped: %s", tostring(err)); return end
+	local bankN = ns.atBank and #(ns.bankItems or {}) or 0
+	ns:Print("Reading your bags: %.1f ms (%d items%s).", scanMs, #(ns.items or {}), bankN > 0 and (", and %d in your bank"):format(bankN) or "")
+	ns:Print("Drawing your bags window in full: %.1f ms on average, %.1f ms at most (%d times).", total / draws, peak, draws)
+	if lightN > 0 then
+		ns:Print("Redrawing it when nothing moves (a stack growing): %.1f ms on average (%d times).", light / lightN, lightN)
+		-- (2.6.0-beta6) and where that time goes
+		local rest = math.max(0, light - split.list - split.check - split.fill)
+		ns:Print("  Of that: %.1f ms listing your items, %.1f ms checking that nothing moved, %.1f ms updating %d item buttons, %.1f ms on the rest.",
+			split.list / lightN, split.check / lightN, split.fill / lightN, V.laid and #V.laid or 0, rest / lightN)
+	elseif lightWhy == "cached" then
+		ns:Print("Redrawing it when nothing moves: not used for another character's bags.")
+	elseif lightWhy == "gearsets" then
+		ns:Print("Redrawing it when nothing moves: not used on the 'Gear Sets' tab.")
+	elseif lightWhy == "colsort" then
+		ns:Print("Redrawing it when nothing moves: not used while your bags are sorted by a column.")
+	elseif lightWhy == "cleaning" then
+		-- (2.6.0-beta7, Shweep's Modern run on beta6, within six seconds of a Clean Up: "not used this time (Clean Up is
+		-- running). If /bs perf says so again, please report it") nothing to report: the bags lay out in full on purpose
+		-- while a Clean Up runs (ns.CLEANUP_SECONDS), so it is said as the passing thing it is
+		ns:Print("Redrawing it when nothing moves: not timed while Clean Up is running. Type /bs perf again in a few seconds.")
+	else
+		-- (2.6.0-beta6) anything else is worth hearing about: the reason in plain words
+		local View = ns.View
+		ns:Print("Redrawing it when nothing moves: not used this time (%s). If /bs perf says so again, please report it.",
+			tostring(View and View.REFILL_WHY and View.REFILL_WHY[lightWhy] or lightWhy))
+	end
+	if settleMs then
+		ns:Print("After any redraw, the item borders settle: %.1f ms on each of the next %d frames.", settleMs, (ns.Buttons and ns.Buttons.LAYOUT_SETTLE) or 4)
+	end
+	local source = AH and AH.SourceName and AH:SourceName()
+	priceMs, asked = fullPrice or priceMs, fullAsked or asked
+	if asked > 0 then
+		ns:Print("Auction prices from %s: %.1f ms of each drawing, %d items asked each time.", source or "your price addon", priceMs / draws, math.floor(asked / draws + 0.5))
+	else
+		ns:Print("Auction prices: none asked%s.", source and "" or " (no price addon in use)")
+	end
+end
+
 -- /bs cpu [seconds]: BagSmith's time per frame, by the game's addon profiler (average and peak, in milliseconds).
 ns.CPU_SECONDS = 5
 function ns:CpuProbe(seconds)

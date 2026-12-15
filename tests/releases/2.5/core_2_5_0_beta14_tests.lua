@@ -328,7 +328,7 @@ end
 do
 	local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)\n") or 0) >= 14) or toc:find("## Version: 2%.5%.%d+\n"), "the version: 2.5.0-beta14 or later")   -- (by design since 2.5.0-beta20: any later beta, beta20 and on too)
+	check((tonumber(toc:match("## Version: 2%.5%.0%-beta(%d+)\n") or 0) >= 14) or toc:find("## Version: 2%.5%.%d+\n") or toc:find("## Version: 2%.[6-9]") or toc:find("## Version: [3-9]%."), "the version: 2.5.0-beta14 or later")   -- (by design since 2.6.0-beta1: a later release too)   -- (by design since 2.5.0-beta20: any later beta, beta20 and on too)
 	local cl = (slurp("BagSmith/CHANGELOG.md"):match("## 2%.5%.0\n(.-)\n## 2%.4%.1") or ""):gsub("\n  ", " ")
 	check(RELEASED_25 or cl:find("inside the window or out", 1, true) and cl:find("along the row or column", 1, true), "the changelog: the tabs wherever they are, every move along its row or column")   -- (by design since 2.5.0: RELEASED_25)
 	check(RELEASED_25 or cl:find("Back folds the card you're in", 1, true) and cl:find("the icons scroll as you move", 1, true) and cl:find("shows or hides an item's characters", 1, true),   -- (by design since 2.5.0: RELEASED_25)

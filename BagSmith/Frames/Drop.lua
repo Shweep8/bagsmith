@@ -68,7 +68,7 @@ end
 -- Lists that can take a drop: the bags window, and the bank window while
 -- at a banker. Never a read-only alt view or the saved bank.
 local function canTake(view)
-	return view.big and view:IsShown() and not view:IsCached() and not ns.ui.owner
+	return view.big and view:IsShown() and not view:IsCached() and not (view.Owner and view:Owner())   -- (2.6.0-beta4) its own
 end
 Drop.CanTake = canTake   -- (2.5.0-beta6) the controller's Put Down asks too
 

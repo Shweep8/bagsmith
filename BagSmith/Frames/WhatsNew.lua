@@ -24,6 +24,19 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
+	-- (2.6.0-beta5) the 2.6 card, drafted; (2.6.0-beta6) in Shweep's words ("Feel free to slightly improve, but these are a
+	-- bit closer to what I want", "don't need 6 shown to players": five, /bs perf left to the changelog), tidied only where
+	-- the cards' own rules ask (a body starts lower-case, no dash between sentences). (2.6.0-beta7) The first item says it
+	-- is the bags themselves, not what is in them (Shweep: "convey better we are talking aboiut the bags themself not what
+	-- is in them.. basically now you can see the actual bags not just what is in them"). A new minor release: it opens
+	-- by itself once for someone updating, as 2.5's did.
+	{ v = "2.6.0", heading = "BagSmith 2.6", items = {
+		"|cfffac775See the Bags Your Alts Have Equipped:|r you could already see what's in an alt's bags. Now you can see the bags themselves: with the bag bar open (the center button in the footer), pick an alt in the top left dropdown and each bag they have equipped shows, so you know who needs the next bag you find. Their bank bags show on the 'Bank' tab too.",
+		"|cfffac775A Character Picker on Your Bank:|r the bank window has its own alt picker now. The link button beside it keeps your bank on the same alt as your bags, or unlink it so your bank can pick its own.",
+		"|cfffac775Library Books in Any Language:|r the built-in 'Library Books' section now holds all currently known library books, whatever language your game is in. It falls back to tooltip data if needed.",
+		"|cfffac775A Cleaner Gamepad Highlight:|r in the Modern look, the window your gamepad is on glows with a simple outline, in the color you picked in the game's gamepad settings.",
+		"|cfffac775Less Redrawing:|r when a stack's count changes and nothing moves, like loot landing on a stack you already have, BagSmith updates those items in place instead of a full bag refresh.",
+	} },
 	-- (2.5.0-beta31, the release candidate) the 2.5 card, in the voice Shweep asked for ("following our rules for it written
 	-- plainly and with normal spoken and understandable phrasing"); the sixth as he asked ("should be more about Recent
 	-- section as a Tab in addiion to or instead of"). A new minor release: it opens by itself once for someone updating,
@@ -57,7 +70,7 @@ WN.ENTRIES = {
 	-- to..."; the third's place is Junk & Unusable Items now (Icon Size & Dimming became two cards).
 	{ v = "2.3.0", heading = "BagSmith 2.3", items = {
 		-- (2.3.0-beta5) two players found the bags locked in a fight; on Forever they needn't be
-		"|cfffac775More You Can Do in Combat:|r with Prevent Accidental Clicks in Combat turned off, your bags now work during a fight just as they do out of one. Switch tabs, search, and use items you just looted. Find it in Settings > Windows > Opacity, Fading & Combat.",
+		"|cfffac775More You Can Do in Combat:|r with Prevent Accidental Clicks in Combat turned off, your bags now work in combat just as they do out of it. Switch tabs, search, and use items you just looted. Find it in Settings > Windows > Opacity, Fading & Combat.",
 		"|cfffac775Improved Window Size Settings:|r The Fit to Items option can now adjust your bags' size for you. Auto Height sets the height from your first tab's items, up to the top of your screen. Auto Width sets the width from your Icons Across, or your columns in List view. Find both in Settings > Windows > Width & Height, and in Quick Setup.",
 		"|cfffac775Improved Section Values:|r with a price addon like Auctionator, section headers now show what your items are worth at the auction house, by default.",
 		"|cfffac775More Ways to Dim Junk:|r Dim Junk now has three looks: Sepia, as before, plus new Grayscale and Black and White. Pick one in Settings > Item Icons > At a Glance.",
@@ -78,7 +91,7 @@ WN.ENTRIES = {
 	-- kept as drafted. A new minor release: it opens by itself once for someone updating, as 2.0's did.
 	{ v = "2.1.0", heading = "BagSmith 2.1", items = {
 		"|cfffac775Clean Up From the Bag Icon:|r right-click the bag icon at the top left of your bags or bank to clean up. Rather not see the header's dedicated Clean Up button? Hide it in Settings > Style.",
-		"|cfffac775Quick Setup Asks About Combat:|r choose whether your windows fade while you fight, and whether clicks on them go to the game.",
+		"|cfffac775Quick Setup Asks About Combat:|r choose whether your windows fade in combat, and whether clicks on them go to the game.",
 		"|cfffac775Your Bank Follows Quick Setup:|r the view and sections you pick in Quick Setup now set your bank too.",
 	} },
 	-- (2.0.0-beta11) the 2.0 card, in Shweep's own words (30 Nov: "want these more like this... also tabs inside and
@@ -469,6 +482,9 @@ local function create()
 	if card then return card end
 	local f = CreateFrame("Frame", "BagSmithWhatsNew", UIParent, "BackdropTemplate")
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
+	-- (2.6.0-beta4, Shweep: "when What's New opens, we have focus on that window and the 'Got It' button so a player can
+	-- close it easily") with a gamepad, it starts on Got It
+	f.ctlFirst = function(fr) return fr.gotIt end
 	f:SetSize(WIDTH, 200)
 	f:SetFrameStrata("DIALOG")
 	f:SetToplevel(true)
@@ -1033,9 +1049,18 @@ function WN:Open(entries, sel)
 		besideBags(f, main, roomSide(main, (f:GetWidth() or WIDTH) * fk) or "left")
 	else f:SetPoint("CENTER", UIParent, "CENTER", 0, 80) end
 	f.placed = true   -- (2.0.0-beta38) BagSmith's place, until the player drags it
+	local was = f:IsShown()
 	f:Show()
 	-- Settings brings itself to the front when shown; the card does the same.
 	f:Raise()
+	-- (2.6.0-beta4) with a gamepad, the card takes it as it opens: opened with the bags after an update, the bags take the
+	-- gamepad a frame after they show (C:Shown), so the card takes it back the game's own way (C:TakeFocus, as the Loot
+	-- Helper does), on Got It, then once more a moment later in case the bags took it again
+	local C = ns.Controller
+	if not was and C and C.enabled and C.TakeFocus then
+		C_Timer.After(0, function() C:TakeFocus(f) end)
+		C_Timer.After(0.25, function() C:TakeFocus(f) end)
+	end
 end
 
 -- From Settings or /bs new: the latest notable entries, nothing changes.

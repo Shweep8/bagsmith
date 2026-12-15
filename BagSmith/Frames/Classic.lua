@@ -860,8 +860,9 @@ function Classic:Apply(view, on)
 		view.classicTitle:SetText(on and (view.opts.title or "") or "")
 	end
 
-	-- The bank has nothing on its title row in Classic: collapse it.
-	if on then view.title:SetHeight(view.isBank and 1 or C.TITLE_H) end
+	-- The bank had nothing on its title row in Classic, so it was collapsed; since 2.6.0-beta2 it holds the bank's own
+	-- character picker (View:MakePicker), so it keeps its height, as the bags window's.
+	if on then view.title:SetHeight((view.isBank and not view.charBtn) and 1 or C.TITLE_H) end
 
 	-- Buttons: full height so Blizzard's art isn't squashed.
 	local function each(list, fn) for _, b in pairs(list or {}) do fn(b) end end
@@ -905,7 +906,7 @@ function Classic:Apply(view, on)
 	-- Bank, Currencies, Settings and back-to-own-bags: Blizzard's square
 	-- buttons with BagSmith's icons in gold. The character picker: Blizzard's
 	-- dropdown look.
-	squareButton(view.btnBank, on); if view.btnGearSets then squareButton(view.btnGearSets, on) end; squareButton(view.btnCurrency, on); squareButton(view.btnSettings, on); squareButton(view.charReset, on)
+	squareButton(view.btnBank, on); if view.btnGearSets then squareButton(view.btnGearSets, on) end; squareButton(view.btnCurrency, on); squareButton(view.btnSettings, on); squareButton(view.charReset, on); if view.charLink then squareButton(view.charLink, on) end
 	dropdownArt(view, on)
 
 	-- Broom: BagSmith's own icon in the same square button as the others.

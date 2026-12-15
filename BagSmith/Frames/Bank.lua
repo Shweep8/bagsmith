@@ -139,7 +139,8 @@ function Bank:Hold(walk)
 	if walk and self.offList then mouseOff(BankFrame, self.offList, 0) end
 end
 function Bank:Conceal()
-	if not BankFrame or self.concealed or not self:Replacing() then return end
+	if not BankFrame or not self:Replacing() then return end
+	if self.concealed then self.revealOwed = nil; return end   -- (2.6.0-beta7) concealed again before a waiting reveal: none owed
 	BankFrame:SetAlpha(0)
 	BankFrame:EnableMouse(false)
 	-- Remember where Blizzard had it, so Reveal can put it back exactly.
@@ -164,6 +165,12 @@ end
 
 function Bank:Reveal()
 	if not BankFrame or not self.concealed then return end
+	-- (2.6.0-beta7, the self-audit) In combat the game refuses to move or size a window it protects, without an error a pcall
+	-- could see: the restore below would then be taken for done, the saved place and size forgotten, and the next
+	-- conceal would save the hold's own (off the screen, a thousandth) as the window's. So in combat it waits for the
+	-- fight's end, still concealed and held (Bank:Hold does nothing in combat either).
+	if InCombatLockdown and InCombatLockdown() then self.revealOwed = true; return end
+	self.revealOwed = nil
 	if self.watch then self.watch:SetScript("OnUpdate", nil) end
 	BankFrame:SetAlpha(1)
 	BankFrame:EnableMouse(true)
@@ -282,7 +289,27 @@ end
 
 -- Fills the bar for the main view. Returns the height the bar needs (0 = hidden).
 function Bank:FillBar(bar)
-	if not (self.supported and ns.atBank and not ns.ui.owner and self:Replacing()) then
+	-- (2.6.0-beta2, Shweep: "add the bank window's strip for other characters too") another character picked: their bank
+	-- bags as saved at their last bank visit, read only (Frames/BagBar.lua, BB:FillBankAlt), in slots of their own; the
+	-- live slots (placing, swapping, buying) are yours alone
+	bar.bankStrip = true   -- (the bank's: its words' hover is the bank's free slots, whoever made them)
+	-- (2.6.0-beta4) the bank window's own choice. (2.6.0-beta7, the self-audit, finding 1) Its own even when that is you:
+	-- "or ns.ui.owner" took your bags' character whenever the bank showed your own, so unlinked, with your bags on
+	-- another character, your live bank bag slots gave way to that character's saved ones
+	local bankView = ns.Window and ns.Window.bank
+	local owner
+	if bankView and bankView.Owner then owner = bankView:Owner() else owner = ns.ui.owner end
+	local alt = owner and ns.BagBar and ns.BagBar:AltData(owner) or nil
+	if alt and type(alt.bankBags) ~= "table" then alt = nil end
+	if self.supported and ns.atBank and alt and self:Replacing() then
+		for _, b in ipairs(bar.slots or {}) do b:Hide() end
+		if bar.freeHover then bar.freeHover:Hide() end
+		return ns.BagBar:FillBankAlt(bar, owner, alt, "altSlots")
+	end
+	bar.altKey = nil
+	for _, b in ipairs(bar.altSlots or {}) do b:Hide() end
+	if bar.line1 then bar.line1:Hide() end
+	if not (self.supported and ns.atBank and not owner and self:Replacing()) then
 		for _, b in ipairs(bar.slots or {}) do b:Hide() end
 		if bar.label then bar.label:Hide(); bar.hint:Hide(); bar.freeHover:Hide() end
 		return 0
@@ -297,7 +324,10 @@ function Bank:FillBar(bar)
 		bar.freeHover = CreateFrame("Frame", nil, bar)
 		bar.freeHover:SetPoint("LEFT", 6, 0)
 		bar.freeHover:EnableMouse(true)
-		bar.freeHover:SetScript("OnEnter", function(h) if ns.BagBar then ns.BagBar:FreeTooltip(h, true) end end)
+		bar.freeHover:SetScript("OnEnter", function(h)
+			if not ns.BagBar then return end
+			if bar.altKey then ns.BagBar:AltFreeTooltip(h, bar) else ns.BagBar:FreeTooltip(h, true) end   -- (2.6.0-beta2)
+		end)
 		bar.freeHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	end
 	local purchased, max, cost, canBuy = self:Info()
@@ -363,6 +393,7 @@ end
 -- Wiring
 ------------------------------------------------------------------------
 ns:OnSignal("BANK_OPENED", function() Bank:Conceal() end)
+ns:On("PLAYER_REGEN_ENABLED", function() if Bank.revealOwed then Bank:Reveal() end end)   -- (2.6.0-beta7) a reveal that waited
 ns:OnSignal("BANK_CLOSED", function() Bank:Reveal() end)
 ns:OnSignal("SETTINGS_CHANGED", function(key)
 	if (key == nil or key == "replaceBank") and ns.atBank then

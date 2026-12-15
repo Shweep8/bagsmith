@@ -93,7 +93,7 @@ end
 -- (1.4.1) A change of sort, view or grouping is a fresh layout: slots moved to the end of All Items this session go
 -- back to their real place.
 local FRESH_KEYS = { sort = true, view = true, grp = true }
-function View:FreshLayout() self.freedSlots, self.lastOmitted, self.freedSeq = nil, nil, nil end
+function View:FreshLayout() self.freedSlots, self.lastOmitted, self.freedSeq = nil, nil, nil; self.layoutSig, self.laid = nil, nil end   -- (2.6.0-beta5: and what was laid out)
 function View:SetPref(key, value)
 	if FRESH_KEYS[key] then self:FreshLayout() end
 	-- (1.9.0-beta4) In Global Inventory: its own sort and sections; List and Merge are fixed there (beta5: Merge greyed)
@@ -228,6 +228,7 @@ View.GLOBAL_WHY = {
 	byBag = "Global Inventory brings all your characters' bags together, so it groups items by section.",   -- (beta17)
 }
 View.CLEAN_BANK_AWAY = "Only at the bank. Away from it, this is a saved view of your bank."   -- (1.12.4; 2.0.0-beta29)
+View.CLEAN_BANK_OTHER = "Only for your own bank. This is another character's, as saved."   -- (2.6.0-beta7, the self-audit)
 View.CLEAN_BANK_GAP = 4   -- (the bank's broom, either side of it in the search row)
 function View.GlobalOff(b, off, name, reason, head)
 	if not b then return end
@@ -525,7 +526,59 @@ function View.New(name, opts)
 	-- (1.4.1) closing the window ends the session: the next open lays everything out in its true bag order (hooked
 	-- after Build, which sets the frame's own OnHide)
 	if self.frame and self.frame.HookScript then self.frame:HookScript("OnHide", function() self:FreshLayout() end) end
+	-- (2.6.0-beta4) the bank window's own choice of character (unlinked) lasts while it's open
+	-- (2.6.0-beta7, the self-audit, finding 4) and the one choice while linked, when your bags aren't open to let go of it
+	-- themselves (ns:OnMainHidden): picked on the bank's picker with the bags closed, it stayed for their next opening
+	if self.isBank and self.frame and self.frame.HookScript then
+		self.frame:HookScript("OnHide", function()
+			ns.ui.bankOwner = nil
+			local main = ns.Window and ns.Window.main
+			if ns.ui.owner and not (main and main.IsShown and main:IsShown()) then ns.ui.owner = nil end
+		end)
+	end
 	return self
+end
+
+-- The character picker (the bags window's since 1.4; the bank window's too since 2.6.0-beta2, Shweep: "a picker for
+-- both and just have both window's dropdown follow each other"). One choice for both windows (ns.ui.owner): picking in
+-- either switches both, and each shows it (View:UpdateChrome). Its X goes back to your own, in both.
+function View:MakePicker(title)
+	local MEDIA = "Interface\\AddOns\\BagSmith\\Media\\"
+	self.charBtn = textButton(title, "", 170, function() ns.Popups:ToggleCharacters(self) end)
+	self.charBtn:SetHeight(22)
+	self.charBtn:SetPoint("LEFT", self.subText, "RIGHT", 10, 0)
+	self.charIcon = self.charBtn:CreateTexture(nil, "ARTWORK")
+	self.charIcon:SetSize(14, 14)
+	self.charIcon:SetPoint("LEFT", 6, 0)
+	-- (1.6.0-beta11, Shweep: "feel free to ellipse names") the level stands on its own at the right, before the arrow, and
+	-- the name takes what's left, cut short with "..." in a narrow picker; the level is never cut
+	self.charBtn.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
+	self.charLevel = fontString(self.charBtn, faceFont(), "RIGHT")
+	self.charLevel:SetPoint("RIGHT", self.charBtn, "RIGHT", -View.PICKER_ARROW, 0)
+	self.charLevel:SetTextColor(0.56, 0.55, 0.51)
+	self.charBtn.label:ClearAllPoints()
+	self.charBtn.label:SetPoint("LEFT", self.charIcon, "RIGHT", 5, 0)
+	self.charBtn.label:SetPoint("RIGHT", self.charLevel, "LEFT", -5, 0)
+	self.charBtn.label:SetJustifyH("LEFT")
+	if self.charBtn.label.SetWordWrap then self.charBtn.label:SetWordWrap(false) end
+	self.charArrow = self.charBtn:CreateTexture(nil, "OVERLAY")
+	self.charArrow:SetSize(11, 11)
+	self.charArrow:SetPoint("RIGHT", -6, 0)
+	self.charArrow:SetTexture("Interface\\AddOns\\BagSmith\\Media\\ui-chev-down.tga")
+	self.charArrow:SetVertexColor(0.62, 0.6, 0.55)
+	self.charReset = iconButton(title, MEDIA .. "ui-close.tga", self.isBank and "Back to Your Own Bank" or "Back to Your Own Bags", function() self:PickOwner(nil) end)
+	self.charReset.tex:SetSize(11, 11)
+	self.charReset:SetPoint("LEFT", self.charBtn, "RIGHT", 2, 0)
+	self.charReset:Hide()
+	-- (2.6.0-beta4) the bank window's link button, between its picker and the X (View:SetBankLinked)
+	if self.isBank then
+		self.charLink = iconButton(title, MEDIA .. "ui-link.tga", View.LINK_ON, function() self:SetBankLinked(not ns:BankFollowsBags()) end)
+		self.charLink.tex:SetSize(14, 14)
+		self.charLink.tipSub = function() return ns:BankFollowsBags() and View.LINK_ON_SUB or View.LINK_OFF_SUB end
+		self.charLink:SetPoint("LEFT", self.charBtn, "RIGHT", 2, 0)
+		self.charReset:ClearAllPoints()
+		self.charReset:SetPoint("LEFT", self.charLink, "RIGHT", 2, 0)
+	end
 end
 
 function View:Build()
@@ -690,32 +743,7 @@ function View:Build()
 		self.btnLanesTravel:Hide()
 
 		-- Character picker
-		self.charBtn = textButton(title, "", 170, function() ns.Popups:ToggleCharacters(self) end)
-		self.charBtn:SetHeight(22)
-		self.charBtn:SetPoint("LEFT", self.subText, "RIGHT", 10, 0)
-		self.charIcon = self.charBtn:CreateTexture(nil, "ARTWORK")
-		self.charIcon:SetSize(14, 14)
-		self.charIcon:SetPoint("LEFT", 6, 0)
-		-- (1.6.0-beta11, Shweep: "feel free to ellipse names") the level stands on its own at the right, before the arrow, and
-		-- the name takes what's left, cut short with "..." in a narrow picker; the level is never cut
-		self.charBtn.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
-		self.charLevel = fontString(self.charBtn, faceFont(), "RIGHT")
-		self.charLevel:SetPoint("RIGHT", self.charBtn, "RIGHT", -View.PICKER_ARROW, 0)
-		self.charLevel:SetTextColor(0.56, 0.55, 0.51)
-		self.charBtn.label:ClearAllPoints()
-		self.charBtn.label:SetPoint("LEFT", self.charIcon, "RIGHT", 5, 0)
-		self.charBtn.label:SetPoint("RIGHT", self.charLevel, "LEFT", -5, 0)
-		self.charBtn.label:SetJustifyH("LEFT")
-		if self.charBtn.label.SetWordWrap then self.charBtn.label:SetWordWrap(false) end
-		self.charArrow = self.charBtn:CreateTexture(nil, "OVERLAY")
-		self.charArrow:SetSize(11, 11)
-		self.charArrow:SetPoint("RIGHT", -6, 0)
-		self.charArrow:SetTexture("Interface\\AddOns\\BagSmith\\Media\\ui-chev-down.tga")
-		self.charArrow:SetVertexColor(0.62, 0.6, 0.55)
-		self.charReset = iconButton(title, MEDIA .. "ui-close.tga", "Back to Your Own Bags", function() self:SetOwner(nil) end)
-		self.charReset.tex:SetSize(11, 11)
-		self.charReset:SetPoint("LEFT", self.charBtn, "RIGHT", 2, 0)
-		self.charReset:Hide()
+		self:MakePicker(title)
 	end
 	if self.big then
 		-- Search + filter
@@ -952,6 +980,8 @@ function View:Build()
 		tools:SetScript("OnSizeChanged", function() self:LayoutTools() end)
 		anchorLeft = tools
 	end
+	-- (2.6.0-beta2) the bank window's own character picker, in its title row as the bags window's (View:MakePicker)
+	if self.isBank then self:MakePicker(title) end
 	if self.kind == "main" then
 		-- The bag strip (backpack, bag slots, reagent bag slot): the same band
 		-- as the bank window's, shown with the footer's bag-slots button.
@@ -1743,6 +1773,12 @@ function View:ApplyTravel()
 		-- Travel Mode always shows your own bags (there's no picker to leave
 		-- another character's), and closes the picker's list and the Filter
 		-- panel so a stale list can't switch characters behind it.
+		-- (2.6.0-beta7, the self-audit, finding 3) and the bank window's own choice while unlinked: its picker, X and link
+		-- button are hidden in Travel Mode too, so it was left on another character until it closed
+		if on and ns.ui.bankOwner then
+			ns.ui.bankOwner = nil
+			if not ns.ui.owner then ns:RefreshViews(true) end
+		end
 		if on and ns.ui.owner then self:SetOwner(nil) end
 		if on and ns.Popups then ns.Popups:HideAll() end
 		self.tools:SetShown(not on)
@@ -1760,7 +1796,9 @@ function View:ApplyTravel()
 			self.titleDivider:SetPoint("RIGHT", self.btnGlobal, "LEFT", -4, 0)
 		end
 		if ns.Classic and ns.Classic.SyncDropdown then ns.Classic.SyncDropdown(self) end
-		if self.btnBagBar then self.btnBagBar:SetShown(self.st.sheet ~= "Bank" and not ns.ui.owner and not View.BagBarBtnHidden()) end   -- stays in Travel Mode
+		-- (2.6.0-beta1) with another character picked too: their bags, to look at (Frames/BagBar.lua, BB:FillAlt)
+		-- (2.6.0-beta2) and on the Bank tab: the bank's bags, as last saved
+		if self.btnBagBar then self.btnBagBar:SetShown(not View.BagBarBtnHidden()) end   -- stays in Travel Mode
 		if self.btnLanesTravel then self.btnLanesTravel:SetShown(on and #(self.laneIds or {}) > 0) end   -- (1.5.5)
 		if self.btnViewTravel then self.btnViewTravel:SetShown(on) end   -- (2.0.0-beta18)
 		self:PlaceSearch()
@@ -2382,8 +2420,8 @@ function View:UpdateChrome(shown, total, bagInfo, cached)
 	local title = self.opts.title
 	if not self.big and ns.Classic then ns.Classic:Retitle(self.frame, title, ns.Classic.BagIcon(self)) end
 	local sub = ""
-	if ns.ui.owner then
-		local data = BagSmithDB.cache[ns.ui.owner]
+	local owner = self:Owner()   -- (2.6.0-beta4) the bank window's own, while it's unlinked
+	if owner then
 		sub = "read only"   -- (1.6.0-beta11, Shweep) the picker already says whose bags these are
 		if self.st.sheet == "Bank" then sub = sub .. ", saved bank" end
 	elseif self.st.sheet == "Bank" and self.isMain then
@@ -2405,7 +2443,7 @@ function View:UpdateChrome(shown, total, bagInfo, cached)
 	local room = self.noteRoom
 	if self:NoteRoom() ~= room then self:PlaceSearch() else self:PlaceNote() end
 	if self.charBtn then
-		local data = ns.ui.owner and BagSmithDB.cache[ns.ui.owner] or BagSmithDB.cache[ns:CharKey()]
+		local data = owner and BagSmithDB.cache[owner] or BagSmithDB.cache[ns:CharKey()]
 		local name, class, level = data and data.name or ns:DisplayName("player"), data and data.class, data and data.level or UnitLevel("player")
 		if not class then local _, c = UnitClass("player"); class = c end
 		-- (1.9.0-beta2, Shweep) a surname as its initial ("Shweepy T.") when the full name doesn't fit (beta3: only then)
@@ -2417,8 +2455,26 @@ function View:UpdateChrome(shown, total, bagInfo, cached)
 			self.charIcon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
 			self.charIcon:SetTexCoord(unpack(CLASS_ICON_TCOORDS[class]))
 		end
-		self.charBtn:SetActive(ns.ui.owner ~= nil)
-		self.charReset:SetShown(ns.ui.owner ~= nil and not self:TravelOn())
+		self.charBtn:SetActive(owner ~= nil)
+		self.charReset:SetShown(owner ~= nil and not self:TravelOn())
+		-- (2.6.0-beta2) the bank window's picker: not while the bags are in Travel Mode, which shows only your own
+		if self.isBank then
+			local main = ns.Window and ns.Window.main
+			local travel = main and main.TravelOn and main:TravelOn() or false
+			self.charBtn:SetShown(not travel)
+			if travel then self.charReset:Hide() end
+			-- (2.6.0-beta4) its link button: joined or broken, and hidden with the picker
+			if self.charLink then
+				local linked = ns:BankFollowsBags()
+				local M = "Interface\\AddOns\\BagSmith\\Media\\"
+				ns.SetIcon(self.charLink.tex, M .. (linked and "ui-link.tga" or "ui-link-off.tga"), M .. "ui-link.tga")
+				self.charLink.tip = linked and View.LINK_ON or View.LINK_OFF
+				self.charLink:SetShown(not travel)
+			end
+			if ns.Classic and ns.Classic.SyncDropdown then ns.Classic.SyncDropdown(self) end
+		end
+	end
+	if self.charBtn and self.isMain then   -- (the bags window's own buttons)
 		self.btnBank:SetActive(self.st.sheet == "Bank")
 		if self.btnGearSets then
 			local gs = ns.GearSets and ns.GearSets:Available() and true or false
@@ -2705,7 +2761,8 @@ function View:SyncTools()
 	-- (1.12.4; 2.0.0-beta29) Clean Up: at the bank, the bags and the bank together from either window; the bank's broom
 	-- greyed away from it
 	if self.btnClean then self.btnClean.tip = ns.atBank and "Clean Up Bags and Bank" or "Clean Up Bags" end
-	View.GlobalOff(self.btnCleanBank, not ns.atBank, "Clean Up Bags and Bank", View.CLEAN_BANK_AWAY, false)
+	local otherBank = self.isBank and self:Owner() ~= nil   -- (2.6.0-beta7, the self-audit: greyed there too)
+	View.GlobalOff(self.btnCleanBank, not ns.atBank or otherBank, "Clean Up Bags and Bank", (ns.atBank and otherBank) and View.CLEAN_BANK_OTHER or View.CLEAN_BANK_AWAY, false)
 	if self.btnReagent then self.btnReagent:SetActive(sr and true or false) end
 	self:SyncSortLabel()
 	if self.btnGrpMenu then self:SyncGrpMenu() end
@@ -2917,7 +2974,7 @@ function View:UpdateFooter(bagInfo)
 	-- full refresh's, so saved free-slot counts don't drop to 0/0.
 	if bagInfo then self.footerBagInfo = bagInfo else bagInfo = self.footerBagInfo end
 	local s = Skins:Current()
-	local owner = ns.ui.owner
+	local owner = self:Owner()   -- (2.6.0-beta4)
 	local gold = owner and (BagSmithDB.cache[owner] and BagSmithDB.cache[owner].gold or 0) or GetMoney()
 	-- (1.9.0-beta4) Global Inventory: this ruleset's gold (every ruleset's with Other Rulesets)
 	local global = self.isMain and ns.ui.global and ns.Inventory
@@ -2934,16 +2991,20 @@ function View:UpdateFooter(bagInfo)
 		k.free, k.total = k.free + (f or 0), k.total + (t or 0)
 		special[kind] = k
 	end
+	-- (2.6.0-beta1) a saved bag that isn't what it should be counts as none, never stops the window
+	local function num(v) return tonumber(v) or 0 end
 	if owner then
 		for bag, info in pairs(bagInfo or {}) do
-			if info.reagent then rfree, rtotal = rfree + (info.free or 0), rtotal + (info.size or 0)
-			elseif bag ~= ns.KEYRING and info.kind and ns.BAG_KIND[info.kind] then addSpecial(info.kind, info.free, info.size)
-			elseif bag ~= ns.KEYRING then free, total = free + (info.free or 0), total + (info.size or 0) end
+			if type(info) ~= "table" then -- (nothing to count)
+			elseif info.reagent then rfree, rtotal = rfree + num(info.free), rtotal + num(info.size)
+			elseif bag ~= ns.KEYRING and info.kind and ns.BAG_KIND[info.kind] then addSpecial(info.kind, num(info.free), num(info.size))
+			elseif bag ~= ns.KEYRING then free, total = free + num(info.free), total + num(info.size) end
 		end
 	elseif (self.isMain and self.st.sheet == "Bank") or (self.isBank and not ns.atBank) then
 		for _, info in pairs(bagInfo or {}) do
-			if info.kind and ns.BAG_KIND[info.kind] then addSpecial(info.kind, info.free, info.size)
-			else free, total = free + (info.free or 0), total + (info.size or 0) end
+			if type(info) ~= "table" then -- (nothing to count)
+			elseif info.kind and ns.BAG_KIND[info.kind] then addSpecial(info.kind, num(info.free), num(info.size))
+			else free, total = free + num(info.free), total + num(info.size) end
 		end
 	else
 		free, total, rfree, rtotal, special = ns:FreeSlots(self.kind == "main" and self.st.sheet ~= "Bank" and ns.BAGS or self:Bags())
@@ -2991,8 +3052,8 @@ function View:UpdateFooter(bagInfo)
 		self.btnReagent:Fit()
 	end
 	if self.btnBags then self.btnBags:Fit(); self.btnBags:SetShown(not countsHidden) end
-	-- The bag strip's button sits just left of the counts (not in Travel Mode,
-	-- on the Bank sheet, or while browsing another character).
+	-- The bag strip's button sits just left of the counts (not on the Bank sheet; since 2.6.0-beta1 while browsing
+	-- another character too, for their bags, to look at).
 	-- (2.2.0-beta1) with the counts hidden, where they were; and not at all with Hide the Bag Bar Button
 	if self.btnBagBar then
 		local b = self.btnBagBar
@@ -3003,7 +3064,7 @@ function View:UpdateFooter(bagInfo)
 			local left = (self.btnReagent and self.btnReagent:IsShown()) and self.btnReagent or self.btnBags
 			b:SetPoint("RIGHT", left, "LEFT", -6, 0)
 		end
-		b:SetShown(self.st.sheet ~= "Bank" and not owner and not View.BagBarBtnHidden())
+		b:SetShown(not View.BagBarBtnHidden())   -- (2.6.0-beta1: and another character's; 2.6.0-beta2: on the Bank tab too)
 		b:SetActive(ns.db.bagBar and true or false)
 		self:ColorBagBarButton()
 	end
@@ -4512,6 +4573,41 @@ function View:SetOwner(key)
 	if ns.ui.owner then ns:Print("Viewing %s, read only.", BagSmithDB.cache[ns.ui.owner].name) end
 	if ns.ui.owner then ns:DebugOwner(ns.ui.owner) end
 end
+-- (2.6.0-beta4, Shweep: "a toggle beside the alt dropdown in bank to have it follow main bag or toggle independently,
+-- by default it should always follow ... an icon button could work like a link icon that is together or broken")
+-- Linked (the default, ns.db.bankFollowsBags), the bank window shows your bags' choice (ns.ui.owner) and both pickers make
+-- that one choice, as since 2.6.0-beta2. Unlinked, the bank window has its own (ns.ui.bankOwner, for as long as it's open)
+-- and each picker chooses for its own window.
+View.LINK_ON, View.LINK_OFF = "Linked - Follows Bags", "Unlinked - Doesn't Follow Bags"   -- (Shweep's words)
+View.LINK_ON_SUB = "The bank shows the same character as your bags. Click to let it pick its own."
+View.LINK_OFF_SUB = "The bank picks its own character. Click to follow your bags again."
+function ns:BankFollowsBags() return not (ns.db and ns.db.bankFollowsBags == false) end
+-- whose items this window shows: your bags' choice, or the bank window's own while it's unlinked (nil: your own)
+-- (2.6.0-beta7, the self-audit, finding 1) and each bank bag's own window is the bank window's: it shows only beside a bank
+-- on your own character (Frames/Window.lua). Asked as a bags' window, unlinked with your bags on another character it
+-- listed that character's saved items over your live bank, and a click or its item menu reached your own slots.
+function View:Owner()
+	if (self.isBank or (self.opts and self.opts.bank)) and not ns:BankFollowsBags() then return ns.ui.bankOwner end
+	return ns.ui.owner
+end
+function View:SetBankOwner(key)
+	if key and ns:IsOwnKey(key) then key = nil end
+	if key and not BagSmithDB.cache[key] then key = nil end
+	ns.ui.bankOwner = key
+	ns:RefreshViews(true)
+	if key then ns:Print("Viewing %s's bank, read only.", BagSmithDB.cache[key].name) end
+end
+-- linked again: the bank shows your bags' choice; unlinked: it keeps showing whoever it shows now, its own from here
+function View:SetBankLinked(on)
+	ns.ui.bankOwner = (not on) and ns.ui.owner or nil
+	if ns.db then ns.db.bankFollowsBags = on and true or false end
+	ns:RefreshViews(true)
+end
+-- a pick in this window's picker (or its X): the bank window's own while it's unlinked, else the one choice for both
+function View:PickOwner(key)
+	if self.isBank and not ns:BankFollowsBags() then return self:SetBankOwner(key) end
+	return ns.Window.main:SetOwner(key)
+end
 -- (1.5.0-beta3) /bs debug: which saved character is shown, its saved gold and when it was saved, and whether the
 -- same character is saved more than once (an older copy could be the one picked).
 function ns:DebugOwner(key)
@@ -4618,6 +4714,9 @@ local function syncBrooms() for _, v in pairs(ns.views or {}) do if v.big and v.
 ns:OnSignal("BANK_CLOSED", syncBrooms)
 function View:CleanUp()
 	if not self.isBank and (ns.ui.owner or ns.ui.global) then ns:Print("You can only clean up your own bags."); return end
+	-- (2.6.0-beta7, the self-audit, finding 2) nor from a bank window showing another character's saved bank: its broom,
+	-- its bag icon's right-click and the gamepad's menu sorted your own bags and bank from a window marked read only
+	if self.isBank and self:Owner() then ns:Print("You can only clean up your own bank."); return end
 	if InCombatLockdown() then ns:Print(ns.CLEAN_IN_COMBAT); return end   -- (2.3.0-beta5) says why
 	if UnitIsDead("player") then ns:Print("Can't clean up right now."); return end
 	if self.isBank and not ns.atBank then return end

@@ -369,7 +369,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	clear(sorts); M.combat = true
 	b:GetScript("OnClick")(b); settle(M)
 	M.combat = false
-	check(#sorts == 0 and (M.log[#M.log] or ""):find("Clean Up can't run during a fight. Try again once it's over.", 1, true), skin .. ": in combat nothing is sorted, and chat says why")   -- (by design since 2.3.0-beta5, his reply to two players: "Clean Up and sorting, will still wait until the fight ends, and I'll have messages explaining that")
+	check(#sorts == 0 and (M.log[#M.log] or ""):find("Clean Up can't run in combat. Try again once combat ends.", 1, true), skin .. ": in combat nothing is sorted, and chat says why")   -- (by design since 2.3.0-beta5, his reply to two players: "Clean Up and sorting, will still wait until the fight ends, and I'll have messages explaining that")   -- (by design, 14 Dec: "in combat", never "in a fight", Shweep)
 	-- the bank closing before its turn
 	clear(sorts); b:GetScript("OnClick")(b)
 	M.fire("BANKFRAME_CLOSED"); settle(M)
@@ -399,7 +399,10 @@ do
 	n.View.CleanUp(n.Window.main); settle(M)
 	check(#sorts == 0 and (M.log[#M.log] or ""):find("You can only clean up your own bags.", 1, true), "browsing another character: the bags window's Clean Up refuses, as before")
 	B.btnCleanBank:GetScript("OnClick")(B.btnCleanBank); settle(M)
-	check(table.concat(sorts, ",") == "bags,bank", "and the bank window's sorts your own bags and bank")
+	-- (by design since 2.6.0-beta7, the self-audit of 2.6: since 2.6 the bank window shows that character's
+	-- saved bank, read only, so its broom refuses as the bags window's does and sorts nothing of yours; it used to sort
+	-- your own bags and bank from there)
+	check(#sorts == 0 and (M.log[#M.log] or ""):find("You can only clean up your own bank.", 1, true), "and the bank window's refuses too, and says why")
 	n.ui.owner = nil
 	-- Merge Stacks stays two switches (Shweep, 2 Dec: "leave as they are"): the bank's own button and setting
 	local merge = B.btnMerge
