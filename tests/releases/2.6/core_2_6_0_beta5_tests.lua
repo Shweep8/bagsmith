@@ -270,13 +270,15 @@ do
 	n.version = "2.6.0"   -- (the mock's own is 0.1.0, older than every card)
 	local WN = n.WhatsNew
 	local card = WN.ENTRIES[1]
-	check(card.v == "2.6.0" and card.heading == "BagSmith 2.6" and #card.items == 6, "the 2.6 card leads, six bullets")
+	-- (by design since the next beta: the card in Shweep's own words, five items, /bs perf left to the changelog;
+	-- core_2_6_0_beta6_tests.lua has its wording)
+	check(card.v == "2.6.0" and card.heading == "BagSmith 2.6" and #card.items == 5, "the 2.6 card leads, five items")
 	local items = table.concat(card.items, "\n")
 	local titles = {}
 	for t in items:gmatch("|cfffac775(.-):|r") do titles[#titles + 1] = t end
-	check(table.concat(titles, " | ") == "See Your Other Characters' Bags | A Character Picker on Your Bank | Library Books in Any Language | A Cleaner Gamepad Highlight | Less Redrawing | See Where the Time Goes",
+	check(table.concat(titles, " | ") == "See Your Other Characters' Bags | A Character Picker on Your Bank | Library Books in Any Language | A Cleaner Gamepad Highlight | Less Redrawing",
 		"its titles (" .. table.concat(titles, " | ") .. ")")
-	check(items:find("on the 'Bank' tab", 1, true) and items:find("'Library Books' now finds", 1, true), "the names a player picks, in single quotes")
+	check(items:find("on the 'Bank' tab", 1, true) and items:find("'Library Books' section now holds", 1, true), "the names a player picks, in single quotes")
 	check(not items:find("\226\128\148") and not items:find("\226\128\147") and not items:find("in a fight", 1, true), "no dashes, no \"in a fight\"")
 	BagSmithDB.whatsNewSeen = "2.5.0"
 	check(WN:Pending(), "it is waiting for someone who saw 2.5's")

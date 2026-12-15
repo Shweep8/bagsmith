@@ -24,16 +24,16 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
-	-- (2.6.0-beta5) the 2.6 card, drafted in the voice of 2.5's for Shweep to keep, change or strike (titles short and
-	-- naming the benefit, bodies saying the action straight, the names a player picks or presses in single quotes). A new
-	-- minor release: it opens by itself once for someone updating, as 2.5's did.
+	-- (2.6.0-beta5) the 2.6 card, drafted; (next beta) in Shweep's words ("Feel free to slightly improve, but these are a
+	-- bit closer to what I want", "don't need 6 shown to players": five, /bs perf left to the changelog), tidied only where
+	-- the cards' own rules ask (a body starts lower-case, no dash between sentences). A new minor release: it opens by
+	-- itself once for someone updating, as 2.5's did.
 	{ v = "2.6.0", heading = "BagSmith 2.6", items = {
-		"|cfffac775See Your Other Characters' Bags:|r pick a character in the top left and show the bag bar. Each of their bags shows its picture and free slots, so you can tell who needs the next bag you find. Their bank bags show on the 'Bank' tab too.",
-		"|cfffac775A Character Picker on Your Bank:|r the bank window has its own picker now. The link button beside it keeps your bank on the same character as your bags, or click it to let your bank pick its own.",
-		"|cfffac775Library Books in Any Language:|r 'Library Books' now finds all of Forever's library books whatever language your game is in.",
+		"|cfffac775See Your Other Characters' Bags:|r want to see what bags each character is using? Now, with the bag bar open (the center button in the footer), you can pick an alt in the top left dropdown and each of their bags shows. Their bank bags show on the 'Bank' tab too.",
+		"|cfffac775A Character Picker on Your Bank:|r the bank window has its own alt picker now. The link button beside it keeps your bank on the same alt as your bags, or unlink it so your bank can pick its own.",
+		"|cfffac775Library Books in Any Language:|r the built-in 'Library Books' section now holds all currently known library books, whatever language your game is in. It falls back to tooltip data if needed.",
 		"|cfffac775A Cleaner Gamepad Highlight:|r in the Modern look, the window your gamepad is on glows with a simple outline, in the color you picked in the game's gamepad settings.",
-		"|cfffac775Less Redrawing:|r when a stack's count changes and nothing moves, like loot landing on a stack you already have, BagSmith updates those items in place instead of laying out your bags again.",
-		"|cfffac775See Where the Time Goes:|r type /bs perf with your bags open to see how long BagSmith takes to read and draw them, and how much of that is your price addon.",
+		"|cfffac775Less Redrawing:|r when a stack's count changes and nothing moves, like loot landing on a stack you already have, BagSmith updates those items in place instead of a full bag refresh.",
 	} },
 	-- (2.5.0-beta31, the release candidate) the 2.5 card, in the voice Shweep asked for ("following our rules for it written
 	-- plainly and with normal spoken and understandable phrasing"); the sixth as he asked ("should be more about Recent

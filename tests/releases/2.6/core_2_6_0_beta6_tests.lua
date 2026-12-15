@@ -179,3 +179,86 @@ do
 	n:Scan(); M.runTimers()
 	check(V.refillWhy == "moved" and said(M, at) == "", "debug off: the reason kept, nothing printed (" .. said(M, at) .. ")")
 end
+
+------------------------------------------------------------------------
+-- 4. The gate itself, step by step: each reason by its name, the first that applies
+------------------------------------------------------------------------
+do
+	local n, M, V, layouts = boot()
+	local function stub(over)
+		local v = setmetatable({ big = true, st = { sheet = "All" }, held = false, used = { {} }, layoutSig = "S",
+			frame = { IsMouseOver = function() return false end }, CombatLocked = function() return false end }, { __index = n.View })
+		for k, val in pairs(over or {}) do v[k] = val end
+		return v
+	end
+	-- o: reason, force, bags, cached, cleaning, sig (false: none)
+	local function why(over, o)
+		o = o or {}
+		local sig = o.sig
+		if sig == nil then sig = "S" elseif sig == false then sig = nil end
+		return stub(over):RefillWhyNot(o.reason or "items", o.force, o.bags, o.cached, o.cleaning, sig)
+	end
+	check(why() == nil, "nothing in the way: a refill")
+	check(why(nil, { reason = "layout" }) == "asked" and why(nil, { force = true }) == "asked" and why(nil, { reason = "skin" }) == "asked", "any redraw but an items one, or a forced one: asked for in full")
+	check(why({ big = false }) == "small", "a single bag's window")
+	check(why(nil, { cached = true }) == "cached", "another character's bags")
+	check(why({ st = { sheet = "GearSets" } }) == "gearsets", "the Gear Sets tab")
+	check(why(nil, { bags = true }) == "bags", "a bag added or removed")
+	check(why({ CombatLocked = function() return true end }) == "combat", "locked in combat")
+	check(why(nil, { cleaning = true }) == "cleaning", "Clean Up running")
+	check(why({ held = true }) == "held", "holding still")
+	check(why({ frame = { IsMouseOver = function() return true end } }) == "pointer", "the mouse over the window")
+	check(why({ used = {} }) == "empty" and why({ used = false }) == "empty", "nothing laid out yet")
+	check(why(nil, { sig = false }) == "colsort", "no signature: sorted by a column")
+	check(why(nil, { sig = "T" }) == "moved", "another signature: something moved")
+	-- the first that applies
+	check(why({ big = false }, { cached = true, bags = true }) == "small" and why({ held = true, frame = { IsMouseOver = function() return true end } }) == "held"
+		and why({ CombatLocked = function() return true end }, { bags = true, cleaning = true }) == "bags"
+		and why({ frame = { IsMouseOver = function() return true end } }, { cleaning = true, sig = "T" }) == "cleaning"
+		and why({ used = {} }, { sig = false }) == "empty", "several at once: the first in the list is the one named")
+	-- and in the window itself: Clean Up running, the window locked in combat, a bag swapped for a bigger one
+	local before, refills = layouts(), V.inPlaceRefills or 0
+	n.cleanupUntil = GetTime() + 5
+	M.bags[0][3].count = 2; n:Scan(); M.runTimers()
+	check(layouts() == before + 1 and (V.inPlaceRefills or 0) == refills and V.refillWhy == "cleaning", "a count changed while Clean Up runs: a full layout (" .. tostring(V.refillWhy) .. ")")
+	n.cleanupUntil = nil
+	M.combat = true   -- (a client that protects the window: its layout waits for the fight's end)
+	V.CombatLocked = function() return true end
+	M.bags[0][3].count = 3; n:Scan(); M.runTimers()
+	check((V.inPlaceRefills or 0) == refills and V.refillWhy == "combat", "a count changed in a window locked in combat: no refill (" .. tostring(V.refillWhy) .. ")")
+	V.CombatLocked = nil
+	M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); M.runTimers()
+	V:Refresh(true); M.runTimers()
+	M.sizes[1] = 8
+	M.bags[0][3].count = 4; n:Scan(); M.runTimers()
+	check((V.inPlaceRefills or 0) == refills and V.refillWhy == "bags", "a bag swapped for a bigger one: no refill, and why (" .. tostring(V.refillWhy) .. ")")
+	check((n.errors or 0) == 0, "no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
+end
+
+------------------------------------------------------------------------
+-- 5. The 2.6 What's New card, in Shweep's words
+------------------------------------------------------------------------
+-- ("Feel free to slightly improve, but these are a bit closer to what I want", "don't need 6 shown to players")
+do
+	local n, M = boot()
+	local card = n.WhatsNew.ENTRIES[1]
+	check(card.v == "2.6.0" and #card.items == 5, "five items")
+	local items = table.concat(card.items, "\n")
+	local body = {}
+	for b in (items .. "\n"):gmatch("|r (.-)\n") do body[#body + 1] = b end
+	check(body[1] == "want to see what bags each character is using? Now, with the bag bar open (the center button in the footer), you can pick an alt in the top left dropdown and each of their bags shows. Their bank bags show on the 'Bank' tab too.",
+		"other characters' bags (" .. tostring(body[1]) .. ")")
+	check(body[2] == "the bank window has its own alt picker now. The link button beside it keeps your bank on the same alt as your bags, or unlink it so your bank can pick its own.",
+		"the bank's picker (" .. tostring(body[2]) .. ")")
+	check(body[3] == "the built-in 'Library Books' section now holds all currently known library books, whatever language your game is in. It falls back to tooltip data if needed.",
+		"Library Books (" .. tostring(body[3]) .. ")")
+	check(body[4] == "in the Modern look, the window your gamepad is on glows with a simple outline, in the color you picked in the game's gamepad settings.", "the gamepad highlight, as it was")
+	check(body[5] == "when a stack's count changes and nothing moves, like loot landing on a stack you already have, BagSmith updates those items in place instead of a full bag refresh.",
+		"less redrawing (" .. tostring(body[5]) .. ")")
+	check(not items:find("/bs perf", 1, true) and not items:find("See Where the Time Goes", 1, true), "/bs perf isn't on the card (it stays in the changelog)")
+	check(not items:find(" - ", 1, true) and not items:find("\226\128\148") and not items:find("\226\128\147") and not items:find("GamePad", 1, true), "no dashes between sentences, \"gamepad\" as ever")
+	for i, b in ipairs(body) do check(b:sub(1, 1) == b:sub(1, 1):lower(), "item " .. i .. " starts lower-case after its title, as the other cards do") end
+	local log = (function() local f = assert(io.open("BagSmith/CHANGELOG.md", "rb")); local s = f:read("*a"); f:close(); return s end)()
+	check((log:match("## 2%.6%.0\n(.-)\n## 2%.5%.3\n") or ""):find("/bs perf shows", 1, true), "and the changelog still tells of /bs perf")
+	check((n.errors or 0) == 0, "no errors")
+end
