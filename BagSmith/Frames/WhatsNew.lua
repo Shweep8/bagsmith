@@ -26,10 +26,12 @@ ns.WhatsNew = WN
 WN.ENTRIES = {
 	-- (2.6.0-beta5) the 2.6 card, drafted; (2.6.0-beta6) in Shweep's words ("Feel free to slightly improve, but these are a
 	-- bit closer to what I want", "don't need 6 shown to players": five, /bs perf left to the changelog), tidied only where
-	-- the cards' own rules ask (a body starts lower-case, no dash between sentences). A new minor release: it opens by
-	-- itself once for someone updating, as 2.5's did.
+	-- the cards' own rules ask (a body starts lower-case, no dash between sentences). (next beta) The first item says it
+	-- is the bags themselves, not what is in them (Shweep: "convey better we are talking aboiut the bags themself not what
+	-- is in them.. basically now you can see the actual bags not just what is in them"). A new minor release: it opens
+	-- by itself once for someone updating, as 2.5's did.
 	{ v = "2.6.0", heading = "BagSmith 2.6", items = {
-		"|cfffac775See Your Other Characters' Bags:|r want to see what bags each character is using? Now, with the bag bar open (the center button in the footer), you can pick an alt in the top left dropdown and each of their bags shows. Their bank bags show on the 'Bank' tab too.",
+		"|cfffac775See the Bags Your Alts Have Equipped:|r you could already see what's in an alt's bags. Now you can see the bags themselves: with the bag bar open (the center button in the footer), pick an alt in the top left dropdown and each bag they have equipped shows, so you know who needs the next bag you find. Their bank bags show on the 'Bank' tab too.",
 		"|cfffac775A Character Picker on Your Bank:|r the bank window has its own alt picker now. The link button beside it keeps your bank on the same alt as your bags, or unlink it so your bank can pick its own.",
 		"|cfffac775Library Books in Any Language:|r the built-in 'Library Books' section now holds all currently known library books, whatever language your game is in. It falls back to tooltip data if needed.",
 		"|cfffac775A Cleaner Gamepad Highlight:|r in the Modern look, the window your gamepad is on glows with a simple outline, in the color you picked in the game's gamepad settings.",

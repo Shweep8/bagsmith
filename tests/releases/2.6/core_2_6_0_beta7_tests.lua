@@ -1,4 +1,4 @@
--- ======== 2.6.0 (next beta): /bs perf during a Clean Up says to try again, not to report it ========
+-- ======== 2.6.0 (next beta): /bs perf during a Clean Up says to try again; the card's first item is the bags themselves ========
 -- Shweep's /bs perf in Modern on beta6, within six seconds of a Clean Up: "Redrawing it when nothing moves: not used this
 -- time (Clean Up is running). If /bs perf says so again, please report it." Nothing was wrong: while a Clean Up runs
 -- (ns.CLEANUP_SECONDS) the bags lay out in full on purpose. Core/Slash.lua: its own line.
@@ -39,4 +39,29 @@ do
 	out = perf(M)
 	check(out:find("Redrawing it when nothing moves %(a stack growing%): [%d%.]+ ms on average %(5 times%)%.") and out:find("Of that:", 1, true), "afterwards: the refill's time and its split (" .. out .. ")")
 	check((n.errors or 0) == 0, "no errors (" .. table.concat(n.errorLog or {}, " || ") .. ")")
+end
+
+
+------------------------------------------------------------------------
+-- 2. The 2.6 card's first item: the bags themselves, not what is in them
+------------------------------------------------------------------------
+-- (Shweep: "could we somehow convey better we are talking aboiut the bags themself not what is in them.. basically now
+-- you can see the actual bags not just what is in them")
+do
+	local n, M = boot()
+	local card = n.WhatsNew.ENTRIES[1]
+	check(card.v == "2.6.0" and #card.items == 5, "the 2.6 card, five items")
+	local first = card.items[1]
+	check(first:find("^|cfffac775See the Bags Your Alts Have Equipped:|r "), "its first title names the bags an alt has equipped (" .. first:sub(1, 60) .. ")")
+	check(first:find("you could already see what's in an alt's bags. Now you can see the bags themselves:", 1, true), "it says what is new: the bags themselves")
+	check(first:find("each bag they have equipped shows, so you know who needs the next bag you find.", 1, true), "and what that is good for")
+	check(first:find("(the center button in the footer)", 1, true) and first:find("on the 'Bank' tab too", 1, true), "the footer's button and the 'Bank' tab, as before")
+	check(not first:find(" - ", 1, true) and not first:find("\226\128\148"), "no dashes")
+	local f = assert(io.open("BagSmith/CHANGELOG.md", "rb")); local log = f:read("*a"); f:close()
+	local sec = log:match("## 2%.6%.0\n(.-)\n## 2%.5%.3\n") or ""
+	check(sec:find("- See which bags your other characters have equipped, not only what's in them:", 1, true), "the changelog's first line says the same")
+	local long = 0
+	for line in (sec .. "\n"):gmatch("(.-)\n") do if #line > 116 then long = long + 1 end end
+	check(long == 0, "no changelog line longer than 116")
+	check((n.errors or 0) == 0, "no errors")
 end

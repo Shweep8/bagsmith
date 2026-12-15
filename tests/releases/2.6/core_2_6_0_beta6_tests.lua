@@ -246,7 +246,9 @@ do
 	local items = table.concat(card.items, "\n")
 	local body = {}
 	for b in (items .. "\n"):gmatch("|r (.-)\n") do body[#body + 1] = b end
-	check(body[1] == "want to see what bags each character is using? Now, with the bag bar open (the center button in the footer), you can pick an alt in the top left dropdown and each of their bags shows. Their bank bags show on the 'Bank' tab too.",
+	-- (by design since the beta after beta6: Shweep asked for the first item to say it is the bags themselves, not what
+	-- is in them; core_2_6_0_beta7_tests.lua has its words)
+	check(body[1]:find("with the bag bar open (the center button in the footer), pick an alt in the top left dropdown", 1, true) and body[1]:find("Their bank bags show on the 'Bank' tab too.", 1, true),
 		"other characters' bags (" .. tostring(body[1]) .. ")")
 	check(body[2] == "the bank window has its own alt picker now. The link button beside it keeps your bank on the same alt as your bags, or unlink it so your bank can pick its own.",
 		"the bank's picker (" .. tostring(body[2]) .. ")")

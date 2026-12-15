@@ -1,12 +1,13 @@
 ## 2.6.0
 
 New:
-- See your other characters' bags: pick a character in the top left and show the bag bar with the button beside your
-  free slots. Each bag shows its picture and free slots, and pointing at one shows its name and how full it is. It's
-  only to look at, as of that character's last login, so you can tell who needs the next bag you find. Their bank
-  bags show the same way on the 'Bank' tab of your bags, and in the bank window when you're at the bank, as of their
-  last visit to the bank. You don't need to log into each character first to see their bags' pictures: the first
-  time you look, BagSmith finds them in the game's own list of bags, quietly and never in combat.
+- See which bags your other characters have equipped, not only what's in them: pick a character in the top left and
+  show the bag bar with the button beside your free slots. Each bag shows its picture and free slots, and pointing
+  at one shows its name and how full it is. It's only to look at, as of that character's last login, so you can tell
+  who needs the next bag you find. Their bank bags show the same way on the 'Bank' tab of your bags, and in the bank
+  window when you're at the bank, as of their last visit to the bank. You don't need to log into each character
+  first to see their bags' pictures: the first time you look, BagSmith finds them in the game's own list of bags,
+  quietly and never in combat.
 - The bank window has a character picker of its own. It and your bags' picker show the same character: pick in
   either one and both switch. The link button beside it lets the bank window pick its own character instead, and a
   second click links them again.

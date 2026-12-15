@@ -276,7 +276,8 @@ do
 	local items = table.concat(card.items, "\n")
 	local titles = {}
 	for t in items:gmatch("|cfffac775(.-):|r") do titles[#titles + 1] = t end
-	check(table.concat(titles, " | ") == "See Your Other Characters' Bags | A Character Picker on Your Bank | Library Books in Any Language | A Cleaner Gamepad Highlight | Less Redrawing",
+	-- (by design since the beta after beta6: the first item's title says it is the bags themselves; core_2_6_0_beta7_tests.lua)
+	check(table.concat(titles, " | ") == "See the Bags Your Alts Have Equipped | A Character Picker on Your Bank | Library Books in Any Language | A Cleaner Gamepad Highlight | Less Redrawing",
 		"its titles (" .. table.concat(titles, " | ") .. ")")
 	check(items:find("on the 'Bank' tab", 1, true) and items:find("'Library Books' section now holds", 1, true), "the names a player picks, in single quotes")
 	check(not items:find("\226\128\148") and not items:find("\226\128\147") and not items:find("in a fight", 1, true), "no dashes, no \"in a fight\"")
