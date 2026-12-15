@@ -33,7 +33,7 @@ WN.ENTRIES = {
 		"|cfffac775Library Books in Any Language:|r 'Library Books' now finds all of Forever's library books whatever language your game is in.",
 		"|cfffac775A Cleaner Gamepad Highlight:|r in the Modern look, the window your gamepad is on glows with a simple outline, in the color you picked in the game's gamepad settings.",
 		"|cfffac775Less Redrawing:|r when a stack's count changes and nothing moves, like loot landing on a stack you already have, BagSmith updates those items in place instead of laying out your bags again.",
-		"|cfffac775See Where the Time Goes:|r type /bs perf with your bags open to see how long BagSmith takes to read and draw them, and how much of that is your price add-on.",
+		"|cfffac775See Where the Time Goes:|r type /bs perf with your bags open to see how long BagSmith takes to read and draw them, and how much of that is your price addon.",
 	} },
 	-- (2.5.0-beta31, the release candidate) the 2.5 card, in the voice Shweep asked for ("following our rules for it written
 	-- plainly and with normal spoken and understandable phrasing"); the sixth as he asked ("should be more about Recent
