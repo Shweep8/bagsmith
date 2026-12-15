@@ -1,4 +1,4 @@
--- ======== 2.6.0 (next beta): /bs perf times the refill wherever the mouse is, and says why when it isn't used ========
+-- ======== 2.6.0-beta6: /bs perf times the refill wherever the mouse is, says why when it isn't used, and splits its time ========
 -- Shweep's /bs perf on beta5 (Classic, Icons, Travel Mode, the character's own bags): "Redrawing it when nothing moves:
 -- not used for this view (a list sorted by a column, or another character's bags)". Neither was so: with the mouse over
 -- the bags they hold still instead (1.5.0), and the probe gave that one line for every reason. Frames/ViewList.lua:
@@ -261,4 +261,60 @@ do
 	local log = (function() local f = assert(io.open("BagSmith/CHANGELOG.md", "rb")); local s = f:read("*a"); f:close(); return s end)()
 	check((log:match("## 2%.6%.0\n(.-)\n## 2%.5%.3\n") or ""):find("/bs perf shows", 1, true), "and the changelog still tells of /bs perf")
 	check((n.errors or 0) == 0, "no errors")
+end
+
+------------------------------------------------------------------------
+-- 6. /bs perf splits the refill's time: listing the items, checking that nothing moved, updating the buttons, the rest
+------------------------------------------------------------------------
+-- (Shweep, on the refill's 6.3 ms against 12.9 in full: "yes add the split and build beta6")
+do
+	local n, M, V, layouts = boot({ skin = "classic" })
+	local calls = { Filtered = 0, LayoutSig = 0, RefillSame = 0 }
+	for name in pairs(calls) do
+		local real = n.View[name]
+		n.View[name] = function(self, ...) if self == V then calls[name] = calls[name] + 1 end return real(self, ...) end
+	end
+	local laid = layouts()
+	local out = perf(M)
+	local list, chk, fill, rows, rest = out:match("  Of that: ([%d%.]+) ms listing your items, ([%d%.]+) ms checking that nothing moved, ([%d%.]+) ms updating (%d+) item buttons, ([%d%.]+) ms on the rest%.")
+	check(list ~= nil, "the split's line, under the refill's (" .. out .. ")")
+	local avg = out:match("Redrawing it when nothing moves %(a stack growing%): ([%d%.]+) ms on average")
+	check(out:find("on average %(5 times%)%. // BagSmith   Of that:") ~= nil, "right after the refill's line")
+	check(tonumber(rows) == #V.laid and tonumber(rows) == 5, "it counts the item buttons a refill updates (" .. tostring(rows) .. ")")
+	check(tonumber(list) > 0 and tonumber(chk) > 0 and tonumber(fill) > 0, "each part timed")
+	check(math.abs(tonumber(list) + tonumber(chk) + tonumber(fill) + tonumber(rest) - tonumber(avg)) < 0.11, "the parts and the rest add up to the refill's time (" .. tostring(avg) .. ")")
+	check(layouts() - laid == 6, "the full drawings as before: five and the one at the end")
+	check(rawget(V, "Filtered") == nil and rawget(V, "LayoutSig") == nil and rawget(V, "RefillSame") == nil, "the timers are off the window afterwards")
+	check(calls.RefillSame == 5, "one refill for each of the five redraws timed (" .. calls.RefillSame .. ")")
+	-- not used: no split
+	n:SortByColumn(V.st, "n"); V:Refresh(true); M.runTimers()
+	out = perf(M)
+	check(out:find("not used while your bags are sorted by a column", 1, true) and not out:find("Of that:", 1, true), "no refill, no split")
+	-- stopped part way: the timers come off all the same
+	local n2, M2, V2 = boot()
+	local real = V2.Refresh
+	V2.Refresh = function(self, force, reason) if reason == "items" then error("stopped here") end return real(self, force, reason) end
+	out = perf(M2)
+	V2.Refresh = nil
+	check(out:find("/bs perf stopped", 1, true) and rawget(V2, "Filtered") == nil and rawget(V2, "LayoutSig") == nil and rawget(V2, "RefillSame") == nil, "a probe that stops part way takes its timers off the window")
+	-- and the window still works: a count changed, refilled
+	local refills = V2.inPlaceRefills or 0
+	M2.bags[0][3].count = 2; n2:Scan(); M2.runTimers()
+	check((V2.inPlaceRefills or 0) == refills + 1, "and the window refills as ever afterwards")
+	check((n.errors or 0) + (n2.errors or 0) == 0, "no errors")
+end
+
+------------------------------------------------------------------------
+-- 7. The build
+------------------------------------------------------------------------
+do
+	local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
+	local toc = slurp("BagSmith/BagSmith.toc")
+	check(toc:find("\n## Version: 2%.6%.0%-beta6\n") or toc:find("\n## Version: 2%.6%.0%-beta[7-9]") or toc:find("\n## Version: 2%.6%.0%-beta%d%d") or toc:find("\n## Version: 2%.6%.%d+\n") or toc:find("## Version: 2%.[7-9]") or toc:find("## Version: [3-9]%."), "the version: 2.6.0-beta6 or later")
+	local log = slurp("BagSmith/CHANGELOG.md")
+	local sec = log:match("## 2%.6%.0\n(.-)\n## 2%.5%.3\n") or ""
+	check(sec:find("Less redrawing", 1, true) and sec:find("/bs perf shows", 1, true), "the changelog's 2.6.0 section as it was")
+	local long = 0
+	for line in (sec .. "\n"):gmatch("(.-)\n") do if #line > 116 then long = long + 1 end end
+	check(long == 0 and not sec:find("\226\128\148", 1, true), "no line longer than 116, no dashes")
 end

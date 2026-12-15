@@ -925,7 +925,7 @@ function View:LayoutSig(shown, total, cached, all)
 	end
 	return table.concat(parts, "\2")
 end
--- (next beta) Why a redraw can't be a refill in place, as a short word (nil: it can, if its rows are still as the last
+-- (2.6.0-beta6) Why a redraw can't be a refill in place, as a short word (nil: it can, if its rows are still as the last
 -- layout left them, View:RefillSame). The same tests as before, in the same order of meaning, each with a name now.
 View.REFILL_WHY = {
 	asked = "a full redraw was asked for", small = "a single bag's window", cached = "another character's bags",
@@ -1028,7 +1028,7 @@ refresh = function(self, force, reason)
 	local cleaning = ns.cleanupUntil and GetTime() < ns.cleanupUntil
 	-- (2.6.0-beta5) nothing would move: the rows refilled in place (above View.RowKey)
 	local sigNow = (self.big and not cached and self.st.sheet ~= "GearSets") and self:LayoutSig(shown, total, cached, all) or nil
-	-- (next beta) and why not, when not: kept for /bs perf and said in the debug log (Shweep's /bs perf on a plain Icons
+	-- (2.6.0-beta6) and why not, when not: kept for /bs perf and said in the debug log (Shweep's /bs perf on a plain Icons
 	-- view of the character's own bags: "not used for this view (a list sorted by a column, or another character's bags)")
 	local whyNot = self:RefillWhyNot(reason, force, bagsChanged, cached, cleaning, sigNow)
 	if not whyNot and not self:RefillSame(shown) then whyNot = "rows" end

@@ -395,6 +395,22 @@ function ns:PerfProbe()
 	local scanMs, total, peak, draws = 0, 0, 0, 0
 	local light, lightN, lightWhy = 0, 0, nil
 	local mouseFrame, mouseHad
+	-- (2.6.0-beta6, Shweep: "yes add the split") where a refill's time goes: listing the items (View:Filtered), checking that
+	-- nothing moved (View:LayoutSig), filling the rows again (View:RefillSame), and the rest (the sections' values, the
+	-- footer, the bag strip). Each is timed by a wrapper put on this window for the refills only, and taken off after.
+	local split, wrapped = { list = 0, check = 0, fill = 0 }, {}
+	local function unwrap() for _, w in ipairs(wrapped) do V[w[1]] = w[2] end; wrapped = {} end
+	local function wrap(name, key)
+		local real = V[name]
+		if type(real) ~= "function" then return end
+		wrapped[#wrapped + 1] = { name, rawget(V, name) }
+		V[name] = function(self, ...)
+			local t = clock()
+			local a, b, c, d, e = real(self, ...)
+			split[key] = split[key] + (clock() - t)
+			return a, b, c, d, e
+		end
+	end
 	local settleMs
 	local fullPrice, fullAsked
 	-- (2.6.0-beta5) the reading timed on its own: a scan ends by redrawing the windows (ITEMS_CHANGED), which "Reading" used
@@ -410,18 +426,20 @@ function ns:PerfProbe()
 			if d > peak then peak = d end
 		end
 		fullPrice, fullAsked = priceMs, asked   -- (the prices: the full drawings' only)
-		-- and the redraw after a change where nothing moves (a stack growing): refilled in place. (next beta) Timed
+		-- and the redraw after a change where nothing moves (a stack growing): refilled in place. (2.6.0-beta6) Timed
 		-- wherever the mouse is: over the bags they hold still instead (1.5.0), so the probe said "not used for this
 		-- view" to anyone whose mouse rested there (Shweep's Classic Icons run). The window is told the mouse is away
 		-- for these redraws only.
 		mouseFrame, mouseHad = V.frame, rawget(V.frame, "IsMouseOver")
 		mouseFrame.IsMouseOver = function() return false end
+		wrap("Filtered", "list"); wrap("LayoutSig", "check"); wrap("RefillSame", "fill")
 		local before = V.inPlaceRefills or 0
 		for _ = 1, ns.PERF_DRAWS do
 			local t1 = clock(); V:Refresh(nil, "items"); light = light + (clock() - t1)
 		end
 		lightN = (V.inPlaceRefills or 0) - before
 		lightWhy = V.refillWhy
+		unwrap()
 		mouseFrame.IsMouseOver = mouseHad; mouseFrame = nil
 		-- and what follows any redraw: the item borders settling, every visible one measured again on each of the next
 		-- few frames (Core/Buttons.lua, the border driver); one frame's worth timed here
@@ -432,6 +450,7 @@ function ns:PerfProbe()
 	end)
 	ns.RefreshViews = realRefresh
 	if mouseFrame then mouseFrame.IsMouseOver = mouseHad end   -- (had it stopped part way)
+	unwrap()
 	if AH then AH.Price, AH.PriceFrom = realPrice, realFrom end
 	-- every window drawn again from what was just read (the reading above redrew none of them)
 	pcall(ns.RefreshViews, ns, true)
@@ -441,6 +460,10 @@ function ns:PerfProbe()
 	ns:Print("Drawing your bags window in full: %.1f ms on average, %.1f ms at most (%d times).", total / draws, peak, draws)
 	if lightN > 0 then
 		ns:Print("Redrawing it when nothing moves (a stack growing): %.1f ms on average (%d times).", light / lightN, lightN)
+		-- (2.6.0-beta6) and where that time goes
+		local rest = math.max(0, light - split.list - split.check - split.fill)
+		ns:Print("  Of that: %.1f ms listing your items, %.1f ms checking that nothing moved, %.1f ms updating %d item buttons, %.1f ms on the rest.",
+			split.list / lightN, split.check / lightN, split.fill / lightN, V.laid and #V.laid or 0, rest / lightN)
 	elseif lightWhy == "cached" then
 		ns:Print("Redrawing it when nothing moves: not used for another character's bags.")
 	elseif lightWhy == "gearsets" then
@@ -448,7 +471,7 @@ function ns:PerfProbe()
 	elseif lightWhy == "colsort" then
 		ns:Print("Redrawing it when nothing moves: not used while your bags are sorted by a column.")
 	else
-		-- (next beta) anything else is worth hearing about: the reason in plain words
+		-- (2.6.0-beta6) anything else is worth hearing about: the reason in plain words
 		local View = ns.View
 		ns:Print("Redrawing it when nothing moves: not used this time (%s). If /bs perf says so again, please report it.",
 			tostring(View and View.REFILL_WHY and View.REFILL_WHY[lightWhy] or lightWhy))
