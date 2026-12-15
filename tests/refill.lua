@@ -171,8 +171,12 @@ local function change(M, pick)
 		M.now = M.now + 20 * pick(40)
 		return "time passes"
 	else
-		local kind = pick(3)
-		if kind == 1 and #all >= 2 then
+		local kind = pick(4)
+		if kind == 4 and it then
+			-- (what the game says of an item can arrive late or change: its rarity here, which the order goes by)
+			it.q = (it.q or 1) % 4 + 1
+			return it.name .. " now rarity " .. it.q
+		elseif kind == 1 and #all >= 2 then
 			local o = all[pick(#all)]
 			M.bags[s[1]][s[2]], M.bags[o[1]][o[2]] = M.bags[o[1]][o[2]], M.bags[s[1]][s[2]]
 			return "two stacks swapped"

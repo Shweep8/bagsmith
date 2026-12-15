@@ -198,6 +198,33 @@ do
 	V.frame.IsMouseOver = function() return false end
 	for _ = 1, 3 do M.tick() end
 	check(not V.held and layouts() == before + 1, "the pointer leaves: tidied up with a full layout, as before")
+	-- under the pointer a change that moves nothing is the pointer's own refill too, held as ever (not the new one)
+	V.frame.IsMouseOver = function() return true end
+	local refills = V.inPlaceRefills or 0
+	before = layouts()
+	setCount(M, 0, 3, 3); n:Scan(); M.runTimers()
+	check(V.held and layouts() == before and (V.inPlaceRefills or 0) == refills, "pointer over the window, a count changed: held as it always was, the new refill not used")
+	V.frame.IsMouseOver = function() return false end
+	for _ = 1, 3 do M.tick() end
+	check((n.errors or 0) == 0, "no errors")
+end
+-- a row that isn't as the last layout left it (blanked by hand here): the next redraw is a full layout, which puts it right
+do
+	local n, M, V, layouts = bootList()
+	local row
+	for _, b in ipairs(V.used) do if b:IsShown() and b.rec and b.rec.itemID == 858 then row = b end end
+	n.Buttons:Blank(row, { empty = true, bag = 0, slot = 3 })
+	local before, refills = layouts(), V.inPlaceRefills or 0
+	n:Scan(); M.runTimers()
+	local back
+	for _, b in ipairs(V.used) do if b:IsShown() and b.rec and b.rec.itemID == 858 then back = b end end
+	check(back ~= nil and back.filled and layouts() == before + 1 and (V.inPlaceRefills or 0) == refills, "a row blanked since the last layout: laid out in full, its item back")
+	-- and a row hidden since
+	for _, b in ipairs(V.used) do if b:IsShown() and b.rec and b.rec.itemID == 117 then row = b end end
+	row:Hide()
+	before = layouts()
+	n:Scan(); M.runTimers()
+	check(row:IsShown() and layouts() == before + 1, "a row hidden since the last layout: laid out in full, shown again")
 	check((n.errors or 0) == 0, "no errors")
 end
 
@@ -221,7 +248,7 @@ do
 	check(out:find("Drawing your bags window in full: [%d%.]+ ms on average, [%d%.]+ ms at most %(5 times%)%."), "a full drawing, five times")
 	check(out:find("Redrawing it when nothing moves %(a stack growing%): [%d%.]+ ms on average %(5 times%)%."), "the refill when nothing moves, five times")
 	check(out:find("After any redraw, the item borders settle: [%d%.]+ ms on each of the next 4 frames%."), "and the borders settling after a redraw")
-	check(n.RefreshViews ~= nil and draws >= 1, "afterwards every window is drawn again from what was read, and redraws work as before (" .. draws .. ")")
+	check(draws == 1, "the windows are asked to redraw once, at the end, from what was read: not by the reading itself (" .. draws .. ")")
 	n.RefreshViews = realRefresh
 	-- sorted by a column: no refill in place, and it says so
 	n:SortByColumn(V.st, "n"); V:Refresh(true); M.runTimers()

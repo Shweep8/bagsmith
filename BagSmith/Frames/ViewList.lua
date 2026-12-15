@@ -882,7 +882,9 @@ local refresh   -- the redraw itself, below
 -- the same (the same stacks in the same slots, the same rows in the same sections and order, the same Recent items;
 -- never in a window sorted by a column), every row is filled again with the very record a full layout would give it
 -- (View:RefillSame), the sections' values are summed again, and the footer and the bag strips brought up to date: what
--- a full layout would draw. Anything else, as before. (The audit, Shweep: "Do one more audit of these ideas": the first
+-- a full layout would draw. Anything else, as before: with the pointer over the window its rows hold still exactly as
+-- they have since 1.5.0 (this takes the place only of the full layout made with the pointer away), and a row that isn't
+-- as the last layout left it means a full layout. (The audit, Shweep: "Do one more audit of these ideas": the first
 -- build refilled through View:RefreshInPlace, the pointer's hold-still refill, which rebuilds a merged row roughly; with
 -- Merge Stacks on it left a row's "+1" and stacks stale and rows behind a stack that had gone. tests/refill.lua.)
 -- It's the direction planned for 2.2.0's stutter ("item changes that don't move anything ... use the light update whether
@@ -923,19 +925,30 @@ function View:LayoutSig(shown, total, cached, all)
 	end
 	return table.concat(parts, "\2")
 end
--- Every row on screen filled again with the item a full layout would give it: the same records, to the same Fill. False
--- (nothing changed) if any row's item isn't where it was, so the caller lays the window out in full instead.
+-- The item rows a full layout just placed, each with its row's key: what a refill in place may fill again.
+function View:NoteLaid()
+	local laid = {}
+	for _, b in ipairs(self.used or {}) do
+		local r = b.rec
+		if r and not r.empty and r.bag and r.slot then laid[#laid + 1] = { b = b, key = View.RowKey(r) } end   -- (not a section's name, nor an empty slot)
+	end
+	self.laid = laid
+end
+-- Every row the last full layout placed, filled again with the item a full layout would give it now: the same records, to
+-- the same Fill. False (nothing changed) if any of those rows isn't as that layout left it (blanked or hidden since, or
+-- showing another item) or its item isn't where it was: the caller lays the window out in full instead, as before.
 function View:RefillSame(shown)
+	local laid = self.laid
+	if not laid then return false end
 	local byKey = {}
 	for _, r in ipairs(shown) do if not r.empty then byKey[View.RowKey(r)] = r end end
 	local plan = {}
-	for _, b in ipairs(self.used or {}) do
-		local old = b.rec
-		if old and not old.empty and old.bag and old.slot then   -- (a section's name has no item; an empty slot stays as it is)
-			local r = byKey[View.RowKey(old)]
-			if not r or r.bag ~= old.bag or r.slot ~= old.slot or r.itemID ~= old.itemID then return false end
-			plan[#plan + 1] = { b, r }
-		end
+	for _, e in ipairs(laid) do
+		local b, old = e.b, e.b.rec
+		if not (old and not old.empty and b.filled and b:IsShown() and View.RowKey(old) == e.key) then return false end
+		local r = byKey[e.key]
+		if not r or r.bag ~= old.bag or r.slot ~= old.slot or r.itemID ~= old.itemID then return false end
+		plan[#plan + 1] = { b, r }
 	end
 	for _, p in ipairs(plan) do Buttons:Fill(p[1], p[2]) end
 	return true
@@ -992,7 +1005,8 @@ refresh = function(self, force, reason)
 	-- (2.6.0-beta5) nothing would move: the rows refilled in place (above View.RowKey)
 	local sigNow = (self.big and not cached and self.st.sheet ~= "GearSets") and self:LayoutSig(shown, total, cached, all) or nil
 	if reason == "items" and not force and not bagsChanged and self.big and not cached and not self:CombatLocked() and not cleaning
-		and not self.held and self.used and #self.used > 0 and sigNow and sigNow == self.layoutSig and self:RefillSame(shown) then
+		and not self.held and not self.frame:IsMouseOver() and self.used and #self.used > 0 and sigNow and sigNow == self.layoutSig
+		and self:RefillSame(shown) then
 		self:RefreshHeaderValues(shown)
 		self:UpdateFooter(bagInfo)
 		if self.bagBar and ns.BagBar then ns.BagBar:UpdateStatus(self.bagBar) end
@@ -1040,7 +1054,7 @@ refresh = function(self, force, reason)
 		return
 	end
 	self.held = false   -- a full rebuild lays everything out fresh
-	self.layoutSig = nil   -- (2.6.0-beta5) remembered again once this layout is done
+	self.layoutSig, self.laid = nil, nil   -- (2.6.0-beta5) remembered again once this layout is done
 	local waiting = false
 	for _, b in ipairs(self:Bags()) do if ns.bagInfo[b] and ns.bagInfo[b].pendingGrow then waiting = true end end
 	self.statusText:SetText(waiting and "New bag slots appear after combat" or "")
@@ -1075,6 +1089,7 @@ refresh = function(self, force, reason)
 	-- there is nothing to scroll past.
 	self.contentHeight = height
 	self.layoutSig = sigNow   -- (2.6.0-beta5) what this layout laid out
+	self:NoteLaid()
 	local oldHeight = self.child and self.child.GetHeight and self.child:GetHeight() or 0
 	local savedScroll = self.trustedScroll or (self.scroll.GetVerticalScroll and self.scroll:GetVerticalScroll()) or 0
 	ns:Debug("%s rebuilt (%s): list height %d -> %d, width %d, scroll %d", self.name, self.refreshTag or reason or (force and "forced") or "update", oldHeight, height, width or 0, math.floor(savedScroll or 0))
