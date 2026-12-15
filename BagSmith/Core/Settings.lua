@@ -1203,6 +1203,17 @@ local function loadDB(saved)
 	-- What's New existed counts as "seen nothing yet"; no saved data at all
 	-- (a first install) stays empty and is marked seen once loaded.
 	if type(saved) == "table" then db.whatsNewSeen = type(saved.whatsNewSeen) == "string" and saved.whatsNewSeen or "0.0.0" end
+	-- (next beta, the self-audit, finding 5) The bag finder's record (Frames/BagBar.lua): the game build it last walked the
+	-- item list for, and the bag names that build doesn't know. Dropped here, "not again in this build" lasted a session
+	-- only, and a saved bag the list can't name sent the whole walk round again at every login. Kept, and kept small.
+	local scan = type(saved) == "table" and saved.bagIDScan or nil
+	if type(scan) == "table" and (type(scan.build) == "string" or type(scan.build) == "number") and type(scan.missed) == "table" then
+		local missed, kept = {}, 0
+		for name, v in pairs(scan.missed) do
+			if type(name) == "string" and #name <= 80 and v == true and kept < 200 then missed[name] = true; kept = kept + 1 end
+		end
+		db.bagIDScan = { build = tostring(scan.build), missed = missed }
+	end
 	-- (2.0.0-beta9) Quick Setup opens by itself once, for someone new (Shweep, 29 Nov: a fresh install only). false:
 	-- not offered yet, which is how a first install starts and stays until Quick Setup has opened; true: offered, or
 	-- saved data from before Quick Setup existed (someone updating keeps what they have and is never interrupted).

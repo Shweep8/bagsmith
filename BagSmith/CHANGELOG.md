@@ -32,6 +32,10 @@ Fixed:
 - A bag you take off your bag bar no longer shows up in 'Recent Items' as if you'd just found it.
 - With Sharpie's Gear Judge, BagSmith asks about upgrades for gear only again. In Forever it had been asking about
   every item, because the check it used isn't in Forever's game.
+- Clean Up from the bank window no longer sorts your own bags and bank while that window shows another character's
+  bank. Its broom is greyed there and says why.
+- If the bank closes while you're in combat, BagSmith's bank window now closes when combat ends. The game doesn't
+  let it close during combat, so it used to stay open.
 
 ## 2.5.3
 

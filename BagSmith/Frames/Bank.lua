@@ -139,7 +139,8 @@ function Bank:Hold(walk)
 	if walk and self.offList then mouseOff(BankFrame, self.offList, 0) end
 end
 function Bank:Conceal()
-	if not BankFrame or self.concealed or not self:Replacing() then return end
+	if not BankFrame or not self:Replacing() then return end
+	if self.concealed then self.revealOwed = nil; return end   -- (next beta) concealed again before a waiting reveal: none owed
 	BankFrame:SetAlpha(0)
 	BankFrame:EnableMouse(false)
 	-- Remember where Blizzard had it, so Reveal can put it back exactly.
@@ -164,6 +165,12 @@ end
 
 function Bank:Reveal()
 	if not BankFrame or not self.concealed then return end
+	-- (next beta, the self-audit) In combat the game refuses to move or size a window it protects, without an error a pcall
+	-- could see: the restore below would then be taken for done, the saved place and size forgotten, and the next
+	-- conceal would save the hold's own (off the screen, a thousandth) as the window's. So in combat it waits for the
+	-- fight's end, still concealed and held (Bank:Hold does nothing in combat either).
+	if InCombatLockdown and InCombatLockdown() then self.revealOwed = true; return end
+	self.revealOwed = nil
 	if self.watch then self.watch:SetScript("OnUpdate", nil) end
 	BankFrame:SetAlpha(1)
 	BankFrame:EnableMouse(true)
@@ -286,7 +293,12 @@ function Bank:FillBar(bar)
 	-- bags as saved at their last bank visit, read only (Frames/BagBar.lua, BB:FillBankAlt), in slots of their own; the
 	-- live slots (placing, swapping, buying) are yours alone
 	bar.bankStrip = true   -- (the bank's: its words' hover is the bank's free slots, whoever made them)
-	local owner = ns.Window.bank and ns.Window.bank.Owner and ns.Window.bank:Owner() or ns.ui.owner   -- (2.6.0-beta4)
+	-- (2.6.0-beta4) the bank window's own choice. (next beta, the self-audit, finding 1) Its own even when that is you:
+	-- "or ns.ui.owner" took your bags' character whenever the bank showed your own, so unlinked, with your bags on
+	-- another character, your live bank bag slots gave way to that character's saved ones
+	local bankView = ns.Window and ns.Window.bank
+	local owner
+	if bankView and bankView.Owner then owner = bankView:Owner() else owner = ns.ui.owner end
 	local alt = owner and ns.BagBar and ns.BagBar:AltData(owner) or nil
 	if alt and type(alt.bankBags) ~= "table" then alt = nil end
 	if self.supported and ns.atBank and alt and self:Replacing() then
@@ -381,6 +393,7 @@ end
 -- Wiring
 ------------------------------------------------------------------------
 ns:OnSignal("BANK_OPENED", function() Bank:Conceal() end)
+ns:On("PLAYER_REGEN_ENABLED", function() if Bank.revealOwed then Bank:Reveal() end end)   -- (next beta) a reveal that waited
 ns:OnSignal("BANK_CLOSED", function() Bank:Reveal() end)
 ns:OnSignal("SETTINGS_CHANGED", function(key)
 	if (key == nil or key == "replaceBank") and ns.atBank then

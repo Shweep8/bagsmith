@@ -906,6 +906,13 @@ function View:LayoutSig(shown, total, cached, all)
 	local parts = { tostring(cached), tostring(self:Owner()), tostring(sheet), tostring(ns.ui.global), tostring(ns.atBank), tostring(S and S.Where and S:Where()),
 		tostring(ns.ui.showHidden), tostring(total), tostring(#shown), tostring(self.hiddenNow), table.concat(self.hiddenSecs or {}, ",") }
 	for _, r in ipairs(all or {}) do parts[#parts + 1] = tostring(r.bag) .. ":" .. tostring(r.slot) .. ":" .. tostring(r.itemID) end
+	-- (next beta, the self-audit, finding 6) and which bag each one is, not only how big (View:BagSetKey): a bag swapped for
+	-- another of its size, its items staying in their slots, changes a By Bag section's name, the special bags' section
+	-- and what an empty cell's glow says
+	for _, bag in ipairs(self:Bags() or {}) do
+		local info = ns.bagInfo and ns.bagInfo[bag]
+		parts[#parts + 1] = table.concat({ "bag", tostring(bag), tostring(info and info.name), tostring(info and info.kind), tostring(info and info.family), tostring(info and info.size) }, ":")
+	end
 	parts[#parts + 1] = "rows"
 	for _, r in ipairs(shown) do
 		local sets = r.gearSets

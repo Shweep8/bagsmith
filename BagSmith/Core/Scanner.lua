@@ -834,11 +834,20 @@ function ns:SaveCache(atLogout)
 		ns.liveGold = nowGold
 	end
 	entry.updated = time()
+	-- (next beta, the self-audit) a bag's item ID as the game gives it now, or the one already saved for a bag of that
+	-- name in that slot: a save the game doesn't answer for (it can go quiet as a character logs out) no longer wipes it
+	local function bagID(old, bag, name)
+		local id = ns:BagItemID(bag)
+		if id then return id end
+		local was = type(old) == "table" and old[tostring(bag)] or nil
+		return type(was) == "table" and was.name == name and tonumber(was.id) or nil
+	end
+	local oldBags, oldBankBags = entry.bags, entry.bankBags
 	entry.bags = {}
 	for _, bag in ipairs(ns.BAGS) do
 		local info = ns.bagInfo[bag]
 		-- (2.6.0-beta1) and which item each bag is, for its picture when another character looks (Frames/BagBar.lua)
-		if info then entry.bags[tostring(bag)] = { size = info.size, free = info.free, name = info.name, reagent = ns:IsReagentBag(bag) or nil, kind = info.kind, id = ns:BagItemID(bag) } end
+		if info then entry.bags[tostring(bag)] = { size = info.size, free = info.free, name = info.name, reagent = ns:IsReagentBag(bag) or nil, kind = info.kind, id = bagID(oldBags, bag, info.name) } end
 	end
 	entry.items = serialize(ns.items)
 	-- (1.9.0-beta1) what this character is wearing, for the item tooltips' counts (and Global Inventory)
@@ -847,7 +856,7 @@ function ns:SaveCache(atLogout)
 		entry.bankBags = {}
 		for _, bag in ipairs(ns.BANK_BAGS) do
 			local info = ns.bagInfo[bag]
-			if info then entry.bankBags[tostring(bag)] = { size = info.size, free = info.free, name = info.name, kind = info.kind, id = ns:BagItemID(bag) } end
+			if info then entry.bankBags[tostring(bag)] = { size = info.size, free = info.free, name = info.name, kind = info.kind, id = bagID(oldBankBags, bag, info.name) } end
 		end
 		entry.bank = serialize(ns.bankItems)
 	end

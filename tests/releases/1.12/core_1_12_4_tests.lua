@@ -129,7 +129,10 @@ do
 	n.View.CleanUp(n.Window.main); settle(M)
 	check(#sorts == 0 and (M.log[#M.log] or ""):find("You can only clean up your own bags.", 1, true), "browsing another character: the bags window's Clean Up refuses, as before")
 	B.btnCleanBank:GetScript("OnClick")(B.btnCleanBank); settle(M)
-	check(table.concat(sorts, ",") == "bags,bank", "and the bank window's sorts your own bags and bank")
+	-- (by design since the beta after 2.6.0-beta6, the self-audit of 2.6: since 2.6 the bank window shows that character's
+	-- saved bank, read only, so its broom refuses as the bags window's does and sorts nothing of yours; it used to sort
+	-- your own bags and bank from there)
+	check(#sorts == 0 and (M.log[#M.log] or ""):find("You can only clean up your own bank.", 1, true), "and the bank window's refuses too, and says why")
 	n.ui.owner = nil
 	leaveBank(M)
 	-- Merge Stacks, as it was: the bank window has its own button and its own setting (bankMerge), apart from the bags'
