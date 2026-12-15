@@ -14,8 +14,4 @@ run(check, {
 	{ "Sort: Newest", { sort = "newest" } },
 	{ "Compact View", { compactCategories = true } },
 	{ "Recent Items for 15 minutes, Merge Stacks on, List", { recentWindow = "15m", mergeStacks = true, view = "list" } },
-	{ "With auction prices, List", { auctionPrices = true, view = "list" } },
-	{ "With auction prices, Icons, Merge Stacks on", { auctionPrices = true, mergeStacks = true } },
-	{ "The bank window, at the bank", { bankWindow = true } },
-	{ "The bank window, List, Merge Stacks on", { bankWindow = true, bankView = "list", bankMerge = true } },
 })

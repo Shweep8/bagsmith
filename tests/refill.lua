@@ -83,6 +83,12 @@ local function boot(profile)
 	_G.SetItemButtonCount = function(b, c) b.shownCount = c end
 	_G.SetItemButtonQuality = function(b, q) b.shownQuality = q end
 	_G.SetItemButtonDesaturated = function(b, on) b.shownDesat = on and true or false end
+	-- the game's equipment sets, where the setting asks for one (gearSet: the Worn Shortsword's slot in a set)
+	_G.C_EquipmentSet, _G.MAX_EQUIPMENT_SETS_PER_PLAYER = nil, nil
+	if profile.gearSet then
+		M.installEquipmentSets()
+		M.addSet("Tank", { [16] = M.bagLoc(0, 7) }, 135000)
+	end
 	-- a price addon, where the setting asks for one (auctionPrices: the sections' AH values and the AH Price column)
 	_G.BlackthornesTS_API, _G.TSM_API, _G.Auctionator = nil, nil, nil
 	if profile.auctionPrices then
@@ -94,7 +100,7 @@ local function boot(profile)
 	end
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
 	local p = { skin = "modern", view = "icons", grp = "type" }
-	for k, v in pairs(profile) do if k ~= "auctionPrices" and k ~= "bankWindow" then p[k] = v end end
+	for k, v in pairs(profile) do if k ~= "auctionPrices" and k ~= "bankWindow" and k ~= "after" and k ~= "gearSet" then p[k] = v end end
 	if profile.bankWindow then p.replaceBank = true end
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = p }, whatsNewSeen = "9.9.9" }
 	local n = M.loadAddon("BagSmith")
@@ -104,6 +110,8 @@ local function boot(profile)
 		M.fire("BANKFRAME_OPENED"); for _ = 1, 6 do M.runTimers() end
 		return n, M, n.Window.bank
 	end
+	-- after: what the setting needs once the bags are open (a tab picked, a search typed, a vendor, a gear set)
+	if profile.after then profile.after(n, M, n.Window.main); for _ = 1, 6 do M.runTimers() end end
 	return n, M, n.Window.main
 end
 
@@ -159,9 +167,24 @@ local function change(M, pick)
 			return "new " .. c.name
 		end
 		return nil
-	else
+	elseif roll <= 19 then
 		M.now = M.now + 20 * pick(40)
 		return "time passes"
+	else
+		local kind = pick(3)
+		if kind == 1 and #all >= 2 then
+			local o = all[pick(#all)]
+			M.bags[s[1]][s[2]], M.bags[o[1]][o[2]] = M.bags[o[1]][o[2]], M.bags[s[1]][s[2]]
+			return "two stacks swapped"
+		elseif kind == 2 then
+			local f = freeSlot(M, pick)
+			if f and it then M.bags[f[1]][f[2]], M.bags[s[1]][s[2]] = it, nil; return it.name .. " moved" end
+			return nil
+		elseif it then
+			it.bound = not it.bound
+			return it.name .. (it.bound and " bound" or " unbound")
+		end
+		return nil
 	end
 end
 
@@ -171,6 +194,7 @@ return function(check, CONFIGS)
 	for ci, cfg in ipairs(CONFIGS) do
 		local n, M, V = boot(cfg[2])
 		if cfg[2].auctionPrices then check(n.AH:Available(), cfg[1] .. ": (setup) auction prices in use") end
+		if cfg[2].gearSet then check(n.GearSets and n.GearSets:Available() and n.GearSets:Showing(), cfg[1] .. ": (setup) gear sets shown as sections") end
 		if cfg[2].bankWindow then check(V and V.isBank and V.frame:IsShown() and not V:IsCached(), cfg[1] .. ": (setup) the bank window, at the bank") end
 		local dump = dumper()
 		local pick = sequence(1000 + ci * 7919)
