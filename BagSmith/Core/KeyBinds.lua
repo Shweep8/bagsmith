@@ -99,6 +99,19 @@ function KB:BagKeys()
 	end
 	return out
 end
+-- (2.6.1-beta3) A gamepad button on the bags, spelled out, if one is bound: the keyboard's key is no help to a
+-- gamepad's player (Core/Hooks.lua, Hooks:BagKeyWords).
+function KB:BagPadKey()
+	if type(GetBindingKey) ~= "function" then return nil end
+	for _, a in ipairs(KB.BAG_ACTIONS) do
+		if not a[2] then
+			for _, key in ipairs({ GetBindingKey(a[1]) }) do
+				if type(key) == "string" and key:find("PAD", 1, true) then return KB:Pretty(key) end
+			end
+		end
+	end
+	return nil
+end
 -- The words for Settings > General: the setting's name with the main bag key in it, and its help line, which says
 -- when there are others. The main key is the first of the list above (Toggle Backpack's, then Open All Bags', then a
 -- single bag's) that isn't a bare function key: the game's stock second key for the backpack is F12 and for the bags

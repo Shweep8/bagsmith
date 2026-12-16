@@ -65,8 +65,8 @@ do
 	local View, b = n.View, V.btnBlizzard
 	check(b ~= nil and b:IsShown(), "Modern: the bags window has the button, shown for everyone")
 	check(View.BLIZZARD_BAGS == "Blizzard's Bags" and b.tip == "Blizzard's Bags", "its name is Blizzard's Bags, as Settings says it")
-	check(View.BLIZZARD_BAGS_SUB == "BagSmith steps aside this once, so your bag key opens Blizzard's own bags, for the few things only they can do. BagSmith is back when you close them, and 'Open with the Bag Keybind' stays as it is."   -- (by design since 2.6.1-beta2: BagSmith steps aside and the bag key opens them)
-		and b.tipSub == View.BLIZZARD_BAGS_SUB, "and its tooltip says what it does, in Settings' words")
+	check(View.BLIZZARD_BAGS_SUB == "Click, then press your bag key to open Blizzard's bags. BagSmith is back when you close them."   -- (by design since 2.6.1-beta2: BagSmith steps aside and the bag key opens them)   -- (by design since 2.6.1-beta3: Shweep, "use the recommended tooltip"; the line is worked out when shown, a gamepad's reads differently)
+		and type(b.tipSub) == "function" and b.tipSub() == View.BLIZZARD_BAGS_SUB, "and its tooltip says what to do, plainly")
 	check(n.KeyBinds == nil or n.KeyBinds.BAG_LABEL == nil or n.KeyBinds.BAG_LABEL:find("Open with the Bag Keybind", 1, true), "(the setting it names is still called that)")
 	local pt, rel, relPt, x = anchor(b)
 	check(pt == "RIGHT" and rel == V.btnGlobal and relPt == "LEFT" and x == 0, "it sits left of Global Inventory, touching it")

@@ -703,7 +703,7 @@ function View:Build()
 		-- this update adds: a game that was running when the update came shows the bag bar's until it restarts (ns.SetIcon).
 		self.btnBlizzard = iconButton(title, View.BLIZZARD_ICON, View.BLIZZARD_BAGS, function() if ns.Hooks and ns.Hooks.VisitBlizzardBags then ns.Hooks:VisitBlizzardBags() end end)
 		ns.SetIcon(self.btnBlizzard.tex, View.BLIZZARD_ICON, View.BLIZZARD_ICON_FALLBACK)
-		self.btnBlizzard.tipSub = View.BLIZZARD_BAGS_SUB
+		self.btnBlizzard.tipSub = function() return (ns.Controller and ns.Controller.On and ns.Controller:On()) and View.BLIZZARD_BAGS_SUB_PAD or View.BLIZZARD_BAGS_SUB end
 		self.btnBlizzard:SetPoint("RIGHT", self.btnGlobal, "LEFT", 0, 0)
 		self:SyncBlizzardButton()
 		self.btnSettings = iconButton(title, MEDIA .. "ui-cog.tga", "Settings", function() ns.SettingsPanel:Toggle() end)
@@ -2230,7 +2230,10 @@ View.BLIZZARD_ICON_LARGE = "Interface\\AddOns\\BagSmith\\Media\\ui-blizzard-bags
 View.BLIZZARD_ICON_FALLBACK = "Interface\\AddOns\\BagSmith\\Media\\ui-bagbar.tga"
 View.BLIZZARD_BAGS = "Blizzard's Bags"
 -- (2.6.1-beta2) BagSmith steps aside and the player's own bag key opens them (Core/Hooks.lua has why)
-View.BLIZZARD_BAGS_SUB = "BagSmith steps aside this once, so your bag key opens Blizzard's own bags, for the few things only they can do. BagSmith is back when you close them, and 'Open with the Bag Keybind' stays as it is."
+-- (2.6.1-beta3, Shweep: "use the recommended tooltip") the simpler one. With the Controller UI on, A on the button opens
+-- them in the one press (Core/Controller.lua, C:BindUse), so the tip says only that.
+View.BLIZZARD_BAGS_SUB = "Click, then press your bag key to open Blizzard's bags. BagSmith is back when you close them."
+View.BLIZZARD_BAGS_SUB_PAD = "Opens Blizzard's bags. BagSmith is back when you close them."
 function View.BlizzardButtonOn() return not (ns.db and ns.db.hideBlizzBagsBtn) end
 function View:SyncBlizzardButton()
 	local b = self.btnBlizzard

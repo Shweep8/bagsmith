@@ -2220,6 +2220,7 @@ end
 function C:UnbindKeys(view)
 	if view and self.boundView ~= view then return end
 	if not (self.boundView or self.useBound) then return end
+	self:LetGoBlizzard()   -- (2.6.1-beta3) standing ready for Blizzard's bags: no more
 	if canBind() and self.bindOwner and not self:Locked() then pcall(ClearOverrideBindings, self.bindOwner) end
 	self.boundView, self.useBound, self.useKey = nil, nil, nil
 	self:UnbindStop()   -- (2.5.0-beta7)
@@ -2264,6 +2265,36 @@ function C:MoreKind(view, btn)
 	if view and self.topLinked[view] and self.topLinked[view][btn] then return "window" end
 	return nil
 end
+-- (2.6.1-beta3, Shweep on beta2 with a controller: "are you sure there is no better way to do this, this kinda sucks
+-- tbh") The Blizzard's Bags button with a gamepad, in one press. While the choice rests on it, BagSmith stands ready
+-- (Core/Hooks.lua, Hooks:Arm) and A is the game's own bag command: the player's press runs the game's own opening,
+-- with nothing of BagSmith's in it (beta1's own call of it was refused; beta2 left the press to the player's bags
+-- button). An override binding on this window's keys, as the item menu's entries the game must do itself have (C.MENU_ACTION);
+-- any other choice lets go, and A is the game's own Select again. If the game doesn't take the binding, A presses the
+-- button as before and BagSmith says which button opens Blizzard's bags.
+C.BAG_COMMAND = "OPENALLBAGS"
+function C:OnBlizzardButton(view, btn)
+	if not (view and btn and view.btnBlizzard ~= nil and btn == view.btnBlizzard) then return false end
+	-- (the window itself on the screen: a choice left on the button of a window just closed is no choice)
+	return (btn.IsShown and btn:IsShown() and view.frame and view.frame:IsShown() and self:On()) and true or false
+end
+function C:LetGoBlizzard()
+	if not self.armedKey then return end
+	self.armedKey = nil
+	if self.bindOwner then pcall(SetOverrideBinding, self.bindOwner, true, C.KEY_SELECT, nil) end
+	local H = ns.Hooks
+	if H and H.armed then H:Disarm() end
+end
+-- Combat starting lets go at once (the binding can still be changed then); when it ends, or a visit ends with the
+-- choice still on the button, the keys follow the choice again.
+ns:OnSignal("COMBAT_STARTED", function() C:LetGoBlizzard() end)
+local function rebind()
+	if not (C.boundView and canBind()) or C:Locked() then return end
+	C.useKey = nil
+	C:BindUse(C.boundView, C:CurrentButton())
+end
+ns:OnSignal("COMBAT_ENDED", function() C_Timer.After(0, rebind) end)   -- (a frame on: once everything that waited for combat's end has run)
+ns:OnSignal("BLIZZARD_VISIT_ENDED", rebind)
 function C:BindUse(view, btn)
 	if self.boundView ~= view or not canBind() or self:Locked() then return end
 	-- (2.5.0-beta6) holding an item: Use puts it down in a free slot of this window (By Section and List view have no empty
@@ -2271,9 +2302,18 @@ function C:BindUse(view, btn)
 	local held = self:Holding(view)
 	local name = not held and self:ItemName(btn) or nil
 	local more = not held and self:MoreKind(view, btn) or nil
-	local key = tostring(name) .. ":" .. tostring(more) .. ":" .. tostring(held)
+	local arm = not held and self:OnBlizzardButton(view, btn)
+	local key = tostring(name) .. ":" .. tostring(more) .. ":" .. tostring(held) .. ":" .. tostring(arm)
 	if key == self.useKey then return end
 	self.useKey = key
+	-- (2.6.1-beta3) A on the Blizzard's Bags button: the game's own bag command while BagSmith stands ready
+	local H = ns.Hooks
+	if arm and H and H.Arm and H:Arm() then
+		pcall(SetOverrideBinding, self.bindOwner, true, C.KEY_SELECT, C.BAG_COMMAND)
+		self.armedKey = true
+	else
+		self:LetGoBlizzard()
+	end
 	if held then pcall(SetOverrideBindingClick, self.bindOwner, true, C.KEY_USE, C.PUT_DOWN_BUTTON)
 	elseif name then pcall(SetOverrideBindingClick, self.bindOwner, true, C.KEY_USE, name, "RightButton")
 	else pcall(SetOverrideBinding, self.bindOwner, true, C.KEY_USE, nil) end

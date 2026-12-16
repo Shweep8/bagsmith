@@ -36,7 +36,8 @@ WN.ENTRIES = {
 		art = { file = "Interface\\AddOns\\BagSmith\\Media\\ui-blizzard-bags-large.tga", caption = "Look for this button at the top right of your bags, beside 'Global Inventory'." },
 		items = {
 		-- (2.6.1-beta2) two presses: the button, then the player's own bag key (Core/Hooks.lua has why); the note says so too
-		"|cfffac775A Button for Blizzard's Bags:|r click it and BagSmith steps aside this once. Press your bag key and Blizzard's own bags open. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it.",
+		-- (2.6.1-beta3) and one press with a gamepad
+		"|cfffac775A Button for Blizzard's Bags:|r click it, then press your bag key, and Blizzard's own bags open this once. With a gamepad, A on the button opens them right away. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it.",
 		"|cfffac775For Those Sticky Situations:|r handy for the few things only Blizzard's bags can do, like putting an item on your action bar with a gamepad.",
 		"|cfffac775Hide It If You Like:|r turn on 'Hide the Blizzard's Bags Button' in Settings > General.",
 	}, note = "Why this button? Blizzard blocks addons from starting certain actions, so there are a few things BagSmith's bags can't do for you. This is a convenience for the times you need Blizzard's bags, and it's why the press that opens them has to be your own. Think of it as a small holiday gift, and the final patch before the holiday break. Happy holidays!",

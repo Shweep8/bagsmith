@@ -39,6 +39,10 @@ function Window:Create()
 	self.main.frame:HookScript("OnShow", function()
 		if ns.Hooks and ns.Hooks.visiting then ns.Hooks:EndVisit() end
 	end)
+	-- (2.6.1-beta3) BagSmith's bags closed while it stood ready for Blizzard's (a gamepad on the button): no more
+	self.main.frame:HookScript("OnHide", function()
+		if ns.Hooks and ns.Hooks.armed then ns.Hooks:Disarm() end
+	end)
 	self.main.frame:HookScript("OnShow", function()
 		if not (ns.db and ns.db.cleanOnOpen) then return end
 		C_Timer.After(0.1, function()

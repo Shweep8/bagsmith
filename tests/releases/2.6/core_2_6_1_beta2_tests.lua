@@ -22,7 +22,7 @@ local function boot(o)
 	package.loaded.mock = nil
 	local M = require("mock")
 	if o.layout then dofile("tests/layout.lua").install(M) end
-	local pad = o.pad and dofile("tests/controller.lua")(M, { on = true }) or nil
+	local pad = o.pad and dofile("tests/controller.lua")(M, { on = true }) or dofile("tests/controller.lua")(M, { uninstall = true })   -- (none left from an earlier boot)
 	_G.ContainerFrameCombinedBags = CreateFrame("Frame", "ContainerFrameCombinedBags", ContainerFrameContainer)
 	ContainerFrameCombinedBags:Hide()   -- the game's bags start closed
 	M.screen = {}
@@ -309,11 +309,11 @@ do
 	local n, M, V, settle = boot({ seen = "2.6.0" })
 	local View, WN = n.View, n.WhatsNew
 	check(View.BLIZZARD_BAGS == "Blizzard's Bags", "the button's name, as it was")
-	check(View.BLIZZARD_BAGS_SUB == "BagSmith steps aside this once, so your bag key opens Blizzard's own bags, for the few things only they can do. BagSmith is back when you close them, and 'Open with the Bag Keybind' stays as it is."
-		and V.btnBlizzard.tipSub == View.BLIZZARD_BAGS_SUB, "its tooltip says the bag key opens them")
+	check(View.BLIZZARD_BAGS_SUB == "Click, then press your bag key to open Blizzard's bags. BagSmith is back when you close them."   -- (by design since 2.6.1-beta3: Shweep, "use the recommended tooltip")
+		and V.btnBlizzard.tipSub() == View.BLIZZARD_BAGS_SUB, "its tooltip says the bag key opens them")
 	local e = WN.ENTRIES[1]
 	check(e.v == "2.6.1" and #e.items == 3 and e.opens == true, "2.6.1's card: three items, opening once")
-	check(e.items[1] == "|cfffac775A Button for Blizzard's Bags:|r click it and BagSmith steps aside this once. Press your bag key and Blizzard's own bags open. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it.",
+	check(e.items[1] == "|cfffac775A Button for Blizzard's Bags:|r click it, then press your bag key, and Blizzard's own bags open this once. With a gamepad, A on the button opens them right away. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it.",   -- (by design since 2.6.1-beta3: and the gamepad's one press)
 		"its first item says both presses: the button, then your bag key")
 	check(e.note:find("Blizzard blocks addons from starting certain actions", 1, true) and e.note:find("it's why the press that opens them has to be your own", 1, true),
 		"the note says why the press that opens them is the player's own")
@@ -349,7 +349,7 @@ do
 	local log = readAll("BagSmith/CHANGELOG.md")
 	local sec = log:sub(1, (log:find("\n## 2.6.0\n", 1, true)))
 	local flat = sec:gsub("\n  ", " ")
-	check(log:sub(1, 9) == "## 2.6.1\n" and flat:find("Click it and BagSmith steps aside this once: press your bag key and Blizzard's own bags open, for the few things only they can do", 1, true) ~= nil,
+	check(log:sub(1, 9) == "## 2.6.1\n" and flat:find("Click it, then press your bag key, and Blizzard's own bags open this once, for the few things only they can do", 1, true) ~= nil,   -- (by design since 2.6.1-beta3: reworded with the gamepad's one press after it)
 		"the changelog's 2.6.1 line says both presses")
 	check(flat:find("'Open with the Bag Keybind' stays just as you set it. It can't be used in combat.", 1, true) ~= nil, "and the rest as it was")
 	for line in sec:gmatch("[^\n]+") do if #line > 116 then check(false, "a changelog line too long: " .. line) end end
