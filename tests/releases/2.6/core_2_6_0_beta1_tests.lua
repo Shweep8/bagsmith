@@ -295,7 +295,7 @@ end
 ------------------------------------------------------------------------
 do
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.6%.0%-beta1\n") or toc:find("\n## Version: 2%.6%.0%-beta[2-9]") or toc:find("\n## Version: 2%.6%.%d+\n") or toc:find("\n## Version: 2%.6%.[1-9]%d*%-beta%d+\n"), "the version: 2.6.0-beta1 or later")   -- (by design since 2.6.1-beta1: a patch's own betas (2.6.1-beta1) are later too)
+	check(toc:find("\n## Version: 2%.6%.0%-beta1\n") or toc:find("\n## Version: 2%.6%.0%-beta[2-9]") or toc:find("\n## Version: 2%.6%.%d+\n") or toc:find("\n## Version: 2%.6%.[1-9]%d*%-beta%d+\n") or toc:find("\n## Version: 2%.[7-9]") or toc:find("\n## Version: [3-9]%."), "the version: 2.6.0-beta1 or later")   -- (by design since 2.7.0-beta1: and the releases after 2.6)   -- (by design since 2.6.1-beta1: a patch's own betas (2.6.1-beta1) are later too)
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local sec = log:match("## 2%.6%.0\n(.-)\n## 2%.5%.0\n") or ""
 	check(sec ~= "", "the changelog: a 2.6.0 section, above 2.5.0")

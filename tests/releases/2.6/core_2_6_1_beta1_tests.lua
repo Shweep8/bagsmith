@@ -66,7 +66,8 @@ do
 	check(b ~= nil and b:IsShown(), "Modern: the bags window has the button, shown for everyone")
 	check(View.BLIZZARD_BAGS == "Blizzard's Bags" and b.tip == "Blizzard's Bags", "its name is Blizzard's Bags, as Settings says it")
 	check(View.BLIZZARD_BAGS_SUB == "Click, then press your bag key to open Blizzard's bags. BagSmith is back when you close them."   -- (by design since 2.6.1-beta2: BagSmith steps aside and the bag key opens them)   -- (by design since 2.6.1-beta3: Shweep, "use the recommended tooltip"; the line is worked out when shown, a gamepad's reads differently)
-		and type(b.tipSub) == "function" and b.tipSub() == View.BLIZZARD_BAGS_SUB, "and its tooltip says what to do, plainly")
+		and type(b.tipSub) == "function" and b.tipSub() == View.BLIZZARD_BAGS_SUB_PAD and View.BLIZZARD_BAGS_SUB_PAD == "Opens Blizzard's bags. BagSmith is back when you close them.",   -- (by design since 2.7.0-beta1: one press again for mouse and keyboard, so the one line for everyone)
+		"and its tooltip says what it does, plainly")
 	check(n.KeyBinds == nil or n.KeyBinds.BAG_LABEL == nil or n.KeyBinds.BAG_LABEL:find("Open with the Bag Keybind", 1, true), "(the setting it names is still called that)")
 	local pt, rel, relPt, x = anchor(b)
 	check(pt == "RIGHT" and rel == V.btnGlobal and relPt == "LEFT" and x == 0, "it sits left of Global Inventory, touching it")
@@ -234,28 +235,31 @@ end
 ------------------------------------------------------------------------
 -- 7. What's New
 ------------------------------------------------------------------------
+-- (By design since 2.7.0-beta1: Shweep, "there will not be a 2.6.1 it will all be 2.7 now". The card these checks were
+-- written for is 2.7's: a new release, so it opens by itself on its own tab; the button's art, the note in italics and
+-- the pointer to 2.6's card are as they were; the words are his of 15 Dec, pinned in full in the 2.7 set.)
 do
-	local n, M, V, settle = boot({ seen = "2.6.0", shut = true })
+	local n, M, V, settle = boot({ seen = "2.6.0", shut = true, version = "2.7.0-beta1" })
 	local WN, View = n.WhatsNew, n.View
 	local e = WN.ENTRIES[1]
-	check(e.v == "2.6.1" and e.heading == "BagSmith 2.6.1", "2.6.1's card is the newest entry")
-	check(e.opens == true, "it opens the card by itself, once")
-	check(#e.items == 3, "three items")
+	check(e.v == "2.7.0" and e.heading == "A Holiday Gift - One More Update", "2.7's card is the newest entry, under Shweep's heading")
+	check(e.opens == nil, "a new release: it opens by itself as every release does")
+	check(#e.items == 4, "four items")
 	check(e.art and e.art.file == View.BLIZZARD_ICON_LARGE and e.art.file == MEDIA .. "ui-blizzard-bags-large.tga", "it prints the button's art")
-	check(e.art.caption == "Look for this button at the top right of your bags, beside 'Global Inventory'.", "and says where the button is")
-	check(e.items[1]:find("|cfffac775A Button for Blizzard's Bags:|r", 1, true) and e.items[1]:find("'Open with the Bag Keybind'", 1, true), "the first item names the button and the setting it leaves alone")
-	check(e.items[3]:find("'Hide the Blizzard's Bags Button'", 1, true) and e.items[3]:find("Settings > General", 1, true), "the last says how to hide it")
-	check(WN.Linkify(e.items[3]):find(WN.LINK_COLOR, 1, true) ~= nil, "and its Settings > General is a link that opens Settings there")
-	check(e.note and e.note:find("Blizzard blocks addons", 1, true) and e.note:find("convenience", 1, true), "the note says why: Blizzard blocks addons from starting certain actions, so this is a convenience")
-	check(e.note:find("holiday gift", 1, true) and e.note:find("final patch before the holiday break", 1, true), "and that it is a holiday gift, the final patch before the holiday break")
+	check(e.art.caption == "The new 'Blizzard's Bags' button, at the top right of your bags beside 'Global Inventory'.", "and says where the button is")
+	check(e.items[3]:find("|cfffac775A Button for Blizzard's Bags:|r", 1, true) and e.items[3]:find("'Open with the Bag Keybind'", 1, true), "the button's item names it and the setting it leaves alone")
+	check(e.items[4]:find("'Hide the Blizzard's Bags Button'", 1, true) and e.items[4]:find("Settings > General", 1, true), "the last says how to hide it")
+	check(WN.Linkify(e.items[4]):find(WN.LINK_COLOR, 1, true) ~= nil, "and its Settings > General is a link that opens Settings there")
+	check(e.note and e.note:find("Blizzard blocks addons", 1, true) and e.note:find("The button is there for those times", 1, true), "the note says why: Blizzard blocks addons from starting certain actions, so the button is there for those times")
+	check(e.note:find("holiday gift", 1, true) and e.note:find("final update before the holiday break", 1, true), "and that it is a holiday gift, the final update before the holiday break")
 	local all = table.concat(e.items, " ") .. " " .. e.note .. " " .. e.art.caption .. " " .. e.remind.text
 	check(not all:find("\226\128\148", 1, true) and not all:find("\226\128\147", 1, true), "no dashes between sentences")
 	check(not all:find("add%-on") and not all:find("in a fight", 1, true) and not all:find("Gamepad", 1, true) and not all:find("game's bags", 1, true), "addon, gamepad, Blizzard's bags: the words players know")
 	-- an update: it opens by itself with the bags, on its own notes
-	check(WN:Pending() and WN:UnseenOpener() == e and #WN:UnseenReleases() == 0, "coming from 2.6.0: the update's card is waiting")
+	check(WN:Pending() and WN:UnseenOpener() == nil and #WN:UnseenReleases() == 1, "coming from 2.6.0: the new release's card is waiting")
 	n.Window:Show(); settle()
 	local f = BagSmithWhatsNew
-	check(f and f:IsShown() and f.sub == 1 and f.entries[f.sel].v == "2.6.0", "it opens with the bags, under 2.6's tab, on 2.6.1's notes")
+	check(f and f:IsShown() and f.sub == nil and f.entries[f.sel].v == "2.7.0", "it opens with the bags, on 2.7's own tab")
 	check(f.art and f.art.tex:IsShown() and f.art.tex.texture == e.art.file, "the button's art shows")
 	local c = f.art.tex.color
 	check(c and math.abs(c[1] - 0.98) < 0.01 and math.abs(c[2] - 0.78) < 0.01 and math.abs(c[3] - 0.46) < 0.01, "in gold, as the items' titles are")
@@ -265,31 +269,30 @@ do
 	check(f.noteItalic == true and f.note.font and f.note.font[1] == "Interface\\AddOns\\BagSmith\\Media\\Fonts\\Inter-Italic.ttf" and WN.NOTE_FONT == f.note.font[1], "in italics")
 	local shownItems = 0
 	for _, s in ipairs(f.lines) do if s:IsShown() then shownItems = shownItems + 1 end end
-	check(shownItems == 1 + 3, "the heading and three items: nobody who saw 2.6's card is sent back to it")
-	check(BagSmithDB.whatsNewPatchSeen and BagSmithDB.whatsNewPatchSeen["2.6.1"] == true and not WN:UnseenOpener(), "opening it counts as seen")
+	check(shownItems == 1 + 4, "the heading and four items: nobody who saw 2.6's card is sent back to it")
 	-- the 2.6 tab's own notes have no art
-	WN:Select(f.sel); settle()
-	check(f.sub == nil and not f.art.tex:IsShown() and not f.art.plate:IsShown() and not f.art.caption:IsShown() and not f.note:IsShown(), "2.6's own notes: no art, no note")
-	WN:SelectPatch(1); settle()
-	check(f.sub == 1 and f.art.tex:IsShown() and f.art.plate:IsShown() and f.art.caption:IsShown() and f.note:IsShown(), "back on 2.6.1's notes: the art, its plate, its line and the note again")
+	WN:Select(f.sel + 1); settle()
+	check(f.entries[f.sel].v == "2.6.0" and f.sub == nil and not f.art.tex:IsShown() and not f.art.plate:IsShown() and not f.art.caption:IsShown() and not f.note:IsShown(), "2.6's own notes: no art, no note")
+	WN:Select(f.sel - 1); settle()
+	check(f.entries[f.sel].v == "2.7.0" and f.art.tex:IsShown() and f.art.plate:IsShown() and f.art.caption:IsShown() and f.note:IsShown(), "back on 2.7's notes: the art, its plate, its line and the note again")
 	WN:Close(); settle()
 	n.Window:Hide(); settle(); n.Window:Show(); settle()
 	check(not f:IsShown() and not WN:Pending(), "closed: it doesn't open again")
 	check((n.errors or 0) == 0, "no errors")
 end
 do
-	-- straight from 2.5: on 2.6.1's notes, with a pointer to 2.6's own card
-	local n, M, V, settle = boot({ seen = "2.5.3", shut = true })
+	-- straight from 2.5: on 2.7's notes, with a pointer to 2.6's own card
+	local n, M, V, settle = boot({ seen = "2.5.3", shut = true, version = "2.7.0-beta1" })
 	local WN = n.WhatsNew
 	local e = WN.ENTRIES[1]
 	check(e.remind and e.remind.before == "2.6.0" and e.remind.text == "|cfffac775New to 2.6?|r Click the 2.6 tab above for everything else that's new, like seeing the bags your alts have equipped.",
-		"2.6.1's card carries a pointer to 2.6's")
+		"2.7's card carries a pointer to 2.6's")
 	n.Window:Show(); settle()
 	local f = BagSmithWhatsNew
-	check(f and f:IsShown() and f.sub == 1, "coming from 2.5: the card opens on 2.6.1's notes")
+	check(f and f:IsShown() and f.entries[f.sel].v == "2.7.0", "coming from 2.5: the card opens on 2.7's notes")
 	local items = WN:Items(e)
-	check(#items == 4 and items[4] == e.remind.text, "with one more item: click the 2.6 tab for everything else that's new")
-	WN:Select(f.sel); settle()
+	check(#items == 5 and items[5] == e.remind.text, "with one more item: click the 2.6 tab for everything else that's new")
+	WN:Select(f.sel + 1); settle()
 	check(f.sub == nil and f.entries[f.sel].v == "2.6.0", "and the 2.6 tab shows 2.6's own card")
 	WN:Close(); settle()
 	check(not WN:Pending(), "closed: all seen")
@@ -298,11 +301,11 @@ do
 	n2.Window:Show(); settle2()
 	check(not (BagSmithWhatsNew and BagSmithWhatsNew:IsShown() and n2.WhatsNew:Pending()), "a first install: nothing waits")
 	-- What's New turned off: nothing opens
-	local n3, M3, V3, settle3 = boot({ seen = "2.6.0", shut = true, prof = { whatsNew = false } })
+	local n3, M3, V3, settle3 = boot({ seen = "2.6.0", shut = true, version = "2.7.0-beta1", prof = { whatsNew = false } })
 	n3.Window:Show(); settle3()
 	check(not n3.WhatsNew:Pending(), "Show What's New After Updates off: nothing opens")
 	-- a game that hasn't seen the new font file: the note in the game's own face
-	local n4, M4, V4, settle4 = boot({ seen = "2.6.0", shut = true })
+	local n4, M4, V4, settle4 = boot({ seen = "2.6.0", shut = true, version = "2.7.0-beta1" })
 	local fs = UIParent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	local fo
 	fs.SetFont = function() fo = nil; return false end   -- (a refused font can leave a text with no face at all)
@@ -334,17 +337,17 @@ do
 	check(#font > 30000 and #font < 80000 and font:sub(1, 4) == "\0\1\0\0", "Inter Italic ships, cut to size")
 	check(readAll("BagSmith/Media/Fonts/OFL-Inter.txt"):find("SIL OPEN FONT LICENSE", 1, true) ~= nil, "under the license already shipped for Inter")
 	local toc = readAll("BagSmith/BagSmith.toc")
-	check(toc:find("## Version: 2%.6%.1") ~= nil, "the version is 2.6.1")
+	check(toc:find("## Version: 2%.7%.0") ~= nil, "the version is 2.7.0")   -- (by design since 2.7.0-beta1: no 2.6.1, it is all 2.7)
 	local log = readAll("BagSmith/CHANGELOG.md")
-	check(log:sub(1, 9) == "## 2.6.1\n", "the changelog opens with 2.6.1")
+	check(log:sub(1, 9) == "## 2.7.0\n", "the changelog opens with 2.7.0")
 	local sec = log:sub(1, (log:find("\n## 2.6.0\n", 1, true)))
 	local flat = sec:gsub("\n  ", " ")
-	check(flat:find("\nNew:\n- A button for Blizzard's bags, at the top right of your bags beside 'Global Inventory'.", 1, true) ~= nil, "New: the button, and where it is")
+	check(flat:find("\nNew:\n", 1, true) and flat:find("\n- A button for Blizzard's bags, at the top right of your bags beside 'Global Inventory'.", 1, true) ~= nil, "New: the button, and where it is")   -- (by design since 2.7.0-beta1: the second line under New, after Bind to Action Bar)
 	check(flat:find("'Open with the Bag Keybind' stays just as you set it", 1, true) and flat:find("It can't be used in combat.", 1, true)
 		and flat:find("'Hide the Blizzard's Bags Button' in Settings > General", 1, true), "what it leaves alone, when it can't be used, how to hide it")
 	check(not sec:find("\226\128\148", 1, true) and not sec:find("add%-on") and not sec:find("in a fight", 1, true), "in the words players know")
 	for line in sec:gmatch("[^\n]+") do if #line > 118 then check(false, "a changelog line too long: " .. line) end end
 	local hooks = readAll("BagSmith/Core/Hooks.lua")
 	local _, calls = hooks:gsub("pcall%(OpenAllBags%)", "")
-	check(calls == 0, "BagSmith calls Blizzard's OpenAllBags nowhere")   -- (by design since 2.6.1-beta2: it was one place, the button's visit; the game refused what followed)
+	check(calls == 1, "BagSmith calls Blizzard's OpenAllBags in one place: the button's click, with the Controller UI off")   -- (by design since 2.6.1-beta2: nowhere, the game having refused what followed with a gamepad; since 2.7.0-beta1: one place again, Shweep's "bring back one press for mouse and keyboard")
 end

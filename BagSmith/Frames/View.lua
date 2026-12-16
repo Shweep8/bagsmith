@@ -703,7 +703,7 @@ function View:Build()
 		-- this update adds: a game that was running when the update came shows the bag bar's until it restarts (ns.SetIcon).
 		self.btnBlizzard = iconButton(title, View.BLIZZARD_ICON, View.BLIZZARD_BAGS, function() if ns.Hooks and ns.Hooks.VisitBlizzardBags then ns.Hooks:VisitBlizzardBags() end end)
 		ns.SetIcon(self.btnBlizzard.tex, View.BLIZZARD_ICON, View.BLIZZARD_ICON_FALLBACK)
-		self.btnBlizzard.tipSub = function() return (ns.Controller and ns.Controller.On and ns.Controller:On()) and View.BLIZZARD_BAGS_SUB_PAD or View.BLIZZARD_BAGS_SUB end
+		self.btnBlizzard.tipSub = function() return View.BlizzardTip() end
 		self.btnBlizzard:SetPoint("RIGHT", self.btnGlobal, "LEFT", 0, 0)
 		self:SyncBlizzardButton()
 		self.btnSettings = iconButton(title, MEDIA .. "ui-cog.tga", "Settings", function() ns.SettingsPanel:Toggle() end)
@@ -2232,8 +2232,16 @@ View.BLIZZARD_BAGS = "Blizzard's Bags"
 -- (2.6.1-beta2) BagSmith steps aside and the player's own bag key opens them (Core/Hooks.lua has why)
 -- (2.6.1-beta3, Shweep: "use the recommended tooltip") the simpler one. With the Controller UI on, A on the button opens
 -- them in the one press (Core/Controller.lua, C:BindUse), so the tip says only that.
+-- (2.7.0-beta1) One press again for mouse and keyboard (Core/Hooks.lua), so one tip for everyone: _SUB_PAD, despite its
+-- name. The two-step line, _SUB, is left for the one case that is still two steps: the mouse on the button while the
+-- Controller UI is on and the gamepad's choice is elsewhere.
 View.BLIZZARD_BAGS_SUB = "Click, then press your bag key to open Blizzard's bags. BagSmith is back when you close them."
 View.BLIZZARD_BAGS_SUB_PAD = "Opens Blizzard's bags. BagSmith is back when you close them."
+function View.BlizzardTip()
+	local C = ns.Controller
+	if C and C.On and C:On() and not (ns.Hooks and ns.Hooks.armed) then return View.BLIZZARD_BAGS_SUB end
+	return View.BLIZZARD_BAGS_SUB_PAD
+end
 function View.BlizzardButtonOn() return not (ns.db and ns.db.hideBlizzBagsBtn) end
 function View:SyncBlizzardButton()
 	local b = self.btnBlizzard

@@ -7,6 +7,9 @@
 	(2.6.1-beta2: that holds for the bags window's Blizzard's Bags button
 	too. beta1 opened Blizzard's bags itself for it, and the game refused
 	what they then did as BagSmith's doing: Hooks:VisitBlizzardBags, below.)
+	(2.7.0-beta1: with one exception, Shweep's: a click on that button
+	with the Controller UI off opens them with the game's OpenAllBags, in
+	that click. With the Controller UI on BagSmith still calls none.)
 
 	Blizzard's individual bag frames are parked on a hidden parent when they
 	are assigned a bag we manage, and the combined-bags CVar is turned off so
@@ -495,6 +498,22 @@ local function standAside()
 	Hooks:ApplyReplace()
 	Hooks:WatchVisit()
 end
+-- (2.7.0-beta1, Shweep after beta3: "yes bring back one press for mouse and keyboard, the change for controller worked
+-- perfectly on beta3 no issue at all"; and of 2.6.1-beta1's one press, "keyboard was fine w/ previous mode btw") With
+-- the Controller UI off, the click opens Blizzard's bags itself, in the same click: BagSmith stands aside as before and
+-- then calls the game's own OpenAllBags (it opens every bag when none is showing). The call the game refused on beta1
+-- is in its gamepad bars' code, reached only with the Controller UI on; so with the Controller UI on nothing changes:
+-- BagSmith never opens them itself there (a mouse click stays two steps, and the gamepad's A is beta3's one press).
+-- If none of Blizzard's bags is on the screen a frame later, the two-step words are said instead of giving up.
+-- The catch, said once: the marks such a call leaves last until a /reload, so a player who turns the Controller UI on
+-- later in the same session is told to /reload before using the gamepad.
+Hooks.VISIT_RELOAD = "You turned on the Controller UI after BagSmith opened Blizzard's bags. Please /reload before using your gamepad, so the game doesn't block it."
+local function padOn() return (ns.Controller and ns.Controller.On and ns.Controller:On()) and true or false end
+function Hooks:SayVisit()
+	local chat, hint = self:VisitWords()
+	ns:Print("%s", chat)
+	if UIErrorsFrame and UIErrorsFrame.AddMessage then UIErrorsFrame:AddMessage(hint, 0.98, 0.78, 0.46) end
+end
 function Hooks:VisitBlizzardBags()
 	if InCombatLockdown() then ns:Print(Hooks.VISIT_COMBAT); return false end
 	if not self.armed then
@@ -503,10 +522,29 @@ function Hooks:VisitBlizzardBags()
 	end
 	self.armed = false   -- (standing ready already, with a gamepad on the button: the same, from here on with BagSmith's bags shut)
 	if ns.Window and ns.Window.IsShown and ns.Window:IsShown() then ns.Window:Hide() end
-	local chat, hint = self:VisitWords()
-	ns:Print("%s", chat)
-	if UIErrorsFrame and UIErrorsFrame.AddMessage then UIErrorsFrame:AddMessage(hint, 0.98, 0.78, 0.46) end
+	if not padOn() and type(OpenAllBags) == "function" then
+		self.openedThem = true   -- (for the session: Hooks:ControllerTurnedOn)
+		local ok, err = pcall(OpenAllBags)
+		if not ok then ns:Debug("Blizzard's bags: OpenAllBags failed: %s", tostring(err)) end
+		ns:Debug("Blizzard's bags: a visit began, opened by the click (%s)", self:BlizzardBagsShown() and "they are open" or "not open yet")
+		C_Timer.After(0, function() Hooks:SayIfNotOpen() end)
+		return true
+	end
+	self:SayVisit()
 	ns:Debug("Blizzard's bags: a visit began, BagSmith stands aside")
+	return true
+end
+-- A frame after the click that opened them: none on the screen (the game had one counted open, or has none to show):
+-- the next press is the player's, and the words say so
+function Hooks:SayIfNotOpen()
+	if self.visiting and not self:BlizzardBagsShown() then self:SayVisit() end
+end
+-- The Controller UI came on (Core/Controller.lua, C:Enable): after a click of BagSmith's opened Blizzard's bags in this
+-- session, once
+function Hooks:ControllerTurnedOn()
+	if not self.openedThem or self.reloadSaid then return false end
+	self.reloadSaid = true
+	ns:Print("%s", Hooks.VISIT_RELOAD)
 	return true
 end
 -- (2.6.1-beta3, Shweep on beta2 with a controller: "are you sure there is no better way to do this, this kinda sucks

@@ -1,11 +1,13 @@
-## 2.6.1
+## 2.7.0
 
 New:
-- A button for Blizzard's bags, at the top right of your bags beside 'Global Inventory'. Click it, then press your
-  bag key, and Blizzard's own bags open this once, for the few things only they can do, like putting an item on
-  your action bar with a gamepad. With a gamepad, A on the button opens them right away. Close them and BagSmith is
-  back, and 'Open with the Bag Keybind' stays just as you set it. It can't be used in combat. To hide the button,
-  turn on 'Hide the Blizzard's Bags Button' in Settings > General.
+- With a gamepad, put anything you can use on your action bar without leaving BagSmith: press Y on it and pick 'Bind
+  to Action Bar', then press the button you want it on. You see your whole bar while you choose, it asks before
+  replacing anything, and X takes back the last change. It can't be used in combat.
+- A button for Blizzard's bags, at the top right of your bags beside 'Global Inventory'. Click it and Blizzard's own
+  bags open this once, for the few things only they can do. Close them and BagSmith is back, and 'Open with the Bag
+  Keybind' stays just as you set it. It can't be used in combat. To hide the button, turn on 'Hide the Blizzard's
+  Bags Button' in Settings > General.
 
 ## 2.6.0
 

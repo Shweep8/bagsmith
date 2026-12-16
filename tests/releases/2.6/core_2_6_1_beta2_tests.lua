@@ -17,12 +17,18 @@
 --   7. The words and the build.
 
 local MEDIA = "Interface\\AddOns\\BagSmith\\Media\\"
+-- (By design since 2.7.0-beta1: Shweep, "yes bring back one press for mouse and keyboard".) With the Controller UI off a
+-- click now opens Blizzard's bags itself, so the two steps this set is about are what a mouse click does with the
+-- Controller UI ON, where BagSmith still opens nothing itself: the set boots with it on. Where a check needs it off
+-- (the keyboard's words, BagSmith's bags opened in combat), it boots with pad = false and M.game.stuck, the game's
+-- OpenAllBags bringing nothing onto the screen (it does nothing while it counts a bag open), which is when the click
+-- falls back to the two steps and says them. The one press itself: tests/releases/2.7/core_2_7_0_beta1_tests.lua.
 local function boot(o)
 	o = o or {}
 	package.loaded.mock = nil
 	local M = require("mock")
 	if o.layout then dofile("tests/layout.lua").install(M) end
-	local pad = o.pad and dofile("tests/controller.lua")(M, { on = true }) or dofile("tests/controller.lua")(M, { uninstall = true })   -- (none left from an earlier boot)
+	local pad = (o.pad ~= false) and dofile("tests/controller.lua")(M, { on = true }) or dofile("tests/controller.lua")(M, { uninstall = true })   -- (none left from an earlier boot)
 	_G.ContainerFrameCombinedBags = CreateFrame("Frame", "ContainerFrameCombinedBags", ContainerFrameContainer)
 	ContainerFrameCombinedBags:Hide()   -- the game's bags start closed
 	M.screen = {}
@@ -41,7 +47,7 @@ local function boot(o)
 	-- made would show. Under BagSmith's hidden frame the window is shown unseen, as in the game.
 	M.game = { opened = 0, closed = 0, shows = 0, hides = 0 }
 	local open0, close0 = OpenAllBags, CloseAllBags
-	_G.OpenAllBags = function(...) M.game.opened = M.game.opened + 1; local r = open0(...); ContainerFrameCombinedBags:Show(); return r end
+	_G.OpenAllBags = function(...) M.game.opened = M.game.opened + 1; local r = open0(...); if not M.game.stuck then ContainerFrameCombinedBags:Show() end; return r end
 	_G.CloseAllBags = function(...) M.game.closed = M.game.closed + 1; local r = close0(...); ContainerFrameCombinedBags:Hide(); return r end
 	-- the game's own show and hide code for that window: it must only ever run from the game's own opening and closing
 	ContainerFrameCombinedBags:SetScript("OnShow", function() M.game.shows = M.game.shows + 1 end)
@@ -156,7 +162,7 @@ end
 -- 3. What the press says, with the bag key's name; and in combat
 ------------------------------------------------------------------------
 do
-	local n, M, V, settle = boot({})
+	local n, M, V, settle = boot({ pad = false })
 	local H = n.Hooks
 	check(H.VISIT_BEGUN == "BagSmith is standing aside. Press %s and Blizzard's bags will open. BagSmith is back when you close them.", "the chat line")
 	check(H.VISIT_HINT == "Press %s for Blizzard's bags", "the line across the screen")
@@ -165,6 +171,7 @@ do
 	check(H.VISIT_FAILED == nil, "(no failed open to speak of any more: BagSmith opens nothing)")
 	n.Window:Show(); settle()
 	local at = #M.log + 1
+	M.game.stuck = true
 	click(V.btnBlizzard); settle()
 	check(said(M, at):find("BagSmith is standing aside. Press your bag key (B) and Blizzard's bags will open. BagSmith is back when you close them.", 1, true) ~= nil,
 		"the press says what to do next, in chat (" .. said(M, at) .. ")")
@@ -172,17 +179,19 @@ do
 	check(#M.screen == 1 and s[1] == "Press your bag key (B) for Blizzard's bags" and math.abs(s[2] - 0.98) < 0.01 and math.abs(s[3] - 0.78) < 0.01, "and across the screen, in gold, for a gamepad's player with no chat in sight")
 	-- the key's own name, where the game tells it: Toggle Backpack's leads, a bare function key never does
 	local keys = function(action) if action == "TOGGLEBACKPACK" then return "F12" elseif action == "OPENALLBAGS" then return "TAB" end end
-	local n2, M2, V2, settle2 = boot({ keys = keys })
+	local n2, M2, V2, settle2 = boot({ pad = false, keys = keys })
 	n2.Window:Show(); settle2()
 	local at2 = #M2.log + 1
+	M2.game.stuck = true
 	click(V2.btnBlizzard); settle2()
 	local key = n2.KeyBinds:MainBagKey(n2.KeyBinds:BagKeys())
 	check(key ~= nil and key ~= "F12" and n2.Hooks:BagKeyWords() == "your bag key (" .. key .. ")" and said(M2, at2):find("Press your bag key (" .. key .. ") and", 1, true) ~= nil,
 		"the bag key by its own name, as Settings names it (" .. tostring(key) .. ")")
 	-- no key at all on the bags
-	local n3, M3, V3, settle3 = boot({ keys = function() return nil end })
+	local n3, M3, V3, settle3 = boot({ pad = false, keys = function() return nil end })
 	n3.Window:Show(); settle3()
 	local at3 = #M3.log + 1
+	M3.game.stuck = true
 	click(V3.btnBlizzard); settle3()
 	check(n3.Hooks:BagKeyWords() == "your bag key" and said(M3, at3):find("Press your bag key and Blizzard's bags will open.", 1, true) ~= nil, "no key on the bags: it names none")
 	-- in combat: refused, with its words, and nothing moved
@@ -257,9 +266,12 @@ do
 	check(H.visiting == false and CB:GetParent() == H.parked, "combat over: the visit is over, the frames parked")
 	bagKey(M); settle()
 	check(n.Window:IsShown(), "and the bag key opens BagSmith again")
-	-- BagSmith's bags opened in combat during a visit, Blizzard's closed: over once combat ends
-	bagKey(M); settle()
+	-- BagSmith's bags opened in combat during a visit, Blizzard's closed: over once combat ends (with a gamepad BagSmith's
+	-- bags can't open in combat at all, so this is the keyboard's, the click having brought nothing onto the screen)
+	n, M, V, settle = boot({ pad = false })
+	H, CB = n.Hooks, ContainerFrameCombinedBags
 	n.Window:Show(); settle()
+	M.game.stuck = true
 	click(V.btnBlizzard); settle()
 	M.combat = true
 	n.Window:Show(); settle()
@@ -310,14 +322,10 @@ do
 	local View, WN = n.View, n.WhatsNew
 	check(View.BLIZZARD_BAGS == "Blizzard's Bags", "the button's name, as it was")
 	check(View.BLIZZARD_BAGS_SUB == "Click, then press your bag key to open Blizzard's bags. BagSmith is back when you close them."   -- (by design since 2.6.1-beta3: Shweep, "use the recommended tooltip")
-		and V.btnBlizzard.tipSub() == View.BLIZZARD_BAGS_SUB, "its tooltip says the bag key opens them")
+		and V.btnBlizzard.tipSub() == View.BLIZZARD_BAGS_SUB, "its tooltip says the bag key opens them")   -- (the mouse on it, the Controller UI on: still two steps)
+	-- (by design since 2.7.0-beta1: there is no 2.6.1; its card's words are 2.7's now, checked in the 2.7 set)
 	local e = WN.ENTRIES[1]
-	check(e.v == "2.6.1" and #e.items == 3 and e.opens == true, "2.6.1's card: three items, opening once")
-	check(e.items[1] == "|cfffac775A Button for Blizzard's Bags:|r click it, then press your bag key, and Blizzard's own bags open this once. With a gamepad, A on the button opens them right away. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it.",   -- (by design since 2.6.1-beta3: and the gamepad's one press)
-		"its first item says both presses: the button, then your bag key")
-	check(e.note:find("Blizzard blocks addons from starting certain actions", 1, true) and e.note:find("it's why the press that opens them has to be your own", 1, true),
-		"the note says why the press that opens them is the player's own")
-	check(e.note:find("holiday gift", 1, true) and e.note:find("final patch before the holiday break", 1, true), "and still that it is a holiday gift, the final patch before the holiday break")
+	check(e.v == "2.7.0" and #e.items == 4 and e.opens == nil, "the newest card is 2.7's: four items, opening by itself as a new release does")
 	local all = table.concat(e.items, " ") .. " " .. e.note
 	check(not all:find("\226\128\148", 1, true) and not all:find("add%-on") and not all:find("in a fight", 1, true) and not all:find("Gamepad", 1, true), "in the words players know")
 	local panel = readAll("BagSmith/Frames/SettingsPanel.lua")
@@ -344,13 +352,13 @@ do
 	end
 	for _, file in ipairs({ "ui-blizzard-bags.tga", "ui-blizzard-bags-large.tga" }) do
 		local seen, grey, lo, hi = levels("BagSmith/Media/" .. file)
-		check(grey and seen[242] and seen[255] and lo == 242 and hi == 255, file .. ": the W at 95% (242), the infinity at full (255), nothing darker (" .. lo .. " to " .. hi .. ")")
+		check(grey and seen[217] and seen[255] and lo == 217 and hi == 255, file .. ": the W at 85% (217), the infinity at full (255), nothing darker (" .. lo .. " to " .. hi .. ")")   -- (by design since 2.7.0-beta1: Shweep, shown 95, 90 and 85, "85%")
 	end
 	local log = readAll("BagSmith/CHANGELOG.md")
-	local sec = log:sub(1, (log:find("\n## 2.6.0\n", 1, true)))
+	local sec = log:sub(1, (log:find("\n## 2.6.0\n", 1, true)))   -- (the newest section: 2.7.0's, by design since 2.7.0-beta1)
 	local flat = sec:gsub("\n  ", " ")
-	check(log:sub(1, 9) == "## 2.6.1\n" and flat:find("Click it, then press your bag key, and Blizzard's own bags open this once, for the few things only they can do", 1, true) ~= nil,   -- (by design since 2.6.1-beta3: reworded with the gamepad's one press after it)
-		"the changelog's 2.6.1 line says both presses")
+	check(log:sub(1, 9) == "## 2.7.0\n" and flat:find("Click it and Blizzard's own bags open this once, for the few things only they can do", 1, true) ~= nil,   -- (by design since 2.7.0-beta1: one press again; under 2.7.0)
+		"the changelog's line for the button says the one press")
 	check(flat:find("'Open with the Bag Keybind' stays just as you set it. It can't be used in combat.", 1, true) ~= nil, "and the rest as it was")
 	for line in sec:gmatch("[^\n]+") do if #line > 116 then check(false, "a changelog line too long: " .. line) end end
 	check(not sec:find("\226\128\148", 1, true) and not sec:find("add%-on") and not sec:find("in a fight", 1, true), "in the words players know")
@@ -364,7 +372,11 @@ do
 		for _ in code:gmatch("[^%w_\"]" .. fn .. "%s*%(") do called[#called + 1] = fn end
 		if code:find("pcall%(%s*" .. fn .. "[%s,%)]") then called[#called + 1] = "pcall " .. fn end
 	end
-	check(#called == 0, "Core/Hooks.lua calls none of the game's bag functions (" .. table.concat(called, ", ") .. ")")
-	check(hooks:find("without calling any of Blizzard's bag\n\tfunctions ourselves", 1, true) ~= nil and hooks:find("that holds for the bags window's Blizzard's Bags button", 1, true) ~= nil, "and its header says so")
+	-- (by design since 2.7.0-beta1) one call, and only one: OpenAllBags in the button's click, only with the Controller UI off
+	local _, times = code:gsub("pcall%(%s*OpenAllBags%s*%)", "")
+	check(#called == 1 and called[1] == "pcall OpenAllBags" and times == 1, "Core/Hooks.lua calls one of the game's bag functions, once: OpenAllBags (" .. table.concat(called, ", ") .. "; " .. times .. " time(s))")
+	check(code:find("if not padOn%(%) and type%(OpenAllBags%) == \"function\" then%s+self.openedThem = true[^\n]*%s+local ok, err = pcall%(OpenAllBags%)") ~= nil,
+		"and only in the button's click with the Controller UI off")
+	check(hooks:find("without calling any of Blizzard's bag\n\tfunctions ourselves", 1, true) ~= nil and hooks:find("with one exception, Shweep's: a click on that button\n\twith the Controller UI off", 1, true) ~= nil, "and its header says so")
 	check((n.errors or 0) == 0, "no errors")
 end

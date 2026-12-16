@@ -733,6 +733,10 @@ function S:ControllerActions(rec, owner)
 	-- the slot), so they are offered only for an item that is in that slot of your own bags now: never for a saved
 	-- item of another character, a Global Inventory row, or a slot that holds something else by now.
 	if rec.global or (C_Container and C_Container.GetContainerItemInfo and not (info and info.itemID == rec.itemID)) then return out end
+	-- (2.7.0-beta1, Shweep: "Bind to Action Bar", the holiday surprise for gamepad players) first, for an item you can
+	-- use: BagSmith's own chooser of a bar button (Frames/BindBar.lua); greyed in combat, when the game locks the bars
+	local bind = ns.BindBar and ns.BindBar.MenuEntry and ns.BindBar:MenuEntry(rec, owner)
+	if bind then out[#out + 1] = bind end
 	local count = (info and info.stackCount) or rec.count or 1
 	if count > 1 and not (info and info.isLocked) and owner then
 		-- (2.5.0-beta6) the amount on the row, from 1; A splits that many off
@@ -750,9 +754,10 @@ function S:ControllerActions(rec, owner)
 			onClick = function() ns:Print(S.MENU_REFUSED, "Try the Disenchant Helper instead.") end }
 	end
 	-- (2.5.0-beta16, a tester on beta15: "Put on action bar option is not working, it's instantly cause action block")
-	-- No Put on Action Bar here (beta5 to beta15): the game's own way, its action bar edit mode (BindItem), only works
-	-- from the game's own bag menu. Started from an addon's menu, its controller bars ran under BagSmith's mark and the
-	-- game blocked them (SetPreferredGamepadInteractTarget), and a pcall can't catch that. Dragging with the mouse works.
+	-- The game's own way is not used (beta5 to beta15 did): its action bar edit mode (BindItem) only works from the
+	-- game's own bag menu. Started from an addon's menu, its controller bars ran under BagSmith's mark and the game
+	-- blocked them (SetPreferredGamepadInteractTarget), and a pcall can't catch that. (2.7.0-beta1) Bind to Action Bar,
+	-- above, is BagSmith's own chooser instead and never opens that screen.
 	local class = UnitClass and select(2, UnitClass("player"))
 	if class == "HUNTER" and UnitExists and UnitExists("pet") and not (UnitIsDead and UnitIsDead("pet")) and rec.classID == 0 and rec.subclassID == 5 then
 		out[#out + 1] = { text = "Feed Pet",

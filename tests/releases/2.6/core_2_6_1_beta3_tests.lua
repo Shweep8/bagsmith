@@ -150,8 +150,11 @@ do
 	pressA(n, M, pad)
 	CB:Hide(); GamepadMode.FrameControlsManager:FrameHidden(CB)   -- (the game closes its window and gives the gamepad back to the one left)
 	settle()
-	check(n.Window:IsShown() and H.armed == false and H.visiting == false and CB:GetParent() == H.parked and pad.bindings[aKey(n)] == nil,
-		"opened and shut within the frame: BagSmith's bags never left, and nothing is left over (the gamepad is off the window: the game let go of its windows)")
+	-- (By design since 2.7.0-beta1: 2.6.1's card, which opened by itself over the bags in this set and took the gamepad
+	-- when the game gave it back, is gone; 2.7's is seen already here. So the gamepad comes back to the bags, its choice
+	-- still on the button, and BagSmith stands ready again, as this case's first line says.)
+	check(n.Window:IsShown() and H.armed == true and H.visiting == true and pad.bindings[aKey(n)] ~= nil and pad.bindings[aKey(n)].cmd == "OPENALLBAGS",
+		"opened and shut within the frame: BagSmith's bags never left, and it stands ready again, the choice still on the button")
 	n.Window:Hide(); settle(); n.Window:Show(); settle()
 	pad.select(V.frame, V.btnBlizzard); settle()
 	check(H.armed == true and pad.bindings[aKey(n)] ~= nil and pad.bindings[aKey(n)].cmd == "OPENALLBAGS", "and with the gamepad back on the button it stands ready as before")
@@ -274,8 +277,14 @@ do
 	local n, M, V, settle, pad = boot({ pad = true, layout = true })
 	local View, H = n.View, n.Hooks
 	check(View.BLIZZARD_BAGS_SUB == "Click, then press your bag key to open Blizzard's bags. BagSmith is back when you close them.", "the tooltip Shweep picked")
-	check(View.BLIZZARD_BAGS_SUB_PAD == "Opens Blizzard's bags. BagSmith is back when you close them." and V.btnBlizzard.tipSub() == View.BLIZZARD_BAGS_SUB_PAD,
-		"with the Controller UI on it says only that it opens them: A does, in the one press")
+	-- (by design since 2.7.0-beta1) with the Controller UI on: the gamepad's choice on the button, it opens them in the one
+	-- press; the mouse on it while the choice is elsewhere is the one case still two steps, and says so
+	check(View.BLIZZARD_BAGS_SUB_PAD == "Opens Blizzard's bags. BagSmith is back when you close them." and V.btnBlizzard.tipSub() == View.BLIZZARD_BAGS_SUB,
+		"with the Controller UI on and the gamepad's choice elsewhere, the mouse's tip is the two steps")
+	n.Window:Show(); settle()
+	pad.select(V.frame, V.btnBlizzard); settle()
+	check(H.armed == true and V.btnBlizzard.tipSub() == View.BLIZZARD_BAGS_SUB_PAD, "with the gamepad's choice on it, it says only that it opens them: A does, in the one press")
+	n.Window:Hide(); settle()
 	check(H.VISIT_BEGUN_PAD == "BagSmith is standing aside. Open your bags again and Blizzard's bags will open. BagSmith is back when you close them."
 		and H.VISIT_HINT_PAD == "Open your bags again for Blizzard's bags", "a gamepad's words when the press is still the player's to make")
 	local chat, hint = H:VisitWords()
@@ -288,15 +297,17 @@ do
 	-- without the Controller UI: the keyboard's words, as beta2 had them
 	local n3, M3, V3, settle3 = boot({})
 	local chat3, hint3 = n3.Hooks:VisitWords()
-	check(V3.btnBlizzard.tipSub() == n3.View.BLIZZARD_BAGS_SUB and hint3 == "Press your bag key (B) for Blizzard's bags" and chat3 == n3.Hooks.VISIT_BEGUN:format("your bag key (B)"), "without it: the keyboard's words")
+	check(V3.btnBlizzard.tipSub() == n3.View.BLIZZARD_BAGS_SUB_PAD and hint3 == "Press your bag key (B) for Blizzard's bags" and chat3 == n3.Hooks.VISIT_BEGUN:format("your bag key (B)"),
+		"without it: the one-press tip (by design since 2.7.0-beta1), and the keyboard's words for when the press is still the player's")
 	-- the card and the changelog say the gamepad's one press
 	local e = n.WhatsNew.ENTRIES[1]
-	check(e.v == "2.6.1" and e.items[1]:find("With a gamepad, A on the button opens them right away.", 1, true) ~= nil and e.items[1]:find("click it, then press your bag key, and Blizzard's own bags open this once.", 1, true) ~= nil,
-		"the card's first item: two presses with a keyboard, one with a gamepad")
+	-- (by design since 2.7.0-beta1: no 2.6.1; 2.7's card and changelog say one press for everyone, Shweep's words)
+	check(e.v == "2.7.0" and e.items[3]:find("click the new button at the top right of your bags and Blizzard's own bags open this once.", 1, true) ~= nil,
+		"the card's item for the button: one press")
 	local log = readAll("BagSmith/CHANGELOG.md")
 	local sec = log:sub(1, (log:find("\n## 2.6.0\n", 1, true)))
 	local flat = sec:gsub("\n  ", " ")
-	check(flat:find("With a gamepad, A on the button opens them right away.", 1, true) ~= nil, "the changelog too")
+	check(flat:find("Click it and Blizzard's own bags open this once, for the few things only they can do.", 1, true) ~= nil, "the changelog too")
 	for line in sec:gmatch("[^\n]+") do if #line > 116 then check(false, "a changelog line too long: " .. line) end end
 	local all = table.concat(e.items, " ") .. " " .. e.note .. " " .. sec .. View.BLIZZARD_BAGS_SUB .. View.BLIZZARD_BAGS_SUB_PAD .. H.VISIT_BEGUN_PAD .. H.VISIT_HINT_PAD
 	check(not all:find("\226\128\148", 1, true) and not all:find("add%-on") and not all:find("in a fight", 1, true) and not all:find("Gamepad", 1, true) and not all:find("controller", 1, true),
@@ -323,8 +334,9 @@ do
 	check(H:Arm() == false and H.armed == false, "never ready with BagSmith's bags shut")
 	n.Window:Show(); settle()
 	click(V.btnBlizzard); settle()
-	check(H.visiting and not n.Window:IsShown() and counts(M) == "0/0/0/0", "the click is beta2's: BagSmith steps aside, the next press is the player's (" .. counts(M) .. ")")
-	bagKey(M); settle(); bagKey(M); settle()
+	-- (by design since 2.7.0-beta1: with the Controller UI off the click opens them itself, by the game's OpenAllBags)
+	check(H.visiting and not n.Window:IsShown() and ContainerFrameCombinedBags:IsVisible() and counts(M) == "1/0/1/0", "the click opens Blizzard's bags itself: one press (" .. counts(M) .. ")")
+	bagKey(M); settle()
 	check(H.visiting == false, "(over)")
 	local toc = readAll("BagSmith/BagSmith.toc")
 	check(toc:find("\n## Version: 2%.6%.1%-beta[3-9]") or toc:find("\n## Version: 2%.6%.1%-beta%d%d") or toc:find("\n## Version: 2%.6%.[1-9]%d*\n") or toc:find("## Version: 2%.[7-9]") or toc:find("## Version: [3-9]%."), "the version: 2.6.1-beta3 or later")
@@ -336,7 +348,9 @@ do
 			for _ in code:gmatch("[^%w_\"]" .. fn .. "%s*%(") do called[#called + 1] = fn end
 			if code:find("pcall%(%s*" .. fn .. "[%s,%)]") then called[#called + 1] = "pcall " .. fn end
 		end
-		check(#called == 0, file .. " calls none of the game's bag functions (" .. table.concat(called, ", ") .. ")")
+		-- (by design since 2.7.0-beta1: the hooks file calls one, once, in the button's click with the Controller UI off)
+		local want = file:find("Hooks.lua", 1, true) and "pcall OpenAllBags" or ""
+		check(table.concat(called, ", ") == want, file .. " calls " .. (want == "" and "none of the game's bag functions" or "only OpenAllBags, once") .. " (" .. table.concat(called, ", ") .. ")")
 	end
 	check((n.errors or 0) == 0, "no errors")
 end

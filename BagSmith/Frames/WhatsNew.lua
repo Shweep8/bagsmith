@@ -24,26 +24,23 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
-	-- (2.6.1-beta1) 2.6.1's card, drafted for Shweep to keep, change or strike: the Blizzard's Bags button ("we add it to
-	-- the what's new as a what's new card. And we probably would want to actually print it in the what's new card. So
-	-- they see the button art and understand where the button is": art, the button's picture above the bullets with
-	-- where to find it; "you're going to have to have it colored": in the gold the bullets' titles wear). And his subtext
-	-- ("like an italicized font ... explains why we did this and explaining how Blizzard blocks these types of actions,
-	-- so this is a convenience for players that need it in certain situations. And it's a special holiday gift final
-	-- patch before the holiday break": note, set in italics from here on, WN.Italic). An update under 2.6's tab that
-	-- opens the card by itself, once (opens, as 1.9.8's did): a new button in every player's bags is worth saying so.
-	{ v = "2.6.1", heading = "BagSmith 2.6.1", opens = true,
-		art = { file = "Interface\\AddOns\\BagSmith\\Media\\ui-blizzard-bags-large.tga", caption = "Look for this button at the top right of your bags, beside 'Global Inventory'." },
+	-- (2.7.0-beta1) 2.7's card. Shweep: "let's make this 2.7 a special holiday surprise update for gamepad users" and
+	-- "there will not be a 2.6.1 it will all be 2.7 now": what the three 2.6.1 betas built (the Blizzard's Bags button)
+	-- ships here, with Bind to Action Bar first. The words are his, settled line by line on 15 Dec (the heading, "A
+	-- Holiday Gift - One More Update"; "yes to picture"; the note's "since Blizzard was blocking us from using the Bind
+	-- to Action Bar UI, we just built our own (shrug)" and its last two sentences as he typed them). The picture is the
+	-- Blizzard's Bags button's own, above the bullets with where to find it, in the gold the bullets' titles wear; the
+	-- note is set in italics (WN.Italic, since the 2.6.1 betas). A new minor release: it opens by itself, once.
+	{ v = "2.7.0", heading = "A Holiday Gift - One More Update",
+		art = { file = "Interface\\AddOns\\BagSmith\\Media\\ui-blizzard-bags-large.tga", caption = "The new 'Blizzard's Bags' button, at the top right of your bags beside 'Global Inventory'." },
 		items = {
-		-- (2.6.1-beta2) two presses: the button, then the player's own bag key (Core/Hooks.lua has why); the note says so too
-		-- (2.6.1-beta3) and one press with a gamepad
-		"|cfffac775A Button for Blizzard's Bags:|r click it, then press your bag key, and Blizzard's own bags open this once. With a gamepad, A on the button opens them right away. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it.",
-		"|cfffac775For Those Sticky Situations:|r handy for the few things only Blizzard's bags can do, like putting an item on your action bar with a gamepad.",
+		"|cfffac775Bind to Action Bar:|r with a gamepad, press Y on something you can use and pick 'Bind to Action Bar'. Press the button you want it on, and it's there.",
+		"|cfffac775See Before You Choose:|r the chooser shows your whole bar, so free buttons are easy to find. It asks before replacing anything, and X takes back the last change.",
+		"|cfffac775A Button for Blizzard's Bags:|r for the few other things only Blizzard's bags can do, click the new button at the top right of your bags and Blizzard's own bags open this once. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it.",
 		"|cfffac775Hide It If You Like:|r turn on 'Hide the Blizzard's Bags Button' in Settings > General.",
-	}, note = "Why this button? Blizzard blocks addons from starting certain actions, so there are a few things BagSmith's bags can't do for you. This is a convenience for the times you need Blizzard's bags, and it's why the press that opens them has to be your own. Think of it as a small holiday gift, and the final patch before the holiday break. Happy holidays!",
-	-- Someone who comes straight from 2.5 or earlier lands on this update's notes (an update that opens the card is what
-	-- it opens on), with 2.6's own card a tab away and never opened for them: one more bullet says so, for them alone
-	-- (WN:Items).
+	}, note = "Why a button for Blizzard's bags? Blizzard blocks addons from starting certain actions, so there are still a few things BagSmith's bags can't do for you. The button is there for those times. And since Blizzard was blocking us from using their Bind to Action Bar UI, we just shrugged and built our own. Think of this update as a holiday gift for everyone who plays with a gamepad, and the 'real' final update before the holiday break. Happy holidays!",
+	-- Someone who comes straight from 2.5 or earlier lands on this card, with 2.6's own a tab away and never opened for
+	-- them: one more bullet says so, for them alone (WN:Items).
 	remind = { before = "2.6.0", text = "|cfffac775New to 2.6?|r Click the 2.6 tab above for everything else that's new, like seeing the bags your alts have equipped." } },
 	-- (2.6.0-beta5) the 2.6 card, drafted; (2.6.0-beta6) in Shweep's words ("Feel free to slightly improve, but these are a
 	-- bit closer to what I want", "don't need 6 shown to players": five, /bs perf left to the changelog), tidied only where
