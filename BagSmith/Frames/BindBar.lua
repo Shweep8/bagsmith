@@ -48,7 +48,7 @@ B.WORDS = {
 	IN_BAGS = "%d in your bags",
 	PRESS = "Press the button you want it on.",
 	HOLD = "Hold %s, %s or both for more buttons.",
-	SET_PLAIN = "No trigger", SET_HOLD = "Hold %s", SET_BOTH = "Hold both",
+	SET_PLAIN = "No Triggers", SET_HOLD = "Hold %s", SET_BOTH = "Hold Both %s and %s",   -- (2.7.0-beta3, Shweep: "No Triggers | Hold Both LT and RT / Hold LT | Hold RT")
 	FREE = "%d free", FULL = "full",
 	RESERVED = "The game reserves these four",
 	PAGE = "Page",
@@ -69,6 +69,7 @@ B.WORDS = {
 	KEEP_OTHER = "You can put it back any time.",
 	REPLACE = "Replace", PICK_ANOTHER = "Pick Another Button",
 	COMBAT = "Combat started, so nothing was changed. Try again once combat ends.",
+	CORNER = "%s + %s", CORNER_OWN = "The game's own",   -- (2.7.0-beta3) the two corner spots, as the mock he liked
 	REFUSED = "The game wouldn't put it there, so nothing was changed.",
 	GONE = "That item is no longer in your bags.",
 	SOMETHING = "something",
@@ -521,11 +522,44 @@ local SET_PAD, SET_HEAD, SET_NOTE = 10, 20, 14
 local SET_W = SET_PAD * 2 + DIA * 2 + DGAP
 local SET_H = 6 + SET_HEAD + DIA + SET_NOTE + 6
 local PAD, TITLE_H, HEAD_H, SET_GAP = 16, 26, 80, 8
-local WIN_W = PAD * 2 + SET_W * 2 + SET_GAP
-local WIN_H = PAD + TITLE_H + HEAD_H + SET_H * 2 + SET_GAP + PAD
+-- (2.7.0-beta3) The wide window: three boxes across, the four sets nested as the game's own bar is. The top box alone
+-- carries the line about the reserved four, so the others don't need its room.
+local SET_H2 = SET_H - SET_NOTE
+local NEST_W = SET_W * 3 + SET_GAP * 2
+local NEST_DROP = 78                              -- how far down the two side boxes start: beside the top box, not under it
+local NEST_H = SET_H + SET_GAP + SET_H2           -- the top box, then the bottom one under it
+local CORNER_Y = NEST_DROP + SET_H2 + SET_GAP     -- the two corner spots: under the side boxes
+local CORNER_W, CORNER_H = 118, NEST_H - CORNER_Y
+local WIN_W = PAD * 2 + NEST_W
+local WIN_H = PAD + TITLE_H + HEAD_H + NEST_H + PAD
 B.SIZE = { WIN_W, WIN_H }
 -- a button's place in its diamond: 1 left, 2 up, 3 right, 4 down (col, row from the diamond's top left)
 local PLACE = { { 0, 1 }, { 1, 0 }, { 2, 1 }, { 1, 2 } }
+-- (2.7.0-beta3, Shweep, before his first test: "for the boxes can we change it to No Triggers | Hold Both LT and RT /
+-- Hold LT | Hold RT"; with a picture of the game's own bar, "stack the boxes one on top one on bottom and two side by
+-- side in middle to mimic the real layout"; then "can it be a wider window and the buttons be more nested with each
+-- other like the real UI?", and of the mock of that, "yes I like that!") Where each set's box sits, { column 0 to 2, how
+-- far down }, as the game lays its bar out: no triggers at the top in the middle, the left and the right trigger either
+-- side of it and a little lower, both at the bottom in the middle, between them.
+B.SET_PLACE = { { 1, 0 }, { 0, NEST_DROP }, { 2, NEST_DROP }, { 1, SET_H + SET_GAP } }
+-- (2.7.0-beta3, Shweep: "also could have small boxes in the two bottm corners for the LB + LT and RB + RT"; "maybe a
+-- pawprint then for the graphic inside the left one?", and of claw marks for the right one, "yes I like that!") The
+-- two corner spots are the game's own, not buttons of the bar: read in its UI code, it fills them itself by class
+-- (the left: a Hunter's or Warlock's pet's commands, a Druid's or Paladin's own list; the right: the pet's spells, a
+-- Warrior's own list) and nothing can be bound there. So the chooser shows them only to look like the real bar: small,
+-- dimmed, with a lock, and only while the game shows its own (its two buttons are asked whether they show; nothing
+-- else is asked of them). A pawprint and claw marks for the pet classes, a plain list mark for the others.
+B.CORNERS = {
+	{ side = "left", button = "LeftClassAction", mod = "GAMEPADLEFTTARGETMODIFIER", fallback = "PADLSHOULDER", trigger = "L", pet = MEDIA .. "ui-paw.tga" },
+	{ side = "right", button = "RightClassAction", mod = "GAMEPADRIGHTTARGETMODIFIER", fallback = "PADRSHOULDER", trigger = "R", pet = MEDIA .. "ui-claws.tga" },
+}
+B.CORNER_LIST = MEDIA .. "ui-list.tga"
+B.PET_CLASSES = { HUNTER = true, WARLOCK = true }
+-- (2.7.0-beta3, Shweep, with a picture of the game's own bar: "some should be circles and some shouldbe squares based on
+-- position") As the game draws them: the D-pad's four buttons square, the four face buttons round.
+B.ROUND_FROM = 5
+B.DISC = MEDIA .. "ui-disc.tga"
+B.ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"   -- the game's own round mask (Frames/Classic.lua uses it too)
 B.MARKS = { new = { 0.56, 0.88, 0.5 }, ask = { 1, 0.7, 0.28 }, here = "accent" }
 local function text(parent, template, justify)
 	local s = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
@@ -542,13 +576,22 @@ local function ring(parent)
 	r[4]:SetPoint("TOPRIGHT", 3, 3); r[4]:SetPoint("BOTTOMRIGHT", 3, -3); r[4]:SetWidth(2)
 	return r
 end
-local function makeSpot(parent, x, y)
+local function makeSpot(parent, x, y, round)
 	local s = CreateFrame("Frame", nil, parent)
 	s:SetSize(SPOT, SPOT)
 	s:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-	s.bg = s:CreateTexture(nil, "BACKGROUND"); s.bg:SetTexture(WHITE8); s.bg:SetAllPoints()
+	s.round = round and true or false
+	s.bg = s:CreateTexture(nil, "BACKGROUND"); s.bg:SetTexture(round and B.DISC or WHITE8); s.bg:SetAllPoints()
 	s.icon = s:CreateTexture(nil, "ARTWORK"); s.icon:SetPoint("TOPLEFT", 1, -1); s.icon:SetPoint("BOTTOMRIGHT", -1, 1)
 	if s.icon.SetTexCoord then s.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
+	-- a round button's picture is cut round, where the client has masks (without them it sits square on its disc)
+	if round and s.CreateMaskTexture and s.icon.AddMaskTexture then
+		local mask = s:CreateMaskTexture()
+		mask:SetAllPoints(s.icon)
+		if pcall(mask.SetTexture, mask, B.ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then
+			s.icon:AddMaskTexture(mask); s.masked = true
+		end
+	end
 	s.lock = s:CreateTexture(nil, "ARTWORK"); s.lock:SetSize(14, 14); s.lock:SetPoint("CENTER")
 	s.lock:SetTexture(MEDIA .. "ui-lock.tga")
 	s.key = text(s, "GameFontHighlightSmall", "CENTER")       -- a free button: its own name, in the middle
@@ -557,8 +600,32 @@ local function makeSpot(parent, x, y)
 	s.tag:SetPoint("BOTTOMRIGHT", -1, 1)
 	s.count = text(s, "GameFontHighlightSmall", "RIGHT")
 	s.count:SetPoint("TOPRIGHT", -1, -1)
-	s.ring = ring(s)
+	if round then
+		-- its mark is a ring too: a disc a little larger, behind it
+		local halo = s:CreateTexture(nil, "BACKGROUND", nil, -1)
+		halo:SetTexture(B.DISC)
+		halo:SetPoint("TOPLEFT", -3, 3); halo:SetPoint("BOTTOMRIGHT", 3, -3)
+		s.ring = { halo }
+	else
+		s.ring = ring(s)
+	end
 	return s
+end
+-- Whether the game shows its own button for a corner spot now (a pet out, or a class with a list of its own)
+function B:CornerShown(c)
+	local F = rawget(_G, "GamepadMainActionBarFrame")
+	local U = type(F) == "table" and F.PageUnit or nil
+	local b = type(U) == "table" and U[c.button] or nil
+	if type(b) ~= "table" or type(b.IsShown) ~= "function" then return false end
+	local ok, shown = pcall(b.IsShown, b)
+	return (ok and shown) and true or false
+end
+-- its picture: the pawprint or the claw marks for a class with a pet there, a list mark for the others
+function B:CornerIcon(c)
+	local class
+	if type(UnitClassBase) == "function" then class = UnitClassBase("player")
+	elseif type(UnitClass) == "function" then class = select(2, UnitClass("player")) end
+	return B.PET_CLASSES[class or ""] and c.pet or B.CORNER_LIST
 end
 function B:Create()
 	if self.frame then return self.frame end
@@ -571,14 +638,14 @@ function B:Create()
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 30)
 	f.ctlStripKind = "bindbar"
 	f:Hide()
-	f.title = text(f, "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", PAD, -PAD + 2); f.title:SetText(W.TITLE)
+	f.title = text(f, "GameFontNormalLarge"); f.title:SetText(W.TITLE)
 	-- the pages, top right: "Page" and a mark for each
 	f.pips = {}
 	local n = self:Pages()
 	for p = n, 1, -1 do
 		local pip = CreateFrame("Frame", nil, f, "BackdropTemplate")
 		pip:SetSize(18, 18)
-		pip:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD - (n - p) * 21, -PAD + 2)
+		pip.back = n - p   -- (how many marks from the right edge; placed in B:Place)
 		if pip.SetBackdrop then pip:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 }) end
 		pip.num = text(pip, "GameFontHighlightSmall", "CENTER"); pip.num:SetPoint("CENTER"); pip.num:SetText(tostring(p))
 		f.pips[p] = pip
@@ -586,22 +653,20 @@ function B:Create()
 	f.pageWord = text(f, "GameFontHighlightSmall", "RIGHT")
 	f.pageWord:SetPoint("RIGHT", f.pips[1], "LEFT", -6, 0); f.pageWord:SetText(W.PAGE)
 	-- the head: the item (or what is being replaced, then the item), and up to four lines
-	local top = -PAD - TITLE_H
 	f.icon = f:CreateTexture(nil, "ARTWORK"); f.icon:SetSize(40, 40)
 	f.oldIcon = f:CreateTexture(nil, "ARTWORK"); f.oldIcon:SetSize(32, 32)
-	f.oldIcon:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, top - 6)
 	f.arrow = f:CreateTexture(nil, "ARTWORK"); f.arrow:SetSize(12, 12)
 	f.arrow:SetTexture(MEDIA .. "ui-chev-right.tga")
 	f.arrow:SetPoint("LEFT", f.oldIcon, "RIGHT", 4, 0)
 	f.l1 = text(f, "GameFontHighlight"); f.l2 = text(f, "GameFontNormal"); f.l3 = text(f); f.l4 = text(f)
 	for _, l in ipairs({ f.l1, f.l2, f.l3, f.l4 }) do if l.SetWordWrap then l:SetWordWrap(true) end end
-	-- the four sets, two by two
+	-- the four sets, nested as the game's bar is
 	f.sets = {}
 	for set = 1, B.SETS do
-		local col, row = (set - 1) % 2, math.floor((set - 1) / 2)
+		local col, down = B.SET_PLACE[set][1], B.SET_PLACE[set][2]
 		local box = CreateFrame("Frame", nil, f, "BackdropTemplate")
-		box:SetSize(SET_W, SET_H)
-		box:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + col * (SET_W + SET_GAP), top - HEAD_H - row * (SET_H + SET_GAP))
+		box.col, box.down = col, down
+		box:SetSize(SET_W, set == 1 and SET_H or SET_H2)
 		if box.SetBackdrop then box:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 }) end
 		box.head = text(box, "GameFontHighlightSmall"); box.head:SetPoint("TOPLEFT", SET_PAD, -7)
 		box.free = text(box, "GameFontHighlightSmall", "RIGHT"); box.free:SetPoint("TOPRIGHT", -SET_PAD, -7)
@@ -611,13 +676,38 @@ function B:Create()
 			local at = PLACE[face and i - 4 or i]
 			local x = SET_PAD + (face and DIA + DGAP or 0) + at[1] * (SPOT + GAP)
 			local y = -6 - SET_HEAD - at[2] * (SPOT + GAP)
-			box.spots[i] = makeSpot(box, x, y)
+			box.spots[i] = makeSpot(box, x, y, i >= B.ROUND_FROM)
 		end
 		if set == 1 then
 			box.note = text(box, "GameFontHighlightSmall", "RIGHT")
 			box.note:SetPoint("BOTTOMRIGHT", -SET_PAD, 6); box.note:SetText(W.RESERVED)
 		end
 		f.sets[set] = box
+	end
+	-- the two corner spots: the game's own
+	f.corners = {}
+	for k, c in ipairs(B.CORNERS) do
+		local box = CreateFrame("Frame", nil, f, "BackdropTemplate")
+		box.info = c
+		box:SetSize(CORNER_W, CORNER_H)
+		if box.SetBackdrop then box:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 }) end
+		box:SetAlpha(0.75)
+		box.head = text(box, "GameFontHighlightSmall"); box.head:SetPoint("TOPLEFT", 8, -6)
+		local sp = CreateFrame("Frame", nil, box)
+		sp:SetSize(SPOT, SPOT)
+		sp:SetPoint("TOPLEFT", box, "TOPLEFT", 8, -22)
+		sp.bg = sp:CreateTexture(nil, "BACKGROUND"); sp.bg:SetTexture(B.DISC); sp.bg:SetAllPoints()
+		sp.glyph = sp:CreateTexture(nil, "ARTWORK"); sp.glyph:SetSize(20, 20); sp.glyph:SetPoint("CENTER")
+		sp.lock = sp:CreateTexture(nil, "OVERLAY"); sp.lock:SetSize(11, 11); sp.lock:SetPoint("BOTTOMRIGHT", 2, -2)
+		sp.lock:SetTexture(MEDIA .. "ui-lock.tga")
+		box.spot = sp
+		box.own = text(box, "GameFontHighlightSmall")
+		if box.own.SetWordWrap then box.own:SetWordWrap(true) end
+		box.own:SetPoint("LEFT", sp, "RIGHT", 7, 0)
+		box.own:SetWidth(CORNER_W - 8 - SPOT - 7 - 6)
+		box.own:SetText(W.CORNER_OWN)
+		box:Hide()
+		f.corners[k] = box
 	end
 	-- the triggers, as they are held: a look a few times a second (the presses themselves come through B:Key)
 	f:SetScript("OnUpdate", function(_, elapsed)
@@ -628,9 +718,49 @@ function B:Create()
 	end)
 	f:SetScript("OnHide", function() if B.st then B:Close() end end)
 	if ns.CloseOnEscape then ns:CloseOnEscape(f, function() B:Close() end) end
-	if Skins and Skins.Register then Skins:Register(f, function() if B.st then B:Draw() end end) end
+	-- (2.7.0-beta3, Shweep: "use the same frames for this per style as we use for the keyboard") The window's frame is the
+	-- keyboard's in each look: Modern its flat panel; Classic the bags' own window frame (Frames/Classic.lua), its title
+	-- strip saying Bind to Action Bar (so the window's own title is put away) and its X closing the chooser, as B does.
+	f.classicSpec = { title = function() return W.TITLE end, close = function() B:Close() end, restore = function()
+		if Skins then Skins:ApplyBackdrop(f); local s = Skins:Current(); f:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end
+	end }
 	self.frame = f
+	if Skins and Skins.Register then
+		Skins:Register(f, function(fr)
+			Skins:ApplyBackdrop(fr); local s = Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
+			if ns.Classic and ns.Classic.Dress then ns.Classic:Dress(fr, fr.classicSpec, ns.Classic.IsOn()) end
+			B:Place()
+			if B.st then B:Draw() end
+		end)
+	else
+		self:Place()
+	end
 	return f
+end
+-- Where everything sits, by the look: in Classic the frame's title strip is above it all (as the keyboard's is)
+B.CLASSIC_TOP = 22
+function B:Place()
+	local f = self.frame
+	if not f then return end
+	local classic = (ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn()) and true or false
+	local off = classic and B.CLASSIC_TOP or 0
+	f.classicOn = classic
+	f:SetSize(WIN_W, WIN_H + off)
+	f.title:SetShown(not classic)
+	f.title:ClearAllPoints(); f.title:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -PAD + 2 - off)
+	for _, pip in pairs(f.pips) do
+		pip:ClearAllPoints(); pip:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD - pip.back * 21, -PAD + 2 - off)
+	end
+	local top = -PAD - TITLE_H - off
+	f.top = top
+	f.oldIcon:ClearAllPoints(); f.oldIcon:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, top - 6)
+	for _, box in ipairs(f.sets) do
+		box:ClearAllPoints(); box:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + box.col * (SET_W + SET_GAP), top - HEAD_H - box.down)
+	end
+	for _, box in ipairs(f.corners) do
+		box:ClearAllPoints()
+		box:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + (box.info.side == "left" and 0 or NEST_W - CORNER_W), top - HEAD_H - CORNER_Y)
+	end
 end
 local function accent()
 	if Skins and Skins.Accent then return Skins:Accent() end
@@ -663,7 +793,7 @@ function B:Lights()
 	local ar, ag, ab = accent()
 	local keys = st.keys
 	local L, R = self:KeyLabel(keys.L), self:KeyLabel(keys.R)
-	local heads = { W.SET_PLAIN, W.SET_HOLD:format(L), W.SET_HOLD:format(R), W.SET_BOTH }
+	local heads = { W.SET_PLAIN, W.SET_HOLD:format(L), W.SET_HOLD:format(R), W.SET_BOTH:format(L, R) }
 	for set, box in ipairs(f.sets) do
 		local on = focus == set
 		box.lit = on
@@ -682,7 +812,6 @@ function B:Draw()
 	if not (f and st) then return end
 	local s = skin()
 	local ar, ag, ab = accent()
-	if Skins and Skins.ApplyBackdrop then Skins:ApplyBackdrop(f); f:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end
 	f.title:SetTextColor(s.heading[1], s.heading[2], s.heading[3])
 	local keys = st.keys
 	local page = self:ReadPage(st.page)
@@ -751,10 +880,30 @@ function B:Draw()
 		box.free:SetTextColor(s.muted[1], s.muted[2], s.muted[3])
 		if box.note then box.note:SetTextColor(s.muted[1], s.muted[2], s.muted[3]) end
 	end
+	-- the two corner spots: there only while the game shows its own
+	for _, box in ipairs(f.corners or {}) do
+		local c = box.info
+		local shown = self:CornerShown(c)
+		box:SetShown(shown)
+		if shown then
+			if box.SetBackdropColor then
+				box:SetBackdropColor(s.chip[1], s.chip[2], s.chip[3], 1)
+				box:SetBackdropBorderColor(s.line[1], s.line[2], s.line[3], 1)
+			end
+			box.head:SetText(W.CORNER:format(self:KeyLabel(boundKey(c.mod, c.fallback)), self:KeyLabel(c.trigger == "L" and keys.L or keys.R)))
+			box.head:SetTextColor(s.muted[1], s.muted[2], s.muted[3])
+			box.own:SetTextColor(s.muted[1], s.muted[2], s.muted[3])
+			box.icon = self:CornerIcon(c)
+			if ns.SetIcon then ns.SetIcon(box.spot.glyph, box.icon, MEDIA .. "ui-lock.tga") else box.spot.glyph:SetTexture(box.icon) end
+			box.spot.glyph:SetVertexColor(s.muted[1], s.muted[2], s.muted[3], 1)
+			box.spot.bg:SetVertexColor(0, 0, 0, 0.35)
+			box.spot.lock:SetVertexColor(s.muted[1], s.muted[2], s.muted[3], 0.9)
+		end
+	end
 	f.lit, f.litMode = nil, nil
 	self:Lights()
 	-- the head
-	local top = -PAD - TITLE_H
+	local top = f.top or (-PAD - TITLE_H)
 	local q = st.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[st.quality]
 	local name = q and colored({ q.r, q.g, q.b }, st.name) or st.name
 	local L, R = self:KeyLabel(keys.L), self:KeyLabel(keys.R)

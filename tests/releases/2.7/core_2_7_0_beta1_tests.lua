@@ -180,7 +180,7 @@ do
 	check(L[1]:find("Major Healing Potion", 1, true) and L[1]:find("5 in your bags", 1, true), "the item and how many: " .. tostring(L[1]))
 	check(L[2] == "Press the button you want it on." and L[3] == "Hold LT, RT or both for more buttons." and L[4] == "", "the two lines: " .. lines(B))
 	check(f.title:GetText() == "Bind to Action Bar" and f.pageWord:GetText() == "Page", "titled, and the pages named")
-	check(f.sets[1].head:GetText() == "No trigger" and f.sets[2].head:GetText() == "Hold LT" and f.sets[3].head:GetText() == "Hold RT" and f.sets[4].head:GetText() == "Hold both", "the four sets' names")
+	check(f.sets[1].head:GetText() == "No Triggers" and f.sets[2].head:GetText() == "Hold LT" and f.sets[3].head:GetText() == "Hold RT" and f.sets[4].head:GetText() == "Hold Both LT and RT", "the four sets' names")   -- (by design since 2.7.0-beta3: Shweep's names, "No Triggers" and "Hold Both LT and RT")
 	check(f.sets[1].free:GetText() == "3 free" and f.sets[2].free:GetText() == "7 free" and f.sets[3].free:GetText() == "7 free" and f.sets[4].free:GetText() == "8 free",
 		"each set says how many are free: " .. f.sets[1].free:GetText() .. ", " .. f.sets[2].free:GetText() .. ", " .. f.sets[3].free:GetText() .. ", " .. f.sets[4].free:GetText())
 	check(f.sets[1].note and f.sets[1].note:GetText() == "The game reserves these four" and f.sets[2].note == nil, "under the first set: The game reserves these four")
@@ -549,7 +549,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		local B = openChooser(n, M, V, pad, settle)
 		assert(B.st and B.frame:IsShown(), "not open")
 		local w, h = B.frame:GetWidth(), B.frame:GetHeight()
-		assert(w == B.SIZE[1] and h == B.SIZE[2] and w <= 560 and h <= 480, "size " .. tostring(w) .. "x" .. tostring(h))
+		assert(w == B.SIZE[1] and (h == B.SIZE[2] or h == B.SIZE[2] + B.CLASSIC_TOP) and w <= 800 and h <= 480, "size " .. tostring(w) .. "x" .. tostring(h))   -- (by design since 2.7.0-beta3: the wider window, its sets nested as the game's bar; in Classic the frame's title strip on top)
 		tap(pad, "PADDUP"); tap(pad, "PAD3"); tap(pad, "PAD2"); settle()
 		assert(B.st == nil, "not closed")
 	end)
