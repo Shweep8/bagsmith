@@ -274,7 +274,7 @@ end
 ------------------------------------------------------------------------
 do
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.6%.0%-beta2\n") or toc:find("\n## Version: 2%.6%.0%-beta[3-9]") or toc:find("\n## Version: 2%.6%.%d+\n") or toc:find("## Version: 2%.[7-9]") or toc:find("## Version: [3-9]%."), "the version: 2.6.0-beta2 or later")
+	check(toc:find("\n## Version: 2%.6%.0%-beta2\n") or toc:find("\n## Version: 2%.6%.0%-beta[3-9]") or toc:find("\n## Version: 2%.6%.%d+\n") or toc:find("\n## Version: 2%.6%.[1-9]%d*%-beta%d+\n") or toc:find("## Version: 2%.[7-9]") or toc:find("## Version: [3-9]%."), "the version: 2.6.0-beta2 or later")   -- (by design since 2.6.1-beta1: a patch's own betas (2.6.1-beta1) are later too)
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local sec = log:match("## 2%.6%.0\n(.-)\n## 2%.5%.0\n") or ""
 	check(sec:find("bank", 1, true) and sec:find("Recent Items", 1, true) and sec:find("/bs perf", 1, true), "the changelog tells of the bank's picker and bags, Recent Items and /bs perf")

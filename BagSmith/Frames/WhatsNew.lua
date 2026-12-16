@@ -24,6 +24,31 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
+	-- (2.7.0-beta1) 2.7's card. Shweep: "let's make this 2.7 a special holiday surprise update for gamepad users" and
+	-- "there will not be a 2.6.1 it will all be 2.7 now": what the three 2.6.1 betas built (the Blizzard's Bags button)
+	-- ships here, with Bind to Action Bar first. The words are his, settled line by line on 15 Dec (the heading, "A
+	-- Holiday Gift - One More Update"; "yes to picture"; the note's "since Blizzard was blocking us from using the Bind
+	-- to Action Bar UI, we just built our own (shrug)" and its last two sentences as he typed them). The picture is the
+	-- Blizzard's Bags button's own, above the bullets with where to find it, in the gold the bullets' titles wear; the
+	-- note is set in italics (WN.Italic, since the 2.6.1 betas). A new minor release: it opens by itself, once.
+	{ v = "2.7.0", heading = "A Holiday Gift - One More Update",
+		art = { file = "Interface\\AddOns\\BagSmith\\Media\\ui-blizzard-bags-large.tga", caption = "The new 'Blizzard's Bags' button, at the top right of your bags beside 'Global Inventory'." },
+		items = {
+		"|cfffac775Bind to Action Bar:|r with a gamepad, press Y on something you can use and pick 'Bind to Action Bar'. Press the button you want it on, and it's there.",
+		"|cfffac775See Before You Choose:|r the chooser shows your whole bar, so free buttons are easy to find. It asks before replacing anything, and X takes back the last change.",
+		-- (2.7.0-beta8, Shweep, with beta7 tested well: "can we add to What's new? as part of production, show me suggested text
+		-- first"; of the text, "yes can fold 4 into 3" and "keep the new ones") Hiding the button is the button's own last
+		-- sentence now (it was an item of its own, "Hide It If You Like"), and three more follow, for what the betas added
+		-- after the card was written: the loot window in front, the Disenchant Helper counting every disenchant, the item
+		-- menu's icons. Six items.
+		"|cfffac775A Button for Blizzard's Bags:|r for the few other things only Blizzard's bags can do, click the new button at the top right of your bags and Blizzard's own bags open this once. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it. To hide the button, turn on 'Hide the Blizzard's Bags Button' in Settings > General.",
+		"|cfffac775Your Loot in Plain View:|r the loot window now stays in front of your bags, whether it's the game's own or another addon's. If the two share a spot on your screen, your loot is never hidden.",
+		"|cfffac775Every Disenchant Counts:|r the Disenchant Helper now counts items you disenchant yourself, not only the ones started with its 'Disenchant' button, and it learns from them too.",
+		"|cfffac775Icons in the Item Menu:|r every entry in an item's menu has its own icon now, so each one is quicker to spot.",
+	}, note = "Why a button for Blizzard's bags? Blizzard blocks addons from starting certain actions, so there are still a few things BagSmith's bags can't do for you. The button is there for those times. And since Blizzard was blocking us from using their Bind to Action Bar UI, we just shrugged and built our own. Think of this update as a holiday gift for everyone who plays with a gamepad, and the 'real' final update before the holiday break. Happy holidays!",
+	-- Someone who comes straight from 2.5 or earlier lands on this card, with 2.6's own a tab away and never opened for
+	-- them: one more bullet says so, for them alone (WN:Items).
+	remind = { before = "2.6.0", text = "|cfffac775New to 2.6?|r Click the 2.6 tab above for everything else that's new, like seeing the bags your alts have equipped." } },
 	-- (2.6.0-beta5) the 2.6 card, drafted; (2.6.0-beta6) in Shweep's words ("Feel free to slightly improve, but these are a
 	-- bit closer to what I want", "don't need 6 shown to players": five, /bs perf left to the changelog), tidied only where
 	-- the cards' own rules ask (a body starts lower-case, no dash between sentences). (2.6.0-beta7) The first item says it
@@ -347,7 +372,14 @@ WN.MAX_SHOWN = 5   -- releases with a tab (five fit on one row in both skins)
 WN.URL = "https://www.curseforge.com/wow/addons/bagsmith/files/all"
 -- 440 since 0.14: bullets wrap less, the card is shorter; (1.9.0-beta11, Shweep: "5-10% wider") 476, about 8% more;
 -- (1.9.0-beta23, Shweep: "extend What's New about 5-10% in width") 512, about 7.5% more
-local WIDTH, PAD, LOGO = 512, 16, 32
+-- (2.7.0-beta9, Shweep, with two screenshots of the 2.7 card: "scroll fell outside the classics' and moderns' what's new
+-- window ... Should we consider a wider window and/or put scroll into the body of the notes"; asked how 2.7 should show,
+-- "Wider card") The card is 612 wide (512 before): the notes wrap into fewer lines, so the six items of 2.7 and its note
+-- show whole at the height the card has always kept (WN.MAX_BODY). Why 612: worked out from the line breaks in his two
+-- screenshots, the 2.7 notes are about 394 tall at 512, about 369 at 572, 358 at 600 (two short of the limit) and 348
+-- from 612 to 624, a line to spare. Only his game's own font can say for sure; if it says otherwise the notes scroll,
+-- with the bar inside the window (below).
+local WIDTH, PAD, LOGO = 612, 16, 32
 
 -- "0.11.0-beta2" -> { 0, 11, 0 }; a beta counts as its release.
 local function parse(v)
@@ -674,20 +706,106 @@ WN.CHANGELOG_LINE = "|cfffac775Previous Updates & Patches:|r See full changelog 
 local ITEM_GAP, INDENT, MAX_SCREEN = 6, 10, 0.85
 local NOTE_GAP = 22   -- (1.9.8-beta2) the room above an entry's note: set apart from the bullets, a line or two down
 WN.NOTE_GAP = NOTE_GAP
+-- (2.6.1-beta1, Shweep: "subtext in the what's new card, like an italicized font") A note is set in italics: Inter
+-- Italic (Media/Fonts, cut to the same Latin characters as BagSmith's Inter), at the size of the game's small text. The
+-- game has no italic face of its own. The file is new with this update, so a game that was running when the update
+-- came hasn't seen it until it restarts, and the note stays in the game's own face.
+-- (2.7.0-beta10, Shweep on beta9: "somehow we lost the italicized font for 2.7 what's new") The italics were set on
+-- the note's own text (its SetFont). On Forever a text is refused a font file the game hasn't drawn yet (false, its face
+-- unchanged) until a drawn text has asked for it (Core/Fonts.lua, 1.9.0-beta19), so the note opened in the game's own
+-- face and turned italic only after the card had been drawn again a time or two. Nobody saw that while the note opened
+-- below the fold (beta8 and before); beta9 shows it at once. Now the note wears a font object of its own, as the Font
+-- setting's texts do: a font object takes a file the game hasn't drawn yet, and the texts made from it ask for the file
+-- as they draw. No text is given the file itself. The game's own face stays for a client without font objects, a file
+-- the client doesn't have (a game that was running when it came), or a refusal.
+WN.NOTE_FONT = "Interface\\AddOns\\BagSmith\\Media\\Fonts\\Inter-Italic.ttf"
+WN.NOTE_FONT_OBJECT = "BagSmithWhatsNewNoteFont"
+function WN.NoteFont()
+	if type(CreateFont) ~= "function" then return nil end
+	if not (ns.Fonts and ns.Fonts.Usable and ns.Fonts:Usable(WN.NOTE_FONT)) then return nil end
+	local game = _G.GameFontHighlightSmall
+	local size = 10
+	if game and game.GetFont then local _, h = game:GetFont(); size = tonumber(h) or 10 end
+	local font = _G[WN.NOTE_FONT_OBJECT]
+	if not font then
+		font = CreateFont(WN.NOTE_FONT_OBJECT)
+		if not (font and font.SetFont) then return nil end
+		-- built from scratch, never with CopyFontObject (1.8.0-beta19: a copy can share the game's own font underneath)
+		if game and game.GetShadowColor and font.SetShadowColor then font:SetShadowColor(game:GetShadowColor()) end
+		if game and game.GetShadowOffset and font.SetShadowOffset then font:SetShadowOffset(game:GetShadowOffset()) end
+		if game and game.GetTextColor and font.SetTextColor then font:SetTextColor(game:GetTextColor()) end
+	end
+	if WN.noteFontSize ~= size then
+		local ok, res = pcall(font.SetFont, font, WN.NOTE_FONT, size, "")
+		if not ok or res == false then WN.noteFontSize = nil; return nil end   -- (only a refusal: an error, or false; no word at all is a yes)
+		WN.noteFontSize = size
+	end
+	return font
+end
+function WN.Italic(fs)
+	local font = WN.NoteFont()
+	if font then fs:SetFontObject(font); return true end
+	fs:SetFontObject(GameFontHighlightSmall)   -- (the game's own face, which always shows)
+	return false
+end
+-- (2.7.0-beta10) The italic file may be drawn for the first time as the card opens, and a text can't be sure of its
+-- height before its file is there. So the note's height is looked at again once it has been drawn: if it is not what
+-- the card was laid out with, the card is laid out once more, on the same page. At most twice for each time a page is
+-- opened; a closed card is left alone.
+WN.NOTE_LOOKS = { 0, 0.2 }
+function WN:WatchNote(f)
+	if not (f.noteH and C_Timer and C_Timer.After) then return end
+	local function look()
+		if not f:IsShown() or not (f.noteH and f.note and f.note:IsShown()) then return end
+		if math.abs((f.note:GetStringHeight() or 0) - f.noteH) < 0.5 or (f.noteAgain or 0) >= 2 then return end
+		f.noteAgain = (f.noteAgain or 0) + 1
+		WN:Fill(f.entries, f.sel, f.sub)
+	end
+	for _, after in ipairs(WN.NOTE_LOOKS) do C_Timer.After(after, look) end
+end
+-- (2.6.1-beta1) An entry's picture (art): a button's icon on a faint plate, in the gold the bullets' titles wear, with
+-- a line beside it saying where to find it. Under the heading, above the bullets.
+local ART, ART_PLATE, ART_TOP, ART_GAP = 32, 40, 6, 10
+WN.ART, WN.ART_PLATE = ART, ART_PLATE
+WN.ART_COLOR = { 0.98, 0.78, 0.46 }   -- fac775
+WN.ART_FALLBACK = "Interface\\AddOns\\BagSmith\\Media\\ui-bagbar.tga"
+local function artHeight(captionH) return ART_TOP + math.max(ART_PLATE, captionH or 0) + 2 end
 -- (1.7.0-beta12, Shweep) The body is at most this tall (about what the 1.6 release needs), so the card keeps the size
 -- players know; a longer release scrolls. BAR_W: the room its scrollbar takes on the right while it scrolls.
 WN.MAX_BODY = 360
 local BAR_W = 32
--- One release's body height (heading and bullets) at this width, measured
--- with one hidden string (so the card can be as tall as the tallest tab).
+-- One release's body height (heading and bullets) at this width, measured without drawing it (so the card can be as
+-- tall as the tallest tab).
+-- (2.7.0-beta9) Measured with strings made and treated exactly as the ones that are drawn: one for the heading, one for
+-- the bullets and the picture's line, one for the note, each a child of the notes' own frame, each only ever wearing its
+-- own face. Until now one hidden string on the window did all three, changing face as it went (the heading's, the
+-- bullets', the note's italics by SetFont, and back). In Shweep's game that came out shorter than the text then drawn:
+-- the card took the 2.7 notes to fit, kept them full width, and the scrollbar showed outside the window.
+-- They hold nothing once measured (never a link to click) and are never seen.
+local function meter(f, key)
+	f.meters = f.meters or {}
+	local m = f.meters[key]
+	if not m then
+		m = f.content:CreateFontString(nil, "OVERLAY", key == "note" and "GameFontHighlightSmall" or key == "head" and "GameFontNormal" or "GameFontHighlight")
+		m:SetJustifyH("LEFT"); m:SetWordWrap(true)
+		m:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, 0)
+		m:SetAlpha(0)
+		f.meters[key] = m
+	end
+	return m
+end
 local function measure(f, e, textW)
-	local m = f.measure
-	if not m then m = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); m:SetWordWrap(true); m:Hide(); f.measure = m end
-	m:SetFontObject(GameFontNormal); m:SetWidth(textW); m:SetText(e.heading or ("BagSmith " .. tostring(e.v)))
-	local y = m:GetStringHeight() + 2
-	m:SetFontObject(GameFontHighlight); m:SetWidth(textW - INDENT)
-	for _, text in ipairs(WN:Items(e)) do m:SetText(text); y = y + ITEM_GAP + m:GetStringHeight() end
-	if e.note then m:SetFontObject(GameFontHighlightSmall); m:SetWidth(textW); m:SetText(e.note); y = y + NOTE_GAP + m:GetStringHeight() end
+	local head, item, note = meter(f, "head"), meter(f, "item"), meter(f, "note")
+	head:SetFontObject(GameFontNormal); head:SetWidth(textW); head:SetText(e.heading or ("BagSmith " .. tostring(e.v)))
+	local y = head:GetStringHeight() + 2
+	if e.art then
+		item:SetWidth(textW - ART_PLATE - ART_GAP); item:SetText(e.art.caption or "")
+		y = y + artHeight(item:GetStringHeight())
+	end
+	item:SetFontObject(GameFontHighlight); item:SetWidth(textW - INDENT)
+	for _, text in ipairs(WN:Items(e)) do item:SetText(WN.Linkify(text)); y = y + ITEM_GAP + item:GetStringHeight() end   -- (the text as drawn, links and all)
+	if e.note then WN.Italic(note); note:SetWidth(textW); note:SetText(e.note); y = y + NOTE_GAP + note:GetStringHeight() end
+	head:SetText(""); item:SetText(""); note:SetText("")
 	return y + 4
 end
 
@@ -755,6 +873,7 @@ end
 
 function WN:Select(i)
 	if not card or not card.entries or not card.entries[i] then return end
+	card.noteAgain = nil
 	self:Fill(card.entries, i)
 end
 -- (1.9.2-beta1) one of the open release's updates; opening it clears its NEW
@@ -763,6 +882,7 @@ function WN:SelectPatch(j)
 	local p = g and g.patches and g.patches[j]
 	if not p then return end
 	self:MarkPatchSeen(p)
+	card.noteAgain = nil
 	self:Fill(card.entries, card.sel, j)
 end
 
@@ -885,14 +1005,23 @@ function WN:Fill(entries, sel, sub)
 	local bodyH = math.min(tallest, maxBody)
 	-- (1.9.8-beta4) this tab's own height: less by its extra lines of update buttons (never less than a few lines)
 	local bodyHere = math.max(60, bodyH - shift)
-	local scrolling = e ~= nil and measure(f, e, textW) > bodyHere
-	local contentW = WIDTH - (scrolling and BAR_W or 0)
+	-- (2.7.0-beta9) Whether it scrolls is decided by the notes as drawn, not by the measure alone. Measured taller than
+	-- the body: drawn narrower, beside the bar, as before. Measured to fit and then drawn taller (the measure was short):
+	-- the body takes the drawn height if the card's limit allows it, and otherwise the notes are drawn once more, narrower,
+	-- beside the bar. So the bar is only ever shown with its room inside the window.
+	f.measured = e ~= nil and measure(f, e, textW) or 0
+	local scrolling = f.measured > bodyHere
 	local fullW = textW
-	textW = contentW - PAD * 2
-	f.content:SetSize(contentW, 10)
-	local y, n, ns2, nsep = 0, 0, 0, 0
+	local contentW, contentH, n, ns2, nsep
 	f.stripes = f.stripes or {}
 	local lr, lg, lb = sk.line[1], sk.line[2], sk.line[3]
+	f.grew = nil
+	for _ = 1, 2 do   -- (the notes, drawn: once, or twice when the first came out taller than its measure and the body can't take it)
+	contentW = WIDTH - (scrolling and BAR_W or 0)
+	textW = contentW - PAD * 2
+	f.content:SetSize(contentW, 10)
+	local y = 0
+	n, ns2, nsep = 0, 0, 0
 	if e then
 		n = 1
 		local h = line(f, n)
@@ -900,6 +1029,26 @@ function WN:Fill(entries, sel, sub)
 		h:SetTextColor(1, 0.82, 0)
 		h:ClearAllPoints(); h:SetPoint("TOPLEFT", f.content, "TOPLEFT", PAD, -y); h:Show()
 		y = y + h:GetStringHeight() + 2
+		-- (2.6.1-beta1) the entry's picture and where to find it
+		if e.art then
+			local a = f.art
+			if not a then
+				a = { plate = f.content:CreateTexture(nil, "BACKGROUND"), tex = f.content:CreateTexture(nil, "ARTWORK"),
+					caption = f.content:CreateFontString(nil, "OVERLAY", "GameFontHighlight") }
+				a.plate:SetTexture("Interface\\Buttons\\WHITE8X8"); a.plate:SetSize(ART_PLATE, ART_PLATE)
+				a.tex:SetSize(ART, ART); a.tex:SetPoint("CENTER", a.plate, "CENTER", 0, 0)
+				a.caption:SetJustifyH("LEFT"); a.caption:SetWordWrap(true)
+				a.caption:SetPoint("LEFT", a.plate, "RIGHT", ART_GAP, 0)
+				f.art = a
+			end
+			if ns.SetIcon then ns.SetIcon(a.tex, e.art.file, WN.ART_FALLBACK) else a.tex:SetTexture(e.art.file) end
+			a.tex:SetVertexColor(WN.ART_COLOR[1], WN.ART_COLOR[2], WN.ART_COLOR[3])
+			if classic then a.plate:SetVertexColor(0, 0, 0, 0.25) else a.plate:SetVertexColor(1, 1, 1, 0.06) end
+			a.caption:SetWidth(textW - ART_PLATE - ART_GAP); a.caption:SetText(e.art.caption or ""); a.caption:SetTextColor(1, 1, 1)
+			a.plate:ClearAllPoints(); a.plate:SetPoint("TOPLEFT", f.content, "TOPLEFT", PAD, -(y + ART_TOP))
+			a.plate:Show(); a.tex:Show(); a.caption:Show()
+			y = y + artHeight(a.caption:GetStringHeight())
+		end
 		for bi, text in ipairs(WN:Items(e)) do
 			n = n + 1
 			local s2 = line(f, n)
@@ -936,6 +1085,7 @@ function WN:Fill(entries, sel, sub)
 				f.note = f.content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 				f.note:SetJustifyH("LEFT"); f.note:SetWordWrap(true)
 			end
+			f.noteItalic = WN.Italic(f.note)   -- (2.6.1-beta1) in italics
 			y = y + NOTE_GAP
 			f.note:SetWidth(textW); f.note:SetText(e.note); f.note:SetTextColor(unpack(sk.muted))
 			f.note:ClearAllPoints(); f.note:SetPoint("TOPLEFT", f.content, "TOPLEFT", PAD, -y); f.note:Show()
@@ -943,16 +1093,28 @@ function WN:Fill(entries, sel, sub)
 		end
 	end
 	if f.note and not (e and e.note) then f.note:Hide() end
+	if f.art and not (e and e.art) then f.art.plate:Hide(); f.art.tex:Hide(); f.art.caption:Hide() end
 	for i = n + 1, #f.lines do f.lines[i]:Hide() end
 	for i = ns2 + 1, #f.stripes do f.stripes[i]:Hide() end
 	for i = nsep + 1, #f.seps do f.seps[i]:Hide() end
 	-- Dashes only beside bullets (the heading shares the line pool but has none).
 	for i, d in pairs(f.dashes) do d:SetShown(i >= 2 and i <= n) end   -- sparse: only bullet positions have one
 	for _, d in ipairs(f.dividers) do d:Hide() end
-	local contentH = y + 4
+	contentH = y + 4
+	if scrolling or contentH <= bodyHere then break end
+	local room = maxBody - shift
+	if contentH <= room then   -- (drawn taller than measured, and the limit has the room: the body is as tall as the notes)
+		f.grew = contentH - bodyHere
+		bodyHere = contentH; bodyH = math.max(bodyH, bodyHere + shift)
+		break
+	end
+	scrolling = true
+	end   -- (the notes, drawn)
 	textW = fullW   -- (the footer below uses the card's full width)
 	-- A steady size: every release the same height (bodyH, above); the open one scrolls if it's taller.
 	f.contentH, f.bodyH = contentH, bodyHere
+	f.noteH = (e and e.note and f.note) and f.note:GetStringHeight() or nil   -- (2.7.0-beta10) looked at again once drawn
+	self:WatchNote(f)
 	f.content:SetSize(contentW, contentH)
 	f.body:ClearAllPoints(); f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(top + shift)); f.body:SetSize(contentW, bodyHere)
 	f.body:SetVerticalScroll(0)
@@ -1035,6 +1197,7 @@ end
 function WN:Open(entries, sel)
 	local f = create()
 	f.subRoom = nil   -- (1.9.8-beta4) which updates said NEW is noted afresh each time the card opens
+	f.noteAgain = nil
 	self:Fill(entries, sel)
 	-- Beside whatever it was opened from: Settings if that's showing (so the
 	-- two don't overlap), otherwise the bags window.

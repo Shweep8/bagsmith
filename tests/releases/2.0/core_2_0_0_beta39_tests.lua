@@ -192,7 +192,7 @@ do
 	n.Window:Show(); tick(M)
 	f:ClearAllPoints(); f:SetPoint("CENTER", UIParent, "CENTER", 0, 80); f.placed = true; tick(M)
 	check(hits(box(f), box(m)), "(setup) the card over the bags, both laid out")
-	m:ClearAllPoints(); m:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 1250, -100)
+	m:ClearAllPoints(); m:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 1300, -100)   -- (by design since 2.7.0-beta9: 1300, was 1250; the card is 612 wide, was 512, and reaches 1266)
 	check(not m:IsRectValid() and hits(box(f), box(m)), "(setup) the bags moved, not laid out yet: the model reads their old place")
 	check(n.WhatsNew:Follow() == false and f.points[1][1] == "CENTER", "not laid out yet: nothing moves on a stale place")
 	tick(M)

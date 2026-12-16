@@ -27,7 +27,7 @@
 	local V = n.Window.main
 	local G = V.btnGlobal
 	check(G and G:IsShown() and G:GetPoint(1) == "RIGHT" and select(2, G:GetPoint(1)) == V.btnTravel, "the globe sits left of Travel Mode")
-	check(select(2, V.titleDivider:GetPoint(1)) == G, "and the divider moved to its left")
+	check(select(2, V.titleDivider:GetPoint(1)) == V.btnBlizzard and select(2, V.btnBlizzard:GetPoint(1)) == G, "and the divider moved to its left")   -- (by design since 2.6.1-beta1: the Blizzard's Bags button sits left of the globe, and the divider left of that)
 	check(V:TitleForms()[1] == "Bags", "the title reads Bags")
 	V.st.filters.text = "cloth"; V.st.sheet = "All"
 	G:GetScript("OnClick")(G); M.runTimers(); M.runTimers()

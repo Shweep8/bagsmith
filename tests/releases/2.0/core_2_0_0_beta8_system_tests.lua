@@ -306,7 +306,8 @@ local G_MINIMAP = "[x] minimap: Show Minimap Button (i) " .. MINIMAP_HELP
 local G_FADE = "[ ] minimapFade: Fade Minimap Button (i) " .. FADE_HELP
 local G_TOP = { "<General>", "T: " .. GENERAL_TEXT, G_BAG, G_MINIMAP, G_FADE, "(More)" }
 local G_TIPS = { "[x] tipInventory: Show Inventory in Item Tooltips // " .. TIP_INV_HELP, "[x] tipAHPrice: Show AH Price in Item Tooltips // " .. TIP_AH_HELP, "[x] helpTips: Show Help Tooltips // " .. HELP_TIPS_HELP }
-local G_BLIZZ = { "[x] replaceBank: Replace the Bank Window // " .. BANK_HELP, "[ ] hideBlizzBagBar: Hide Blizzard's Bag Bar // " .. BAR_HELP }
+local BTN_HELP = "Hides the 'Blizzard's Bags' button at the top right of your bags."   -- (by design since 2.6.1-beta2: Shweep, "the setting description is hard to understand for this")   -- (by design since 2.6.1-beta1: Hide the Blizzard's Bags Button, a third row in Blizzard's Interface; core_2_6_1_beta1_tests.lua)
+local G_BLIZZ = { "[x] replaceBank: Replace the Bank Window // " .. BANK_HELP, "[ ] hideBlizzBagBar: Hide Blizzard's Bag Bar // " .. BAR_HELP, "[ ] hideBlizzBagsBtn: Hide the Blizzard's Bags Button // " .. BTN_HELP }
 local G_NOTICES = { "[ ] quiet: Hide the Login Message // " .. QUIET_HELP, "[x] whatsNew: Show What's New After Updates // " .. WHATSNEW_HELP }
 local G_M1, G_M2, G_M3 = "Tooltips = All three on", "Blizzard's Interface = Bank window replaced, bag bar shown", "Notices = Login message on, What's New on"
 local KEY_ROWS = { "key BAGSMITH_MARKJUNK: Mark as Junk = Not Set", "key BAGSMITH_FAVORITE: Favorite Item = Not Set", "key BAGSMITH_CURRENCYITEM: Track as Currency = Not Set",
@@ -659,7 +660,7 @@ end
 ------------------------------------------------------------------------
 -- each page with folded cards: the cards in order, and the page as words with a given card open
 local FOLDS = {
-	{ page = "general", name = "General", cards = { "Tooltips", "Blizzard's Interface", "Notices" }, rows = { 3, 2, 2 }, all = generalPage },
+	{ page = "general", name = "General", cards = { "Tooltips", "Blizzard's Interface", "Notices" }, rows = { 3, 3, 2 }, all = generalPage },   -- (by design since 2.6.1-beta1: Blizzard's Interface holds three rows)
 	{ page = "addons", name = "Addon Sources", cards = { "Auction Prices", "Gear Upgrades", "ItemTree" }, rows = { 2, 2, 1 }, all = addonsPage },   -- (by design since 2.2.0-beta1: Pawn's card became Gear Upgrades, a job card like Auction Prices, between it and ItemTree)
 	{ page = "profile", name = "Profile", cards = { "Shared Between Characters", "Profile Codes" }, rows = { 8, 3 }, all = profilePage },
 	{ page = "advanced", name = "Advanced", cards = { "Troubleshooting Commands", "Reset" }, rows = { 3, 2 }, all = advancedPage },
@@ -741,7 +742,7 @@ do
 	go(P, M, "general")
 	n.Bank.supported = false
 	click(M, more(P, "Blizzard's Interface"))
-	local want = L(G_TOP, "+ " .. G_M1, "- Blizzard's Interface = Bag bar shown", "T: " .. NO_BANK_TEXT, G_BLIZZ[2], "+ " .. G_M3)
+	local want = L(G_TOP, "+ " .. G_M1, "- Blizzard's Interface = Bag bar shown", "T: " .. NO_BANK_TEXT, G_BLIZZ[2], G_BLIZZ[3], "+ " .. G_M3)
 	check(outline(P) == want and row(P, "check", "replaceBank") == nil, "where the bank can't be replaced, Blizzard's Interface says so in a text and has no bank switch" .. parts(outline(P), want))
 	n.Bank.supported = true
 	check((n.errors or 0) == 0, "no errors")
@@ -793,7 +794,7 @@ local WAS = {
 	{ "general", rows = {
 		{ "check", "replaceBlizzardBags", BAG_NAME, BAG_HELP }, { "check", "minimap", "Show Minimap Button", MINIMAP_HELP, info = true }, { "check", "minimapFade", "Fade Minimap Button", FADE_HELP, info = true },
 		{ "check", "tipInventory", "Show Inventory in Item Tooltips", TIP_INV_HELP }, { "check", "tipAHPrice", "Show AH Price in Item Tooltips", TIP_AH_HELP }, { "check", "helpTips", "Show Help Tooltips", HELP_TIPS_HELP },
-		{ "check", "replaceBank", "Replace the Bank Window", BANK_HELP }, { "check", "hideBlizzBagBar", "Hide Blizzard's Bag Bar", BAR_HELP },
+		{ "check", "replaceBank", "Replace the Bank Window", BANK_HELP }, { "check", "hideBlizzBagBar", "Hide Blizzard's Bag Bar", BAR_HELP }, { "check", "hideBlizzBagsBtn", "Hide the Blizzard's Bags Button", BTN_HELP },   -- (by design since 2.6.1-beta1: one setting more than the page had)
 		{ "check", "quiet", "Hide the Login Message", QUIET_HELP }, { "check", "whatsNew", "Show What's New After Updates", WHATSNEW_HELP } }, btns = "" },
 	{ "keys", rows = {}, btns = "" },
 	{ "addons", rows = {
@@ -848,7 +849,7 @@ for _, skin in ipairs(LOOKS) do
 		if btns(P) ~= was.btns then wrong[#wrong + 1] = page .. "'s buttons are " .. btns(P) end
 		if #shown(P, "head") ~= 0 then wrong[#wrong + 1] = page .. " has a heading" end
 	end
-	check(pages == 6 and settings == 25 and #wrong == 0, skin .. ": with every card open, each of the six pages holds every setting and button it had, under its key, with its name and help, once, and nothing else (" .. table.concat(wrong, "; ") .. ")")   -- (by design since 2.2.0-beta1: 25 settings, Upgrade Source added)
+	check(pages == 6 and settings == 26 and #wrong == 0, skin .. ": with every card open, each of the six pages holds every setting and button it had, under its key, with its name and help, once, and nothing else (" .. table.concat(wrong, "; ") .. ")")   -- (by design since 2.2.0-beta1: 25 settings, Upgrade Source added)   -- (by design since 2.6.1-beta1: 26 settings: Hide the Blizzard's Bags Button on General)
 	check(ser(n.db) == db0 and ser(BagSmithDB.profiles) == all0 and ser(BagSmithCharDB) == char0, skin .. ": and with every card open, still nothing saved")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 	tidy()
@@ -877,7 +878,7 @@ do
 			end
 		end
 	end
-	check(count == 22, "(22 of the 23 switches of the six pages: all but Custom Sections' share)")
+	check(count == 23, "(23 of the 24 switches of the six pages: all but Custom Sections' share)")   -- (by design since 2.6.1-beta1: one switch more, Hide the Blizzard's Bags Button)
 	go(P, M, "profile")
 	local cs = row(P, "check", "shareSections")
 	check(cs and cs.box:GetChecked() == true and cs.box:IsEnabled() and n.db.shareSections == true and cs.text.text == "Custom Sections", "Custom Sections' share shows what is saved, on, and can be ticked")
@@ -1276,7 +1277,7 @@ do   -- (what a search finds does not depend on the look: the Modern look here, 
 	-- where the bank can't be replaced, the text shows with its whole card only
 	n.Bank.supported = false
 	k = find("blizzard's interface")
-	check(resultsOf(P, "General") == L("== Blizzard's Interface", "T: " .. NO_BANK_TEXT, G_BLIZZ[2]), "where the bank can't be replaced: the card whole is its text and the bag bar's switch")
+	check(resultsOf(P, "General") == L("== Blizzard's Interface", "T: " .. NO_BANK_TEXT, G_BLIZZ[2], G_BLIZZ[3]), "where the bank can't be replaced: the card whole is its text and the bag bar's switch")   -- (by design since 2.6.1-beta1: and the Blizzard's Bags button's)
 	k = find("replace the bank window")
 	check(k.replaceBank == nil and resultsOf(P, "General") == "", "and its bank switch is not found, there being none")
 	n.Bank.supported = true

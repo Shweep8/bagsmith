@@ -1,3 +1,23 @@
+## 2.7.0
+
+New:
+- With a gamepad, put anything you can use on your action bar without leaving BagSmith: press Y on it and pick 'Bind
+  to Action Bar', then press the button you want it on. You see your whole bar while you choose, it asks before
+  replacing anything, and X takes back the last change. It can't be used in combat.
+- A button for Blizzard's bags, at the top right of your bags beside 'Global Inventory'. Click it and Blizzard's own
+  bags open this once, for the few things only they can do. Close them and BagSmith is back, and 'Open with the Bag
+  Keybind' stays just as you set it. It can't be used in combat. To hide the button, turn on 'Hide the Blizzard's
+  Bags Button' in Settings > General.
+
+Changed:
+- The loot window now stays in front of your bags, whether it is the game's own or another addon's. If the two
+  share a spot on your screen, your loot is always in plain view.
+- The Disenchant Helper now counts every disenchant, not only the ones started with its 'Disenchant' button.
+  Disenchant something straight from your bags and it still learns from the result.
+- Every entry in an item's menu has its own icon now, so each one is quicker to spot.
+- The What's New window is wider, so each update's notes take fewer lines. When notes are long enough to scroll,
+  the scrollbar now sits inside the window, beside them.
+
 ## 2.6.0
 
 New:

@@ -241,7 +241,7 @@ end
 -- ("Feel free to slightly improve, but these are a bit closer to what I want", "don't need 6 shown to players")
 do
 	local n, M = boot()
-	local card = n.WhatsNew.ENTRIES[1]
+	local card = (function() for _, x in ipairs(n.WhatsNew.ENTRIES) do if x.v == "2.6.0" then return x end end return { items = {} } end)()   -- (by design since 2.6.1-beta1: found by its version: 2.6.1's update is above it in the list)
 	check(card.v == "2.6.0" and #card.items == 5, "five items")
 	local items = table.concat(card.items, "\n")
 	local body = {}
@@ -312,7 +312,7 @@ end
 do
 	local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.6%.0%-beta6\n") or toc:find("\n## Version: 2%.6%.0%-beta[7-9]") or toc:find("\n## Version: 2%.6%.0%-beta%d%d") or toc:find("\n## Version: 2%.6%.%d+\n") or toc:find("## Version: 2%.[7-9]") or toc:find("## Version: [3-9]%."), "the version: 2.6.0-beta6 or later")
+	check(toc:find("\n## Version: 2%.6%.0%-beta6\n") or toc:find("\n## Version: 2%.6%.0%-beta[7-9]") or toc:find("\n## Version: 2%.6%.0%-beta%d%d") or toc:find("\n## Version: 2%.6%.%d+\n") or toc:find("\n## Version: 2%.6%.[1-9]%d*%-beta%d+\n") or toc:find("## Version: 2%.[7-9]") or toc:find("## Version: [3-9]%."), "the version: 2.6.0-beta6 or later")   -- (by design since 2.6.1-beta1: a patch's own betas (2.6.1-beta1) are later too)
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local sec = log:match("## 2%.6%.0\n(.-)\n## 2%.5%.3\n") or ""
 	check(sec:find("Less redrawing", 1, true) and sec:find("/bs perf shows", 1, true), "the changelog's 2.6.0 section as it was")

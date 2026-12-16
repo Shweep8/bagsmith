@@ -147,7 +147,8 @@ do
 	local past = W:TabsPast("left")
 	check(past > 0, "(setup) tabs on the bags' left, " .. past .. " past their edge")
 	check(f.points[1][1] == "TOPRIGHT" and f:GetRight() <= m:GetLeft() - past and f:GetLeft() >= 0, "room on the left past the tabs: there, clear of them (" .. table.concat(box(f), ",") .. ")")
-	local n2, M2 = boot({ w = 1920, h = 1080, point = { "TOPLEFT", "UIParent", "TOPLEFT", 548, -100 }, profile = TABS })
+	-- (by design since 2.7.0-beta9: the card is 612 wide, was 512, so the bags stand 100 further right for the same room: 648, was 548)
+	local n2, M2 = boot({ w = 1920, h = 1080, point = { "TOPLEFT", "UIParent", "TOPLEFT", 648, -100 }, profile = TABS })
 	local f2 = byHand(n2, M2)
 	n2.Window:Show(); tick(M2)
 	local m2 = n2.Window.main.frame

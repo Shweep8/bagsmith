@@ -49,7 +49,7 @@ end
 -- you can see the actual bags not just what is in them")
 do
 	local n, M = boot()
-	local card = n.WhatsNew.ENTRIES[1]
+	local card = (function() for _, x in ipairs(n.WhatsNew.ENTRIES) do if x.v == "2.6.0" then return x end end return { items = {} } end)()   -- (by design since 2.6.1-beta1: found by its version: 2.6.1's update is above it in the list)
 	check(card.v == "2.6.0" and #card.items == 5, "the 2.6 card, five items")
 	local first = card.items[1]
 	check(first:find("^|cfffac775See the Bags Your Alts Have Equipped:|r "), "its first title names the bags an alt has equipped (" .. first:sub(1, 60) .. ")")
@@ -72,7 +72,7 @@ end
 do
 	local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 	local toc = slurp("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.6%.0%-beta7\n") or toc:find("\n## Version: 2%.6%.0%-beta[89]") or toc:find("\n## Version: 2%.6%.0%-beta%d%d") or toc:find("\n## Version: 2%.6%.%d+\n") or toc:find("## Version: 2%.[7-9]") or toc:find("## Version: [3-9]%."), "the version: 2.6.0-beta7 or later")
+	check(toc:find("\n## Version: 2%.6%.0%-beta7\n") or toc:find("\n## Version: 2%.6%.0%-beta[89]") or toc:find("\n## Version: 2%.6%.0%-beta%d%d") or toc:find("\n## Version: 2%.6%.%d+\n") or toc:find("\n## Version: 2%.6%.[1-9]%d*%-beta%d+\n") or toc:find("## Version: 2%.[7-9]") or toc:find("## Version: [3-9]%."), "the version: 2.6.0-beta7 or later")   -- (by design since 2.6.1-beta1: a patch's own betas (2.6.1-beta1) are later too)
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local sec = log:match("## 2%.6%.0\n(.-)\n## 2%.5%.3\n") or ""
 	local fixed = sec:match("\nFixed:\n(.*)$") or ""

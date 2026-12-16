@@ -173,7 +173,7 @@ end)()
 	G:GetScript("OnClick")(G); M.runTimers(); M.runTimers()
 	n:Set("skin", "modern"); M.runTimers(); M.runTimers()
 	if not V.classicApplied then
-		check(select(2, G:GetPoint(1)) == V.btnTravel and select(2, V.titleDivider:GetPoint(1)) == G, "back to Modern: left of Travel Mode again, the divider beside it")
+		check(select(2, G:GetPoint(1)) == V.btnTravel and select(2, V.titleDivider:GetPoint(1)) == V.btnBlizzard and select(2, V.btnBlizzard:GetPoint(1)) == G, "back to Modern: left of Travel Mode again, the divider beside it")   -- (by design since 2.6.1-beta1: the divider is left of the Blizzard's Bags button, which sits left of the globe)
 	end
 	check((n.errors or 0) == 0, "no errors")
 end)()

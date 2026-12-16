@@ -20,6 +20,7 @@ local Skins = ns.Skins
 -- A small menu. items: { text, onClick, checked, disabled, title, gap }
 ------------------------------------------------------------------------
 local MENU_W, ROW_H, MENU_MAX = 220, 20, 300
+local MENU_ICON = 14   -- a row's icon: a square this size, where a tick would go
 ns.MENU_TWO_STEP = 5   -- (2.5.0-beta4) seconds a two-press entry waits for its second press
 -- (1.8.0) it.font: the row's text in that font file, at the row's size. Without one, the text goes back to its font
 -- object's own face: a face set directly stays until set again (the font object alone doesn't undo it, beta2's bug:
@@ -320,7 +321,16 @@ function ns.DrawMenu(m, items)
 			-- An icon on the left (undo, star, pouch, wallet), where a check would go.
 			if it.icon then
 				r.icon:SetTexture(it.icon)
-				if it.iconTint then r.icon:SetVertexColor(it.iconTint[1], it.iconTint[2], it.iconTint[3]) else r.icon:SetVertexColor(0.9, 0.88, 0.82) end
+				-- (2.7.0-beta4) a greyed row's icon is greyed with its words (unless it has a color of its own)
+				if it.iconTint then r.icon:SetVertexColor(it.iconTint[1], it.iconTint[2], it.iconTint[3])
+				elseif it.disabled then r.icon:SetVertexColor(s.muted[1], s.muted[2], s.muted[3])
+				else r.icon:SetVertexColor(0.9, 0.88, 0.82) end
+				-- (2.7.0-beta4) a picture that isn't square keeps its shape (it.iconSize: the key, the bag bar), in the
+				-- middle of the place a square one takes
+				local iw, ih = MENU_ICON, MENU_ICON
+				if it.iconSize then iw, ih = it.iconSize[1], it.iconSize[2] end
+				r.icon:SetSize(iw, ih)
+				r.icon:ClearAllPoints(); r.icon:SetPoint("LEFT", 6 + (MENU_ICON - iw) / 2, 0)
 				r.icon:Show()
 			else
 				r.icon:Hide()
@@ -622,6 +632,20 @@ local POUCH = "Interface\\AddOns\\BagSmith\\Media\\ui-pouch.tga"
 local WALLET = "Interface\\AddOns\\BagSmith\\Media\\ui-wallet.tga"
 local CHAT = "Interface\\AddOns\\BagSmith\\Media\\ui-chat.tga"   -- (2.5.0-beta4, Shweep: "Share in Chat needs a Chat bubble icon")
 local DE_ICON = "Interface\\AddOns\\BagSmith\\Media\\ui-disenchant.tga"
+-- (2.7.0-beta4, Shweep on the item's menu: "can we give the other actions here their own icons / move to section would us
+-- the same icon as sections in settings / give me ideas for others", then of the ideas: "all those icons sound good and a
+-- red X is preferred") Every entry of the item's menu has an icon now, each one a picture BagSmith already uses for the
+-- same thing: the gamepad for Bind to Action Bar (Frames/BindBar.lua), two separate squares for Split Stack (the stacks'
+-- "not merged" mark), Settings' own Sections icon for Move to Section, a pawprint for Feed Pet, the bag bar's mark for
+-- swapping a bag in, the key for the note on a key, the Gear Sets button's sword and shield for "In gear set", and a red
+-- X for Destroy. The key and the bag bar's mark are not square, so they keep their shape (iconSize).
+local M_ICON = "Interface\\AddOns\\BagSmith\\Media\\"
+S.ICONS = {
+	bind = M_ICON .. "ui-controller.tga", split = M_ICON .. "ui-merge-off.tga", sections = M_ICON .. "ui-set-sections.tga",
+	feed = M_ICON .. "ui-paw.tga", swap = M_ICON .. "ui-bagbar.tga", key = M_ICON .. "ui-key.tga",
+	gearSet = M_ICON .. "ui-sword-shield.tga", destroy = M_ICON .. "ui-close.tga",
+}
+S.ICON_SIZES = { key = { 7, 14 }, swap = { 16, 4 } }
 S.KEY_NOTE = "Keys always stay in Keys."
 S.MOVE_ROW = "Move to Section"   -- (2.5.0-beta17) one row; its sections in a list beside the menu
 S.MOVE_HERE = "Move Here"
@@ -733,11 +757,15 @@ function S:ControllerActions(rec, owner)
 	-- the slot), so they are offered only for an item that is in that slot of your own bags now: never for a saved
 	-- item of another character, a Global Inventory row, or a slot that holds something else by now.
 	if rec.global or (C_Container and C_Container.GetContainerItemInfo and not (info and info.itemID == rec.itemID)) then return out end
+	-- (2.7.0-beta1, Shweep: "Bind to Action Bar", the holiday surprise for gamepad players) first, for an item you can
+	-- use: BagSmith's own chooser of a bar button (Frames/BindBar.lua); greyed in combat, when the game locks the bars
+	local bind = ns.BindBar and ns.BindBar.MenuEntry and ns.BindBar:MenuEntry(rec, owner)
+	if bind then out[#out + 1] = bind end
 	local count = (info and info.stackCount) or rec.count or 1
 	if count > 1 and not (info and info.isLocked) and owner then
 		-- (2.5.0-beta6) the amount on the row, from 1; A splits that many off
 		local split = { amount = 1, count = count, max = count - 1 }
-		local it = { text = S.SPLIT, split = split, tip = S.SPLIT_TIP, onClick = function() S:SplitFromMenu(rec, split.amount) end }
+		local it = { text = S.SPLIT, icon = S.ICONS.split, split = split, tip = S.SPLIT_TIP, onClick = function() S:SplitFromMenu(rec, split.amount) end }
 		it.value = S.SplitValue(split)
 		it.valueWidest = S.SplitValue({ amount = split.max, count = count })
 		split.item = it
@@ -750,12 +778,13 @@ function S:ControllerActions(rec, owner)
 			onClick = function() ns:Print(S.MENU_REFUSED, "Try the Disenchant Helper instead.") end }
 	end
 	-- (2.5.0-beta16, a tester on beta15: "Put on action bar option is not working, it's instantly cause action block")
-	-- No Put on Action Bar here (beta5 to beta15): the game's own way, its action bar edit mode (BindItem), only works
-	-- from the game's own bag menu. Started from an addon's menu, its controller bars ran under BagSmith's mark and the
-	-- game blocked them (SetPreferredGamepadInteractTarget), and a pcall can't catch that. Dragging with the mouse works.
+	-- The game's own way is not used (beta5 to beta15 did): its action bar edit mode (BindItem) only works from the
+	-- game's own bag menu. Started from an addon's menu, its controller bars ran under BagSmith's mark and the game
+	-- blocked them (SetPreferredGamepadInteractTarget), and a pcall can't catch that. (2.7.0-beta1) Bind to Action Bar,
+	-- above, is BagSmith's own chooser instead and never opens that screen.
 	local class = UnitClass and select(2, UnitClass("player"))
 	if class == "HUNTER" and UnitExists and UnitExists("pet") and not (UnitIsDead and UnitIsDead("pet")) and rec.classID == 0 and rec.subclassID == 5 then
-		out[#out + 1] = { text = "Feed Pet",
+		out[#out + 1] = { text = "Feed Pet", icon = S.ICONS.feed,
 			macro = ("/cast %s\n/use %d %d"):format(spellName(S.FEED_PET_SPELL, "Feed Pet"), rec.bag, rec.slot),
 			onClick = function() ns:Print(S.MENU_REFUSED, "Use Feed Pet from your spellbook or action bar instead.") end }
 	end
@@ -844,7 +873,7 @@ function S:ItemMenu(rec, owner, opts)
 	local isKey = own == "Keys"
 	if isKey then
 		items[1].gap = false
-		items[#items + 1] = { text = S.KEY_NOTE, disabled = true, gap = true }
+		items[#items + 1] = { text = S.KEY_NOTE, icon = S.ICONS.key, iconSize = S.ICON_SIZES.key, disabled = true, gap = true }
 	end
 	-- In a gear set: it shows in the set's section whatever its section is,
 	-- so say so right under the name.
@@ -852,7 +881,7 @@ function S:ItemMenu(rec, owner, opts)
 	if sets then
 		items[1].gap = false
 		local names = #sets == 1 and sets[1] or (table.concat(sets, ", ", 1, #sets - 1) .. " and " .. sets[#sets])
-		items[#items + 1] = { text = (#sets == 1 and "In gear set %s" or "In gear sets %s"):format(names), disabled = true, gap = not moved }
+		items[#items + 1] = { text = (#sets == 1 and "In gear set %s" or "In gear sets %s"):format(names), icon = S.ICONS.gearSet, disabled = true, gap = not moved }
 	end
 	-- (2.5.0-beta4) with a controller, what the game's own bags offer first: Split Stack, Disenchant, Feed Pet
 	if ctl then
@@ -868,7 +897,7 @@ function S:ItemMenu(rec, owner, opts)
 	local H = ns.SwapHint
 	if H and H.CanOfferFor and not rec.global and not ns.ui.owner and H:CanOfferFor(rec.bag, rec.slot, id) then
 		items[#items].gap = false
-		items[#items + 1] = { text = H.MENU_ENTRY, onClick = guard(function() H:OfferFor(rec.bag, rec.slot, id, owner) end), gap = true }
+		items[#items + 1] = { text = H.MENU_ENTRY, icon = S.ICONS.swap, iconSize = S.ICON_SIZES.swap, onClick = guard(function() H:OfferFor(rec.bag, rec.slot, id, owner) end), gap = true }
 	end
 	-- Moved: the way back comes first, right under the name.
 	if moved and not isKey then
@@ -901,7 +930,7 @@ function S:ItemMenu(rec, owner, opts)
 			list.selectWord = S.MOVE_HERE   -- the controller's strip, while in the list
 			return list
 		end
-		items[#items + 1] = { text = S.MOVE_ROW, value = current and S:Label(current) or nil, sub = sectionList, gap = true }
+		items[#items + 1] = { text = S.MOVE_ROW, icon = S.ICONS.sections, value = current and S:Label(current) or nil, sub = sectionList, gap = true }
 	end
 	if ns.Marks then
 		local fav = ns.Marks:IsFavorite(id)
@@ -922,7 +951,7 @@ function S:ItemMenu(rec, owner, opts)
 		items[#items + 1] = { text = S.SHARE, icon = CHAT, onClick = function() S:ShareInChat(rec) end }
 		-- (2.5.0-beta4) Destroy, last and apart: a press asks on the row, a second does it
 		items[#items].gap = true
-		items[#items + 1] = { text = S.DESTROY, color = S.DESTROY_COLOR, twoStep = S.DESTROY_AGAIN, onClick = function() S:DestroyFromMenu(rec) end }
+		items[#items + 1] = { text = S.DESTROY, icon = S.ICONS.destroy, iconTint = S.DESTROY_COLOR, color = S.DESTROY_COLOR, twoStep = S.DESTROY_AGAIN, onClick = function() S:DestroyFromMenu(rec) end }
 	end
 	local m = ns.ShowMenu(items, owner)
 	-- (2.5.0-beta17) the Move to Section key: the menu with its sections already out

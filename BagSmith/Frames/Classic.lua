@@ -939,6 +939,12 @@ function Classic:Apply(view, on)
 			view.btnGlobal:ClearAllPoints()
 			view.btnGlobal:SetPoint("RIGHT", view.btnTravel, "LEFT", on and view.classicClose and -1 or 0, 0)
 		end
+		-- (2.6.1-beta1) Blizzard's Bags follows them: a fourth red button in the title strip, left of the globe
+		if view.btnBlizzard then
+			redButton(view.btnBlizzard, on, TRAVEL_SIZE)
+			view.btnBlizzard:ClearAllPoints()
+			view.btnBlizzard:SetPoint("RIGHT", view.btnGlobal or view.btnTravel, "LEFT", on and view.classicClose and -1 or 0, 0)
+		end
 		view.btnTravel:ClearAllPoints()
 		view.btnSettings:ClearAllPoints()
 		if view.titleDivider then view.titleDivider:SetShown(not on) end
@@ -946,6 +952,7 @@ function Classic:Apply(view, on)
 			view.btnTravel:SetPoint("RIGHT", view.classicClose, "LEFT", -1, TRAVEL_LIFT)
 			view.btnTravel:SetFrameLevel(view.classicClose:GetFrameLevel())
 			if view.btnGlobal then view.btnGlobal:SetFrameLevel(view.classicClose:GetFrameLevel()) end
+			if view.btnBlizzard then view.btnBlizzard:SetFrameLevel(view.classicClose:GetFrameLevel()) end
 			note(("Travel Mode button %d px, %d px up, in line with the close button's face"):format(TRAVEL_SIZE, TRAVEL_LIFT), true)
 			-- (2.0.0-beta19, Shweep: "Yes") the row ends at the window's edge, where Modern's close button ends (it is hidden
 			-- here: the red X is in the title strip), in line with the search row and the toolbar under it. It stopped at
@@ -955,6 +962,7 @@ function Classic:Apply(view, on)
 			view.btnTravel:SetPoint("RIGHT", view.closeBtn, "LEFT", 0, 0)
 			view.btnTravel:SetFrameLevel(view.title:GetFrameLevel() + 1)
 			if view.btnGlobal then view.btnGlobal:SetFrameLevel(view.title:GetFrameLevel() + 1) end
+			if view.btnBlizzard then view.btnBlizzard:SetFrameLevel(view.title:GetFrameLevel() + 1) end
 			view.btnSettings:SetPoint("RIGHT", view.titleDivider or view.btnTravel, "LEFT", view.titleDivider and -4 or 0, 0)
 		end
 	end

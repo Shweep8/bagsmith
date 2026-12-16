@@ -3,7 +3,7 @@
 -- NEW, on one row with no wrapping. (1) "yes": the row wraps onto another line. (2) "yes option 1": closing the card
 -- counts every update listed as seen, so NEW means "arrived since you last had this open". (3) a cap: "not now".
 
-local CARD_W, PAD = 512, 16
+local CARD_W, PAD = 612, 16   -- (by design since 2.7.0-beta9: the card is 612 wide, was 512)
 local function boot(db, prof)
 	package.loaded.mock = nil
 	local M = require("mock")

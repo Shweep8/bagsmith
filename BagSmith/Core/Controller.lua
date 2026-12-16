@@ -265,6 +265,10 @@ end
 function C:ShowHint(view, which, show)
 	local h = view.ctlHints and view.ctlHints[which]
 	if not h then return end
+	-- (2.7.0-beta4) a window that keeps the triggers for itself has the gamepad (Bind to Action Bar's chooser, f.ctlNoJump):
+	-- no window says a trigger would go to it (the game asks for these from the windows beside the one it is on)
+	local pf = self.popupFocus
+	if show and pf and pf.ctlNoJump then show = false end
 	if show then self:PlaceHint(view, h); self:RaiseFocusArt(view); h:Show() else h:Hide() end
 end
 local function makeHints(view)
@@ -363,12 +367,15 @@ function C:HideGameFrames(view)
 		pcall(M.FrameHidden, M, frame)
 	end
 	if view.isBank and ns.Bank and ns.Bank.Replacing and ns.Bank:Replacing() then hide(_G.BankFrame) end
-	hide(_G.ContainerFrameCombinedBags)
+	-- (2.6.1-beta1) not during a visit to Blizzard's bags (Core/Hooks.lua): they are on the screen then, the player's to
+	-- steer, whichever of BagSmith's other windows opens beside them
+	if not (ns.Hooks and ns.Hooks.visiting) then hide(_G.ContainerFrameCombinedBags) end
 end
 -- A window hidden: the game is told at once, or once the fight is over.
 function C:Hidden(view)
 	view.ctlShowToken = (view.ctlShowToken or 0) + 1
 	if self:MovingSizing(view) then self:MoveSizeEnd(true) end   -- (2.5.0-beta12) closed while moving or sizing: kept
+	if self.bindBar and ns.BindBar then ns.BindBar:Close() end   -- (2.7.0-beta1) closed while choosing a bar button
 	if not self.registered[view] then return end
 	if self:Locked() then self.pendingHide[view] = true; return end
 	self:Unannounce(view)
@@ -425,6 +432,7 @@ function C:GlobalBackTarget(view)
 end
 function C:Back(view)
 	if self:MovingSizing(view) then self:MoveSizeEnd(false); return true end   -- (2.5.0-beta12) Move & Size: put back
+	if self.bindBar and ns.BindBar then ns.BindBar:Back(); return true end   -- (2.7.0-beta1) Bind to Action Bar: its own Back
 	if self:GlobalRowsBack(view, self:CurrentButton()) then return true end   -- (2.5.0-beta14) Global Inventory's rows
 	-- (2.5.0-beta4, Baganator's way, agreed by Shweep) a spell waiting for an item (a sharpening stone, an enchant): B
 	-- cancels it first, and the bags stay open
@@ -2202,6 +2210,7 @@ end
 function C:BindKeys(view)
 	if not (self.enabled and canBind()) or self:Locked() then return end
 	if self.moveSize then return end   -- (2.5.0-beta12) Move & Size has the controller
+	if self.bindBar then return end    -- (2.7.0-beta1) and so has Bind to Action Bar's chooser
 	self:EndPlace()   -- (2.5.0-beta18) a window has the controller again: X and B are its own
 	local o = self:BindOwner()
 	pcall(ClearOverrideBindings, o)
@@ -2218,6 +2227,7 @@ end
 function C:UnbindKeys(view)
 	if view and self.boundView ~= view then return end
 	if not (self.boundView or self.useBound) then return end
+	self:LetGoBlizzard()   -- (2.6.1-beta3) standing ready for Blizzard's bags: no more
 	if canBind() and self.bindOwner and not self:Locked() then pcall(ClearOverrideBindings, self.bindOwner) end
 	self.boundView, self.useBound, self.useKey = nil, nil, nil
 	self:UnbindStop()   -- (2.5.0-beta7)
@@ -2262,6 +2272,36 @@ function C:MoreKind(view, btn)
 	if view and self.topLinked[view] and self.topLinked[view][btn] then return "window" end
 	return nil
 end
+-- (2.6.1-beta3, Shweep on beta2 with a controller: "are you sure there is no better way to do this, this kinda sucks
+-- tbh") The Blizzard's Bags button with a gamepad, in one press. While the choice rests on it, BagSmith stands ready
+-- (Core/Hooks.lua, Hooks:Arm) and A is the game's own bag command: the player's press runs the game's own opening,
+-- with nothing of BagSmith's in it (beta1's own call of it was refused; beta2 left the press to the player's bags
+-- button). An override binding on this window's keys, as the item menu's entries the game must do itself have (C.MENU_ACTION);
+-- any other choice lets go, and A is the game's own Select again. If the game doesn't take the binding, A presses the
+-- button as before and BagSmith says which button opens Blizzard's bags.
+C.BAG_COMMAND = "OPENALLBAGS"
+function C:OnBlizzardButton(view, btn)
+	if not (view and btn and view.btnBlizzard ~= nil and btn == view.btnBlizzard) then return false end
+	-- (the window itself on the screen: a choice left on the button of a window just closed is no choice)
+	return (btn.IsShown and btn:IsShown() and view.frame and view.frame:IsShown() and self:On()) and true or false
+end
+function C:LetGoBlizzard()
+	if not self.armedKey then return end
+	self.armedKey = nil
+	if self.bindOwner then pcall(SetOverrideBinding, self.bindOwner, true, C.KEY_SELECT, nil) end
+	local H = ns.Hooks
+	if H and H.armed then H:Disarm() end
+end
+-- Combat starting lets go at once (the binding can still be changed then); when it ends, or a visit ends with the
+-- choice still on the button, the keys follow the choice again.
+ns:OnSignal("COMBAT_STARTED", function() C:LetGoBlizzard() end)
+local function rebind()
+	if not (C.boundView and canBind()) or C:Locked() then return end
+	C.useKey = nil
+	C:BindUse(C.boundView, C:CurrentButton())
+end
+ns:OnSignal("COMBAT_ENDED", function() C_Timer.After(0, rebind) end)   -- (a frame on: once everything that waited for combat's end has run)
+ns:OnSignal("BLIZZARD_VISIT_ENDED", rebind)
 function C:BindUse(view, btn)
 	if self.boundView ~= view or not canBind() or self:Locked() then return end
 	-- (2.5.0-beta6) holding an item: Use puts it down in a free slot of this window (By Section and List view have no empty
@@ -2269,9 +2309,18 @@ function C:BindUse(view, btn)
 	local held = self:Holding(view)
 	local name = not held and self:ItemName(btn) or nil
 	local more = not held and self:MoreKind(view, btn) or nil
-	local key = tostring(name) .. ":" .. tostring(more) .. ":" .. tostring(held)
+	local arm = not held and self:OnBlizzardButton(view, btn)
+	local key = tostring(name) .. ":" .. tostring(more) .. ":" .. tostring(held) .. ":" .. tostring(arm)
 	if key == self.useKey then return end
 	self.useKey = key
+	-- (2.6.1-beta3) A on the Blizzard's Bags button: the game's own bag command while BagSmith stands ready
+	local H = ns.Hooks
+	if arm and H and H.Arm and H:Arm() then
+		pcall(SetOverrideBinding, self.bindOwner, true, C.KEY_SELECT, C.BAG_COMMAND)
+		self.armedKey = true
+	else
+		self:LetGoBlizzard()
+	end
 	if held then pcall(SetOverrideBindingClick, self.bindOwner, true, C.KEY_USE, C.PUT_DOWN_BUTTON)
 	elseif name then pcall(SetOverrideBindingClick, self.bindOwner, true, C.KEY_USE, name, "RightButton")
 	else pcall(SetOverrideBinding, self.bindOwner, true, C.KEY_USE, nil) end
@@ -2606,6 +2655,7 @@ function C:PopupOpened(f, first)
 		C:HideStrip(f)
 		if f.ctlFace then C:ShowGlow(f.ctlFace, false) end   -- (2.5.0-beta19)
 		if f.ctlShoulder then C:CatcherRefresh() end
+		if f.ctlLostFocus then f.ctlLostFocus(f) end   -- (2.7.0-beta4) one that can't stay without the gamepad
 	end
 	if not f.ctlHooked then
 		f.ctlHooked = true
@@ -2620,6 +2670,8 @@ function C:PopupOpened(f, first)
 	if f == self.kb then
 		self:KeyLinks(f)
 		C_Timer.After(0, function() if f.ctlOpen then C:KeyLinks(f) end end)   -- (once it's laid out)
+	elseif f.ctlNoStops then
+		-- (2.7.0-beta4) nothing in it to stop on (Bind to Action Bar's chooser): nothing to link or to follow
 	elseif f ~= self.menu and not f.ctlMenu then
 		f.SmartNavigationOnSelect = function(_, btn) C:WindowChosen(f, btn) end
 		self:LinkLines(f)
@@ -3156,6 +3208,13 @@ function C:ItemTreeTakesView(view)
 end
 function C:ShoulderUse(key)
 	if not self.enabled or self:Locked() then return nil end
+	-- (2.7.0-beta1) Bind to Action Bar: the chooser's own presses while it is open (the bar's eight buttons, the two
+	-- triggers, the shoulders for its pages, A, B, X and Y by where it is, and View: Frames/BindBar.lua); any other
+	-- button is the game's as ever
+	if self.bindBar then
+		if ns.BindBar and ns.BindBar:Wants(key) then return "bb", key end
+		return nil
+	end
 	-- (2.5.0-beta12) Move & Size: the D-pad, A, B, X and Y are its own, the shoulders, triggers and View do nothing
 	if self.moveSize then
 		local d = C.MS_DIRS[key]
@@ -3200,6 +3259,7 @@ function C:ShoulderDown(f, key)
 	elseif use == "windowuse" then local pf = self.popupFocus; if pf and pf.ctlUse then pf.ctlUse(pf) end
 	elseif use == "space" then self:KeyFlash(self:KeyFor("space")); self:KeyType(" ")
 	elseif use == "complete" then local k = self.keyboard; self:KeyComplete(k and k.suggestions and k.suggestions[1])
+	elseif use == "bb" then if ns.BindBar then ns.BindBar:Key(dir, true) end   -- (2.7.0-beta1) the chooser's (dir: the key)
 	elseif use == "ms" then self:MoveSizePress(dir, true)   -- (2.5.0-beta12) Move & Size
 	elseif use == "msdone" then self:MoveSizeEnd(true)
 	elseif use == "msback" then self:MoveSizeEnd(false)
@@ -3216,6 +3276,7 @@ function C:ShoulderUp(f, key)
 	propagate(f, not kept)
 	if not kept then return end
 	self.shoulderKept[key] = nil
+	if self.bindBar and ns.BindBar then ns.BindBar:Key(key, false) end   -- (2.7.0-beta1) a trigger let go
 	self:SplitPress(1, false)   -- a held step ends (a section jump has nothing to end)
 	self:MoveSizeRelease()   -- (2.5.0-beta12) a held move or size step too
 	self:StopKeyHold()   -- (2.5.0-beta10) a held delete or number step too
@@ -3232,7 +3293,7 @@ function C:CatcherRefresh()
 	local kb = self.keyboard and self.keyboard.open
 	local pf = self.popupFocus
 	local held = self.shoulderKept and next(self.shoulderKept) and self.catcher and self.catcher:IsShown()   -- (2.5.0-beta25) a press it took, still down
-	local want = (self.enabled and not self:Locked() and (self.boundView or self.menuSplit or kb or self.moveSize or (pf and pf.ctlShoulder) or held)) and true or false
+	local want = (self.enabled and not self:Locked() and (self.boundView or self.menuSplit or kb or self.moveSize or self.bindBar or (pf and pf.ctlShoulder) or held)) and true or false
 	local f = want and self:Catcher() or self.catcher
 	if not f then return end
 	if want then
@@ -4403,6 +4464,100 @@ function C:MoveSizeEnd(keep)
 end
 
 ------------------------------------------------------------------------
+-- Bind to Action Bar (2.7.0-beta1): the chooser has the gamepad
+------------------------------------------------------------------------
+-- (Shweep: "let's make this 2.7 a special holiday surprise update for gamepad users") While the chooser is open
+-- (Frames/BindBar.lua) every press is its own, as Move & Size's are: the window's keys and strip are put away, the
+-- catcher keeps each press and hands it over (C:ShoulderUse, "bb"), and the same keys are bound to hidden buttons for
+-- a client that gives frames no gamepad presses (a press the catcher kept never reaches them). The triggers are not
+-- bound: the chooser reads them as they are held. When it closes the window has its keys and strip again.
+--
+-- (2.7.0-beta4, Shweep on beta3: "this doesn't 'feel' good / the main bag window is left in focus and the item selected
+-- with tool tip, but you are now in the Bind Window and anything you press does actions there") The chooser was a mode
+-- laid over the bags, as Move & Size is: the bags kept the game's focus, so its cursor stayed on the item with the
+-- item's tooltip up, while every press went to the chooser. Now the chooser has the gamepad, as the game's own bind
+-- screen has it (read in the game's UI code: its ActionBarEditFrame takes the focus from the window under it and gives
+-- it back on closing, so that window shows no cursor and no tooltip meanwhile). BagSmith's is handed over the way its
+-- other windows are (C:PopupOpened, the game's HandlePopupShown), lit as they are while it has the gamepad
+-- (C:WindowFace), and marked as holding nothing to stop on (SmartNavigation_MarkFrameIgnored, which covers its children:
+-- the Classic look's close button too): a window with nothing to select has the game hide its own cursor
+-- (SmartNavigation.lua's SelectFirstButton: "If there is no button then hide the smart nav cursor"). The bags lose the
+-- glow, the cursor and the tooltip for as long as it is open, and when it closes the game gives them the gamepad
+-- back on the item it left. The presses are the chooser's as before (the catcher, and the keys as bindings).
+-- Only the game's own calls for an addon's window are used: the flags its own screens set on themselves for this
+-- (useCustomNavigation, disableFrameFocusPagingWhenFocused) are not on the list of keys an addon may set, and the game
+-- reads them without a guard, so BagSmith sets neither.
+--   f.ctlNoStops: nothing in it for the game's cursor (not linked, not followed)
+--   f.ctlNoJump:  it keeps the triggers, so no window shows the game's LT / RT picture while it has the gamepad
+--   f.ctlLostFocus: told when the game takes the gamepad from it while it is open (another window opened, or the
+--                   player went back to their character): the chooser closes, with nothing changed
+C.BB_OWNER = "BagSmithBindBarKeys"
+function C:BindBarStart(view)
+	if not (view and self.enabled) or self.bindBar or self.moveSize or self:Locked() then return false end
+	self.bindBar = view
+	self:UnbindKeys(view)
+	self:HidePrompts(view)
+	self:BindBarBind()
+	self:CatcherRefresh()
+	return true
+end
+-- The chooser, on the screen: the game is told (it takes the gamepad from the bags). True when it has it.
+function C:BindBarShown(f)
+	if not (f and self.enabled and self.bindBar and f.IsShown and f:IsShown()) or f.ctlOpen or self:Locked() then return false end
+	f.ctlWindow = true
+	if not f.ctlPassed and type(SmartNavigation_MarkFrameIgnored) == "function" then f.ctlPassed = pcall(SmartNavigation_MarkFrameIgnored, f) and true or nil end
+	self:WindowFace(f)
+	self:PopupOpened(f, nil)
+	-- the item's tooltip goes with the game's cursor (its leaving runs the item's own OnLeave); a client that handed
+	-- nothing over hides it here
+	if GameTooltip and GameTooltip.Hide then pcall(GameTooltip.Hide, GameTooltip) end
+	return self.popupFocus == f
+end
+-- Whether the chooser has the gamepad now (the game's focus is on it)
+function C:BindBarHasGamepad(f)
+	return (self.enabled and f ~= nil and f.ctlOpen and self.popupFocus == f) and true or false
+end
+function C:BindBarBind()
+	if not canBindKeys() or self:Locked() then return end
+	local B = ns.BindBar
+	if not B then return end
+	if not self.bbOwner then self.bbOwner, self.bbButtons = CreateFrame("Frame", C.BB_OWNER, UIParent), {} end
+	pcall(ClearOverrideBindings, self.bbOwner)
+	for i, key in ipairs(B:BoundKeys()) do
+		local name = "BagSmithBindBarKey" .. i
+		local b = self.bbButtons[i]
+		if not b then
+			b = CreateFrame("Button", name, UIParent)
+			b:Hide()
+			if b.RegisterForClicks then b:RegisterForClicks("AnyUp", "AnyDown") end
+			b:SetScript("OnClick", function(btn, _, down) if down ~= false and ns.BindBar then ns.BindBar:Key(btn.bbKey, true) end end)
+			self.bbButtons[i] = b
+		end
+		b.bbKey = key
+		pcall(SetOverrideBindingClick, self.bbOwner, true, key, name)
+	end
+	self.bbBound = true
+end
+function C:BindBarUnbind()
+	if not self.bbBound then return end
+	self.bbBound = nil
+	if self.bbOwner and canBindKeys() and not self:Locked() then pcall(ClearOverrideBindings, self.bbOwner) end
+end
+function C:BindBarEnd()
+	local view = self.bindBar
+	if not view then return false end
+	self.bindBar = nil
+	self:BindBarUnbind()
+	if view.frame:IsShown() and self.enabled and not self:Locked() then
+		local SN = nav()
+		local active = SN and type(SN.GetActiveFrame) == "function" and SN:GetActiveFrame() or nil
+		if active == view.frame or (active == nil and self.registered[view]) then self:BindKeys(view); self:ShowPrompts(view) end
+	end
+	self:CatcherRefresh()
+	return true
+end
+
+------------------------------------------------------------------------
 -- Button prompts (2.5.0-beta3): what the buttons do, under the window
 ------------------------------------------------------------------------
 -- The game's own prompt strip, with its own pictures of the controller's buttons, showing only: Select, Use, More
@@ -4576,6 +4731,7 @@ end
 function C:ShowPrompts(view)
 	if not self.enabled or self:Locked() then return end
 	if self:MovingSizing(view) then return end   -- (2.5.0-beta12) its own strip shows instead
+	if self.bindBar then return end   -- (2.7.0-beta1) the chooser's strip shows instead
 	local ft = self:MakePrompts(view)
 	if not ft then return end
 	self:PlacePrompts(view)
@@ -4643,6 +4799,19 @@ function C:StripList(kind, f)
 		local function picked() local P = ns.IconPicker; return (P and P.selected ~= nil) and true or false end
 		return { sel, { id = "Use", keys = C.KEY_USE, label = C.STRIP_USE_ICON, cond = picked },
 			{ id = "Page", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_PAGE, cond = pages }, windows, back }
+	end
+	if kind == "bindbar" then
+		-- (2.7.0-beta1) Bind to Action Bar's chooser: what A, X, B and the shoulders do where it is (Frames/BindBar.lua)
+		local B = ns.BindBar
+		local function mode(m) return function() return B ~= nil and B.st ~= nil and B.st.mode == m end end
+		return { { id = "Replace", keys = C.KEY_SELECT, label = B and B.WORDS.REPLACE or "Replace", cond = mode("ask") },
+			{ id = "Done", keys = C.KEY_SELECT, label = B and B.WORDS.TO_BAGS or "Back to Bags", cond = mode("done") },
+			{ id = "Undo", keys = C.KEY_USE, label = B and B.WORDS.UNDO or "Undo", cond = function() return B ~= nil and B:CanUndo() end },
+			{ id = "Page", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_PAGE, cond = mode("pick") },
+			{ id = "Back", keys = C.KEY_BACK, label = function()
+				if B and B.st and B.st.mode == "ask" then return B.WORDS.PICK_ANOTHER end
+				return backWord()
+			end, cond = function() return not (B ~= nil and B.st ~= nil and B.st.mode == "done") end } }
 	end
 	if kind == "move" then
 		local function sizing() return C.moveSize ~= nil and C.moveSize.mode == "size" end
@@ -4843,7 +5012,10 @@ end
 function C:Enable()
 	self.enabled = true
 	setupSteps()
-	if ns.Buttons and ns.Buttons.ControllerOn then ns.Buttons:ControllerOn() end   -- (2.5.0-beta9) the mouse's two fields stop
+	-- (2.7.0-beta1) after a click opened Blizzard's bags this session: told to /reload before using the gamepad, and then
+	-- the buttons' own, milder /reload line is not said as well
+	local told = ns.Hooks and ns.Hooks.ControllerTurnedOn and ns.Hooks:ControllerTurnedOn()
+	if ns.Buttons and ns.Buttons.ControllerOn then ns.Buttons:ControllerOn(told) end   -- (2.5.0-beta9) the mouse's two fields stop
 	if self:Locked() then return end   -- (announced when the fight ends)
 	for _, view in ipairs(self:Views()) do
 		if view.frame:IsShown() and not self.registered[view] then self:Announce(view) end
@@ -4852,6 +5024,7 @@ function C:Enable()
 end
 function C:Disable()
 	self:MoveSizeEnd(true)   -- (2.5.0-beta12)
+	if self.bindBar and ns.BindBar then ns.BindBar:Close() end   -- (2.7.0-beta1)
 	if self.kb and self.kb:IsShown() then self.kb:Hide() end   -- (2.5.0-beta10) the keyboard, and every pop-up's strip
 	for f in pairs(self.popups) do self:HideStrip(f) end
 	self:UnbindKeys()

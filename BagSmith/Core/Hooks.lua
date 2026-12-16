@@ -4,6 +4,12 @@
 	instead of Blizzard's bags, without calling any of Blizzard's bag
 	functions ourselves. Only post-hooks (hooksecurefunc) are used, which
 	is the approach Bagnon has used for years without taint.
+	(2.6.1-beta2: that holds for the bags window's Blizzard's Bags button
+	too. beta1 opened Blizzard's bags itself for it, and the game refused
+	what they then did as BagSmith's doing: Hooks:VisitBlizzardBags, below.)
+	(2.7.0-beta1: with one exception, Shweep's: a click on that button
+	with the Controller UI off opens them with the game's OpenAllBags, in
+	that click. With the Controller UI on BagSmith still calls none.)
 
 	Blizzard's individual bag frames are parked on a hidden parent when they
 	are assigned a bag we manage, and the combined-bags CVar is turned off so
@@ -33,6 +39,7 @@ end
 Hooks.Covers = covers
 local function managed(bag)
 	if not ns.db or not ns.db.replaceBlizzardBags then return false end
+	if Hooks.visiting then return false end   -- (2.6.1-beta1) a visit to Blizzard's bags: BagSmith stands aside for it
 	return covers(bag)
 end
 
@@ -364,7 +371,7 @@ end
 
 -- (2.5.0-beta8) While BagSmith stands in for the bags, a closed Blizzard bag frame waits parked; otherwise it waits in
 -- its own place. A closed frame moves without showing or hiding, so none of the game's own code runs.
-local function replacing() return ns.db and ns.db.replaceBlizzardBags and true or false end
+local function replacing() return ns.db and ns.db.replaceBlizzardBags and not Hooks.visiting and true or false end
 function Hooks:ParkClosed(f)
 	if f:IsShown() or InCombatLockdown() then return end
 	if replacing() then
@@ -403,6 +410,216 @@ function Hooks:ApplyReplace()
 	if ContainerFrameCombinedBags and ContainerFrameCombinedBags.GetParent then apply(ContainerFrameCombinedBags, managed(ns.BACKPACK)) end
 end
 
+
+-- (2.6.1-beta1, Shweep: "players have no way to easily open up Blizzard's bags if they ever need to in a sticky
+-- situation ... I just want to give the players a way to get to the bags easily without having to change the setting
+-- about how they get opened. So this way they can open the game's bags from Bagsmith") A visit to Blizzard's bags, from
+-- the bags window's own button (Frames/View.lua): BagSmith's bags close and stand aside, Blizzard's own open, and when
+-- they close BagSmith stands in again. Nothing is saved: 'Open with the Bag Keybind' stays as it is, and a reload always
+-- comes back to BagSmith.
+-- (2.6.1-beta2) The other way, as agreed ("I want you to build it the way I asked, and then if it doesn't work, then we
+-- can always revert the other way"). beta1 opened Blizzard's bags itself, in the same press (OpenAllBags), and the game
+-- counted what they then did as BagSmith's doing: his report with a gamepad, "after swapping to Blizz bags using gamepad
+-- and then closing them w/ B", ADDON_ACTION_FORBIDDEN on SetPreferredGamepadInteractTarget from the game's own closing
+-- (its frame manager, then its gamepad action bars), the same call 2.5.0-beta16's Put on Action Bar was refused at. So
+-- BagSmith only steps aside here, and the press that opens Blizzard's bags is the player's own bag key: the game opens
+-- them by its own code, with nothing of BagSmith's in it. Nothing of the game's is called, and none of its frames is
+-- shown or hidden while it can be seen:
+--   * a frame the game counts open, unseen under BagSmith's hidden frame (the bag key opens the game's bags there each
+--     time it opens BagSmith's), is closed there first, where none of its own show or hide code runs (2.5.0-beta8);
+--   * closed frames go back to their own place, and at the visit's end back under the hidden frame, the same way;
+--   * BagSmith never closes Blizzard's bags. If its own bags open while Blizzard's are on the screen, both stay, and
+--     the visit lasts until the player closes Blizzard's.
+Hooks.visiting = false
+local function blizzardBagFrames()
+	local out = {}
+	if type(ContainerFrameCombinedBags) == "table" then out[#out + 1] = ContainerFrameCombinedBags end
+	for i = 1, (NUM_CONTAINER_FRAMES or 13) do
+		local f = _G["ContainerFrame" .. i]
+		if type(f) == "table" then out[#out + 1] = f end
+	end
+	return out
+end
+-- One of Blizzard's bag frames is on the screen (shown, and not parked under BagSmith's hidden frame).
+function Hooks:BlizzardBagsShown()
+	for _, f in ipairs(blizzardBagFrames()) do
+		local ok, shown = pcall(f.IsShown, f)
+		if ok and shown and not (f.GetParent and f:GetParent() == parked) then return true end
+	end
+	return false
+end
+-- Each of Blizzard's bag frames tells BagSmith when it closes (hooked once each; frames the game makes later are picked
+-- up at the next visit). The visit ends a frame later, so the press that closed them doesn't open BagSmith as well. A
+-- frame only tells when it was on the screen, so a visit can't end before Blizzard's bags have been open.
+local watched = setmetatable({}, { __mode = "k" })
+function Hooks:WatchVisit()
+	for _, f in ipairs(blizzardBagFrames()) do
+		if not watched[f] and f.HookScript then
+			watched[f] = true
+			f:HookScript("OnHide", function() if Hooks.visiting then C_Timer.After(0, function() Hooks:EndVisitIfClosed() end) end end)
+			-- (2.6.1-beta3) and when it comes onto the screen while BagSmith stands ready (Hooks:Arm): BagSmith's own
+			-- bags go a frame later, outside the game's opening
+			f:HookScript("OnShow", function() if Hooks.armed then Hooks.readyOpened = true; C_Timer.After(0, function() Hooks:ArmedOpened() end) end end)
+		end
+	end
+end
+Hooks.VISIT_COMBAT = "BagSmith can't step aside in combat. Try again once combat ends."   -- (as Clean Up says it, ns.CLEAN_IN_COMBAT)
+-- What the press says, in chat and across the screen (a gamepad's player may have no chat in sight): the next press is
+-- theirs. With the bag key's name where the game tells it (Core/KeyBinds.lua).
+Hooks.VISIT_BEGUN = "BagSmith is standing aside. Press %s and Blizzard's bags will open. BagSmith is back when you close them."
+Hooks.VISIT_HINT = "Press %s for Blizzard's bags"
+-- (2.6.1-beta3) With the Controller UI on, the keyboard's key is no help ("your bag key (B)" named the pad's Back to a
+-- gamepad's player), and the gamepad has no bags button of its own (the game's source: its bags are on the radial): a
+-- pad button the player has put on the bags is named if there is one, else the words name no key.
+Hooks.VISIT_BEGUN_PAD = "BagSmith is standing aside. Open your bags again and Blizzard's bags will open. BagSmith is back when you close them."
+Hooks.VISIT_HINT_PAD = "Open your bags again for Blizzard's bags"
+function Hooks:BagKeyWords()
+	local KB = ns.KeyBinds
+	if ns.Controller and ns.Controller.On and ns.Controller:On() then
+		local pad = KB and KB.BagPadKey and KB:BagPadKey() or nil
+		return pad and ("your bags button (%s)"):format(pad) or nil
+	end
+	local keys = KB and KB.BagKeys and KB:BagKeys() or { "B" }
+	local main = #keys > 0 and KB and KB.MainBagKey and KB:MainBagKey(keys) or keys[1]
+	return main and ("your bag key (%s)"):format(main) or "your bag key"
+end
+-- The chat line and the line across the screen for this player.
+function Hooks:VisitWords()
+	local key = self:BagKeyWords()
+	if key then return Hooks.VISIT_BEGUN:format(key), Hooks.VISIT_HINT:format(key) end
+	return Hooks.VISIT_BEGUN_PAD, Hooks.VISIT_HINT_PAD
+end
+-- BagSmith stands aside for Blizzard's bags: the frames the game counts open, unseen, are closed where they are (none
+-- of the game's own code runs for it), their closed frames go back to their own place, and each is watched.
+local function standAside()
+	for _, f in ipairs(blizzardBagFrames()) do
+		if f:IsShown() and f:GetParent() == parked then f:Hide() end
+	end
+	Hooks:ApplyReplace()
+	Hooks:WatchVisit()
+end
+-- (2.7.0-beta1, Shweep after beta3: "yes bring back one press for mouse and keyboard, the change for controller worked
+-- perfectly on beta3 no issue at all"; and of 2.6.1-beta1's one press, "keyboard was fine w/ previous mode btw") With
+-- the Controller UI off, the click opens Blizzard's bags itself, in the same click: BagSmith stands aside as before and
+-- then calls the game's own OpenAllBags (it opens every bag when none is showing). The call the game refused on beta1
+-- is in its gamepad bars' code, reached only with the Controller UI on; so with the Controller UI on nothing changes:
+-- BagSmith never opens them itself there (a mouse click stays two steps, and the gamepad's A is beta3's one press).
+-- If none of Blizzard's bags is on the screen a frame later, the two-step words are said instead of giving up.
+-- The catch, said once: the marks such a call leaves last until a /reload, so a player who turns the Controller UI on
+-- later in the same session is told to /reload before using the gamepad.
+Hooks.VISIT_RELOAD = "You turned on the Controller UI after BagSmith opened Blizzard's bags. Please /reload before using your gamepad, so the game doesn't block it."
+local function padOn() return (ns.Controller and ns.Controller.On and ns.Controller:On()) and true or false end
+function Hooks:SayVisit()
+	local chat, hint = self:VisitWords()
+	ns:Print("%s", chat)
+	if UIErrorsFrame and UIErrorsFrame.AddMessage then UIErrorsFrame:AddMessage(hint, 0.98, 0.78, 0.46) end
+end
+function Hooks:VisitBlizzardBags()
+	if InCombatLockdown() then ns:Print(Hooks.VISIT_COMBAT); return false end
+	if not self.armed then
+		self.visiting = true
+		standAside()
+	end
+	self.armed = false   -- (standing ready already, with a gamepad on the button: the same, from here on with BagSmith's bags shut)
+	if ns.Window and ns.Window.IsShown and ns.Window:IsShown() then ns.Window:Hide() end
+	if not padOn() and type(OpenAllBags) == "function" then
+		self.openedThem = true   -- (for the session: Hooks:ControllerTurnedOn)
+		local ok, err = pcall(OpenAllBags)
+		if not ok then ns:Debug("Blizzard's bags: OpenAllBags failed: %s", tostring(err)) end
+		ns:Debug("Blizzard's bags: a visit began, opened by the click (%s)", self:BlizzardBagsShown() and "they are open" or "not open yet")
+		C_Timer.After(0, function() Hooks:SayIfNotOpen() end)
+		return true
+	end
+	self:SayVisit()
+	ns:Debug("Blizzard's bags: a visit began, BagSmith stands aside")
+	return true
+end
+-- A frame after the click that opened them: none on the screen (the game had one counted open, or has none to show):
+-- the next press is the player's, and the words say so
+function Hooks:SayIfNotOpen()
+	if self.visiting and not self:BlizzardBagsShown() then self:SayVisit() end
+end
+-- The Controller UI came on (Core/Controller.lua, C:Enable): after a click of BagSmith's opened Blizzard's bags in this
+-- session, once
+function Hooks:ControllerTurnedOn()
+	if not self.openedThem or self.reloadSaid then return false end
+	self.reloadSaid = true
+	ns:Print("%s", Hooks.VISIT_RELOAD)
+	return true
+end
+-- (2.6.1-beta3, Shweep on beta2 with a controller: "are you sure there is no better way to do this, this kinda sucks
+-- tbh") One press with a gamepad. While the gamepad's choice rests on the Blizzard's Bags button, BagSmith stands
+-- ready: aside already (the hooks let the game's bag calls pass, the game's frames wait in their own place), its own
+-- bags still open, and A is the game's own bag command (Core/Controller.lua, C:BindUse: an override binding, as the
+-- item menu's entries the game must do itself have had since 2.5.0). So A opens Blizzard's bags by the game's own code,
+-- from the player's own press, with nothing of BagSmith's in it; and BagSmith's bags close a frame after Blizzard's
+-- come onto the screen (ArmedOpened). The choice moving on, BagSmith's bags closing, or combat starting lets go
+-- (Disarm): BagSmith stands in again as if nothing had been asked. Whatever opens the game's bags while BagSmith stands
+-- ready (the player's bags button too) starts the visit.
+Hooks.armed = false
+function Hooks:Arm()
+	if self.armed then return true end
+	if self.visiting or self.inCombat or InCombatLockdown() then return false end
+	if not (ns.Window and ns.Window.IsShown and ns.Window:IsShown()) then return false end   -- (ready from BagSmith's open bags only)
+	self.visiting, self.armed, self.readyOpened = true, true, nil
+	standAside()
+	ns:Debug("Blizzard's bags: standing ready (the gamepad is on the button)")
+	return true
+end
+-- A frame after one of Blizzard's bags came onto the screen while BagSmith stood ready: it is a visit, and BagSmith's
+-- own bags close. (The gamepad has let go by then, the game's window having taken it: readyOpened remembers.)
+function Hooks:ArmedOpened()
+	if not (self.visiting and self.readyOpened) then return end
+	self.readyOpened = nil
+	if not self:BlizzardBagsShown() then return end
+	self.armed = false
+	if ns.Window and ns.Window.IsShown and ns.Window:IsShown() then ns.Window:Hide() end
+	ns:Debug("Blizzard's bags: opened by the game while BagSmith stood ready; a visit began")
+end
+-- (2.7.0-beta6, Shweep: "w/ controller UI, can we also close BagSmith when a player clicks the use Blizz Bags button like
+-- keyboard/mouse do?") In the game BagSmith's bags stayed open beside Blizzard's after that press. As one of the game's
+-- bag windows comes onto the screen the game gives it the gamepad, and BagSmith's window, losing it, lets go here.
+-- That can happen before BagSmith's own watch on the game's window has had its turn (the game's own handling of its
+-- window comes first), and then nothing remembered that BagSmith had stood ready, so ArmedOpened never ran. Now
+-- letting go with Blizzard's bags already on the screen is the visit beginning: BagSmith's own bags close a frame
+-- later, outside the game's opening, whichever of the two had its turn first.
+function Hooks:Disarm()
+	if not self.armed then return end
+	self.armed = false
+	if self.visiting and self:BlizzardBagsShown() then
+		if not self.readyOpened then
+			self.readyOpened = true
+			C_Timer.After(0, function() Hooks:ArmedOpened() end)
+		end
+		return
+	end
+	self:EndVisit()   -- (over: Blizzard's bags are not on the screen)
+end
+-- The visit is over once none of Blizzard's bags is showing: BagSmith stands in again. In combat their frames can't be
+-- parked, so it waits for combat's end (and stays a visit until then: the bag key keeps opening Blizzard's bags).
+local function over(why)
+	Hooks.visiting, Hooks.armed, Hooks.readyOpened = false, false, nil
+	Hooks:ApplyReplace()
+	ns:Debug("Blizzard's bags: the visit is over (%s)", why)
+	ns:Fire("BLIZZARD_VISIT_ENDED")   -- (the gamepad's keys follow: Core/Controller.lua)
+end
+function Hooks:EndVisitIfClosed()
+	if not self.visiting or self:BlizzardBagsShown() then return end
+	if InCombatLockdown() then ns:Safely("blizzardVisit", function() Hooks:EndVisitIfClosed() end); return end
+	over("Blizzard's bags closed")
+end
+-- BagSmith's bags opened during a visit (/bs, the minimap button, a key of its own, the bank). Blizzard's not on the
+-- screen (not opened yet, or closed in combat): the visit is over. On the screen: they stay, BagSmith never closes
+-- them, and the visit lasts until the player does.
+function Hooks:EndVisit()
+	if not self.visiting or self:BlizzardBagsShown() then return end
+	if InCombatLockdown() then ns:Safely("blizzardVisitEnd", function() Hooks:EndVisit() end); return end
+	over("BagSmith stands in again")
+end
+-- Combat starting while BagSmith stands ready: let go at once, while the game's frames can still be moved, and not
+-- again until it is over.
+ns:OnSignal("COMBAT_STARTED", function() Hooks.inCombat = true; if Hooks.armed then Hooks:Disarm() end end)
+ns:OnSignal("COMBAT_ENDED", function() Hooks.inCombat = nil end)
 
 -- Addon compartment (the minimap dropdown that lists addons). Declared in
 -- the TOC; the client calls this global by name.

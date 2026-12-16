@@ -696,6 +696,16 @@ function View:Build()
 		self.btnGlobal.tipSub = function() return ns.ui.global and "Click to go back to your bags." or "Every item on your characters on this realm, in one list." end
 		self.btnGlobal:SetPoint("RIGHT", self.btnTravel, "LEFT", 0, 0)
 		self.titleDivider:SetPoint("RIGHT", self.btnGlobal, "LEFT", -4, 0)
+		-- (2.6.1-beta1, Shweep: "a like Blizzard Wow button next to the global travel mode and close ... a W with an infinity
+		-- over it") A way to Blizzard's bags, this once (Core/Hooks.lua, Hooks:VisitBlizzardBags): left of Global Inventory, with the
+		-- window's own controls, the divider moving to its left. His own drawing, a W with an infinity looped across it.
+		-- There for everyone unless Settings hides it (hideBlizzBagsBtn; View:SyncBlizzardButton). The picture is a file
+		-- this update adds: a game that was running when the update came shows the bag bar's until it restarts (ns.SetIcon).
+		self.btnBlizzard = iconButton(title, View.BLIZZARD_ICON, View.BLIZZARD_BAGS, function() if ns.Hooks and ns.Hooks.VisitBlizzardBags then ns.Hooks:VisitBlizzardBags() end end)
+		ns.SetIcon(self.btnBlizzard.tex, View.BLIZZARD_ICON, View.BLIZZARD_ICON_FALLBACK)
+		self.btnBlizzard.tipSub = function() return View.BlizzardTip() end
+		self.btnBlizzard:SetPoint("RIGHT", self.btnGlobal, "LEFT", 0, 0)
+		self:SyncBlizzardButton()
 		self.btnSettings = iconButton(title, MEDIA .. "ui-cog.tga", "Settings", function() ns.SettingsPanel:Toggle() end)
 		self.btnSettings:SetPoint("RIGHT", self.titleDivider, "LEFT", -4, 0)
 		self.btnCurrency = iconButton(title, MEDIA .. "ui-wallet.tga", "Currencies", function() ns.Drawer:Toggle() end)
@@ -1794,6 +1804,7 @@ function View:ApplyTravel()
 			self.btnGlobal:Show()
 			self.titleDivider:ClearAllPoints()
 			self.titleDivider:SetPoint("RIGHT", self.btnGlobal, "LEFT", -4, 0)
+			self:SyncBlizzardButton()   -- (2.6.1-beta1) the divider left of Blizzard's Bags while that button shows
 		end
 		if ns.Classic and ns.Classic.SyncDropdown then ns.Classic.SyncDropdown(self) end
 		-- (2.6.0-beta1) with another character picked too: their bags, to look at (Frames/BagBar.lua, BB:FillAlt)
@@ -2211,6 +2222,46 @@ end
 ------------------------------------------------------------------------
 -- The title in its longest form first, then shorter ones for a narrow window (1.6.0): Travel Mode's "(Travel Mode)" goes
 -- first (the lit signpost still says so), then "Bank (Saved)" becomes "Bank". (The bags' own title is "Bags" since 1.9.0-beta2.)
+-- (2.6.1-beta1) The title row's Blizzard's Bags button: its words as Settings says them ("Blizzard's bags", 'Open with the
+-- Bag Keybind'), its picture, and whether it shows (unless 'Hide the Blizzard's Bags Button' is on). The divider between the
+-- tool icons and the window's own controls sits left of it while it shows, left of the globe otherwise.
+View.BLIZZARD_ICON = "Interface\\AddOns\\BagSmith\\Media\\ui-blizzard-bags.tga"   -- 32 px: drawn at 16, two texels to a pixel
+View.BLIZZARD_ICON_LARGE = "Interface\\AddOns\\BagSmith\\Media\\ui-blizzard-bags-large.tga"   -- 64 px, for What's New
+View.BLIZZARD_ICON_FALLBACK = "Interface\\AddOns\\BagSmith\\Media\\ui-bagbar.tga"
+View.BLIZZARD_BAGS = "Blizzard's Bags"
+-- (2.6.1-beta2) BagSmith steps aside and the player's own bag key opens them (Core/Hooks.lua has why)
+-- (2.6.1-beta3, Shweep: "use the recommended tooltip") the simpler one. With the Controller UI on, A on the button opens
+-- them in the one press (Core/Controller.lua, C:BindUse), so the tip says only that.
+-- (2.7.0-beta1) One press again for mouse and keyboard (Core/Hooks.lua), so one tip for everyone: _SUB_PAD, despite its
+-- name. The two-step line, _SUB, is left for the one case that is still two steps: the mouse on the button while the
+-- Controller UI is on and the gamepad's choice is elsewhere.
+View.BLIZZARD_BAGS_SUB = "Click, then press your bag key to open Blizzard's bags. BagSmith is back when you close them."
+View.BLIZZARD_BAGS_SUB_PAD = "Opens Blizzard's bags. BagSmith is back when you close them."
+function View.BlizzardTip()
+	local C = ns.Controller
+	if C and C.On and C:On() and not (ns.Hooks and ns.Hooks.armed) then return View.BLIZZARD_BAGS_SUB end
+	return View.BLIZZARD_BAGS_SUB_PAD
+end
+function View.BlizzardButtonOn() return not (ns.db and ns.db.hideBlizzBagsBtn) end
+function View:SyncBlizzardButton()
+	local b = self.btnBlizzard
+	if not b then return end
+	local on = View.BlizzardButtonOn()
+	b:SetShown(on)
+	if self.titleDivider and self.btnGlobal then
+		self.titleDivider:ClearAllPoints()
+		self.titleDivider:SetPoint("RIGHT", on and b or self.btnGlobal, "LEFT", -4, 0)
+	end
+end
+ns:OnSignal("SETTINGS_CHANGED", function(key)
+	if key ~= nil and key ~= "hideBlizzBagsBtn" then return end
+	for _, v in pairs(ns.views or {}) do
+		if v.btnBlizzard then
+			v:SyncBlizzardButton()
+			if v.LayoutTitleRow then v:LayoutTitleRow() end
+		end
+	end
+end)
 function View:TitleForms()
 	if self.isBank then return { "Bank" } end
 	if not self.isMain then return { self.opts.title or "" } end
@@ -2233,7 +2284,13 @@ end
 -- and the note after the title ("12 of 80 shown") is cut short, or hidden when there's no room for it at all. In Travel
 -- Mode the search box sits in this row and keeps at least SEARCH_MIN.
 local PICKER_W, PICKER_MIN, SEARCH_MIN = 170, 110, 120
-View.TITLE_FIT = { PICKER_W = PICKER_W, PICKER_MIN = PICKER_MIN, SEARCH_MIN = SEARCH_MIN }
+-- (2.6.1-beta1) The row has one more icon at its right end (Blizzard's Bags). At the narrowest width, with the Disenchant
+-- Helper's or Gear Sets' button there too and another character picked, even the shortest title left the picker less
+-- than its narrowest, and it ran under the icons (with both buttons it already did, by 15 px). Two more steps then, in
+-- Modern (Classic's title is in its strip): the title's words step aside (the mark stays, and the picker names whose
+-- bags these are), and if that isn't enough the picker gives up a little more, down to PICKER_FLOOR.
+local PICKER_FLOOR = 90
+View.TITLE_FIT = { PICKER_W = PICKER_W, PICKER_MIN = PICKER_MIN, SEARCH_MIN = SEARCH_MIN, PICKER_FLOOR = PICKER_FLOOR }
 -- (1.6.0-beta11) how far the picker's level sits from its right edge: clear of Modern's small chevron, and of Classic's
 -- larger dropdown arrow (Shweep's screenshot: the level ran under it); Classic sets its own (Frames/Classic.lua)
 View.PICKER_ARROW, View.PICKER_ARROW_CLASSIC = 18, 28
@@ -2330,12 +2387,15 @@ function View:LayoutTitleRow()
 		self.titleText:SetText(form)
 		return textWidth(self.titleText) + 8
 	end
-	local chosen, tw = #forms, 0
+	local chosen, tw, fits = #forms, 0, false
 	for i, form in ipairs(forms) do
 		tw = titleW(form)
-		if lead + tw + subW + tail <= room then chosen = i; break end
+		if lead + tw + subW + tail <= room then chosen = i; fits = true; break end
 	end
 	if chosen == #forms then tw = titleW(forms[#forms]) end
+	-- (2.6.1-beta1) no form fits beside the picker at its narrowest: the title's words step aside
+	local bare = (not fits and picker and not classic) or false
+	if bare then tw = titleW("") end
 	local subRoom = room - lead - tw - tail
 	if not travel then
 		self.subText:Hide(); subW = 0   -- (2.3.0-beta1) outside Travel Mode the note is after the search box
@@ -2349,15 +2409,15 @@ function View:LayoutTitleRow()
 	end
 	local pw
 	if picker then
-		pw = math.max(PICKER_MIN, math.min(PICKER_W, math.floor(room - lead - tw - subW - 10 - reset)))
+		pw = math.max(bare and PICKER_FLOOR or PICKER_MIN, math.min(PICKER_W, math.floor(room - lead - tw - subW - 10 - reset)))
 		self.charBtn:SetWidth(pw)
 	elseif self.charBtn then
 		self.charBtn:SetWidth(PICKER_W)
 	end
 	self:FollowNote()
 	self:FitPickerName()
-	if not classic then self.titleText:SetText(forms[chosen]) end
-	self.titleFit = { form = chosen, picker = pw, sub = self.subText:IsShown() and subW or nil, room = room, right = right }
+	if not classic then self.titleText:SetText(bare and "" or forms[chosen]) end
+	self.titleFit = { form = chosen, picker = pw, sub = self.subText:IsShown() and subW or nil, room = room, right = right, bare = bare or nil }
 end
 
 -- (2.0.0-beta12, Shweep: "a right or left click of the bag icon on the indiv bag window"; of the Modern skin, whose
