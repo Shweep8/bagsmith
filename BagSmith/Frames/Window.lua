@@ -858,38 +858,43 @@ function LootFront:Check()
 	return true
 end
 ------------------------------------------------------------------------
--- Another addon's loot window, in front of BagSmith's windows too (2.7.0-beta5)
+-- Any other loot window, in front of BagSmith's windows too (2.7.0-beta6; beta5's way is gone)
 ------------------------------------------------------------------------
--- (Shweep, 16 Dec, on beta2 in the game: "loot window works, but something like FlareUI's loot window doesn't - if you
--- have any ideas for other's loot windows"; and what his game said of FlareUI's, open with the pointer on it:
--- "FlareUI_LootWindow HIGH 1 false") An addon that shows the loot in a window of its own puts the game's away, and
--- BagSmith only knew the game's. FlareUI's is on the bags' own layer (HIGH), at the very bottom of it (level 1), and is
--- not a window the game brings forward on a click, so the bags are always over it.
--- While loot is open BagSmith now looks for such a window too, and keeps it in front the same way:
---   which  a window named in LootFront.KNOWN (a name a tester read in the game: a fact, never another addon's code),
---          or a window right under the game's UIParent with "loot" in its name that another addon made. The game says
---          who made a named frame (issecurevariable); a client that can't say gets the named ones only. BagSmith's own
---          and the game's own (its roll and history windows) are passed over, and so is anything that isn't on the
---          screen, can't be seen, or is too big to be a loot window (a full-screen frame raised over the bags would
---          take their clicks). A window found by its name that is still showing a while after loot closed is not a
---          loot window (a loot log, say): it is left alone for the rest of the session.
---   how    Raise, as for the game's. A window the game doesn't bring forward on a click may not be lifted over the
---          bags' inner frames by it (an item's button sits many levels above its window), so the result is checked
---          against the highest frame inside BagSmith's windows on that layer; if the loot window is still under it,
---          its level is set just above. That level is the one thing BagSmith sets on another addon's frame, and only
---          then. Never on a protected frame in combat, and never again and again where it changes nothing.
--- The game's own loot window is handled exactly as before (LootFront:Check).
+-- (Shweep on beta5 in the game: "FlareUI Loot window is still behind the Bag window"; "games is still working fine and
+-- coming up in front"; "and again ideally want any loot window to show above") beta5 brought another addon's loot
+-- window forward with its own Raise and, at need, set its level. In the game FlareUI's stayed behind the bags all the
+-- same, for a reason that can't be read from here. So nothing is done to another addon's window any more: BagSmith
+-- steps its OWN windows back instead, which it can always do.
+-- While loot is open in a window that isn't the game's own, BagSmith's windows on the bags' layer (HIGH: the bags, the
+-- bank, a bag's own window, the Currency Drawer) go down one layer (MEDIUM), to the front of that layer, and come back
+-- to their own layer and level when loot closes. Anything on the bags' layer or above is then in front of them,
+-- whatever its level is and whatever its addon does with it. FlareUI's loot window is on that layer (his game said
+-- so: "FlareUI_LootWindow HIGH 1 false").
+--   when   at once, when a loot window known by name (LootFront.KNOWN: a name a tester read in the game, never
+--          another addon's code) or found by its name (a window right under UIParent with "loot" in its name that
+--          another addon made; the game says who made a named frame, issecurevariable) is on the screen; otherwise
+--          once loot has been open for a moment (LootFront.STEP_AFTER) with the game's own loot window nowhere to be
+--          seen. Loot taken at once (auto loot) is over before that, and nothing moves; while the game says it is
+--          taking the loot by itself the moment is a longer one (LootFront.STEP_AFTER_AUTO), so a slow auto loot
+--          moves nothing either, and only loot left open (full bags) does.
+--   where  one layer down, to the front of it (so the bags stay over the game's bars and frames there). A loot window
+--          found by name that is itself on a lower layer than the bags' takes them one layer under its own.
+--   never  while the game's own loot window is the one showing (it is brought forward as before: LootFront:Check);
+--          never a window the game protects while in combat (it waits, and is put back once combat is over).
+-- Nothing of another addon's is called, set, hooked or raised: its window is only asked whether it shows and which
+-- layer it is on.
 LootFront.KNOWN = { "FlareUI_LootWindow" }
 LootFront.WORD = "loot"
-LootFront.AFTER = 2                    -- seconds after loot closed: a window found by name and still showing then is no loot window
+LootFront.STEP_AFTER = 0.2             -- seconds of loot open, with no loot window of the game's to be seen, before the bags step back
+LootFront.STEP_AFTER_AUTO = 1          -- the same while the game is taking the loot by itself (auto loot): only if it is still open then (bags full)
 LootFront.RESCAN = { [5] = true, [10] = true, [20] = true }   -- looks while loot is open at which it searches again (a window made late)
-LootFront.TOO_BIG = { 0.6, 0.9 }       -- of the screen's width and height
-LootFront.LEVEL_MAX = 9000
-LootFront.DEPTH_FOR = 1                -- seconds a window's measured depth is good for
-LootFront.notLoot = setmetatable({}, { __mode = "k" })
+LootFront.LAYERS = { "BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG", "TOOLTIP" }
+local LAYER_AT = {}
+for at, name in ipairs(LootFront.LAYERS) do LAYER_AT[name] = at end
+LootFront.STEP_TO = LAYER_AT.MEDIUM    -- where the bags go when nothing says otherwise: one under their own
+-- all that is ever asked of another addon's window
 local function askable(f)
-	return type(f) == "table" and type(f.IsShown) == "function" and type(f.Raise) == "function"
-		and type(f.GetFrameLevel) == "function" and type(f.GetFrameStrata) == "function"
+	return type(f) == "table" and type(f.IsShown) == "function" and type(f.GetFrameStrata) == "function"
 end
 -- Whether another addon made the frame of this name: true, false (the game's, or BagSmith's), nil (the client can't say)
 function LootFront:MadeByAddon(name)
@@ -900,32 +905,17 @@ function LootFront:MadeByAddon(name)
 	if secure then return false end
 	return by ~= ADDON
 end
--- A candidate by its look: on the screen, visible, and no bigger than a loot window could be
-function LootFront:LooksLikeWindow(f)
-	local ok, yes = pcall(function()
-		if f.IsForbidden and f:IsForbidden() then return false end
-		if not f:IsShown() then return false end
-		if f.GetEffectiveAlpha and (f:GetEffectiveAlpha() or 1) < 0.05 then return false end
-		local w, h = f.GetWidth and f:GetWidth() or 0, f.GetHeight and f:GetHeight() or 0
-		if not (w > 0 and h > 0) then return false end
-		local sw, sh = UIParent and UIParent:GetWidth() or 0, UIParent and UIParent:GetHeight() or 0
-		if sw > 0 and w > sw * LootFront.TOO_BIG[1] then return false end
-		if sh > 0 and h > sh * LootFront.TOO_BIG[2] then return false end
-		return true
-	end)
-	return (ok and yes) and true or false
-end
 -- The other loot windows there may be: the named ones, and those found by their name. Kept for as long as loot is open.
 function LootFront:Scan()
 	local found = self.others or {}
-	local game = self:Frame()
+	local game = rawget(_G, "LootFrame")
 	for _, name in ipairs(LootFront.KNOWN) do
 		local f = rawget(_G, name)
 		if askable(f) and f ~= game and not found[f] then found[f] = "known" end
 	end
 	if UIParent and type(UIParent.GetChildren) == "function" and type(rawget(_G, "issecurevariable")) == "function" then
 		for _, c in ipairs({ UIParent:GetChildren() }) do
-			if not found[c] and not self.notLoot[c] and c ~= game then
+			if not found[c] and c ~= game then
 				local ok, name = pcall(function()
 					if c.IsForbidden and c:IsForbidden() then return nil end
 					local nm = c.GetName and c:GetName()
@@ -940,121 +930,130 @@ function LootFront:Scan()
 	self.others = found
 	return found
 end
--- How far a window's highest inner frame sits above it, on its own layer (measured again after a moment: they move
--- with their window, but a window fills as you loot)
-function LootFront:Depth(w)
-	self.depths = self.depths or setmetatable({}, { __mode = "k" })
-	local now = GetTime and GetTime() or 0
-	local d = self.depths[w]
-	if d and now - d.at < LootFront.DEPTH_FOR then return d.by end
-	local base, strata = w:GetFrameLevel() or 0, w:GetFrameStrata()
-	local top = base
-	local function walk(f, depth)
-		if depth > 8 or not f.GetChildren then return end
-		for _, c in ipairs({ f:GetChildren() }) do
-			if c.IsShown and c:IsShown() and c.GetFrameLevel and (not c.GetFrameStrata or c:GetFrameStrata() == strata) then
-				local l = c:GetFrameLevel() or 0
-				if l > top then top = l end
-				walk(c, depth + 1)
-			end
-		end
+-- One of them on the screen now: the lowest layer any of them is on (a place in LootFront.LAYERS), or nil when none shows
+function LootFront:OtherShown()
+	local low
+	for f in pairs(self.others or {}) do
+		local ok, at = pcall(function()
+			if not f:IsShown() then return nil end
+			if f.IsVisible and not f:IsVisible() then return nil end
+			return LAYER_AT[f:GetFrameStrata()]
+		end)
+		if ok and at and (low == nil or at < low) then low = at end
 	end
-	walk(w, 1)
-	self.depths[w] = { at = now, by = top - base }
-	return top - base
+	return low
 end
--- The highest frame inside BagSmith's windows showing on a layer, or nil when none shows there
-function LootFront:BagsTop(strata)
-	local top
+-- The game's own loot window, where the player can see it (an addon that shows the loot itself puts it away, or leaves
+-- it shown and unseen)
+function LootFront:GameSeen()
+	local loot = self:Frame()
+	if not loot then return false end
+	local ok, yes = pcall(function()
+		if not loot:IsShown() then return false end
+		if loot.IsVisible and not loot:IsVisible() then return false end
+		if loot.GetEffectiveAlpha and (loot:GetEffectiveAlpha() or 1) < 0.05 then return false end
+		return true
+	end)
+	return (ok and yes) and true or false
+end
+-- A window of BagSmith's may be moved between layers now: always out of combat; in combat only one the game doesn't protect
+function LootFront:CanMove(w)
+	if not InCombatLockdown() then return true end
+	if type(w.IsProtected) ~= "function" then return false end
+	local ok, protected = pcall(w.IsProtected, w)
+	return (ok and not protected) and true or false
+end
+-- The gamepad's glow and trigger pictures are on their window's layer: they follow it (Core/Controller.lua)
+function LootFront:FocusArt(w)
+	local C, view = ns.Controller, w.view
+	if C and C.RaiseFocusArt and view and view.ctlSetup then pcall(C.RaiseFocusArt, C, view) end
+end
+-- BagSmith's windows showing above layer `to` go down to it, to the front of it, in their own order; each one's own
+-- layer and level are remembered. True when one moved.
+function LootFront:StepBack(to)
+	local list = {}
 	for _, w in ipairs(self:Windows()) do
-		if w:IsShown() and w:GetFrameStrata() == strata then
-			local l = (w:GetFrameLevel() or 0) + self:Depth(w)
-			if top == nil or l > top then top = l end
+		local at = w:IsShown() and LAYER_AT[w:GetFrameStrata()] or nil
+		if at and at > to then list[#list + 1] = w end
+	end
+	if #list == 0 then return false end
+	table.sort(list, function(a, b) return (a:GetFrameLevel() or 0) < (b:GetFrameLevel() or 0) end)
+	self.stepped = self.stepped or {}
+	local did = false
+	for _, w in ipairs(list) do
+		if self:CanMove(w) then
+			if not self.stepped[w] then self.stepped[w] = { strata = w:GetFrameStrata(), level = w:GetFrameLevel() } end
+			w:SetFrameStrata(LootFront.LAYERS[to])
+			if type(w.Raise) == "function" then w:Raise() end
+			self:FocusArt(w)
+			did = true
 		end
 	end
-	return top
-end
--- One look at another addon's loot window: true when it was brought forward
-function LootFront:CheckOther(f, how)
-	self.triedOther = self.triedOther or setmetatable({}, { __mode = "k" })
-	if not self:LooksLikeWindow(f) then self.triedOther[f] = nil; return false end
-	self.seen = self.seen or setmetatable({}, { __mode = "k" })
-	self.seen[f] = how   -- on the screen while loot was open (looked at again once it has closed)
-	local okS, strata = pcall(f.GetFrameStrata, f)
-	local okL, level = pcall(f.GetFrameLevel, f)
-	if not (okS and okL and strata and type(level) == "number") then return false end
-	local top = self:BagsTop(strata)
-	if not top or level > top then self.triedOther[f] = nil; return false end
-	local now = level .. ":" .. top
-	if self.triedOther[f] == now then return false end
-	if InCombatLockdown() and type(f.IsProtected) == "function" then
-		local okP, protected = pcall(f.IsProtected, f)
-		if not okP or protected then return false end
-	end
-	pcall(f.Raise, f)
-	local okA, after = pcall(f.GetFrameLevel, f)
-	after = (okA and type(after) == "number") and after or level
-	-- still under the bags' inner frames (a window the game doesn't bring forward by itself): just above them
-	if after <= top and type(f.SetFrameLevel) == "function" then
-		pcall(f.SetFrameLevel, f, math.min(top + 1, LootFront.LEVEL_MAX))
-		okA, after = pcall(f.GetFrameLevel, f)
-		after = (okA and type(after) == "number") and after or level
-	end
-	self.triedOther[f] = after .. ":" .. top
-	ns:Debug("another addon's loot window brought in front of BagSmith's windows")
-	return true
-end
-function LootFront:CheckOthers()
-	local did = false
-	for f, how in pairs(self.others or {}) do
-		if not self.notLoot[f] and self:CheckOther(f, how) then did = true end
-	end
+	if did then ns:Debug("loot is open in another window: BagSmith's windows step back a layer (%s)", LootFront.LAYERS[to]) end
 	return did
 end
--- A while after loot closed: a window found by its name that is still on the screen is no loot window
-function LootFront:LookAfter()
-	local token = (self.afterToken or 0) + 1
-	self.afterToken = token
-	local seen = self.seen
-	self.seen = nil
-	if not (seen and next(seen)) then return end
-	C_Timer.After(LootFront.AFTER, function()
-		if self.afterToken ~= token or self.watching then return end   -- (loot opened again meanwhile: not judged)
-		for f, how in pairs(seen) do
-			if how == "named" and self:LooksLikeWindow(f) then self.notLoot[f] = true end
+-- Loot closed: each window back on its own layer, at its own level. One the game protects waits for combat's end.
+function LootFront:StepForward()
+	local stepped = self.stepped
+	if not stepped then return false end
+	local left = false
+	for w, was in pairs(stepped) do
+		if self:CanMove(w) then
+			w:SetFrameStrata(was.strata)
+			if type(was.level) == "number" and type(w.SetFrameLevel) == "function" then w:SetFrameLevel(was.level) end
+			self:FocusArt(w)
+			stepped[w] = nil
+		else
+			left = true
 		end
-	end)
+	end
+	if not left then self.stepped = nil end
+	return true
+end
+-- One look for a loot window that isn't the game's: true when BagSmith's windows stepped back
+function LootFront:LookOthers()
+	if self:GameSeen() then return false end   -- the game's own has the loot: brought forward as ever (Check)
+	local low = self:OtherShown()
+	local to
+	if low then
+		if low <= LAYER_AT.HIGH and low > 1 then to = low - 1 end   -- (one on a layer above the bags' is in front already)
+	elseif (self.looks or 0) * LootFront.EVERY >= (self.auto and LootFront.STEP_AFTER_AUTO or LootFront.STEP_AFTER) - 0.001 then
+		to = LootFront.STEP_TO
+	end
+	if not to then return false end
+	return self:StepBack(to)
 end
 -- Looking while loot is open, and not otherwise
 function LootFront:Watch(on)
 	if on then
 		if not self.ticker then self.ticker = CreateFrame("Frame") end
 		self.since, self.tried = 0, nil
-		self.looks, self.others, self.triedOther, self.depths = 0, nil, nil, nil   -- (2.7.0-beta5)
-		self.afterToken = (self.afterToken or 0) + 1
+		self.looks, self.others = 0, nil   -- (2.7.0-beta5)
 		self.ticker:SetScript("OnUpdate", function(_, elapsed)
 			self.since = (self.since or 0) + (elapsed or 0)
 			if self.since < LootFront.EVERY then return end
 			self.since = 0
 			self:Check()
-			-- (2.7.0-beta5) another addon's loot window; one made a moment after loot opened is searched for again
+			-- (2.7.0-beta6) a loot window that isn't the game's; one made a moment after loot opened is searched for again
 			self.looks = (self.looks or 0) + 1
 			if LootFront.RESCAN[self.looks] then self:Scan() end
-			self:CheckOthers()
+			self:LookOthers()
 		end)
 		self.watching = true
 	else
 		if self.ticker then self.ticker:SetScript("OnUpdate", nil) end
-		local was = self.watching
 		self.watching, self.tried = false, nil
-		self.others, self.triedOther, self.depths = nil, nil, nil
-		if was then self:LookAfter() end
+		self.others = nil
+		self:StepForward()   -- (2.7.0-beta6) BagSmith's windows back on their own layer
 	end
 end
-ns:On("LOOT_OPENED", function()
+ns:On("LOOT_OPENED", function(autoLoot)
 	LootFront:Watch(true)
+	LootFront.auto = (autoLoot == true or autoLoot == 1) and true or false   -- (2.7.0-beta6) the game's own word that it is auto looting
 	LootFront:Scan()
 	-- (once the game, or another addon, has put its window up)
-	C_Timer.After(0, function() if LootFront.watching then LootFront:Check(); LootFront:Scan(); LootFront:CheckOthers() end end)
+	C_Timer.After(0, function() if LootFront.watching then LootFront:Check(); LootFront:Scan(); LootFront:LookOthers() end end)
 end)
 ns:On("LOOT_CLOSED", function() LootFront:Watch(false) end)
+-- a window that couldn't be put back in combat is put back when it ends (unless loot is open again)
+ns:OnSignal("COMBAT_ENDED", function() if LootFront.stepped and not LootFront.watching then LootFront:StepForward() end end)

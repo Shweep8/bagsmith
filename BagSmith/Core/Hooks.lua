@@ -576,10 +576,24 @@ function Hooks:ArmedOpened()
 	if ns.Window and ns.Window.IsShown and ns.Window:IsShown() then ns.Window:Hide() end
 	ns:Debug("Blizzard's bags: opened by the game while BagSmith stood ready; a visit began")
 end
+-- (2.7.0-beta6, Shweep: "w/ controller UI, can we also close BagSmith when a player clicks the use Blizz Bags button like
+-- keyboard/mouse do?") In the game BagSmith's bags stayed open beside Blizzard's after that press. As one of the game's
+-- bag windows comes onto the screen the game gives it the gamepad, and BagSmith's window, losing it, lets go here.
+-- That can happen before BagSmith's own watch on the game's window has had its turn (the game's own handling of its
+-- window comes first), and then nothing remembered that BagSmith had stood ready, so ArmedOpened never ran. Now
+-- letting go with Blizzard's bags already on the screen is the visit beginning: BagSmith's own bags close a frame
+-- later, outside the game's opening, whichever of the two had its turn first.
 function Hooks:Disarm()
 	if not self.armed then return end
 	self.armed = false
-	self:EndVisit()   -- (over, unless Blizzard's bags are on the screen: then it is a visit, and ArmedOpened closes BagSmith's)
+	if self.visiting and self:BlizzardBagsShown() then
+		if not self.readyOpened then
+			self.readyOpened = true
+			C_Timer.After(0, function() Hooks:ArmedOpened() end)
+		end
+		return
+	end
+	self:EndVisit()   -- (over: Blizzard's bags are not on the screen)
 end
 -- The visit is over once none of Blizzard's bags is showing: BagSmith stands in again. In combat their frames can't be
 -- parked, so it waits for combat's end (and stays a visit until then: the bag key keeps opening Blizzard's bags).

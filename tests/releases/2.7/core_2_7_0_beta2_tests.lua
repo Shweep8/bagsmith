@@ -142,17 +142,21 @@ do
 	V.frame:SetFrameLevel(LootFrame:GetFrameLevel() + 2)
 	tick(n)
 	check(M.loot.raises == at, "the loot window not on the screen (auto loot): nothing")
+	-- (by design since 2.7.0-beta6: loot still open with the game's own loot window nowhere to be seen is taken for
+	-- loot in another addon's window, and BagSmith's windows step back a layer until loot closes; core_2_7_0_beta6_tests)
+	check(V.frame:GetFrameStrata() == "MEDIUM", "(loot still open and no loot window of the game's to be seen: the bags have stepped back a layer)")
 	LootFrame:Show()
 	tick(n)
-	check(M.loot.raises == at + 1, "(shown again: forward)")
+	check(M.loot.raises == at and LootFrame:GetFrameStrata() == "HIGH", "(shown again: in front already, a layer above the bags, with nothing to raise)")
 	-- loot closed
 	closeLoot(M, settle)
 	check(LF.watching == false and LF.ticker:GetScript("OnUpdate") == nil, "loot closed: BagSmith stops looking")
+	check(V.frame:GetFrameStrata() == "HIGH", "(and the bags are back on their own layer)")
 	V.frame:SetFrameLevel(LootFrame:GetFrameLevel() + 5)
-	check(LF:Check() == false and M.loot.raises == at + 1, "and the bags coming forward afterwards moves nothing")
+	check(LF:Check() == false and M.loot.raises == at, "and the bags coming forward afterwards moves nothing")
 	-- and again at the next loot
 	openLoot(M, settle)
-	check(M.loot.raises == at + 2 and LF.watching == true, "the next loot: watched again")
+	check(M.loot.raises == at + 1 and LF.watching == true, "the next loot: watched again")
 	closeLoot(M, settle)
 	check((n.errors or 0) == 0, "no errors")
 end
@@ -194,8 +198,8 @@ do
 	local sec = src:sub((src:find("-- The game's loot window stays in front of BagSmith's windows (2.7.0-beta2)", 1, true)))
 	-- (by design since 2.7.0-beta5: another addon's loot window has a part of its own after this one, with its own set;
 	-- what is asked of the game's frame is this part, up to that one's heading)
-	local nextPart = sec:find("-- Another addon's loot window, in front of BagSmith's windows too (2.7.0-beta5)", 1, true)
-	check(nextPart ~= nil, "(setup) the game's part ends where the part for another addon's loot window begins")
+	local nextPart = sec:find("-- Any other loot window, in front of BagSmith's windows too (2.7.0-beta6; beta5's way is gone)", 1, true)   -- (by design since 2.7.0-beta6: that part's heading)
+	check(nextPart ~= nil, "(setup) the game's part ends where the part for any other loot window begins")
 	if nextPart then sec = sec:sub(1, nextPart - 1) end
 	local code = sec:gsub("%-%-[^\n]*", "")
 	local asked = {}
@@ -250,8 +254,8 @@ do
 	local log = readAll("BagSmith/CHANGELOG.md")
 	local sec = log:sub(1, (log:find("\n## 2.6.0\n", 1, true)))
 	local flat = sec:gsub("\n  ", " ")
-	check(flat:find("\nChanged:\n- The game's loot window now stays in front of your bags. If the two share a spot on your screen, your loot is always in plain view.", 1, true) ~= nil,
-		"the changelog, under Changed: the loot window stays in front of your bags")   -- (by design since 2.7.0-beta5: the line goes on to say another addon's loot window is kept in front too)
+	check(flat:find("\nChanged:\n- The loot window now stays in front of your bags, whether it is the game's own or another addon's. If the two share a spot on your screen, your loot is always in plain view.\n", 1, true) ~= nil,
+		"the changelog, under Changed: the loot window stays in front of your bags")   -- (by design since 2.7.0-beta6: reworded for any loot window, the game's own or another addon's)
 	check(flat:find("\nNew:\n- With a gamepad, put anything you can use", 1, true) ~= nil and flat:find("\nNew:\n", 1, true) < flat:find("\nChanged:\n", 1, true), "after New, which is as it was")
 	for line in sec:gmatch("[^\n]+") do if #line > 116 then check(false, "a changelog line too long: " .. line) end end
 	check(not sec:find("\226\128\148", 1, true) and not sec:find("add%-on") and not sec:find("in a fight", 1, true), "in the words players know")

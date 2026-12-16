@@ -10,8 +10,10 @@ New:
   Bags Button' in Settings > General.
 
 Changed:
-- The game's loot window now stays in front of your bags. If the two share a spot on your screen, your loot is
-  always in plain view. A loot window from another addon is kept in front too, FlareUI's for one.
+- The loot window now stays in front of your bags, whether it is the game's own or another addon's. If the two
+  share a spot on your screen, your loot is always in plain view.
+- The Disenchant Helper now counts every disenchant, not only the ones started with its 'Disenchant' button.
+  Disenchant something straight from your bags and it still learns from the result.
 - Every entry in an item's menu has its own icon now, so each one is quicker to spot.
 
 ## 2.6.0
