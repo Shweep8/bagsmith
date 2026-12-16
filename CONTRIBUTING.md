@@ -47,6 +47,8 @@ handled, so yours gets in smoothly.
   be made on the way; if it changes much, you'll hear why.
 - Once accepted, it's merged into `dev` and ships in the next beta, where it's tested in game, then in the next
   release. Your GitHub name goes in that release's notes.
+- **Credit is yours.** Your commits keep your name on `dev`. Each release goes to `main` as one commit, and that
+  commit names your pull request and lists you as a co-author, so GitHub shows you among BagSmith's contributors.
 
 ## Licence for contributions
 
