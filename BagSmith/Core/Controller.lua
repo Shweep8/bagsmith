@@ -3537,7 +3537,6 @@ function C:KeyboardHidden()
 	if k then k.open = false end
 	local f = self.kb
 	if f then f.chosen = nil; if f.ring then f.ring:Hide() end end
-	if f and f.ctlFace then self:ShowGlow(f.ctlFace, false) end   -- (2.7.1-beta1) its glow goes with it, whoever closed it
 	self:StopKeyHold()
 	self:CatcherRefresh()
 end
