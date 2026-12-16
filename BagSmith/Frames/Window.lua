@@ -789,3 +789,93 @@ ns:OnSignal("SETTINGS_CHANGED", function(key)
 		if ns.Bank:Replacing() then Window.bank:Show() else Window.bank.frame:Hide() end
 	end
 end)
+
+------------------------------------------------------------------------
+-- The game's loot window stays in front of BagSmith's windows (2.7.0-beta2)
+------------------------------------------------------------------------
+-- (Shweep: "can we make sure the loot window is always on top of Bagsmith so if its placement happens to be in the same
+-- rough area of screen as bagsmtih it will show up in plain view (if auto loot is off)")
+-- Read in the game's own UI code: its loot window is on the same layer as BagSmith's bags, bank and Currency Drawer
+-- (HIGH), and like them comes to the front when clicked. The game brings it forward itself only when it opens at the
+-- pointer ('Open Loot Window at Mouse', or the Controller UI); at its own fixed place nothing does, and a click in
+-- BagSmith's bags leaves them over it. So while loot is open (LOOT_OPENED to LOOT_CLOSED) BagSmith looks a few times a
+-- second, and when one of its own windows on that layer has come in front of the loot window it brings the loot window
+-- forward again: one call on the game's frame, Raise, the one the game makes itself. Nothing is written on that frame
+-- and none of its code is hooked or replaced. The game's loot window is not a protected frame; were it ever one, it is
+-- left alone in combat. BagSmith's own dialogs (Settings, a menu) are on a higher layer, as the game's dialogs are, and
+-- still open over it.
+local LootFront = { EVERY = 0.1 }
+ns.LootFront = LootFront
+-- the game's loot window, if this client has one that can be asked
+function LootFront:Frame()
+	local f = rawget(_G, "LootFrame")
+	if type(f) ~= "table" or type(f.IsShown) ~= "function" or type(f.Raise) ~= "function"
+		or type(f.GetFrameLevel) ~= "function" or type(f.GetFrameStrata) ~= "function" then return nil end
+	return f
+end
+-- BagSmith's windows that share its layer: the bags, the bank, a bag's own window, the Currency Drawer
+function LootFront:Windows()
+	local out = {}
+	for _, v in pairs(ns.views or {}) do if v.frame then out[#out + 1] = v.frame end end
+	local D = ns.Drawer and ns.Drawer.frame
+	if D then out[#out + 1] = D end
+	return out
+end
+-- The highest of BagSmith's windows showing on the loot window's layer, or nil when none is in front of it
+function LootFront:InFront(loot)
+	local okS, strata = pcall(loot.GetFrameStrata, loot)
+	local okL, level = pcall(loot.GetFrameLevel, loot)
+	if not (okS and okL and strata and type(level) == "number") then return nil end
+	local top
+	for _, f in ipairs(self:Windows()) do
+		if f:IsShown() and f:GetFrameStrata() == strata then
+			local l = f:GetFrameLevel() or 0
+			if l >= level and (top == nil or l > top) then top = l end
+		end
+	end
+	return top, level
+end
+-- One look: true when the loot window was brought forward
+function LootFront:Check()
+	local loot = self:Frame()
+	if not loot then return false end
+	local ok, shown = pcall(loot.IsShown, loot)
+	if not (ok and shown) then self.tried = nil; return false end
+	local top, level = self:InFront(loot)
+	if not top then self.tried = nil; return false end
+	-- a raise that changed nothing the last time (a client whose loot window can't be brought forward): not again and
+	-- again, until something moves
+	local now = level .. ":" .. top
+	if self.tried == now then return false end
+	if InCombatLockdown() and type(loot.IsProtected) == "function" then
+		local okP, protected = pcall(loot.IsProtected, loot)
+		if not okP or protected then return false end
+	end
+	pcall(loot.Raise, loot)
+	local okL, after = pcall(loot.GetFrameLevel, loot)
+	self.tried = (okL and after or level) .. ":" .. top
+	ns:Debug("the loot window brought in front of BagSmith's windows")
+	return true
+end
+-- Looking while loot is open, and not otherwise
+function LootFront:Watch(on)
+	if on then
+		if not self.ticker then self.ticker = CreateFrame("Frame") end
+		self.since, self.tried = 0, nil
+		self.ticker:SetScript("OnUpdate", function(_, elapsed)
+			self.since = (self.since or 0) + (elapsed or 0)
+			if self.since < LootFront.EVERY then return end
+			self.since = 0
+			self:Check()
+		end)
+		self.watching = true
+	else
+		if self.ticker then self.ticker:SetScript("OnUpdate", nil) end
+		self.watching, self.tried = false, nil
+	end
+end
+ns:On("LOOT_OPENED", function()
+	LootFront:Watch(true)
+	C_Timer.After(0, function() if LootFront.watching then LootFront:Check() end end)   -- (once the game has put its window up)
+end)
+ns:On("LOOT_CLOSED", function() LootFront:Watch(false) end)

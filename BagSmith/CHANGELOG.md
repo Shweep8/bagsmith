@@ -9,6 +9,10 @@ New:
   Keybind' stays just as you set it. It can't be used in combat. To hide the button, turn on 'Hide the Blizzard's
   Bags Button' in Settings > General.
 
+Changed:
+- The game's loot window now stays in front of your bags. If the two share a spot on your screen, your loot is
+  always in plain view.
+
 ## 2.6.0
 
 New:
