@@ -116,7 +116,7 @@ do
 	local n = bootWN("2.4.1", "2.5.0-beta31")
 	local WN = n.WhatsNew
 	local card = WN:Latest()[1] or {}
-	check((WN.ENTRIES[1].v == "2.5.0" or WN.ENTRIES[2].v == "2.5.0") and card.v == "2.5.0" and card.heading == "BagSmith 2.5", "the 2.5 card leads")   -- (by design since 2.6.0-beta5: the 2.6 card is above it in the list; for someone on 2.5 the 2.5 card still leads)
+	check((WN.ENTRIES[1].v == "2.5.0" or WN.ENTRIES[2].v == "2.5.0" or WN.ENTRIES[3].v == "2.5.0") and card.v == "2.5.0" and card.heading == "BagSmith 2.5", "the 2.5 card leads")   -- (by design since 2.6.0-beta5: the 2.6 card is above it in the list; for someone on 2.5 the 2.5 card still leads)   -- (by design since 2.6.1-beta1: and 2.6.1's update above that)
 	check(#(card.items or {}) == 9, "nine bullets (" .. #(card.items or {}) .. ")")
 	check(WN:Pending() and WN:UnseenReleases()[1].v == "2.5.0", "someone updating from 2.4.1 sees it once, the beta counting as 2.5.0")
 	local items = table.concat(card.items or {}, "\n")

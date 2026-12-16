@@ -363,7 +363,9 @@ function C:HideGameFrames(view)
 		pcall(M.FrameHidden, M, frame)
 	end
 	if view.isBank and ns.Bank and ns.Bank.Replacing and ns.Bank:Replacing() then hide(_G.BankFrame) end
-	hide(_G.ContainerFrameCombinedBags)
+	-- (2.6.1-beta1) not during a visit to Blizzard's bags (Core/Hooks.lua): they are on the screen then, the player's to
+	-- steer, whichever of BagSmith's other windows opens beside them
+	if not (ns.Hooks and ns.Hooks.visiting) then hide(_G.ContainerFrameCombinedBags) end
 end
 -- A window hidden: the game is told at once, or once the fight is over.
 function C:Hidden(view)

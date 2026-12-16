@@ -36,7 +36,7 @@ local NOTE = "I don't usually open What's New by itself for a patch, since patch
 	check(e.note == NOTE, "the note, word for word")
 	local text = table.concat(e.items, " ") .. e.note
 	check(not text:find("\226\128\148") and not text:find("\226\128\147"), "no em or en dashes")
-	for i = 1, #WN.ENTRIES do if WN.ENTRIES[i].v ~= "1.9.8" and (WN.ENTRIES[i].opens or WN.ENTRIES[i].note) then check(false, "no other entry opens by itself or carries a note: " .. WN.ENTRIES[i].v) end end
+	for i = 1, #WN.ENTRIES do if WN.ENTRIES[i].v ~= "1.9.8" and WN.ENTRIES[i].v ~= "2.6.1" and (WN.ENTRIES[i].opens or WN.ENTRIES[i].note) then check(false, "no other entry opens by itself or carries a note: " .. WN.ENTRIES[i].v) end end   -- (by design since 2.6.1-beta1: 2.6.1's does both, for the Blizzard's Bags button; core_2_6_1_beta1_tests.lua)
 	local after = (function() for i, x in ipairs(WN.ENTRIES) do if x == e then return WN.ENTRIES[i + 1] end end return {} end)() or {}; check(after.v == "1.9.7" and not after.opens, "1.9.7's entry is an ordinary update")   -- (by design since 1.10.1: one more place down, after 1.10.1's entry)   -- (by design since 1.12.0-beta4 and 1.12.1-beta1: one more place down each time, after the 1.12 card and after its 1.12.1 update)   -- (by design since 2.0.0-beta11: one more place down, after the 2.0 card on top of What's New)   -- (by design since 2.1.0-beta1: one more place down, after the 2.1 card on top of What's New)   -- (by design since 2.2.0-beta1: one more place down, after the 2.2 card on top of What's New)   -- (by design since 2.3.0-beta1: the 2.3 card on top; the entry after 1.9.8's, wherever it now stands)
 end)()
 

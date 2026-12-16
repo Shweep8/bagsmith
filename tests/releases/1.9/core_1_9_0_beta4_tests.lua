@@ -157,7 +157,7 @@ end)()
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	n.Window:Show(); M.runTimers(); M.runTimers()
 	local V = n.Window.main
-	check(V:TravelOn() and V.btnGlobal:IsShown() and select(2, V.titleDivider:GetPoint(1)) == V.btnGlobal, "the globe shows in Travel Mode, the divider at its left")
+	check(V:TravelOn() and V.btnGlobal:IsShown() and select(2, V.titleDivider:GetPoint(1)) == V.btnBlizzard and select(2, V.btnBlizzard:GetPoint(1)) == V.btnGlobal, "the globe shows in Travel Mode, the divider at its left")   -- (by design since 2.6.1-beta1: the divider is left of the Blizzard's Bags button, which sits left of the globe)
 	V.title.w = 900; V:LayoutTitleRow()
 	check(not V.searchFolded and V.search:IsShown() and not V.btnSearchFold:IsShown(), "wide: the search box in the title row, as before")
 	V.title.w = 250; V:LayoutTitleRow()

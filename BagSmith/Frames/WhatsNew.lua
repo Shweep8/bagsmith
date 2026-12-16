@@ -24,6 +24,25 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
+	-- (2.6.1-beta1) 2.6.1's card, drafted for Shweep to keep, change or strike: the Blizzard's Bags button ("we add it to
+	-- the what's new as a what's new card. And we probably would want to actually print it in the what's new card. So
+	-- they see the button art and understand where the button is": art, the button's picture above the bullets with
+	-- where to find it; "you're going to have to have it colored": in the gold the bullets' titles wear). And his subtext
+	-- ("like an italicized font ... explains why we did this and explaining how Blizzard blocks these types of actions,
+	-- so this is a convenience for players that need it in certain situations. And it's a special holiday gift final
+	-- patch before the holiday break": note, set in italics from here on, WN.Italic). An update under 2.6's tab that
+	-- opens the card by itself, once (opens, as 1.9.8's did): a new button in every player's bags is worth saying so.
+	{ v = "2.6.1", heading = "BagSmith 2.6.1", opens = true,
+		art = { file = "Interface\\AddOns\\BagSmith\\Media\\ui-blizzard-bags-large.tga", caption = "Look for this button at the top right of your bags, beside 'Global Inventory'." },
+		items = {
+		"|cfffac775A Button for Blizzard's Bags:|r click it and Blizzard's own bags open this once. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it.",
+		"|cfffac775For Those Sticky Situations:|r handy for the few things only Blizzard's bags can do, like putting an item on your action bar with a gamepad.",
+		"|cfffac775Hide It If You Like:|r turn on 'Hide the Blizzard's Bags Button' in Settings > General.",
+	}, note = "Why this button? Blizzard blocks addons from starting certain actions, so there are a few things BagSmith's bags can't do for you. This is a convenience for the times you need Blizzard's bags. Think of it as a small holiday gift, and the final patch before the holiday break. Happy holidays!",
+	-- Someone who comes straight from 2.5 or earlier lands on this update's notes (an update that opens the card is what
+	-- it opens on), with 2.6's own card a tab away and never opened for them: one more bullet says so, for them alone
+	-- (WN:Items).
+	remind = { before = "2.6.0", text = "|cfffac775New to 2.6?|r Click the 2.6 tab above for everything else that's new, like seeing the bags your alts have equipped." } },
 	-- (2.6.0-beta5) the 2.6 card, drafted; (2.6.0-beta6) in Shweep's words ("Feel free to slightly improve, but these are a
 	-- bit closer to what I want", "don't need 6 shown to players": five, /bs perf left to the changelog), tidied only where
 	-- the cards' own rules ask (a body starts lower-case, no dash between sentences). (2.6.0-beta7) The first item says it
@@ -674,6 +693,26 @@ WN.CHANGELOG_LINE = "|cfffac775Previous Updates & Patches:|r See full changelog 
 local ITEM_GAP, INDENT, MAX_SCREEN = 6, 10, 0.85
 local NOTE_GAP = 22   -- (1.9.8-beta2) the room above an entry's note: set apart from the bullets, a line or two down
 WN.NOTE_GAP = NOTE_GAP
+-- (2.6.1-beta1, Shweep: "subtext in the what's new card, like an italicized font") A note is set in italics: Inter
+-- Italic (Media/Fonts, cut to the same Latin characters as BagSmith's Inter), at the size of the game's small text. The
+-- game has no italic face of its own. The file is new with this update, so a game that was running when the update
+-- came hasn't seen it until it restarts: SetFont says so, and the note stays in the game's own face.
+WN.NOTE_FONT = "Interface\\AddOns\\BagSmith\\Media\\Fonts\\Inter-Italic.ttf"
+function WN.Italic(fs)
+	fs:SetFontObject(GameFontHighlightSmall)
+	local _, size = fs:GetFont()
+	local ok, set = pcall(fs.SetFont, fs, WN.NOTE_FONT, tonumber(size) or 10, "")
+	if ok and (set == true or set == 1) then return true end   -- (anything else, a client that says nothing included: the game's own face, which always shows)
+	fs:SetFontObject(GameFontHighlightSmall)
+	return false
+end
+-- (2.6.1-beta1) An entry's picture (art): a button's icon on a faint plate, in the gold the bullets' titles wear, with
+-- a line beside it saying where to find it. Under the heading, above the bullets.
+local ART, ART_PLATE, ART_TOP, ART_GAP = 32, 40, 6, 10
+WN.ART, WN.ART_PLATE = ART, ART_PLATE
+WN.ART_COLOR = { 0.98, 0.78, 0.46 }   -- fac775
+WN.ART_FALLBACK = "Interface\\AddOns\\BagSmith\\Media\\ui-bagbar.tga"
+local function artHeight(captionH) return ART_TOP + math.max(ART_PLATE, captionH or 0) + 2 end
 -- (1.7.0-beta12, Shweep) The body is at most this tall (about what the 1.6 release needs), so the card keeps the size
 -- players know; a longer release scrolls. BAR_W: the room its scrollbar takes on the right while it scrolls.
 WN.MAX_BODY = 360
@@ -685,9 +724,13 @@ local function measure(f, e, textW)
 	if not m then m = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); m:SetWordWrap(true); m:Hide(); f.measure = m end
 	m:SetFontObject(GameFontNormal); m:SetWidth(textW); m:SetText(e.heading or ("BagSmith " .. tostring(e.v)))
 	local y = m:GetStringHeight() + 2
+	if e.art then
+		m:SetFontObject(GameFontHighlight); m:SetWidth(textW - ART_PLATE - ART_GAP); m:SetText(e.art.caption or "")
+		y = y + artHeight(m:GetStringHeight())
+	end
 	m:SetFontObject(GameFontHighlight); m:SetWidth(textW - INDENT)
 	for _, text in ipairs(WN:Items(e)) do m:SetText(text); y = y + ITEM_GAP + m:GetStringHeight() end
-	if e.note then m:SetFontObject(GameFontHighlightSmall); m:SetWidth(textW); m:SetText(e.note); y = y + NOTE_GAP + m:GetStringHeight() end
+	if e.note then WN.Italic(m); m:SetWidth(textW); m:SetText(e.note); y = y + NOTE_GAP + m:GetStringHeight() end
 	return y + 4
 end
 
@@ -900,6 +943,26 @@ function WN:Fill(entries, sel, sub)
 		h:SetTextColor(1, 0.82, 0)
 		h:ClearAllPoints(); h:SetPoint("TOPLEFT", f.content, "TOPLEFT", PAD, -y); h:Show()
 		y = y + h:GetStringHeight() + 2
+		-- (2.6.1-beta1) the entry's picture and where to find it
+		if e.art then
+			local a = f.art
+			if not a then
+				a = { plate = f.content:CreateTexture(nil, "BACKGROUND"), tex = f.content:CreateTexture(nil, "ARTWORK"),
+					caption = f.content:CreateFontString(nil, "OVERLAY", "GameFontHighlight") }
+				a.plate:SetTexture("Interface\\Buttons\\WHITE8X8"); a.plate:SetSize(ART_PLATE, ART_PLATE)
+				a.tex:SetSize(ART, ART); a.tex:SetPoint("CENTER", a.plate, "CENTER", 0, 0)
+				a.caption:SetJustifyH("LEFT"); a.caption:SetWordWrap(true)
+				a.caption:SetPoint("LEFT", a.plate, "RIGHT", ART_GAP, 0)
+				f.art = a
+			end
+			if ns.SetIcon then ns.SetIcon(a.tex, e.art.file, WN.ART_FALLBACK) else a.tex:SetTexture(e.art.file) end
+			a.tex:SetVertexColor(WN.ART_COLOR[1], WN.ART_COLOR[2], WN.ART_COLOR[3])
+			if classic then a.plate:SetVertexColor(0, 0, 0, 0.25) else a.plate:SetVertexColor(1, 1, 1, 0.06) end
+			a.caption:SetWidth(textW - ART_PLATE - ART_GAP); a.caption:SetText(e.art.caption or ""); a.caption:SetTextColor(1, 1, 1)
+			a.plate:ClearAllPoints(); a.plate:SetPoint("TOPLEFT", f.content, "TOPLEFT", PAD, -(y + ART_TOP))
+			a.plate:Show(); a.tex:Show(); a.caption:Show()
+			y = y + artHeight(a.caption:GetStringHeight())
+		end
 		for bi, text in ipairs(WN:Items(e)) do
 			n = n + 1
 			local s2 = line(f, n)
@@ -936,6 +999,7 @@ function WN:Fill(entries, sel, sub)
 				f.note = f.content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 				f.note:SetJustifyH("LEFT"); f.note:SetWordWrap(true)
 			end
+			f.noteItalic = WN.Italic(f.note)   -- (2.6.1-beta1) in italics
 			y = y + NOTE_GAP
 			f.note:SetWidth(textW); f.note:SetText(e.note); f.note:SetTextColor(unpack(sk.muted))
 			f.note:ClearAllPoints(); f.note:SetPoint("TOPLEFT", f.content, "TOPLEFT", PAD, -y); f.note:Show()
@@ -943,6 +1007,7 @@ function WN:Fill(entries, sel, sub)
 		end
 	end
 	if f.note and not (e and e.note) then f.note:Hide() end
+	if f.art and not (e and e.art) then f.art.plate:Hide(); f.art.tex:Hide(); f.art.caption:Hide() end
 	for i = n + 1, #f.lines do f.lines[i]:Hide() end
 	for i = ns2 + 1, #f.stripes do f.stripes[i]:Hide() end
 	for i = nsep + 1, #f.seps do f.seps[i]:Hide() end

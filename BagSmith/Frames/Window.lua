@@ -33,6 +33,12 @@ function Window:Create()
 			end
 		end)
 	end)
+	-- (2.6.1-beta1) BagSmith's bags never show beside a visit to Blizzard's bags: however they opened (/bs, the minimap
+	-- button, a key of BagSmith's own, the bank, Quick Setup), the visit is over (Core/Hooks.lua). The bag key never
+	-- comes this way during a visit: it is Blizzard's then.
+	self.main.frame:HookScript("OnShow", function()
+		if ns.Hooks and ns.Hooks.visiting then ns.Hooks:EndVisit() end
+	end)
 	self.main.frame:HookScript("OnShow", function()
 		if not (ns.db and ns.db.cleanOnOpen) then return end
 		C_Timer.After(0.1, function()

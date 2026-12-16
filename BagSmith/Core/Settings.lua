@@ -142,6 +142,7 @@ local DEFAULTS = {
 	deSkipRefundable = true,   -- refundable and still-tradeable items are left out
 	makeRoomPos = false,
 	bagBar = false,            -- the bag strip in the bags window (the footer button shows or hides it)
+	hideBlizzBagsBtn = false,  -- (2.6.1-beta1) Hide the Blizzard's Bags Button: the title row's button that opens Blizzard's bags this once
 	hideBlizzBagBar = false,   -- fade out Blizzard's own bag bar (click-through; back at once when off)       -- where Make Room was dragged to ({ point, relPoint, x, y }), or false (beside the loot window)
 	grp = "type",              -- none | type | bag
 	sort = "quality",          -- quality | name | newest | oldest | ilvl | off (bag order)

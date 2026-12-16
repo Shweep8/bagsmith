@@ -259,6 +259,7 @@ do
 	if V.tabHandle then skip[V.tabHandle] = true end
 	if V.btnTravel then skip[V.btnTravel] = true end
 	if V.btnGlobal then skip[V.btnGlobal] = true end
+	if V.btnBlizzard then skip[V.btnBlizzard] = true end   -- (by design since 2.6.1-beta1: the Blizzard's Bags button is a red button beside them, at their level)
 	local top, who = topOf(skip)
 	check(glow:GetFrameLevel() == base + 505 and glow:GetFrameLevel() > top and glow:GetFrameLevel() > chrome.NineSlice:GetFrameLevel() and glow:GetFrameLevel() > chrome.PortraitContainer:GetFrameLevel(),
 		("Classic: the glow over the frame's border and the portrait (%d over the window; the art up to %d)"):format(glow:GetFrameLevel() - base, top - base))

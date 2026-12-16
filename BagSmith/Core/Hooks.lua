@@ -4,6 +4,9 @@
 	instead of Blizzard's bags, without calling any of Blizzard's bag
 	functions ourselves. Only post-hooks (hooksecurefunc) are used, which
 	is the approach Bagnon has used for years without taint.
+	(2.6.1-beta1: with one exception, asked for by name. The bags window's
+	Blizzard's Bags button opens Blizzard's bags for a visit, and ends one,
+	with OpenAllBags and CloseAllBags: Hooks:VisitBlizzardBags, below.)
 
 	Blizzard's individual bag frames are parked on a hidden parent when they
 	are assigned a bag we manage, and the combined-bags CVar is turned off so
@@ -33,6 +36,7 @@ end
 Hooks.Covers = covers
 local function managed(bag)
 	if not ns.db or not ns.db.replaceBlizzardBags then return false end
+	if Hooks.visiting then return false end   -- (2.6.1-beta1) a visit to Blizzard's bags: BagSmith stands aside for it
 	return covers(bag)
 end
 
@@ -364,7 +368,7 @@ end
 
 -- (2.5.0-beta8) While BagSmith stands in for the bags, a closed Blizzard bag frame waits parked; otherwise it waits in
 -- its own place. A closed frame moves without showing or hiding, so none of the game's own code runs.
-local function replacing() return ns.db and ns.db.replaceBlizzardBags and true or false end
+local function replacing() return ns.db and ns.db.replaceBlizzardBags and not Hooks.visiting and true or false end
 function Hooks:ParkClosed(f)
 	if f:IsShown() or InCombatLockdown() then return end
 	if replacing() then
@@ -403,6 +407,88 @@ function Hooks:ApplyReplace()
 	if ContainerFrameCombinedBags and ContainerFrameCombinedBags.GetParent then apply(ContainerFrameCombinedBags, managed(ns.BACKPACK)) end
 end
 
+
+-- (2.6.1-beta1, Shweep: "players have no way to easily open up Blizzard's bags if they ever need to in a sticky
+-- situation ... I just want to give the players a way to get to the bags easily without having to change the setting
+-- about how they get opened. So this way they can open the game's bags from Bagsmith") A visit to Blizzard's bags, from
+-- the bags window's own button (Frames/View.lua): BagSmith's bags close and stand aside, Blizzard's own open, and when
+-- they close BagSmith stands in again. Nothing is saved: 'Open with the Bag Keybind' stays as it is, and a reload always
+-- comes back to BagSmith.
+-- One press, as he asked ("I want you to build it the way I asked, and then if it doesn't work, then we can always
+-- revert the other way"): this is the one place BagSmith calls one of Blizzard's bag functions itself (OpenAllBags; the
+-- rest of this file only listens). What Blizzard's bags then do may count as BagSmith's doing to the game (2.5.0-beta16's
+-- Put on Action Bar was refused for that); if it does, the other way is to stand aside and let the player's own bag key
+-- open them.
+Hooks.visiting = false
+local function blizzardBagFrames()
+	local out = {}
+	if type(ContainerFrameCombinedBags) == "table" then out[#out + 1] = ContainerFrameCombinedBags end
+	for i = 1, (NUM_CONTAINER_FRAMES or 13) do
+		local f = _G["ContainerFrame" .. i]
+		if type(f) == "table" then out[#out + 1] = f end
+	end
+	return out
+end
+-- One of Blizzard's bag frames is on the screen (shown, and not parked under BagSmith's hidden frame).
+function Hooks:BlizzardBagsShown()
+	for _, f in ipairs(blizzardBagFrames()) do
+		local ok, shown = pcall(f.IsShown, f)
+		if ok and shown and not (f.GetParent and f:GetParent() == parked) then return true end
+	end
+	return false
+end
+-- Each of Blizzard's bag frames tells BagSmith when it closes (hooked once each; frames the game makes later are picked
+-- up at the next visit). The visit ends a frame later, so the press that closed them doesn't open BagSmith as well.
+local watched = setmetatable({}, { __mode = "k" })
+function Hooks:WatchVisit()
+	for _, f in ipairs(blizzardBagFrames()) do
+		if not watched[f] and f.HookScript then
+			watched[f] = true
+			-- (not while a visit is being set up: a frame the game counted open, unseen, is closed on the way in)
+			f:HookScript("OnHide", function() if Hooks.visiting and not Hooks.visitStarting then C_Timer.After(0, function() Hooks:EndVisitIfClosed() end) end end)
+		end
+	end
+end
+Hooks.VISIT_COMBAT = "Blizzard's bags can't open in combat. Try again once combat ends."   -- (as Clean Up says it, ns.CLEAN_IN_COMBAT)
+Hooks.VISIT_FAILED = "Blizzard's bags can't open right now, so BagSmith is back."
+function Hooks:VisitBlizzardBags()
+	if InCombatLockdown() then ns:Print(Hooks.VISIT_COMBAT); return false end
+	if type(OpenAllBags) ~= "function" then ns:Print(Hooks.VISIT_FAILED); return false end
+	self.visiting, self.visitStarting = true, true
+	self:ApplyReplace()   -- their closed frames back in their own place
+	if ns.Window and ns.Window.IsShown and ns.Window:IsShown() then ns.Window:Hide() end
+	self:WatchVisit()
+	self.visitStarting = nil
+	local ok, err = pcall(OpenAllBags)
+	if not ok then ns:Debug("Blizzard's bags: OpenAllBags failed: %s", tostring(err)) end
+	ns:Debug("Blizzard's bags: a visit began (%s)", self:BlizzardBagsShown() and "they are open" or "not open yet")
+	-- none of them on the screen a frame later (the game refused, or has no bags to show): the visit is over at once
+	C_Timer.After(0, function() Hooks:EndVisitIfClosed(true) end)
+	return true
+end
+-- The visit is over once none of Blizzard's bags is showing: BagSmith stands in again. In combat their frames can't be
+-- parked, so it waits for combat's end (and stays a visit until then: the bag key keeps opening Blizzard's bags).
+function Hooks:EndVisitIfClosed(justBegan)
+	if not self.visiting or self:BlizzardBagsShown() then return end
+	if InCombatLockdown() then ns:Safely("blizzardVisit", function() Hooks:EndVisitIfClosed() end); return end
+	self.visiting = false
+	self:ApplyReplace()
+	ns:Debug("Blizzard's bags: the visit is over, BagSmith stands in again")
+	if justBegan then
+		ns:Print(Hooks.VISIT_FAILED)
+		if ns.Window and ns.Window.Show then ns.Window:Show() end
+	end
+end
+-- BagSmith's bags opened during a visit (/bs, the minimap button, a key of its own, the bank): the visit is over, and
+-- Blizzard's bags close. In combat their frames can't be parked, so that waits for combat's end.
+function Hooks:EndVisit()
+	if not self.visiting then return end
+	if InCombatLockdown() then ns:Safely("blizzardVisitEnd", function() Hooks:EndVisit() end); return end
+	if type(CloseAllBags) == "function" and self:BlizzardBagsShown() then pcall(CloseAllBags) end
+	self.visiting = false
+	self:ApplyReplace()
+	ns:Debug("Blizzard's bags: the visit is over (BagSmith's bags opened)")
+end
 
 -- Addon compartment (the minimap dropdown that lists addons). Declared in
 -- the TOC; the client calls this global by name.
