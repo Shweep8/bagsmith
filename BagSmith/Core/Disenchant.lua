@@ -1316,13 +1316,18 @@ function DE:OnSpellSucceeded(unit, spellID)
 	self:DirectResolve()   -- (2.7.0-beta6) a cast that didn't start from the Helper's button: its piece, if it is known
 	local e = self.castingEntry
 	if not e then return end
+	self:CountCast(e)
+end
+-- (2.7.0-beta7) The counting itself, as it always was. at: when the cast succeeded, for a cast whose piece is only
+-- known once its loot shows (DE:DirectFromLoot); nil: now.
+function DE:CountCast(e, at)
 	local key = select(4, self:Expected(e.rec))
 	self:Record(key, {})
 	-- the materials this bracket can produce: anything else arriving in the window is not the cast's
 	local allowed = {}
 	local shipped = self:Expectation(e.rec)
 	for _, m in ipairs(shipped or {}) do allowed[m[1]] = true end
-	self.castOpen = { key = key, entry = e, at = GetTime(), allowed = next(allowed) and allowed or nil }
+	self.castOpen = { key = key, entry = e, at = at or GetTime(), allowed = next(allowed) and allowed or nil }
 	self.castingEntry = nil
 	self.done = (self.done or 0) + 1
 	self.session = self.session or { done = 0, mats = {} }
@@ -1378,6 +1383,8 @@ local function slotIsCast(i, id)
 end
 DE.SlotIsCast = slotIsCast
 function DE:OnLootOpened()
+	-- (2.7.0-beta7) a cast outside the Helper whose piece isn't known yet: its loot says which piece it came from
+	if not self.castOpen and self.directWait then self:DirectFromLoot() end
 	local c = self.castOpen
 	if not c or (GetTime() - c.at) > self.LOOT_WINDOW then return end
 	local n = (GetNumLootItems and GetNumLootItems()) or 0
@@ -1463,12 +1470,22 @@ end
 --   the name  failing that, the name the game gives for the cast's target (UNIT_SPELLCAST_SENT), when gear of one
 --             kind only in your bags has that name. With several copies, which one isn't known, so the loot window's
 --             own word on its source is not held against the cast.
---   sure or nothing: no locked piece and no such name, or two locked pieces, and the cast is not counted, as before.
---             A result filed under the wrong piece would spoil the Helper's estimates for good.
+--   the loot  (2.7.0-beta7, Shweep on beta6 in the game: "DE results tho don't seem to be capturing DE's done outside
+--             the helper": this game neither locks the piece nor names it) failing both, the cast waits for its own
+--             loot, which says which item it came from: every slot's source is the disenchanted piece's own ID
+--             (GetLootSourceInfo: "Item-...", the very ID the bags gave that piece; Shweep's /bs debug on Forever,
+--             1.8.0-beta17, for the Helper's own casts, with auto loot on and off). The gear in the bags is noted by
+--             that ID as the cast is sent, starts and succeeds, so the piece is known though it is gone by then, and
+--             the cast is counted from the moment it succeeded, its loot with it.
+--   the gap   on a client that gives no source for loot: the one noted piece that has left its slot, when the loot
+--             is a disenchant's by its look (enchanting materials only).
+--   sure or nothing: none of these, or two pieces locked or gone, and the cast is not counted, as before. A result
+--             filed under the wrong piece would spoil the Helper's estimates for good.
 -- A cast from the Helper's own button is the Helper's as ever. If the piece that is locked is not the one its button
 -- holds (a press earlier whose cast never began), the locked piece is the cast's.
 -- Only while the Helper is on (Settings), and only gear in your own bags. Nothing is cast, hooked or changed for
 -- this: three more of the game's events are listened to (the cast sent, the cast started, an item's lock changed).
+-- /bs debug says, for each such cast, how its piece was told or that it couldn't be.
 DE.DIRECT_QUALITY = { [2] = true, [3] = true, [4] = true }
 DE.DIRECT_FOR = 15   -- seconds a cast that was sent is waited for (a disenchant takes a few)
 function DE:DirectOn() return (ns.db and ns.db.deEnabled) and true or false end
@@ -1528,12 +1545,31 @@ function DE:OnCastSent(unit, target, spellID)
 	local secret = rawget(_G, "issecretvalue")
 	local plain = type(target) == "string" and not (type(secret) == "function" and secret(target))
 	self.direct = { target = plain and target or nil, at = GetTime() }
+	self.directWait = nil   -- (2.7.0-beta7) a new cast: an earlier one still waiting for its loot waits no more
+	self:DirectSnap(self.direct)
 	self:DirectLook()
 end
 function DE:OnCastStart(unit, spellID)
 	if unit ~= "player" or tonumber(spellID) ~= self.SPELL_ID or not self:DirectOn() then return end
 	self.direct = self.direct or { at = GetTime() }
+	self:DirectSnap(self.direct)
 	self:DirectLook()
+end
+-- (2.7.0-beta7) The gear in your bags now, noted by each piece's own ID (a copy: the bags' own record is reused once
+-- the piece is gone). Added to what was noted before for this cast.
+function DE:DirectSnap(d)
+	d.snap = d.snap or {}
+	for _, rec in ipairs(ns.items or {}) do
+		if self:DirectCandidate(rec) then
+			local key = rec.guid or (rec.bag .. ":" .. rec.slot)
+			if not d.snap[key] then
+				local copy = {}
+				for k, v in pairs(rec) do copy[k] = v end
+				d.snap[key] = copy
+			end
+		end
+	end
+	return d.snap
 end
 -- The locked piece, once: taken the first time exactly one is locked
 function DE:DirectLook()
@@ -1549,22 +1585,90 @@ end
 function DE:DirectResolve()
 	local d = self.direct
 	self.direct = nil
-	if not d or (GetTime() - (d.at or 0)) > DE.DIRECT_FOR then return end
+	self.directWait = nil
+	if d and (GetTime() - (d.at or 0)) > DE.DIRECT_FOR then d = nil end   -- a cast sent long ago is not this one
 	local held = self.castingEntry
-	if d.entry then
+	if d and d.entry then
 		if held and held.bag == d.entry.bag and held.slot == d.entry.slot then return end   -- the Helper's own button, on that very piece
 		self.castingEntry = d.entry
 		ns:Debug("Disenchant Helper: a disenchant cast outside the Helper is counted: %s (the piece the cast locked)", tostring(d.entry.name))
 		return
 	end
 	if held then return end   -- the Helper's own button, and no lock was seen: as before
-	local rec = self:NamedPiece(d.target)
+	if not self:DirectOn() then return end
+	local rec = d and self:NamedPiece(d.target) or nil
 	if rec then
 		self.castingEntry = self:DirectEntry(rec, "name")
 		ns:Debug("Disenchant Helper: a disenchant cast outside the Helper is counted: %s (by the name of the cast's target)", tostring(rec.name))
-	else
-		ns:Debug("Disenchant Helper: a disenchant cast outside the Helper is not counted: which piece it was on can't be told")
+		return
 	end
+	-- (2.7.0-beta7) neither a lock nor a name: the cast waits for its own loot, which says which piece it came from.
+	-- The gear is noted once more now (a client that sent no word of the cast's start has it noted here at least).
+	d = d or { at = GetTime() }
+	local snap = self:DirectSnap(d)
+	if next(snap) then
+		self.directWait = { snap = snap, at = GetTime() }
+		ns:Debug("Disenchant Helper: a disenchant cast outside the Helper: no lock and no name to go by, so its loot will say which piece it was (waited for %d seconds)", self.LOOT_WINDOW)
+	else
+		ns:Debug("Disenchant Helper: a disenchant cast outside the Helper is not counted: no gear was seen in your bags for it")
+	end
+end
+-- (2.7.0-beta7) The loot showing for a cast that is waiting for its piece. Every slot's source one and the same item,
+-- and that item one of the pieces noted: it is the cast's, counted from the moment the cast succeeded (DE:OnLootOpened
+-- then reads this very window as the cast's own). Loot from anything else (a creature, a chest, another item) is not
+-- the cast's, and the wait goes on until its time is up. True when the cast was counted.
+function DE:DirectFromLoot()
+	local w = self.directWait
+	if not w then return false end
+	if (GetTime() - w.at) > self.LOOT_WINDOW then
+		self.directWait = nil
+		ns:Debug("Disenchant Helper: a disenchant cast outside the Helper is not counted: its loot didn't show in time")
+		return false
+	end
+	local n = (GetNumLootItems and GetNumLootItems()) or 0
+	if n <= 0 or fishing() then return false end
+	local guid
+	if type(GetLootSourceInfo) == "function" then
+		for i = 1, n do
+			for _, g in ipairs(sourcesOf(i) or {}) do
+				if type(g) ~= "string" or not g:find("^Item%-") then return false end   -- a creature's, a chest's
+				if guid and g ~= guid then return false end                              -- more than one source
+				guid = g
+			end
+		end
+	end
+	local rec, how = nil, "loot"
+	if guid then
+		rec = w.snap[guid]
+	else
+		-- no source to be read on this client: the one noted piece that has left its slot, if the loot looks a disenchant's
+		local mats = true
+		for i = 1, n do
+			local link = GetLootSlotLink and GetLootSlotLink(i)
+			local id = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+			if not (id and (self:IsMaterial(id) or self.EnchantingReagent(id))) then mats = false end
+		end
+		if mats then rec, how = self:GonePiece(w.snap), "gone" end
+	end
+	if not rec then return false end
+	self.directWait = nil
+	local e = self:DirectEntry(rec, how)
+	ns:Debug("Disenchant Helper: a disenchant cast outside the Helper is counted: %s (%s)", tostring(e.name),
+		how == "loot" and "its loot says it came from that piece" or "the one piece that left its slot")
+	self:CountCast(e, w.at)
+	return true
+end
+-- Of the pieces noted, the one that is no longer in its slot; nil when none or more than one is
+function DE:GonePiece(snap)
+	local get = C_Container and C_Container.GetContainerItemInfo
+	if type(get) ~= "function" then return nil end
+	local found, n = nil, 0
+	for _, rec in pairs(snap) do
+		local ok, info = pcall(get, rec.bag, rec.slot)
+		if ok and not (type(info) == "table" and info.itemID == rec.itemID) then found, n = rec, n + 1 end
+	end
+	if n == 1 then return found end
+	return nil
 end
 
 ------------------------------------------------------------------------
