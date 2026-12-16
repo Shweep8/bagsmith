@@ -325,7 +325,7 @@ do
 		and V.btnBlizzard.tipSub() == View.BLIZZARD_BAGS_SUB, "its tooltip says the bag key opens them")   -- (the mouse on it, the Controller UI on: still two steps)
 	-- (by design since 2.7.0-beta1: there is no 2.6.1; its card's words are 2.7's now, checked in the 2.7 set)
 	local e = WN.ENTRIES[1]
-	check(e.v == "2.7.0" and #e.items == 4 and e.opens == nil, "the newest card is 2.7's: four items, opening by itself as a new release does")
+	check(e.v == "2.7.0" and #e.items == 6 and e.opens == nil, "the newest card is 2.7's: six items, opening by itself as a new release does")   -- (by design since 2.7.0-beta8: Shweep, "yes can fold 4 into 3" and "keep the new ones": hiding the button is the button's own last sentence, and three items follow it; six in all)
 	local all = table.concat(e.items, " ") .. " " .. e.note
 	check(not all:find("\226\128\148", 1, true) and not all:find("add%-on") and not all:find("in a fight", 1, true) and not all:find("Gamepad", 1, true), "in the words players know")
 	local panel = readAll("BagSmith/Frames/SettingsPanel.lua")

@@ -36,8 +36,15 @@ WN.ENTRIES = {
 		items = {
 		"|cfffac775Bind to Action Bar:|r with a gamepad, press Y on something you can use and pick 'Bind to Action Bar'. Press the button you want it on, and it's there.",
 		"|cfffac775See Before You Choose:|r the chooser shows your whole bar, so free buttons are easy to find. It asks before replacing anything, and X takes back the last change.",
-		"|cfffac775A Button for Blizzard's Bags:|r for the few other things only Blizzard's bags can do, click the new button at the top right of your bags and Blizzard's own bags open this once. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it.",
-		"|cfffac775Hide It If You Like:|r turn on 'Hide the Blizzard's Bags Button' in Settings > General.",
+		-- (2.7.0-beta8, Shweep, with beta7 tested well: "can we add to What's new? as part of production, show me suggested text
+		-- first"; of the text, "yes can fold 4 into 3" and "keep the new ones") Hiding the button is the button's own last
+		-- sentence now (it was an item of its own, "Hide It If You Like"), and three more follow, for what the betas added
+		-- after the card was written: the loot window in front, the Disenchant Helper counting every disenchant, the item
+		-- menu's icons. Six items.
+		"|cfffac775A Button for Blizzard's Bags:|r for the few other things only Blizzard's bags can do, click the new button at the top right of your bags and Blizzard's own bags open this once. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it. To hide the button, turn on 'Hide the Blizzard's Bags Button' in Settings > General.",
+		"|cfffac775Your Loot in Plain View:|r the loot window now stays in front of your bags, whether it's the game's own or another addon's. If the two share a spot on your screen, your loot is never hidden.",
+		"|cfffac775Every Disenchant Counts:|r the Disenchant Helper now counts items you disenchant yourself, not only the ones started with its 'Disenchant' button, and it learns from them too.",
+		"|cfffac775Icons in the Item Menu:|r every entry in an item's menu has its own icon now, so each one is quicker to spot.",
 	}, note = "Why a button for Blizzard's bags? Blizzard blocks addons from starting certain actions, so there are still a few things BagSmith's bags can't do for you. The button is there for those times. And since Blizzard was blocking us from using their Bind to Action Bar UI, we just shrugged and built our own. Think of this update as a holiday gift for everyone who plays with a gamepad, and the 'real' final update before the holiday break. Happy holidays!",
 	-- Someone who comes straight from 2.5 or earlier lands on this card, with 2.6's own a tab away and never opened for
 	-- them: one more bullet says so, for them alone (WN:Items).

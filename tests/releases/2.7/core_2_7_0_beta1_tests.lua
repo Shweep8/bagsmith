@@ -713,11 +713,11 @@ do
 	for _, x in ipairs(WN.ENTRIES) do check(x.v ~= "2.6.1", "no 2.6.1 card: " .. x.v) end
 	check(WN.ENTRIES[2].v == "2.6.0", "2.6's card follows")
 	check(e.art.file == MEDIA .. "ui-blizzard-bags-large.tga" and e.art.caption == "The new 'Blizzard's Bags' button, at the top right of your bags beside 'Global Inventory'.", "the button's picture, and where it is")
-	check(#e.items == 4
+	check(#e.items == 6
 		and e.items[1] == "|cfffac775Bind to Action Bar:|r with a gamepad, press Y on something you can use and pick 'Bind to Action Bar'. Press the button you want it on, and it's there."
 		and e.items[2] == "|cfffac775See Before You Choose:|r the chooser shows your whole bar, so free buttons are easy to find. It asks before replacing anything, and X takes back the last change."
-		and e.items[3] == "|cfffac775A Button for Blizzard's Bags:|r for the few other things only Blizzard's bags can do, click the new button at the top right of your bags and Blizzard's own bags open this once. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it."
-		and e.items[4] == "|cfffac775Hide It If You Like:|r turn on 'Hide the Blizzard's Bags Button' in Settings > General.", "its four items, word for word")
+		and e.items[3] == "|cfffac775A Button for Blizzard's Bags:|r for the few other things only Blizzard's bags can do, click the new button at the top right of your bags and Blizzard's own bags open this once. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it. To hide the button, turn on 'Hide the Blizzard's Bags Button' in Settings > General.",
+		"its first three items, word for word, the third ending with how to hide the button")   -- (by design since 2.7.0-beta8: Shweep, "yes can fold 4 into 3" and "keep the new ones": hiding the button is the button's own last sentence, and three items follow it; six in all)
 	check(e.note == "Why a button for Blizzard's bags? Blizzard blocks addons from starting certain actions, so there are still a few things BagSmith's bags can't do for you. The button is there for those times. And since Blizzard was blocking us from using their Bind to Action Bar UI, we just shrugged and built our own. Think of this update as a holiday gift for everyone who plays with a gamepad, and the 'real' final update before the holiday break. Happy holidays!",
 		"the note, word for word, with Shweep's ending")
 	check(e.remind.before == "2.6.0" and e.remind.text == "|cfffac775New to 2.6?|r Click the 2.6 tab above for everything else that's new, like seeing the bags your alts have equipped.", "the pointer to 2.6's card, for someone coming from before it")

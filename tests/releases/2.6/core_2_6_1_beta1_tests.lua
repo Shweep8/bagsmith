@@ -244,12 +244,12 @@ do
 	local e = WN.ENTRIES[1]
 	check(e.v == "2.7.0" and e.heading == "A Holiday Gift - One More Update", "2.7's card is the newest entry, under Shweep's heading")
 	check(e.opens == nil, "a new release: it opens by itself as every release does")
-	check(#e.items == 4, "four items")
+	check(#e.items == 6, "six items")   -- (by design since 2.7.0-beta8: Shweep, "yes can fold 4 into 3" and "keep the new ones": hiding the button is the button's own last sentence, and three items follow it; six in all)
 	check(e.art and e.art.file == View.BLIZZARD_ICON_LARGE and e.art.file == MEDIA .. "ui-blizzard-bags-large.tga", "it prints the button's art")
 	check(e.art.caption == "The new 'Blizzard's Bags' button, at the top right of your bags beside 'Global Inventory'.", "and says where the button is")
 	check(e.items[3]:find("|cfffac775A Button for Blizzard's Bags:|r", 1, true) and e.items[3]:find("'Open with the Bag Keybind'", 1, true), "the button's item names it and the setting it leaves alone")
-	check(e.items[4]:find("'Hide the Blizzard's Bags Button'", 1, true) and e.items[4]:find("Settings > General", 1, true), "the last says how to hide it")
-	check(WN.Linkify(e.items[4]):find(WN.LINK_COLOR, 1, true) ~= nil, "and its Settings > General is a link that opens Settings there")
+	check(e.items[3]:find("'Hide the Blizzard's Bags Button'", 1, true) and e.items[3]:find("Settings > General", 1, true), "and ends with how to hide it")   -- (by design since 2.7.0-beta8: Shweep, "yes can fold 4 into 3" and "keep the new ones": hiding the button is the button's own last sentence, and three items follow it; six in all)
+	check(WN.Linkify(e.items[3]):find(WN.LINK_COLOR, 1, true) ~= nil, "and its Settings > General is a link that opens Settings there")
 	check(e.note and e.note:find("Blizzard blocks addons", 1, true) and e.note:find("The button is there for those times", 1, true), "the note says why: Blizzard blocks addons from starting certain actions, so the button is there for those times")
 	check(e.note:find("holiday gift", 1, true) and e.note:find("final update before the holiday break", 1, true), "and that it is a holiday gift, the final update before the holiday break")
 	local all = table.concat(e.items, " ") .. " " .. e.note .. " " .. e.art.caption .. " " .. e.remind.text
@@ -269,7 +269,7 @@ do
 	check(f.noteItalic == true and f.note.font and f.note.font[1] == "Interface\\AddOns\\BagSmith\\Media\\Fonts\\Inter-Italic.ttf" and WN.NOTE_FONT == f.note.font[1], "in italics")
 	local shownItems = 0
 	for _, s in ipairs(f.lines) do if s:IsShown() then shownItems = shownItems + 1 end end
-	check(shownItems == 1 + 4, "the heading and four items: nobody who saw 2.6's card is sent back to it")
+	check(shownItems == 1 + 6, "the heading and six items: nobody who saw 2.6's card is sent back to it")   -- (by design since 2.7.0-beta8: Shweep, "yes can fold 4 into 3" and "keep the new ones": hiding the button is the button's own last sentence, and three items follow it; six in all)
 	-- the 2.6 tab's own notes have no art
 	WN:Select(f.sel + 1); settle()
 	check(f.entries[f.sel].v == "2.6.0" and f.sub == nil and not f.art.tex:IsShown() and not f.art.plate:IsShown() and not f.art.caption:IsShown() and not f.note:IsShown(), "2.6's own notes: no art, no note")
@@ -291,7 +291,7 @@ do
 	local f = BagSmithWhatsNew
 	check(f and f:IsShown() and f.entries[f.sel].v == "2.7.0", "coming from 2.5: the card opens on 2.7's notes")
 	local items = WN:Items(e)
-	check(#items == 5 and items[5] == e.remind.text, "with one more item: click the 2.6 tab for everything else that's new")
+	check(#items == 7 and items[7] == e.remind.text, "with one more item: click the 2.6 tab for everything else that's new")   -- (by design since 2.7.0-beta8: the card has six items of its own now)
 	WN:Select(f.sel + 1); settle()
 	check(f.sub == nil and f.entries[f.sel].v == "2.6.0", "and the 2.6 tab shows 2.6's own card")
 	WN:Close(); settle()
