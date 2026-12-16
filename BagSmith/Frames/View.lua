@@ -697,7 +697,7 @@ function View:Build()
 		self.btnGlobal:SetPoint("RIGHT", self.btnTravel, "LEFT", 0, 0)
 		self.titleDivider:SetPoint("RIGHT", self.btnGlobal, "LEFT", -4, 0)
 		-- (2.6.1-beta1, Shweep: "a like Blizzard Wow button next to the global travel mode and close ... a W with an infinity
-		-- over it") Blizzard's bags, this once (Core/Hooks.lua, Hooks:VisitBlizzardBags): left of Global Inventory, with the
+		-- over it") A way to Blizzard's bags, this once (Core/Hooks.lua, Hooks:VisitBlizzardBags): left of Global Inventory, with the
 		-- window's own controls, the divider moving to its left. His own drawing, a W with an infinity looped across it.
 		-- There for everyone unless Settings hides it (hideBlizzBagsBtn; View:SyncBlizzardButton). The picture is a file
 		-- this update adds: a game that was running when the update came shows the bag bar's until it restarts (ns.SetIcon).
@@ -2229,7 +2229,8 @@ View.BLIZZARD_ICON = "Interface\\AddOns\\BagSmith\\Media\\ui-blizzard-bags.tga" 
 View.BLIZZARD_ICON_LARGE = "Interface\\AddOns\\BagSmith\\Media\\ui-blizzard-bags-large.tga"   -- 64 px, for What's New
 View.BLIZZARD_ICON_FALLBACK = "Interface\\AddOns\\BagSmith\\Media\\ui-bagbar.tga"
 View.BLIZZARD_BAGS = "Blizzard's Bags"
-View.BLIZZARD_BAGS_SUB = "Opens Blizzard's own bags this once, for the few things only they can do. BagSmith is back when you close them, and 'Open with the Bag Keybind' stays as it is."
+-- (2.6.1-beta2) BagSmith steps aside and the player's own bag key opens them (Core/Hooks.lua has why)
+View.BLIZZARD_BAGS_SUB = "BagSmith steps aside this once, so your bag key opens Blizzard's own bags, for the few things only they can do. BagSmith is back when you close them, and 'Open with the Bag Keybind' stays as it is."
 function View.BlizzardButtonOn() return not (ns.db and ns.db.hideBlizzBagsBtn) end
 function View:SyncBlizzardButton()
 	local b = self.btnBlizzard

@@ -35,10 +35,11 @@ WN.ENTRIES = {
 	{ v = "2.6.1", heading = "BagSmith 2.6.1", opens = true,
 		art = { file = "Interface\\AddOns\\BagSmith\\Media\\ui-blizzard-bags-large.tga", caption = "Look for this button at the top right of your bags, beside 'Global Inventory'." },
 		items = {
-		"|cfffac775A Button for Blizzard's Bags:|r click it and Blizzard's own bags open this once. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it.",
+		-- (2.6.1-beta2) two presses: the button, then the player's own bag key (Core/Hooks.lua has why); the note says so too
+		"|cfffac775A Button for Blizzard's Bags:|r click it and BagSmith steps aside this once. Press your bag key and Blizzard's own bags open. Close them and BagSmith is back, with 'Open with the Bag Keybind' left just as you set it.",
 		"|cfffac775For Those Sticky Situations:|r handy for the few things only Blizzard's bags can do, like putting an item on your action bar with a gamepad.",
 		"|cfffac775Hide It If You Like:|r turn on 'Hide the Blizzard's Bags Button' in Settings > General.",
-	}, note = "Why this button? Blizzard blocks addons from starting certain actions, so there are a few things BagSmith's bags can't do for you. This is a convenience for the times you need Blizzard's bags. Think of it as a small holiday gift, and the final patch before the holiday break. Happy holidays!",
+	}, note = "Why this button? Blizzard blocks addons from starting certain actions, so there are a few things BagSmith's bags can't do for you. This is a convenience for the times you need Blizzard's bags, and it's why the press that opens them has to be your own. Think of it as a small holiday gift, and the final patch before the holiday break. Happy holidays!",
 	-- Someone who comes straight from 2.5 or earlier lands on this update's notes (an update that opens the card is what
 	-- it opens on), with 2.6's own card a tab away and never opened for them: one more bullet says so, for them alone
 	-- (WN:Items).

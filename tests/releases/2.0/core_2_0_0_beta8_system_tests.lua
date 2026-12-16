@@ -306,7 +306,7 @@ local G_MINIMAP = "[x] minimap: Show Minimap Button (i) " .. MINIMAP_HELP
 local G_FADE = "[ ] minimapFade: Fade Minimap Button (i) " .. FADE_HELP
 local G_TOP = { "<General>", "T: " .. GENERAL_TEXT, G_BAG, G_MINIMAP, G_FADE, "(More)" }
 local G_TIPS = { "[x] tipInventory: Show Inventory in Item Tooltips // " .. TIP_INV_HELP, "[x] tipAHPrice: Show AH Price in Item Tooltips // " .. TIP_AH_HELP, "[x] helpTips: Show Help Tooltips // " .. HELP_TIPS_HELP }
-local BTN_HELP = "Hides the button in the top right of your bags that opens Blizzard's own bags this once."   -- (by design since 2.6.1-beta1: Hide the Blizzard's Bags Button, a third row in Blizzard's Interface; core_2_6_1_beta1_tests.lua)
+local BTN_HELP = "Hides the 'Blizzard's Bags' button at the top right of your bags."   -- (by design since 2.6.1-beta2: Shweep, "the setting description is hard to understand for this")   -- (by design since 2.6.1-beta1: Hide the Blizzard's Bags Button, a third row in Blizzard's Interface; core_2_6_1_beta1_tests.lua)
 local G_BLIZZ = { "[x] replaceBank: Replace the Bank Window // " .. BANK_HELP, "[ ] hideBlizzBagBar: Hide Blizzard's Bag Bar // " .. BAR_HELP, "[ ] hideBlizzBagsBtn: Hide the Blizzard's Bags Button // " .. BTN_HELP }
 local G_NOTICES = { "[ ] quiet: Hide the Login Message // " .. QUIET_HELP, "[x] whatsNew: Show What's New After Updates // " .. WHATSNEW_HELP }
 local G_M1, G_M2, G_M3 = "Tooltips = All three on", "Blizzard's Interface = Bank window replaced, bag bar shown", "Notices = Login message on, What's New on"

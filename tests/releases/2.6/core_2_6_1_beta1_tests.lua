@@ -7,10 +7,7 @@
 -- with a subtext "like an italicized font".
 --   1. The button: in the bags window's title row, left of Global Inventory, in both looks; its words; its picture.
 --   2. 'Hide the Blizzard's Bags Button' in Settings > General.
---   3. A visit: one press closes BagSmith's bags and opens Blizzard's; closing them brings BagSmith back to the bag key.
---   4. What a visit never does: save anything, run in combat, leave BagSmith aside when Blizzard's bags don't open.
---   5. BagSmith's bags opened during a visit end it.
---   6. With a gamepad.
+--   3 to 6. The visit: moved to core_2_6_1_beta2_tests.lua (by design since 2.6.1-beta2, the other way).
 --   7. What's New: 2.6.1's card opens once, with the button's art and an italic note.
 --   8. The build: the files, the changelog, the version.
 
@@ -68,7 +65,7 @@ do
 	local View, b = n.View, V.btnBlizzard
 	check(b ~= nil and b:IsShown(), "Modern: the bags window has the button, shown for everyone")
 	check(View.BLIZZARD_BAGS == "Blizzard's Bags" and b.tip == "Blizzard's Bags", "its name is Blizzard's Bags, as Settings says it")
-	check(View.BLIZZARD_BAGS_SUB == "Opens Blizzard's own bags this once, for the few things only they can do. BagSmith is back when you close them, and 'Open with the Bag Keybind' stays as it is."
+	check(View.BLIZZARD_BAGS_SUB == "BagSmith steps aside this once, so your bag key opens Blizzard's own bags, for the few things only they can do. BagSmith is back when you close them, and 'Open with the Bag Keybind' stays as it is."   -- (by design since 2.6.1-beta2: BagSmith steps aside and the bag key opens them)
 		and b.tipSub == View.BLIZZARD_BAGS_SUB, "and its tooltip says what it does, in Settings' words")
 	check(n.KeyBinds == nil or n.KeyBinds.BAG_LABEL == nil or n.KeyBinds.BAG_LABEL:find("Open with the Bag Keybind", 1, true), "(the setting it names is still called that)")
 	local pt, rel, relPt, x = anchor(b)
@@ -218,7 +215,7 @@ do
 	check(a and c, "the card holds Hide the Blizzard's Bags Button, with Hide Blizzard's Bag Bar")
 	check(a and c and -(a.points[1][5]) < -(c.points[1][5]), "after it")
 	local src = readAll("BagSmith/Frames/SettingsPanel.lua")
-	check(src:find([[self:Check("hideBlizzBagsBtn", "Hide the Blizzard's Bags Button", "Hides the button in the top right of your bags that opens Blizzard's own bags this once.")]], 1, true),
+	check(src:find([[self:Check("hideBlizzBagsBtn", "Hide the Blizzard's Bags Button", "Hides the 'Blizzard's Bags' button at the top right of your bags.")]], 1, true),   -- (by design since 2.6.1-beta2: Shweep, "the setting description is hard to understand for this": it names the button and where it is)
 		"its label and help, in Settings' words")
 	if c then
 		c.box:SetChecked(true); click(c.box); settle2()
@@ -229,222 +226,10 @@ do
 	check((n2.errors or 0) == 0, "no errors")
 end
 
-------------------------------------------------------------------------
--- 3. A visit
-------------------------------------------------------------------------
-do
-	local n, M, V, settle = boot({})
-	local H, b = n.Hooks, V.btnBlizzard
-	check(H.visiting == false and not H:BlizzardBagsShown(), "(control) no visit, none of Blizzard's bags on the screen")
-	check(ContainerFrameCombinedBags:GetParent() == H.parked and ContainerFrame3:GetParent() == H.parked, "(control) Blizzard's closed bag frames wait parked")
-	local saved = n.db.replaceBlizzardBags
-	check(saved == true, "(control) 'Open with the Bag Keybind' is on")
-	local at = #M.log + 1
-	click(b)
-	check(not n.Window:IsShown(), "one press: BagSmith's bags close")
-	check(M.blizzard.opened == 1 and ContainerFrameCombinedBags:IsVisible() and H:BlizzardBagsShown(), "and Blizzard's bags open, in the same press")
-	check(H.visiting == true, "a visit is on")
-	check(ContainerFrameCombinedBags:GetParent() == ContainerFrameContainer and ContainerFrame3:GetParent() ~= H.parked, "Blizzard's bag frames are back in their own place")
-	check(n.db.replaceBlizzardBags == saved and BagSmithDB.profiles.Default.replaceBlizzardBags ~= false, "'Open with the Bag Keybind' is as it was: nothing is saved")
-	check(said(M, at) == "", "and nothing is said in chat")
-	settle()
-	check(H.visiting == true and H:BlizzardBagsShown() and not n.Window:IsShown(), "a moment later: still Blizzard's bags, BagSmith aside")
-	-- the bag key during a visit is Blizzard's
-	ToggleAllBags(); settle()
-	check(not n.Window:IsShown(), "the bag key during a visit doesn't open BagSmith")
-	check(not H:BlizzardBagsShown() and H.visiting == false, "it closed Blizzard's bags, and the visit is over a moment later")
-	check(ContainerFrameCombinedBags:GetParent() == H.parked and ContainerFrame3:GetParent() == H.parked, "their closed frames wait parked again")
-	check(not n.Window:IsShown(), "the press that closed them didn't open BagSmith as well")
-	-- and BagSmith is back on the bag key
-	M.blizOpen = false
-	ToggleAllBags(); settle()
-	check(n.Window:IsShown() and not ContainerFrameCombinedBags:IsVisible(), "the next press of the bag key opens BagSmith's bags")
-	check(H.visiting == false, "no visit")
-	-- a second visit works the same; Escape (the game hides its frames itself) ends it too
-	local opened = M.blizzard.opened
-	click(b); settle()
-	check(H.visiting and M.blizzard.opened == opened + 1 and H:BlizzardBagsShown() and not n.Window:IsShown(), "a second visit: the same")
-	ContainerFrameCombinedBags:Hide(); settle()
-	check(H.visiting == false and ContainerFrameCombinedBags:GetParent() == H.parked, "closed with Escape or their X: over, the frames parked")
-	check(not n.Window:IsShown(), "and BagSmith stays shut until asked for")
-	-- at a vendor during a visit: BagSmith doesn't open over Blizzard's bags
-	click(b); settle()
-	n.Window:Hide(); settle()
-	M.fire("MERCHANT_SHOW"); settle()
-	check(H.visiting and not n.Window:IsShown(), "a vendor during a visit: BagSmith's bags don't open over Blizzard's")
-	M.fire("MERCHANT_CLOSED"); settle()
-	ContainerFrameCombinedBags:Hide(); settle()
-	check(H.visiting == false, "(the visit ended)")
-	-- with several of Blizzard's bags open, the visit lasts until the last one closes
-	click(b); settle()
-	ContainerFrame2:SetParent(ContainerFrameContainer); ContainerFrame2:Show(); H:WatchVisit()
-	ContainerFrameCombinedBags:Hide(); settle()
-	check(H.visiting == true, "one of Blizzard's bags still open: still a visit")
-	ContainerFrame2:Hide(); settle()
-	check(H.visiting == false and ContainerFrame2:GetParent() == H.parked, "the last one closed: over")
-	check((n.errors or 0) == 0, "no errors")
-end
--- BagSmith's bags shut when the button... can't be: it is on the bags. But the visit can start with Blizzard's frames
--- counted open (the game opened them unseen, under BagSmith's hidden frame, as it does on each press of the bag key)
-do
-	local n, M, V, settle = boot({})
-	local H = n.Hooks
-	ContainerFrame1:Show()   -- parked and shown: open to the game, never seen
-	check(ContainerFrame1:IsShown() and not ContainerFrame1:IsVisible(), "(control) a frame the game counts open, unseen")
-	check(not H:BlizzardBagsShown(), "which is not one of Blizzard's bags on the screen")
-	click(V.btnBlizzard); settle()
-	check(H.visiting and H:BlizzardBagsShown() and ContainerFrame1:GetParent() ~= H.parked, "a visit starts all the same, that frame back in its own place")
-	CloseAllBags(); ContainerFrame1:Hide(); settle()
-	check(H.visiting == false and not n.Window:IsShown(), "and ends when they close")
-	check((n.errors or 0) == 0, "no errors")
-end
-
-------------------------------------------------------------------------
--- 4. What a visit never does
-------------------------------------------------------------------------
-do
-	-- in combat: refused, with its words
-	local n, M, V, settle = boot({})
-	local H = n.Hooks
-	check(H.VISIT_COMBAT == "Blizzard's bags can't open in combat. Try again once combat ends." and n.CLEAN_IN_COMBAT == "Clean Up can't run in combat. Try again once combat ends.",
-		"what it says in combat, as Clean Up says it")
-	check(H.VISIT_FAILED == "Blizzard's bags can't open right now, so BagSmith is back.", "what it says when Blizzard's bags don't open")
-	M.combat = true
-	local at = #M.log + 1
-	click(V.btnBlizzard); settle()
-	check(H.visiting == false and M.blizzard.opened == 0 and n.Window:IsShown(), "in combat: nothing happens, BagSmith's bags stay open")
-	check(said(M, at):find(H.VISIT_COMBAT, 1, true) ~= nil, "and it says to try again once combat ends")
-	check(ContainerFrameCombinedBags:GetParent() == H.parked, "Blizzard's frames stay parked")
-	M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); settle()
-	check(H.visiting == false and n.Window:IsShown() and M.blizzard.opened == 0, "after combat: nothing was left waiting")
-	-- Blizzard's bags don't open: BagSmith is back at once
-	M.blizzard.opens = false
-	at = #M.log + 1
-	click(V.btnBlizzard)
-	check(H.visiting == true and not n.Window:IsShown(), "(the game opens nothing: for one frame BagSmith is aside)")
-	settle()
-	check(H.visiting == false and n.Window:IsShown(), "a frame later: no visit, BagSmith's bags open again")
-	check(said(M, at):find(H.VISIT_FAILED, 1, true) ~= nil, "and it says so")
-	check(ContainerFrameCombinedBags:GetParent() == H.parked, "the frames parked again")
-	-- the game's own function raises an error: the same
-	M.blizzard.opens, M.blizzard.fails = true, true
-	at = #M.log + 1
-	click(V.btnBlizzard); settle()
-	check(H.visiting == false and n.Window:IsShown() and said(M, at):find(H.VISIT_FAILED, 1, true) ~= nil, "the game's own function fails: BagSmith is back, and says so")
-	M.blizzard.fails = nil
-	-- no such function on this client
-	local keep = OpenAllBags
-	_G.OpenAllBags = nil
-	at = #M.log + 1
-	click(V.btnBlizzard)
-	check(H.visiting == false and n.Window:IsShown() and ContainerFrameCombinedBags:GetParent() == H.parked, "a client with no such function: BagSmith never steps aside, not for a frame")
-	settle()
-	check(H.visiting == false and n.Window:IsShown() and said(M, at):find(H.VISIT_FAILED, 1, true) ~= nil, "it stays, and says so")
-	local _, times = said(M, at):gsub(H.VISIT_FAILED:gsub("%p", "%%%0"), "")
-	check(times == 1, "once")
-	_G.OpenAllBags = keep
-	check((n.errors or 0) == 0, "no errors")
-end
-do
-	-- combat starts during a visit: it ends once combat does
-	local n, M, V, settle = boot({})
-	local H = n.Hooks
-	click(V.btnBlizzard); settle()
-	M.combat = true
-	ContainerFrameCombinedBags:Hide(); M.blizOpen = false; settle()
-	check(H.visiting == true and ContainerFrameCombinedBags:GetParent() ~= H.parked, "Blizzard's bags closed in combat: still a visit (their frames can't be parked in combat)")
-	ToggleAllBags(); settle()
-	check(not n.Window:IsShown() and H:BlizzardBagsShown(), "the bag key in that combat still opens Blizzard's bags")
-	ContainerFrameCombinedBags:Hide(); M.blizOpen = false; settle()
-	M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); settle()
-	check(H.visiting == false and ContainerFrameCombinedBags:GetParent() == H.parked, "combat over: the visit is over, the frames parked")
-	ToggleAllBags(); settle()
-	check(n.Window:IsShown(), "and the bag key opens BagSmith again")
-	-- a reload always comes back to BagSmith: nothing about a visit is saved
-	check(BagSmithDB.profiles.Default.visiting == nil and BagSmithDB.visiting == nil, "nothing about a visit is saved")
-	local saw = false
-	local function walk(t, d) if d > 6 then return end for k, v in pairs(t) do if tostring(k):lower():find("visit") then saw = true end if type(v) == "table" then walk(v, d + 1) end end end
-	walk(BagSmithDB, 0); walk(BagSmithCharDB, 0)
-	check(not saw, "anywhere in the saved data")
-	check((n.errors or 0) == 0, "no errors")
-end
-
-------------------------------------------------------------------------
--- 5. BagSmith's bags opened during a visit end it
-------------------------------------------------------------------------
-do
-	for _, how in ipairs({ "toggle", "show", "direct", "bank" }) do
-		local n, M, V, settle = boot({})
-		local H = n.Hooks
-		click(V.btnBlizzard); settle()
-		check(H.visiting and H:BlizzardBagsShown() and not n.Window:IsShown(), how .. ": (control) a visit, Blizzard's bags open")
-		local closed = M.blizzard.closed
-		if how == "toggle" then n.Window:Toggle()
-		elseif how == "show" then n.Window:Show()
-		elseif how == "direct" then V:Show()
-		else M.fire("BANKFRAME_OPENED") end
-		check(n.Window:IsShown() and H.visiting == false, how .. ": BagSmith's bags are open, and the visit is over at once (the bag key is BagSmith's again in that same frame)")
-		settle()
-		check(n.Window:IsShown(), how .. ": BagSmith's bags are open")
-		check(H.visiting == false, how .. ": and the visit is over")
-		check(M.blizzard.closed > closed and not H:BlizzardBagsShown(), how .. ": Blizzard's bags closed")
-		check(ContainerFrameCombinedBags:GetParent() == H.parked, how .. ": their frames parked")
-		M.blizOpen = false
-		ToggleAllBags(); settle()
-		check(not n.Window:IsShown() and not H:BlizzardBagsShown(), how .. ": the bag key closes BagSmith's bags, as ever")
-		check((n.errors or 0) == 0, how .. ": no errors")
-	end
-	-- in combat: BagSmith opens, and the visit ends with combat
-	local n, M, V, settle = boot({})
-	local H = n.Hooks
-	click(V.btnBlizzard); settle()
-	M.combat = true
-	n.Window:Show(); settle()
-	check(n.Window:IsShown() and H.visiting == true and H:BlizzardBagsShown(), "in combat: BagSmith opens; Blizzard's bags can't be put away yet")
-	M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); settle()
-	check(H.visiting == false and not H:BlizzardBagsShown() and ContainerFrameCombinedBags:GetParent() == H.parked, "combat over: the visit is over, Blizzard's bags closed and parked")
-	check(n.Window:IsShown(), "BagSmith's bags still open")
-	check((n.errors or 0) == 0, "no errors")
-end
-
-------------------------------------------------------------------------
--- 6. With a gamepad
-------------------------------------------------------------------------
-do
-	local n, M, V, settle, pad = boot({ pad = true, layout = true })
-	local C, H = n.Controller, n.Hooks
-	local found = false
-	for _, row in ipairs(C:TopRows(V)) do for _, e in ipairs(row) do if (e.b or e) == V.btnBlizzard then found = true end end end
-	check(found, "the gamepad reaches the button with the title row's others")
-	click(V.btnBlizzard); settle()
-	check(H.visiting and H:BlizzardBagsShown() and not n.Window:IsShown(), "pressed with a gamepad: a visit, the same")
-	ContainerFrameCombinedBags:Hide(); settle()
-	check(H.visiting == false, "and it ends the same")
-	M.blizOpen = false
-	ToggleAllBags(); settle()
-	check(n.Window:IsShown(), "BagSmith's bags open on the bag key again")
-	check((n.errors or 0) == 0, "no errors")
-end
-do
-	-- Blizzard's bag window keeps the gamepad during a visit, whichever of BagSmith's other windows opens beside it
-	-- (outside a visit BagSmith takes the game's unseen bag window off the gamepad's list, C:HideGameFrames)
-	local n, M, V, settle, pad = boot({ pad = true, layout = true, prof = { autoOpenBank = false, replaceBank = true } })
-	local H, FCM = n.Hooks, GamepadMode.FrameControlsManager
-	local function listed() for _, f in ipairs(pad.shown) do if f == ContainerFrameCombinedBags then return true end end return false end
-	click(V.btnBlizzard); settle()
-	FCM:FrameShown(ContainerFrameCombinedBags)   -- as the game does for its own bag window
-	check(H.visiting and listed(), "(control) a visit, Blizzard's bag window on the gamepad's list")
-	M.fire("BANKFRAME_OPENED"); settle()
-	check(H.visiting and n.Window.bank:IsShown() and not n.Window:IsShown(), "the bank with Auto-Open at the Bank off: BagSmith's bank window opens, the visit goes on")
-	check(listed(), "and Blizzard's bag window keeps the gamepad")
-	M.fire("BANKFRAME_CLOSED"); settle()
-	ContainerFrameCombinedBags:Hide(); M.blizOpen = false; settle()
-	check(H.visiting == false, "(the visit over)")
-	if not listed() then FCM:FrameShown(ContainerFrameCombinedBags, false, false) end
-	n.Window:Show(); settle()
-	check(not listed(), "outside a visit, as before: BagSmith's bags open and the game's unseen bag window is off the gamepad's list")
-	check((n.errors or 0) == 0, "no errors")
-end
+-- 3 to 6. (by design since 2.6.1-beta2) The visit itself, what it never does, BagSmith's bags opened during one, and the
+-- gamepad were checked here against beta1's one press (BagSmith calling OpenAllBags). The game refused what Blizzard's
+-- bags then did, so beta2 has BagSmith only step aside and the player's own bag key open them. Those checks, written
+-- for that, are in core_2_6_1_beta2_tests.lua.
 
 ------------------------------------------------------------------------
 -- 7. What's New
@@ -561,5 +346,5 @@ do
 	for line in sec:gmatch("[^\n]+") do if #line > 118 then check(false, "a changelog line too long: " .. line) end end
 	local hooks = readAll("BagSmith/Core/Hooks.lua")
 	local _, calls = hooks:gsub("pcall%(OpenAllBags%)", "")
-	check(calls == 1, "BagSmith calls Blizzard's OpenAllBags in one place only: the button's visit")
+	check(calls == 0, "BagSmith calls Blizzard's OpenAllBags nowhere")   -- (by design since 2.6.1-beta2: it was one place, the button's visit; the game refused what followed)
 end

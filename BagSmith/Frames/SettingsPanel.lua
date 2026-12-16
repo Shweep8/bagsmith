@@ -4291,8 +4291,9 @@ pages.general = function(self, db)
 		-- (2.3.0-beta1, the plain-words pass, batch 7 #3)
 		self:Check("hideBlizzBagBar", "Hide Blizzard's Bag Bar", "Hides the game's row of bag buttons. BagSmith's own bag bar, from the button at the bottom right of your bags, does the same job.")
 		-- (2.6.1-beta1, Shweep: "Rather be up there for everyone all the time, but a setting is fine") the title row's
-		-- button for Blizzard's bags: there unless this is on
-		self:Check("hideBlizzBagsBtn", "Hide the Blizzard's Bags Button", "Hides the button in the top right of your bags that opens Blizzard's own bags this once.")
+		-- button for Blizzard's bags: there unless this is on. (2.6.1-beta2, Shweep: "the setting description is hard to
+		-- understand for this") Its help names the button and where it is, and leaves what it does to the button's own tip.
+		self:Check("hideBlizzBagsBtn", "Hide the Blizzard's Bags Button", "Hides the 'Blizzard's Bags' button at the top right of your bags.")
 	end)
 	self:More("Notices", (db.quiet and "Login message off" or "Login message on") .. ", " .. (db.whatsNew and "What's New on" or "What's New off"), function()
 		self:Check("quiet", "Hide the Login Message", "Stops BagSmith's hello in chat when you log in.")
