@@ -372,7 +372,14 @@ WN.MAX_SHOWN = 5   -- releases with a tab (five fit on one row in both skins)
 WN.URL = "https://www.curseforge.com/wow/addons/bagsmith/files/all"
 -- 440 since 0.14: bullets wrap less, the card is shorter; (1.9.0-beta11, Shweep: "5-10% wider") 476, about 8% more;
 -- (1.9.0-beta23, Shweep: "extend What's New about 5-10% in width") 512, about 7.5% more
-local WIDTH, PAD, LOGO = 512, 16, 32
+-- (2.7.0-beta9, Shweep, with two screenshots of the 2.7 card: "scroll fell outside the classics' and moderns' what's new
+-- window ... Should we consider a wider window and/or put scroll into the body of the notes"; asked how 2.7 should show,
+-- "Wider card") The card is 612 wide (512 before): the notes wrap into fewer lines, so the six items of 2.7 and its note
+-- show whole at the height the card has always kept (WN.MAX_BODY). Why 612: worked out from the line breaks in his two
+-- screenshots, the 2.7 notes are about 394 tall at 512, about 369 at 572, 358 at 600 (two short of the limit) and 348
+-- from 612 to 624, a line to spare. Only his game's own font can say for sure; if it says otherwise the notes scroll,
+-- with the bar inside the window (below).
+local WIDTH, PAD, LOGO = 612, 16, 32
 
 -- "0.11.0-beta2" -> { 0, 11, 0 }; a beta counts as its release.
 local function parse(v)
@@ -723,20 +730,38 @@ local function artHeight(captionH) return ART_TOP + math.max(ART_PLATE, captionH
 -- players know; a longer release scrolls. BAR_W: the room its scrollbar takes on the right while it scrolls.
 WN.MAX_BODY = 360
 local BAR_W = 32
--- One release's body height (heading and bullets) at this width, measured
--- with one hidden string (so the card can be as tall as the tallest tab).
-local function measure(f, e, textW)
-	local m = f.measure
-	if not m then m = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); m:SetWordWrap(true); m:Hide(); f.measure = m end
-	m:SetFontObject(GameFontNormal); m:SetWidth(textW); m:SetText(e.heading or ("BagSmith " .. tostring(e.v)))
-	local y = m:GetStringHeight() + 2
-	if e.art then
-		m:SetFontObject(GameFontHighlight); m:SetWidth(textW - ART_PLATE - ART_GAP); m:SetText(e.art.caption or "")
-		y = y + artHeight(m:GetStringHeight())
+-- One release's body height (heading and bullets) at this width, measured without drawing it (so the card can be as
+-- tall as the tallest tab).
+-- (2.7.0-beta9) Measured with strings made and treated exactly as the ones that are drawn: one for the heading, one for
+-- the bullets and the picture's line, one for the note, each a child of the notes' own frame, each only ever wearing its
+-- own face. Until now one hidden string on the window did all three, changing face as it went (the heading's, the
+-- bullets', the note's italics by SetFont, and back). In Shweep's game that came out shorter than the text then drawn:
+-- the card took the 2.7 notes to fit, kept them full width, and the scrollbar showed outside the window.
+-- They hold nothing once measured (never a link to click) and are never seen.
+local function meter(f, key)
+	f.meters = f.meters or {}
+	local m = f.meters[key]
+	if not m then
+		m = f.content:CreateFontString(nil, "OVERLAY", key == "note" and "GameFontHighlightSmall" or "GameFontHighlight")
+		m:SetJustifyH("LEFT"); m:SetWordWrap(true)
+		m:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, 0)
+		m:SetAlpha(0)
+		f.meters[key] = m
 	end
-	m:SetFontObject(GameFontHighlight); m:SetWidth(textW - INDENT)
-	for _, text in ipairs(WN:Items(e)) do m:SetText(text); y = y + ITEM_GAP + m:GetStringHeight() end
-	if e.note then WN.Italic(m); m:SetWidth(textW); m:SetText(e.note); y = y + NOTE_GAP + m:GetStringHeight() end
+	return m
+end
+local function measure(f, e, textW)
+	local head, item, note = meter(f, "head"), meter(f, "item"), meter(f, "note")
+	head:SetFontObject(GameFontNormal); head:SetWidth(textW); head:SetText(e.heading or ("BagSmith " .. tostring(e.v)))
+	local y = head:GetStringHeight() + 2
+	if e.art then
+		item:SetWidth(textW - ART_PLATE - ART_GAP); item:SetText(e.art.caption or "")
+		y = y + artHeight(item:GetStringHeight())
+	end
+	item:SetFontObject(GameFontHighlight); item:SetWidth(textW - INDENT)
+	for _, text in ipairs(WN:Items(e)) do item:SetText(WN.Linkify(text)); y = y + ITEM_GAP + item:GetStringHeight() end   -- (the text as drawn, links and all)
+	if e.note then WN.Italic(note); note:SetWidth(textW); note:SetText(e.note); y = y + NOTE_GAP + note:GetStringHeight() end
+	head:SetText(""); item:SetText(""); note:SetText("")
 	return y + 4
 end
 
@@ -934,14 +959,23 @@ function WN:Fill(entries, sel, sub)
 	local bodyH = math.min(tallest, maxBody)
 	-- (1.9.8-beta4) this tab's own height: less by its extra lines of update buttons (never less than a few lines)
 	local bodyHere = math.max(60, bodyH - shift)
-	local scrolling = e ~= nil and measure(f, e, textW) > bodyHere
-	local contentW = WIDTH - (scrolling and BAR_W or 0)
+	-- (2.7.0-beta9) Whether it scrolls is decided by the notes as drawn, not by the measure alone. Measured taller than
+	-- the body: drawn narrower, beside the bar, as before. Measured to fit and then drawn taller (the measure was short):
+	-- the body takes the drawn height if the card's limit allows it, and otherwise the notes are drawn once more, narrower,
+	-- beside the bar. So the bar is only ever shown with its room inside the window.
+	f.measured = e ~= nil and measure(f, e, textW) or 0
+	local scrolling = f.measured > bodyHere
 	local fullW = textW
-	textW = contentW - PAD * 2
-	f.content:SetSize(contentW, 10)
-	local y, n, ns2, nsep = 0, 0, 0, 0
+	local contentW, contentH, n, ns2, nsep
 	f.stripes = f.stripes or {}
 	local lr, lg, lb = sk.line[1], sk.line[2], sk.line[3]
+	f.grew = nil
+	for _ = 1, 2 do   -- (the notes, drawn: once, or twice when the first came out taller than its measure and the body can't take it)
+	contentW = WIDTH - (scrolling and BAR_W or 0)
+	textW = contentW - PAD * 2
+	f.content:SetSize(contentW, 10)
+	local y = 0
+	n, ns2, nsep = 0, 0, 0
 	if e then
 		n = 1
 		local h = line(f, n)
@@ -1020,7 +1054,16 @@ function WN:Fill(entries, sel, sub)
 	-- Dashes only beside bullets (the heading shares the line pool but has none).
 	for i, d in pairs(f.dashes) do d:SetShown(i >= 2 and i <= n) end   -- sparse: only bullet positions have one
 	for _, d in ipairs(f.dividers) do d:Hide() end
-	local contentH = y + 4
+	contentH = y + 4
+	if scrolling or contentH <= bodyHere then break end
+	local room = maxBody - shift
+	if contentH <= room then   -- (drawn taller than measured, and the limit has the room: the body is as tall as the notes)
+		f.grew = contentH - bodyHere
+		bodyHere = contentH; bodyH = math.max(bodyH, bodyHere + shift)
+		break
+	end
+	scrolling = true
+	end   -- (the notes, drawn)
 	textW = fullW   -- (the footer below uses the card's full width)
 	-- A steady size: every release the same height (bodyH, above); the open one scrolls if it's taller.
 	f.contentH, f.bodyH = contentH, bodyHere

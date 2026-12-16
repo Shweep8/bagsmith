@@ -15,6 +15,8 @@ Changed:
 - The Disenchant Helper now counts every disenchant, not only the ones started with its 'Disenchant' button.
   Disenchant something straight from your bags and it still learns from the result.
 - Every entry in an item's menu has its own icon now, so each one is quicker to spot.
+- The What's New window is wider, so each update's notes take fewer lines. When notes are long enough to scroll,
+  the scrollbar now sits inside the window, beside them.
 
 ## 2.6.0
 
