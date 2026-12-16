@@ -260,5 +260,5 @@ do
 	for line in sec:gmatch("[^\n]+") do if #line > 116 then check(false, "a changelog line too long: " .. line) end end
 	check(not sec:find("\226\128\148", 1, true) and not sec:find("add%-on") and not sec:find("in a fight", 1, true), "in the words players know")
 	local toc = readAll("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.7%.0%-beta[2-9]") or toc:find("\n## Version: 2%.7%.0%-beta%d%d") or toc:find("\n## Version: 2%.7%.%d+\n") or toc:find("## Version: 2%.[8-9]") or toc:find("## Version: [3-9]%."), "the version: 2.7.0-beta2 or later")
+	check(toc:find("\n## Version: 2%.7%.0%-beta[2-9]") or toc:find("\n## Version: 2%.7%.0%-beta%d%d") or toc:find("\n## Version: 2%.7%.%d+\n") or toc:find("\n## Version: 2%.7%.[1-9]%d*%-beta%d+\n") or toc:find("## Version: 2%.[8-9]") or toc:find("## Version: [3-9]%."), "the version: 2.7.0-beta2 or later")   -- (by design since 2.7.1-beta1: a later patch's beta counts as later, and a patch's section sits above 2.7.0's in the changelog)
 end

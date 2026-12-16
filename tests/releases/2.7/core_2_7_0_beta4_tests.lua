@@ -460,7 +460,7 @@ end
 ------------------------------------------------------------------------
 do
 	local toc = readAll("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.7%.0%-beta[4-9]") or toc:find("\n## Version: 2%.7%.0%-beta%d%d") or toc:find("\n## Version: 2%.7%.%d+\n") or toc:find("## Version: 2%.[8-9]") or toc:find("## Version: [3-9]%."), "the version: 2.7.0-beta4 or later")
+	check(toc:find("\n## Version: 2%.7%.0%-beta[4-9]") or toc:find("\n## Version: 2%.7%.0%-beta%d%d") or toc:find("\n## Version: 2%.7%.%d+\n") or toc:find("\n## Version: 2%.7%.[1-9]%d*%-beta%d+\n") or toc:find("## Version: 2%.[8-9]") or toc:find("## Version: [3-9]%."), "the version: 2.7.0-beta4 or later")   -- (by design since 2.7.1-beta1: a later patch's beta counts as later, and a patch's section sits above 2.7.0's in the changelog)
 	local ctl = readAll("BagSmith/Core/Controller.lua")
 	check(ctl:find("function C:BindBarShown(f)", 1, true) and ctl:find("SmartNavigation_MarkFrameIgnored, f)", 1, true) and ctl:find("self:PopupOpened(f, nil)", 1, true), "the chooser is handed over the way BagSmith's other windows are, with nothing to stop on")
 	-- nothing writes the game's own focus flags, anywhere in the addon
@@ -475,6 +475,6 @@ do
 	local log = readAll("BagSmith/CHANGELOG.md")
 	local top = log:sub(1, (log:find("\n## 2%.6%.0\n") or #log))
 	local flat = top:gsub("\n  ", " ")
-	check(top:find("^## 2%.7%.0\n") and flat:find("\n- Every entry in an item's menu has its own icon now", 1, true) ~= nil, "the changelog's 2.7.0 says the menu's entries have icons")
+	check((top:find("^## 2%.7%.0\n") or top:find("\n## 2%.7%.0\n")) and flat:find("\n- Every entry in an item's menu has its own icon now", 1, true) ~= nil, "the changelog's 2.7.0 says the menu's entries have icons")   -- (by design since 2.7.1-beta1: a later patch's beta counts as later, and a patch's section sits above 2.7.0's in the changelog)
 	check(not top:find("\226\128\148", 1, true), "no em dash in it")
 end

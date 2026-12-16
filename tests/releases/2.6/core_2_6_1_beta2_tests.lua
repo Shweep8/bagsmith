@@ -357,7 +357,7 @@ do
 	local log = readAll("BagSmith/CHANGELOG.md")
 	local sec = log:sub(1, (log:find("\n## 2.6.0\n", 1, true)))   -- (the newest section: 2.7.0's, by design since 2.7.0-beta1)
 	local flat = sec:gsub("\n  ", " ")
-	check(log:sub(1, 9) == "## 2.7.0\n" and flat:find("Click it and Blizzard's own bags open this once, for the few things only they can do", 1, true) ~= nil,   -- (by design since 2.7.0-beta1: one press again; under 2.7.0)
+	check((log:sub(1, 9) == "## 2.7.0\n" or log:find("\n## 2.7.0\n", 1, true) ~= nil) and flat:find("Click it and Blizzard's own bags open this once, for the few things only they can do", 1, true) ~= nil,   -- (by design since 2.7.0-beta1: one press again; under 2.7.0)   -- (by design since 2.7.1-beta1: a later patch's beta counts as later, and a patch's section sits above 2.7.0's in the changelog)
 		"the changelog's line for the button says the one press")
 	check(flat:find("'Open with the Bag Keybind' stays just as you set it. It can't be used in combat.", 1, true) ~= nil, "and the rest as it was")
 	for line in sec:gmatch("[^\n]+") do if #line > 116 then check(false, "a changelog line too long: " .. line) end end

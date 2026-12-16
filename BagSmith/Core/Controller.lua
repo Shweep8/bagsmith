@@ -3332,6 +3332,14 @@ C.KB_NAME = "BagSmithKeyboard"
 C.KB_KEY, C.KB_KEY_H, C.KB_NUM_KEY, C.KB_NUM_KEY_H = 40, 38, 64, 46
 C.KB_GAP, C.KB_NUM_GAP, C.KB_PAD, C.KB_LINE_H = 5, 6, 14, 36
 C.KB_BOTTOM = 72   -- above the screen's bottom edge, with room under it for its button strip
+-- (2.7.1-beta1, Shweep, from a player's screenshot of the Classic keyboard: "the pointer triangle for gamepad is under
+-- the frame") The game's pointer is a frame of the game's in the TOOLTIP layer, drawn 22 to the left of the control it
+-- is on (its source: SmartNavigation, cursorOffsetX). The keyboard was in TOOLTIP too, so on its first column the
+-- pointer lay across the window's left edge with the Classic frame's border, which the game's template draws high in
+-- its layer, over the middle of it. One layer down, as every other window of BagSmith's is below the pointer: it shows
+-- over the frame, border and all. Still above BagSmith's windows and menus and the boxes it types into (C:TypeIn brings
+-- it to the front of its layer as it opens).
+C.KB_STRATA = "FULLSCREEN_DIALOG"
 C.KB_LETTERS = {
 	{ "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" },
 	{ "q", "w", "e", "r", "t", "y", "u", "i", "o", "p" },
@@ -3385,7 +3393,7 @@ function C:Keyboard()
 	self.kb = false
 	if not CreateFrame then return nil end
 	local f = CreateFrame("Frame", C.KB_NAME, UIParent, "BackdropTemplate")
-	f:SetFrameStrata("TOOLTIP"); f:SetClampedToScreen(true); f:EnableMouse(true)
+	f:SetFrameStrata(C.KB_STRATA); f:SetClampedToScreen(true); f:EnableMouse(true)
 	f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, C.KB_BOTTOM)
 	local P, G = C.KB_PAD, C.KB_GAP
 	local top = 0   -- (2.5.0-beta12) keys are placed in their own area; C:KeyLayout puts it under the line
@@ -3439,6 +3447,9 @@ function C:Keyboard()
 	if f.ring.SetFrameLevel and f.GetFrameLevel then f.ring:SetFrameLevel((f:GetFrameLevel() or 1) + 5) end
 	f.ring:Hide()
 	f.ctlStripKind = "keys"
+	-- (2.7.1-beta1, Shweep: "add the focus outline to the keyboard"; the player: it "dont have highlight outline") lit
+	-- while it has the gamepad, as BagSmith's other windows are (C:PopupOpened's StartFocus: C:WindowFace, the glow)
+	f.ctlWindow = true
 	f.ctlBack = function() return C:KeyBack() end   -- B (PopupOpened's close handler asks this first)
 	f.SmartNavigationOnSelect = function(_, btn) C:KeyChosen(btn) end   -- the game's navigation chose a key
 	f:SetScript("OnHide", function() C:KeyboardHidden() end)
@@ -3464,6 +3475,8 @@ function C:Keyboard()
 			local x = fr.classicState and fr.classicState.close
 			if x then x.kbClose = true end
 			if C.keyboard and C.keyboard.open then C:KeyLayout(fr); C:KeyPaint() end   -- the frame and the light follow the look
+			local face = fr.ctlFace
+			if face and face.ctlFocused then C:LookChanged(face) end   -- (2.7.1-beta1) and its glow
 		end)
 	end
 	f:Hide()
@@ -3509,7 +3522,12 @@ function C:TypeIn(box)
 	self:KeySuggest()
 	self:KeyPaint()
 	f:Show()
+	if f.Raise then f:Raise() end   -- (2.7.1-beta1) the front of its layer: over a menu or a box's own window it shares it with
+	self:WindowFace(f)              -- (2.7.1-beta1) its glow made before the game has it
 	self:PopupOpened(f, first)
+	-- (2.7.1-beta1) tooltips are a layer above the keyboard now: the one on what the gamepad was on goes as the game's
+	-- pointer leaves it; a client that handed nothing over hides it here (as the chooser does)
+	if GameTooltip and GameTooltip.Hide then pcall(GameTooltip.Hide, GameTooltip) end
 	self:KeyChosen(first)   -- (2.5.0-beta11) lit from the start, whatever the game's navigation says when
 	self:CatcherRefresh()
 	return true
@@ -3519,6 +3537,7 @@ function C:KeyboardHidden()
 	if k then k.open = false end
 	local f = self.kb
 	if f then f.chosen = nil; if f.ring then f.ring:Hide() end end
+	if f and f.ctlFace then self:ShowGlow(f.ctlFace, false) end   -- (2.7.1-beta1) its glow goes with it, whoever closed it
 	self:StopKeyHold()
 	self:CatcherRefresh()
 end

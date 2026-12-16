@@ -1,3 +1,9 @@
+## 2.7.1
+
+Fixed:
+- With a gamepad, BagSmith's on-screen keyboard now has the same focus outline as its other windows while you type.
+- In the Classic look, the gamepad's pointer now shows over the keyboard's frame instead of hiding under its border.
+
 ## 2.7.0
 
 New:

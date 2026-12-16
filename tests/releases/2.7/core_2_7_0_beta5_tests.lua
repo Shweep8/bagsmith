@@ -164,11 +164,11 @@ end
 ------------------------------------------------------------------------
 do
 	local toc = readAll("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.7%.0%-beta[5-9]") or toc:find("\n## Version: 2%.7%.0%-beta%d%d") or toc:find("\n## Version: 2%.7%.%d+\n") or toc:find("## Version: 2%.[8-9]") or toc:find("## Version: [3-9]%."), "the version: 2.7.0-beta5 or later")
+	check(toc:find("\n## Version: 2%.7%.0%-beta[5-9]") or toc:find("\n## Version: 2%.7%.0%-beta%d%d") or toc:find("\n## Version: 2%.7%.%d+\n") or toc:find("\n## Version: 2%.7%.[1-9]%d*%-beta%d+\n") or toc:find("## Version: 2%.[8-9]") or toc:find("## Version: [3-9]%."), "the version: 2.7.0-beta5 or later")   -- (by design since 2.7.1-beta1: a later patch's beta counts as later, and a patch's section sits above 2.7.0's in the changelog)
 	local log = readAll("BagSmith/CHANGELOG.md")
 	local top = log:sub(1, (log:find("\n## 2%.6%.0\n") or #log))
 	local flat = top:gsub("\n  ", " ")
-	check(top:find("^## 2%.7%.0\n") and flat:find("\n- The loot window now stays in front of your bags, whether it is the game's own or another addon's.", 1, true) ~= nil,
+	check((top:find("^## 2%.7%.0\n") or top:find("\n## 2%.7%.0\n")) and flat:find("\n- The loot window now stays in front of your bags, whether it is the game's own or another addon's.", 1, true) ~= nil,   -- (by design since 2.7.1-beta1: a later patch's beta counts as later, and a patch's section sits above 2.7.0's in the changelog)
 		"the changelog's loot line says another addon's loot window is kept in front too")   -- (by design since 2.7.0-beta6: the line reworded for any loot window)
 	check(not top:find("\226\128\148", 1, true), "no em dash in it")
 end

@@ -347,7 +347,7 @@ end
 ------------------------------------------------------------------------
 do
 	local toc = readAll("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.7%.0%-beta[7-9]") or toc:find("\n## Version: 2%.7%.0%-beta%d%d") or toc:find("\n## Version: 2%.7%.%d+\n") or toc:find("## Version: 2%.[8-9]") or toc:find("## Version: [3-9]%."), "the version: 2.7.0-beta7 or later")
+	check(toc:find("\n## Version: 2%.7%.0%-beta[7-9]") or toc:find("\n## Version: 2%.7%.0%-beta%d%d") or toc:find("\n## Version: 2%.7%.%d+\n") or toc:find("\n## Version: 2%.7%.[1-9]%d*%-beta%d+\n") or toc:find("## Version: 2%.[8-9]") or toc:find("## Version: [3-9]%."), "the version: 2.7.0-beta7 or later")   -- (by design since 2.7.1-beta1: a later patch's beta counts as later, and a patch's section sits above 2.7.0's in the changelog)
 	local src = readAll("BagSmith/Core/Disenchant.lua")
 	check(src:find("function DE:DirectFromLoot()", 1, true) and src:find("function DE:CountCast(e, at)", 1, true) and src:find("function DE:DirectSnap(d)", 1, true), "the loot's own word is in Core/Disenchant.lua")
 	local at = src:find("-- A disenchant cast outside the Helper's own button (2.7.0-beta6)", 1, true)
