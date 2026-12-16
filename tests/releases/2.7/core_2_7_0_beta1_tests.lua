@@ -183,7 +183,7 @@ do
 	check(f.sets[1].head:GetText() == "No Triggers" and f.sets[2].head:GetText() == "Hold LT" and f.sets[3].head:GetText() == "Hold RT" and f.sets[4].head:GetText() == "Hold Both LT and RT", "the four sets' names")   -- (by design since 2.7.0-beta3: Shweep's names, "No Triggers" and "Hold Both LT and RT")
 	check(f.sets[1].free:GetText() == "3 free" and f.sets[2].free:GetText() == "7 free" and f.sets[3].free:GetText() == "7 free" and f.sets[4].free:GetText() == "8 free",
 		"each set says how many are free: " .. f.sets[1].free:GetText() .. ", " .. f.sets[2].free:GetText() .. ", " .. f.sets[3].free:GetText() .. ", " .. f.sets[4].free:GetText())
-	check(f.sets[1].note and f.sets[1].note:GetText() == "The game reserves these four" and f.sets[2].note == nil, "under the first set: The game reserves these four")
+	check(f.sets[1].note == nil and f.key and f.key.text:GetText() == "Reserved by the game", "the reserved four: a key beside the first set, a lock and \"Reserved by the game\"")   -- (by design since 2.7.0-beta5: Shweep, "a clearly seen key in the window would be better than the words under them"; it was "The game reserves these four" under the first set)
 	local s1 = f.sets[1].spots
 	check(s1[1].state == "taken" and s1[2].state == "free" and s1[5].state == "reserved" and s1[6].state == "reserved" and s1[7].state == "reserved" and s1[8].state == "reserved",
 		"the first set: a spell on D-pad left, the rest of the D-pad free, the four face buttons reserved")
@@ -726,7 +726,7 @@ do
 		"no long dashes, and the words players know")
 	-- the chooser's words, as settled
 	local W = n.BindBar.WORDS
-	check(W.ENTRY == "Bind to Action Bar" and W.TITLE == "Bind to Action Bar" and W.RESERVED == "The game reserves these four"
+	check(W.ENTRY == "Bind to Action Bar" and W.TITLE == "Bind to Action Bar" and W.KEY_LOCK == "Reserved by the game" and W.RESERVED == nil
 		and W.RESERVED_PRESS == "The game reserves these buttons for itself. Hold %s or %s and press again." and W.PICK_ANOTHER == "Pick Another Button"
 		and W.TO_BAGS == "Back to Bags" and W.UNDO == "Undo" and W.REPLACE == "Replace" and W.COMBAT == "Combat started, so nothing was changed. Try again once combat ends."
 		and W.GONE == "That item is no longer in your bags." and W.REFUSED == "The game wouldn't put it there, so nothing was changed.", "the chooser's words are the ones Shweep settled")

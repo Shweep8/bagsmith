@@ -11,7 +11,7 @@ New:
 
 Changed:
 - The game's loot window now stays in front of your bags. If the two share a spot on your screen, your loot is
-  always in plain view.
+  always in plain view. A loot window from another addon is kept in front too, FlareUI's for one.
 - Every entry in an item's menu has its own icon now, so each one is quicker to spot.
 
 ## 2.6.0

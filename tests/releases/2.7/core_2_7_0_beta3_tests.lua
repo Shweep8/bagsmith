@@ -104,7 +104,7 @@ do
 	check(clash == nil, "no box overlaps another, and all are inside the window (" .. tostring(clash) .. ")")
 	check(near(none:GetWidth(), lt:GetWidth()) and near(lt:GetWidth(), both:GetWidth()), "all four the same width")
 	check(f:GetWidth() > 700 and f:GetWidth() <= 800 and f:GetHeight() <= 480, "a wider window, and shorter than three rows would be: " .. f:GetWidth() .. " by " .. f:GetHeight())
-	check(none.note and none.note:GetText() == "The game reserves these four" and both.note == nil and lt.note == nil, "the reserved four are still said under No Triggers")
+	check(none.note == nil and both.note == nil and lt.note == nil and f.key and f.key.text:GetText() == "Reserved by the game", "the reserved four are explained by the key beside No Triggers")   -- (by design since 2.7.0-beta5: a key in the window, not words under them)
 	-- the boxes still answer to their own triggers
 	M.bar.down.PADLTRIGGER = true; pad.press("PADLTRIGGER")
 	check(lt.lit == true and none.lit == false and both.lit == false, "holding LT lights the Hold LT box, wherever it sits")

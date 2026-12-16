@@ -192,6 +192,11 @@ do
 	-- in the code: the only things asked of the game's frame
 	local src = readAll("BagSmith/Frames/Window.lua")
 	local sec = src:sub((src:find("-- The game's loot window stays in front of BagSmith's windows (2.7.0-beta2)", 1, true)))
+	-- (by design since 2.7.0-beta5: another addon's loot window has a part of its own after this one, with its own set;
+	-- what is asked of the game's frame is this part, up to that one's heading)
+	local nextPart = sec:find("-- Another addon's loot window, in front of BagSmith's windows too (2.7.0-beta5)", 1, true)
+	check(nextPart ~= nil, "(setup) the game's part ends where the part for another addon's loot window begins")
+	if nextPart then sec = sec:sub(1, nextPart - 1) end
 	local code = sec:gsub("%-%-[^\n]*", "")
 	local asked = {}
 	for name in code:gmatch("loot[%.:]([%a_]+)") do asked[name] = true end
@@ -245,8 +250,8 @@ do
 	local log = readAll("BagSmith/CHANGELOG.md")
 	local sec = log:sub(1, (log:find("\n## 2.6.0\n", 1, true)))
 	local flat = sec:gsub("\n  ", " ")
-	check(flat:find("\nChanged:\n- The game's loot window now stays in front of your bags. If the two share a spot on your screen, your loot is always in plain view.\n", 1, true) ~= nil,
-		"the changelog, under Changed: the loot window stays in front of your bags")
+	check(flat:find("\nChanged:\n- The game's loot window now stays in front of your bags. If the two share a spot on your screen, your loot is always in plain view.", 1, true) ~= nil,
+		"the changelog, under Changed: the loot window stays in front of your bags")   -- (by design since 2.7.0-beta5: the line goes on to say another addon's loot window is kept in front too)
 	check(flat:find("\nNew:\n- With a gamepad, put anything you can use", 1, true) ~= nil and flat:find("\nNew:\n", 1, true) < flat:find("\nChanged:\n", 1, true), "after New, which is as it was")
 	for line in sec:gmatch("[^\n]+") do if #line > 116 then check(false, "a changelog line too long: " .. line) end end
 	check(not sec:find("\226\128\148", 1, true) and not sec:find("add%-on") and not sec:find("in a fight", 1, true), "in the words players know")

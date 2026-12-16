@@ -58,7 +58,10 @@ B.WORDS = {
 	HOLD = "Hold %s, %s or both for more buttons.",
 	SET_PLAIN = "No Triggers", SET_HOLD = "Hold %s", SET_BOTH = "Hold Both %s and %s",   -- (2.7.0-beta3, Shweep: "No Triggers | Hold Both LT and RT / Hold LT | Hold RT")
 	FREE = "%d free", FULL = "full",
-	RESERVED = "The game reserves these four",
+	-- (2.7.0-beta5, Shweep on beta4 in the game, both looks: "The way we display the explanation for locked ones, I kind
+	-- of feel like a clearly seen key in the window would be better than the words under them") The key's words, beside
+	-- a lock like the buttons'; "The game reserves these four" under the first box is gone.
+	KEY_LOCK = "Reserved by the game",
 	PAGE = "Page",
 	ALREADY = "Already on %s",
 	RESERVED_PRESS = "The game reserves these buttons for itself. Hold %s or %s and press again.",
@@ -545,21 +548,26 @@ local WHITE8 = "Interface\\Buttons\\WHITE8X8"
 local MEDIA = "Interface\\AddOns\\BagSmith\\Media\\"
 local SPOT, GAP, DGAP = 34, 1, 14
 local DIA = SPOT * 3 + GAP * 2
-local SET_PAD, SET_HEAD, SET_NOTE = 10, 20, 14
+local SET_PAD, SET_HEAD, SET_NOTE = 10, 20, 0    -- (2.7.0-beta5: no line under the top box any more; it was 14)
 local SET_W = SET_PAD * 2 + DIA * 2 + DGAP
 local SET_H = 6 + SET_HEAD + DIA + SET_NOTE + 6
 local PAD, TITLE_H, HEAD_H, SET_GAP = 16, 26, 80, 8
--- (2.7.0-beta3) The wide window: three boxes across, the four sets nested as the game's own bar is. The top box alone
--- carries the line about the reserved four, so the others don't need its room.
+-- (2.7.0-beta3) The wide window: three boxes across, the four sets nested as the game's own bar is. (2.7.0-beta5) The
+-- line about the reserved four under the top box is a key beside it now, so all four boxes are the same height and
+-- the side boxes sit exactly half way down.
 local SET_H2 = SET_H - SET_NOTE
 local NEST_W = SET_W * 3 + SET_GAP * 2
-local NEST_DROP = 78                              -- how far down the two side boxes start: beside the top box, not under it
+local NEST_DROP = 72                              -- how far down the two side boxes start: beside the top box, not under it
 local NEST_H = SET_H + SET_GAP + SET_H2           -- the top box, then the bottom one under it
 local CORNER_Y = NEST_DROP + SET_H2 + SET_GAP     -- the two corner spots: under the side boxes
 local CORNER_W, CORNER_H = 118, NEST_H - CORNER_Y
 local WIN_W = PAD * 2 + NEST_W
 local WIN_H = PAD + TITLE_H + HEAD_H + NEST_H + PAD
 B.SIZE = { WIN_W, WIN_H }
+-- (2.7.0-beta5) The key for the lock: in the room the nested boxes leave beside the top one (over the right-hand
+-- box), level with the top one's first locked button, so it reads as that box's own key
+local KEY_X, KEY_Y, KEY_SIZE, KEY_GAP = 10, 6 + SET_HEAD + (SPOT - 16) / 2, 16, 7
+B.KEY_AT = { KEY_X, KEY_Y }
 -- a button's place in its diamond: 1 left, 2 up, 3 right, 4 down (col, row from the diamond's top left)
 local PLACE = { { 0, 1 }, { 1, 0 }, { 2, 1 }, { 1, 2 } }
 -- (2.7.0-beta3, Shweep, before his first test: "for the boxes can we change it to No Triggers | Hold Both LT and RT /
@@ -711,12 +719,15 @@ function B:Create()
 			local y = -6 - SET_HEAD - at[2] * (SPOT + GAP)
 			box.spots[i] = makeSpot(box, x, y, i >= B.ROUND_FROM)
 		end
-		if set == 1 then
-			box.note = text(box, "GameFontHighlightSmall", "RIGHT")
-			box.note:SetPoint("BOTTOMRIGHT", -SET_PAD, 6); box.note:SetText(W.RESERVED)
-		end
 		f.sets[set] = box
 	end
+	-- (2.7.0-beta5) the key: a lock as the locked buttons wear, and what it means, in plain view beside the top box
+	f.key = CreateFrame("Frame", nil, f)
+	f.key:SetSize(SET_W - KEY_X, KEY_SIZE)
+	f.key.lock = f.key:CreateTexture(nil, "ARTWORK"); f.key.lock:SetSize(KEY_SIZE, KEY_SIZE); f.key.lock:SetPoint("LEFT", 0, 0)
+	f.key.lock:SetTexture(MEDIA .. "ui-lock.tga")
+	f.key.text = text(f.key, "GameFontHighlight"); f.key.text:SetPoint("LEFT", f.key.lock, "RIGHT", KEY_GAP, 0)
+	f.key.text:SetText(W.KEY_LOCK)
 	-- the two corner spots: the game's own
 	f.corners = {}
 	for k, c in ipairs(B.CORNERS) do
@@ -794,6 +805,9 @@ function B:Place()
 		box:ClearAllPoints()
 		box:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + (box.info.side == "left" and 0 or NEST_W - CORNER_W), top - HEAD_H - CORNER_Y)
 	end
+	-- (2.7.0-beta5) the key: right of the top box, over the right-hand one
+	f.key:ClearAllPoints()
+	f.key:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 2 * (SET_W + SET_GAP) + KEY_X, top - HEAD_H - KEY_Y)
 end
 local function accent()
 	if Skins and Skins.Accent then return Skins:Accent() end
@@ -836,7 +850,9 @@ function B:Lights()
 			if on then box:SetBackdropBorderColor(ar, ag, ab, 1) else box:SetBackdropBorderColor(s.line[1], s.line[2], s.line[3], 1) end
 		end
 		box.head:SetText(heads[set])
-		if on then box.head:SetTextColor(ar, ag, ab) else box.head:SetTextColor(s.muted[1], s.muted[2], s.muted[3]) end
+		-- (2.7.0-beta5, Shweep on beta4, both looks: "each boxes header kinda blends into the card, maybe pure white font
+		-- or an off-white?") its name in the look's own off-white (it was the grey of a quiet line)
+		if on then box.head:SetTextColor(ar, ag, ab) else box.head:SetTextColor(s.text[1], s.text[2], s.text[3]) end
 	end
 end
 -- Everything, from what the bar holds now
@@ -910,8 +926,13 @@ function B:Draw()
 		end
 		box.freeCount = free
 		box.free:SetText(free > 0 and W.FREE:format(free) or W.FULL)
-		box.free:SetTextColor(s.muted[1], s.muted[2], s.muted[3])
-		if box.note then box.note:SetTextColor(s.muted[1], s.muted[2], s.muted[3]) end
+		-- (2.7.0-beta5) the header's other half: off-white while the box has room, quiet when it is full
+		if free > 0 then box.free:SetTextColor(s.text[1], s.text[2], s.text[3]) else box.free:SetTextColor(s.muted[1], s.muted[2], s.muted[3]) end
+	end
+	-- (2.7.0-beta5) the key, clearly seen: its lock and its words in the look's off-white
+	if f.key then
+		f.key.lock:SetVertexColor(s.text[1], s.text[2], s.text[3], 1)
+		f.key.text:SetTextColor(s.text[1], s.text[2], s.text[3])
 	end
 	-- the two corner spots: there only while the game shows its own
 	for _, box in ipairs(f.corners or {}) do
@@ -924,7 +945,7 @@ function B:Draw()
 				box:SetBackdropBorderColor(s.line[1], s.line[2], s.line[3], 1)
 			end
 			box.head:SetText(W.CORNER:format(self:KeyLabel(boundKey(c.mod, c.fallback)), self:KeyLabel(c.trigger == "L" and keys.L or keys.R)))
-			box.head:SetTextColor(s.muted[1], s.muted[2], s.muted[3])
+			box.head:SetTextColor(s.text[1], s.text[2], s.text[3])   -- (2.7.0-beta5) its name off-white, as the boxes'
 			box.own:SetTextColor(s.muted[1], s.muted[2], s.muted[3])
 			box.icon = self:CornerIcon(c)
 			if ns.SetIcon then ns.SetIcon(box.spot.glyph, box.icon, MEDIA .. "ui-lock.tga") else box.spot.glyph:SetTexture(box.icon) end
