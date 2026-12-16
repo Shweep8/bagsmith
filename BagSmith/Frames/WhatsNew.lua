@@ -709,15 +709,59 @@ WN.NOTE_GAP = NOTE_GAP
 -- (2.6.1-beta1, Shweep: "subtext in the what's new card, like an italicized font") A note is set in italics: Inter
 -- Italic (Media/Fonts, cut to the same Latin characters as BagSmith's Inter), at the size of the game's small text. The
 -- game has no italic face of its own. The file is new with this update, so a game that was running when the update
--- came hasn't seen it until it restarts: SetFont says so, and the note stays in the game's own face.
+-- came hasn't seen it until it restarts, and the note stays in the game's own face.
+-- (2.7.0-beta10, Shweep on beta9: "somehow we lost the italicized font for 2.7 what's new") The italics were set on
+-- the note's own text (its SetFont). On Forever a text is refused a font file the game hasn't drawn yet (false, its face
+-- unchanged) until a drawn text has asked for it (Core/Fonts.lua, 1.9.0-beta19), so the note opened in the game's own
+-- face and turned italic only after the card had been drawn again a time or two. Nobody saw that while the note opened
+-- below the fold (beta8 and before); beta9 shows it at once. Now the note wears a font object of its own, as the Font
+-- setting's texts do: a font object takes a file the game hasn't drawn yet, and the texts made from it ask for the file
+-- as they draw. No text is given the file itself. The game's own face stays for a client without font objects, a file
+-- the client doesn't have (a game that was running when it came), or a refusal.
 WN.NOTE_FONT = "Interface\\AddOns\\BagSmith\\Media\\Fonts\\Inter-Italic.ttf"
+WN.NOTE_FONT_OBJECT = "BagSmithWhatsNewNoteFont"
+function WN.NoteFont()
+	if type(CreateFont) ~= "function" then return nil end
+	if not (ns.Fonts and ns.Fonts.Usable and ns.Fonts:Usable(WN.NOTE_FONT)) then return nil end
+	local game = _G.GameFontHighlightSmall
+	local size = 10
+	if game and game.GetFont then local _, h = game:GetFont(); size = tonumber(h) or 10 end
+	local font = _G[WN.NOTE_FONT_OBJECT]
+	if not font then
+		font = CreateFont(WN.NOTE_FONT_OBJECT)
+		if not (font and font.SetFont) then return nil end
+		-- built from scratch, never with CopyFontObject (1.8.0-beta19: a copy can share the game's own font underneath)
+		if game and game.GetShadowColor and font.SetShadowColor then font:SetShadowColor(game:GetShadowColor()) end
+		if game and game.GetShadowOffset and font.SetShadowOffset then font:SetShadowOffset(game:GetShadowOffset()) end
+		if game and game.GetTextColor and font.SetTextColor then font:SetTextColor(game:GetTextColor()) end
+	end
+	if WN.noteFontSize ~= size then
+		local ok, res = pcall(font.SetFont, font, WN.NOTE_FONT, size, "")
+		if not ok or res == false then WN.noteFontSize = nil; return nil end   -- (only a refusal: an error, or false; no word at all is a yes)
+		WN.noteFontSize = size
+	end
+	return font
+end
 function WN.Italic(fs)
-	fs:SetFontObject(GameFontHighlightSmall)
-	local _, size = fs:GetFont()
-	local ok, set = pcall(fs.SetFont, fs, WN.NOTE_FONT, tonumber(size) or 10, "")
-	if ok and (set == true or set == 1) then return true end   -- (anything else, a client that says nothing included: the game's own face, which always shows)
-	fs:SetFontObject(GameFontHighlightSmall)
+	local font = WN.NoteFont()
+	if font then fs:SetFontObject(font); return true end
+	fs:SetFontObject(GameFontHighlightSmall)   -- (the game's own face, which always shows)
 	return false
+end
+-- (2.7.0-beta10) The italic file may be drawn for the first time as the card opens, and a text can't be sure of its
+-- height before its file is there. So the note's height is looked at again once it has been drawn: if it is not what
+-- the card was laid out with, the card is laid out once more, on the same page. At most twice for each time a page is
+-- opened; a closed card is left alone.
+WN.NOTE_LOOKS = { 0, 0.2 }
+function WN:WatchNote(f)
+	if not (f.noteH and C_Timer and C_Timer.After) then return end
+	local function look()
+		if not f:IsShown() or not (f.noteH and f.note and f.note:IsShown()) then return end
+		if math.abs((f.note:GetStringHeight() or 0) - f.noteH) < 0.5 or (f.noteAgain or 0) >= 2 then return end
+		f.noteAgain = (f.noteAgain or 0) + 1
+		WN:Fill(f.entries, f.sel, f.sub)
+	end
+	for _, after in ipairs(WN.NOTE_LOOKS) do C_Timer.After(after, look) end
 end
 -- (2.6.1-beta1) An entry's picture (art): a button's icon on a faint plate, in the gold the bullets' titles wear, with
 -- a line beside it saying where to find it. Under the heading, above the bullets.
@@ -742,7 +786,7 @@ local function meter(f, key)
 	f.meters = f.meters or {}
 	local m = f.meters[key]
 	if not m then
-		m = f.content:CreateFontString(nil, "OVERLAY", key == "note" and "GameFontHighlightSmall" or "GameFontHighlight")
+		m = f.content:CreateFontString(nil, "OVERLAY", key == "note" and "GameFontHighlightSmall" or key == "head" and "GameFontNormal" or "GameFontHighlight")
 		m:SetJustifyH("LEFT"); m:SetWordWrap(true)
 		m:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, 0)
 		m:SetAlpha(0)
@@ -829,6 +873,7 @@ end
 
 function WN:Select(i)
 	if not card or not card.entries or not card.entries[i] then return end
+	card.noteAgain = nil
 	self:Fill(card.entries, i)
 end
 -- (1.9.2-beta1) one of the open release's updates; opening it clears its NEW
@@ -837,6 +882,7 @@ function WN:SelectPatch(j)
 	local p = g and g.patches and g.patches[j]
 	if not p then return end
 	self:MarkPatchSeen(p)
+	card.noteAgain = nil
 	self:Fill(card.entries, card.sel, j)
 end
 
@@ -1067,6 +1113,8 @@ function WN:Fill(entries, sel, sub)
 	textW = fullW   -- (the footer below uses the card's full width)
 	-- A steady size: every release the same height (bodyH, above); the open one scrolls if it's taller.
 	f.contentH, f.bodyH = contentH, bodyHere
+	f.noteH = (e and e.note and f.note) and f.note:GetStringHeight() or nil   -- (2.7.0-beta10) looked at again once drawn
+	self:WatchNote(f)
 	f.content:SetSize(contentW, contentH)
 	f.body:ClearAllPoints(); f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(top + shift)); f.body:SetSize(contentW, bodyHere)
 	f.body:SetVerticalScroll(0)
@@ -1149,6 +1197,7 @@ end
 function WN:Open(entries, sel)
 	local f = create()
 	f.subRoom = nil   -- (1.9.8-beta4) which updates said NEW is noted afresh each time the card opens
+	f.noteAgain = nil
 	self:Fill(entries, sel)
 	-- Beside whatever it was opened from: Settings if that's showing (so the
 	-- two don't overlap), otherwise the bags window.

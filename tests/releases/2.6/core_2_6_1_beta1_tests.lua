@@ -266,7 +266,11 @@ do
 	check(f.art.tex:GetWidth() == 32 and f.art.plate:GetWidth() == 40 and f.art.plate:IsShown(), "32 px, on a faint plate")
 	check(f.art.caption:IsShown() and f.art.caption.text == e.art.caption, "with where to find it beside it")
 	check(f.note:IsShown() and f.note.text == e.note, "the note shows under the items")
-	check(f.noteItalic == true and f.note.font and f.note.font[1] == "Interface\\AddOns\\BagSmith\\Media\\Fonts\\Inter-Italic.ttf" and WN.NOTE_FONT == f.note.font[1], "in italics")
+	-- (by design since 2.7.0-beta10: the note's italics come from a font object of its own, WN.NoteFont, not from the
+	-- text's own SetFont, which Forever refuses for a file the game hasn't drawn yet. This stand-in has no font objects,
+	-- so here the note is in the game's own face and no text is given the file. The italics themselves, in a stand-in of
+	-- his client: tests/releases/2.7/core_2_7_0_beta10_tests.lua)
+	check(f.noteItalic == false and f.note.font == nil and WN.NOTE_FONT == "Interface\\AddOns\\BagSmith\\Media\\Fonts\\Inter-Italic.ttf", "no font objects in this stand-in: the note in the game's own face, and no text given the italic file")
 	local shownItems = 0
 	for _, s in ipairs(f.lines) do if s:IsShown() then shownItems = shownItems + 1 end end
 	check(shownItems == 1 + 6, "the heading and six items: nobody who saw 2.6's card is sent back to it")   -- (by design since 2.7.0-beta8: Shweep, "yes can fold 4 into 3" and "keep the new ones": hiding the button is the button's own last sentence, and three items follow it; six in all)
@@ -313,8 +317,11 @@ do
 	check(n4.WhatsNew.Italic(fs) == false and fo ~= nil, "a font file the game hasn't seen yet: the note is put back in the game's own face")
 	fs.SetFont = function() fo = nil end   -- (a client whose SetFont says nothing either way)
 	check(n4.WhatsNew.Italic(fs) == false and fo ~= nil, "a client that doesn't say whether the font took: the game's own face, which always shows")
-	fs.SetFont = function() return 1 end   -- (older clients answer 1)
-	check(n4.WhatsNew.Italic(fs) == true, "a client that answers 1 for yes: italics")
+	-- (by design since 2.7.0-beta10: the text's own SetFont is not asked at all any more; whatever it would answer, with
+	-- no font objects the note is in the game's own face)
+	local asked = 0
+	fs.SetFont = function() asked = asked + 1; return 1 end   -- (older clients answer 1)
+	check(n4.WhatsNew.Italic(fs) == false and asked == 0 and fo ~= nil, "a text's own SetFont is not asked, whatever it would answer: the game's own face here")
 	fs.SetFont = function() fo = nil; error("no such font") end
 	check(n4.WhatsNew.Italic(fs) == false and fo ~= nil, "nor does a client that raises an error there break the card")
 	check((n.errors or 0) == 0 and (n3.errors or 0) == 0 and (n4.errors or 0) == 0, "no errors")
