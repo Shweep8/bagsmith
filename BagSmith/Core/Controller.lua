@@ -265,6 +265,10 @@ end
 function C:ShowHint(view, which, show)
 	local h = view.ctlHints and view.ctlHints[which]
 	if not h then return end
+	-- (2.7.0-beta4) a window that keeps the triggers for itself has the gamepad (Bind to Action Bar's chooser, f.ctlNoJump):
+	-- no window says a trigger would go to it (the game asks for these from the windows beside the one it is on)
+	local pf = self.popupFocus
+	if show and pf and pf.ctlNoJump then show = false end
 	if show then self:PlaceHint(view, h); self:RaiseFocusArt(view); h:Show() else h:Hide() end
 end
 local function makeHints(view)
@@ -2651,6 +2655,7 @@ function C:PopupOpened(f, first)
 		C:HideStrip(f)
 		if f.ctlFace then C:ShowGlow(f.ctlFace, false) end   -- (2.5.0-beta19)
 		if f.ctlShoulder then C:CatcherRefresh() end
+		if f.ctlLostFocus then f.ctlLostFocus(f) end   -- (2.7.0-beta4) one that can't stay without the gamepad
 	end
 	if not f.ctlHooked then
 		f.ctlHooked = true
@@ -2665,6 +2670,8 @@ function C:PopupOpened(f, first)
 	if f == self.kb then
 		self:KeyLinks(f)
 		C_Timer.After(0, function() if f.ctlOpen then C:KeyLinks(f) end end)   -- (once it's laid out)
+	elseif f.ctlNoStops then
+		-- (2.7.0-beta4) nothing in it to stop on (Bind to Action Bar's chooser): nothing to link or to follow
 	elseif f ~= self.menu and not f.ctlMenu then
 		f.SmartNavigationOnSelect = function(_, btn) C:WindowChosen(f, btn) end
 		self:LinkLines(f)
@@ -4464,6 +4471,26 @@ end
 -- catcher keeps each press and hands it over (C:ShoulderUse, "bb"), and the same keys are bound to hidden buttons for
 -- a client that gives frames no gamepad presses (a press the catcher kept never reaches them). The triggers are not
 -- bound: the chooser reads them as they are held. When it closes the window has its keys and strip again.
+--
+-- (2.7.0-beta4, Shweep on beta3: "this doesn't 'feel' good / the main bag window is left in focus and the item selected
+-- with tool tip, but you are now in the Bind Window and anything you press does actions there") The chooser was a mode
+-- laid over the bags, as Move & Size is: the bags kept the game's focus, so its cursor stayed on the item with the
+-- item's tooltip up, while every press went to the chooser. Now the chooser has the gamepad, as the game's own bind
+-- screen has it (read in the game's UI code: its ActionBarEditFrame takes the focus from the window under it and gives
+-- it back on closing, so that window shows no cursor and no tooltip meanwhile). BagSmith's is handed over the way its
+-- other windows are (C:PopupOpened, the game's HandlePopupShown), lit as they are while it has the gamepad
+-- (C:WindowFace), and marked as holding nothing to stop on (SmartNavigation_MarkFrameIgnored, which covers its children:
+-- the Classic look's close button too): a window with nothing to select has the game hide its own cursor
+-- (SmartNavigation.lua's SelectFirstButton: "If there is no button then hide the smart nav cursor"). The bags lose the
+-- glow, the cursor and the tooltip for as long as it is open, and when it closes the game gives them the gamepad
+-- back on the item it left. The presses are the chooser's as before (the catcher, and the keys as bindings).
+-- Only the game's own calls for an addon's window are used: the flags its own screens set on themselves for this
+-- (useCustomNavigation, disableFrameFocusPagingWhenFocused) are not on the list of keys an addon may set, and the game
+-- reads them without a guard, so BagSmith sets neither.
+--   f.ctlNoStops: nothing in it for the game's cursor (not linked, not followed)
+--   f.ctlNoJump:  it keeps the triggers, so no window shows the game's LT / RT picture while it has the gamepad
+--   f.ctlLostFocus: told when the game takes the gamepad from it while it is open (another window opened, or the
+--                   player went back to their character): the chooser closes, with nothing changed
 C.BB_OWNER = "BagSmithBindBarKeys"
 function C:BindBarStart(view)
 	if not (view and self.enabled) or self.bindBar or self.moveSize or self:Locked() then return false end
@@ -4473,6 +4500,22 @@ function C:BindBarStart(view)
 	self:BindBarBind()
 	self:CatcherRefresh()
 	return true
+end
+-- The chooser, on the screen: the game is told (it takes the gamepad from the bags). True when it has it.
+function C:BindBarShown(f)
+	if not (f and self.enabled and self.bindBar and f.IsShown and f:IsShown()) or f.ctlOpen or self:Locked() then return false end
+	f.ctlWindow = true
+	if not f.ctlPassed and type(SmartNavigation_MarkFrameIgnored) == "function" then f.ctlPassed = pcall(SmartNavigation_MarkFrameIgnored, f) and true or nil end
+	self:WindowFace(f)
+	self:PopupOpened(f, nil)
+	-- the item's tooltip goes with the game's cursor (its leaving runs the item's own OnLeave); a client that handed
+	-- nothing over hides it here
+	if GameTooltip and GameTooltip.Hide then pcall(GameTooltip.Hide, GameTooltip) end
+	return self.popupFocus == f
+end
+-- Whether the chooser has the gamepad now (the game's focus is on it)
+function C:BindBarHasGamepad(f)
+	return (self.enabled and f ~= nil and f.ctlOpen and self.popupFocus == f) and true or false
 end
 function C:BindBarBind()
 	if not canBindKeys() or self:Locked() then return end

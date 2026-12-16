@@ -33,6 +33,14 @@
 
 	The gamepad's side of it (who has the presses, the keys as bindings too, the strip) is in Core/Controller.lua
 	(C:BindBarStart, C:BindBarEnd; "bb" in C:ShoulderUse), as Move & Size's is.
+
+	(2.7.0-beta4, Shweep on beta3: "this doesn't 'feel' good / the main bag window is left in focus and the item
+	selected with tool tip, but you are now in the Bind Window and anything you press does actions there") The
+	chooser has the gamepad now, and the bags don't: it is handed to the game as BagSmith's other windows are
+	(C:BindBarShown), lit while it has the gamepad, and holds nothing for the game's cursor, so the game puts its
+	cursor away. The bags lose their glow, the cursor on the item and the item's tooltip while it is open, and get
+	them back on that item when it closes. If the game takes the gamepad from it (another window opened, or the
+	player went back to their character) it closes, with nothing changed (B:LostFocus).
 --]]
 local ADDON, ns = ...
 ns.filesRead = ns.filesRead or {}; ns.filesRead["Frames/BindBar.lua"] = true   -- this file was read: Core/Init.lua's load check
@@ -166,11 +174,13 @@ function B:Offer(rec)
 	return self:Available() and self:Usable(rec.itemID)
 end
 -- The menu's entry, or nil; greyed in combat (the game locks the bars then)
+B.ICON = "Interface\\AddOns\\BagSmith\\Media\\ui-controller.tga"
 function B:MenuEntry(rec, owner)
 	if not self:Offer(rec) then return nil end
 	local C = ns.Controller
-	if InCombatLockdown() or (C and C.Locked and C:Locked()) then return { text = W.ENTRY_COMBAT, disabled = true } end
-	return { text = W.ENTRY, onClick = function() B:Open(rec) end }
+	-- (2.7.0-beta4) the gamepad's icon beside it, as the menu's other entries have theirs (Frames/SectionsUI.lua)
+	if InCombatLockdown() or (C and C.Locked and C:Locked()) then return { text = W.ENTRY_COMBAT, icon = B.ICON, disabled = true } end
+	return { text = W.ENTRY, icon = B.ICON, onClick = function() B:Open(rec) end }
 end
 local function cursor()
 	local ok, kind, id = pcall(GetCursorInfo)
@@ -335,7 +345,9 @@ function B:Open(rec, view)
 	local f = self:Create()
 	f:Show()
 	self:Draw()
-	C:ShowStrip(f)
+	-- (2.7.0-beta4) the chooser has the gamepad: the bags let go of their glow, the cursor on the item and its tooltip
+	C:BindBarShown(f)
+	if not f.ctlStripShown then C:ShowStrip(f) end   -- (a client that handed nothing over: its strip all the same)
 	return true
 end
 -- Closed: the bags have the gamepad again, on the item it was opened from
@@ -351,6 +363,21 @@ function B:Close()
 	end
 	if C then C:BindBarEnd() end
 	return true
+end
+-- (2.7.0-beta4) The game took the gamepad from the chooser while it is open (another window opened and has it, or the
+-- player went back to their character): it closes with nothing changed, a moment later (never inside the game's own
+-- change of focus), and only if it didn't get the gamepad back meanwhile.
+function B:LostFocus()
+	local st = self.st
+	if not st or st.leaving then return end
+	st.leaving = true
+	C_Timer.After(0, function()
+		if B.st ~= st then return end
+		st.leaving = nil
+		local C = ns.Controller
+		if C and C.BindBarHasGamepad and C:BindBarHasGamepad(B.frame) then return end
+		B:Close()
+	end)
 end
 -- B, through the window's own Back (a client whose presses reach the game first)
 function B:Back()
@@ -637,6 +664,12 @@ function B:Create()
 	f:EnableMouse(true)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 30)
 	f.ctlStripKind = "bindbar"
+	-- (2.7.0-beta4) with the gamepad (Core/Controller.lua, C:BindBarShown): B through the game is its own Back; nothing
+	-- in it for the game's cursor; the triggers are its own, so no window shows a jump hint; and it can't stay open
+	-- without the gamepad
+	f.ctlBack = function() B:Back(); return true end
+	f.ctlNoStops, f.ctlNoJump = true, true
+	f.ctlLostFocus = function() B:LostFocus() end
 	f:Hide()
 	f.title = text(f, "GameFontNormalLarge"); f.title:SetText(W.TITLE)
 	-- the pages, top right: "Page" and a mark for each
