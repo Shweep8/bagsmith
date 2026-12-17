@@ -10,6 +10,9 @@
 	(2.7.0-beta1: with one exception, Shweep's: a click on that button
 	with the Controller UI off opens them with the game's OpenAllBags, in
 	that click. With the Controller UI on BagSmith still calls none.)
+	(2.7.2-beta5: in that same click, the game's OpenBackpack instead
+	where the player's bag key would not close everything OpenAllBags
+	opens: Hooks:VisitOpener, below.)
 
 	Blizzard's individual bag frames are parked on a hidden parent when they
 	are assigned a bag we manage, and the combined-bags CVar is turned off so
@@ -509,6 +512,31 @@ end
 -- later in the same session is told to /reload before using the gamepad.
 Hooks.VISIT_RELOAD = "You turned on the Controller UI after BagSmith opened Blizzard's bags. Please /reload before using your gamepad, so the game doesn't block it."
 local function padOn() return (ns.Controller and ns.Controller.On and ns.Controller:On()) and true or false end
+-- (2.7.2-beta5, Shweep: "if you click 'blizzard's bags' button and then close those bags w/ bag keybind 'b' then you are
+-- stuck with blizzards bags opening w/ subsequent 'b' keybind presses until you close them w/ esc or the click close";
+-- his /bs debug: the bag key on TOGGLEBACKPACK, the game's bags combined, and after that key "6 bag 5 visible true")
+-- The click opened every one of the game's bags (OpenAllBags). With the game's bags combined that is two windows, the
+-- combined one and the reagent bag's own, and Toggle Backpack (Forever's stock action for B) closes only the combined
+-- one: a bag of Blizzard's was still on the screen, so the visit went on and the next press opened Blizzard's bags
+-- again. So with the game's bags combined and the player's bag key on Toggle Backpack, the click opens what that key
+-- opens, the backpack alone (the game's OpenBackpack: its combined window), and the same key closes all of it.
+-- Everywhere else as before: Open All Bags' own key closes every bag it opened, and with separate bags Toggle
+-- Backpack's closing closes them all. The rule of the visit is unchanged: it lasts while any of Blizzard's bags is on
+-- the screen.
+local function gameBagsCombined()
+	local m = _G.ContainerFrameSettingsManager
+	if type(m) ~= "table" or type(m.IsUsingCombinedBags) ~= "function" then return false end
+	local ok, on = pcall(m.IsUsingCombinedBags, m)
+	return (ok and on) and true or false
+end
+-- Which of the game's two functions the click calls, by name, and the words for /bs debug.
+function Hooks:VisitOpener()
+	local KB = ns.KeyBinds
+	if type(OpenBackpack) == "function" and gameBagsCombined() and KB and KB.MainBagAction and KB:MainBagAction(true) == "TOGGLEBACKPACK" then
+		return "OpenBackpack", "the backpack, as the bag key opens it"
+	end
+	return "OpenAllBags", "every bag"
+end
 function Hooks:SayVisit()
 	local chat, hint = self:VisitWords()
 	ns:Print("%s", chat)
@@ -524,9 +552,11 @@ function Hooks:VisitBlizzardBags()
 	if ns.Window and ns.Window.IsShown and ns.Window:IsShown() then ns.Window:Hide() end
 	if not padOn() and type(OpenAllBags) == "function" then
 		self.openedThem = true   -- (for the session: Hooks:ControllerTurnedOn)
-		local ok, err = pcall(OpenAllBags)
-		if not ok then ns:Debug("Blizzard's bags: OpenAllBags failed: %s", tostring(err)) end
-		ns:Debug("Blizzard's bags: a visit began, opened by the click (%s)", self:BlizzardBagsShown() and "they are open" or "not open yet")
+		local which, what = self:VisitOpener()   -- (2.7.2-beta5) what the player's own bag key will close again
+		local ok, err
+		if which == "OpenBackpack" then ok, err = pcall(OpenBackpack) else ok, err = pcall(OpenAllBags) end
+		if not ok then ns:Debug("Blizzard's bags: opening them failed: %s", tostring(err)) end
+		ns:Debug("Blizzard's bags: a visit began, opened by the click (%s: %s)", what, self:BlizzardBagsShown() and "they are open" or "not open yet")
 		C_Timer.After(0, function() Hooks:SayIfNotOpen() end)
 		return true
 	end

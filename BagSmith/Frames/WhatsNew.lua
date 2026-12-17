@@ -25,13 +25,15 @@ ns.WhatsNew = WN
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
 	-- (2.7.2-beta3, Shweep: "let's have a card now for this in what's new w/ everything in this patch") 2.7.2's card, the
-	-- patch's three changes: the sections' room (beta1), the values' own line (beta2), Blizzard's bags at the bank
-	-- (beta3). An update's card: a button under 2.7's tab, with NEW on it and on Settings' What's New button until it is
+	-- patch's changes: the sections' room (beta1), the values' own line (beta2), Blizzard's bags at the bank
+	-- (beta3, made true in beta4), the bag key after the Blizzard's Bags button (beta5). An update's card: a button under 2.7's tab, with NEW on it and on Settings' What's New button until it is
 	-- opened. It does not open by itself (no opens = true: not asked for).
 	{ v = "2.7.2", heading = "BagSmith 2.7.2", items = {
 		"|cfffac775More Room for Your Items:|r sections take up less room, so more of your items fit in the same window. Section headers are shorter, and there is a little less space around each section.",
 		"|cfffac775Section Values on Their Own Line:|r with 'Show Section Values' on, a section's values now get a line of their own under its name when there is no room beside it, instead of shrinking to a coin. In 'Compact View' the header still shows the coin: hover or click it for the values. Prefer the shortest headers? Turn the values off in Settings > Sections.",
 		"|cfffac775Blizzard's Bags at the Bank:|r if you use Blizzard's own bags with BagSmith's bank window, they no longer open smaller while the bank is open.",
+		-- (2.7.2-beta5: "everything in this patch", so the patch's last fix too)
+		"|cfffac775Back to BagSmith with Your Bag Key:|r after the 'Blizzard's Bags' button, closing Blizzard's bags with your bag key now always brings BagSmith back.",
 	} },
 	-- (2.7.0-beta1) 2.7's card. Shweep: "let's make this 2.7 a special holiday surprise update for gamepad users" and
 	-- "there will not be a 2.6.1 it will all be 2.7 now": what the three 2.6.1 betas built (the Blizzard's Bags button)

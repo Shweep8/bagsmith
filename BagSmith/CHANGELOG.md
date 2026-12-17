@@ -15,6 +15,10 @@ Fixed:
 - Blizzard's own bags no longer open smaller at the bank while BagSmith's bank window is open. This happened if you
   use Blizzard's bags, with 'Open with the Bag Keybind' off or through the 'Blizzard's Bags' button, and have
   'Replace the Bank Window' on.
+- After the 'Blizzard's Bags' button, closing Blizzard's bags with your bag key now brings BagSmith back. With
+  Blizzard's bags combined, the button also opened the reagent bag's own window, which that key doesn't close, so
+  the key kept opening Blizzard's bags until you closed them another way. The button now opens what your bag key
+  opens.
 
 ## 2.7.1
 

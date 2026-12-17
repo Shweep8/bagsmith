@@ -169,5 +169,5 @@ do
 	check(select(2, flat:gsub("no longer open smaller", "")) == 1, "told once")
 	local card
 	for _, e in ipairs((function() local n = boot(); local t = n.WhatsNew.ENTRIES; _G.BagSmithDB = nil; return t end)()) do if e.v == "2.7.2" then card = e end end
-	check(card and #card.items == 3 and card.items[3]:find("^|cfffac775Blizzard's Bags at the Bank:|r if you use Blizzard's own bags with BagSmith's bank window, they no longer open smaller while the bank is open%.$") ~= nil, "and the card's third item, unchanged")
+	check(card and #card.items == 4 and card.items[3]:find("^|cfffac775Blizzard's Bags at the Bank:|r if you use Blizzard's own bags with BagSmith's bank window, they no longer open smaller while the bank is open%.$") ~= nil, "and the card's third item, unchanged")   -- (by design since 2.7.2-beta5: a fourth follows it)
 end

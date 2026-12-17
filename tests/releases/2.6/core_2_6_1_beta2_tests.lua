@@ -374,8 +374,10 @@ do
 	end
 	-- (by design since 2.7.0-beta1) one call, and only one: OpenAllBags in the button's click, only with the Controller UI off
 	local _, times = code:gsub("pcall%(%s*OpenAllBags%s*%)", "")
-	check(#called == 1 and called[1] == "pcall OpenAllBags" and times == 1, "Core/Hooks.lua calls one of the game's bag functions, once: OpenAllBags (" .. table.concat(called, ", ") .. "; " .. times .. " time(s))")
-	check(code:find("if not padOn%(%) and type%(OpenAllBags%) == \"function\" then%s+self.openedThem = true[^\n]*%s+local ok, err = pcall%(OpenAllBags%)") ~= nil,
+	-- (by design since 2.7.2-beta5, Shweep's report of the bag key stuck on Blizzard's bags after the button: in that same click, with the Controller UI off, the game's OpenBackpack is called instead of its OpenAllBags where the player's bag key would not close everything OpenAllBags opens; still nowhere else)
+	local _, backs = code:gsub("pcall%(%s*OpenBackpack%s*%)", "")
+	check(#called == 2 and called[1] == "pcall OpenAllBags" and called[2] == "pcall OpenBackpack" and times == 1 and backs == 1, "Core/Hooks.lua calls two of the game's bag functions, once each: OpenAllBags or OpenBackpack (" .. table.concat(called, ", ") .. "; " .. times .. " and " .. backs .. " time(s))")
+	check(code:find("if not padOn%(%) and type%(OpenAllBags%) == \"function\" then%s+self.openedThem = true[^\n]*%s+local which, what = self:VisitOpener%(%)[^\n]*%s+local ok, err%s+if which == \"OpenBackpack\" then ok, err = pcall%(OpenBackpack%) else ok, err = pcall%(OpenAllBags%) end") ~= nil,
 		"and only in the button's click with the Controller UI off")
 	check(hooks:find("without calling any of Blizzard's bag\n\tfunctions ourselves", 1, true) ~= nil and hooks:find("with one exception, Shweep's: a click on that button\n\twith the Controller UI off", 1, true) ~= nil, "and its header says so")
 	check((n.errors or 0) == 0, "no errors")

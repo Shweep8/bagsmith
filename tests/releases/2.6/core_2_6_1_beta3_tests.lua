@@ -349,8 +349,9 @@ do
 			if code:find("pcall%(%s*" .. fn .. "[%s,%)]") then called[#called + 1] = "pcall " .. fn end
 		end
 		-- (by design since 2.7.0-beta1: the hooks file calls one, once, in the button's click with the Controller UI off)
-		local want = file:find("Hooks.lua", 1, true) and "pcall OpenAllBags" or ""
-		check(table.concat(called, ", ") == want, file .. " calls " .. (want == "" and "none of the game's bag functions" or "only OpenAllBags, once") .. " (" .. table.concat(called, ", ") .. ")")
+		-- (by design since 2.7.2-beta5, Shweep's report of the bag key stuck on Blizzard's bags after the button: in that same click, with the Controller UI off, the game's OpenBackpack is called instead of its OpenAllBags where the player's bag key would not close everything OpenAllBags opens; still nowhere else)
+		local want = file:find("Hooks.lua", 1, true) and "pcall OpenAllBags, pcall OpenBackpack" or ""
+		check(table.concat(called, ", ") == want, file .. " calls " .. (want == "" and "none of the game's bag functions" or "only OpenAllBags or OpenBackpack, once each, in the click") .. " (" .. table.concat(called, ", ") .. ")")
 	end
 	check((n.errors or 0) == 0, "no errors")
 end

@@ -141,7 +141,7 @@ do
 	local WN = n.WhatsNew
 	local e = WN.ENTRIES[1]
 	check(e.v == "2.7.2" and e.heading == "BagSmith 2.7.2" and WN.ENTRIES[2].v == "2.7.0", "the newest entry is 2.7.2's, right above 2.7.0's")
-	check(#e.items == 3, "three items: everything in the patch (" .. #e.items .. ")")
+	check(#e.items == 4, "four items: everything in the patch (" .. #e.items .. ")")   -- (by design since 2.7.2-beta5: the patch's last fix has its item too, after these three)
 	for i, want in ipairs(ITEMS) do check(e.items[i] == want, "item " .. i .. ", word for word: " .. tostring(e.items[i])) end
 	check(e.opens == nil and e.note == nil and e.art == nil and e.remind == nil, "an ordinary update's card: it does not open by itself, and has no note, picture or reminder")
 	local text = table.concat(e.items, " ")
@@ -231,7 +231,7 @@ do
 	changed, fixed = changed or "", fixed or ""
 	check(fixed:find("- Blizzard's own bags no longer open smaller at the bank while BagSmith's bank window is open.", 1, true) ~= nil, "Fixed: Blizzard's own bags at the bank")
 	check(fixed:find("'Open with the Bag Keybind' off", 1, true) and fixed:find("the 'Blizzard's Bags' button", 1, true) and fixed:find("'Replace the Bank Window' on", 1, true), "and who it happened to, by the settings' own names in single quotes")
-	check(select(2, ("\n" .. fixed):gsub("\n%- ", "")) == 1, "one fix")
+	check(select(2, ("\n" .. fixed):gsub("\n%- ", "")) == 2, "two fixes")   -- (by design since 2.7.2-beta5: the bag key after the Blizzard's Bags button)
 	check(changed:find("- What's New has a card for this update, on its own button under the 2.7 tab.", 1, true) ~= nil and select(2, ("\n" .. changed):gsub("\n%- ", "")) == 3, "Changed: the card told of, with the two entries of the betas before")
 	local long, dash = false, false
 	for line in (sec .. "\n"):gmatch("(.-)\n") do
