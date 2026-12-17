@@ -182,13 +182,17 @@ do
 	check(SS and SS:IsShown() and SS.title.text == "Sections on a Tab" and SS.sheetLabel.text == "Tab" and SS.pick.tip == "The tab to set sections for.", "Sections on a Tab: " .. tostring(SS and SS.title.text))
 	check(n.Sections.SHEET_GONE == "That tab isn't there any more, so nothing was changed.", "its line for a tab that is gone")
 	-- none of the old words is left where a player reads (history's notes keep the names of their day)
-	local src = ""
+	-- (by design since 2.7.1: the lines are gathered and joined once. Adding each line to one growing text copied the
+	-- whole text every time, so the memory it took grew with the square of these files' size: several gigabytes by
+	-- now, enough that a worker running this set was killed mid-suite. What is read and checked is the same.)
+	local parts = {}
 	for _, f in ipairs({ "Core/Sections.lua", "Core/Settings.lua", "Core/Slash.lua", "Core/TabIcons.lua", "Core/Classify.lua", "Core/Init.lua", "Frames/Popups.lua", "Frames/SectionEditor.lua", "Frames/SectionsUI.lua",
 		"Frames/SettingsPanel.lua", "Frames/View.lua", "Frames/ViewList.lua", "Frames/Window.lua", "Frames/QuickSetup.lua", "Frames/Drawer.lua", "Frames/Bank.lua", "Frames/RuleList.lua" }) do
 		-- code only: a comment may name what a thing was called
 		local body = slurp("BagSmith/" .. f):gsub("%-%-%[%[.-%]%]", "")
-		for line in (body .. "\n"):gmatch("(.-)\n") do src = src .. line:gsub("%s%-%-.*$", ""):gsub("^%-%-.*$", "") .. "\n" end
+		for line in (body .. "\n"):gmatch("(.-)\n") do parts[#parts + 1] = (line:gsub("%s%-%-.*$", ""):gsub("^%-%-.*$", "")) end
 	end
+	local src = table.concat(parts, "\n") .. "\n"
 	local left = {}
 	for _, old in ipairs({ "Save as Sheet", "New Sheet", "Edit Sheet", "Delete Sheet", "More Sheets", "Sections on a Sheet", "Sections on This Sheet", "Custom Sheets", "Sheets Remember", "the All Sheet", "this sheet", "a sheet",
 		"every sheet", "some sheets", "your sheets", "saved sheets", "Sheet: ", "sheet name", "No sheet" }) do

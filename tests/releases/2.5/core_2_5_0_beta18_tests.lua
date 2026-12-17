@@ -215,8 +215,9 @@ do
 	local n, M = boot()
 	local P = n.SettingsPanel
 	n.version = "2.5.0-beta18"   -- (the mock's TOC reads 0.1.0)
-	check(P.NEW.release == "2.5" and P.NEW.keys.allCombined == "sections" and P.NEW.keys.__recentTab == "dynamic", "2.5's NEW list: All Tab Shows Combined and Recent Tab")
-	check(P:InRelease("keys", "allCombined") and P:InRelease("keys", "__recentTab"), "both are this release's")
+	-- (by design since 2.7.1-beta2: each release's NEW list replaces the last; 2.5's named these two, a later one does not)
+	check(P.NEW.release ~= "2.5" and P.NEW.keys.allCombined == nil and P.NEW.keys.__recentTab == nil, "All Tab Shows Combined and Recent Tab were NEW in 2.5; a later release's list does not carry them")
+	check(not P:InRelease("keys", "allCombined") and not P:InRelease("keys", "__recentTab"), "neither is this release's any more")
 	check(P:InRelease("keys", "recentKeys") == false, "2.4's are not")
 	local list = P.CONTRIBUTORS
 	check(list[1] and list[1][1] == "Jeor" and list[2] and list[2][1] == "Teozard" and #list == 2, "Contributors: Jeor, then Teozard")

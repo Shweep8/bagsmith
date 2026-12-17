@@ -737,9 +737,9 @@ do
 end
 do
 	local log = readAll("BagSmith/CHANGELOG.md")
-	local sec = log:sub(1, (log:find("\n## 2.6.0\n", 1, true)))
+	local sec = log:sub((log:sub(1, 9) == "## 2.7.0\n" and 1) or ((log:find("\n## 2.7.0\n", 1, true) or 0) + 1), (log:find("\n## 2.6.0\n", 1, true)))   -- (by design since 2.7.1-beta2: 2.7.0's own section, from its heading; a patch's section now sits above it with headings and words of its own)
 	local flat = sec:gsub("\n  ", " ")
-	check(log:sub(1, 9) == "## 2.7.0\n" and not log:find("## 2.6.1", 1, true), "the changelog opens with 2.7.0, and has no 2.6.1")
+	check((log:sub(1, 9) == "## 2.7.0\n" or log:find("\n## 2.7.0\n", 1, true) ~= nil) and not log:find("## 2.6.1", 1, true), "the changelog opens with 2.7.0, and has no 2.6.1")   -- (by design since 2.7.1-beta1: a later patch's beta counts as later, and a patch's section sits above 2.7.0's in the changelog)
 	check(flat:find("\nNew:\n- With a gamepad, put anything you can use on your action bar without leaving BagSmith: press Y on it and pick 'Bind to Action Bar', then press the button you want it on. You see your whole bar while you choose, it asks before replacing anything, and X takes back the last change. It can't be used in combat.\n", 1, true) ~= nil,
 		"New: Bind to Action Bar, in Shweep's words")
 	check(flat:find("\n- A button for Blizzard's bags, at the top right of your bags beside 'Global Inventory'. Click it and Blizzard's own bags open this once, for the few things only they can do. Close them and BagSmith is back, and 'Open with the Bag Keybind' stays just as you set it. It can't be used in combat. To hide the button, turn on 'Hide the Blizzard's Bags Button' in Settings > General.\n", 1, true) ~= nil,
@@ -770,7 +770,7 @@ do
 			file .. ": " .. size .. " px, the W at 85% (217), the infinity at full (255) (" .. lo .. " to " .. hi .. ")")
 	end
 	local toc = readAll("BagSmith/BagSmith.toc")
-	check(toc:find("\n## Version: 2%.7%.0%-beta[1-9]") or toc:find("\n## Version: 2%.7%.%d+\n") or toc:find("## Version: 2%.[8-9]") or toc:find("## Version: [3-9]%."), "the version: 2.7.0-beta1 or later")
+	check(toc:find("\n## Version: 2%.7%.0%-beta[1-9]") or toc:find("\n## Version: 2%.7%.%d+\n") or toc:find("\n## Version: 2%.7%.[1-9]%d*%-beta%d+\n") or toc:find("## Version: 2%.[8-9]") or toc:find("## Version: [3-9]%."), "the version: 2.7.0-beta1 or later")   -- (by design since 2.7.1-beta1: a later patch's beta counts as later, and a patch's section sits above 2.7.0's in the changelog)
 	check(toc:find("\nCore\\Controller.lua\nFrames\\BindBar.lua\n", 1, true) ~= nil, "the new file is listed, after the gamepad's own")
 	check(readAll("BagSmith/Frames/BindBar.lua"):find('ns.filesRead["Frames/BindBar.lua"] = true', 1, true) ~= nil, "and marks itself read")
 end

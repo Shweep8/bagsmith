@@ -355,9 +355,9 @@ do
 		check(grey and seen[217] and seen[255] and lo == 217 and hi == 255, file .. ": the W at 85% (217), the infinity at full (255), nothing darker (" .. lo .. " to " .. hi .. ")")   -- (by design since 2.7.0-beta1: Shweep, shown 95, 90 and 85, "85%")
 	end
 	local log = readAll("BagSmith/CHANGELOG.md")
-	local sec = log:sub(1, (log:find("\n## 2.6.0\n", 1, true)))   -- (the newest section: 2.7.0's, by design since 2.7.0-beta1)
+	local sec = log:sub((log:sub(1, 9) == "## 2.7.0\n" and 1) or ((log:find("\n## 2.7.0\n", 1, true) or 0) + 1), (log:find("\n## 2.6.0\n", 1, true)))   -- (by design since 2.7.1-beta2: 2.7.0's own section, from its heading; a patch's section now sits above it with headings and words of its own)   -- (the newest section: 2.7.0's, by design since 2.7.0-beta1)
 	local flat = sec:gsub("\n  ", " ")
-	check(log:sub(1, 9) == "## 2.7.0\n" and flat:find("Click it and Blizzard's own bags open this once, for the few things only they can do", 1, true) ~= nil,   -- (by design since 2.7.0-beta1: one press again; under 2.7.0)
+	check((log:sub(1, 9) == "## 2.7.0\n" or log:find("\n## 2.7.0\n", 1, true) ~= nil) and flat:find("Click it and Blizzard's own bags open this once, for the few things only they can do", 1, true) ~= nil,   -- (by design since 2.7.0-beta1: one press again; under 2.7.0)   -- (by design since 2.7.1-beta1: a later patch's beta counts as later, and a patch's section sits above 2.7.0's in the changelog)
 		"the changelog's line for the button says the one press")
 	check(flat:find("'Open with the Bag Keybind' stays just as you set it. It can't be used in combat.", 1, true) ~= nil, "and the rest as it was")
 	for line in sec:gmatch("[^\n]+") do if #line > 116 then check(false, "a changelog line too long: " .. line) end end

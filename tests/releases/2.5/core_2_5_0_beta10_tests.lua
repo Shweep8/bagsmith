@@ -114,7 +114,9 @@ pad.select(V.frame, s)
 check(pad.click(s), "A on it")
 local kb = C.kb
 check(kb and kb:IsShown() and kb.ctlOpen and pad.focused == kb, "BagSmith's keyboard opens and has the controller")
-check(kb:GetName() == "BagSmithKeyboard" and kb:GetFrameStrata() == "TOOLTIP", "(its own frame, above the windows)")
+-- (by design since 2.7.1-beta1: FULLSCREEN_DIALOG, one layer under the game's own gamepad pointer, which lives in TOOLTIP:
+-- in the pointer's own layer the keyboard's Classic border covered it. Still above BagSmith's windows, HIGH.)
+check(kb:GetName() == "BagSmithKeyboard" and kb:GetFrameStrata() == "FULLSCREEN_DIALOG", "(its own frame, above the windows)")
 check(pad.current == kb.letters.q, "it starts on q")
 check(kb.letters.a:IsShown() and not kb.numbers["5"]:IsShown(), "letters (no number pad) for a search")
 check(not C.keyboard.shift, "a search starts without a capital")
@@ -149,6 +151,9 @@ pad.press("PAD3")
 check(pad.kept[1] == nil, "closed: X is the bags' own again")
 pad.release("PAD3")
 -- the View button in the bags: their search
+-- (by design since 2.7.1-beta2, Shweep: "let's default it off so players gt back games default behavior": View is the
+-- game's unless View Button Opens Search is on; on here, the way 2.5 had it)
+n:Set("ctlViewSearch", true)
 pad.select(V.frame, cloth)
 pad.kept = {}
 tap(pad, "PADBACK")

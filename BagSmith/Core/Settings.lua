@@ -160,6 +160,9 @@ local DEFAULTS = {
 	-- within the grid?") with a gamepad: Wrap Around at the Edges (beta24's way round; off, it stops at the edge) and
 	-- Wrap Around To, with the tabs at a side: "bags" (within your bags) or "tabs" (out to the tab on that line)
 	ctlWrap = true, ctlWrapTo = "bags",
+	-- (2.7.1-beta2, Shweep: "let's default it off so players gt back games default behavior") View Button Opens Search:
+	-- with a gamepad, View opens the window's search (as 2.5 to 2.7.0) only when this is on; off, View is the game's
+	ctlViewSearch = false,
 	bgOpacity = 1,                           -- (1.6.0) the bag windows' frame and backdrop (items and text stay crisp)
 	bgWhole = false,                         -- (1.6.0) Whole Window: the bag windows' items, text and buttons follow it too
 	fadeMoving = false, movingAlpha = 0.5,   -- (1.6.0) the bag windows fade while the character moves (until it stops)

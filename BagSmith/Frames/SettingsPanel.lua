@@ -153,12 +153,18 @@ Panel.NEW = {
 	-- (2.5.0-beta32, Shweep: "why doesn't Gamepad in Windows get a new tag for primary and secondary settings section?")
 	-- and the Gamepad card on Windows (its line wears the tag while it's folded, and Windows' in the page list), Wrap
 	-- Around at the Edges and Wrap Around To inside it, and the Move & Size Your Bags button (with the Controller UI on)
-	release = "2.5",
+	-- (2.7.1-beta2, Shweep: "we had no new tags for 2.7 so should fix that", "this is second time that got missed") 2.6
+	-- and 2.7.0 shipped with this list still naming 2.5, so nothing they added wore a tag. 2.7's: Hide the Blizzard's
+	-- Bags Button, inside the folded Blizzard's Interface card on General (2.7.0); and from 2.7.1, View Button Opens
+	-- Search inside the folded Gamepad card on Windows. (2.6 added no setting; 2.5's: All Tab Shows Combined, Recent Tab,
+	-- the Gamepad card with Wrap Around at the Edges and Wrap Around To, and the Move & Size Your Bags button.) The 2.7.1-beta2
+	-- test set now holds this list to the version in the TOC, and to what Settings draws.
+	release = "2.7",
 	pages = {},
-	heads = { ["window/Gamepad"] = "window" },
-	keys = { allCombined = "sections", __recentTab = "dynamic", ctlWrap = "window", ctlWrapTo = "window" },
-	buttons = { ["Move & Size Your Bags"] = "window" },
-	added = {},
+	heads = { ["general/Blizzard's Interface"] = "general" },
+	keys = { hideBlizzBagsBtn = "general" },
+	buttons = {},
+	added = { ["2.7.1"] = { heads = { ["window/Gamepad"] = "window" }, keys = { ctlViewSearch = "window" } } },
 }
 -- (2.5.0-beta4) Settings > Windows > Controller
 Panel.CONTROLLER_COLOR = { 0.70, 0.57, 0.94 }   -- #b392f0, the controller notes' soft lavender (the plan, decision 6)
@@ -172,7 +178,11 @@ Panel.CONTROLLER_BUTTONS = {
 	{ "Shoulders", "Jump to the previous or next section." },
 	{ "Triggers", "Move between your bags, your bank and the game's other open windows." },
 	{ "Back", "Cancels a spell waiting for an item, puts back what you're holding, folds the Settings card or the characters in Global Inventory you're in, or closes the window." },   -- (2.5.0-beta14)
+	-- (2.7.1-beta2, Shweep: "add a View line to the Gamepad card") what View does, either way the switch above it stands
+	{ "View", "Moves your gamepad between the interface and your character, as it does everywhere in the game. With 'View Button Opens Search' on, it opens the search of the window you're in instead." },
 }
+-- (2.7.1-beta2) View Button Opens Search (Panel.ROWS ctlViewSearch)
+Panel.VIEW_SEARCH_HELP = "Off, the View button is the game's: it moves your gamepad between the interface and your character. On, it opens the search of the BagSmith window you're in. Either way, picking a search box opens the keyboard."
 -- (2.5.0-beta5) The controller's fight rule as a lavender note wherever combat is set (Settings' In Combat group, Quick
 -- Setup's Combat step): only while the Controller UI is on, and not while searching (as every callout).
 function Panel.ControllerCombatNote(P)
@@ -404,6 +414,9 @@ function Panel:Create()
 	f.ctlBack = function() if Panel:FoldFromInside() then return true end f:Hide(); return true end
 	-- (2.5.0-beta19) the strip under it says which: Fold inside an open card, else Close
 	f.ctlBackWord = function() return Panel:FoldFromInside(true) and ns.Controller and ns.Controller.FOLD_WORD or nil end
+	-- (2.7.1-beta2, Shweep: "it's difficult to scroll thru a settings page without being forced right to footer buttons")
+	-- its page is rows from top to bottom: Up and Down go through them all, in view or not, before the footer
+	f.ctlPage = true
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(WIN_W, WIN_H)
 	f:SetFrameStrata("DIALOG")
@@ -3730,6 +3743,11 @@ Panel.ROWS = {
 			return { { "bags", "Your Bags", off = off, why = why }, { "tabs", "Your Tabs", off = off, why = why }, keywords = "wrap wraparound wrap around tabs grid bags gamepad controller" }
 		end,
 		help = function(db) return Panel.WrapToWhy(db) or Panel.WRAP_TO_HELP end },
+	-- (2.7.1-beta2, Shweep: "build the setting", "let's default it off") with a gamepad: whether View opens the window's
+	-- search (Core/Controller.lua, C:ViewSearches). Settings > Windows > Gamepad. Found by "controller" and "keyboard" too.
+	ctlViewSearch = { page = "window", kind = "Check", key = "ctlViewSearch", label = "View Button Opens Search",
+		help = function(db) return Panel.VIEW_SEARCH_HELP end,
+		opts = { keywords = "view back select button search keyboard focus gamepad controller" } },
 	minimap = { page = "general", kind = "Check", key = "minimap", label = "Show Minimap Button",
 		help = "With it off, you can still open BagSmith with /bs or from the game's addon list.", opts = { info = true } },
 	-- Style
@@ -4795,6 +4813,7 @@ pages.window = function(self, db)
 		Panel.ControllerLegendNote(self)   -- (2.5.0-beta32) Show Input Legend
 		self:Row("ctlWrap")
 		self:Indented(function() self:Row("ctlWrapTo") end)
+		self:Row("ctlViewSearch")   -- (2.7.1-beta2)
 		for _, row in ipairs(Panel.CONTROLLER_BUTTONS) do self:Command(row[1], row[2]) end
 		-- (as every callout: not while searching)
 		if not self.filter then self:MiniNote("In Combat", (ctl and ctl.COMBAT_NOTE) or "", { color = Panel.CONTROLLER_COLOR, icon = "ui-controller.tga" }) end

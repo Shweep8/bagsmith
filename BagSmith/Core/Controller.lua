@@ -1681,6 +1681,47 @@ function C:LinePick(s, dir, stops)
 	end
 	return best
 end
+-- (2.7.1-beta2, Shweep: "in search using a controller it's difficult to scroll thru a settings page without being forced
+-- right to footer buttons") A page that scrolls is one column of rows, most of them out of sight, and on the screen the
+-- rows out of sight lie behind whatever sits under the page (Settings' footer). The line rule above looks only at what
+-- is in view, so from the last row showing, Down found the footer, in view and in line, though the page went on (and
+-- a row with nothing in view in its column got no link at all, and fell to the game's guess). For a window that asks
+-- (f.ctlPage: Settings), Up and Down from a stop inside a scroll area keep to the area's own rows while it has any that
+-- way, in view or not: the nearest row past this stop's own, and on it the stop nearest across. A link may lead to a
+-- row scrolled away (the game follows any link to a button that is shown: SmartNavigation's Navigate), and
+-- C:WindowChosen brings the row chosen to the middle. Nil when the area has no row that way: the press leaves it as
+-- before (the footer under the last row, the search box over the first). Stops in the same scroll area only: another
+-- area's rows, one inside this one too, are its own.
+function C:PagePick(s, dir, stops)
+	local sf, v = s.sf, VEC[dir]
+	if not sf or v[1] ~= 0 then return nil end
+	local vy = v[2]
+	local sx, sy = middle(s)
+	local near, nearH
+	for _, t in ipairs(stops) do
+		if t.b ~= s.b and t.sf == sf then
+			local _, ty = middle(t)
+			local along = (ty - sy) * vy
+			if along > math.max(s.h, t.h) / 2 and (not near or along < near) then near, nearH = along, t.h end
+		end
+	end
+	if not near then return nil end
+	local best, bestOff
+	for _, t in ipairs(stops) do
+		if t.b ~= s.b and t.sf == sf then
+			local tx, ty = middle(t)
+			local along = (ty - sy) * vy
+			if along > math.max(s.h, t.h) / 2 and along - near <= math.max(nearH, t.h) / 2 then
+				local off = tx - sx
+				if off < 0 then off = -off end
+				-- (two in the same place: the one on top, as C:LinePick)
+				if not bestOff or off < bestOff - 0.5 then best, bestOff = t, off
+				elseif off <= bestOff + 0.5 and levelOf(t.b) > levelOf(best.b) then best, bestOff = t, math.min(off, bestOff) end
+			end
+		end
+	end
+	return best
+end
 -- (2.5.0-beta24, Shweep: "if you get to a far edge, woudl a wraparound behavior be easy to do, this would apply
 -- everywere"; then "Yes", for both ways) Where a press goes nowhere (no stop in the game's own 45 degrees that way, its
 -- guess finding nothing too), or is held at a row's end with nothing that way either: round to the far end of the same
@@ -1786,12 +1827,15 @@ C.SKIP_NAMES = function(st, s) return C.IsName(st.b) or offLine(st, s) end
 C.SKIP_ITEMS = function(st, s) return (st.b and st.b.inLane ~= nil) or offLine(st, s) end
 -- Every stop's links by the line rule: { [button] = { UP = button or nil, ... } }; from: only these stops' (else all).
 -- win: the window they're in (a way round is decided there when pressed, C:WrapLink).
-function C:LineWant(stops, from, win)
+-- (2.7.1-beta2) page: Up and Down inside a scroll area keep to its rows while it has any that way (C:PagePick), unless
+-- the line rule already found one of them in view.
+function C:LineWant(stops, from, win, page)
 	local want = {}
 	for _, s in ipairs(from or stops) do
 		local n = {}
 		for _, d in ipairs(DIRS) do
 			local t = self:LinePick(s, d, stops)
+			if page and s.sf and not (t and t.sf == s.sf) then t = self:PagePick(s, d, stops) or t end
 			n[d] = (t and t.b) or self:WrapLink(s.b, d, self:WrapTarget(s, d, stops), win)   -- (2.5.0-beta24) round, where nothing is that way
 		end
 		want[s.b] = n
@@ -1857,7 +1901,7 @@ end
 function C:LinkLines(f)
 	if not (self.enabled and f and f.IsShown and f:IsShown()) or self:Locked() then return false end
 	local stops = self:StopsIn(f)
-	local want = self:LineWant(stops, nil, f)
+	local want = self:LineWant(stops, nil, f, f.ctlPage)
 	if f.ctlLinks then f.ctlLinks(f, want, stops) end
 	return self:ApplyLines(f, want, f.ctlSkipLink)
 end
@@ -3206,6 +3250,13 @@ function C:ItemTreeTakesView(view)
 	local ok, yes = pcall(isBag, view.frame)
 	return ok and yes == true
 end
+-- (2.7.1-beta2, a player's report through Shweep: View opening the keyboard goes against what that button does everywhere
+-- else in the game's Controller UI; Shweep: "build the setting", "let's default it off so players gt back games default
+-- behavior") View Button Opens Search (ctlViewSearch, Settings > Windows > Gamepad), off unless a player turns it on.
+-- Off, BagSmith leaves View alone in its windows and the press goes on to the game (its legend calls it Focus UI); on,
+-- View opens the window's search as it did from 2.5 to 2.7.0. Choosing a search box and pressing A opens the keyboard
+-- either way (C:TypingBox).
+function C:ViewSearches() local db = ns.db; return (db ~= nil and db.ctlViewSearch == true) and true or false end
 function C:ShoulderUse(key)
 	if not self.enabled or self:Locked() then return nil end
 	-- (2.7.0-beta1) Bind to Action Bar: the chooser's own presses while it is open (the bar's eight buttons, the two
@@ -3233,7 +3284,7 @@ function C:ShoulderUse(key)
 		if (key == C.KEY_PREV or key == C.KEY_NEXT) and k.numbers then return "step", key == C.KEY_PREV and -1 or 1 end
 		if key == C.KEY_NEXT and self:KeySuggested() then return "complete", 1 end   -- (2.5.0-beta12) the first suggestion
 	end
-	if key == C.KEY_SEARCH and self.boundView and self:SearchBox(self.boundView) and not self:ItemTreeTakesView(self.boundView) then return "search", 1 end
+	if key == C.KEY_SEARCH and self:ViewSearches() and self.boundView and self:SearchBox(self.boundView) and not self:ItemTreeTakesView(self.boundView) then return "search", 1 end
 	-- (2.5.0-beta14) a window with a use of its own for the shoulders or X (the icon picker: a page; Use Icon)
 	local pf = self.popupFocus
 	if pf and pf.ctlUse and key == C.KEY_USE then return "windowuse", 1 end
@@ -3332,6 +3383,14 @@ C.KB_NAME = "BagSmithKeyboard"
 C.KB_KEY, C.KB_KEY_H, C.KB_NUM_KEY, C.KB_NUM_KEY_H = 40, 38, 64, 46
 C.KB_GAP, C.KB_NUM_GAP, C.KB_PAD, C.KB_LINE_H = 5, 6, 14, 36
 C.KB_BOTTOM = 72   -- above the screen's bottom edge, with room under it for its button strip
+-- (2.7.1-beta1, Shweep, from a player's screenshot of the Classic keyboard: "the pointer triangle for gamepad is under
+-- the frame") The game's pointer is a frame of the game's in the TOOLTIP layer, drawn 22 to the left of the control it
+-- is on (its source: SmartNavigation, cursorOffsetX). The keyboard was in TOOLTIP too, so on its first column the
+-- pointer lay across the window's left edge with the Classic frame's border, which the game's template draws high in
+-- its layer, over the middle of it. One layer down, as every other window of BagSmith's is below the pointer: it shows
+-- over the frame, border and all. Still above BagSmith's windows and menus and the boxes it types into (C:TypeIn brings
+-- it to the front of its layer as it opens).
+C.KB_STRATA = "FULLSCREEN_DIALOG"
 C.KB_LETTERS = {
 	{ "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" },
 	{ "q", "w", "e", "r", "t", "y", "u", "i", "o", "p" },
@@ -3385,7 +3444,7 @@ function C:Keyboard()
 	self.kb = false
 	if not CreateFrame then return nil end
 	local f = CreateFrame("Frame", C.KB_NAME, UIParent, "BackdropTemplate")
-	f:SetFrameStrata("TOOLTIP"); f:SetClampedToScreen(true); f:EnableMouse(true)
+	f:SetFrameStrata(C.KB_STRATA); f:SetClampedToScreen(true); f:EnableMouse(true)
 	f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, C.KB_BOTTOM)
 	local P, G = C.KB_PAD, C.KB_GAP
 	local top = 0   -- (2.5.0-beta12) keys are placed in their own area; C:KeyLayout puts it under the line
@@ -3439,6 +3498,9 @@ function C:Keyboard()
 	if f.ring.SetFrameLevel and f.GetFrameLevel then f.ring:SetFrameLevel((f:GetFrameLevel() or 1) + 5) end
 	f.ring:Hide()
 	f.ctlStripKind = "keys"
+	-- (2.7.1-beta1, Shweep: "add the focus outline to the keyboard"; the player: it "dont have highlight outline") lit
+	-- while it has the gamepad, as BagSmith's other windows are (C:PopupOpened's StartFocus: C:WindowFace, the glow)
+	f.ctlWindow = true
 	f.ctlBack = function() return C:KeyBack() end   -- B (PopupOpened's close handler asks this first)
 	f.SmartNavigationOnSelect = function(_, btn) C:KeyChosen(btn) end   -- the game's navigation chose a key
 	f:SetScript("OnHide", function() C:KeyboardHidden() end)
@@ -3464,6 +3526,8 @@ function C:Keyboard()
 			local x = fr.classicState and fr.classicState.close
 			if x then x.kbClose = true end
 			if C.keyboard and C.keyboard.open then C:KeyLayout(fr); C:KeyPaint() end   -- the frame and the light follow the look
+			local face = fr.ctlFace
+			if face and face.ctlFocused then C:LookChanged(face) end   -- (2.7.1-beta1) and its glow
 		end)
 	end
 	f:Hide()
@@ -3509,7 +3573,12 @@ function C:TypeIn(box)
 	self:KeySuggest()
 	self:KeyPaint()
 	f:Show()
+	if f.Raise then f:Raise() end   -- (2.7.1-beta1) the front of its layer: over a menu or a box's own window it shares it with
+	self:WindowFace(f)              -- (2.7.1-beta1) its glow made before the game has it
 	self:PopupOpened(f, first)
+	-- (2.7.1-beta1) tooltips are a layer above the keyboard now: the one on what the gamepad was on goes as the game's
+	-- pointer leaves it; a client that handed nothing over hides it here (as the chooser does)
+	if GameTooltip and GameTooltip.Hide then pcall(GameTooltip.Hide, GameTooltip) end
 	self:KeyChosen(first)   -- (2.5.0-beta11) lit from the start, whatever the game's navigation says when
 	self:CatcherRefresh()
 	return true

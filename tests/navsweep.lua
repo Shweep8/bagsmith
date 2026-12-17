@@ -10,6 +10,8 @@
 -- What's by design, and passes: in a bags window, the list's own wrap (a row's end to the next row, a closed section's
 -- header to the one before), the tabs' door (the list's edge to the current tab or its handle, the tabs back to the
 -- item chosen last, the footer down to tabs below the window), and (2.5.0-beta17) into the list at its nearest row.
+-- (2.7.1-beta2) In a window that asks for the page rule (Settings), Up and Down through its page's rows before what
+-- lies outside the page on the same column.
 local S = {}
 S.ITEMS = {
 	{ id = 2589, name = "Linen Cloth", q = 1, count = 5, stack = 20, class = 7, subclass = 5, type = "Trade Goods", sub = "Cloth", price = 10 },
@@ -68,7 +70,25 @@ local function inFooter(view, b)
 	end
 	return false
 end
-function S.byDesign(view, p)
+-- (2.7.1-beta2) the scroll area a stop is in (nil: none)
+local function scrollOf(b)
+	local p = b and b.GetParent and b:GetParent()
+	for _ = 1, 20 do
+		if not p then return nil end
+		if (p.GetObjectType and p:GetObjectType() == "ScrollFrame") or p.kind == "ScrollFrame" then return p end
+		p = p.GetParent and p:GetParent()
+	end
+	return nil
+end
+function S.byDesign(view, p, frame)
+	-- (2.7.1-beta2, Shweep: "it's difficult to scroll thru a settings page without being forced right to footer buttons")
+	-- a window whose page is rows from top to bottom (frame.ctlPage: Settings): Up and Down keep to the page's own rows
+	-- while it has any that way, the next row's nearest stop, though something outside the page stands on the same
+	-- column (the footer under it, the search box over it)
+	if frame and frame.ctlPage and p.kind == "offline" and (p.dir == "up" or p.dir == "down") and type(p.to) == "table" then
+		local sf = scrollOf(p.from)
+		if sf and scrollOf(p.to) == sf and not (type(p.beyond) == "table" and scrollOf(p.beyond) == sf) then return true end
+	end
 	if not view or p.to == nil or type(p.to) ~= "table" then return false end
 	if p.kind == "back" and inList(view, p.from) and inList(view, p.to) then return true end
 	if p.kind == "offline" then
@@ -97,7 +117,7 @@ function S.problems(N, frame, start, view, opts)
 	for _, b in ipairs(opts and opts.reached or {}) do other[b] = true end
 	for _, b in ipairs(r.missed) do if not other[b] then bad[#bad + 1] = "unreachable " .. N.name(b) end end
 	for _, p in ipairs(N.problems(r)) do
-		if not S.byDesign(view, p) then
+		if not S.byDesign(view, p, frame) then
 			bad[#bad + 1] = ("%s %s from %s to %s (that way: %s)"):format(p.kind, p.dir, N.name(p.from), p.to == "stay" and "held" or N.name(p.to), N.name(p.beyond))
 		end
 	end
