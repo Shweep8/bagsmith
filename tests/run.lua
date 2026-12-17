@@ -3630,14 +3630,22 @@ end)()
 		"when one header is short of room, every header stacks V: and AH:, amounts exact, the count still by the name")
 	-- (1.7.0-beta10, by design: Shweep) past stacked, every header shows a coin that holds both values (hover or click),
 	-- instead of dropping the AH total, then the vendor value
+	-- (by design since 2.7.2-beta2, Shweep: "build the values line under the name": past stacked, every header writes
+	-- both values on a line of their own under its name; the coin is for a column too narrow for even that line, which
+	-- the line itself made longer than the header stands in for)
 	setTitle("Gear", 765); nP:RefreshViews(true); gear = header("Gear")
+	check(not gear.aAmt:IsShown() and gear.sub:IsShown() and gear.sub.text == "V: " .. nP.Money(800) .. ", AH: " .. nP.Money(15000) and (gear.sub:GetPoint(1)) == "BOTTOMLEFT" and not (gear.valCoin and gear.valCoin:IsShown()),
+		"tighter: both values on a line of their own under the name")
+	gear.sub.GetStringWidth = function() return 2000 end
+	nP:RefreshViews(true); gear = header("Gear")
 	check(not gear.sub:IsShown() and not gear.aAmt:IsShown() and gear.valCoin and gear.valCoin:IsShown() and gear.valCoin.v == nP.Money(800) and gear.valCoin.ah == nP.Money(15000),
-		"tighter: a coin holds both values")
+		"tighter still: a coin holds both values")
 	setTitle("Gear", 800); nP:RefreshViews(true); gear = header("Gear")
 	check(not gear.sub:IsShown() and not gear.aAmt:IsShown() and gear.valCoin:IsShown() and gear.count.text == "(2)", "narrowest: the coin, the count still by the name")
 	local same = true
 	for _, h in ipairs(allHeaders()) do if h.laneId ~= "~recent" and (h.sub:IsShown() or h.aAmt:IsShown() or not (h.valCoin and h.valCoin:IsShown())) then same = false end end
 	check(same, "and every header in the window uses that same format")
+	for _, h in pairs(nP.Buttons.lanes[main.child] or {}) do h.sub.GetStringWidth = nil end
 	clearTitles(); nP:RefreshViews(true); gear = header("Gear")
 	check(not gear.aAmt:IsShown() and gear.sub.text:find(", AH: "), "with room again, back to one line")
 	gear:GetScript("OnEnter")(gear)

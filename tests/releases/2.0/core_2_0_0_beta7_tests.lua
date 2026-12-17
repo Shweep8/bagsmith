@@ -257,8 +257,12 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(next(k) == nil, skin .. ": the coin's file name finds nothing")
 	k = find("goldicon")
 	check(next(k) == nil, skin .. ": nor its other half")
-	k = find("displayed as a coin")
+	-- (by design since 2.7.2-beta2, Shweep's "help text is good": the coin's sentence names 'Compact View' now, so the
+	-- words around the coin are "the header shows a coin"; they were "displayed as a coin")
+	k = find("header shows a coin")
 	check(k.sectionValues == "check", skin .. ": Show Section Values is still found by the words around the coin")
+	k = find("displayed as a coin")
+	check(next(k) == nil, skin .. ": and no longer by the old sentence's words")
 	k = find("show section values")
 	check(k.sectionValues == "check" and count(k) == 1, skin .. ": and by its name")
 	-- only the picture goes: the words on either side of it, and between two pictures, are searched
