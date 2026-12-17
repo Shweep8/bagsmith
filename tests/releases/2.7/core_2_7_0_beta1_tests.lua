@@ -737,7 +737,7 @@ do
 end
 do
 	local log = readAll("BagSmith/CHANGELOG.md")
-	local sec = log:sub(1, (log:find("\n## 2.6.0\n", 1, true)))
+	local sec = log:sub((log:sub(1, 9) == "## 2.7.0\n" and 1) or ((log:find("\n## 2.7.0\n", 1, true) or 0) + 1), (log:find("\n## 2.6.0\n", 1, true)))   -- (by design since 2.7.1-beta2: 2.7.0's own section, from its heading; a patch's section now sits above it with headings and words of its own)
 	local flat = sec:gsub("\n  ", " ")
 	check((log:sub(1, 9) == "## 2.7.0\n" or log:find("\n## 2.7.0\n", 1, true) ~= nil) and not log:find("## 2.6.1", 1, true), "the changelog opens with 2.7.0, and has no 2.6.1")   -- (by design since 2.7.1-beta1: a later patch's beta counts as later, and a patch's section sits above 2.7.0's in the changelog)
 	check(flat:find("\nNew:\n- With a gamepad, put anything you can use on your action bar without leaving BagSmith: press Y on it and pick 'Bind to Action Bar', then press the button you want it on. You see your whole bar while you choose, it asks before replacing anything, and X takes back the last change. It can't be used in combat.\n", 1, true) ~= nil,

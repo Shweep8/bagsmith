@@ -305,7 +305,7 @@ do
 	check(e.v == "2.7.0" and e.items[3]:find("click the new button at the top right of your bags and Blizzard's own bags open this once.", 1, true) ~= nil,
 		"the card's item for the button: one press")
 	local log = readAll("BagSmith/CHANGELOG.md")
-	local sec = log:sub(1, (log:find("\n## 2.6.0\n", 1, true)))
+	local sec = log:sub((log:sub(1, 9) == "## 2.7.0\n" and 1) or ((log:find("\n## 2.7.0\n", 1, true) or 0) + 1), (log:find("\n## 2.6.0\n", 1, true)))   -- (by design since 2.7.1-beta2: 2.7.0's own section, from its heading; a patch's section now sits above it with headings and words of its own)
 	local flat = sec:gsub("\n  ", " ")
 	check(flat:find("Click it and Blizzard's own bags open this once, for the few things only they can do.", 1, true) ~= nil, "the changelog too")
 	for line in sec:gmatch("[^\n]+") do if #line > 116 then check(false, "a changelog line too long: " .. line) end end

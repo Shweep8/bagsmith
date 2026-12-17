@@ -252,7 +252,7 @@ do
 end
 do
 	local log = readAll("BagSmith/CHANGELOG.md")
-	local sec = log:sub(1, (log:find("\n## 2.6.0\n", 1, true)))
+	local sec = log:sub((log:sub(1, 9) == "## 2.7.0\n" and 1) or ((log:find("\n## 2.7.0\n", 1, true) or 0) + 1), (log:find("\n## 2.6.0\n", 1, true)))   -- (by design since 2.7.1-beta2: 2.7.0's own section, from its heading; a patch's section now sits above it with headings and words of its own)
 	local flat = sec:gsub("\n  ", " ")
 	check(flat:find("\nChanged:\n- The loot window now stays in front of your bags, whether it is the game's own or another addon's. If the two share a spot on your screen, your loot is always in plain view.\n", 1, true) ~= nil,
 		"the changelog, under Changed: the loot window stays in front of your bags")   -- (by design since 2.7.0-beta6: reworded for any loot window, the game's own or another addon's)
