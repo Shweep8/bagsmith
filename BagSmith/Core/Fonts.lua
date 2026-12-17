@@ -229,6 +229,11 @@ function Fonts:LaneNeed()
 	local b = base.GameFontNormal
 	return math.floor((b and b[2] or 12) * self:Scale() + 0.5) + 8
 end
+-- (2.7.2-beta2) The height a line of values takes under a section's name: the small text's size and 4 of air (14 at 100%).
+function Fonts:LaneLineNeed()
+	local b = base.GameFontHighlightSmall
+	return math.floor((b and b[2] or 10) * self:Scale() + 0.5) + 4
+end
 
 -- (1.9.0-beta8, Shweep: Footer Text Size) the footer's own copies (BagSmithFooterFont_<template>): the same face as
 -- the item text, sized by Footer Text Size (ns.db.footerTextScale, 80% to 150%) instead of Text Size

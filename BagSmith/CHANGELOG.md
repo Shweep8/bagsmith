@@ -5,6 +5,10 @@ Changed:
   their values fit on one line, show as a coin, or are turned off. They keep their old height only while V sits
   above AH. There is also a little less space under each section's icons, between rows of sections in
   'Compact View', and between sections that sit side by side.
+- With 'Show Section Values' on, a section's values now get a line of their own under its name when there is no
+  room for them beside it, instead of shrinking to a coin. Headers are a little taller while they show that line.
+  The coin is now for 'Compact View', and for columns too narrow for even that line. The help for
+  'Show Section Values' in Settings says so too.
 
 ## 2.7.1
 

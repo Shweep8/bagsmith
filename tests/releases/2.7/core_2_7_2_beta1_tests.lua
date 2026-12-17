@@ -72,10 +72,13 @@ local function heads(n, V)
 	return l
 end
 -- what a header shows of its values: "one", "stacked", "coin" or "none"
+-- (by design since 2.7.2-beta2, Shweep: "build the values line under the name": and "under", the same words on a line
+-- of their own under the name, hung from the header's bottom left)
 local function shows(h)
 	local one = h.sub:IsShown() and (h.sub.text or ""):find("^V: ") ~= nil
 	local st = h.vAmt:IsShown() or h.vLabel:IsShown() or h.aAmt:IsShown() or h.aLabel:IsShown()
 	local coin = h.valCoin ~= nil and h.valCoin:IsShown()
+	if one and not st and h.sub:GetPoint(1) == "BOTTOMLEFT" then return "under" end
 	return (st and "stacked") or (one and "one") or (coin and "coin") or "none"
 end
 local function allShow(n, V, kind) for _, h in ipairs(heads(n, V)) do if shows(h) ~= kind then return false, h.laneId .. "=" .. shows(h) end end return true end
@@ -140,7 +143,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		check(ok, T .. "every header is 20 tall" .. (bad and (" (" .. tostring(bad) .. ")") or ""))
 		local okS, badS = allShow(n, V, c.show)
 		check(okS, T .. "each shows its values as " .. c.show .. (badS and (" (" .. tostring(badS) .. ")") or ""))
-		check(V.laneTall ~= true and V.laneWant == false, T .. "the window knows it: not tall, and nothing asks for it")
+		check(V.laneMode == nil and V.laneWant == nil, T .. "the window knows it: not tall, and nothing asks for it")   -- (by design since 2.7.2-beta2: a header's height is one of three, by name)
 		local cell, gap, P = n.db.iconSize, n.View.C.GAP, n.View.SECTION_PAD
 		local icons = c.o.layout ~= "list"
 		if c.o.layout == "full" then
@@ -208,18 +211,21 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local rowsOfHeaders = pairsTall()
 	local shortContent = V.contentHeight
 	-- a width of title where every header stacks, found rather than assumed
+	-- (by design since 2.7.2-beta2, Shweep: "build the values line under the name": past the width that stacks, the
+	-- values go on a line of their own under the name, in a header 34 tall; it was the coin, in 20. The coin's own
+	-- checks are the 2.7.2-beta2 set's.)
 	local stackedAt
-	local coinAt
+	local underAt
 	for w = 100, 400, 5 do
 		titleWidth(n, M, V, target, w)
 		if not stackedAt and allShow(n, V, "stacked") then stackedAt = w end
-		if stackedAt and not coinAt and allShow(n, V, "coin") then coinAt = w end
+		if stackedAt and not underAt and allShow(n, V, "under") then underAt = w end
 	end
 	titleWidth(n, M, V, target, stackedAt)
-	check(stackedAt ~= nil and coinAt ~= nil and coinAt > stackedAt, T .. ("(setup) a width where every header stacks V over AH, and a wider one where each shows the coin (%s, %s)"):format(tostring(stackedAt), tostring(coinAt)))
+	check(stackedAt ~= nil and underAt ~= nil and underAt > stackedAt, T .. ("(setup) a width where every header stacks V over AH, and a wider one where the values go under the name (%s, %s)"):format(tostring(stackedAt), tostring(underAt)))
 	local ok, bad = allTall(n, V, 26)
 	check(ok, T .. "stacked: every header is 26 tall" .. (bad and (" (" .. tostring(bad) .. ")") or ""))
-	check(V.laneTall == true and V.laneWant == true and V.laneFormat == "stacked", T .. "the window knows: tall, for V over AH")
+	check(V.laneMode == "stacked" and V.laneWant == "stacked" and V.laneFormat == "stacked", T .. "the window knows: tall, for V over AH")
 	check(V.contentHeight == shortContent + 6 * rowsOfHeaders, T .. ("the list is 6 taller for each row of headers (%d rows: %s, from %s)"):format(rowsOfHeaders, tostring(V.contentHeight), tostring(shortContent)))
 	for _, h in ipairs(heads(n, V)) do
 		-- two small lines inside the header: V hung 3 under its top, AH standing 3 over its bottom, 20 between for the two
@@ -234,17 +240,17 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	check(layouts() == before + 1, T .. "laid out again with nothing changed: one pass (" .. (layouts() - before) .. ")")
 	before = layouts()
 	titleWidth(n, M, V, target, nil)
-	check(allShow(n, V, "one") and allTall(n, V, 20) and V.laneTall == false, T .. "room again: one line, and every header back to 20")
+	check(allShow(n, V, "one") and allTall(n, V, 20) and V.laneMode == nil, T .. "room again: one line, and every header back to 20")
 	check(layouts() == before + 2, T .. "that layout took two passes: the values' format is only known once the headers are placed (" .. (layouts() - before) .. ")")
 	check(V.contentHeight == shortContent, T .. "and the list is as short as before (" .. tostring(V.contentHeight) .. ")")
 	before = layouts()
 	titleWidth(n, M, V, target, stackedAt)
 	check(allShow(n, V, "stacked") and allTall(n, V, 26) and layouts() == before + 2, T .. "narrow again: stacked and 26, two passes")
-	-- the coin (narrower still): short again
-	titleWidth(n, M, V, target, coinAt)
-	check(allShow(n, V, "coin") and allTall(n, V, 20) and V.laneTall == false, T .. "narrower still, the coin: 20")
+	-- narrower still: the line under the name, and its own height (by design since 2.7.2-beta2; it was the coin, 20)
+	titleWidth(n, M, V, target, underAt)
+	check(allShow(n, V, "under") and allTall(n, V, 34) and V.laneMode == "under", T .. "narrower still, the values under the name: 34")
 	-- never V over AH in a short header, whatever the order
-	for _, w in ipairs({ stackedAt, false, coinAt, stackedAt, coinAt, false, stackedAt }) do
+	for _, w in ipairs({ stackedAt, false, underAt, stackedAt, underAt, false, stackedAt }) do
 		titleWidth(n, M, V, target, w or nil)
 		local fine = true
 		for _, h in ipairs(heads(n, V)) do if shows(h) == "stacked" and h:GetHeight() ~= 26 then fine = false end end
@@ -263,12 +269,12 @@ do
 	-- Compact View never stacks: the coin, 20, even where the same window would stack without it
 	local n, M, V = boot({ layout = "compact", w = 440 })
 	titleWidth(n, M, V, heads(n, V)[1].laneId, 150)
-	check(allShow(n, V, "coin") and allTall(n, V, 20) and V.laneWant == false, "Compact View: the coin and 20, at any width")
+	check(allShow(n, V, "coin") and allTall(n, V, 20) and V.laneWant == nil, "Compact View: the coin and 20, at any width")
 	_G.BagSmithDB = nil
 	-- the answer of the values' pass, straight
 	local src = slurp("BagSmith/Frames/ViewList.lua")
 	check(src:find('local names = { "single" }', 1, true) and src:find('names[#names + 1] = "stacked"', 1, true) and src:find('names[#names + 1] = "coin"', 1, true), "the values' pass names the format it chose")
-	check(src:find("if wantsStack and oneLine then chosen, name = formats[#formats], names[#names] end", 1, true), "with one line's room, V over AH gives way to the coin")
+	check(src:find("if cannot then chosen, name = formats[#formats], names[#names] end", 1, true), "with one line's room, V over AH gives way to the coin")   -- (by design since 2.7.2-beta2: the same rule, for either taller format)
 end
 
 ------------------------------------------------------------------------
@@ -328,7 +334,7 @@ do
 	-- straight at the function: with short headers it never writes V over AH, and says so
 	width(stackedAt)
 	local shown = V:Filtered()
-	check(V.laneTall == false and V:RefreshHeaderValues(shown) == true, "View:RefreshHeaderValues answers true when short headers need the second line")
+	check(V.laneMode == nil and V:RefreshHeaderValues(shown) == true, "View:RefreshHeaderValues answers true when short headers need the second line")
 	check(allShow(n, V, "coin"), "and leaves the coin on them meanwhile, never two lines in 20")
 	width(nil)
 	check((n.errors or 0) == 0, "no errors")

@@ -4908,7 +4908,10 @@ pages.sections = function(self, db)
 	-- (1.9.4, Shweep: "add one sentence to end ... At smaller widths this is displayed as a coin (show coin icon)") the
 	-- coin drawn inline, the header coin's own texture at the text's height
 	-- (2.3.0-beta1, the plain-words pass, batch 5 #1)
-	self:Check("sectionValues", "Show Section Values", "Each section's header shows what its items are worth: V for vendor, and AH when you have a price addon like Auctionator. Turn it off for cleaner headers. You can still hover a section's name to see the values. At smaller widths this is displayed as a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t.", { info = true })
+	-- (2.7.2-beta2, Shweep: "the info tooltip prob needs to help players understand they only get a coin in compact view
+	-- (icons view)", and of the words put to him, "help text is good") the coin is Compact View's now; elsewhere the
+	-- values get a line of their own before they shrink to it
+	self:Check("sectionValues", "Show Section Values", "Each section's header shows what its items are worth: V for vendor, and AH when you have a price addon like Auctionator. In 'Compact View' the header shows a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t instead: hover or click it for the values. Turn it off for cleaner headers. You can still hover a section's name to see the values.", { info = true })
 	self:Caption("More")
 	-- (2.0.0-beta10, Shweep: "pinned sections and move, pin and hide sections should be at top of "More" under
 	-- Sections"; of which first: "Sure change it") The two cards about order and pins lead, Move, Pin and Hide Sections
