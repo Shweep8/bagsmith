@@ -241,7 +241,7 @@ end
 do
 	local n, M, V, settle = boot({ seen = "2.6.0", shut = true, version = "2.7.0-beta1" })
 	local WN, View = n.WhatsNew, n.View
-	local e = WN.ENTRIES[1]
+	local e = (function(W) for _, x in ipairs(W.ENTRIES) do if x.v == "2.7.0" then return x end end return { items = {} } end)(WN)   -- (by design since 2.7.2-beta3, Shweep: "let's have a card now for this in what's new w/ everything in this patch": 2.7.2's card is the first entry now, an update under 2.7's tab; 2.7's own is found by its version)
 	check(e.v == "2.7.0" and e.heading == "A Holiday Gift - One More Update", "2.7's card is the newest entry, under Shweep's heading")
 	check(e.opens == nil, "a new release: it opens by itself as every release does")
 	check(#e.items == 6, "six items")   -- (by design since 2.7.0-beta8: Shweep, "yes can fold 4 into 3" and "keep the new ones": hiding the button is the button's own last sentence, and three items follow it; six in all)
@@ -288,7 +288,7 @@ do
 	-- straight from 2.5: on 2.7's notes, with a pointer to 2.6's own card
 	local n, M, V, settle = boot({ seen = "2.5.3", shut = true, version = "2.7.0-beta1" })
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
+	local e = (function(W) for _, x in ipairs(W.ENTRIES) do if x.v == "2.7.0" then return x end end return { items = {} } end)(WN)   -- (by design since 2.7.2-beta3, Shweep: "let's have a card now for this in what's new w/ everything in this patch": 2.7.2's card is the first entry now, an update under 2.7's tab; 2.7's own is found by its version)
 	check(e.remind and e.remind.before == "2.6.0" and e.remind.text == "|cfffac775New to 2.6?|r Click the 2.6 tab above for everything else that's new, like seeing the bags your alts have equipped.",
 		"2.7's card carries a pointer to 2.6's")
 	n.Window:Show(); settle()

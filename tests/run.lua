@@ -4509,7 +4509,7 @@ end)()
 	n.Bank.concealed = false
 	local realReplacing = n.Bank.Replacing; n.Bank.Replacing = function() return true end
 	n.Bank:Conceal()
-	check(BankFrame.points[1][4] == 4000, "concealed: moved off screen")
+	check(BankFrame.points[1][4] == -4000 and BankFrame.points[1][1] == "TOPRIGHT" and BankFrame.points[1][3] == "BOTTOMLEFT", "concealed: moved off screen")   -- (by design since 2.7.2-beta3: off the bottom left, so the game's own bags keep their size beside BagSmith's bank; it was off the bottom right)
 	n.Bank:Reveal()
 	local p = BankFrame.points[1]
 	check(#BankFrame.points == 1 and p[1] == "TOPLEFT" and p[2] == UIParent and p[4] == 16 and p[5] == -104, "revealed: back exactly where Blizzard had it")

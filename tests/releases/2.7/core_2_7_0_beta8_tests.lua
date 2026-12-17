@@ -30,7 +30,7 @@ end
 do
 	local n = boot()
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
+	local e = (function(W) for _, x in ipairs(W.ENTRIES) do if x.v == "2.7.0" then return x end end return { items = {} } end)(WN)   -- (by design since 2.7.2-beta3, Shweep: "let's have a card now for this in what's new w/ everything in this patch": 2.7.2's card is the first entry now, an update under 2.7's tab; 2.7's own is found by its version)
 	check(e.v == "2.7.0" and e.heading == "A Holiday Gift - One More Update" and e.opens == nil, "2.7's card is the newest, under Shweep's heading, opening by itself as a release's does")
 	check(#e.items == 6, "six items (" .. #e.items .. ")")
 	check(e.items[1]:find("^|cfffac775Bind to Action Bar:|r ") and e.items[2]:find("^|cfffac775See Before You Choose:|r "), "the gamepad's two lead it, as they were")
@@ -72,7 +72,7 @@ do
 	check(f.note:IsShown() and f.art.tex:IsShown(), "with the note and the button's picture")
 	WN:Close(); settle()
 	local n2, M2, settle2 = boot({ seen = "2.5.3" })
-	local e2 = n2.WhatsNew.ENTRIES[1]
+	local e2 = (function(W) for _, x in ipairs(W.ENTRIES) do if x.v == "2.7.0" then return x end end return { items = {} } end)(n2.WhatsNew)
 	local items = n2.WhatsNew:Items(e2)
 	check(#items == 7 and items[7] == e2.remind.text, "coming straight from 2.5: one more line, the pointer to the 2.6 tab")
 	check((n.errors or 0) == 0 and (n2.errors or 0) == 0, "no errors")

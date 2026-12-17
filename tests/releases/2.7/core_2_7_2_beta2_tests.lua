@@ -529,7 +529,7 @@ do
 	check(flat:find("Headers are a little taller while they show that line", 1, true) ~= nil, "and that a header is taller for it")
 	check(flat:find("The coin is now for 'Compact View', and for columns too narrow for even that line", 1, true) ~= nil, "and where the coin is left")
 	check(flat:find("With 'Show Section Values' on", 1, true) and flat:find("The help for 'Show Section Values' in Settings says so too", 1, true), "the setting named as players see it, in single quotes")
-	check(select(2, flat:gsub("\n%- ", "")) + (flat:find("^%- ") and 1 or 0) >= 2 and flat:find("Changed:", 1, true) and not flat:find("Fixed:", 1, true), "two entries under Changed")
+	check(select(2, flat:gsub("\n%- ", "")) + (flat:find("^%- ") and 1 or 0) >= 2 and flat:find("Changed:", 1, true) ~= nil, "two entries under Changed")   -- (by design since 2.7.2-beta3: and a Fixed heading after them, for Blizzard's bags at the bank)
 	local long, dash = false, false
 	for line in (sec .. "\n"):gmatch("(.-)\n") do
 		if #line > 116 then long = true end

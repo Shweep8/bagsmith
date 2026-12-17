@@ -300,7 +300,7 @@ do
 	check(V3.btnBlizzard.tipSub() == n3.View.BLIZZARD_BAGS_SUB_PAD and hint3 == "Press your bag key (B) for Blizzard's bags" and chat3 == n3.Hooks.VISIT_BEGUN:format("your bag key (B)"),
 		"without it: the one-press tip (by design since 2.7.0-beta1), and the keyboard's words for when the press is still the player's")
 	-- the card and the changelog say the gamepad's one press
-	local e = n.WhatsNew.ENTRIES[1]
+	local e = (function(W) for _, x in ipairs(W.ENTRIES) do if x.v == "2.7.0" then return x end end return { items = {} } end)(n.WhatsNew)   -- (by design since 2.7.2-beta3, Shweep: "let's have a card now for this in what's new w/ everything in this patch": 2.7.2's card is the first entry now, an update under 2.7's tab; 2.7's own is found by its version)
 	-- (by design since 2.7.0-beta1: no 2.6.1; 2.7's card and changelog say one press for everyone, Shweep's words)
 	check(e.v == "2.7.0" and e.items[3]:find("click the new button at the top right of your bags and Blizzard's own bags open this once.", 1, true) ~= nil,
 		"the card's item for the button: one press")
