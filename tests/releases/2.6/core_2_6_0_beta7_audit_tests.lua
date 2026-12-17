@@ -297,13 +297,17 @@ do
 	M.fire("BANKFRAME_CLOSED"); settle()
 	BF:ClearAllPoints(); BF:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -116); BF:SetScale(0.9)
 	M.fire("BANKFRAME_OPENED"); settle()
-	check(Bank.concealed and away() and BF.scaleNow == Bank.TINY, "(setup) at the bank: the game's window held off the screen, tiny")
+	-- (by design since 2.7.2-beta4, Shweep on beta3: "they are still smaller at bank if you use blizz bags and open bank",
+	-- and of turning the shrink off by hand, "That command worked": the hidden window is no longer shrunk, because the
+	-- game places it by its own scale and its bag layout then took it for standing right of everything; its scale is
+	-- never touched now. It is still see-through, mouse off, and sent off the screen, on the next frame)
+	check(Bank.concealed and away() and BF.scaleNow == 0.9, "(setup) at the bank: the game's window held off the screen, at its own size")
 	-- the bank closes in combat: nothing moved now, the restore owed
 	M.combat = true
 	M.fire("BANKFRAME_CLOSED"); settle()
-	check(Bank.concealed and Bank.revealOwed == true and away() and BF.scaleNow == Bank.TINY, "the bank closed in combat: still held, the restore waiting")
+	check(Bank.concealed and Bank.revealOwed == true and away() and BF.scaleNow == 0.9, "the bank closed in combat: still held, the restore waiting")
 	check(B:IsShown() and (n.errors or 0) == 0, "BagSmith's own bank window, which the game protects in combat: left as it is, no refused hide")
-	check(type(Bank.savedPoints) == "table" and #Bank.savedPoints > 0 and Bank.savedScale == 0.9, "its own place and size still remembered")
+	check(type(Bank.savedPoints) == "table" and #Bank.savedPoints > 0 and Bank.savedScale == nil and BF.scaleNow == 0.9, "its own place still remembered, its size never touched")
 	-- the fight ends: put back
 	M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); settle()
 	local p, _, _, x, y = BF:GetPoint(1)
@@ -314,7 +318,7 @@ do
 	M.combat = true
 	M.fire("BANKFRAME_CLOSED"); settle()
 	M.fire("BANKFRAME_OPENED"); settle()
-	check(Bank.concealed and not Bank.revealOwed and Bank.savedScale == 0.9, "opened again in the same fight: concealed, no restore owed, and its own size not replaced by the hold's")
+	check(Bank.concealed and not Bank.revealOwed and BF.scaleNow == 0.9, "opened again in the same fight: concealed, no restore owed, and its own size as it was")
 	M.combat = false; M.fire("PLAYER_REGEN_ENABLED"); settle()
 	check(Bank.concealed and away(), "the fight over with the bank open: still held")
 	check(B:IsShown(), "and BagSmith's bank window stays open: you're at the bank")

@@ -49,17 +49,20 @@ do
 	BF.SetScale = function(self, s) self.scaleNow = s end
 	BF.GetScale = function(self) return self.scaleNow end
 	BF:SetSize(384, 512)
-	check(type(Bank.SIDE) == "table" and Bank.SIDE[1] == "TOPRIGHT" and Bank.SIDE[2] == "BOTTOMLEFT" and Bank.SIDE[3] == -1 and Bank.AWAY == 4000 and Bank.TINY == 0.001,
-		"Bank.SIDE: the hidden window's top right corner at the screen's bottom left, and off to the left of it; 4000 away, a thousandth its size")
+	-- (by design since 2.7.2-beta4, Shweep on beta3: "they are still smaller at bank if you use blizz bags and open bank":
+	-- the place was not the cause, the shrink was, and the window is no longer shrunk: no Bank.TINY, its scale never
+	-- set. The place off the bottom left stays. The 2.7.2-beta4 set has the rule as the game applies it.)
+	check(type(Bank.SIDE) == "table" and Bank.SIDE[1] == "TOPRIGHT" and Bank.SIDE[2] == "BOTTOMLEFT" and Bank.SIDE[3] == -1 and Bank.AWAY == 4000 and Bank.TINY == nil,
+		"Bank.SIDE: the hidden window's top right corner at the screen's bottom left, and off to the left of it; 4000 away")
 	BF:ClearAllPoints(); BF:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -116)   -- (the game's place for it)
-	local W = 1366 / Bank.TINY   -- (the screen's width in the shrunk window's own units)
+	local W = 1366   -- (the screen's width; the window's own units are the screen's, its scale being untouched)
 	check(not gameShrinks(rightEdge(BF, 1366), 1366 - 60 - 2 * 190), "(the rule, with the game's own bank window at its place and two columns of bags beside it: full size)")
 	check(gameShrinks(rightEdge(BF, 1366), 300), "(and with a column of bags that would stand on it: smaller)")
 	M.fire("BANKFRAME_OPENED"); M.runTimers(); M.runTimers()
 	check(Bank.concealed == true, "(setup) at the bank, BagSmith standing in: the game's window concealed")
 	local p, rel, rp, x, y = BF:GetPoint(1)
 	check(p == "TOPRIGHT" and rel == UIParent and rp == "BOTTOMLEFT" and x == -4000 and y == -4000, ("it is held by its top right corner, 4000 left of and below the screen's bottom left (%s, %s, %s, %s)"):format(tostring(p), tostring(rp), tostring(x), tostring(y)))
-	check(BF.scaleNow == Bank.TINY and BF:GetAlpha() == 0, "shrunk and see-through, as before")
+	check(BF.scaleNow == 1 and BF:GetAlpha() == 0, "see-through, as before, and at its own size")
 	check(BF:GetNumPoints() == 1, "by that one point")
 	local right = rightEdge(BF, W)
 	check(right == -4000 and right < 0, "so its right edge is left of the whole screen (" .. tostring(right) .. ")")
@@ -74,7 +77,7 @@ do
 	BF:ClearAllPoints(); BF:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -116); BF:SetScale(1)
 	for _ = 1, 15 do M.tick() end
 	p, rel, rp, x, y = BF:GetPoint(1)
-	check(p == "TOPRIGHT" and rp == "BOTTOMLEFT" and x == -4000 and y == -4000 and BF.scaleNow == Bank.TINY, "the game put it back: off the bottom left and shrunk again a moment later")
+	check(p == "TOPRIGHT" and rp == "BOTTOMLEFT" and x == -4000 and y == -4000 and BF.scaleNow == 1, "the game put it back: off the bottom left again a moment later")
 	-- something else left it off the bottom right (an older BagSmith's place, kept through a reload): moved over
 	BF:ClearAllPoints(); BF:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", 4000, -4000)
 	for _ = 1, 15 do M.tick() end
