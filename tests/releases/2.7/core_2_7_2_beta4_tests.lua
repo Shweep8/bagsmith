@@ -107,12 +107,18 @@ for _, own in ipairs({ 1, 0.9 }) do
 	check(not slots[1].mouseOn and not late.mouseOn, T .. "and its parts were looked over with that: one turned back on, and one made since, take no mouse")
 	check(BF.scaleNow == own and BF.scaled == 0, T .. "its scale still not set")
 	-- in place: nothing done to it, frame after frame
-	local sets = 0
-	local realSet = BF.SetPoint
+	local sets, walks = 0, 0
+	local realSet, realKids = BF.SetPoint, BF.GetChildren
 	BF.SetPoint = function(self, ...) sets = sets + 1; return realSet(self, ...) end
+	BF.GetChildren = function(self, ...) walks = walks + 1; return realKids(self, ...) end
 	for _ = 1, 40 do M.tick() end
 	check(sets == 0 and BF.scaled == 0, T .. "in place: not placed again, though looked at every frame (" .. sets .. ")")
-	BF.SetPoint = realSet
+	check(walks <= 1, T .. "and its parts are not walked every frame: once a second (" .. walks .. " in 40 frames)")
+	BF.SetPoint, BF.GetChildren = realSet, realKids
+	-- the game makes it seen again while it is held: see-through again on the next frame
+	BF:SetAlpha(1)
+	M.tick()
+	check(BF:GetAlpha() == 0, T .. "made visible again by the game: see-through again on the next frame")
 	-- a part turned on while it is in place: off within the second, as before
 	slots[2].mouseOn = true
 	for _ = 1, 70 do M.tick() end
