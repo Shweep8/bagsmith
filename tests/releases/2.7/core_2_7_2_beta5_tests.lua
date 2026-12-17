@@ -181,6 +181,7 @@ end
 for _, c in ipairs({
 	{ tag = "combined bags, the bag key on Open All Bags", o = { keys = { OPENALLBAGS = { "B" } } }, action = "OPENALLBAGS", open = "combined+reagent" },
 	{ tag = "combined bags, a player's key on Open All Bags and F12 left on Toggle Backpack", o = { keys = { TOGGLEBACKPACK = { "F12" }, OPENALLBAGS = { "TAB" } } }, action = "OPENALLBAGS", open = "combined+reagent" },
+	{ tag = "combined bags, a gamepad's button on Toggle Backpack and B on Open All Bags", o = { keys = { TOGGLEBACKPACK = { "PAD4" }, OPENALLBAGS = { "B" } } }, action = "OPENALLBAGS", open = "combined+reagent" },
 	{ tag = "separate bags, Forever's own keys", o = { combined = false }, action = "TOGGLEBACKPACK", open = "bag0+bag1+bag2+bag3+bag4+reagent" },
 	{ tag = "separate bags, the bag key on Open All Bags", o = { combined = false, keys = { OPENALLBAGS = { "B" } } }, action = "OPENALLBAGS", open = "bag0+bag1+bag2+bag3+bag4+reagent" },
 	{ tag = "combined bags, no key on the bags at all", o = { keys = {} }, action = nil, open = "combined+reagent" },
