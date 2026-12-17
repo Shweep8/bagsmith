@@ -157,8 +157,8 @@ Panel.NEW = {
 	-- and 2.7.0 shipped with this list still naming 2.5, so nothing they added wore a tag. 2.7's: Hide the Blizzard's
 	-- Bags Button, inside the folded Blizzard's Interface card on General (2.7.0); and from 2.7.1, View Button Opens
 	-- Search inside the folded Gamepad card on Windows. (2.6 added no setting; 2.5's: All Tab Shows Combined, Recent Tab,
-	-- the Gamepad card with Wrap Around at the Edges and Wrap Around To, and the Move & Size Your Bags button.) A check
-	-- at release time now keeps this list with the version (the private rules' new-tags).
+	-- the Gamepad card with Wrap Around at the Edges and Wrap Around To, and the Move & Size Your Bags button.) The 2.7.1-beta2
+	-- test set now holds this list to the version in the TOC, and to what Settings draws.
 	release = "2.7",
 	pages = {},
 	heads = { ["general/Blizzard's Interface"] = "general" },

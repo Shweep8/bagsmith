@@ -102,6 +102,16 @@ do
 	-- nothing saved, or something that isn't a yes: off
 	local n, M, pad = S.boot({ skin = "modern", ctlViewSearch = "yes" })
 	check(n.Controller:ViewSearches() == false, "only a saved true turns it on")
+	-- the rule's own answer, whatever reaches it: nothing at all, or something that is not a yes
+	local db = n.db
+	for _, v in ipairs({ "yes", 1, "true" }) do
+		rawset(db, "ctlViewSearch", v)
+		check(n.Controller:ViewSearches() == false, "a value that is not true (" .. tostring(v) .. "): off")
+	end
+	rawset(db, "ctlViewSearch", nil)
+	check(rawget(db, "ctlViewSearch") == nil and n.Controller:ViewSearches() == false, "nothing saved at all: off")
+	rawset(db, "ctlViewSearch", true)
+	check(n.Controller:ViewSearches() == true, "(and true: on)")
 	_G.BagSmithDB = nil
 	local src = slurp("BagSmith/Core/Controller.lua")
 	local rule = src:match('if key == C%.KEY_SEARCH and[^\n]-return "search", 1 end') or ""
@@ -145,6 +155,10 @@ for _, skin in ipairs({ "modern", "classic" }) do
 		P:SetQuery(q); settle(M)
 		check(row(P, "ctlViewSearch") ~= nil, T .. "a search for \"" .. q .. "\" finds it")
 	end
+	-- "focus" is the game's own word for what View does, and on the row only as a hidden search word
+	check(not P.VIEW_SEARCH_HELP:lower():find("focus", 1, true) and not P.ROWS.ctlViewSearch.label:lower():find("focus", 1, true), T .. "(\"focus\" is in neither its name nor its help)")
+	P:SetQuery("focus"); settle(M)
+	check(row(P, "ctlViewSearch") ~= nil, T .. "a search for \"focus\" finds it, by its hidden search words")
 	P:SetQuery("view"); settle(M)
 	check(command(P, "View") ~= nil, T .. "and \"view\" finds the View line")
 	P:SetQuery(""); settle(M)
@@ -450,6 +464,9 @@ do
 	local sec = ("\n" .. log):match("\n## 2%.7%.1\n(.-)\n## ") or ""
 	check(sec ~= "", "the changelog has a 2.7.1 section")
 	check(sec:find("'View Button Opens Search'", 1, true) and sec:find("Settings > Windows > Gamepad", 1, true), "it tells of View and where its switch is")
+	local _, named = sec:gsub("View Button Opens Search", "")
+	local _, quoted = sec:gsub("'View Button Opens Search'", "")
+	check(named >= 1 and named == quoted, "each time it names the switch, in single quotes (" .. quoted .. " of " .. named .. ")")
 	check(sec:find("footer", 1, true) ~= nil or sec:find("row", 1, true) ~= nil, "and of Settings' page with a gamepad")
 	check(sec:find("on%-screen keyboard") ~= nil, "beta1's two are still there")
 	check(not sec:find("\226\128\148", 1, true) and not sec:find("\226\128\147", 1, true), "no dash in it")
