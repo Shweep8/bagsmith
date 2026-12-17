@@ -85,6 +85,12 @@ do
 	for _ = 1, 15 do M.tick() end
 	p, rel, rp, x = BF:GetPoint(1)
 	check(p == "TOPRIGHT" and rp == "BOTTOMLEFT" and x == -4000, "held at the screen's other corner: moved to the bottom left")
+	-- at the right screen corner and distance but held by its other corner (its right edge then a window's width
+	-- further right): held by the top right again
+	BF:ClearAllPoints(); BF:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", -4000, -4000)
+	for _ = 1, 15 do M.tick() end
+	p, rel, rp, x = BF:GetPoint(1)
+	check(p == "TOPRIGHT" and rp == "BOTTOMLEFT" and x == -4000, "held by its top left corner there: held by its top right again")
 	-- in place already: left alone (no point set again every fifth of a second)
 	local sets = 0
 	local realSet = BF.SetPoint
