@@ -145,7 +145,8 @@ do
 		if line:find("\226\128\148") or line:find("\226\128\147") then dash = true end
 	end
 	check(not long and not dash, "no line over 116 characters, no dashes")
-	check(not flat:find("GamePad", 1, true) and not flat:find("Gamepad", 1, true), "\"gamepad\" with a small p")
+	-- (by design since 2.7.1-beta2: the section now names where a setting is, Settings > Windows > Gamepad, the card's own name)
+	check(not flat:find("GamePad", 1, true) and not flat:gsub("Settings > Windows > Gamepad", ""):find("Gamepad", 1, true), "\"gamepad\" with a small p (but for the Gamepad card's own name)")
 	local src = readAll("BagSmith/Core/Controller.lua")
 	check(src:find('C.KB_STRATA = "FULLSCREEN_DIALOG"', 1, true) ~= nil and src:find('f:SetFrameStrata(C.KB_STRATA)', 1, true) ~= nil, "the keyboard's layer is set in one place")
 end

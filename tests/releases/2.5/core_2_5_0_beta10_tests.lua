@@ -151,6 +151,9 @@ pad.press("PAD3")
 check(pad.kept[1] == nil, "closed: X is the bags' own again")
 pad.release("PAD3")
 -- the View button in the bags: their search
+-- (by design since 2.7.1-beta2, Shweep: "let's default it off so players gt back games default behavior": View is the
+-- game's unless View Button Opens Search is on; on here, the way 2.5 had it)
+n:Set("ctlViewSearch", true)
 pad.select(V.frame, cloth)
 pad.kept = {}
 tap(pad, "PADBACK")

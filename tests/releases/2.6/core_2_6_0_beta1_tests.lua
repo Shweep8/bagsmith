@@ -84,6 +84,8 @@ end
 do
 	local n, M, pad = boot({ pad = true })
 	n.Window:Show(); settle(M)
+	-- (by design since 2.7.1-beta2: View is BagSmith's search only with View Button Opens Search on; the bridge is about that case)
+	n:Set("ctlViewSearch", true)
 	local C, V = n.Controller, n.Window.main
 	local cloth
 	for _, b in ipairs(V.used or {}) do if b:IsShown() and b.rec and b.rec.itemID == 2589 then cloth = b end end

@@ -40,45 +40,48 @@ end
 ------------------------------------------------------------------------
 -- 1. 2.5's NEW list
 ------------------------------------------------------------------------
+-- (by design since 2.7.1-beta2: each release's NEW list replaces the last, and this one was 2.5's: the Gamepad card on
+-- Windows, its two wraparound rows, the Move & Size Your Bags button, and Teozard's two. 2.6.0 and 2.7.0 shipped with
+-- the list still naming 2.5, so these checks went on passing and nothing those releases added wore a tag (Shweep, 17
+-- Dec: "we had no new tags for 2.7 so should fix that", "this is second time that got missed"). The list is a later
+-- release's now. What 2.5 listed is still in Settings and wears no tag; what wears one is checked by the set of the
+-- release that lists it.)
 do
 	local n, M, P = boot("modern")
 	local N = P.NEW
-	check(N.release == "2.5", "the list is 2.5's")
-	check(N.heads["window/Gamepad"] == "window", "the Gamepad card, on Windows")
-	check(N.keys.ctlWrap == "window" and N.keys.ctlWrapTo == "window", "Wrap Around at the Edges and Wrap Around To, on Windows")
-	check(N.buttons["Move & Size Your Bags"] == "window", "the Move & Size Your Bags button, on Windows")
-	check(N.keys.allCombined == "sections" and N.keys.__recentTab == "dynamic", "Teozard's two, as before")
-	check(P:InRelease("heads", "window/Gamepad") and P:InRelease("keys", "ctlWrap") and P:InRelease("keys", "ctlWrapTo") and P:InRelease("buttons", "Move & Size Your Bags"),
-		"all four this release's (searching \"new\" finds them)")
-	check(P.MOVE_SIZE_BUTTON == "Move & Size Your Bags", "(the button's own words, so the tag finds it)")
+	check(N.release ~= "2.5", "the list is a later release's now")
+	check(N.heads["window/Gamepad"] == nil, "the Gamepad card is not among the release's own entries (a patch may name it again, for a setting it adds there)")
+	check(N.keys.ctlWrap == nil and N.keys.ctlWrapTo == nil, "Wrap Around at the Edges and Wrap Around To are no longer listed")
+	check(N.buttons["Move & Size Your Bags"] == nil, "nor the Move & Size Your Bags button")
+	check(N.keys.allCombined == nil and N.keys.__recentTab == nil, "nor Teozard's two")
+	check(not P:InRelease("keys", "ctlWrap") and not P:InRelease("keys", "ctlWrapTo") and not P:InRelease("buttons", "Move & Size Your Bags"),
+		"none of them is this release's (searching \"new\" no longer finds them)")
+	check(P.MOVE_SIZE_BUTTON == "Move & Size Your Bags", "(the button's own words, as before)")
 end
 
 ------------------------------------------------------------------------
--- 2. In Settings, for someone updating, in both looks
+-- 2. In Settings, in both looks: there, and no longer NEW
 ------------------------------------------------------------------------
 for _, skin in ipairs({ "modern", "classic" }) do
 	local n, M, P = boot(skin, true)
+	n.version = P.NEW.release .. ".0"   -- (at the release the list names: its own entries would show, 2.5's must not)
 	P:Show(); settle(M)
-	check(tagOn(navOf(P, "window")), skin .. ": Windows wears NEW in the page list")
 	P:ShowPage("window"); settle(M)
 	local g = card(P, "Gamepad")
-	check(g ~= nil and tagOn(g), skin .. ": the Gamepad card's line wears NEW while it's folded")
+	check(g ~= nil and not tagOn(g), skin .. ": the Gamepad card is there, with no NEW for what 2.5 put in it")
 	P:OpenMore("window/Gamepad", true); P:Refresh(); settle(M)
-	check(tagOn(row(P, "ctlWrap")), skin .. ": Wrap Around at the Edges wears NEW")
-	check(tagOn(row(P, "ctlWrapTo")), skin .. ": Wrap Around To wears NEW")
+	check(row(P, "ctlWrap") ~= nil and not tagOn(row(P, "ctlWrap")), skin .. ": Wrap Around at the Edges is there, no longer NEW")
+	check(row(P, "ctlWrapTo") ~= nil and not tagOn(row(P, "ctlWrapTo")), skin .. ": Wrap Around To is there, no longer NEW")
 	local b = button(P, "Move & Size Your Bags")
-	check(b ~= nil and tagOn(b), skin .. ": with the Controller UI on, Move & Size Your Bags wears NEW")
-	-- seen: closed and opened again, the tags gone
-	P:Hide(); settle(M); P:Show(); settle(M); P:ShowPage("window"); settle(M)
-	check(not tagOn(navOf(P, "window")) and not tagOn(card(P, "Gamepad")), skin .. ": seen once, Windows and the card no longer wear it")
-	check(P:InRelease("keys", "ctlWrap"), skin .. ": (still this release's for a search)")
+	check(b ~= nil and not tagOn(b), skin .. ": with the Controller UI on, Move & Size Your Bags is there, no longer NEW")
+	check(not P:InRelease("keys", "ctlWrap"), skin .. ": (nor found by a search for \"new\")")
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 do
-	-- Teozard's still show on their pages
 	local n, M, P = boot("modern")
+	n.version = P.NEW.release .. ".0"
 	P:Show(); settle(M)
-	check(tagOn(navOf(P, "sections")) and tagOn(navOf(P, "dynamic")), "Sections and Dynamic Sections still wear NEW")
+	check(not tagOn(navOf(P, "sections")) and not tagOn(navOf(P, "dynamic")), "Sections and Dynamic Sections no longer wear NEW for Teozard's two")
 	-- a first install: nothing is new
 	local n2, M2, P2 = boot("modern", false, { whatsNewSeen = nil })
 	P2:MarkAllNewSeen()

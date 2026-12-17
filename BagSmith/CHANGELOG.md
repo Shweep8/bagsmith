@@ -1,6 +1,17 @@
 ## 2.7.1
 
+Changed:
+- With a gamepad, the View button now does what it does everywhere else in the game: it moves your gamepad between
+  the interface and your character. BagSmith used to open your bags' search with it. To get that back, turn on
+  'View Button Opens Search' in Settings > Windows > Gamepad. Picking a search box still opens the on-screen
+  keyboard either way, and the card there now lists View with the other buttons.
+
 Fixed:
+- With a gamepad in Settings, Up and Down now go through a page row by row, all the way to its end, before they
+  reach the buttons at the bottom of the window. On a long page or a list of search results, they used to jump to
+  those buttons from the last row in view.
+- Settings marks what's new again. What 2.7 added now wears its NEW tag: 'Hide the Blizzard's Bags Button' in
+  Settings > General, and 'View Button Opens Search'.
 - With a gamepad, BagSmith's on-screen keyboard now has the same focus outline as its other windows while you type.
 - In the Classic look, the gamepad's pointer now shows over the keyboard's frame instead of hiding under its border.
 

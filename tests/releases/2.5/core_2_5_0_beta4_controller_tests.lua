@@ -183,7 +183,7 @@ do
 	P:OpenMore("window/Gamepad", true); P:Refresh(); M4.runTimers()   -- (by design since 2.5.0-beta28, Shweep: "change it all to Gamepad")
 	local cmds = {}
 	for _, w in ipairs(P.pools.cmd or {}) do if w:IsShown() then cmds[#cmds + 1] = w.cmd.text end end
-	check(table.concat(cmds, ",") == "Select,Use,More Actions,Shoulders,Triggers,Back", "what each button does, by name (" .. table.concat(cmds, ",") .. ")")
+	check(table.concat(cmds, ",") == "Select,Use,More Actions,Shoulders,Triggers,Back,View", "what each button does, by name (" .. table.concat(cmds, ",") .. ")")   -- (by design since 2.7.1-beta2, Shweep: "add a View line to the Gamepad card")
 	local note
 	for _, w in ipairs(P.pools.mininote or {}) do if w:IsShown() and w.label == "In Combat" then note = w end end   -- (by design, 14 Dec: "in combat", never "in a fight", Shweep)
 	local L = n4.SettingsPanel.CONTROLLER_COLOR
