@@ -16,9 +16,9 @@ Fixed:
   use Blizzard's bags, with 'Open with the Bag Keybind' off or through the 'Blizzard's Bags' button, and have
   'Replace the Bank Window' on.
 - After the 'Blizzard's Bags' button, closing Blizzard's bags with your bag key now brings BagSmith back. With
-  Blizzard's bags combined, the button also opened the reagent bag's own window, which that key doesn't close, so
-  the key kept opening Blizzard's bags until you closed them another way. The button now opens what your bag key
-  opens.
+  Blizzard's bags combined, the reagent bag's own window stayed open, since that key doesn't close it, and the key
+  kept opening Blizzard's bags until you closed them another way. Now BagSmith is back as soon as the main bags
+  close, and any other window of Blizzard's bags is put away with them.
 
 ## 2.7.1
 

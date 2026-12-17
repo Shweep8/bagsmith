@@ -122,26 +122,6 @@ function KB:MainBagKey(keys)
 	for _, k in ipairs(keys) do if not k:match("^F%d+$") then return k end end
 	return keys[1]
 end
--- (2.7.2-beta5) The game's action behind the main bag key, "TOGGLEBACKPACK" or "OPENALLBAGS": the one whose key
--- MainBagKey would name among the keys of those two (Toggle Backpack's first, then Open All Bags'; the first that
--- isn't a bare function key, else the first). nil when neither has a key or the game can't be asked. keyboardOnly:
--- a gamepad's buttons are passed over (for what a click does with the Controller UI off, Core/Hooks.lua).
-function KB:MainBagAction(keyboardOnly)
-	if type(GetBindingKey) ~= "function" then return nil end
-	local first
-	for _, a in ipairs(KB.BAG_ACTIONS) do
-		if not a[2] then
-			for _, key in ipairs({ GetBindingKey(a[1]) }) do
-				local name = KB:Pretty(key)
-				if name and not (keyboardOnly and type(key) == "string" and key:find("PAD", 1, true)) then
-					first = first or a[1]
-					if not name:match("^F%d+$") then return a[1] end
-				end
-			end
-		end
-	end
-	return first
-end
 local function gameName(action, fallback)
 	local name = actionName(action)
 	return (type(name) == "string" and name ~= "" and name ~= action) and name or fallback
