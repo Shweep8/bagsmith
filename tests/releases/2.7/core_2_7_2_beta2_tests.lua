@@ -350,6 +350,35 @@ for _, c in ipairs({ { 0.8, 34, 7 }, { 1.0, 34, 7 }, { 1.1, 36, 7.5 }, { 1.25, 4
 	_G.BagSmithDB = nil
 end
 
+do
+	-- the sizes are the game's own fonts' where it has them (the mock has none: 10 and 12 stood in above). With a small
+	-- font of 11 and a title font of 13: a line needs 15, the name's row 21.
+	local made = {}
+	local function fontObj(name, path, size, flags)
+		local f = { name = name }
+		function f:SetFont(p, sz, fl) self.path, self.size, self.flags = p, sz, fl end
+		function f:GetFont() return self.path, self.size, self.flags end
+		if path then f:SetFont(path, size, flags) end
+		_G[name] = f; made[#made + 1] = name
+		return f
+	end
+	local realCreate = _G.CreateFont
+	_G.CreateFont = function(name) return fontObj(name) end
+	fontObj("GameFontHighlightSmall", "Fonts\\FRIZQT__.TTF", 11, ""); fontObj("GameFontNormal", "Fonts\\FRIZQT__.TTF", 13, "")
+	local n, M, V = boot({ layout = "split", w = 460, prof = { splitGear = true } })
+	n.Fonts:Name("GameFontHighlightSmall"); n.Fonts:Name("GameFontNormal")
+	check(n.Fonts:LaneLineNeed() == 15 and n.Fonts:LaneNeed() == 21, ("with the game's fonts at 11 and 13: a line of values needs 15, the name's row 21 (%s, %s)"):format(tostring(n.Fonts:LaneLineNeed()), tostring(n.Fonts:LaneNeed())))
+	check(n.View.LaneHeight("under") == 36 and n.View.LaneRowUp("under") == 7.5, "a header with the line is 36 then, its first row 7.5 up (" .. tostring(n.View.LaneHeight("under")) .. ")")
+	if V.laneMode == "under" then
+		local ok, bad = allTall(n, V, 36)
+		check(ok, "and so they are drawn " .. bad)
+	end
+	check((n.errors or 0) == 0, "no errors")
+	_G.CreateFont = realCreate
+	for _, name in ipairs(made) do _G[name] = nil end
+	_G.BagSmithDB = nil
+end
+
 ------------------------------------------------------------------------
 -- 6. A refill in place
 ------------------------------------------------------------------------
