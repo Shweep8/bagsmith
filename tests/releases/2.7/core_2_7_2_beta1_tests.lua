@@ -101,6 +101,13 @@ do
 	local View = n.View
 	check(View.C.LANE_H == 26 and View.LANE_SHORT == 20, "a header is 26 with V over AH, 20 without")
 	check(View.LaneHeight(true) == 26 and View.LaneHeight(false) == 20 and View.LaneHeight(nil) == 20, "View.LaneHeight: 26 tall, 20 short, at 100% Text Size")
+	-- whatever one line needs (a larger typeface than the game's 12, a Text Size past today's 150%): between 20 and 26
+	local realNeed = n.Fonts.LaneNeed
+	n.Fonts.LaneNeed = function() return 40 end
+	check(View.LaneHeight(false) == 26, "a short header is never taller than a stacked one, whatever its text needs (" .. tostring(View.LaneHeight(false)) .. ")")
+	n.Fonts.LaneNeed = function() return 5 end
+	check(View.LaneHeight(false) == 20, "nor shorter than 20 (the Equip and Clear buttons are 18)")
+	n.Fonts.LaneNeed = realNeed
 	local P = View.SECTION_PAD
 	check(P.air == 4 and P.under == 0 and P.rows == 4 and P.side == 14, ("the room around a section: 4 under its header, nothing more under its icons, 4 between Compact View's rows, 14 side by side (%s, %s, %s, %s)"):format(tostring(P.air), tostring(P.under), tostring(P.rows), tostring(P.side)))
 	check(View.C.GAP == 6, "(the icons' own gap is 6, as it was: what is left under a section's last row)")

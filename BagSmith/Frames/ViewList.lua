@@ -2236,11 +2236,11 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		if inRow then y = rowBottom end
 	end
 	for i = pinIdx + 1, #pinPool do pinPool[i]:Hide() end
-	-- (2.7.2-beta1) into headers of this pass's height; whether the values want V over AH is kept for View:Refresh,
-	-- which lays out once more when that is not the height the headers have
-	local format, wantsTall = writeHeaderValues(headerInfos, not self.laneTall)
+	-- (2.7.2-beta1) whether the values chose V over AH is kept for View:Refresh, which lays out once more when that is
+	-- not the height these headers have (so two lines written here into short headers never reach the screen)
+	local format = writeHeaderValues(headerInfos)
 	self.laneFormat = format
-	self.laneWant = (format == "stacked" or wantsTall) and true or false
+	self.laneWant = format == "stacked"
 	self.headerInfos = headerInfos   -- (2.6.0-beta5) for View:RefreshHeaderValues
 	self.animate = false
 	self:HideUnused(usedSet, host)
