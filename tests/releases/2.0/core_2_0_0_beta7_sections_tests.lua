@@ -173,7 +173,7 @@ local SKINS = { "modern", "classic" }
 -- help line this set reads from a widget, the constant holds a line break where the space between two sentences was,
 -- as the widget now does, with a note on it; the words are the same. This one is the first.)
 local OPENING = "Group your items into sections.\nClick a header to collapse it, and drag headers to reorder them."
-local VALUES_HELP = "Each section's header shows what its items are worth: V for vendor, and AH when you have a price addon like Auctionator. Turn it off for cleaner headers. You can still hover a section's name to see the values. At smaller widths this is displayed as a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #1)
+local VALUES_HELP = "Each section's header shows what its items are worth: V for vendor, and AH when you have a price addon like Auctionator. In 'Compact View' the header shows a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t instead: hover or click it for the values. Turn it off for cleaner headers. You can still hover a section's name to see the values."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #1; since 2.7.2-beta2, Shweep's "help text is good": the coin is 'Compact View's)
 -- (by design since 2.0.0-beta8: the callout's line, on Sections and on Custom Sections, and what it adds while Recent
 -- Items is on; and the order above it as steps. Sections' own sentence, in the folded card Which Section an Item Goes
 -- To, was "An item goes to the first of these that fits: its gear set, Junk if you marked it, Favorites if starred,

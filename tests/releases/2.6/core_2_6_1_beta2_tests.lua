@@ -324,7 +324,7 @@ do
 	check(View.BLIZZARD_BAGS_SUB == "Click, then press your bag key to open Blizzard's bags. BagSmith is back when you close them."   -- (by design since 2.6.1-beta3: Shweep, "use the recommended tooltip")
 		and V.btnBlizzard.tipSub() == View.BLIZZARD_BAGS_SUB, "its tooltip says the bag key opens them")   -- (the mouse on it, the Controller UI on: still two steps)
 	-- (by design since 2.7.0-beta1: there is no 2.6.1; its card's words are 2.7's now, checked in the 2.7 set)
-	local e = WN.ENTRIES[1]
+	local e = (function(W) for _, x in ipairs(W.ENTRIES) do if x.v == "2.7.0" then return x end end return { items = {} } end)(WN)   -- (by design since 2.7.2-beta3, Shweep: "let's have a card now for this in what's new w/ everything in this patch": 2.7.2's card is the first entry now, an update under 2.7's tab; 2.7's own is found by its version)
 	check(e.v == "2.7.0" and #e.items == 6 and e.opens == nil, "the newest card is 2.7's: six items, opening by itself as a new release does")   -- (by design since 2.7.0-beta8: Shweep, "yes can fold 4 into 3" and "keep the new ones": hiding the button is the button's own last sentence, and three items follow it; six in all)
 	local all = table.concat(e.items, " ") .. " " .. e.note
 	check(not all:find("\226\128\148", 1, true) and not all:find("add%-on") and not all:find("in a fight", 1, true) and not all:find("Gamepad", 1, true), "in the words players know")

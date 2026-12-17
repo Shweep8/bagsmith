@@ -1,3 +1,25 @@
+## 2.7.2
+
+Changed:
+- Sections take up less room, so more of your items fit in the same window. Section headers are shorter whenever
+  their values fit on one line, show as a coin, or are turned off. They keep their old height only while V sits
+  above AH. There is also a little less space under each section's icons, between rows of sections in
+  'Compact View', and between sections that sit side by side.
+- With 'Show Section Values' on, a section's values now get a line of their own under its name when there is no
+  room for them beside it, instead of shrinking to a coin. Headers are a little taller while they show that line.
+  The coin is now for 'Compact View', and for columns too narrow for even that line. The help for
+  'Show Section Values' in Settings says so too.
+- What's New has a card for this update, on its own button under the 2.7 tab.
+
+Fixed:
+- Blizzard's own bags no longer open smaller at the bank while BagSmith's bank window is open. This happened if you
+  use Blizzard's bags, with 'Open with the Bag Keybind' off or through the 'Blizzard's Bags' button, and have
+  'Replace the Bank Window' on.
+- After the 'Blizzard's Bags' button, closing Blizzard's bags with your bag key now brings BagSmith back. With
+  Blizzard's bags combined, the reagent bag's own window stayed open, since that key doesn't close it, and the key
+  kept opening Blizzard's bags until you closed them another way. Now BagSmith is back as soon as the main bags
+  close, and any other window of Blizzard's bags is put away with them.
+
 ## 2.7.1
 
 Changed:

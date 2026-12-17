@@ -104,9 +104,27 @@ end
 -- tool tips and if I click i even grab items ... this is BAD! we can't have that") Turning the mouse off on the window
 -- itself left everything inside it (its item slots) taking the mouse, and the game's window layout puts the window back
 -- at its usual place, the top left, whenever it runs. So, while it's concealed: every part of it that takes the mouse
--- or the wheel is turned off (and back on as it was when revealed), it's shrunk to almost nothing, and it's sent off
--- the screen again whenever the game brings it back (Bank.WATCH seconds; never in combat, where it can't be moved).
-Bank.WATCH, Bank.WALK, Bank.TINY, Bank.AWAY = 0.2, 1, 0.001, 4000
+-- or the wheel is turned off (and back on as it was when revealed), it's shrunk to almost nothing (until 2.7.2-beta4,
+-- below), and it's sent off the screen again whenever the game brings it back (never in combat, where it can't be
+-- moved).
+-- (2.7.2-beta3, a player's report through Shweep: Blizzard's own bags beside BagSmith's bank window, "all my bags are
+-- tiny like they are all scaled down to 70% ... They are rendering fine without the bank window open", and his "this is
+-- due to me hiding the games bank bag and you showing the games bags") The game lays out its own bag windows by its
+-- bank window while that is shown: a column of them may not stand left of the bank window's right edge, and when one
+-- would, it draws all of them smaller, down to three quarters. beta3 took the place for the cause and sent the window
+-- off the screen's bottom LEFT (Bank.SIDE), its right edge left of the whole screen; it was off the bottom right.
+-- (2.7.2-beta4, Shweep on beta3: "they are still smaller at bank if you use blizz bags and open bank"; then, of
+-- turning the shrink off by hand, "That command worked") The cause was 2.5.3's shrink. The game puts its bank window
+-- back at its usual place whenever it lays its windows out, and it sets that place divided by the window's own scale,
+-- to keep it where it was on the screen. At a thousandth, the window's left edge was then 16,000 of its own units
+-- from the screen's, and its right edge, which the game's bag layout reads in the window's own units and sets against
+-- the screen's width, was right of everything: every bag at 75% after each of the game's own layouts, wherever
+-- BagSmith sent the window a moment later. So the window is NOT SHRUNK any more: its scale is never touched, and the
+-- game's sums see a bank window as they would its own. What keeps it out of the way: see-through, the mouse and the
+-- wheel off on it and on every part (2.5.3), off the screen's bottom left, and sent back there on the very next frame
+-- after the game moves it (Bank.WATCH 0; it was every 0.2 s), its parts walked again with that.
+Bank.WATCH, Bank.WALK, Bank.AWAY = 0, 1, 4000
+Bank.SIDE = { "TOPRIGHT", "BOTTOMLEFT", -1 }   -- its corner, the screen's corner, and which way from it (-1: left)
 -- every part that takes the mouse (or the wheel) turned off, each noted once to be turned back on (a part the game
 -- turns back on, or makes later, is caught on the next walk)
 local function mouseOff(f, out, depth)
@@ -124,17 +142,19 @@ local function mouseOff(f, out, depth)
 	end
 end
 -- Off the screen, shrunk, and nothing in it taking the mouse; again for anything the game changed since. walk: the
--- parts too (every Bank.WALK seconds; the place and size every Bank.WATCH).
+-- parts too (every Bank.WALK seconds, and whenever it had to be sent back; the place every frame).
 function Bank:Hold(walk)
 	if not (BankFrame and self.concealed) or (InCombatLockdown and InCombatLockdown()) then return end
-	local p, _, _, x = BankFrame:GetPoint(1)
-	if not (p == "TOPLEFT" and x == Bank.AWAY) then
+	local side = Bank.SIDE
+	local p, _, rp, x = BankFrame:GetPoint(1)
+	if not (p == side[1] and rp == side[2] and x == side[3] * Bank.AWAY) then
 		pcall(function()
 			BankFrame:ClearAllPoints()
-			BankFrame:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", Bank.AWAY, -Bank.AWAY)
+			BankFrame:SetPoint(side[1], UIParent, side[2], side[3] * Bank.AWAY, -Bank.AWAY)
 		end)
+		walk = true   -- (2.7.2-beta4) the game just had it on the screen at its own size: its parts looked over at once
 	end
-	if BankFrame.GetScale and BankFrame:GetScale() ~= Bank.TINY then pcall(BankFrame.SetScale, BankFrame, Bank.TINY) end
+	-- (2.7.2-beta4) its scale is the game's own business: never set here (see above)
 	if (BankFrame:GetAlpha() or 0) > 0 then BankFrame:SetAlpha(0) end
 	if walk and self.offList then mouseOff(BankFrame, self.offList, 0) end
 end
@@ -146,7 +166,6 @@ function Bank:Conceal()
 	-- Remember where Blizzard had it, so Reveal can put it back exactly.
 	self.savedPoints = {}
 	for i = 1, (BankFrame.GetNumPoints and BankFrame:GetNumPoints() or 0) do self.savedPoints[i] = { BankFrame:GetPoint(i) } end
-	self.savedScale = BankFrame.GetScale and BankFrame:GetScale() or nil
 	self.offList = { mouse = {}, wheel = {}, isMouse = {}, isWheel = {} }
 	self.concealed = true
 	self:Hold(true)
@@ -166,20 +185,18 @@ end
 function Bank:Reveal()
 	if not BankFrame or not self.concealed then return end
 	-- (2.6.0-beta7, the self-audit) In combat the game refuses to move or size a window it protects, without an error a pcall
-	-- could see: the restore below would then be taken for done, the saved place and size forgotten, and the next
-	-- conceal would save the hold's own (off the screen, a thousandth) as the window's. So in combat it waits for the
-	-- fight's end, still concealed and held (Bank:Hold does nothing in combat either).
+	-- could see: the restore below would then be taken for done, the saved place forgotten, and the next conceal would
+	-- save the hold's own (off the screen) as the window's. So in combat it waits for the fight's end, still concealed
+	-- and held (Bank:Hold does nothing in combat either).
 	if InCombatLockdown and InCombatLockdown() then self.revealOwed = true; return end
 	self.revealOwed = nil
 	if self.watch then self.watch:SetScript("OnUpdate", nil) end
 	BankFrame:SetAlpha(1)
 	BankFrame:EnableMouse(true)
-	-- (2.5.3) its parts take the mouse and the wheel again, as they did, at its own size
+	-- (2.5.3) its parts take the mouse and the wheel again, as they did
 	for _, c in ipairs(self.offList and self.offList.mouse or {}) do pcall(c.EnableMouse, c, true) end
 	for _, c in ipairs(self.offList and self.offList.wheel or {}) do pcall(c.EnableMouseWheel, c, true) end
 	self.offList = nil
-	if self.savedScale and BankFrame.SetScale then pcall(BankFrame.SetScale, BankFrame, self.savedScale) end
-	self.savedScale = nil
 	-- Back where Blizzard had it (or its usual spot if it had none).
 	pcall(function()
 		BankFrame:ClearAllPoints()

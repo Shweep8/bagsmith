@@ -21,12 +21,18 @@
 		local V = n.Window.main
 		local function headers() local l = {}; for _, h in pairs(n.Buttons.lanes[V.child] or {}) do if h:IsShown() and h.laneId and h.laneId ~= "~recent" then l[#l + 1] = h end end; return l end
 		local function lane(id) for _, h in ipairs(headers()) do if h.laneId == id then return h end end end
-		local realW
+		local realW, realSub
 		-- (mock text is 6 px a letter: one title's width stands in for a column with less room)
-		local function setTitle(w)
+		-- (by design since 2.7.2-beta2, Shweep: "build the values line under the name": with no room beside the name the
+		-- values now get a line of their own under it; the coin is for a column too narrow for even that line, which
+		-- narrow stands in for: the values' own line made longer than the header. The four formats and the header's
+		-- height for each are the 2.7.2-beta2 set's.)
+		local function setTitle(w, narrow)
 			local h = lane("GearSoulbound")
 			realW = realW or h.text.GetStringWidth
+			realSub = realSub or h.sub.GetStringWidth
 			h.text.GetStringWidth = w and function() return w end or realW
+			h.sub.GetStringWidth = narrow and function() return 900 end or realSub
 			n:RefreshViews(true); M.runTimers()
 		end
 		-- what a header shows: "one", "stacked", "coin", or "mixed"/"none"
@@ -50,7 +56,7 @@
 			if not widths.stacked and all("stacked") then widths.stacked = w end
 		end
 		check(widths.stacked ~= nil, S .. "(setup) a width where every header stacks its values (" .. tostring(widths.stacked) .. ")")
-		local function go(kind) setTitle(widths[kind] or nil) end
+		local function go(kind) setTitle(widths[kind] or nil, kind == "coin") end
 		local kinds = { "one", "stacked", "coin" }
 		for _, from in ipairs(kinds) do
 			for _, to in ipairs(kinds) do

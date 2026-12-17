@@ -77,8 +77,11 @@ end
 	-- (by design since 1.9.4: Shweep's sentence at the end, with the coin drawn inline)
 	-- (by design since 2.0.0-beta7: the Sections page is redone and this help is behind the row's (i), word for word,
 	-- as its one line under the row's own name; it was a line under the row, which is hidden now)
+	-- (by design since 2.7.2-beta2, Shweep: "the info tooltip prob needs to help players understand they only get a coin
+	-- in compact view (icons view)", and of the words put to him "help text is good": the coin's sentence names
+	-- 'Compact View', where the coin is, and how to read it; the coin is still drawn inline, once)
 	local help = c and c.info and c.info:IsShown() and #c.info.lines == 1 and c.info.lines[1] or nil
-	check(c and c.info and c.info.title == "Show Section Values" and not c.help:IsShown() and help == "Each section's header shows what its items are worth: V for vendor, and AH when you have a price addon like Auctionator. Turn it off for cleaner headers. You can still hover a section's name to see the values. At smaller widths this is displayed as a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t.", "its help, as planned, with Shweep's sentence about the coin (by design since 2.0.0-beta7: behind its (i))")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #1)
+	check(c and c.info and c.info.title == "Show Section Values" and not c.help:IsShown() and help == "Each section's header shows what its items are worth: V for vendor, and AH when you have a price addon like Auctionator. In 'Compact View' the header shows a coin |TInterface\\MoneyFrame\\UI-GoldIcon:0|t instead: hover or click it for the values. Turn it off for cleaner headers. You can still hover a section's name to see the values.", "its help, as planned, with Shweep's sentence about the coin (by design since 2.0.0-beta7: behind its (i))")   -- (by design since 2.3.0-beta1: the plain-words pass, batch 5 #1)
 	check(help and help:find("|TInterface\\MoneyFrame\\UI-GoldIcon:0|t", 1, true) and help:find("UI-GoldIcon", 1, true) and select(2, help:gsub("|T", "")) == 1, "the coin in it: the same gold coin texture the headers use, once")
 	local r
 	for _, w in ipairs(P.pools.check) do if w:IsShown() and w.key == "remember" then r = w end end

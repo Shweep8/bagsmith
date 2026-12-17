@@ -23,15 +23,20 @@
 		local function lane(id) for _, h in ipairs(headers()) do if h.laneId == id then return h end end end
 		check(V.twoColumn and lane("GearSoulbound") and lane("GearBoE"), S .. "(setup) Split View, narrow, with the gear split")
 		-- (mock text is 6 px a letter: one long title stands in for a column too narrow, as in Split View at 440)
-		local realW
-		local function setTitle(id, w)
+		-- (by design since 2.7.2-beta2, Shweep: "build the values line under the name": a name too long for its values
+		-- beside it now gets them on a line of their own under it; the coin is for a column too narrow for even that
+		-- line, which narrow stands in for here: the values' own line made longer than the header)
+		local realW, realSub
+		local function setTitle(id, w, narrow)
 			local h = lane(id)
 			realW = realW or h.text.GetStringWidth
+			realSub = realSub or h.sub.GetStringWidth
 			h.text.GetStringWidth = w and function() return w end or realW
+			h.sub.GetStringWidth = narrow and function() return 900 end or realSub
 		end
 		local all = headers()
 		check(#all >= 4 and lane("GearBoE").sub:IsShown() and lane("GearBoE").sub.text == "V: " .. n.Money(300) .. ", AH: " .. n.Money(5000), S .. "(control) with room: one line")
-		setTitle("GearSoulbound", 260); n:RefreshViews(true); M.runTimers()
+		setTitle("GearSoulbound", 260, true); n:RefreshViews(true); M.runTimers()
 		all = headers()
 		local coins = 0
 		for _, h in ipairs(all) do if h.valCoin and h.valCoin:IsShown() and not h.sub:IsShown() and not h.vAmt:IsShown() then coins = coins + 1 end end
@@ -51,7 +56,7 @@
 		local sw = lane("GearSoulbound")
 		check(sw.valCoin.ah == "-", S .. "soulbound gear has no AH value: its coin says AH: -")
 		for w=0,250,5 do
-            setTitle("GearSoulbound",260); n:RefreshViews(true); M.runTimers()
+            setTitle("GearSoulbound",260,true); n:RefreshViews(true); M.runTimers()
             setTitle("GearSoulbound",w); n:RefreshViews(true); M.runTimers()
             local stacked, stale=0,0
             for _,h in ipairs(headers()) do

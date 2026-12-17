@@ -57,16 +57,23 @@ do
 	for i = 1, 3 do slots[i] = real(CreateFrame("Button", nil, scroll), true, false) end
 	local buy = real(BankFrame.BankPanel.PurchaseButton, true, false)
 	BF:ClearAllPoints(); BF:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -116)   -- (the game's place for it)
-	local function away() local p, _, _, x = BF:GetPoint(1); return p == "TOPLEFT" and x == n.Bank.AWAY end
+	-- (by design since 2.7.2-beta3, a player's report through Shweep: Blizzard's own bags were drawn at three quarters
+	-- beside BagSmith's bank window, because the game lays them out by its bank window's right edge: the hidden window
+	-- is parked off the screen's bottom left now, its top right corner there; it was off the bottom right)
+	local function away() local p, _, rp, x = BF:GetPoint(1); return p == "TOPRIGHT" and rp == "BOTTOMLEFT" and x == -n.Bank.AWAY end
 	local function anyMouse() for _, s in ipairs(slots) do if s.mouseOn then return true end end return buy.mouseOn end
 	M.fire("BANKFRAME_OPENED"); M.runTimers(); M.runTimers()
 	check(n.Bank.concealed and away(), "at the bank: the game's bank window off the screen")
-	check(BF.scaleNow == n.Bank.TINY and (BF.alpha or BF:GetAlpha()) == 0, "shrunk to almost nothing, and see-through")
+	-- (by design since 2.7.2-beta4, Shweep on beta3: "they are still smaller at bank if you use blizz bags and open bank",
+	-- and of turning the shrink off by hand, "That command worked": the hidden window is no longer shrunk, because the
+	-- game places it by its own scale and its bag layout then took it for standing right of everything; its scale is
+	-- never touched now. It is still see-through, mouse off, and sent off the screen, on the next frame)
+	check(BF.scaleNow == 1 and n.Bank.TINY == nil and (BF.alpha or BF:GetAlpha()) == 0, "its size left as the game has it, and see-through")
 	check(not anyMouse() and not BF.mouseOn and not scroll.wheelOn, "nothing in it takes the mouse (its slots, its buy button) or the wheel")
 	-- the game's layout puts it back at its place: off the screen again a moment later
 	BF:ClearAllPoints(); BF:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -116); BF:SetScale(1)
 	for _ = 1, 15 do M.tick() end
-	check(away() and BF.scaleNow == n.Bank.TINY, "the game put it back: off the screen and shrunk again a moment later")
+	check(away() and BF.scaleNow == 1, "the game put it back: off the screen again a moment later, its size untouched")
 	-- a slot the game makes later, or turns back on: off on the next walk
 	local late = real(CreateFrame("Button", nil, scroll), true, false)
 	slots[1].mouseOn = true

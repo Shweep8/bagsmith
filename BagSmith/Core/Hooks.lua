@@ -448,6 +448,19 @@ function Hooks:BlizzardBagsShown()
 	end
 	return false
 end
+-- (2.7.2-beta6) One of Blizzard's MAIN bag windows is on the screen: the combined one, or the backpack's own. (The
+-- reagent bag's window, and with separate bags each other bag's, are not: see the visit's end, below.)
+function Hooks:BlizzardMainBagsShown()
+	for _, f in ipairs(blizzardBagFrames()) do
+		local ok, shown = pcall(f.IsShown, f)
+		if ok and shown and not (f.GetParent and f:GetParent() == parked) then
+			if f == _G.ContainerFrameCombinedBags then return true end
+			local okID, id = pcall(f.GetID, f)
+			if okID and id == ns.BACKPACK then return true end
+		end
+	end
+	return false
+end
 -- Each of Blizzard's bag frames tells BagSmith when it closes (hooked once each; frames the game makes later are picked
 -- up at the next visit). The visit ends a frame later, so the press that closed them doesn't open BagSmith as well. A
 -- frame only tells when it was on the screen, so a visit can't end before Blizzard's bags have been open.
@@ -597,6 +610,27 @@ function Hooks:Disarm()
 end
 -- The visit is over once none of Blizzard's bags is showing: BagSmith stands in again. In combat their frames can't be
 -- parked, so it waits for combat's end (and stays a visit until then: the bag key keeps opening Blizzard's bags).
+-- (2.7.2-beta5 and beta6, Shweep: "if you click 'blizzard's bags' button and then close those bags w/ bag keybind 'b'
+-- then you are stuck with blizzards bags opening w/ subsequent 'b' keybind presses until you close them w/ esc or the
+-- click close"; his /bs debug from the game: the bag key on TOGGLEBACKPACK, the game's bags combined, and after that
+-- key "visiting true bags shown true", "6 bag 5 visible true") The click opens every one of the game's bags, which with
+-- its bags combined is two windows, the combined one and the reagent bag's own; Toggle Backpack, Forever's stock action
+-- for B, closes only the combined one; a bag of Blizzard's was still on the screen, so the visit went on. beta5 made
+-- the click open only what that key closes; his answer: "what if the player actually really does expect that to open
+-- up all of their blizzard bags? ... I don't think it really solves the exact problem". So the click opens them all,
+-- as since 2.7.0, and THE VISIT ENDS WHEN THE MAIN BAGS CLOSE: the combined window, or the backpack's own, whatever
+-- closed it. Another of Blizzard's bag windows still on the screen then is put out of sight as BagSmith stands in
+-- again (ApplyReplace: under the hidden frame, where the game still counts it open, as every bag of the game's is
+-- while BagSmith stands in).
+-- With the Controller UI on the rule is as it was, every bag closed (his word: "we can handle it one way for
+-- controller and a different way for keyboard"): there the click opens nothing itself, the game's own bag command
+-- opens the combined window alone, and hiding one of the game's bag windows from BagSmith's code is what the game
+-- refused there in 2.6.1-beta1.
+local function visitDone()
+	if padOn() then return not Hooks:BlizzardBagsShown() end
+	return not Hooks:BlizzardMainBagsShown()
+end
+Hooks.VisitDone = visitDone   -- (for the tests)
 local function over(why)
 	Hooks.visiting, Hooks.armed, Hooks.readyOpened = false, false, nil
 	Hooks:ApplyReplace()
@@ -604,7 +638,7 @@ local function over(why)
 	ns:Fire("BLIZZARD_VISIT_ENDED")   -- (the gamepad's keys follow: Core/Controller.lua)
 end
 function Hooks:EndVisitIfClosed()
-	if not self.visiting or self:BlizzardBagsShown() then return end
+	if not self.visiting or not visitDone() then return end
 	if InCombatLockdown() then ns:Safely("blizzardVisit", function() Hooks:EndVisitIfClosed() end); return end
 	over("Blizzard's bags closed")
 end
@@ -612,7 +646,7 @@ end
 -- screen (not opened yet, or closed in combat): the visit is over. On the screen: they stay, BagSmith never closes
 -- them, and the visit lasts until the player does.
 function Hooks:EndVisit()
-	if not self.visiting or self:BlizzardBagsShown() then return end
+	if not self.visiting or not visitDone() then return end
 	if InCombatLockdown() then ns:Safely("blizzardVisitEnd", function() Hooks:EndVisit() end); return end
 	over("BagSmith stands in again")
 end

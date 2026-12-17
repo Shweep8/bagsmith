@@ -218,7 +218,18 @@ for _, skin in ipairs({ "modern", "classic" }) do
 			if f == "coin" then check(has(hover(h.valCoin), "AH: -"), skin .. ", " .. w .. " px (coin): " .. label .. "'s coin says AH: -") end
 		end
 	end
-	check(seen.words and seen.stacked and seen.coin, skin .. ": (the names gave the three formats: one line, stacked and the coin)")
+	-- (by design since 2.7.2-beta2, Shweep: "build the values line under the name": the longest names now put the
+	-- values on a line of their own under the name, in the same words as one line; the coin is for a column too narrow
+	-- for even that line, which the line itself made longer than the header stands in for)
+	check(seen.words and seen.stacked and not seen.coin, skin .. ": (the names gave one line, stacked, and the line under the name)")
+	header(V, "Consumables").sub.GetStringWidth = function() return 900 end
+	V:Refresh(true)
+	check(shows(header(V, "Trade Goods")) == "coin", skin .. ": (and with no room for that line either: the coin)")
+	for _, label in ipairs({ "Quest", "Gear" }) do
+		local h = header(V, label)
+		local f, _, ah = shows(h)
+		check(f == "coin" and ah == "-" and has(hover(h.valCoin), "AH: -"), skin .. ", the coin: " .. label .. "'s says AH: - (" .. tostring(f) .. ", " .. tostring(ah) .. ")")
+	end
 	check((n.errors or 0) == 0, skin .. ": no errors")
 end
 

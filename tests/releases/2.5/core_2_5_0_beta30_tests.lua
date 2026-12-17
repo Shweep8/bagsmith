@@ -110,13 +110,24 @@ do
 	end
 	-- the near side (Shweep: "should still go to handle if going toward the tabs directly and handle is between"): a row
 	-- end toward the tabs level with the handle goes to the handle, as since beta23
+	-- (by design since 2.7.2-beta1: sections take less room, and at this window's height no row stood level with the
+	-- handle any more; the height is tried until one does, found rather than assumed)
 	local near
-	local els = C:Elements(V)
-	for _, e in ipairs(els) do
-		if e.item and C:AtRowEdge(els, e, "left") then
-			local _, _, _, bh = e.b:GetRect()
-			if math.abs(midY(e.b) - hy) <= bh / 2 then near = e.b end
+	for _, fixH in ipairs({ 640, 616, 628, 604, 592, 652, 664 }) do
+		if fixH ~= 640 then
+			_G.BagSmithDB = nil
+			n, M, pad, N, V, C = boot({ tabsCollapsible = true, fixH = fixH })
+			_, h = C:EdgePieces(V)
+			hy = midY(h)
 		end
+		local els = C:Elements(V)
+		for _, e in ipairs(els) do
+			if e.item and C:AtRowEdge(els, e, "left") then
+				local _, _, _, bh = e.b:GetRect()
+				if math.abs(midY(e.b) - hy) <= bh / 2 then near = e.b end
+			end
+		end
+		if near then break end
 	end
 	check(near ~= nil and pad.go(near, "left") == h, "toward the tabs from a row level with the handle: the handle, as before (" .. nm(V, C, near and pad.go(near, "left")) .. ")")
 end

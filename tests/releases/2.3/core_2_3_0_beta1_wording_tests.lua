@@ -180,9 +180,14 @@ pin("B4 #7", SP, [["Item Level Color", "The color of the item level.")]], [["The
 ------------------------------------------------------------------------
 -- Batch 5: Settings > Sections, Dynamic Sections and Custom Sections
 ------------------------------------------------------------------------
-pin("B5 #1", SP, "Each section's header shows what its items are worth: V for vendor, and AH when you have a price addon like Auctionator. Turn it off for cleaner headers. You can still hover a section's name to see the values. At smaller widths this is displayed as a coin",
-	"AH while the AH Price column is on")
-check(src(SP):find("At smaller widths this is displayed as a coin |TInterface\\\\MoneyFrame\\\\UI-GoldIcon:0|t.", 1, true), "B5 #1: his last sentence, with the coin, is as it was")
+-- (by design since 2.7.2-beta2, Shweep: "the info tooltip prob needs to help players understand they only get a coin in
+-- compact view (icons view)", and of the words put to him "help text is good": the batch's plain words are kept, and
+-- his sentence about the coin now says where the coin is, 'Compact View', and how to read it; it said "At smaller
+-- widths this is displayed as a coin")
+pin("B5 #1", SP, "Each section's header shows what its items are worth: V for vendor, and AH when you have a price addon like Auctionator. In 'Compact View' the header shows a coin",
+	{ "AH while the AH Price column is on", "At smaller widths this is displayed as a coin |T" })
+check(src(SP):find("instead: hover or click it for the values. Turn it off for cleaner headers. You can still hover a section's name to see the values.\", { info = true })", 1, true), "B5 #1: the rest of the batch's words are as they were")
+check(src(SP):find("In 'Compact View' the header shows a coin |TInterface\\\\MoneyFrame\\\\UI-GoldIcon:0|t instead: hover or click it for the values.", 1, true), "B5 #1: the sentence about the coin, with the coin drawn in it")
 pin("B5 #2", SP, [["Applies when Sections is set to Combined or By Bag. By Section always gives keys their own section."]], [["When Sections is set to Combined or By Bag.]])
 pin("B5 #3", SP, "and the ones below it show below. With the other two choices, its place doesn't matter.", "The other two choices pass over it.")
 pin("B5 #4", SP, "Works with Split View and Compact View, under Icons View Layout in Settings > Style.", "For Split View and Compact View, in Settings > Style.", 2)

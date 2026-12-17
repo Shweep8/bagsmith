@@ -401,17 +401,17 @@ do
 	pin(n, M, { "Consumables", "TradeGoods" })
 	local full = V.child:GetWidth()
 	check(n.db.splitViewPinnedWide == false and V.pinnedShare == "split" and not V.twoColumn, "(setup) All, Split View, Full-Width Pinned off, two sections pinned")
-	check(rows(n, V):find("^Consumables w292 | TradeGoods w292 // ~all w" .. full) ~= nil, "Split View in All: the two pinned sections share a row, and All Items keeps the full width: " .. rows(n, V))
+	check(rows(n, V):find("^Consumables w293 | TradeGoods w293 // ~all w" .. full) ~= nil, "Split View in All: the two pinned sections share a row, and All Items keeps the full width: " .. rows(n, V))   -- (by design since 2.7.2-beta1, Shweep: "go from 16 to 14": the gap between sections side by side)
 	-- a third has nothing to share with: the full width
 	pin(n, M, { "Quest" })
-	check(rows(n, V):find("^Consumables w292 | TradeGoods w292 // Quest w" .. full .. " // ~all w" .. full) ~= nil, "three pinned: the first two share, the third has the row to itself: " .. rows(n, V))
+	check(rows(n, V):find("^Consumables w293 | TradeGoods w293 // Quest w" .. full .. " // ~all w" .. full) ~= nil, "three pinned: the first two share, the third has the row to itself: " .. rows(n, V))   -- (by design since 2.7.2-beta1, Shweep: "go from 16 to 14": the gap between sections side by side)
 	pin(n, M, { "Other" })
-	check(rows(n, V):find("^Consumables w292 | TradeGoods w292 // Quest w292 | Other w292 // ~all w" .. full) ~= nil, "four pinned: two rows of two: " .. rows(n, V))
+	check(rows(n, V):find("^Consumables w293 | TradeGoods w293 // Quest w293 | Other w293 // ~all w" .. full) ~= nil, "four pinned: two rows of two: " .. rows(n, V))   -- (by design since 2.7.2-beta1, Shweep: "go from 16 to 14": the gap between sections side by side)
 	-- Full-Width Pinned on: each a row of its own, as before this beta
 	n:Set("splitViewPinnedWide", true); M.runTimers(); n:RefreshViews(true); M.runTimers()
 	check(V.pinnedShare == nil and rows(n, V):find("^Consumables w" .. full .. " // TradeGoods w" .. full .. " // Quest w" .. full .. " // Other w" .. full .. " // ~all w" .. full) ~= nil, "Full-Width Pinned on: each pinned section a full row: " .. rows(n, V))
 	n:Set("splitViewPinnedWide", false); M.runTimers(); n:RefreshViews(true); M.runTimers()
-	check(rows(n, V):find("^Consumables w292 | TradeGoods w292 // Quest w292 | Other w292") ~= nil, "off again: sharing again")
+	check(rows(n, V):find("^Consumables w293 | TradeGoods w293 // Quest w293 | Other w293") ~= nil, "off again: sharing again")   -- (by design since 2.7.2-beta1, Shweep: "go from 16 to 14": the gap between sections side by side)
 	-- a highlight behind a pinned section is as wide as the section, not the row
 	n:Set("pinnedHighlight", true); M.runTimers(); n:RefreshViews(true); M.runTimers()
 	local wide = 0
@@ -447,7 +447,7 @@ do
 		local sum, cnt = 0, 0
 		for w in line:gmatch(" w(%d+)") do sum = sum + tonumber(w); cnt = cnt + 1 end
 		if cnt >= 2 then sharedRows = sharedRows + 1 end
-		if sum + (cnt - 1) * 16 ~= full then filled = false end
+		if sum + (cnt - 1) * 14 ~= full then filled = false end   -- (by design since 2.7.2-beta1, Shweep: "go from 16 to 14": the gap between sections side by side)
 	end
 	check(sharedRows >= 1 and filled, "(each of their rows is filled to the window's width, the shared one too)")
 	n:Set("splitViewPinnedWide", true); M.runTimers(); n:RefreshViews(true); M.runTimers()
@@ -475,7 +475,7 @@ do
 	n, M, V = start({ splitView = true, grp = "type" })
 	pin(n, M, { "Consumables" })
 	full = V.child:GetWidth()
-	check(V.twoColumn and V.pinnedShare == nil and rows(n, V):find("^Consumables w292 | ") ~= nil, "By Section, Split View: a pinned section shares its row as before: " .. rows(n, V))
+	check(V.twoColumn and V.pinnedShare == nil and rows(n, V):find("^Consumables w293 | ") ~= nil, "By Section, Split View: a pinned section shares its row as before: " .. rows(n, V))   -- (by design since 2.7.2-beta1, Shweep: "go from 16 to 14": the gap between sections side by side)
 	n:Set("splitViewPinnedWide", true); M.runTimers(); n:RefreshViews(true); M.runTimers()
 	check(rows(n, V):find("^Consumables w" .. full .. " // ") ~= nil, "and with Full-Width Pinned on it has the row, as before")
 	check((n.errors or 0) == 0, "no errors")
