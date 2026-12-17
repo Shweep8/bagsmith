@@ -9,6 +9,12 @@ Changed:
   room for them beside it, instead of shrinking to a coin. Headers are a little taller while they show that line.
   The coin is now for 'Compact View', and for columns too narrow for even that line. The help for
   'Show Section Values' in Settings says so too.
+- What's New has a card for this update, on its own button under the 2.7 tab.
+
+Fixed:
+- Blizzard's own bags no longer open smaller at the bank while BagSmith's bank window is open. This happened if you
+  use Blizzard's bags, with 'Open with the Bag Keybind' off or through the 'Blizzard's Bags' button, and have
+  'Replace the Bank Window' on.
 
 ## 2.7.1
 

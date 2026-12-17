@@ -57,7 +57,10 @@ do
 	for i = 1, 3 do slots[i] = real(CreateFrame("Button", nil, scroll), true, false) end
 	local buy = real(BankFrame.BankPanel.PurchaseButton, true, false)
 	BF:ClearAllPoints(); BF:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -116)   -- (the game's place for it)
-	local function away() local p, _, _, x = BF:GetPoint(1); return p == "TOPLEFT" and x == n.Bank.AWAY end
+	-- (by design since 2.7.2-beta3, a player's report through Shweep: Blizzard's own bags were drawn at three quarters
+	-- beside BagSmith's bank window, because the game lays them out by its bank window's right edge: the hidden window
+	-- is parked off the screen's bottom left now, its top right corner there; it was off the bottom right)
+	local function away() local p, _, rp, x = BF:GetPoint(1); return p == "TOPRIGHT" and rp == "BOTTOMLEFT" and x == -n.Bank.AWAY end
 	local function anyMouse() for _, s in ipairs(slots) do if s.mouseOn then return true end end return buy.mouseOn end
 	M.fire("BANKFRAME_OPENED"); M.runTimers(); M.runTimers()
 	check(n.Bank.concealed and away(), "at the bank: the game's bank window off the screen")

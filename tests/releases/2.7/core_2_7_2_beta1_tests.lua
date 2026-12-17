@@ -364,7 +364,9 @@ do
 	end
 	check(not long and not dash, "no line over 116 characters, no dashes")
 	check(not flat:find("'Settings", 1, true) and not flat:find("in a fight", 1, true) and not flat:find("add%-on") and not flat:find("pixel", 1, true), "the words players know, and no talk of pixels")
-	check(not slurp("BagSmith/Frames/WhatsNew.lua"):find('v = "2.7.2"', 1, true), "no What's New entry for the patch (none asked for)")
+	-- (by design since 2.7.2-beta3, Shweep: "let's have a card now for this in what's new w/ everything in this patch":
+	-- the patch has its card; none had been asked for until then)
+	check(select(2, slurp("BagSmith/Frames/WhatsNew.lua"):gsub('v = "2%.7%.2"', "")) == 1, "one What's New entry for the patch")
 	local settings = slurp("BagSmith/Frames/SettingsPanel.lua")
 	check(not settings:find("LANE_SHORT", 1, true) and not settings:find("SECTION_PAD", 1, true), "no setting for it (Shweep: \"no setting\")")
 end

@@ -289,7 +289,10 @@ do
 	BF.SetScale = function(self, s) self.scaleNow = s end
 	BF.GetScale = function(self) return self.scaleNow end
 	local Bank = n.Bank
-	local function away() local p, _, _, x = BF:GetPoint(1); return p == "TOPLEFT" and x == Bank.AWAY end
+	-- (by design since 2.7.2-beta3, a player's report through Shweep: Blizzard's own bags were drawn at three quarters
+	-- beside BagSmith's bank window, because the game lays them out by its bank window's right edge: the hidden window
+	-- is parked off the screen's bottom left now, its top right corner there; it was off the bottom right)
+	local function away() local p, _, rp, x = BF:GetPoint(1); return p == "TOPRIGHT" and rp == "BOTTOMLEFT" and x == -Bank.AWAY end
 	-- (boot opened the bank before these were in place: closed and opened again, so the conceal saves this place and size)
 	M.fire("BANKFRAME_CLOSED"); settle()
 	BF:ClearAllPoints(); BF:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -116); BF:SetScale(0.9)

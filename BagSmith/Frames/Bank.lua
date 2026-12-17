@@ -106,7 +106,16 @@ end
 -- at its usual place, the top left, whenever it runs. So, while it's concealed: every part of it that takes the mouse
 -- or the wheel is turned off (and back on as it was when revealed), it's shrunk to almost nothing, and it's sent off
 -- the screen again whenever the game brings it back (Bank.WATCH seconds; never in combat, where it can't be moved).
+-- (2.7.2-beta3, a player's report through Shweep: Blizzard's own bags beside BagSmith's bank window, "all my bags are
+-- tiny like they are all scaled down to 70% ... They are rendering fine without the bank window open", and his "this is
+-- due to me hiding the games bank bag and you showing the games bags") It was sent off the screen's bottom right. The
+-- game lays out its own bag windows by its bank window while that is shown: a column of them may not stand left of the
+-- bank window's right edge, and when one would, it draws all of them smaller, down to three quarters. From off the
+-- right, that edge was right of everything, so every bag of the game's own opened at BagSmith's bank was drawn at 75%.
+-- Off the screen's bottom LEFT now (Bank.SIDE): its right edge is left of the whole screen, and the game's bags are
+-- laid out as they are away from the bank.
 Bank.WATCH, Bank.WALK, Bank.TINY, Bank.AWAY = 0.2, 1, 0.001, 4000
+Bank.SIDE = { "TOPRIGHT", "BOTTOMLEFT", -1 }   -- its corner, the screen's corner, and which way from it (-1: left)
 -- every part that takes the mouse (or the wheel) turned off, each noted once to be turned back on (a part the game
 -- turns back on, or makes later, is caught on the next walk)
 local function mouseOff(f, out, depth)
@@ -127,11 +136,12 @@ end
 -- parts too (every Bank.WALK seconds; the place and size every Bank.WATCH).
 function Bank:Hold(walk)
 	if not (BankFrame and self.concealed) or (InCombatLockdown and InCombatLockdown()) then return end
-	local p, _, _, x = BankFrame:GetPoint(1)
-	if not (p == "TOPLEFT" and x == Bank.AWAY) then
+	local side = Bank.SIDE
+	local p, _, rp, x = BankFrame:GetPoint(1)
+	if not (p == side[1] and rp == side[2] and x == side[3] * Bank.AWAY) then
 		pcall(function()
 			BankFrame:ClearAllPoints()
-			BankFrame:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", Bank.AWAY, -Bank.AWAY)
+			BankFrame:SetPoint(side[1], UIParent, side[2], side[3] * Bank.AWAY, -Bank.AWAY)
 		end)
 	end
 	if BankFrame.GetScale and BankFrame:GetScale() ~= Bank.TINY then pcall(BankFrame.SetScale, BankFrame, Bank.TINY) end
