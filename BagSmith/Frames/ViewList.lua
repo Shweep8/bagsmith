@@ -596,7 +596,31 @@ end
 View.COMPACT_COIN_ROOM = COIN + 8   -- the coin and a gap before it: part of a compact section's minimum width
 -- (1.9.4-beta2) Show Section Values: off, no header shows its values (no words, no coin); the name's hover does
 function View.SectionValuesShown() return not (ns.db and ns.db.sectionValues == false) end
-local function writeHeaderValues(infos)
+-- (2.7.2-beta1, Shweep: "when vendor and ah prices are not shown in section headers, (turned off, or the coin is shown
+-- due to space) can we reduce overall section height?", then "whenever values aren't stacked, no setting") A section's
+-- header was 26 tall in every window, and the only thing on it that needs 26 is V over AH, the stacked values below.
+-- Everything else (the name, the count and pin, the arrow, a bag's or a gear set's icon, the coin, the Equip and Clear
+-- buttons at 18) has room in 20. So a window's headers are LANE_H only while its values are stacked, and
+-- View.LANE_SHORT otherwise: values off, the coin, one line, no price addon. One height for the whole window, as the
+-- values are one format for the whole window. Above 100% Text Size the short header grows with its title, never past
+-- LANE_H, which is what every header was before.
+View.LANE_SHORT = 20
+function View.LaneHeight(tall)
+	if tall then return LANE_H end
+	local need = ns.Fonts and ns.Fonts.LaneNeed and ns.Fonts:LaneNeed() or View.LANE_SHORT
+	return math.min(LANE_H, math.max(View.LANE_SHORT, need))
+end
+-- The room around a section in Icons view (2.7.2-beta1, Shweep on his Compact View at Icon Size 24, where a row of
+-- sections was 70 tall for 24 of icons: "can we slightly reduce padding between sections?", then "1. your suggestions
+-- 2. all views", and of the side gap "go from 16 to 14"). air: under a header, over its icons (as it was). under:
+-- under a section's last row of icons, after that row's own gap (it was 2, so 8 in all; 6 now, in every view). rows:
+-- between rows of sections in Compact View (it was 8). side: between sections side by side, Split View's two columns
+-- and a Compact View row (it was 16).
+View.SECTION_PAD = { air = 4, under = 0, rows = 4, side = 14 }
+-- Writes every header's values in one format for the window and answers which: "single" (one line), "stacked" (V over
+-- AH), "coin", or nil when no header shows values that way. oneLine: the headers have one line's room (View.LANE_SHORT),
+-- so V over AH is passed over for the coin; the second answer is then true when stacked is what would have been chosen.
+local function writeHeaderValues(infos, oneLine)
 	-- Compact categories: the coin (hover or click for the values; the heading's own tooltip shows them too).
 	-- Specials still use their existing notes and controls, with a full row to fit them.
 	local shown = View.SectionValuesShown()
@@ -671,8 +695,9 @@ local function writeHeaderValues(infos)
 		return true
 	end
 	local formats = { function(i) return single(i, "V: " .. i.v .. (i.ah and (", AH: " .. i.ah) or "")) end }
-	if anyAH then formats[#formats + 1] = stacked end
-	formats[#formats + 1] = coin
+	local names = { "single" }
+	if anyAH then formats[#formats + 1] = stacked; names[#names + 1] = "stacked" end
+	formats[#formats + 1] = coin; names[#names + 1] = "coin"
 	-- Recent: "Recent (23) [Clear Recent]   also in their sections". Everything
 	-- counts toward the fit; when it's short of room the words on the right go
 	-- first (the header's tooltip still explains the copies), then the button
@@ -695,15 +720,22 @@ local function writeHeaderValues(infos)
 		-- A gear set with nothing in your bags: where its items are instead.
 		if i.emptySet then single(i, i.setNote or "") end
 	end
-	local chosen = formats[#formats]
-	for _, f in ipairs(formats) do
+	local chosen, name, any = formats[#formats], names[#names], false
+	for k, f in ipairs(formats) do
 		local all = true
 		for _, i in ipairs(infos) do
-			if not i.recent and not i.emptyCustom and not i.emptySet and not f(i) then all = false; break end
+			if not i.recent and not i.emptyCustom and not i.emptySet then
+				any = true
+				if not f(i) then all = false; break end
+			end
 		end
-		if all then chosen = f; break end
+		if all then chosen, name = f, names[k]; break end
 	end
+	-- (2.7.2-beta1) V over AH needs the taller header: with one line's room, the coin for now (the values a hover away)
+	local wantsStack = name == "stacked"
+	if wantsStack and oneLine then chosen, name = formats[#formats], names[#names] end
 	for _, i in ipairs(infos) do if not i.recent and not i.emptyCustom and not i.emptySet then chosen(i) end end
+	return any and name or nil, (wantsStack and oneLine and any) and true or false
 end
 
 -- (2.0.0-beta2) The items a sheet would show from this window's own live items, whichever sheet is open now: for the
@@ -940,6 +972,7 @@ View.REFILL_WHY = {
 	combat = "locked in combat", cleaning = "Clean Up is running", held = "holding still under your mouse",
 	pointer = "your mouse is over the window", empty = "nothing laid out yet", moved = "something moved",
 	rows = "a row changed since the last layout",
+	headers = "the section values need a second line now",   -- (2.7.2-beta1)
 }
 function View:RefillWhyNot(reason, force, bagsChanged, cached, cleaning, sigNow)
 	if reason ~= "items" or force then return "asked" end
@@ -1005,7 +1038,9 @@ function View:RefreshHeaderValues(shown)
 			i.ah = ah and (total > 0 and ns.Money(total) or "-") or nil
 		end
 	end
-	writeHeaderValues(infos)
+	-- (2.7.2-beta1) into headers as tall as they are; true when the values now want V over AH and the headers are short
+	local _, wantsTall = writeHeaderValues(infos, not self.laneTall)
+	return wantsTall
 end
 function View:Refresh(force, reason)
 	local memo = ns.AH:BeginPass()
@@ -1041,8 +1076,13 @@ refresh = function(self, force, reason)
 	if not whyNot and not self:RefillSame(shown) then whyNot = "rows" end
 	self.refillWhy = whyNot
 	if reason == "items" and not force and whyNot then ns:Debug("%s not refilled in place: %s", self.name, View.REFILL_WHY[whyNot] or whyNot) end
+	-- (2.7.2-beta1) the values are refilled with the rows; if they have outgrown one line (V over AH, where a short
+	-- header has no room), this is a full layout after all, with the taller headers
+	if not whyNot and self:RefreshHeaderValues(shown) then
+		whyNot = "headers"; self.refillWhy = whyNot
+		ns:Debug("%s not refilled in place: %s", self.name, View.REFILL_WHY[whyNot])
+	end
 	if not whyNot then
-		self:RefreshHeaderValues(shown)
 		self:UpdateFooter(bagInfo)
 		if self.bagBar and ns.BagBar then ns.BagBar:UpdateStatus(self.bagBar) end
 		if self.bankBar and ns.BagBar then for _, b in ipairs(self.bankBar.slots or {}) do if b:IsShown() then ns.BagBar:SlotCount(b) end end end
@@ -1115,10 +1155,22 @@ refresh = function(self, force, reason)
 	self:LayoutHeader(plan)
 	if self.isMain then self:UpdateTotalRow(shown, plan) end   -- (1.9.0-beta8) Global Inventory's Total row
 	local height
-	if self.isMain and ns.ui.global then   -- (1.9.0-beta6) Global Inventory's sections: BagSmith's defaults
-		height = ns:WithDefaultSections(self.Layout, self, shown, all, plan, width, bagInfo, bank, cached)
-	else
-		height = self:Layout(shown, all, plan, width, bagInfo, bank, cached)
+	local function layout()
+		if self.isMain and ns.ui.global then   -- (1.9.0-beta6) Global Inventory's sections: BagSmith's defaults
+			return ns:WithDefaultSections(self.Layout, self, shown, all, plan, width, bagInfo, bank, cached)
+		end
+		return self:Layout(shown, all, plan, width, bagInfo, bank, cached)
+	end
+	height = layout()
+	-- (2.7.2-beta1) The headers were laid out as tall as the window's values needed last time (self.laneTall), and the
+	-- values' format is only known once every header is placed (self.laneWant). When the two differ (the first layout
+	-- with a price addon in a narrow window, a window resized across the width where V and AH stop fitting on one line),
+	-- once more at the right height. The format follows the width and the words, not the headers' height, so the second
+	-- pass settles it.
+	if (self.laneWant and true or false) ~= (self.laneTall and true or false) then
+		self.laneTall = self.laneWant and true or false
+		for _, f in ipairs(self.used or {}) do if f.laneId and f.anim then f.anim:Stop() end end   -- (a header sliding to where the first pass put it)
+		height = layout()
 	end
 	-- The list ends at the bottom of its last row: no padding below it, so
 	-- there is nothing to scroll past.
@@ -1775,7 +1827,9 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	-- left to right, top to bottom; each pair is top-aligned and the row is as
 	-- tall as its taller section. Falls back to one column when a half can't
 	-- fit MIN_HALF_ICONS icons. Recent pairs like any other section.
-	local COL_GAP, MIN_HALF_ICONS = 16, 4
+	local SPAD = View.SECTION_PAD
+	local COL_GAP, MIN_HALF_ICONS = SPAD.side, 4   -- (2.7.2-beta1) 14 between two sections side by side (it was 16)
+	local laneH = View.LaneHeight(self.laneTall)   -- (2.7.2-beta1) this window's headers: 26 only while V sits over AH
 	local halfW = math.floor((width - COL_GAP) / 2)
 	-- (2.3.0-beta2, the maintainer's word on Auto Width: Icons Across counts the whole window) both halves keep halfW, and
 	-- under Auto Width the right one stands against the list's right edge, any spare room going in the gap between them
@@ -2029,7 +2083,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 				end
 			end
 			h:ClearAllPoints()
-			h:SetSize(colW, LANE_H)
+			h:SetSize(colW, laneH)
 			h:SetPoint("TOPLEFT", host, "TOPLEFT", x0, -y)
 			if h.lastY and h.lastY ~= y and h.host == host and self.animate then
 				h.slide:SetOffset(0, y - h.lastY)
@@ -2038,7 +2092,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			h.lastY, h.host = y, host
 			h:Show()
 			used[#used + 1] = h; usedSet[h] = true
-			y = y + LANE_H + (iconMode and 4 or 0)   -- icon rows get a little air under the header
+			y = y + laneH + (iconMode and SPAD.air or 0)   -- icon rows get a little air under the header
 		end
 		if open then
 			local function buttonFor(r)
@@ -2063,7 +2117,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 						used[#used + 1] = b; usedSet[b] = true
 					end
 				end
-				y = y + math.ceil(#lane.items / perRow) * (cell + GAP) + 2
+				y = y + math.ceil(#lane.items / perRow) * (cell + GAP) + SPAD.under   -- (2.7.2-beta1) the rows' own gap, and no more
 			else
 				for _, r in ipairs(lane.items) do
 					local b = buttonFor(r)
@@ -2114,10 +2168,10 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 					+ ((lane.recent or lane.emptyCustom or lane.noteOnly or not View.SectionValuesShown()) and 0 or View.COMPACT_COIN_ROOM),   -- (1.9.4-beta1) the coin
 				fullWidth = (lane.recent and db.splitViewRecentWide) or (lane.pinnedSection and db.splitViewPinnedWide) or lane.gearSet or lane.noteOnly or lane.emptyCustom }   -- (1.9.1-beta2) Full-Width Pinned
 		end
-		local planned = ns.CompactCategories.Rows(boxes, width, cell, GAP, gutter, COL_GAP, LANE_H + 4 + 2 + 8)
+		local planned = ns.CompactCategories.Rows(boxes, width, cell, GAP, gutter, COL_GAP, laneH + SPAD.air + SPAD.under + SPAD.rows)   -- (what a row of sections costs besides its icons)
 		ns.CompactCategories.Justify(planned, boxes, width, cell, GAP, gutter, COL_GAP)   -- (1.9.0-beta6) rows fill the width
 		for rowIndex, row in ipairs(planned) do
-			if rowIndex > 1 then y = y + 8 end
+			if rowIndex > 1 then y = y + SPAD.rows end   -- (2.7.2-beta1) 4 between rows of sections (it was 8)
 			local x, bottom = 0, y
 			for _, p in ipairs(row) do
 				bottom = math.max(bottom, placeLane(list[p.index], x, p.width, y, p.across, asCompact))
@@ -2182,7 +2236,11 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		if inRow then y = rowBottom end
 	end
 	for i = pinIdx + 1, #pinPool do pinPool[i]:Hide() end
-	writeHeaderValues(headerInfos)
+	-- (2.7.2-beta1) into headers of this pass's height; whether the values want V over AH is kept for View:Refresh,
+	-- which lays out once more when that is not the height the headers have
+	local format, wantsTall = writeHeaderValues(headerInfos, not self.laneTall)
+	self.laneFormat = format
+	self.laneWant = (format == "stacked" or wantsTall) and true or false
 	self.headerInfos = headerInfos   -- (2.6.0-beta5) for View:RefreshHeaderValues
 	self.animate = false
 	self:HideUnused(usedSet, host)

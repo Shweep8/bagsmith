@@ -1,3 +1,11 @@
+## 2.7.2
+
+Changed:
+- Sections take up less room, so more of your items fit in the same window. Section headers are shorter whenever
+  their values fit on one line, show as a coin, or are turned off. They keep their old height only while V sits
+  above AH. There is also a little less space under each section's icons, between rows of sections in
+  'Compact View', and between sections that sit side by side.
+
 ## 2.7.1
 
 Changed:

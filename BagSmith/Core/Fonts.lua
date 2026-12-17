@@ -224,6 +224,11 @@ function Fonts:RowNeed()
 	local b = base.GameFontHighlightSmall
 	return math.floor((b and b[2] or 10) * self:Scale() + 0.5) + 10
 end
+-- (2.7.2-beta1) The height a section's header needs for one line: its title's size and 8 of air (20 at 100%).
+function Fonts:LaneNeed()
+	local b = base.GameFontNormal
+	return math.floor((b and b[2] or 12) * self:Scale() + 0.5) + 8
+end
 
 -- (1.9.0-beta8, Shweep: Footer Text Size) the footer's own copies (BagSmithFooterFont_<template>): the same face as
 -- the item text, sized by Footer Text Size (ns.db.footerTextScale, 80% to 150%) instead of Text Size
