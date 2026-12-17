@@ -137,7 +137,7 @@ for _, skin in ipairs(SKINS) do
 	for _, across in ipairs({ 13, 14, 20 }) do
 		n:Set("autoWidth", true); n:Set("iconsAcross", across); frames(M, 10)
 		local width = V.planWidth
-		local halfW = math.floor((width - 16) / 2)
+		local halfW = math.floor((width - 14) / 2)   -- (by design since 2.7.2-beta1, Shweep: "go from 16 to 14": the gap between sections side by side)
 		local lefts, rights, other = 0, 0, 0
 		for _, p in ipairs(placed(V, G)) do
 			if p.head then
@@ -151,9 +151,9 @@ for _, skin in ipairs(SKINS) do
 		-- Auto Width off: as Split View has always placed them
 		n:Set("autoWidth", false); frames(M, 10)
 		local w2 = V.planWidth
-		local h2 = math.floor((w2 - 16) / 2)
+		local h2 = math.floor((w2 - 14) / 2)   -- (by design since 2.7.2-beta1, Shweep: "go from 16 to 14": the gap between sections side by side)
 		local okOld = true
-		for _, p in ipairs(placed(V, G)) do if p.head and not near(p.x, 0) and not near(p.x, h2 + 16) then okOld = false end end
+		for _, p in ipairs(placed(V, G)) do if p.head and not near(p.x, 0) and not near(p.x, h2 + 14) then okOld = false end end
 		check(okOld, skin .. ", " .. across .. " across, Auto Width off: the right half where it always was")
 		check((n.errors or 0) == 0, skin .. ", " .. across .. " across: no errors")
 	end

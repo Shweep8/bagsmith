@@ -752,7 +752,16 @@ function C:Link(view, refresh)
 		end
 		-- (2.5.0-beta24) a note's button under the list's items (Gear Sets' New Gear Set), else the line rule, else what's
 		-- under the list area (C:BelowList)
-		if n.DOWN == nil then n.DOWN = self:AreaBelow(view, e, area) or self:LineFrom(view, e.b, "DOWN") or self:BelowList(view, self:ListX(view, e)) end
+		-- (2.7.2-beta1) A row out of the list's sight stands, on the screen, among whatever is under the list (the tabs,
+		-- the footer), so the line rule from where it stands could pass the tabs for a footer button beside it: which
+		-- of the two it found turned on how tall the list happened to be (shorter sections moved the 2.5.0-beta24 set's
+		-- last row from under the footer to beside it). For such a row, straight to what is right under the list; in
+		-- sight, the line rule as before. (The link is made again when the row is chosen and scrolled into view.)
+		if n.DOWN == nil then
+			local st = byB[e.b]
+			local seen = not (st and st.inView == false)
+			n.DOWN = self:AreaBelow(view, e, area) or (seen and self:LineFrom(view, e.b, "DOWN")) or self:BelowList(view, self:ListX(view, e))
+		end
 	end
 	-- (2.5.0-beta6) the buttons above the list, in rows; the list's first row leads up to them
 	local changed = self:LinkTop(view, els, want) and true or false

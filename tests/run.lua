@@ -2961,11 +2961,11 @@ end)()
 	check(#one >= 4 and one[1].points[1][4] == 0 and one[2].points[1][4] == 0, "one column: every section starts at the left edge")
 	nF:Set("splitView", true); nF:RefreshViews(true)
 	local two = headers(main)
-	local halfW = math.floor((700 - 16) / 2)
+	local halfW = math.floor((700 - 14) / 2)   -- (by design since 2.7.2-beta1, Shweep: "go from 16 to 14": the gap between sections side by side)
 	local zOk = true
 	for i, h in ipairs(two) do
 		local x, y = h.points[1][4], -h.points[1][5]
-		if (i % 2 == 1 and x ~= 0) or (i % 2 == 0 and (x ~= halfW + 16 or y ~= -two[i - 1].points[1][5])) then zOk = false end
+		if (i % 2 == 1 and x ~= 0) or (i % 2 == 0 and (x ~= halfW + 14 or y ~= -two[i - 1].points[1][5])) then zOk = false end
 		if h.w ~= halfW then zOk = false end
 	end
 	check(main.twoColumn and zOk, "two columns: sections fill left, right, then the next row; each pair top-aligned, each header half wide")
@@ -2981,7 +2981,7 @@ end)()
 	for _, b in ipairs(nF.Buttons.all) do
 		if b:IsShown() and b.mode == "cell" and b.points[1] then
 			local x = b.points[1][4]
-			if not (x + 37 <= halfW or x >= halfW + 16) then inside = false end
+			if not (x + 37 <= halfW or x >= halfW + 14) then inside = false end
 		end
 	end
 	check(inside, "icons stay inside their own column")
@@ -2994,7 +2994,7 @@ end)()
 	check(not main.twoColumn, "Sections: All ignores the setting")
 	nF:Set("grp", "type"); nF:RefreshViews(true)
 	main:ToggleLane(two[1].laneId)
-	check(main.twoColumn and headers(main)[2].points[1][4] == halfW + 16, "a collapsed section keeps its place in the columns")
+	check(main.twoColumn and headers(main)[2].points[1][4] == halfW + 14, "a collapsed section keeps its place in the columns")
 	main:ToggleLane(two[1].laneId)
 
 	-- 2) AH Price column.
@@ -3065,7 +3065,7 @@ end)()
 	nF:Set("recentWindow", "session")
 	nF:Set("splitView", true); nF:RefreshViews(true)
 	hs = headers(main)
-	check(hs[1].laneId == "~recent" and hs[1].w == halfW and hs[1].points[1][4] == 0 and hs[2].points[1][4] == halfW + 16 and -hs[2].points[1][5] == -hs[1].points[1][5],
+	check(hs[1].laneId == "~recent" and hs[1].w == halfW and hs[1].points[1][4] == 0 and hs[2].points[1][4] == halfW + 14 and -hs[2].points[1][5] == -hs[1].points[1][5],
 		"Icon Split View: Recent takes the first left slot and pairs like any section")
 	nF:Set("splitView", false)
 	nF:Set("grp", "none"); nF:RefreshViews(true)
