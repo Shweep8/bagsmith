@@ -4,6 +4,8 @@ Changed:
 - 'Dim Junk' now dims every grey item, also ones a vendor won't buy, such as a note you can read. They already sat
   in the Junk section, but stayed in full color beside the junk around them. The coin on junk and 'Sell All Junk'
   are unchanged: they still cover grey items a vendor buys, and anything you marked as junk.
+- In the Disenchant Helper, a price that isn't known yet now shows as a ? instead of a few words that didn't fit
+  their columns. Hover the item to see which price is missing and how to get it.
 - What's New has a card for this update, on its own button under the 2.7 tab.
 
 Fixed:

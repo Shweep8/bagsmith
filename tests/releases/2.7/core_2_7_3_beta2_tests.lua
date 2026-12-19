@@ -339,7 +339,7 @@ do
 	local WN = n.WhatsNew
 	local e = WN.ENTRIES[1]
 	check(e.v == "2.7.3" and e.heading == "BagSmith 2.7.3" and WN.ENTRIES[2].v == "2.7.2" and WN.ENTRIES[3].v == "2.7.0", "the newest entry is 2.7.3's, above 2.7.2's and 2.7.0's")
-	check(#e.items == 3, "three items: everything in the patch (" .. #e.items .. ")")
+	check(#e.items == 4, "four items: everything in the patch (" .. #e.items .. ")")   -- (by design since 2.7.3: the release added the ?, as the patch's last change)
 	for i, want in ipairs(ITEMS) do check(e.items[i] == want, "item " .. i .. ", word for word: " .. tostring(e.items[i])) end
 	check(e.opens == nil and e.note == nil and e.art == nil and e.remind == nil, "an ordinary update's card: it does not open by itself, and has no note, picture or reminder")
 	local text = table.concat(e.items, " ")

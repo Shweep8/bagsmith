@@ -112,7 +112,7 @@
 	-- a material with no price: the verdict is unknown and names the material
 	prices[11082] = nil; DE:Refresh()
 	byId = {}; for _, e in ipairs(DE.entries) do byId[e.itemID] = e end
-	check(byId[7002].verdict == "unknown" and byId[7002].missing == 11082 and DE:ValueText(byId[7002].mats, "mats", byId[7002]) == "no price yet" and DE.NoPriceTip("Greater Astral Essence"):find("run an Auctionator scan", 1, true), "a material without a price makes the verdict unknown, names the material, and the tooltip says to scan")
+	check(byId[7002].verdict == "unknown" and byId[7002].missing == 11082 and DE:ValueText(byId[7002].mats, "mats", byId[7002]) == "?" and DE.NoPriceTip("Greater Astral Essence"):find("run an Auctionator scan", 1, true), "a material without a price makes the verdict unknown, names the material, and the tooltip says to scan")   -- (by design since 2.7.3, Shweep: "a simple ? with a tool tip that uses less space is better": ? where it said "no price yet")
 	prices[11082] = 900
 	-- no Auctionator: dashes, the install note, and "your call" verdicts
 	local savedA = _G.Auctionator; _G.Auctionator = nil; DE:Refresh()

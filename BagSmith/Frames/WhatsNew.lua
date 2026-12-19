@@ -32,6 +32,8 @@ WN.ENTRIES = {
 		"|cfffac775Your Items After a Bank Visit:|r after using the 'Blizzard's Bags' button and then visiting the bank, the game could refuse to use some items until a /reload, like learning a recipe or putting a spike on a shield. BagSmith no longer causes this, and the button still opens Blizzard's bags in one click.",
 		"|cfffac775All Your Grey Items Dimmed:|r with 'Dim Junk' on, every grey item is dimmed now, even ones a vendor won't buy. The coin still marks only what 'Sell All Junk' will sell.",
 		"|cfffac775Helper Lists with a Gamepad:|r in the Loot Helper and the Disenchant Helper, Up and Down now always go through the list row by row. In the Disenchant Helper, Down from the last row goes to 'Results', and Up from there goes back to the list.",
+		-- (2.7.3, the release: "everything in this patch", as 2.7.2's card had it, so the ? his last test asked for too)
+		"|cfffac775A Tidier Disenchant Helper:|r a price that isn't known yet now shows as a ?, instead of words that didn't fit. Hover the item to see which price is missing and how to get it.",
 	} },
 	-- (2.7.2-beta3, Shweep: "let's have a card now for this in what's new w/ everything in this patch") 2.7.2's card, the
 	-- patch's changes: the sections' room (beta1), the values' own line (beta2), Blizzard's bags at the bank
