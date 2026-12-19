@@ -244,6 +244,18 @@ do
 	H.visiting = false
 	check((n.errors or 0) == 0, "no errors")
 	_G.BagSmithDB = nil
+	-- made hidden (a frame of the game's starts shown), and never made in combat
+	n, M, G, settle = boot()
+	H = n.Hooks
+	M.combat = true
+	check(H:Clicker() == nil and not H.clicker and secure() == nil, "asked for in combat: not made, and not given up on")
+	M.combat = false
+	M.allStartShown = true
+	local made = H:Clicker()
+	M.allStartShown = nil
+	check(made ~= nil and made == secure() and not made:IsShown() and made:GetAttribute("macrotext") == "", "made out of combat: hidden, with nothing to press yet")
+	check(H:Clicker() == made, "(once)")
+	_G.BagSmithDB = nil
 end
 
 ------------------------------------------------------------------------
@@ -280,7 +292,7 @@ do
 	n, M, G, settle = boot({ pad = true })
 	H, V, BAR = n.Hooks, n.Window.main, G.bar
 	n.Window:Show(); settle()
-	check(H:OfferClick(V.btnBlizzard) == false and secure() == nil and not H.clicker, "the Controller UI on: no secure button, not even made")
+	check(BAR.hover(V.btnBlizzard) == nil and H:OfferClick(V.btnBlizzard) == false and secure() == nil and not H.clicker, "the Controller UI on: no secure button, not even made")
 	at = #G.calls + 1
 	BAR.mouseClick(V.btnBlizzard); settle()
 	check(H.visiting == true and not n.Window:IsShown() and onScreen(G) == "" and #BAR.clicks == 0 and not called(G, at):find("Open", 1, true), "its click: BagSmith stands aside and nothing is pressed or called")
@@ -290,7 +302,7 @@ do
 	n, M, G, settle = boot({ without = { MainMenuBarBackpackButton = true } })
 	H, V, BAR = n.Hooks, n.Window.main, G.bar
 	n.Window:Show(); settle()
-	check(H:ClickMacro() == nil and H:OfferClick(V.btnBlizzard) == false, "no backpack button on the client: nothing to press, no secure button")
+	check(H:ClickMacro() == nil and BAR.hover(V.btnBlizzard) == nil and H:OfferClick(V.btnBlizzard) == false and not H.clicker, "no backpack button on the client: nothing to press, no secure button")
 	log = #M.log + 1
 	BAR.mouseClick(V.btnBlizzard); settle()
 	check(H.visiting == true and not n.Window:IsShown() and said(M, log):find(TWO_STEPS, 1, true) ~= nil, "the two steps")
