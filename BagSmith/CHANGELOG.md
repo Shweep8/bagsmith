@@ -11,9 +11,9 @@ Fixed:
   some items until a /reload, such as learning a recipe or putting a shield spike on a shield. BagSmith no longer
   causes this. The button still opens Blizzard's bags in one click. If you hold a modifier key or have an item on
   your pointer when you click it, it asks you to press your bag key instead.
-- With a gamepad, Up and Down in the Loot Helper, the Disenchant Helper and the DE Exclusion List now always go
-  through the list row by row, all the way to its end. Before, Down could leave the list early if you had scrolled
-  it with the mouse wheel, or if the Disenchant Helper was sized very short.
+- With a gamepad, Up and Down in the Loot Helper, the Disenchant Helper and their lists (both Exclusion Lists and
+  Protected Items) now always go through the list row by row, all the way to its end. Before, Down could leave the
+  list early if you had scrolled it with the mouse wheel, or if the Disenchant Helper was sized very short.
 - With a gamepad, Down from the Disenchant Helper's last row now goes to 'Results' instead of round to the top of
   the window, and Up from 'Results' or 'Close' goes back to the list.
 

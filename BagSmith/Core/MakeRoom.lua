@@ -173,6 +173,7 @@ local function listWindow(kind)
 	ns:CloseOnEscape(f, function() f:Hide() end)   -- (1.5.4) Escape closes it like its Close button
 	ns:CombatWindow(f)   -- (1.5.6) fades in combat like the bags window
 	-- (2.5.0-beta14) with a controller: handed over (the Disenchant Helper's list always was; these two never were)
+	f.ctlPage = true   -- (2.7.3-beta2) Up and Down keep to the list's rows while it has any that way (C:PagePick)
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end
 	MR[spec.frameKey] = f
 	return f

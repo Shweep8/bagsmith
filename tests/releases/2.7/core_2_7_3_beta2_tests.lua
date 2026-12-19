@@ -278,6 +278,30 @@ do
 	end
 	check((n.errors or 0) == 0, "the DE Exclusion List: no errors")
 end
+-- the Loot Helper's two lists, made alike: the Loot Exclusion List and Protected Items
+for _, kind in ipairs({ "never", "protect" }) do
+	local n, M, pad, N = S.boot({ skin = "modern", makeRoom = true })
+	local MR, C = n.MakeRoom, n.Controller
+	local t = kind == "never" and MR:Never() or MR:Protected()
+	for i = 1, 20 do t[7200 + i] = true end
+	if kind == "never" then MR:ManageNever() else MR:ManageProtected() end
+	settle(M)
+	local f = MR[MR.LISTS[kind].frameKey]
+	local rows = {}
+	for _, r in ipairs(f and f.rows or {}) do if r:IsShown() then rows[#rows + 1] = r.remove end end
+	check(f and f:IsShown() and #rows == 20, kind .. ": (setup) the list with 20 items (" .. #rows .. ")")
+	check(f and f.ctlPage == true and f.ctlUnder == nil, kind .. ": it asks for the page rule")
+	if f and #rows == 20 then
+		local path, out = walk(M, pad, N, f, rows, rows[1], "down")
+		check(inOrder(path, 2, 20) and out == f.close, kind .. ": Down from the first item: every item in turn, then 'Close', as before")
+		f.scroll:SetVerticalScroll(0); C:LinkLines(f); settle(M, 2)
+		local _, edge = shownEnds(N, rows, f.scroll)
+		local at = indexOf(rows, edge)
+		pad.current = edge; C:LinkLines(f)
+		check(at > 1 and at < 20 and N.move(N.stops(f), edge, "down") == rows[at + 1], kind .. ": the list at its top, the gamepad on its last item showing, the list not following: Down goes to the next item")
+	end
+	check((n.errors or 0) == 0, kind .. ": no errors")
+end
 do
 	local n, M = S.boot({ skin = "modern" })
 	n.SettingsPanel:Show(); settle(M)
@@ -381,7 +405,8 @@ do
 	local de = slurp("BagSmith/Core/Disenchant.lua"):gsub("%-%-[^\n]*", "")
 	check(de:find("f.ctlPage, f.ctlUnder = true, f.scroll", 1, true) ~= nil, "the Disenchant Helper asks for both")
 	check(select(2, de:gsub("f%.ctlPage = true", "")) == 1, "the DE Exclusion List asks for the page rule")
-	check(slurp("BagSmith/Core/MakeRoom.lua"):gsub("%-%-[^\n]*", ""):find("\tf.ctlPage = true\n", 1, true) ~= nil, "the Loot Helper asks for the page rule")
+	local mr = slurp("BagSmith/Core/MakeRoom.lua"):gsub("%-%-[^\n]*", "")
+	check(select(2, mr:gsub("\tf%.ctlPage = true", "")) == 2, "the Loot Helper and its two lists ask for the page rule")
 	local log = slurp("BagSmith/CHANGELOG.md")
 	local sec = ("\n" .. log):match("\n## 2%.7%.3\n(.-)\n## 2%.7%.2\n") or ""
 	local flat = sec:gsub("\n  ", " ")
@@ -390,7 +415,7 @@ do
 	check(changed:find("\n- 'Dim Junk' now dims every grey item, also ones a vendor won't buy, such as a note you can read.", 1, true) ~= nil, "Changed: 'Dim Junk'")
 	check(changed:find("The coin on junk and 'Sell All Junk' are unchanged", 1, true) ~= nil, "what it leaves as it was")
 	check(changed:find("\n- What's New has a card for this update, on its own button under the 2.7 tab.", 1, true) ~= nil, "Changed: the card")
-	check(fixed:find("\n- With a gamepad, Up and Down in the Loot Helper, the Disenchant Helper and the DE Exclusion List now always go through the list row by row, all the way to its end.", 1, true) ~= nil, "Fixed: row by row in the helpers' lists")
+	check(fixed:find("\n- With a gamepad, Up and Down in the Loot Helper, the Disenchant Helper and their lists (both Exclusion Lists and Protected Items) now always go through the list row by row, all the way to its end.", 1, true) ~= nil, "Fixed: row by row in the helpers' lists")
 	check(fixed:find("\n- With a gamepad, Down from the Disenchant Helper's last row now goes to 'Results' instead of round to the top of the window, and Up from 'Results' or 'Close' goes back to the list.", 1, true) ~= nil, "Fixed: the Disenchant Helper's corner buttons")
 	local first, then_ = fixed:find("\n- After using the 'Blizzard's Bags' button", 1, true), fixed:find("\n- With a gamepad, Up", 1, true)
 	check(first and then_ and first < then_, "beta1's fix first")
