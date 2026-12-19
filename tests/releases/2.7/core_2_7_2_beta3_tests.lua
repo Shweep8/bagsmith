@@ -139,8 +139,9 @@ local ITEMS = {
 do
 	local n = boot()
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
-	check(e.v == "2.7.2" and e.heading == "BagSmith 2.7.2" and WN.ENTRIES[2].v == "2.7.0", "the newest entry is 2.7.2's, right above 2.7.0's")
+	local e = (function(W) for _, x in ipairs(W.ENTRIES) do if x.v == "2.7.2" then return x end end return { items = {} } end)(WN)   -- (by design since 2.7.3-beta2: 2.7.3's card above it)
+	local at = 0; for i, x in ipairs(WN.ENTRIES) do if x == e then at = i end end
+	check(e.v == "2.7.2" and e.heading == "BagSmith 2.7.2" and WN.ENTRIES[at + 1] and WN.ENTRIES[at + 1].v == "2.7.0", "2.7.2's entry, right above 2.7.0's")   -- (by design since 2.7.3-beta2: no longer the newest)
 	check(#e.items == 4, "four items: everything in the patch (" .. #e.items .. ")")   -- (by design since 2.7.2-beta5: the patch's last fix has its item too, after these three)
 	for i, want in ipairs(ITEMS) do check(e.items[i] == want, "item " .. i .. ", word for word: " .. tostring(e.items[i])) end
 	check(e.opens == nil and e.note == nil and e.art == nil and e.remind == nil, "an ordinary update's card: it does not open by itself, and has no note, picture or reminder")
@@ -163,7 +164,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	-- someone updating from 2.7.1: nothing opens by itself; NEW says there is something to read
 	local n, M = boot({ whatsNewSeen = "2.7.1", whatsNewButtonSeen = "2.7.1" }, { skin = skin })
 	local WN = n.WhatsNew
-	local e = WN.ENTRIES[1]
+	local e = (function(W) for _, x in ipairs(W.ENTRIES) do if x.v == "2.7.2" then return x end end return { items = {} } end)(WN)   -- (by design since 2.7.3-beta2: 2.7.3's card above it)
 	check(#WN:UnseenReleases() == 0 and WN:UnseenOpener() == nil and not WN:Pending(), S .. "updating from 2.7.1: nothing is waiting to open")
 	ToggleAllBags(); M.runTimers(); M.runTimers()
 	check(not (BagSmithWhatsNew and BagSmithWhatsNew:IsShown()), S .. "the bags open: the card does not")
@@ -191,9 +192,9 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	ToggleAllBags(); M.runTimers(); M.runTimers()
 	f = BagSmithWhatsNew
 	check(f and f:IsShown() and f.entries[f.sel].v == "2.7.0" and f.sub == nil, S .. "it opens on 2.7's own notes, not on the update's")
-	check(WN:PatchNew(WN.ENTRIES[1]) == true, S .. "with NEW on the update's button")
+	check(WN:PatchNew((function(W) for _, x in ipairs(W.ENTRIES) do if x.v == "2.7.2" then return x end end return { items = {} } end)(WN)) == true, S .. "with NEW on the update's button")
 	WN:Close(); M.runTimers()
-	check(WN:PatchNew(WN.ENTRIES[1]) == false, S .. "closing the card counts the update as seen too, as for every update")
+	check(WN:PatchNew((function(W) for _, x in ipairs(W.ENTRIES) do if x.v == "2.7.2" then return x end end return { items = {} } end)(WN)) == false, S .. "closing the card counts the update as seen too, as for every update")
 	check((n.errors or 0) == 0, S .. "no errors")
 	_G.BagSmithDB = nil
 end

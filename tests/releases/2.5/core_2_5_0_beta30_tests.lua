@@ -239,7 +239,13 @@ do
 		if s.inView and s.b.entry then local y = s.y + s.h / 2; if not topY or y > topY then top, topY = s.b, y end end
 	end
 	check(top ~= nil and top ~= rows[1], "(setup) scrolled: another row at the top of the list's view")
-	check(top and pad.go(top, "up") == b, "scrolled: Up from the top row in view goes to Disenchant")
+	-- (by design since 2.7.3-beta2, Shweep: "Yes fix them for the rare cases": Up and Down keep to the list's rows while
+	-- it has any that way, in view or not, C:PagePick; Up leaves the list for Disenchant from its first row)
+	local at = 0
+	for i, r in ipairs(rows) do if r == top then at = i end end
+	check(top and at > 1 and pad.go(top, "up") == rows[at - 1], "scrolled: Up from the top row in view goes to the row above it, out of view")
+	sf:SetVerticalScroll(0); settle(M, 2); C:LinkLines(f); settle(M, 2)
+	check(pad.go(rows[1], "up") == b, "and from the list's first row, to Disenchant")
 end
 
 -- the loot window a disenchant opens (as the beta29 set's): it takes the gamepad and gives it to the player on closing

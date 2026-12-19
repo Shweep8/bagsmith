@@ -1905,12 +1905,73 @@ function C:ScrollOf(b, f)
 	end
 	return nil
 end
+-- (2.7.3-beta2, Shweep: "Yes fix them for the rare cases and the DE issue with the corner buttons") A list with its
+-- buttons under it in the window's corners (the Disenchant Helper's Results and Close): from the list's last row they
+-- are far out of line with the row's middle, so Down went round to the top of the window, and Up from Close passed the
+-- list for a button above it. For a window that names its list (f.ctlUnder, a scroll area): Down from a stop of the
+-- list with none of the list's stops under it goes to the nearest stop under the list (of the nearest row of them, the
+-- one nearest across), before any way round; and Up from each stop on that row goes into the list, to its lowest row
+-- that shows (the stop on it nearest across). Nothing when the list shows no row, or nothing is under it.
+local function nearestAcross(row, x)
+	local best, bestOff
+	for _, st in ipairs(row) do
+		local off = math.abs((st.x + st.w / 2) - x)
+		if not bestOff or off < bestOff - 0.5 then best, bestOff = st, off end
+	end
+	return best
+end
+function C:UnderList(f, want, stops)
+	local sf = f and f.ctlUnder
+	if not sf then return end
+	local l, low = rectOf(sf)   -- (nil while it isn't shown)
+	if not l then return end
+	local under, top = {}, nil
+	for _, st in ipairs(stops) do
+		if st.sf ~= sf and st.inView ~= false and st.y + st.h <= low + TOL then
+			under[#under + 1] = st
+			if not top or st.y + st.h > top then top = st.y + st.h end
+		end
+	end
+	if not top then return end
+	local row = {}
+	for _, st in ipairs(under) do if st.y + st.h >= top - 6 then row[#row + 1] = st end end
+	local inList, lowest = {}, nil
+	for _, st in ipairs(stops) do
+		if st.sf == sf then
+			inList[#inList + 1] = st
+			if st.inView ~= false and (not lowest or st.y < lowest) then lowest = st.y end
+		end
+	end
+	for _, s in ipairs(inList) do
+		local _, sy = middle(s)
+		local below = false
+		for _, t in ipairs(inList) do
+			if t.b ~= s.b then
+				local _, ty = middle(t)
+				if sy - ty > math.max(s.h, t.h) / 2 then below = true; break end
+			end
+		end
+		if not below then
+			local t = nearestAcross(row, middle(s))
+			if t then want[s.b] = want[s.b] or {}; want[s.b].DOWN = t.b end
+		end
+	end
+	if not lowest then return end
+	local bottom = {}
+	for _, st in ipairs(inList) do if st.inView ~= false and st.y <= lowest + 6 then bottom[#bottom + 1] = st end end
+	for _, u in ipairs(row) do
+		local t = nearestAcross(bottom, middle(u))
+		if t then want[u.b] = want[u.b] or {}; want[u.b].UP = t.b end
+	end
+end
 -- A window's or pop-up's stops, linked by the line rule; its own links on top (f.ctlLinks(f, want, stops), which may
--- change want) and any it sets itself left alone (f.ctlSkipLink(b, d)). True when any changed.
+-- change want) and any it sets itself left alone (f.ctlSkipLink(b, d)). True when any changed. (2.7.3-beta2) With the
+-- list its corner buttons stand under, where it names one (C:UnderList), before its own links.
 function C:LinkLines(f)
 	if not (self.enabled and f and f.IsShown and f:IsShown()) or self:Locked() then return false end
 	local stops = self:StopsIn(f)
 	local want = self:LineWant(stops, nil, f, f.ctlPage)
+	if f.ctlUnder then self:UnderList(f, want, stops) end
 	if f.ctlLinks then f.ctlLinks(f, want, stops) end
 	return self:ApplyLines(f, want, f.ctlSkipLink)
 end

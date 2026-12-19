@@ -674,6 +674,7 @@ function DE:NeverWindow()
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithDisenchantNever", UIParent, "BackdropTemplate")
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
+	f.ctlPage = true   -- (2.7.3-beta2) Up and Down keep to the list's rows while it has any that way (C:PagePick)
 	f:SetSize(NW, 360); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end
 	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() f:Hide() end)
@@ -1964,6 +1965,11 @@ function DE:Frame()
 			if type(up) == "table" and up ~= main and up.GetParent and up:GetParent() == fr.cur then n.UP = main end
 		end
 	end
+	-- (2.7.3-beta2, Shweep: "Yes fix them for the rare cases and the DE issue with the corner buttons") Up and Down keep to
+	-- the list's rows while it has any that way, in view or not (C:PagePick: the list wheeled under the gamepad's choice,
+	-- or the window sized so short that two or three rows show); after its last row, Down goes to Results (Right then to
+	-- Close), and Up from Results or Close comes back to the list's lowest row showing (C:UnderList)
+	f.ctlPage, f.ctlUnder = true, f.scroll
 	-- (2.5.0-beta5) with a controller: watched once its own scripts are set (its OnShow is set above, and a set script
 	-- replaces a hook made before it)
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller

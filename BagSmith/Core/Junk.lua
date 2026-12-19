@@ -74,6 +74,16 @@ function J:IsJunk(rec)
 	if J:IsGrey(rec) then return true end
 	return not rec.cached and J:Marked(rec.itemID)
 end
+-- (2.7.3-beta2, Shweep: "Just noticed today that I'm not getting the junk color anymore", then of a photo of his Junk
+-- section, "it actually seems to be specific items"; to dimming every grey item, "yes") What Dim Junk dims: whatever
+-- J:IsJunk takes, and every other grey item. A grey item with no vendor price (a note one can read, a page) sits in
+-- the Junk section, where every grey item goes (Core/Classify.lua), but is not junk to sell, so it had no coin and,
+-- until now, no dimming either: beside dimmed junk it looked like a mistake. The coin and the selling are unchanged.
+function J:LooksJunk(rec)
+	if not rec or rec.empty then return false end
+	if rec.quality == 0 and not rec.qualityUnknown then return true end
+	return J:IsJunk(rec)
+end
 
 -- Why an item can't be marked (for the Junk column's tooltip).
 function J:WhyNot(rec)
@@ -177,7 +187,9 @@ function J:Decorate(b, rec)
 		J:PaintCell(b)
 	end
 	-- Dim Junk Items: icon greyed and faded, row text faded.
-	local dim = junk and ns.db and ns.db.dimJunk and true or false
+	-- (2.7.3-beta2) every grey item and every marked one (J:LooksJunk), a grey item no vendor buys among them. The coin
+	-- above and Sell All Junk keep J:IsJunk's stricter rule: they say what will be sold.
+	local dim = J:LooksJunk(rec) and ns.db and ns.db.dimJunk and true or false
 	b.dimmedJunk = dim
 	local look = J:DimLook()   -- (2.3.0-beta1)
 	if b.icon then

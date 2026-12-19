@@ -1574,6 +1574,9 @@ function MR:Frame()
 			if b and b:IsShown() then want[b] = want[b] or {}; want[b].UP = chosen end
 		end
 	end
+	-- (2.7.3-beta2, Shweep: "Yes fix them for the rare cases") Up and Down keep to the list's rows while it has any that
+	-- way, in view or not (C:PagePick): with the list wheeled under the gamepad's choice, Down left it with rows below
+	f.ctlPage = true
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
 	f:SetSize(W, 200); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end   -- above the bags window, and forward when clicked

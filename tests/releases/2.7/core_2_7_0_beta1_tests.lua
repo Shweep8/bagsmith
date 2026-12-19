@@ -730,7 +730,7 @@ do
 	check(e.v == "2.7.0" and e.heading == "A Holiday Gift - One More Update", "the card's heading is Shweep's: A Holiday Gift - One More Update")
 	check(e.opens == nil, "a new release, opening by itself as each does: it carries no update's own flag")
 	for _, x in ipairs(WN.ENTRIES) do check(x.v ~= "2.6.1", "no 2.6.1 card: " .. x.v) end
-	check(WN.ENTRIES[3].v == "2.6.0" and WN.ENTRIES[2] == e, "2.6's card follows")   -- (by design since 2.7.2-beta3: one place down, under the update's card)
+	check(WN.ENTRIES[4].v == "2.6.0" and WN.ENTRIES[3] == e, "2.6's card follows")   -- (by design since 2.7.3-beta2: two places down, under the updates' cards)   -- (by design since 2.7.2-beta3: one place down, under the update's card)
 	check(e.art.file == MEDIA .. "ui-blizzard-bags-large.tga" and e.art.caption == "The new 'Blizzard's Bags' button, at the top right of your bags beside 'Global Inventory'.", "the button's picture, and where it is")
 	check(#e.items == 6
 		and e.items[1] == "|cfffac775Bind to Action Bar:|r with a gamepad, press Y on something you can use and pick 'Bind to Action Bar'. Press the button you want it on, and it's there."
