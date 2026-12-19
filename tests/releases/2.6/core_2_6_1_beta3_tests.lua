@@ -37,8 +37,19 @@ local function boot(o)
 	local settle = function() for _ = 1, 8 do M.runTimers() end end
 	-- The game's own bags: its functions show and hide its one-bag window, and each call is counted, so a call BagSmith
 	-- made would show. Under BagSmith's hidden frame the window is shown unseen, as in the game.
-	M.game = { opened = 0, closed = 0, shows = 0, hides = 0 }
+	M.game = { opened = 0, closed = 0, shows = 0, hides = 0, toggled = 0 }
 	local open0, close0 = OpenAllBags, CloseAllBags
+	-- (2.7.3-beta1) the game's ToggleBag, which its bag bar buttons call (tests/bagbar.lua): the backpack's shows or hides
+	-- the one window. A mouse click on the Blizzard's Bags button is a secure button's now, pressing those buttons.
+	local toggle0 = ToggleBag
+	_G.ToggleBag = function(bag, ...)
+		M.game.toggled = M.game.toggled + 1
+		local r = toggle0(bag, ...)
+		if bag == 0 then if ContainerFrameCombinedBags:IsShown() then ContainerFrameCombinedBags:Hide() else ContainerFrameCombinedBags:Show() end end
+		return r
+	end
+	M.game.bar = dofile("tests/bagbar.lua")(M)
+	_G.ContainerFrameSettingsManager = { IsUsingCombinedBags = function() return true end }   -- (this stand-in's game shows its bags as one window)
 	_G.OpenAllBags = function(...) M.game.opened = M.game.opened + 1; local r = open0(...); ContainerFrameCombinedBags:Show(); return r end
 	_G.CloseAllBags = function(...) M.game.closed = M.game.closed + 1; local r = close0(...); ContainerFrameCombinedBags:Hide(); return r end
 	-- the game's own show and hide code for that window: it must only ever run from the game's own opening and closing
@@ -50,7 +61,8 @@ local function boot(o)
 end
 -- The player's bag key: the game toggles its bags by what it sees of its own window (shown or not), as the game does.
 local function bagKey(M) M.blizOpen = ContainerFrameCombinedBags:IsShown(); ToggleAllBags() end
-local function click(b) b:GetScript("OnClick")(b, "LeftButton") end
+-- (2.7.3-beta1) a click of the mouse, as the game routes it (the secure button over the Blizzard's Bags button, where there is one)
+local function click(b) require("mock").game.bar.mouseClick(b) end
 local function said(M, from) local t = {}; for i = from, #M.log do t[#t + 1] = tostring(M.log[i]) end return table.concat(t, " // ") end
 local function readAll(path) local f = assert(io.open(path, "rb")); local s = f:read("*a"); f:close(); return s end
 local function counts(M) return ("%d/%d/%d/%d"):format(M.game.opened, M.game.closed, M.game.shows, M.game.hides) end
@@ -335,7 +347,8 @@ do
 	n.Window:Show(); settle()
 	click(V.btnBlizzard); settle()
 	-- (by design since 2.7.0-beta1: with the Controller UI off the click opens them itself, by the game's OpenAllBags)
-	check(H.visiting and not n.Window:IsShown() and ContainerFrameCombinedBags:IsVisible() and counts(M) == "1/0/1/0", "the click opens Blizzard's bags itself: one press (" .. counts(M) .. ")")
+	-- (by design since 2.7.3-beta1: one press still, by the game's own bag bar buttons; BagSmith calls no OpenAllBags)
+	check(H.visiting and not n.Window:IsShown() and ContainerFrameCombinedBags:IsVisible() and counts(M) == "0/0/1/0" and M.game.toggled == 2, "the click opens Blizzard's bags in one press, the game's own buttons pressed for it (" .. counts(M) .. ", " .. M.game.toggled .. ")")
 	bagKey(M); settle()
 	check(H.visiting == false, "(over)")
 	local toc = readAll("BagSmith/BagSmith.toc")
@@ -349,8 +362,8 @@ do
 			if code:find("pcall%(%s*" .. fn .. "[%s,%)]") then called[#called + 1] = "pcall " .. fn end
 		end
 		-- (by design since 2.7.0-beta1: the hooks file calls one, once, in the button's click with the Controller UI off)
-		local want = file:find("Hooks.lua", 1, true) and "pcall OpenAllBags" or ""
-		check(table.concat(called, ", ") == want, file .. " calls " .. (want == "" and "none of the game's bag functions" or "only OpenAllBags, once") .. " (" .. table.concat(called, ", ") .. ")")
+		-- (by design since 2.7.3-beta1: none again, in either file; the one press is a secure button's)
+		check(table.concat(called, ", ") == "", file .. " calls none of the game's bag functions (" .. table.concat(called, ", ") .. ")")
 	end
 	check((n.errors or 0) == 0, "no errors")
 end

@@ -373,10 +373,12 @@ do
 		if code:find("pcall%(%s*" .. fn .. "[%s,%)]") then called[#called + 1] = "pcall " .. fn end
 	end
 	-- (by design since 2.7.0-beta1) one call, and only one: OpenAllBags in the button's click, only with the Controller UI off
-	local _, times = code:gsub("pcall%(%s*OpenAllBags%s*%)", "")
-	check(#called == 1 and called[1] == "pcall OpenAllBags" and times == 1, "Core/Hooks.lua calls one of the game's bag functions, once: OpenAllBags (" .. table.concat(called, ", ") .. "; " .. times .. " time(s))")
-	check(code:find("if not padOn%(%) and type%(OpenAllBags%) == \"function\" then%s+self.openedThem = true[^\n]*%s+local ok, err = pcall%(OpenAllBags%)") ~= nil,
-		"and only in the button's click with the Controller UI off")
-	check(hooks:find("without calling any of Blizzard's bag\n\tfunctions ourselves", 1, true) ~= nil and hooks:find("with one exception, Shweep's: a click on that button\n\twith the Controller UI off", 1, true) ~= nil, "and its header says so")
+	-- (by design since 2.7.3-beta1) none again: that call's marks reached every item right-click after a bank visit
+	-- (a player's report and log; Shweep's try: "I did get: false BagSmith"). The one press is a secure button's now,
+	-- on the game's own bag bar buttons.
+	check(#called == 0, "Core/Hooks.lua calls none of the game's bag functions (" .. table.concat(called, ", ") .. ")")
+	check(code:find("SecureActionButtonTemplate", 1, true) ~= nil and code:find('SetAttribute("type", "macro")', 1, true) ~= nil and code:find('Hooks.CLICK_BACKPACK = "MainMenuBarBackpackButton"', 1, true) ~= nil,
+		"the one press is a secure button's, on the game's own bag bar buttons")
+	check(hooks:find("without calling any of Blizzard's bag\n\tfunctions ourselves", 1, true) ~= nil and hooks:find("2.7.3-beta1 took it back out", 1, true) ~= nil, "and its header says so")
 	check((n.errors or 0) == 0, "no errors")
 end

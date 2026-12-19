@@ -704,6 +704,9 @@ function View:Build()
 		self.btnBlizzard = iconButton(title, View.BLIZZARD_ICON, View.BLIZZARD_BAGS, function() if ns.Hooks and ns.Hooks.VisitBlizzardBags then ns.Hooks:VisitBlizzardBags() end end)
 		ns.SetIcon(self.btnBlizzard.tex, View.BLIZZARD_ICON, View.BLIZZARD_ICON_FALLBACK)
 		self.btnBlizzard.tipSub = function() return View.BlizzardTip() end
+		-- (2.7.3-beta1) one press with the mouse, by the game's own code: while the pointer is on it, a secure button of
+		-- the screen's lies over it and takes the click (Core/Hooks.lua, Hooks:OfferClick). Never this window's child.
+		self.btnBlizzard:HookScript("OnEnter", function(btn) if ns.Hooks and ns.Hooks.OfferClick then ns.Hooks:OfferClick(btn) end end)
 		self.btnBlizzard:SetPoint("RIGHT", self.btnGlobal, "LEFT", 0, 0)
 		self:SyncBlizzardButton()
 		self.btnSettings = iconButton(title, MEDIA .. "ui-cog.tga", "Settings", function() ns.SettingsPanel:Toggle() end)

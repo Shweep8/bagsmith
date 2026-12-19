@@ -1,3 +1,11 @@
+## 2.7.3
+
+Fixed:
+- After using the 'Blizzard's Bags' button with the mouse and then visiting the bank, the game could refuse to use
+  some items until a /reload, such as learning a recipe or putting a shield spike on a shield. BagSmith no longer
+  causes this. The button still opens Blizzard's bags in one click. If you hold a modifier key or have an item on
+  your pointer when you click it, it asks you to press your bag key instead.
+
 ## 2.7.2
 
 Changed:

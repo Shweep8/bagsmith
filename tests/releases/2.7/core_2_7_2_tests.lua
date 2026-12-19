@@ -146,7 +146,9 @@ do
 	local H = n.Hooks
 	local hooks = slurp("BagSmith/Core/Hooks.lua"):gsub("%-%-%[%[.-%]%]", ""):gsub("%-%-[^\n]*", "")
 	check(type(H.BlizzardMainBagsShown) == "function" and type(H.VisitDone) == "function" and H.VisitOpener == nil and n.KeyBinds.MainBagAction == nil, "a visit to Blizzard's bags ends on the main bags closing (and beta5's other way is not in the release)")
-	check(select(2, hooks:gsub("pcall%(OpenAllBags%)", "")) == 1 and not hooks:find("OpenBackpack", 1, true), "the button's click opens every one of Blizzard's bags, by the game's own open-all, once")
+	-- (by design since 2.7.3-beta1) 2.7.2 shipped with BagSmith calling the game's open-all for the click; that call's marks
+	-- reached every item right-click after a bank visit, so the click presses the game's own bag bar buttons instead
+	check(select(2, hooks:gsub("pcall%(OpenAllBags%)", "")) == 0 and not hooks:find("OpenBackpack", 1, true) and hooks:find('Hooks.CLICK_REAGENT = "CharacterReagentBag0Slot"', 1, true) ~= nil, "the button's click opens every one of Blizzard's bags, by the game's own bag bar buttons, and BagSmith calls none of the game's bag functions")
 	check(hooks:find("if padOn() then return not Hooks:BlizzardBagsShown() end", 1, true) ~= nil, "and with a gamepad the visit ends as it always has: every bag closed")
 	-- (in behavior: the bag key closed the main bags, and the reagent bag's own window is still open)
 	local keepC, keep6, keepOn = _G.ContainerFrameCombinedBags, _G.ContainerFrame6, n.Controller.On

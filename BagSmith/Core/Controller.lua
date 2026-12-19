@@ -5090,10 +5090,9 @@ end
 function C:Enable()
 	self.enabled = true
 	setupSteps()
-	-- (2.7.0-beta1) after a click opened Blizzard's bags this session: told to /reload before using the gamepad, and then
-	-- the buttons' own, milder /reload line is not said as well
-	local told = ns.Hooks and ns.Hooks.ControllerTurnedOn and ns.Hooks:ControllerTurnedOn()
-	if ns.Buttons and ns.Buttons.ControllerOn then ns.Buttons:ControllerOn(told) end   -- (2.5.0-beta9) the mouse's two fields stop
+	-- (2.7.3-beta1) BagSmith no longer opens Blizzard's bags itself (Core/Hooks.lua), so 2.7.0's stronger /reload line
+	-- for that is gone: the buttons' own line is the one said
+	if ns.Buttons and ns.Buttons.ControllerOn then ns.Buttons:ControllerOn() end   -- (2.5.0-beta9) the mouse's two fields stop
 	if self:Locked() then return end   -- (announced when the fight ends)
 	for _, view in ipairs(self:Views()) do
 		if view.frame:IsShown() and not self.registered[view] then self:Announce(view) end
