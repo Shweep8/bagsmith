@@ -1081,15 +1081,16 @@ function Buttons.GameFields()
 	end
 	return Buttons.gameFields
 end
--- told (2.7.0-beta1): the player has just been told to /reload for a stronger reason (Core/Hooks.lua, VISIT_RELOAD)
-function Buttons:ControllerOn(told)
+-- (2.7.0 to 2.7.2 took a word here, told: a stronger /reload line had just been said, after a click of BagSmith's had
+-- opened Blizzard's bags. 2.7.3-beta1: BagSmith opens them no more, and that line is gone.)
+function Buttons:ControllerOn()
 	local had = Buttons.gameFields
 	Buttons.gameFields = false
 	if not had then return end
 	for _, list in ipairs({ self.all or {}, self.recent or {} }) do
 		for _, b in ipairs(list) do if b.secure then b.hasItem, b.readable = nil, nil end end
 	end
-	if not told then ns:Print(Buttons.RELOAD_NOTE) end   -- (once: after this the fields are never written again this session)
+	ns:Print(Buttons.RELOAD_NOTE)   -- (once: after this the fields are never written again this session)
 end
 
 -- (2.5.0-beta8) The cursor over an item, as the game's CursorUpdate does it but from BagSmith's own flag (the game's reads

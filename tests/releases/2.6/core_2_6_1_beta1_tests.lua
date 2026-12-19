@@ -356,5 +356,5 @@ do
 	for line in sec:gmatch("[^\n]+") do if #line > 118 then check(false, "a changelog line too long: " .. line) end end
 	local hooks = readAll("BagSmith/Core/Hooks.lua")
 	local _, calls = hooks:gsub("pcall%(OpenAllBags%)", "")
-	check(calls == 1, "BagSmith calls Blizzard's OpenAllBags in one place: the button's click, with the Controller UI off")   -- (by design since 2.6.1-beta2: nowhere, the game having refused what followed with a gamepad; since 2.7.0-beta1: one place again, Shweep's "bring back one press for mouse and keyboard")
+	check(calls == 0, "BagSmith calls Blizzard's OpenAllBags nowhere")   -- (by design since 2.6.1-beta2: nowhere, the game having refused what followed with a gamepad; since 2.7.0-beta1: one place again, Shweep's "bring back one press for mouse and keyboard"; since 2.7.3-beta1: nowhere again, that call's marks having reached every item right-click after a bank visit, the one press kept by a secure button on the game's own bag buttons)
 end

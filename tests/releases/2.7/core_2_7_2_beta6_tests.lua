@@ -21,6 +21,11 @@
 --     backpack is open, and opens the backpack alone when it is not;
 --   * Open All Bags' key: it closes each open bag, and opens them all again if fewer were open than there are;
 --   * the game's open-all: nothing when any bag is open, else every bag.
+-- (2.7.3-beta1, by design) The click no longer calls the game's open-all from BagSmith's code: that call left
+-- BagSmith's mark on the game's bag setup, and after a bank visit the game refused protected item uses (a player's
+-- report and log; Shweep's try: "I did get: false BagSmith"). A mouse click is now a secure button's, which presses the
+-- game's own bag bar buttons (tests/bagbar.lua): every bag still opens in the one press, by the game's own ToggleBag,
+-- once a bag window. Everything this set says about the visit's end stands as it was.
 --   1. His case.  2. Other keys and separate bags.  3. What keeps a visit on, and what does not.
 --   4. With the Controller UI on: as it was.  5. In combat.  6. The source.  7. The build.
 
@@ -57,6 +62,23 @@ local function boot(o)
 			if not ok then error(e, 0) end
 		end
 	end
+	-- (2.7.3-beta1) a whole click of the mouse is one press: its lines are one frame's work
+	G.frame = function(fn)
+		if depth == 0 then M.runTimers() end
+		depth = depth + 1
+		local ok, e = pcall(fn)
+		depth = depth - 1
+		if not ok then error(e, 0) end
+	end
+	-- (2.7.3-beta1) the game's ToggleBag, which its bag bar buttons call: a held bag with combined bags shows or hides
+	-- the combined window; otherwise a bag's own window is shown or hidden, the backpack's closing closing every bag
+	_G.ToggleBag = press("ToggleBag", function(bag)
+		if G.combined and bag <= 4 then if CB:IsShown() then CB:Hide() else CB:Show() end return end
+		if not has(bag) then return end
+		if own[bag]:IsShown() then
+			if bag == 0 then for b2 = 0, 5 do closeBag(b2) end else own[bag]:Hide() end
+		else own[bag]:Show() end
+	end)
 	_G.OpenBackpack = press("OpenBackpack", function() openBag(0) end)
 	_G.CloseAllBags = press("CloseAllBags", function() for bag = 0, 5 do closeBag(bag) end end)
 	_G.OpenAllBags = press("OpenAllBags", function() for bag = 0, 5 do if isOpen(bag) then return end end for bag = 0, 5 do openBag(bag) end end)
@@ -84,6 +106,7 @@ local function boot(o)
 	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", view = "icons", grp = "type" } }, whatsNewSeen = "9.9.9", quickOffered = true }
 	local n = M.loadAddon("BagSmith")
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD", true, false); M.runTimers()
+	G.bar = dofile("tests/bagbar.lua")(M, { frame = G.frame })   -- (2.7.3-beta1) the game's bag bar
 	M.faithfulVisibility = true
 	UIParent:Show(); ContainerFrameContainer:Show()
 	local settle = function() for _ = 1, 8 do M.runTimers() end end
@@ -93,7 +116,9 @@ end
 local function key(G, action)
 	if (action or "TOGGLEBACKPACK") == "TOGGLEBACKPACK" then ToggleBackpack() else ToggleAllBags() end
 end
-local function click(b) b:GetScript("OnClick")(b, "LeftButton") end
+-- (2.7.3-beta1) a click of the mouse, as the game routes it: to the secure button over the Blizzard's Bags button where
+-- BagSmith has put one, else to the button itself
+local function click(b) local M = require("mock"); M.game.bar.mouseClick(b) end
 -- which of the game's bag windows are on the screen
 local function onScreen(G)
 	local t = {}
@@ -114,7 +139,7 @@ do
 	local at = #G.calls + 1
 	click(V.btnBlizzard)
 	check(onScreen(G) == "combined+reagent" and not n.Window:IsShown() and H.visiting == true, "the click: every one of Blizzard's bags is open, the reagent bag's own window too (" .. onScreen(G) .. ")")
-	check(called(G, at) == "OpenAllBags", "by the game's own open-all, called once (" .. called(G, at) .. ")")
+	check(called(G, at) == "ToggleBag,ToggleBag" and table.concat(G.bar.clicks, ",") == "MainMenuBarBackpackButton,CharacterReagentBag0Slot", "by the game's own bag bar buttons, the backpack's and the reagent bag's, each pressed once (2.7.3-beta1; " .. called(G, at) .. ")")
 	check(H:BlizzardMainBagsShown() == true and H:BlizzardBagsShown() == true, "the main bags are on the screen")
 	settle()
 	check(onScreen(G) == "combined+reagent" and H.visiting == true and #M.screen == 0, "frames later: still open, nothing said")
@@ -159,7 +184,7 @@ for _, c in ipairs({
 	n.Window:Show(); settle()
 	local at = #G.calls + 1
 	click(V.btnBlizzard); settle()
-	check(onScreen(G) == c.open and H.visiting == true and called(G, at):find("^OpenAllBags") ~= nil, T .. "the click opens every bag (" .. onScreen(G) .. ")")
+	check(onScreen(G) == c.open and H.visiting == true and called(G, at):find("^ToggleBag") ~= nil and not called(G, at):find("OpenAllBags", 1, true), T .. "the click opens every bag (" .. onScreen(G) .. ")")
 	if c.action then
 		key(G, c.action); settle()
 		check(onScreen(G) == "" and H.visiting == false, T .. "the bag key closes them: the visit is over (" .. onScreen(G) .. ")")
@@ -273,7 +298,7 @@ end
 do
 	local hooks = slurp("BagSmith/Core/Hooks.lua")
 	local code = hooks:gsub("%-%-%[%[.-%]%]", ""):gsub("%-%-[^\n]*", "")
-	check(select(2, code:gsub("pcall%(OpenAllBags%)", "")) == 1 and not code:find("OpenBackpack", 1, true), "the click calls the game's open-all, once, and nothing else of the game's bag functions (beta5's other way is gone)")
+	check(select(2, code:gsub("pcall%(OpenAllBags%)", "")) == 0 and not code:find("OpenBackpack", 1, true), "(2.7.3-beta1) BagSmith's code calls none of the game's bag functions, the open-all neither (beta5's other way is gone too)")
 	check(not code:find("VisitOpener", 1, true) and not slurp("BagSmith/Core/KeyBinds.lua"):find("MainBagAction", 1, true), "and so are its helpers")
 	check(code:find("if padOn() then return not Hooks:BlizzardBagsShown() end", 1, true) and code:find("return not Hooks:BlizzardMainBagsShown()", 1, true), "the visit's end: every bag with a gamepad, the main bags otherwise")
 	check(select(2, code:gsub("not visitDone%(%)", "")) == 2, "asked in both places a visit can end")

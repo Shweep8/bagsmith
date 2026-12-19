@@ -7,9 +7,12 @@
 	(2.6.1-beta2: that holds for the bags window's Blizzard's Bags button
 	too. beta1 opened Blizzard's bags itself for it, and the game refused
 	what they then did as BagSmith's doing: Hooks:VisitBlizzardBags, below.)
-	(2.7.0-beta1: with one exception, Shweep's: a click on that button
-	with the Controller UI off opens them with the game's OpenAllBags, in
-	that click. With the Controller UI on BagSmith still calls none.)
+	(2.7.0-beta1 made one exception: a click on that button with the
+	Controller UI off opened them with the game's OpenAllBags, in that
+	click. 2.7.3-beta1 took it back out: the marks that call left on the
+	game's bag setup reached every item right-click after a bank visit, and
+	the game refused protected item uses until a /reload. The click is one
+	press still: a secure button presses the game's own bag bar buttons.)
 
 	Blizzard's individual bag frames are parked on a hidden parent when they
 	are assigned a bag we manage, and the combined-bags CVar is turned off so
@@ -512,21 +515,36 @@ local function standAside()
 	Hooks:WatchVisit()
 end
 -- (2.7.0-beta1, Shweep after beta3: "yes bring back one press for mouse and keyboard, the change for controller worked
--- perfectly on beta3 no issue at all"; and of 2.6.1-beta1's one press, "keyboard was fine w/ previous mode btw") With
--- the Controller UI off, the click opens Blizzard's bags itself, in the same click: BagSmith stands aside as before and
--- then calls the game's own OpenAllBags (it opens every bag when none is showing). The call the game refused on beta1
--- is in its gamepad bars' code, reached only with the Controller UI on; so with the Controller UI on nothing changes:
--- BagSmith never opens them itself there (a mouse click stays two steps, and the gamepad's A is beta3's one press).
--- If none of Blizzard's bags is on the screen a frame later, the two-step words are said instead of giving up.
--- The catch, said once: the marks such a call leaves last until a /reload, so a player who turns the Controller UI on
--- later in the same session is told to /reload before using the gamepad.
-Hooks.VISIT_RELOAD = "You turned on the Controller UI after BagSmith opened Blizzard's bags. Please /reload before using your gamepad, so the game doesn't block it."
+-- perfectly on beta3 no issue at all"; and of 2.6.1-beta1's one press, "keyboard was fine w/ previous mode btw") One
+-- press with the mouse too. 2.7.0 to 2.7.2 did it by calling the game's own OpenAllBags from here, on the reasoning that
+-- what the game had refused after such a call was in its gamepad bars' code.
+-- (2.7.3-beta1) That call is gone, and BagSmith's code calls none of the game's bag functions. A player's report and
+-- taint log (19 Dec: the game refused to learn plans and to put a spike on a shield, "BagSmith tried to call the
+-- protected function") and Shweep's own try ("I did get: false BagSmith"): opened from an addon, the game's bag setup is
+-- written under the addon's mark; the next time the game opens its bags itself it reads that, and at the bank its bank
+-- window's opening passes the mark to the bank panel's bank type, which every item right-click reads. From then until a
+-- /reload the game refused the item uses it protects.
+-- One press is kept, and the game opens its own bags (Shweep, of a plain game macro pressing the game's backpack
+-- button: "B worked with that Macro"): while the pointer rests on the Blizzard's Bags button, a button of the game's
+-- secure kind lies over it (Hooks:OfferClick), and the click is its: BagSmith stands aside first (its PreClick), the
+-- click then presses the game's own bag bar buttons, one a line (Hooks:ClickMacro: the backpack's, each bag's own where
+-- the game's bags are not combined, the reagent bag's), and BagSmith's bags close after (its PostClick). The game's bag
+-- buttons do something else with a modifier held or an item on the pointer, so then nothing is pressed for them, and
+-- the words for the bag key are said: the two steps, as when that button can't be offered (in combat, or on a client
+-- without those buttons). If none of Blizzard's bags is on the screen a frame after the click, the same words.
+-- The secure button belongs to the screen, never to BagSmith's window: one of the game's protected kind inside the
+-- bags window would keep the window from opening and closing in combat. So it is placed by the screen's own measure,
+-- only while the pointer is on the visible button, and put away when the pointer leaves, the window closes or combat
+-- starts.
+-- With the Controller UI on nothing changes: a mouse click stays two steps, and the gamepad's A is 2.6.1-beta3's press.
 local function padOn() return (ns.Controller and ns.Controller.On and ns.Controller:On()) and true or false end
 function Hooks:SayVisit()
 	local chat, hint = self:VisitWords()
 	ns:Print("%s", chat)
 	if UIErrorsFrame and UIErrorsFrame.AddMessage then UIErrorsFrame:AddMessage(hint, 0.98, 0.78, 0.46) end
 end
+-- The two steps: BagSmith stands aside and says which press opens Blizzard's bags. What the visible button's own click
+-- does (in combat it says why not), and what the secure button's click falls back to.
 function Hooks:VisitBlizzardBags()
 	if InCombatLockdown() then ns:Print(Hooks.VISIT_COMBAT); return false end
 	if not self.armed then
@@ -535,29 +553,142 @@ function Hooks:VisitBlizzardBags()
 	end
 	self.armed = false   -- (standing ready already, with a gamepad on the button: the same, from here on with BagSmith's bags shut)
 	if ns.Window and ns.Window.IsShown and ns.Window:IsShown() then ns.Window:Hide() end
-	if not padOn() and type(OpenAllBags) == "function" then
-		self.openedThem = true   -- (for the session: Hooks:ControllerTurnedOn)
-		local ok, err = pcall(OpenAllBags)
-		if not ok then ns:Debug("Blizzard's bags: OpenAllBags failed: %s", tostring(err)) end
-		ns:Debug("Blizzard's bags: a visit began, opened by the click (%s)", self:BlizzardBagsShown() and "they are open" or "not open yet")
-		C_Timer.After(0, function() Hooks:SayIfNotOpen() end)
-		return true
-	end
-	self:SayVisit()
+	-- (2.7.3-beta1) the words only while there is a press to make: with Blizzard's bags on the screen already (BagSmith's
+	-- own bags opened beside them during a visit, and the button clicked again), BagSmith's bags just close
+	if not self:BlizzardBagsShown() then self:SayVisit() end
 	ns:Debug("Blizzard's bags: a visit began, BagSmith stands aside")
 	return true
 end
--- A frame after the click that opened them: none on the screen (the game had one counted open, or has none to show):
--- the next press is the player's, and the words say so
+-- A frame after the click that opened them: none on the screen (the game had one counted open, has none to show, or
+-- would not be pressed): the next press is the player's, and the words say so
 function Hooks:SayIfNotOpen()
 	if self.visiting and not self:BlizzardBagsShown() then self:SayVisit() end
 end
--- The Controller UI came on (Core/Controller.lua, C:Enable): after a click of BagSmith's opened Blizzard's bags in this
--- session, once
-function Hooks:ControllerTurnedOn()
-	if not self.openedThem or self.reloadSaid then return false end
-	self.reloadSaid = true
-	ns:Print("%s", Hooks.VISIT_RELOAD)
+-- (2.7.3-beta1) Whether the game shows its held bags as one window: asked of the game, which only answers.
+local function gameBagsCombined()
+	local m = _G.ContainerFrameSettingsManager
+	if type(m) == "table" and type(m.IsUsingCombinedBags) == "function" then
+		local ok, on = pcall(m.IsUsingCombinedBags, m)
+		if ok then return on and true or false end
+	end
+	if type(GetCVarBool) == "function" then
+		local ok, on = pcall(GetCVarBool, "combinedBags")
+		if ok then return on and true or false end
+	end
+	return false
+end
+Hooks.GameBagsCombined = gameBagsCombined   -- (for the tests)
+-- The game's own bag bar buttons, as its source names them: the backpack's, the four bags', the reagent bag's. A plain
+-- click on one opens or closes its bag (with the game's bags combined, the backpack's does it for the one window).
+Hooks.CLICK_BACKPACK = "MainMenuBarBackpackButton"
+Hooks.CLICK_BAGS = { "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot", "CharacterBag3Slot" }
+Hooks.CLICK_REAGENT = "CharacterReagentBag0Slot"
+-- In combat BagSmith is not aside, so a line presses nothing then. (A modifier held, which makes the game's buttons do
+-- something else, is seen before the click is acted on, Hooks:ClickBegins: no second condition here, to keep six lines
+-- inside a macro's 255 characters.)
+Hooks.CLICK_WHEN = "[nocombat]"
+Hooks.CLICK_MAX = 255
+-- What the click presses: every one of Blizzard's bags, each by its own button, a line each. Nil where the game has no
+-- backpack button to press (then the click is the two steps).
+function Hooks:ClickMacro()
+	if type(_G[Hooks.CLICK_BACKPACK]) ~= "table" then return nil end
+	local names = { Hooks.CLICK_BACKPACK }
+	if not gameBagsCombined() then for _, n in ipairs(Hooks.CLICK_BAGS) do names[#names + 1] = n end end
+	names[#names + 1] = Hooks.CLICK_REAGENT
+	local lines = {}
+	for _, n in ipairs(names) do
+		if type(_G[n]) == "table" then lines[#lines + 1] = ("/click %s %s"):format(Hooks.CLICK_WHEN, n) end
+	end
+	local text = table.concat(lines, "\n")
+	if #text > Hooks.CLICK_MAX then return nil end   -- (longer than a macro may be: the two steps)
+	return text
+end
+-- The secure button, made once, out of combat: the screen's own child, clicked on the mouse button's release.
+Hooks.CLICK_NAME = "BagSmithBlizzardBagsClick"
+function Hooks:Clicker()
+	if self.clicker ~= nil then return self.clicker or nil end
+	if InCombatLockdown() or type(CreateFrame) ~= "function" or not UIParent then return nil end
+	self.clicker = false
+	local ok, b = pcall(CreateFrame, "Button", Hooks.CLICK_NAME, UIParent, "SecureActionButtonTemplate")
+	if not ok or type(b) ~= "table" or type(b.SetAttribute) ~= "function" then return nil end
+	b:Hide()
+	b:SetAttribute("type", "macro")
+	b:SetAttribute("macrotext", "")
+	b:SetAttribute("useOnKeyDown", false)
+	if b.RegisterForClicks then b:RegisterForClicks("LeftButtonUp") end
+	b:SetScript("PreClick", function(btn) Hooks:ClickBegins(btn) end)
+	b:SetScript("PostClick", function(btn) Hooks:ClickEnded(btn) end)
+	-- the visible button's own tooltip and look, as if the pointer were on it
+	b:SetScript("OnEnter", function(btn)
+		local v = btn.over
+		local on = v and v.GetScript and v:GetScript("OnEnter")
+		if on then on(v) end
+	end)
+	b:SetScript("OnLeave", function() Hooks:WithdrawClick() end)
+	self.clicker = b
+	return b
+end
+-- The pointer came onto the Blizzard's Bags button (Frames/View.lua): the secure button over it, where a click can be
+-- one press. True when it lies there.
+function Hooks:OfferClick(btn)
+	if padOn() or self.visiting or self.inCombat or InCombatLockdown() then return false end
+	if not (btn and btn.GetRect and btn.IsVisible and btn:IsVisible()) then return false end
+	local macro = self:ClickMacro()
+	if not macro then return false end
+	local b = self:Clicker()
+	if not b then return false end
+	if b:IsShown() and b.over == btn then return true end
+	local left, bottom, w, h = btn:GetRect()
+	if not (left and bottom and w and h) then return false end
+	local own, screen = btn.GetEffectiveScale and btn:GetEffectiveScale() or 1, UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
+	local k = (own and screen and screen > 0) and own / screen or 1
+	b.over = btn
+	if btn.GetFrameStrata then b:SetFrameStrata(btn:GetFrameStrata()) end
+	b:SetFrameLevel((btn.GetFrameLevel and btn:GetFrameLevel() or 1) + 10)
+	b:ClearAllPoints()
+	b:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left * k, bottom * k)
+	b:SetSize(w * k, h * k)
+	b:SetAttribute("macrotext", macro)
+	b:Show()
+	return true
+end
+-- Away again: the pointer left it, BagSmith's window closed, a click was made, or combat is starting.
+function Hooks:WithdrawClick()
+	local b = self.clicker
+	if not b then return end
+	local v = b.over
+	b.over = nil
+	if b:IsShown() and not InCombatLockdown() then b:Hide() end
+	local off = v and v.GetScript and v:GetScript("OnLeave")
+	if off then off(v) end
+end
+-- The secure button's click, before the game acts on it: whether the game's bag buttons may be pressed for it, and
+-- BagSmith aside if so.
+function Hooks:ClickBegins(b)
+	self.clickOpening = nil
+	if InCombatLockdown() then return end   -- (nothing can be set now, and its lines press nothing in combat)
+	local held = (type(CursorHasItem) == "function" and CursorHasItem()) or (type(GetCursorInfo) == "function" and GetCursorInfo() ~= nil)
+	local plain = not (type(IsModifiedClick) == "function" and IsModifiedClick())
+	local macro = (not held and plain and not padOn() and not self.inCombat) and self:ClickMacro() or nil
+	b:SetAttribute("macrotext", macro or "")
+	if not macro then return end
+	if not self.armed then
+		self.visiting = true
+		standAside()
+	end
+	self.armed = false
+	self.clickOpening = true
+end
+-- And after the game has acted: BagSmith's own bags close, as on every visit. Not pressed for (in combat, a modifier
+-- held, an item on the pointer): the two steps.
+function Hooks:ClickEnded(b)
+	local opening = self.clickOpening
+	self.clickOpening = nil
+	self:WithdrawClick()
+	if not opening then return self:VisitBlizzardBags() end
+	if ns.Window and ns.Window.IsShown and ns.Window:IsShown() then ns.Window:Hide() end
+	ns:Debug("Blizzard's bags: a visit began, opened by the game's own bag buttons (%s)", self:BlizzardBagsShown() and "they are open" or "not open yet")
+	C_Timer.After(0, function() Hooks:SayIfNotOpen() end)
 	return true
 end
 -- (2.6.1-beta3, Shweep on beta2 with a controller: "are you sure there is no better way to do this, this kinda sucks
@@ -652,7 +783,14 @@ function Hooks:EndVisit()
 end
 -- Combat starting while BagSmith stands ready: let go at once, while the game's frames can still be moved, and not
 -- again until it is over.
-ns:OnSignal("COMBAT_STARTED", function() Hooks.inCombat = true; if Hooks.armed then Hooks:Disarm() end end)
+ns:OnSignal("COMBAT_STARTED", function()
+	Hooks.inCombat = true
+	if Hooks.armed then Hooks:Disarm() end
+	-- (2.7.3-beta1) the secure button goes while it still may (a fight locks the game's protected buttons where they are)
+	local b = Hooks.clicker
+	if b then b.over = nil; if b:IsShown() then pcall(b.Hide, b) end end
+end)
+ns:OnSignal("MAIN_HIDDEN", function() if Hooks.clicker and Hooks.clicker.over then Hooks:WithdrawClick() end end)
 ns:OnSignal("COMBAT_ENDED", function() Hooks.inCombat = nil end)
 
 -- Addon compartment (the minimap dropdown that lists addons). Declared in

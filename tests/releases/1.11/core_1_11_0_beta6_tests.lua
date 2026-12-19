@@ -186,7 +186,7 @@ do
 	check(heldList(DE) == "Enchanted Moonstalker Cloak [itemtree], Blade of Ages [epic]", "an addon's advice first, then the player's own protections: " .. heldList(DE))
 	local cloakRow, epicRow = rows[4], rows[5]
 	check(cloakRow.entry.itemID == 5387 and plain(cloakRow.cells[2].text) == "Enchanted Moonstalker Cloak" and cloakRow.cells[6].text == "ItemTree: keep", "the cloak's row: its reason where Rec. Action is")
-	check(cloakRow.cells[3].text == DE.Money(150) and cloakRow.cells[4].text == "no price yet" and cloakRow.cells[5].text ~= "", "with its vendor, AH and materials values in the same columns: " .. tostring(cloakRow.cells[5].text))
+	check(cloakRow.cells[3].text == DE.Money(150) and cloakRow.cells[4].text == "?" and cloakRow.cells[5].text ~= "", "with its vendor, AH and materials values in the same columns: " .. tostring(cloakRow.cells[5].text))   -- (by design since 2.7.3: ? where it said "no price yet")
 	check(epicRow.entry.itemID == 7010 and epicRow.cells[6].text == "Epic" and epicRow.cells[3].text == DE.Money(50000), "the epic's row")
 	-- (by design since 1.11.0-beta7: not dimmed; a lock where the ring is)
 	check(cloakRow:GetAlpha() == 1 and epicRow:GetAlpha() == 1 and cloakRow.lock:IsShown() and not cloakRow.dot:IsShown() and rows[1].dot:IsShown() and not rows[1].lock:IsShown(), "held-back rows are at full strength, with a lock where the others have their ring")

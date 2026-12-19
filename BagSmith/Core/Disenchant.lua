@@ -22,7 +22,7 @@ local ADDON, ns = ...
 	  the item's own AH price on the "sell it" side, the materials' prices on the
 	  "disenchant it" side. No price addon: dashes and the install note, and no
 	  recommendation (vendor against vendor is rarely interesting). A material
-	  with no price yet: "no price yet", naming it, with the scan hint.
+	  with no price yet: a ? (2.7.3; it said "no price yet"), the item's tooltip naming it, with the scan hint.
 	- Eligibility: bags only; weapons and armor; uncommon and rare, epics only by
 	  setting; never favorites, gear-set pieces or items on the never list;
 	  refundable and still-tradeable items skipped by setting; only what your
@@ -611,7 +611,13 @@ function DE:Verdict(entry)
 	if ahNet > vendor and ahNet * 100 >= vendor * (100 + ahMargin) then return "ah" end
 	return "vendor"
 end
-DE.VERDICT_TEXT = { de = "Disenchant", ah = "Sell at AH", vendor = "Vendor", sell = "Sell", unknown = "No price yet", call = "Your call" }
+-- (2.7.3, Shweep, of the helper with no auction prices yet: "all this text shows up about no price yet, that looks
+-- terrible ... a simple ? with a tool tip that uses less space is better") A price not known yet is DE.NO_PRICE in the
+-- list's AH, Mats and Rec. Action columns and on the item's values line; the item's tooltip (DE:RowTip) says what is
+-- missing and how to get it. The words were "no price yet", "No price yet" and "No price yet for <material>": too long
+-- for their columns, and on the item's line they ran into the likely results beside it.
+DE.NO_PRICE = "?"
+DE.VERDICT_TEXT = { de = "Disenchant", ah = "Sell at AH", vendor = "Vendor", sell = "Sell", unknown = DE.NO_PRICE, call = "Your call" }
 -- One line per material: a range and rough odds from the shipped table, or your own averages and how often
 -- the material showed up. The heading says which it is.
 -- (1.8.0) An item with no table, still short of enough of your own results: one line saying how far along it is, no
@@ -674,6 +680,7 @@ function DE:NeverWindow()
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithDisenchantNever", UIParent, "BackdropTemplate")
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
+	f.ctlPage = true   -- (2.7.3-beta2) Up and Down keep to the list's rows while it has any that way (C:PagePick)
 	f:SetSize(NW, 360); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end
 	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() f:Hide() end)
@@ -1964,6 +1971,11 @@ function DE:Frame()
 			if type(up) == "table" and up ~= main and up.GetParent and up:GetParent() == fr.cur then n.UP = main end
 		end
 	end
+	-- (2.7.3-beta2, Shweep: "Yes fix them for the rare cases and the DE issue with the corner buttons") Up and Down keep to
+	-- the list's rows while it has any that way, in view or not (C:PagePick: the list wheeled under the gamepad's choice,
+	-- or the window sized so short that two or three rows show); after its last row, Down goes to Results (Right then to
+	-- Close), and Up from Results or Close comes back to the list's lowest row showing (C:UnderList)
+	f.ctlPage, f.ctlUnder = true, f.scroll
 	-- (2.5.0-beta5) with a controller: watched once its own scripts are set (its OnShow is set above, and a set script
 	-- replaces a hook made before it)
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta5) with a controller
@@ -2160,6 +2172,7 @@ end
 -- (1.6.0) either price addon (Core/AH.lua); the name stays for anything that reads it
 -- (2.3.0-beta1, the plain-words pass, batch 1 #9 and audit #4)
 DE.NO_AUCTIONATOR = "The AH column shows prices from Auctionator, Blackthornes Tradeskills or TradeSkillMaster. Install one to use it."
+DE.NO_PRICE_TIP = "A ? means there's no price yet:"   -- (2.7.3) the line over what is missing, in the item's tooltip
 function DE.NoPriceTip(what)
 	return ns.AH:NoPriceText(what or "this item")   -- (1.6.0) the source in use, with its own way to scan
 end
@@ -2171,8 +2184,16 @@ function DE:RowTip(r)
 	if e.link then GameTooltip:SetHyperlink(e.link) else ns.TipLine(GameTooltip, e.name or "") end
 	ns.TipLine(GameTooltip, " ")
 	if not (ns.AH and ns.AH:Available()) then ns.TipLine(GameTooltip, self.NO_AUCTIONATOR, 0.8, 0.8, 0.8, true)
-	elseif e.matsWhy == "no-price" then ns.TipLine(GameTooltip, self.NoPriceTip(self.MatName(e.missing)), 0.8, 0.8, 0.8, true)
-	elseif e.ah == nil and not e.bound then ns.TipLine(GameTooltip, self.NoPriceTip(e.name), 0.8, 0.8, 0.8, true) end   -- (no scan hint for a soulbound item)
+	else
+		-- (2.7.3) what each ? on its row stands for: the item's own auction price, a material's, or both (it said one)
+		local missing = {}
+		if e.ah == nil and not e.bound then missing[#missing + 1] = self.NoPriceTip(e.name) end   -- (no scan hint for a soulbound item)
+		if e.matsWhy == "no-price" then missing[#missing + 1] = self.NoPriceTip(self.MatName(e.missing)) end
+		if #missing > 0 then
+			ns.TipLine(GameTooltip, self.NO_PRICE_TIP, 1, 0.82, 0)
+			for _, t in ipairs(missing) do ns.TipLine(GameTooltip, t, 0.8, 0.8, 0.8, true) end
+		end
+	end
 	local lines, head = self:LikelyLines(e.rec)
 	if lines then
 		ns.TipLine(GameTooltip, ("Likely results (%s):"):format(head), 1, 0.82, 0)
@@ -2218,10 +2239,10 @@ function DE:ValueText(v, kind, e)
 	if kind == "ah" then
 		if not (ns.AH and ns.AH:Available()) then return "-" end
 		if e and e.bound then return "Soulbound" end   -- (1.6.0-beta11, Shweep's word)
-		return v and self.Money(v) or "no price yet"
+		return v and self.Money(v) or DE.NO_PRICE
 	elseif kind == "mats" then
 		if not (ns.AH and ns.AH:Available()) then return "-" end
-		if v == nil then return e and e.matsWhy == "no-price" and "no price yet" or "-" end
+		if v == nil then return e and e.matsWhy == "no-price" and DE.NO_PRICE or "-" end
 		return self.Money(v)
 	end
 	return (v or 0) > 0 and self.Money(v) or "-"
@@ -2689,11 +2710,16 @@ function DE:Paint()
 		local vt = self.VERDICT_TEXT[cur.verdict] or ""
 		if cur.verdict == "de" and self:Leveling() then vt = vt .. " (for leveling)" end   -- (1.6.0-beta8)
 		if cur.basis then vt = vt .. (cur.basis == "yours" and ("  (from %d of your results)"):format(cur.n or 0) or "  (DE estimate)") end
-		if cur.verdict == "unknown" and cur.missing then vt = ("No price yet for %s"):format(self.MatName(cur.missing)) end
+		-- (2.7.3) no recommendation without a price: nothing on this line (it was "No price yet for <material>"); the ?
+		-- on the line above says so, and the item's tooltip names what is missing
+		if cur.verdict == "unknown" then vt = "" end
 		-- (1.11.0-beta6) a held-back row says why in place of the recommendation; a piece the player offered says so
 		local isHeld = cur.held ~= nil
 		if isHeld then vt = "Held back: " .. (self.HELD_INFO[cur.held] and self.HELD_INFO[cur.held].text or cur.held)
-		elseif cur.offered then vt = (self.VERDICT_TEXT[cur.verdict] or "") .. ("  (offered by you: %s)"):format(cur.offered) end
+		elseif cur.offered then
+			local base = cur.verdict ~= "unknown" and self.VERDICT_TEXT[cur.verdict] or ""
+			vt = (base ~= "" and base .. "  " or "") .. ("(offered by you: %s)"):format(cur.offered)
+		end
 		f.cur.verdict:SetText(vt)
 		local b = self:Button()
 		f.offer:SetShown(isHeld); f.unoffer:SetShown(not isHeld and cur.offered ~= nil); f.never:SetShown(not isHeld and cur.offered == nil)

@@ -1,3 +1,24 @@
+## 2.7.3
+
+Changed:
+- 'Dim Junk' now dims every grey item, also ones a vendor won't buy, such as a note you can read. They already sat
+  in the Junk section, but stayed in full color beside the junk around them. The coin on junk and 'Sell All Junk'
+  are unchanged: they still cover grey items a vendor buys, and anything you marked as junk.
+- In the Disenchant Helper, a price that isn't known yet now shows as a ? instead of a few words that didn't fit
+  their columns. Hover the item to see which price is missing and how to get it.
+- What's New has a card for this update, on its own button under the 2.7 tab.
+
+Fixed:
+- After using the 'Blizzard's Bags' button with the mouse and then visiting the bank, the game could refuse to use
+  some items until a /reload, such as learning a recipe or putting a shield spike on a shield. BagSmith no longer
+  causes this. The button still opens Blizzard's bags in one click. If you hold a modifier key or have an item on
+  your pointer when you click it, it asks you to press your bag key instead.
+- With a gamepad, Up and Down in the Loot Helper, the Disenchant Helper and their lists (both Exclusion Lists and
+  Protected Items) now always go through the list row by row, all the way to its end. Before, Down could leave the
+  list early if you had scrolled it with the mouse wheel, or if the Disenchant Helper was sized very short.
+- With a gamepad, Down from the Disenchant Helper's last row now goes to 'Results' instead of round to the top of
+  the window, and Up from 'Results' or 'Close' goes back to the list.
+
 ## 2.7.2
 
 Changed:

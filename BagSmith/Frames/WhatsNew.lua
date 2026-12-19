@@ -24,6 +24,17 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
+	-- (2.7.3-beta2, Shweep: "And yes a what's new for this") 2.7.3's card, everything in the patch: the 'Blizzard's Bags'
+	-- button no longer leaves the game refusing items after the bank (beta1), every grey item dimmed (beta2), the
+	-- helpers' lists with a gamepad (beta2). An update's card, as 2.7.2's: a button under 2.7's tab, with NEW on it and
+	-- on Settings' What's New button until it is opened. It does not open by itself (no opens = true: not asked for).
+	{ v = "2.7.3", heading = "BagSmith 2.7.3", items = {
+		"|cfffac775Your Items After a Bank Visit:|r after using the 'Blizzard's Bags' button and then visiting the bank, the game could refuse to use some items until a /reload, like learning a recipe or putting a spike on a shield. BagSmith no longer causes this, and the button still opens Blizzard's bags in one click.",
+		"|cfffac775All Your Grey Items Dimmed:|r with 'Dim Junk' on, every grey item is dimmed now, even ones a vendor won't buy. The coin still marks only what 'Sell All Junk' will sell.",
+		"|cfffac775Helper Lists with a Gamepad:|r in the Loot Helper and the Disenchant Helper, Up and Down now always go through the list row by row. In the Disenchant Helper, Down from the last row goes to 'Results', and Up from there goes back to the list.",
+		-- (2.7.3, the release: "everything in this patch", as 2.7.2's card had it, so the ? his last test asked for too)
+		"|cfffac775A Tidier Disenchant Helper:|r a price that isn't known yet now shows as a ?, instead of words that didn't fit. Hover the item to see which price is missing and how to get it.",
+	} },
 	-- (2.7.2-beta3, Shweep: "let's have a card now for this in what's new w/ everything in this patch") 2.7.2's card, the
 	-- patch's changes: the sections' room (beta1), the values' own line (beta2), Blizzard's bags at the bank
 	-- (beta3, made true in beta4), the bag key after the Blizzard's Bags button (beta5). An update's card: a button under 2.7's tab, with NEW on it and on Settings' What's New button until it is

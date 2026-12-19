@@ -573,6 +573,11 @@ end
 -- Shweep after 2.6.1-beta3: "yes bring back one press for mouse and keyboard, the change for controller worked perfectly
 -- on beta3 no issue at all". With the Controller UI off the click opens Blizzard's bags itself (the game's OpenAllBags);
 -- with it on BagSmith still opens nothing itself (the two steps: tests/releases/2.6/core_2_6_1_beta2_tests.lua).
+-- (2.7.3-beta1, by design) One press still, but the game opens its own bags: BagSmith's call of the game's OpenAllBags
+-- left its mark on the game's bag setup, and after a bank visit the game refused protected item uses (a player's
+-- report and log; Shweep's try: "I did get: false BagSmith"). A mouse click is a secure button's now, pressing the
+-- game's own bag bar buttons (tests/bagbar.lua). So here: the game's open-all is never called by BagSmith, the bags
+-- open by the game's ToggleBag, nothing is remembered for the session, and the stronger /reload line is gone.
 local function bootBags(o)
 	o = o or {}
 	package.loaded.mock = nil
@@ -590,8 +595,20 @@ local function bootBags(o)
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD", true, false); M.runTimers()
 	local settle = function() for _ = 1, 8 do M.runTimers() end end
 	-- the game's own bags, each call counted (opened/closed: its functions; shows/hides: its window's own code)
-	M.game = { opened = 0, closed = 0, shows = 0, hides = 0 }
+	M.game = { opened = 0, closed = 0, shows = 0, hides = 0, toggled = 0 }
 	local open0, close0 = OpenAllBags, CloseAllBags
+	-- (2.7.3-beta1) the game's ToggleBag, which its bag bar buttons call: the backpack's shows or hides the one window
+	local toggle0 = ToggleBag
+	_G.ToggleBag = function(bag, ...)
+		M.game.toggled = M.game.toggled + 1
+		local r = toggle0(bag, ...)
+		if bag == 0 and not M.game.stuck then
+			if ContainerFrameCombinedBags:IsShown() then ContainerFrameCombinedBags:Hide() else ContainerFrameCombinedBags:Show() end
+		end
+		return r
+	end
+	M.game.bar = dofile("tests/bagbar.lua")(M)
+	_G.ContainerFrameSettingsManager = { IsUsingCombinedBags = function() return true end }   -- (this stand-in's game shows its bags as one window)
 	_G.OpenAllBags = function(...) M.game.opened = M.game.opened + 1; local r = open0(...); if not M.game.stuck then ContainerFrameCombinedBags:Show() end; return r end
 	_G.CloseAllBags = function(...) M.game.closed = M.game.closed + 1; local r = close0(...); ContainerFrameCombinedBags:Hide(); return r end
 	ContainerFrameCombinedBags:SetScript("OnShow", function() M.game.shows = M.game.shows + 1 end)
@@ -601,7 +618,8 @@ local function bootBags(o)
 	return n, M, n.Window.main, settle, pad
 end
 local function bagKey(M) M.blizOpen = ContainerFrameCombinedBags:IsShown(); ToggleAllBags() end
-local function click(b) b:GetScript("OnClick")(b, "LeftButton") end
+-- (2.7.3-beta1) a click of the mouse, as the game routes it (the secure button over the Blizzard's Bags button, where there is one)
+local function click(b) require("mock").game.bar.mouseClick(b) end
 local function said(M, from) local t = {}; for i = from, #M.log do t[#t + 1] = tostring(M.log[i]) end return table.concat(t, " // ") end
 local function counts(M) return ("%d/%d/%d/%d"):format(M.game.opened, M.game.closed, M.game.shows, M.game.hides) end
 do
@@ -612,19 +630,19 @@ do
 	local at = #M.log + 1
 	click(V.btnBlizzard)
 	check(CB:IsVisible() and not n.Window:IsShown() and H.visiting == true, "the click: Blizzard's bags are open, BagSmith's shut, in that one press")
-	check(counts(M) == "1/0/1/0", "by the game's own OpenAllBags, called once (" .. counts(M) .. ")")
+	check(counts(M) == "0/0/1/0" and M.game.toggled == 2 and table.concat(M.game.bar.clicks, ",") == "MainMenuBarBackpackButton,CharacterReagentBag0Slot", "(2.7.3-beta1) by the game's own bag bar buttons, each pressed once; BagSmith calls the game's OpenAllBags no more (" .. counts(M) .. ", " .. M.game.toggled .. ")")
 	check(CB:GetParent() ~= H.parked, "its window in its own place")
 	settle()
 	check(CB:IsVisible() and H.visiting == true and #M.screen == 0 and not said(M, at):find("standing aside", 1, true), "frames later: still open, and nothing was said (there is no second step to explain)")
-	check(H.openedThem == true, "it remembers that it opened them, for this session")
+	check(H.openedThem == nil, "(2.7.3-beta1) and there is nothing to remember for the session: the game opened them itself")
 	bagKey(M); settle()
 	check(not CB:IsVisible() and H.visiting == false and not n.Window:IsShown() and CB:GetParent() == H.parked, "the bag key closes them: the visit is over, and that press doesn't open BagSmith")
 	bagKey(M); settle()
 	check(n.Window:IsShown() and not CB:IsVisible(), "the next press of the bag key opens BagSmith's bags, as ever")
 	-- a second time (the game counts its own bags open, unseen, since the bag key opened BagSmith's)
-	local opened = M.game.opened
+	local toggled, opened = M.game.toggled, M.game.opened   -- (opened: the bag key's own open-all, the game's, is counted too)
 	click(V.btnBlizzard); settle()
-	check(CB:IsVisible() and not n.Window:IsShown() and M.game.opened == opened + 1, "a second time: the same")
+	check(CB:IsVisible() and not n.Window:IsShown() and M.game.toggled == toggled + 2 and M.game.opened == opened, "a second time: the same, by the game's bag buttons again and no open-all of BagSmith's")
 	n.Window:Show(); settle()
 	check(n.Window:IsShown() and CB:IsVisible() and H.visiting == true, "BagSmith's bags opened beside them: both stay, BagSmith never closes Blizzard's")
 	bagKey(M); settle()
@@ -659,27 +677,28 @@ do
 	check((n.errors or 0) == 0, "no errors")
 end
 do
-	-- the Controller UI turned on later in a session where a click opened them: told once to /reload
+	-- (2.7.3-beta1, by design) the Controller UI turned on later in a session where a click opened them: 2.7.0 said a
+	-- stronger /reload line then, for the marks its own call had left. The call is gone, and the line with it: turning
+	-- the Controller UI on says what it has always said, once.
 	local n, M, V, settle = bootBags()
 	local H, C = n.Hooks, n.Controller
-	check(H.VISIT_RELOAD == "You turned on the Controller UI after BagSmith opened Blizzard's bags. Please /reload before using your gamepad, so the game doesn't block it.", "the line")
+	check(H.VISIT_RELOAD == nil and H.ControllerTurnedOn == nil, "the stronger /reload line and its asking are gone")
 	local MILD = n.Buttons.RELOAD_NOTE   -- (2.5.0-beta9: what turning it on mid-session has said since then)
 	n.Window:Show(); settle()
 	click(V.btnBlizzard); settle(); bagKey(M); settle()
 	local at = #M.log + 1
 	C:Enable(); settle()
-	check(said(M, at):find(H.VISIT_RELOAD, 1, true) ~= nil, "turned on after a click opened them: it says to /reload before using the gamepad")
-	check(not said(M, at):find(MILD, 1, true), "and the milder /reload line is not said as well")
+	check(said(M, at):find(MILD, 1, true) ~= nil and not said(M, at):find("after BagSmith opened Blizzard's bags", 1, true), "turned on after a click opened them: only the line it has always said")
 	C:Disable(); settle()
 	at = #M.log + 1
 	C:Enable(); settle()
 	check(not said(M, at):find("/reload", 1, true), "once: not again")
 	C:Disable(); settle()
-	-- with no such click before: only the line it has always said
+	-- with no such click before: the same line
 	local n2, M2 = bootBags()
 	local at2 = #M2.log + 1
 	n2.Controller:Enable(); settle()
-	check(not said(M2, at2):find(n2.Hooks.VISIT_RELOAD, 1, true) and said(M2, at2):find(MILD, 1, true) ~= nil, "turned on with no such click before: only the line it has always said")
+	check(said(M2, at2):find(MILD, 1, true) ~= nil, "turned on with no such click before: the same line")
 	n2.Controller:Disable()
 end
 do
@@ -711,7 +730,7 @@ do
 	check(e.v == "2.7.0" and e.heading == "A Holiday Gift - One More Update", "the card's heading is Shweep's: A Holiday Gift - One More Update")
 	check(e.opens == nil, "a new release, opening by itself as each does: it carries no update's own flag")
 	for _, x in ipairs(WN.ENTRIES) do check(x.v ~= "2.6.1", "no 2.6.1 card: " .. x.v) end
-	check(WN.ENTRIES[3].v == "2.6.0" and WN.ENTRIES[2] == e, "2.6's card follows")   -- (by design since 2.7.2-beta3: one place down, under the update's card)
+	check(WN.ENTRIES[4].v == "2.6.0" and WN.ENTRIES[3] == e, "2.6's card follows")   -- (by design since 2.7.3-beta2: two places down, under the updates' cards)   -- (by design since 2.7.2-beta3: one place down, under the update's card)
 	check(e.art.file == MEDIA .. "ui-blizzard-bags-large.tga" and e.art.caption == "The new 'Blizzard's Bags' button, at the top right of your bags beside 'Global Inventory'.", "the button's picture, and where it is")
 	check(#e.items == 6
 		and e.items[1] == "|cfffac775Bind to Action Bar:|r with a gamepad, press Y on something you can use and pick 'Bind to Action Bar'. Press the button you want it on, and it's there."
