@@ -28,6 +28,8 @@ code's behaviour, not the real game client's.
   `modern_check.lua`, `classic_check.lua`, `companion_loader.lua`), the look baselines and two saved-variables fixtures.
   `layout.lua` gives the mock a layout, the way the game has it: a frame's place is known only once it has been laid
   out at the frame's end (the mock alone has none). A set that tests a measure taken from where frames stand loads it.
+  `truetime.lua` boots a session with a true clock (each timer at its time, a layout pass a frame) and can model the game
+  losing a list's place: for what a window does over seconds.
 
 ## Adding a set
 

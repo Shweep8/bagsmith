@@ -348,6 +348,7 @@ local commands = {
 	-- (C_AddOnProfiler, the numbers the game's addon list shows), read once a frame; nothing is changed.
 	cpu = function(arg) ns:CpuProbe(tonumber(arg)) end,
 	perf = function() ns:PerfProbe() end,   -- (2.6.0-beta2)
+	flicker = function() ns:FlickerWindow() end,   -- (2.7.4-beta1; not in help) what the bags window did lately, View:TraceText
 	-- What's New. "reset" and "reset skipped" are for testing (not in help).
 	new = function(rest)
 		rest = tostring(rest or ""):lower()
@@ -364,6 +365,43 @@ local commands = {
 		ns:Print("Commands: /bs toggle | settings | currency | check | errors | dump | sort <mode> | scale <n> | profile ... | reset | debug | corners | consumables | questlog | quiet | blizzard | skincheck | new | cpu")
 	end,
 }
+
+-- (2.7.4-beta1) /bs flicker: what the bags window did lately (View:TraceText, Frames/Scroll.lua), all on one screen, to
+-- photograph or copy: chat scrolls it away, and on a handheld can't be read back.
+function ns:FlickerWindow()
+	local main = ns.Window and ns.Window.main
+	if not (main and main.TraceText) then return end
+	local f = ns.flickerWindow
+	if not f then
+		f = CreateFrame("Frame", "BagSmithFlicker", UIParent, "BackdropTemplate")
+		if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end
+		f:SetSize(700, 600); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
+		f:SetPoint("CENTER")
+		f:SetMovable(true); f:RegisterForDrag("LeftButton")
+		f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
+		f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 14, -12)
+		f.title:SetText("What Your Bags Window Did")
+		f.edit = CreateFrame("EditBox", nil, f)
+		f.edit:SetMultiLine(true); f.edit:SetAutoFocus(false); f.edit:SetFontObject(GameFontHighlightSmall)   -- small: all of it on one screen
+		f.edit:SetPoint("TOPLEFT", 14, -38); f.edit:SetPoint("BOTTOMRIGHT", -14, 42)
+		f.edit.bsNoTyping = true
+		f.edit:SetScript("OnEscapePressed", function() f:Hide() end)
+		f.edit:SetScript("OnTextChanged", function(e, user) if user and f.text and e:GetText() ~= f.text then e:SetText(f.text) end end)
+		f.close = ns.TextButton(f, "Close", 80, function() f:Hide() end); f.close:SetHeight(22); f.close:SetPoint("BOTTOMRIGHT", -12, 12)
+		f.hint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.hint:SetPoint("BOTTOMLEFT", 14, 18)
+		f.hint:SetText("Take a photo of this, or click in the text and copy it.")
+		ns.Skins:Register(f, function(fr)
+			ns.Skins:ApplyBackdrop(fr); local s = ns.Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
+			fr.title:SetTextColor(unpack(s.heading)); fr.hint:SetTextColor(unpack(s.muted)); if fr.edit.SetTextColor then fr.edit:SetTextColor(unpack(s.text)) end
+		end)
+		f:Hide()
+		if ns.CloseOnEscape then ns:CloseOnEscape(f, function() f:Hide() end) end
+		ns.flickerWindow = f
+	end
+	f.text = main:TraceText()
+	f.edit:SetText(f.text)
+	f:Show()
+end
 
 do local names = {}; for n in pairs(commands) do names[#names + 1] = n end; if ns.API then ns.API:ReserveCommands(names) end end
 SLASH_BAGSMITH1 = "/bagsmith"

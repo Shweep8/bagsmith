@@ -141,8 +141,20 @@ do
 	stale = false
 	M.runTimers(); settle(M)
 	local back = xs[#xs]
-	check(nudged and back and nudged == back + 1, "a stale header: placed 1 px off, then back the next frame (" .. tostring(nudged) .. ", " .. tostring(back) .. ")")
-	check(V.headerNudge == nil and sameSpot(V), "the nudge ends, the list in the header's spot")
+	-- (by design since 2.7.4-beta1) in Icons view the header is hidden, the client never places it and nothing hangs from it:
+	-- it is left alone. In List view, where the list does hang from it, it goes 1 px off and stays until the window closes.
+	check(not V.header:IsShown() and nudged and nudged == back and V.headerNudge == nil and sameSpot(V), "a hidden header (Icons view): left alone, the list in its spot (" .. tostring(nudged) .. ", " .. tostring(back) .. ")")
+	local shown = V.header.IsShown
+	V.header.IsShown = function() return true end
+	V.placeNudge = nil
+	stale = true
+	V:EnsureListPlaced(1)
+	stale = false
+	M.runTimers(); settle(M)
+	check(xs[#xs] == back + 1 and V.headerNudge == 1, "a stale header that shows: placed 1 px off, and left there (" .. tostring(xs[#xs]) .. ")")
+	V.header.IsShown = shown
+	V.headerNudge, V.placeNudge = nil, nil
+	V:PlaceHeader(); V:PlaceScroll()
 	V.PlaceHeader = place
 	-- a header that isn't stale (placed, with a width) is left where it is, through the check and the next frame
 	stale = false

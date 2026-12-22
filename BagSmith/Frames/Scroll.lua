@@ -96,6 +96,15 @@ function View:RefreshCanvas(why)
 	if not (sf and child and sf.SetScrollChild and self.frame:IsShown()) then return end
 	ns:SafelyIf(self:CombatLocked(), "canvas" .. self.name, function()   -- (2.3.0-beta5)
 		if self.sizing or not self.frame:IsShown() then return end
+		-- (2.7.4-beta1) only once the list area has its place: attached again while the list waits for one (a redraw in the
+		-- same frame had moved it), the canvas was laid out against nothing. It waits for the next frame, a few at most;
+		-- a list that stays without a place is the rescue's (View:EnsureListPlaced), and its size event comes back here.
+		if View.ListUnplaced(sf) then
+			self.canvasWaits = (self.canvasWaits or 0) + 1
+			if self.canvasWaits <= View.CANVAS_WAITS then ns:NextFrame("canvas:" .. self.name, function() self:RefreshCanvas(why) end) end
+			return
+		end
+		self.canvasWaits = 0
 		-- (the log line can never stop the fix: it's shielded)
 		if ns.db and ns.db.debug then pcall(function()
 			local function rect(f)
@@ -119,6 +128,71 @@ function View:RefreshCanvas(why)
 	end)
 end
 
+-- (2.7.4-beta1, Shweep: "how do I test this if I have no clue why it happens?") What the bags window did lately, kept as it
+-- goes: redraws, the scrollbar coming or going, the window's size, the list left without a place. A few lines in memory,
+-- never saved. When the list had to be placed again, the lines that led there are kept (View:KeepTrace): the first time this
+-- session, and from then on only a worse time (three tries with nothing changed between), so /bs flicker can show them long
+-- after, in one screen to photograph or copy. For the main window only.
+View.TRACE_LINES = 26
+function View:Trace(fmt, ...)
+	if not self.isMain then return end
+	local t = self.trace
+	if not t then t = { n = 0 }; self.trace = t end
+	local ok, text = pcall(string.format, fmt, ...)
+	t.n = t.n + 1
+	t[(t.n - 1) % View.TRACE_LINES + 1] = { GetTime(), ok and text or fmt }
+end
+local function traceLines(self)
+	local t, out = self.trace, {}
+	if not t then return out end
+	local first = math.max(1, t.n - View.TRACE_LINES + 1)
+	local zero
+	for i = first, t.n do
+		local e = t[(i - 1) % View.TRACE_LINES + 1]
+		if e then zero = zero or e[1]; out[#out + 1] = ("%.2f  %s"):format(e[1] - zero, e[2]) end
+	end
+	return out
+end
+-- How things stand: the numbers the scrollbar is decided from, and each frame the list hangs from, with its size or "stale".
+function View:TraceState()
+	local f, sf, db = self.frame, self.scroll, ns.db or {}
+	local out = {}
+	local function n(v) return v and tostring(math.floor(v * 10 + 0.5) / 10) or "?" end
+	out[#out + 1] = ("Window %sx%s, scale %s, list %s, items %s, frame %s, 1 px %s"):format(n(f:GetWidth()), n(f:GetHeight()), n(db.scale), View.PlaceOf(sf),
+		n(self.contentHeight), n(self.lastChrome), self.placeNudge and "off" or "in place")
+	out[#out + 1] = ("Scrollbar %s, shown in redraw %s of %s, %s, Auto Width %s, Auto Height %s, max %sx%s"):format(self.barHidden and "off" or "on", tostring(self.barShownGen or "-"),
+		tostring(self.layoutGen or "-"), tostring(db.sizeMode), db.autoWidth and "on" or "off", db.autoHeight and "on" or "off", n(db.maxW), n(db.maxH))
+	local chain, at = {}, sf
+	for _ = 1, 6 do
+		if not (at and at.GetPoint) or at == UIParent then break end
+		local _, rel = at:GetPoint(1)
+		if type(rel) ~= "table" or rel == at or rel == UIParent then break end
+		at = rel
+		chain[#chain + 1] = (at == self.tools and "toolbar" or at == self.title and "title" or at == self.search and "search" or at == self.bagBar and "bag strip" or at == self.header and "header" or at == f and "window" or "?")
+			.. " " .. View.PlaceOf(at) .. ((at.IsShown and not at:IsShown()) and " hidden" or "")
+	end
+	out[#out + 1] = "Above the list: " .. (#chain > 0 and table.concat(chain, ", ") or "?") .. ". Below: footer " .. View.PlaceOf(self.footer) .. ", tabs " .. View.PlaceOf(self.tabs)
+	out[#out + 1] = ("%s, %s, gamepad %s, Travel Mode %s, %s fps"):format(tostring(db.skin), tostring(self:Pref("view")), (ns.Controller and ns.Controller.enabled) and "on" or "off",
+		self.travelShown and "on" or "off", GetFramerate and n(GetFramerate()) or "?")
+	return out
+end
+function View:KeepTrace(try)
+	if not self.isMain or (self.keptTrace and try < 3) then return end
+	local ok, state = pcall(self.TraceState, self)
+	self.keptTrace = { try = try, state = ok and state or { tostring(state) }, lines = traceLines(self) }
+end
+-- /bs flicker: the lines kept when the list lost its place this session, else how things are now; and how often the list was
+-- placed again and the scrollbar came or went.
+function View:TraceText()
+	local kept = self.keptTrace
+	local ok, state = pcall(self.TraceState, self)
+	local out = { ("BagSmith %s. %s. This session: the list placed again %d times, the scrollbar on or off %d times"):format(tostring(ns.version),
+		kept and ("KEPT from when the list lost its place (try " .. kept.try .. ")") or "The list never lost its place; this is now", self.rescuesAll or 0, self.barTurns or 0) }
+	for _, l in ipairs(kept and kept.state or (ok and state or { tostring(state) })) do out[#out + 1] = l end
+	for _, l in ipairs(kept and kept.lines or traceLines(self)) do out[#out + 1] = l end
+	return table.concat(out, "\n")
+end
+
 -- (1.6.2-beta4, found with Shweep in game) After a /reload, the bags window could open in Icons view with its list area
 -- unplaced: no size or position ("list area 0x0 stale" with /bs debug), so nothing drew and nothing took the pointer,
 -- until the window was resized or the view switched. Placing the list area again and laying it out drew it at once when
@@ -126,13 +200,16 @@ end
 -- while the list area is still unplaced, it's placed again and the list laid out: at most PLACE_CHECKS times an opening,
 -- through ns:Safely (after combat when opened in combat). A placed list area costs a look and nothing more.
 View.PLACE_CHECKS = { 0.1, 0.3, 0.8, 2 }
+View.PLACE_SLOW = 3        -- (2.7.4-beta1) seconds between the tries after the quick ones (View:EnsureListPlaced)
+View.CANVAS_WAITS = 10     -- (2.7.4-beta1) frames the canvas waits for the list's place (View:RefreshCanvas)
 local function unplaced(sf)
 	local ok, invalid = pcall(function() return sf.IsRectValid and not sf:IsRectValid() end)
 	return (ok and invalid) or (sf:GetWidth() or 0) < 1
 end
 View.ListUnplaced = unplaced
-function View:ScheduleListPlaced()
+function View:ScheduleListPlaced(why)
 	if not (self.scroll and C_Timer and C_Timer.After) then return end
+	self:Trace("the list's checks start (%s)", why or "?")
 	self.placeToken = (self.placeToken or 0) + 1
 	self.placeTries = 0
 	local token = self.placeToken
@@ -147,6 +224,7 @@ local function rectOf(f)
 	if ok and invalid then return "stale" end
 	return ("%dx%d"):format(math.floor((f:GetWidth() or 0) + 0.5), math.floor((f:GetHeight() or 0) + 0.5))
 end
+View.PlaceOf = rectOf
 function View:EnsureListPlaced(check)
 	local sf = self.scroll
 	if not (sf and self.frame:IsShown()) then return end
@@ -160,31 +238,54 @@ function View:EnsureListPlaced(check)
 	end
 	ns:SafelyIf(self:CombatLocked(), "place" .. self.name, function()   -- (2.3.0-beta5)
 		if not (self.frame:IsShown() and unplaced(sf)) then return end
+		-- (2.7.4-beta1, Shweep, 22 Dec: "sometimes when I open the bag there's a ton of flickering", "it never stops tho";
+		-- his video: the items drawn for two or three frames, gone for two or three, for as long as the bags were open, and the
+		-- window a scrollbar's lane wider each time they were gone) A rescue was two moves (1 px off, and back on the next
+		-- frame) and three redraws, and it could go round for ever: its redraws counted as real changes (View:Refresh), so
+		-- 2.2.1's rule that a bar just shown stays until something changes never held; the bar came and went, with Auto
+		-- Width each time resized the window, a resize starts these checks over (View:ApplySize), and the move back left the
+		-- list without a place again for the next check. Now a rescue is one move, 1 px off or back from the last one's
+		-- (a real change every time), left where it is and not counted in the window's chrome, and one redraw that is no
+		-- real change; and after as many tries as there are checks with nothing changed since, one every PLACE_SLOW
+		-- seconds: never a flicker, and never given up on while the bags are open.
+		if self.rescueGen ~= self.layoutGen then self.rescueGen, self.rescues = self.layoutGen, 0 end
+		local now = GetTime()
+		if self.rescues >= #View.PLACE_CHECKS then
+			local wait = View.PLACE_SLOW - (now - (self.rescueAt or 0))
+			if wait > 0.01 then self:TryPlaceLater(wait); return end
+		end
+		self.rescues, self.rescueAt = self.rescues + 1, now
 		self.placeTries = (self.placeTries or 0) + 1
 		self.placeReported = false
 		ns:Debug("%s: list area unplaced (check %s): placing it again (header %s, footer %s, tabs %s)", self.name, tostring(check or "?"),
 			rectOf(self.header), rectOf(self.footer), rectOf(self.tabs))
+		self:Trace("NO PLACE for the list (check %s, try %d): placed again; above %s, footer %s", tostring(check or "?"), self.rescues, rectOf((self:HeaderTopLeft())), rectOf(self.footer))
+		self.rescuesAll = (self.rescuesAll or 0) + 1
+		if self.rescues == 1 or self.rescues == 3 then self:KeepTrace(self.rescues) end
 		-- (1.9.0-beta15, Shweep's /bs debug logs: in Classic the list stayed "0x0 stale" through all four checks) Placing
 		-- it again in the very same spot is no change to the client, so it never placed it. What it hangs from is
-		-- anchored again too, and the list goes 1 px off now and back on the next frame: a real change, every time.
+		-- anchored again too, and the list goes 1 px off: a real change, every time.
 		-- (Modern had been rescued by an accident since beta8: the footer's first layout re-anchors the tabs it hangs from.)
 		-- (2.5.0-beta21, Shweep's log on beta20: "header stale" and the list still "0x0 stale" after it) A header left
-		-- unplaced is nudged the same way, 1 px and back, or placing it again in the same spot changes nothing.
-		self.placeNudge = 1
-		if self.header and unplaced(self.header) then self.headerNudge = 1 end
-		if self.header and self.PlaceHeader then self:PlaceHeader() end
+		-- unplaced is nudged the same way, or placing it again in the same spot changes nothing. (2.7.4-beta1) Only a header
+		-- that shows: in Icons view it is hidden, never placed by the client, and nothing hangs from it.
+		self.placeNudge = (not self.placeNudge) and 1 or nil
+		if self.header and self.PlaceHeader then
+			self.headerNudge = (self.header:IsShown() and unplaced(self.header) and not self.headerNudge) and 1 or nil
+			self:PlaceHeader()
+		end
 		if self.footer and self.LayoutFooter then self.footerKey = nil; self:LayoutFooter() end
 		self:PlaceScroll()
-		ns:NextFrame("placeback:" .. self.name, function()
-			ns:SafelyIf(self:CombatLocked(), "placeback" .. self.name, function()
-				self.placeNudge = nil
-				if self.headerNudge then self.headerNudge = nil; if self.PlaceHeader then self:PlaceHeader() end end
-				self:PlaceScroll()
-				ns:Guard("Refresh " .. (self.name or "window"), self.Refresh, self, true, "placed")
-			end)
-		end)
 		ns:Guard("Refresh " .. (self.name or "window"), self.Refresh, self, true, "placed")
+		if self.rescues >= #View.PLACE_CHECKS then self:TryPlaceLater(View.PLACE_SLOW) end
 	end)
+end
+-- (2.7.4-beta1) One more look at the list's place, after the quick checks: one timer at a time, and none for a window that
+-- has closed since (each opening starts its own checks).
+function View:TryPlaceLater(delay)
+	if self.placeLater or not (C_Timer and C_Timer.After) then return end
+	self.placeLater = true
+	C_Timer.After(delay, function() self.placeLater = nil; self:EnsureListPlaced("later") end)
 end
 
 function View:ClampScroll(why)
@@ -314,7 +415,7 @@ function View:FinishResizeLayout()
 		local ok = ns:Guard("Resize " .. self.name, self.Refresh, self, true)
 		if not ok then return end
 		self:RefreshCanvas("resize end")
-		self:ScheduleListPlaced()
+		self:ScheduleListPlaced("resized by hand")
 	end)
 end
 

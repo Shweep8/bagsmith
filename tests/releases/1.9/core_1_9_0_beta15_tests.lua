@@ -42,7 +42,9 @@ for _, skin in ipairs({ "classic", "modern" }) do
 	check(said:find("header ", 1, true) and said:find("footer ", 1, true) and said:find("tabs ", 1, true), S .. "the log line says how the header, footer and tabs stand: " .. said)
 	check(V.placeNudge == 1, S .. "1 px off for now")
 	M.runTimers(); M.runTimers()
-	check(V.placeNudge == nil and sig() == staleSig, S .. "and back where it belongs on the next frame")
+	-- (by design since 2.7.4-beta1: the move back on the next frame, and its redraws, left the list without a place again
+	-- in Shweep's game, and it flickered for ever; the 1 px stays until the window closes, or the next rescue's move back)
+	check(V.placeNudge == 1 and sig() ~= staleSig, S .. "and it stays there: no second move to lose its place by")
 	-- a placed list area costs a look, nothing more
 	local before = sig()
 	lines = {}

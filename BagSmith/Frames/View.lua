@@ -1272,6 +1272,10 @@ function View:Build()
 		-- (1.7.0-beta14, Shweep) the game's Show on Backpack picks, pinned before the window draws, so they're in the
 		-- footer on the first frame
 		if self.kind == "main" and ns.Currency and ns.Currency.SyncBlizzardPicks then ns:Guard("Currency picks", ns.Currency.SyncBlizzardPicks, ns.Currency) end
+		-- (2.7.4-beta1) a rescue's 1 px (View:EnsureListPlaced) lasts until the window closes: each opening starts in place
+		local header = self.headerNudge
+		self.placeNudge, self.headerNudge = nil, nil
+		if header and self.PlaceHeader then ns:SafelyIf(self:CombatLocked(), "headerback" .. self.name, function() self:PlaceHeader() end) end
 		-- The main window brings its companions (bag windows)
 		-- back with it; the others just refresh themselves.
 		if self.kind == "main" then ns:RefreshViews(true) else self:Refresh(true) end
@@ -1288,7 +1292,7 @@ function View:Build()
 		-- (The full layout above fills every button, and with it each one's cooldown, so a cooldown that started while the
 		-- window was closed shows on opening: 1.6.2-beta1's extra refresh here was redundant and was removed in beta4.)
 		-- (1.6.2-beta4) and its list area placed, once the window has drawn (View:EnsureListPlaced)
-		if self.ScheduleListPlaced then self:ScheduleListPlaced() end
+		if self.ScheduleListPlaced then self:ScheduleListPlaced("opened") end
 	end)
 	f:SetScript("OnHide", function()
 		-- A drag cut short never leaves it waiting, nor its outline on screen. (1.7.3-beta2: this was a HookScript on
@@ -1833,7 +1837,7 @@ function View:ApplyTravel()
 		if changed then ns.ui.tabsTravelShown = nil end
 		self:UpdateTitle()
 		-- (1.9.0-beta16) the header the list hangs from moved: checked as on opening
-		if changed and self.frame:IsShown() and self.ScheduleListPlaced then self:ScheduleListPlaced() end
+		if changed and self.frame:IsShown() and self.ScheduleListPlaced then self:ScheduleListPlaced("Travel Mode") end
 	end)
 end
 
@@ -2018,7 +2022,7 @@ function View:ApplySize()
 	-- the list area is checked as on opening (View:EnsureListPlaced)
 	if self.big and w0 and h0 and f.IsShown and f:IsShown() and self.ScheduleListPlaced
 		and (math.abs((f:GetWidth() or 0) - w0) > 0.5 or math.abs((f:GetHeight() or 0) - h0) > 0.5) then
-		self:ScheduleListPlaced()
+		self:ScheduleListPlaced(("window %dx%d to %dx%d"):format(w0, h0, f:GetWidth() or 0, f:GetHeight() or 0))
 	end
 end
 
@@ -3277,7 +3281,7 @@ function View:SetGlobal(on)
 		if self.search then self.search:SetText("") end
 		self:FreshLayout()
 		ns:SafelyIf(self:CombatLocked(), "globalsize:" .. self.name, function() self:ApplySize() end)   -- (beta13) its own size (after combat, in it, where the window is protected; 2.3.0-beta5)
-		if self.ScheduleListPlaced then self:ScheduleListPlaced() end   -- (beta16) see View:EnsureListPlaced
+		if self.ScheduleListPlaced then self:ScheduleListPlaced("Global Inventory") end   -- (beta16) see View:EnsureListPlaced
 		ns:ApplyTravel(); ns:RefreshViews(true)
 		if self.search and self.search.SetFocus and self.frame:IsShown() then self.search:SetFocus() end
 	else
@@ -3294,7 +3298,7 @@ function View:SetGlobal(on)
 		ns:SafelyIf(self:CombatLocked(), "globalsize:" .. self.name, function() self:ApplySize() end)   -- (beta13) back to your size
 		-- (1.9.0-beta16, Shweep: "Closing Global Inventory has the same problem now ... only impact classic") the size
 		-- and the view change with the window open, where the opening's checks don't run: run them now
-		if self.ScheduleListPlaced then self:ScheduleListPlaced() end
+		if self.ScheduleListPlaced then self:ScheduleListPlaced("Global Inventory closed") end
 		ns:ApplyTravel(); ns:RefreshViews(true)
 		if self.scroll and s.scroll then self.scroll:SetVerticalScroll(s.scroll) end
 	end
@@ -4621,7 +4625,7 @@ function View:SetSheet(id)
 	ns:RefreshViews(true)
 	-- (2.5.0-beta21, Shweep's log on beta20: the list left unplaced coming back to All, where the scrollbar showed again)
 	-- a new tab can bring the scrollbar or take it away, which places the list anew: checked as on opening
-	if self.frame:IsShown() and self.ScheduleListPlaced then self:ScheduleListPlaced() end
+	if self.frame:IsShown() and self.ScheduleListPlaced then self:ScheduleListPlaced("another tab") end
 end
 
 function View:SetOwner(key)
@@ -4951,7 +4955,10 @@ function View:PlaceScroll(classic)
 		else classic = self.frame.classicState and self.frame.classicState.on end
 	end
 	local room = self.barHidden and 0 or -(self.big and self:BarLane() or BAR_ROOM)   -- the right inset
-	sc:ClearAllPoints()
+	-- (2.7.4-beta1) its place is worked out first, and the list moved only if it is another: every redraw ends here, and
+	-- placing it again in the very same spot is what the client can leave without a place
+	local want = {}
+	local function at(...) want[#want + 1] = { ... } end
 	if self.big then
 		-- (1.5.5) Icons view has no column headers: the list starts where they would, not below their hidden row
 		-- (2.5.0-beta21, Shweep: "a blank bag (no item icons in All tab)", "Seems to only impact Icons View"; his /bs debug
@@ -4959,10 +4966,10 @@ function View:PlaceScroll(classic)
 		-- leave a hidden frame unplaced: a list hung from it had no place then, and drew nothing. So in Icons view the list
 		-- hangs where the header's top does, from what the header hangs from (View:HeaderTopLeft); View:PlaceHeader
 		-- moves it with the header.
-		if self:Pref("view") == "list" and self.kind ~= "bag" then sc:SetPoint("TOPLEFT", self.header, "BOTTOMLEFT", 0, -2)
+		if self:Pref("view") == "list" and self.kind ~= "bag" then at("TOPLEFT", self.header, "BOTTOMLEFT", 0, -2)
 		else
 			local rel, relP, x, y = self:HeaderTopLeft()
-			if rel then sc:SetPoint("TOPLEFT", rel, relP, x, y) else sc:SetPoint("TOPLEFT", self.header, "TOPLEFT", 0, 0) end
+			if rel then at("TOPLEFT", rel, relP, x, y) else at("TOPLEFT", self.header, "TOPLEFT", 0, 0) end
 		end
 		-- (1.9.0-beta8) Global Inventory's Total row takes the list's last line, pinned above the tabs
 		local below = (self.totalRow and self.totalRow.on) and (self.totalRow:GetHeight() + 2) or 0
@@ -4976,16 +4983,24 @@ function View:PlaceScroll(classic)
 		-- (2.0.0-beta43, his "option B") over Classic's rail along the bottom, the list ends nearer it
 		elseif self.tabs and classic and View.FramedOK() then y = View.TAB_RAIL.above end
 		local insL, insR = self:ListSteps()
-		sc:SetPoint("BOTTOMRIGHT", base, "TOPRIGHT", room - insR, y + below + (self.placeNudge or 0))   -- (beta15) see EnsureListPlaced
+		at("BOTTOMRIGHT", base, "TOPRIGHT", room - insR, y + below + (self.placeNudge or 0))   -- (beta15) see EnsureListPlaced
 		if self.totalRow then
 			self.totalRow:ClearAllPoints()
 			self.totalRow:SetPoint("BOTTOMLEFT", base, "TOPLEFT", insL, y)
 			self.totalRow:SetPoint("BOTTOMRIGHT", base, "TOPRIGHT", room - insR, y)
 		end
 	else
-		sc:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", self.belowShift or 0, classic and -4 or -12)
-		sc:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -PAD + room, PAD + (self.placeNudge or 0))
+		at("TOPLEFT", self.title, "BOTTOMLEFT", self.belowShift or 0, classic and -4 or -12)
+		at("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -PAD + room, PAD + (self.placeNudge or 0))
 	end
+	local same = sc.GetNumPoints ~= nil and sc.GetPoint ~= nil and sc:GetNumPoints() == #want
+	for n = 1, same and #want or 0 do
+		local w, p, r, rp, x, y = want[n], sc:GetPoint(n)
+		if p ~= w[1] or r ~= w[2] or rp ~= w[3] or math.abs((x or 0) - w[4]) > 0.01 or math.abs((y or 0) - w[5]) > 0.01 then same = false; break end
+	end
+	if same then return end
+	sc:ClearAllPoints()
+	for _, w in ipairs(want) do sc:SetPoint(w[1], w[2], w[3], w[4], w[5]) end
 end
 
 -- Show the scrollbar only when the list overflows; without it the list
@@ -5032,6 +5047,8 @@ function View:UpdateBarSpace(height, visible)
 		self.inBarUpdate = true
 		self.barHidden = not need
 		if need then self.barShownGen = self.layoutGen end
+		self.barTurns = (self.barTurns or 0) + 1   -- (2.7.4-beta1) for /bs flicker
+		self:Trace("SCROLLBAR %s: items %d tall, room %d", need and "on" or "off", height, visible or 0)
 		self:ShowBar(need)
 		-- (2.3.0-beta2) Auto Width: the window takes the lane on or gives it back at once; the list keeps its width
 		if self.autoWide then self:ApplySize() end
@@ -5060,7 +5077,7 @@ function View:ListAreaSized()
 	local sc = self.scroll
 	if not self.sizing and self.isMain and ns.db and ns.db.sizeMode == "auto" and self.lastChrome and self.frame:IsShown()
 		and not (sc.IsRectValid and not sc:IsRectValid()) then
-		local real = (self.frame:GetHeight() or 0) - (sc:GetHeight() or 0)
+		local real = (self.frame:GetHeight() or 0) - (sc:GetHeight() or 0) - (self.placeNudge or 0)   -- (2.7.4-beta1) the rescue's 1 px isn't the window's
 		if math.abs(real - self.lastChrome) > 0.5 then
 			ns:NextFrame("chrome:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true, "layout") end end)
 			return

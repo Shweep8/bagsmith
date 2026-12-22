@@ -24,6 +24,11 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
+	-- (2.7.4-beta1) 2.7.4's card, its one fix (RULES: a release a player can notice gets an entry, patches included). An
+	-- update's card, as 2.7.3's: a button under 2.7's tab; it does not open by itself.
+	{ v = "2.7.4", heading = "BagSmith 2.7.4", items = {
+		"|cfffac775No More Flickering Bags:|r after you opened your bags, your items could start flickering and not stop until a /reload. BagSmith no longer gets stuck like that.",
+	} },
 	-- (2.7.3-beta2, Shweep: "And yes a what's new for this") 2.7.3's card, everything in the patch: the 'Blizzard's Bags'
 	-- button no longer leaves the game refusing items after the bank (beta1), every grey item dimmed (beta2), the
 	-- helpers' lists with a gamepad (beta2). An update's card, as 2.7.2's: a button under 2.7's tab, with NEW on it and

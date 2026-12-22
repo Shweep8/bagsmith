@@ -1,3 +1,13 @@
+## 2.7.4
+
+Changed:
+- What's New has a card for this update, on its own button under the 2.7 tab.
+
+Fixed:
+- After you opened your bags, your items could start flickering and not stop until a /reload, most likely with
+  'Auto Width' on. The scrollbar's space kept coming and going, and your items vanished each time. BagSmith no
+  longer gets stuck going round like that.
+
 ## 2.7.3
 
 Changed:
