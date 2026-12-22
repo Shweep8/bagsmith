@@ -450,7 +450,7 @@ function View:LayoutHeader(plan)
 		self.header:SetShown(head)
 		if self.PlaceScroll then self:PlaceScroll() end   -- (1.5.5) Icons view reclaims the headers' room; List view gives it back
 		-- (1.9.0-beta16, Shweep's first report: "First time swapping to list it also loaded blank") checked as on opening
-		if self.frame:IsShown() and self.ScheduleListPlaced then self:ScheduleListPlaced() end
+		if self.frame:IsShown() and self.ScheduleListPlaced then self:ScheduleListPlaced("List or Icons") end
 	end
 end
 
@@ -1091,9 +1091,11 @@ refresh = function(self, force, reason)
 	-- No layout while the grip is held (1.7.3-beta2: the outline is being sized, not the window); letting go lays
 	-- out once, then again when sizes settle.
 	if self.sizing then self.refreshWanted = true; return end
+	-- (2.7.4-beta1) "placed", the rescue's redraw (View:EnsureListPlaced), is no real change either: counted as one, it let
+	-- the scrollbar it had just shown go again, and the window flickered for ever
 	if reason == "layout" then
 		if not self:SelfLayoutAllowed() then return end
-	else
+	elseif reason ~= "placed" or not self.layoutGen then
 		self:NoteRealChange()
 	end
 	local shown, total, all, bagInfo, bank = self:Filtered()
@@ -1219,6 +1221,7 @@ refresh = function(self, force, reason)
 	local oldHeight = self.child and self.child.GetHeight and self.child:GetHeight() or 0
 	local savedScroll = self.trustedScroll or (self.scroll.GetVerticalScroll and self.scroll:GetVerticalScroll()) or 0
 	ns:Debug("%s rebuilt (%s): list height %d -> %d, width %d, scroll %d", self.name, self.refreshTag or reason or (force and "forced") or "update", oldHeight, height, width or 0, math.floor(savedScroll or 0))
+	self:Trace("redraw (%s): items %d tall at %d wide, frame %s", self.refreshTag or reason or (force and "forced") or "update", height, width or 0, self.lastChrome and math.floor(self.lastChrome + 0.5) or "?")
 	self.child:SetSize(width, math.max(height, 1))
 	self:UpdateChrome(shown, total, bagInfo, cached)
 	self:UpdateFooter(bagInfo)
@@ -1233,12 +1236,15 @@ refresh = function(self, force, reason)
 	local chrome
 	if sc.IsRectValid and not sc:IsRectValid() then
 		chrome = self.lastChrome or (self.frame:GetHeight() - sc:GetHeight())
-		self.chromeRetries = (self.chromeRetries or 0) + 1
-		if self.chromeRetries <= ROW_RETRIES then
+		-- (2.7.4-beta1) not after a rescue's redraw with a chrome to go by: the list's size event measures it once it has its
+		-- place (View:ListAreaSized), and a redraw in the very next frame moved everything again
+		local known = reason == "placed" and self.lastChrome ~= nil
+		if not known then self.chromeRetries = (self.chromeRetries or 0) + 1 end
+		if not known and self.chromeRetries <= ROW_RETRIES then
 			ns:NextFrame("chrome:" .. self.name, function() if self.frame:IsShown() then self:Refresh(true, "layout") end end)   -- (2.2.1-beta1, as above)
 		end
 	else
-		chrome = self.frame:GetHeight() - sc:GetHeight()
+		chrome = self.frame:GetHeight() - sc:GetHeight() - (self.placeNudge or 0)   -- (2.7.4-beta1) the rescue's 1 px isn't the window's
 		self.lastChrome, self.chromeRetries = chrome, 0
 	end
 	self.autoHeight = height + chrome + 4

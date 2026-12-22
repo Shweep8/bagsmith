@@ -87,8 +87,8 @@ end
 do
 	local n, M = boot("2.7.2")
 	local WN = n.WhatsNew
-	local card = WN.ENTRIES[1]
-	check(card.v == "2.7.3" and card.heading == "BagSmith 2.7.3" and #card.items == 4, "the 2.7.3 card is the newest entry: four items")
+	local card = (function(W, v) for _, x in ipairs(W.ENTRIES) do if x.v == v then return x end end return { items = {} } end)(WN, "2.7.3")   -- (by design since 2.7.4-beta1: 2.7.4's card above it)
+	check(card.v == "2.7.3" and card.heading == "BagSmith 2.7.3" and #card.items == 4, "the 2.7.3 card: four items")
 	for i, want in ipairs(ITEMS) do check(card.items[i] == want, "item " .. i .. ", as shipped: " .. tostring(card.items[i]):sub(1, 70)) end
 	check(card.opens == nil and card.note == nil and card.art == nil, "an update's card: no note, no picture, and it does not open by itself")
 	local text = table.concat(card.items, " ")
