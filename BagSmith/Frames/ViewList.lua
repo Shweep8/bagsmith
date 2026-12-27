@@ -139,6 +139,8 @@ function View:Filtered()
 	local anyHide = not self:IsCached() and ns.Sections and ns.Sections:HidingAny()
 	local hiding = anyHide and not ns.ui.showHidden
 	local hidden, secs, secSeen = 0, {}, {}
+	local recentTab = self.kind == "main" and sheet == "Recent" and not self:IsCached()
+	local allRecent = recentTab and {} or nil
 	for _, r in ipairs(records) do
 		if pred(r) then
 			local would = anyHide and ns.Sections:WouldHide(r, sheet)
@@ -149,6 +151,7 @@ function View:Filtered()
 			end
 			if not (would and hiding) then
 				total = total + 1
+				if allRecent then allRecent[#allRecent + 1] = r end
 				if fp(r) then shown[#shown + 1] = r end
 			end
 		end
@@ -158,9 +161,11 @@ function View:Filtered()
 	-- item in two sets is two rows, not a stack of two)
 	if self:Pref("mergeStacks") and self.kind ~= "bag" and self.st.sheet ~= "GearSets" and not (self.isMain and ns.ui.global) then
 		-- Merge once; the total counts distinct items, not stacks.
+		local fullest = ns.Drop and ns.Drop.StandsOnFullest and ns.Drop:StandsOnFullest()
 		local all = {}
 		for _, r in ipairs(records) do if pred(r) then all[#all + 1] = r end end
-		shown = mergeStacks(shown, ns.Drop and ns.Drop.StandsOnFullest and ns.Drop:StandsOnFullest())
+		shown = mergeStacks(shown, fullest)
+		if allRecent then allRecent = mergeStacks(allRecent, fullest) end
 		local seen, n = {}, 0
 		for _, r in ipairs(all) do
 			-- (items hidden at this vendor or auction house aren't counted, as unmerged)
@@ -172,7 +177,10 @@ function View:Filtered()
 	end
 	-- (issue #35) The Recent tab: what the Recent section lists (the same items and time window, Core/Scanner.lua),
 	-- laid out with the window's Sections, so it reads like the other tabs. Merged rows first, as the section does.
-	if self.kind == "main" and sheet == "Recent" and not self:IsCached() then shown = ns:RecentRecords(shown) end
+	if recentTab then
+		total = #ns:RecentRecords(allRecent)
+		shown = ns:RecentRecords(shown)
+	end
 	return shown, total, records, bagInfo, bank
 end
 
