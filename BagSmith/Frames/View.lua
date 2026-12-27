@@ -80,7 +80,7 @@ function View:Pref(key)
 	-- (issue #35) All Tab Shows Combined: the bags window's All tab lays out as Combined while the window is set to By
 	-- Section, so every item shows in one grid there and the other tabs keep their sections. By Bag is left as it is,
 	-- and so is the bank, which keeps its own Sections (Settings > Sections says Open with Sections is for your bags).
-	if key == "grp" and v == "type" and ns.db.allCombined and self.isMain and self.st and self.st.sheet == "All" then return "none" end
+	if key == "grp" and self:AllCombinedHere() then return "none" end
 	return v
 end
 -- (2.5.0-beta18) Whether All Tab Shows Combined is what lays this window out now: the bags' All tab, the window By
@@ -89,6 +89,11 @@ function View:AllCombinedHere()
 	if not (ns.db.allCombined and self.isMain and self.st and self.st.sheet == "All") then return false end
 	if ns.ui.global then return false end
 	return ns.db.grp == "type"
+end
+-- Hide Recent, Favorites, Gear Sets and pinned sections on the bags window's All tab while All Tab Shows Combined
+-- lays it out as Combined (keys keep their own setting; the other tabs keep those sections).
+function View:PlainAllHere()
+	return ns.db and ns.db.allNoExtraSections and self:AllCombinedHere() or false
 end
 -- (1.4.1) A change of sort, view or grouping is a fresh layout: slots moved to the end of All Items this session go
 -- back to their real place.

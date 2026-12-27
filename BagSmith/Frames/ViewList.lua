@@ -997,7 +997,7 @@ function View:LayoutSig(shown, total, cached, all)
 			(ns.SplitApart and ns:SplitApart(r)) and "s" or "" }, "\1")
 	end
 	-- the Recent section's items, which time alone can change
-	if self.kind == "main" and ns.db and ns.db.recentSection and sheet ~= "Bank" and sheet ~= "GearSets" and sheet ~= "Recent" then
+	if not self:PlainAllHere() and self.kind == "main" and ns.db and ns.db.recentSection and sheet ~= "Bank" and sheet ~= "GearSets" and sheet ~= "Recent" then
 		for _, r in ipairs(ns:RecentRecords(shown)) do parts[#parts + 1] = "R" .. View.RowKey(r) end
 	end
 	return table.concat(parts, "\2")
@@ -1471,9 +1471,10 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	-- and slot, and each set lists every slot, whatever the setting.
 	local setLanes
 	local GS = ns.GearSets
+	local plainAll = self:PlainAllHere()
 	local onSheet = self.kind == "main" and self.st.sheet == "GearSets"
 	local ownSheet = onSheet and not cached and GS and GS:Available()
-	if GS and (GS:Showing() or onSheet) and (self.kind == "main" or self.isBank) then
+	if not plainAll and GS and (GS:Showing() or onSheet) and (self.kind == "main" or self.isBank) then
 		local bySet, setOrder, rest = {}, {}, {}
 		local function add(name, r)
 			if not bySet[name] then bySet[name] = {}; setOrder[#setOrder + 1] = name end
@@ -1559,7 +1560,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		end
 	end
 	local favLane
-	if not cached and db.favSection and ns.Marks and (self.kind == "main" or self.isBank) then
+	if not plainAll and not cached and db.favSection and ns.Marks and (self.kind == "main" or self.isBank) then
 		local favs, rest = {}, {}
 		for _, r in ipairs(shown) do
 			-- (2.4.1) keys stay in Keys, a favorite or not
@@ -1574,7 +1575,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	end
 	-- Pinned sections (1.4.0): in All view, their items leave the main list for their own sections near the top
 	-- (not repeated below). By Section moves the pinned sections up as they are; By Bag ignores pins.
-	local pins = (ns.Sections and not cached and grp ~= "bag") and ns.Sections:PinnedSet() or {}
+	local pins = (not plainAll and ns.Sections and not cached and grp ~= "bag") and ns.Sections:PinnedSet() or {}
 	local pinLanes
 	if grp == "none" and next(pins) then
 		local byPin, rest = {}, {}
@@ -1786,7 +1787,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	-- It takes its place from Section Order (top by default); sections not in
 	-- that order (bags, when grouping By Bag) keep theirs, with Recent at the
 	-- top if it's first in the order, otherwise at the bottom.
-	if self.kind == "main" and not cached and db.recentSection and self.st.sheet ~= "Bank" and self.st.sheet ~= "GearSets" and self.st.sheet ~= "Recent" then
+	if not plainAll and self.kind == "main" and not cached and db.recentSection and self.st.sheet ~= "Bank" and self.st.sheet ~= "GearSets" and self.st.sheet ~= "Recent" then
 		local recent = ns:RecentRecords(shownAll)
 		if #recent > 0 then
 			local lane = { id = "~recent", label = "Recent", items = recent, recent = true }
