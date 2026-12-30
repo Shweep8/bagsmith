@@ -762,8 +762,11 @@ for i, skin in ipairs(LOOKS) do
 	local t, line, cardF, l = shown(P, "pagetitle"), shown(P, "text")[1], shown(P, "card")[1], list(P)
 	check(#t == 1 and t[1].text.text == W.name and #shown(P, "head") == 0, S .. "its title, and no heading")
 	check(said(P) == W.text, S .. "its opening line, as it was: " .. said(P))
-	check(#shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 1 and #shown(P, "btn") == 0 and keyList(P) == "" and #shown(P, "sep") == 0, S .. "one plain card with the list, and nothing folded")
-	check(left(line) == 0 and bottom(line) == top(cardF) and top(l) == top(cardF) + 6 and left(l) == 10 and l:GetHeight() == W.n * 26 and bottom(cardF) == bottom(l) + 16, S .. "the list starts the card, right under the line")
+	local isBag = W.page == "bagsheets"
+	check(#shown(P, "card") == 1 and #shown(P, "caption") == 0 and #shown(P, "more") == 0 and #shown(P, "list") == 1 and #shown(P, "btn") == 0
+		and keyList(P) == (isBag and "__otherTab" or "") and #shown(P, "sep") == (isBag and 1 or 0), S .. "one plain card with the list, and nothing folded")
+	check(left(line) == 0 and bottom(line) == top(cardF) and top(l) == top(cardF) + 6 and left(l) == 10 and l:GetHeight() == W.n * 26
+		and (isBag and bottom(cardF) > bottom(l) + 16 or bottom(cardF) == bottom(l) + 16), S .. "the list starts the card, right under the line")
 	check(tabs(l) == W.rows and icons(l):find("%d") == nil, S .. "BagSmith's tabs and your own sheet, each with a tick but All; no icons with names on the tabs: " .. tabs(l))
 	-- tick: hide a tab, show it again
 	local said0 = heard(n)
@@ -957,7 +960,7 @@ local WAS = {
 		-- longer breaks between its sentences; with the tabs inside (Modern here) it is the one-line row, its reason)
 		{ "pick", "tabsCollapsible", "Collapsible Tabs", function(n, skin) return skin == "modern" and "Only tabs outside the window can collapse. Set Tab Placement to Below the Window to use this." or "Adds a handle where your tabs meet the window. Click it to collapse the tabs, and again to bring them back." end },
 		{ "pick", "tabsTravelHide", function(n) return n.SettingsPanel.IconText("Interface\\AddOns\\BagSmith\\Media\\ui-signpost.tga", 16) .. " Hide Tabs in Travel Mode" end, "Hides your tabs in Travel Mode (the signpost by the close button), for more room. With Collapsible Tabs on, the handle brings them back." } }, lists = 0, btns = "" },
-	{ "bagsheets", rows = {}, lists = 1, btns = "" },
+	{ "bagsheets", rows = { { "check", "__otherTab", "Other Tab", "Adds an Other tab after Junk for items no other visible tab shows.\nHiding a tab moves its items to Other." } }, lists = 1, btns = "" },
 	{ "banksheets", rows = {}, lists = 1, btns = "" },
 	{ "globalsheets", rows = {}, lists = 1, btns = "" },
 	{ "globalsections", rows = { { "pick", "__globalGrp", "Open with Sections" } }, lists = 0, btns = "" },

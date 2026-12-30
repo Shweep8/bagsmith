@@ -54,12 +54,39 @@ function ns.AddonColKey(key) return type(key) == "string" and #key <= 42 and key
 -- Where and Vendor are fixed; AH Price is one of these, greyed without a price source as in Bag Columns.
 ns.GLOBAL_COLS = { "c", "il", "rq", "t", "sl", "bd", "ah" }
 ns.BASE_TABS = { "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "GearSets", "Bank" }
-ns.TAB_LABEL = { All = "All", Recent = "Recent", Gear = "Gear", GearSets = "Gear Sets", Consumables = "Consumables", TradeGoods = "Trade Goods", Quest = "Quest", Junk = "Junk", Bank = "Bank" }
+ns.TAB_LABEL = { All = "All", Recent = "Recent", Gear = "Gear", GearSets = "Gear Sets", Consumables = "Consumables", TradeGoods = "Trade Goods", Quest = "Quest", Junk = "Junk", Other = "Other", Bank = "Bank" }
 -- Tabs the bank window doesn't have (its own Bank tab is the window itself; gear sets are equipped from your bags).
 local NOT_BANK_TABS = { Bank = true, GearSets = true }
 -- (issue #35) BagSmith's tabs that are there only once you turn them on, never in BASE_TABS: Recent (Settings >
--- Dynamic Sections > Recent Tab, ns:SetRecentTab) joins the bags' tab order then, and leaves it when turned off.
-ns.OPTIONAL_TABS = { Recent = true }
+-- Dynamic Sections > Recent Tab, ns:SetRecentTab) and Other (Settings > Tabs > Bag Tabs > Other Tab, ns:SetOtherTab)
+-- join the bags' tab order then, and leave it when turned off.
+ns.OPTIONAL_TABS = { Recent = true, Other = true }
+
+function ns:OptionalTabShown(id)
+	local db = ns.db
+	return db ~= nil and type(db.tabOrder) == "table" and ns.IndexOf(db.tabOrder, id) ~= nil
+		and not (type(db.hiddenTabs) == "table" and ns.IndexOf(db.hiddenTabs, id))
+end
+function ns:SetOptionalTab(id, on, after)
+	local db = ns.db
+	if not (db and type(db.tabOrder) == "table") then return end
+	if type(db.hiddenTabs) ~= "table" then db.hiddenTabs = {} end
+	local h = ns.IndexOf(db.hiddenTabs, id)
+	if h then table.remove(db.hiddenTabs, h) end
+	local i = ns.IndexOf(db.tabOrder, id)
+	if on and not i then
+		local at
+		for _, a in ipairs(after or {}) do at = ns.IndexOf(db.tabOrder, a); if at then break end end
+		table.insert(db.tabOrder, (at or #db.tabOrder) + 1, id)
+	elseif not on and i then
+		table.remove(db.tabOrder, i)
+	end
+	if not on and ns.ui and ns.ui.sheet == id then ns.ui.sheet = "All" end
+	ns:Fire("SETTINGS_CHANGED", "tabOrder")
+end
+local OTHER_AFTER = { "Junk", "Quest", "TradeGoods" }
+function ns:OtherTabShown() return self:OptionalTabShown("Other") end
+function ns:SetOtherTab(on) return self:SetOptionalTab("Other", on, OTHER_AFTER) end
 
 local DEFAULTS = {
 	debug = false,
@@ -1269,7 +1296,7 @@ local function loadDB(saved)
 			return o
 		end
 		local function isCol(id) return ns.COL_LABEL[id] ~= nil or id == "n" end
-		local function isTab(id) return ns.TAB_LABEL[id] ~= nil and id ~= "Recent" end   -- (issue #35) Recent is one character's
+		local function isTab(id) return ns.TAB_LABEL[id] ~= nil and not (ns.OPTIONAL_TABS and ns.OPTIONAL_TABS[id]) end   -- optional bag tabs stay out of Global Inventory
 		out.cols, out.colOrder = ids(g.cols, isCol), ids(g.colOrder, isCol)
 		out.tabOrder, out.hiddenTabs = ids(g.tabOrder, isTab), ids(g.hiddenTabs, isTab)
 		if out.tabOrder then for _, id in ipairs(ns.BASE_TABS) do if not ns.IndexOf(out.tabOrder, id) then out.tabOrder[#out.tabOrder + 1] = id end end end

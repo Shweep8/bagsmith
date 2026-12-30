@@ -360,7 +360,13 @@ function ns:ReconcileSheets()
 	for _, pair in ipairs({ { ns.ui, false, "main" }, { ns.uiBank, true, "bank" } }) do
 		local st, bank = pair[1], pair[2]
 		local name = st.sheet
-		if name and name ~= "All" and not ns.TAB_LABEL[name] then
+		if name and name ~= "All" and not bank and ns.OPTIONAL_TABS and ns.OPTIONAL_TABS[name] then
+			if not self:OptionalTabShown(name) then
+				local v = ns.Window and ns.Window[pair[3]]
+				st.sheet, st.filters, st.search = "All", ns.EmptyFilters(), ""
+				if v and v.search then v.search:SetText("") end
+			end
+		elseif name and name ~= "All" and not ns.TAB_LABEL[name] then
 			local found
 			for _, s in ipairs((bank and ns.db.bankSheets or ns.db.sheets) or {}) do if s.n == name then found = s end end
 			local v = ns.Window and ns.Window[pair[3]]

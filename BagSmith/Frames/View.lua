@@ -3275,7 +3275,7 @@ function View:SetGlobal(on)
 		-- set aside with it and come back on leaving
 		local G = ns.Inventory and ns.Inventory:Settings()
 		if not ns.TAB_LABEL[self.st.sheet] then self.globalSaved.filters = self.st.filters; self.st.filters = ns.EmptyFilters() end
-		if self.st.sheet == "Bank" or self.st.sheet == "GearSets" or self.st.sheet == "Recent" or not ns.TAB_LABEL[self.st.sheet]
+		if self.st.sheet == "Bank" or self.st.sheet == "GearSets" or (ns.OPTIONAL_TABS and ns.OPTIONAL_TABS[self.st.sheet]) or not ns.TAB_LABEL[self.st.sheet]
 			or (G and ns.IndexOf(G.hiddenTabs, self.st.sheet)) then self.st.sheet = "All" end
 		if self.st.filters then self.st.filters.text = "" end
 		if self.search then self.search:SetText("") end

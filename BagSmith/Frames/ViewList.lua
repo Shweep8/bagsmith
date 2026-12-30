@@ -61,11 +61,40 @@ function View:Records()
 	return out, bagInfo, bank
 end
 
+local OTHER_KIND_TABS = { Gear = true, Consumables = true, TradeGoods = true, Quest = true, Junk = true }
 local function sheetPred(sheet)
 	if sheet == "All" or sheet == "Recent" then return function(r) return not (ns.db.hideJunk and r.cat == "Junk") end end
 	if sheet == "Bank" then return function() return true end end
 	-- Gear Sets: items in a set (another character's saved bags say which).
 	if sheet == "GearSets" then return function(r) return ns.GearSets and ns.GearSets:SetsOf(r) ~= nil end end
+	-- Other: everything no other visible tab shows (visible kind tabs and your own saved bag tabs; All, Recent,
+	-- Gear Sets and Bank don't count).
+	if sheet == "Other" then
+		local db = ns.db or {}
+		local hidden, visible = {}, {}
+		for _, t in ipairs(db.hiddenTabs or {}) do hidden[t] = true end
+		for _, t in ipairs(db.tabOrder or {}) do if not hidden[t] then visible[t] = true end end
+		local kinds, sheets = {}, {}
+		for t in pairs(OTHER_KIND_TABS) do if visible[t] then kinds[t] = true end end
+		for _, sh in ipairs(db.sheets or {}) do
+			if type(sh) == "table" and visible[sh.n] and sh.n ~= "Other" and not (ns.OPTIONAL_TABS and ns.OPTIONAL_TABS[sh.n]) then
+				local clean = ns.CleanFilters(sh.f)
+				if ns.FilterCount(clean) > 0 or clean.text:find("%S") ~= nil then
+					sheets[#sheets + 1] = ns:FilterPredicate(clean, sh.n)
+				end
+			end
+		end
+		local S = ns.Sections
+		return function(r)
+			if r.cat and kinds[r.cat] then return false end
+			local kind = (S and S.KindOf) and S:KindOf(r) or r.cat
+			if kind and (kinds[kind] or kinds[ns.PARENT_CAT[kind] or ""]) then return false end
+			for _, pred in ipairs(sheets) do
+				if pred(r) then return false end
+			end
+			return true
+		end
+	end
 	for _, s in ipairs(ns.db.sheets) do if s.n == sheet then return function() return true end end end
 	for _, s in ipairs(ns.db.bankSheets) do if s.n == sheet then return function() return true end end end
 	-- (1.5.0-beta9) the Consumables tab includes Split Consumables' sections
@@ -1669,9 +1698,9 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	-- Empty slots in icon view (no sections, or sections by bag): live views
 	-- only, since an empty slot needs its secure button. They follow the items.
 	-- whether this view shows empty slots: the drop overlay offers a free slot when it doesn't (1.4.0-beta2)
-	local onRecent = self.st.sheet == "Recent"   -- (issue #35) the Recent tab lists items, never the bags' empty slots
-	self.emptyShown = (iconMode and db.emptySlots and not cached and not onSheet and not onRecent and grp ~= "type" and ns.FilterCount(self.st.filters) == 0 and (self.st.filters.text or "") == "") and true or false
-	if iconMode and db.emptySlots and not cached and not onSheet and not onRecent and grp ~= "type" and ns.FilterCount(self.st.filters) == 0 and (self.st.filters.text or "") == "" then
+	local noEmpty = ns.OPTIONAL_TABS and ns.OPTIONAL_TABS[self.st.sheet]   -- optional subset tabs (Recent, Other) never show empty slots
+	self.emptyShown = (iconMode and db.emptySlots and not cached and not onSheet and not noEmpty and grp ~= "type" and ns.FilterCount(self.st.filters) == 0 and (self.st.filters.text or "") == "") and true or false
+	if iconMode and db.emptySlots and not cached and not onSheet and not noEmpty and grp ~= "type" and ns.FilterCount(self.st.filters) == 0 and (self.st.filters.text or "") == "" then
 		local used = {}
 		for _, r in ipairs(all) do used[r.bag * 1000 + r.slot] = true end
 		local byLane = {}

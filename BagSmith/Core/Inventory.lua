@@ -247,7 +247,7 @@ function Inv:Settings()
 	if not g.colOrder then g.colOrder = copy(d.colOrder) end
 	if not g.tabOrder then
 		g.tabOrder = {}
-		for _, id in ipairs(type(d.tabOrder) == "table" and d.tabOrder or ns.BASE_TABS or {}) do if ns.TAB_LABEL and ns.TAB_LABEL[id] and id ~= "Recent" then g.tabOrder[#g.tabOrder + 1] = id end end
+		for _, id in ipairs(type(d.tabOrder) == "table" and d.tabOrder or ns.BASE_TABS or {}) do if ns.TAB_LABEL and ns.TAB_LABEL[id] and not (ns.OPTIONAL_TABS and ns.OPTIONAL_TABS[id]) then g.tabOrder[#g.tabOrder + 1] = id end end
 		for _, id in ipairs(ns.BASE_TABS or {}) do if not ns.IndexOf(g.tabOrder, id) then g.tabOrder[#g.tabOrder + 1] = id end end
 	end
 	g.hiddenTabs = g.hiddenTabs or {}

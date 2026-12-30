@@ -5341,7 +5341,11 @@ local function sheetsPage(self, db, bank)
 		end,
 		function(id, delta) local o = db[orderKey]; local i = ns.IndexOf(o, id); if ns.Move(o, i, i + delta) then ns:Fire("SETTINGS_CHANGED", orderKey) end end)
 end
-pages.bagsheets = function(self, db) sheetsPage(self, db, false) end
+pages.bagsheets = function(self, db)
+	sheetsPage(self, db, false)
+	self:Check("__otherTab", "Other Tab", "Adds an Other tab after Junk for items no other visible tab shows. Hiding a tab moves its items to Other.",
+		{ get = function() return ns:OtherTabShown() end, set = function(v) ns:SetOtherTab(v) end, keywords = "keys reagents recipes tokens misc" })
+end
 
 -- (1.9.0-beta6, Shweep: "adding a page to each for Global ... only add what we absolutely must ... each needs a header
 -- (with the global icon to make it stand out) explaining that these setting live outside the profile and are
