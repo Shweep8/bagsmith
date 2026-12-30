@@ -4903,6 +4903,12 @@ pages.sections = function(self, db)
 	local bySection = db.grp == "type"
 	self:Check("allCombined", "All Tab Shows Combined", "Your All tab shows every item in one grid, and your other tabs keep their sections.",
 		not bySection and { disabled = true, checked = db.allCombined, why = "Works when Open with Sections is By Section." } or nil)
+	self:Indented(function()
+		local active = bySection and db.allCombined
+		self:Check("allNoExtraSections", "Hide Extra Sections on All", "Hides Recent, Favorites, Gear Sets and pinned sections on the All tab. Your other tabs keep them.",
+			not active and { disabled = true, checked = db.allNoExtraSections, why = "Works when All Tab Shows Combined is on.", keywords = "strict grid plain recent favorites gear sets pinned" }
+				or { keywords = "strict grid plain recent favorites gear sets pinned" })
+	end)
 	self:Check("remember", "Remember Which Sections Are Collapsed")
 	-- (1.9.4-beta2, Shweep: "let's make that a setting to turn showing V and AH in section headers")
 	-- (1.9.4, Shweep: "add one sentence to end ... At smaller widths this is displayed as a coin (show coin icon)") the
