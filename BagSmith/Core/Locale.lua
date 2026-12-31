@@ -6,8 +6,9 @@
 	English itself where that language has no words for it yet. So nothing can come out blank, and a translation that is
 	half done is half English, never broken.
 
-	The translations are one file per language in Locales/, listed in the TOC right after this file. They are made and
-	checked with tools/locales.py, and TRANSLATING.md (in the repository) says how to help with one.
+	The translations are one file per language in Locales/, listed in the TOC right after this file. Every language the
+	game comes in has one, ready to be filled in. They are made, kept up to date and checked with tools/locales.py, and
+	TRANSLATING.md (in the repository) says how to help with one.
 
 	Which language: Settings > General > Language. "Game Language", the default, follows the game. The choice is one per
 	account (BagSmithDB.language) and takes a reload, since most of BagSmith's text is read once, as its files load. The
@@ -37,7 +38,7 @@ Locale.asked = Locale:Chosen()              -- what was chosen when the files we
 Locale.wanted = Locale.asked or Locale.game
 Locale.TEST = "test"
 Locale.BORROWS = { esMX = "esES" }          -- no words of its own: another's first, its own over them
-Locale.list = {}                            -- the languages there are files for, in the TOC's order
+Locale.list = {}                            -- the languages with something in their file, in the TOC's order
 Locale.byCode = {}
 
 -- The Test Language: BagSmith's own words with accents, about a third longer and between brackets. English on the screen
@@ -131,21 +132,32 @@ end
 ------------------------------------------------------------------------
 -- What a language's file starts with. name: what the language calls itself; info: { english = its English name, draft =
 -- not read through by a speaker yet, by = who made it }. Answers the table to write the translations into, or nil when
--- this language isn't the one in use, and the file stops there. A blank translation is one that isn't done yet.
+-- there is nothing to do with them, and the file stops there. A blank translation is one that isn't done yet.
+-- (2.8.0-beta2) BagSmith comes with a file for every language the game has, so that anyone can start one with what they
+-- have installed. Most have nothing in them yet, and those are never offered: a draft is in the list from its first
+-- translated line on (or when it is the one picked). So a draft's lines are gone through even when it isn't in use.
 function ns.Language(code, name, info)
 	info = info or {}
 	local lang = { code = code, name = name, english = info.english or name, draft = info.draft and true or false, by = info.by }
-	if not Locale.byCode[code] then Locale.list[#Locale.list + 1] = lang end
-	Locale.byCode[code] = lang
-	if code ~= Locale.wanted and code ~= Locale.BORROWS[Locale.wanted] then return nil end
-	if lang.draft and not Locale.asked then return nil end
+	local function list()
+		if Locale.byCode[code] then return end
+		Locale.list[#Locale.list + 1] = lang
+		Locale.byCode[code] = lang
+	end
+	if not lang.draft or code == Locale.asked then list() end
+	local used = code == Locale.wanted or code == Locale.BORROWS[Locale.wanted]
+	if lang.draft and not Locale.asked then used = false end
+	if not used and Locale.byCode[code] then return nil end
 	return setmetatable({}, { __newindex = function(_, key, v)
+		if v == "" or not used and Locale.byCode[code] then return end
 		local ok = text(v) ~= nil
 		if type(v) == "table" then
 			ok = #v > 0
 			for _, form in ipairs(v) do if not text(form) then ok = false end end
 		end
 		if type(key) ~= "string" or not ok then return end
+		list()
+		if not used then return end
 		if words[key] == nil then Locale.count = Locale.count + 1
 		elseif code ~= Locale.wanted then return end   -- borrowed words never replace the language's own, whichever file came first
 		words[key] = v

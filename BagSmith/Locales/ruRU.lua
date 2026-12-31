@@ -1,4 +1,6 @@
--- BagSmith in Russian. How to translate: TRANSLATING.md in BagSmith's repository. A line left as "" shows in English.
+-- BagSmith in Russian. Write your words between the empty quotes on the right, save, and type /reload in the game.
+-- Once a line is filled in, you can pick Russian in BagSmith's Settings > General > Language. Empty lines show in English.
+-- The guide: https://github.com/Shweep8/bagsmith/blob/dev/TRANSLATING.md
 -- A phrase that counts something takes 3 forms, { "", "", "" }, in this order: for 1, 21, 31; for 2, 3, 4, 22; for 5, 11, 20, 0.
 local _, ns = ...
 ns.filesRead = ns.filesRead or {}; ns.filesRead["Locales/ruRU.lua"] = true
@@ -36,6 +38,7 @@ L["Clean Up can't run in combat. Try again once combat ends."] = ""
 L["Can't run in combat"] = ""
 L["BagSmith was updated while the game was running, so part of it hasn't loaded. Exit the game fully and start it again."] = ""
 L["Okay"] = ""
+L["BagSmith couldn't read its language file %s. If you've been writing in it, a quote or a comma is probably missing somewhere. If you haven't, exit the game fully and start it again."] = ""
 
 -- Columns and choices (Core/Settings.lua)
 L["Gear"] = ""

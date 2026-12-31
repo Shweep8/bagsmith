@@ -909,12 +909,15 @@ end
 -- and no controller button (Escape closes it, as it closes any window), and What's New waits (Frames/WhatsNew.lua).
 -- A FILE ADDED TO THE TOC GOES IN LoadCheck.FILES AND MARKS ITSELF, as the six below do.
 -- tests/releases/2.0/core_2_0_0_beta17_tests.lua holds the TOC as 1.12.3 had it and fails for a file in neither.
-local LC = { FILES = { "Core/BagSorting.lua", "Core/TabIcons.lua", "Frames/IconPicker.lua", "Frames/QuickSetup.lua", "Core/Controller.lua", "Frames/BindBar.lua", "Core/Locale.lua", "Locales/ruRU.lua" } }   -- (2.5.0-beta1: and Controller; 2.7.0-beta1: and BindBar; 2.8.0-beta1: and Locale)
+local LC = { FILES = { "Core/BagSorting.lua", "Core/TabIcons.lua", "Frames/IconPicker.lua", "Frames/QuickSetup.lua", "Core/Controller.lua", "Frames/BindBar.lua", "Core/Locale.lua", "Locales/deDE.lua", "Locales/esES.lua", "Locales/esMX.lua", "Locales/frFR.lua", "Locales/koKR.lua", "Locales/ptBR.lua", "Locales/ruRU.lua", "Locales/zhCN.lua", "Locales/zhTW.lua" } }   -- (2.5.0-beta1: and Controller; 2.7.0-beta1: and BindBar; 2.8.0-beta1: and Locale)
 ns.LoadCheck = LC
 ns.filesRead = ns.filesRead or {}
 -- (2.3.0-beta1, the plain-words pass, batch 2 #9)
 LC.TEXT = L["BagSmith was updated while the game was running, so part of it hasn't loaded. Exit the game fully and start it again."]
 LC.BUTTON = L["Okay"]
+-- (2.8.0-beta2) A language's file is open to anyone who wants to translate, and one quote too few leaves all of it unread.
+-- Everything else works then, in English, so it is no incomplete BagSmith: one line in chat says which file.
+LC.LANGUAGE = L["BagSmith couldn't read its language file %s. If you've been writing in it, a quote or a comma is probably missing somewhere. If you haven't, exit the game fully and start it again."]
 LC.DELAY = 1     -- seconds after the loading screen: the line is then the last thing in chat
 LC.WIDTH = 380
 -- the files that were not read, in the list's order (none: an empty list)
@@ -925,7 +928,11 @@ function LC:Missing()
 	end
 	return out
 end
-function LC:Incomplete() return #self:Missing() > 0 end
+local function isLanguage(file) return file:find("^Locales/") ~= nil end
+function LC:Incomplete()
+	for _, file in ipairs(self:Missing()) do if not isLanguage(file) then return true end end
+	return false
+end
 function LC:Say() ns:Print(LC.TEXT) end
 function LC:Show()
 	local f = LC.frame
@@ -958,7 +965,10 @@ end
 function LC:Run()
 	if LC.ran then return end
 	LC.ran = true
-	if not LC:Incomplete() then return end
+	if not LC:Incomplete() then
+		for _, file in ipairs(LC:Missing()) do ns:Print(LC.LANGUAGE:format(file)) end
+		return
+	end
 	ns:Guard("the restart line", LC.Say, LC)
 	ns:Safely("loadNotice", function() ns:Guard("the restart notice", LC.Show, LC) end)
 end

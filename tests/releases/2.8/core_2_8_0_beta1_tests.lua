@@ -25,7 +25,14 @@ local function boot(opts)
 	if opts.before then opts.before(M) end
 	local real = loadfile
 	_G.loadfile = function(p)
-		if p:find("Locales/", 1, true) and not opts.shipped then return function() end end
+		if p:find("Locales/", 1, true) and not opts.shipped then
+			local file = p:match("Locales/.*")   -- left out, and marked as read
+			return function(a, ns) ns.filesRead = ns.filesRead or {}; ns.filesRead[file] = true end
+		end
+		if p:find("Locales/", 1, true) and opts.write then   -- as a translator changed it
+			local s = opts.write(p:match("Locales/(.-)%.lua"), readAll(p))
+			if s then return (loadstring or load)(s, "@" .. p) end
+		end
 		local chunk, err = real(p)
 		if chunk and opts.langs and p:find("Core/Init.lua", 1, true) then
 			return function(a, ns) opts.langs(ns); return chunk(a, ns) end
@@ -312,17 +319,67 @@ end
 ------------------------------------------------------------------------
 -- The language files BagSmith comes with
 ------------------------------------------------------------------------
-for code in readAll("BagSmith/BagSmith.toc"):gmatch("\nLocales\\(%l%l%u%u)%.lua") do
-	local n = boot({ game = code, shipped = true })
-	local lang = n.Locale.byCode[code]
-	check(lang ~= nil and (n.errors or 0) == 0, code .. ": its file is read, in a game in that language")
-	check(lang and (n.Locale:Current() == code) == (not lang.draft and n.Locale.count > 0), code .. ": and used by itself only if it isn't a draft")
-	n = boot({ shipped = true, db = { language = code } })
-	check((n.Locale:Current() == code) == (n.Locale.count > 0), code .. ": picked in Settings, it's used as soon as a line of it is filled in")
-	check(n.Locale:Choices()[3] ~= nil, code .. ": it's in the list")
-	for key, v in pairs(n.Locale.words) do
-		if type(v) == "table" then check(#v == ((code == "ruRU" and 3) or (code:find("^zh") and 1) or (code == "koKR" and 1) or 2), code .. ": the forms of " .. key) end
+-- (2.8.0-beta2) One for every language the game comes in, ready to be written in. Until it has a line, nobody sees it.
+do
+	local toc, codes = readAll("BagSmith/BagSmith.toc"), {}
+	for code in toc:gmatch("\nLocales\\(%l%l%u%u)%.lua") do codes[#codes + 1] = code end
+	check(table.concat(codes, " "):find("deDE esES esMX frFR koKR ptBR ruRU zhCN zhTW", 1, true) ~= nil, "a file for every language the game comes in (" .. table.concat(codes, " ") .. ")")
+	local function listed(n, code) for _, c in ipairs(n.Locale:Choices()) do if c[1] == code then return c[2] end end end
+	local function first(only)   -- the files (or that one) with a first line filled in
+		return function(c, src)
+			if only and c ~= only then return end
+			local out, k = src:gsub('(L%["Backpack"%] = )""', '%1"Xyz"', 1)
+			return k == 1 and out or nil
+		end
 	end
+	-- a translator's first line, in an English game: in the list, not in use until it's picked
+	local started = boot({ shipped = true, write = first() })
+	local onlyKorean = boot({ shipped = true, write = first("koKR") })
+	check(#onlyKorean.Locale.list == 1 and listed(onlyKorean, "koKR") ~= nil, "one language started: it's the only one in the list")
+	for _, code in ipairs(codes) do
+		local src = readAll("BagSmith/Locales/" .. code .. ".lua")
+		local blank = not src:gsub('""', ""):find('\nL%[[^\n]-"%] = [^\n]*"')
+		local n = boot({ game = code, shipped = true, version = "2.8.0" })
+		check((n.errors or 0) == 0 and #n.LoadCheck:Missing() == 0, code .. ": its file is read, in a game in that language")
+		check((listed(n, code) == nil) == blank, code .. ": in the list only with something in it")
+		local lang = n.Locale.byCode[code]
+		check((n.Locale:Current() == code) == (lang ~= nil and not lang.draft), code .. ": and used by itself only if it isn't a draft")
+		for key, v in pairs(n.Locale.words) do
+			if type(v) == "table" then check(#v == ((code == "ruRU" and 3) or (code:find("^zh") and 1) or (code == "koKR" and 1) or 2), code .. ": the forms of " .. key) end
+		end
+		if blank then
+			check(src:find("TRANSLATING.md", 1, true) ~= nil and src:find("draft = true", 1, true) ~= nil, code .. ": the file says where the guide is, and starts as a draft")
+			check(listed(started, code) ~= nil and listed(started, code):find("draft", 1, true) and started.L["Backpack"] == "Backpack", code .. ": with one line filled in, it's in the list as a draft")
+			n = boot({ shipped = true, write = first(code), db = { language = code } })
+			check(n.Locale:Current() == code and n.L["Backpack"] == "Xyz" and n.L["Search"] == "Search", code .. ": picked, that line is translated and the rest in English")
+		end
+	end
+	local n = boot({ shipped = true, game = "deDE", write = first("deDE") })
+	check(listed(n, "deDE") ~= nil and n.L["Backpack"] == "Backpack", "a draft isn't used by itself in a game in its language either")
+	-- nobody has started one: a release has no choice to offer, and no Language card
+	n = boot({ langs = function(ns) ns.Language("deDE", "Deutsch", { english = "German", draft = true })["Backpack"] = "" end })
+	check(#n.Locale:Choices() == 0, "files with nothing in them: a release offers no choice")
+	n = boot({ langs = function(ns) local L = ns.Language("ruRU", "Русский", RU); check(L == nil, "a finished language that isn't in use: its file stops at the top") end })
+	-- picked while there was something in it, and empty now (an update put its own file there)
+	n = boot({ db = { language = "deDE" }, langs = function(ns) ns.Language("deDE", "Deutsch", { english = "German", draft = true })["Backpack"] = "" end })
+	check(listed(n, "deDE") ~= nil and n.Locale:Current() == "enUS" and n.L["Backpack"] == "Backpack", "the one picked stays in the list, in English while it's empty")
+	-- a blank or half filled count isn't a line yet
+	n = boot({ langs = function(ns) local L = ns.Language("ruRU", "Русский", { english = "Russian", draft = true }); L["%d items"] = { "", "", "" }; L["%d stacks"] = { "a", "", "c" }; L["Search"] = "" end })
+	check(#n.Locale.list == 0, "counted lines left empty don't count as started")
+
+	-- a quote too few: the whole file is unread. BagSmith works, in English, and says which file
+	local said = {}
+	n = boot({ shipped = true, db = { language = "frFR" }, before = function(M)
+		local add = DEFAULT_CHAT_FRAME.AddMessage
+		DEFAULT_CHAT_FRAME.AddMessage = function(self, t, ...) said[#said + 1] = tostring(t); if add then return add(self, t, ...) end end
+	end, write = function(c) if c == "frFR" then return "-- (a file the game couldn't read)" end end })
+	local LC = n.LoadCheck
+	if not LC.ran then LC:Run() end
+	check(table.concat(LC:Missing(), " ") == "Locales/frFR.lua" and not LC:Incomplete(), "a language file with a mistake in it: BagSmith isn't incomplete for that")
+	local lines = 0
+	for _, t in ipairs(said) do if t:find("couldn't read its language file Locales/frFR.lua", 1, true) then lines = lines + 1 end end
+	check(lines == 1 and not (LC.frame and LC.frame:IsShown()), "one line in chat names the file, and no window opens (" .. lines .. ")")
+	for _, t in ipairs(said) do check(not t:find("was updated while the game was running", 1, true), "nothing about an update") end
 end
 
 ------------------------------------------------------------------------

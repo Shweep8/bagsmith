@@ -1,13 +1,9 @@
 # Translating BagSmith
 
-Thank you for wanting BagSmith in your language! You don't need to know any code. A translation is one text file, with
-the English on the left and your words on the right.
+Thank you for wanting BagSmith in your language! You don't need to know any code. BagSmith comes with a file for every
+language the game has, with the English on the left and room for your words on the right.
 
-You can help as much or as little as you like:
-
-- [Fix a line](#fix-a-line) that reads badly or is wrong.
-- [Start a new language](#start-a-new-language).
-- [Help with a language that's been started](#help-with-a-language-thats-been-started).
+You can help as much or as little as you like: fix one line, translate a few, or do them all.
 
 ## Fix a line
 
@@ -15,13 +11,15 @@ Tell us on the [BagSmith Discord](https://discord.gg/uYfcHPkcar) or in a
 [translation report](https://github.com/Shweep8/bagsmith/issues/new?template=translation.yml): what the line says now,
 what it should say, and where you saw it. That's all.
 
-## Start a new language
+## Translate your language
 
-1. **Tell us which language**, on [Discord](https://discord.gg/uYfcHPkcar) or in a
-   [translation report](https://github.com/Shweep8/bagsmith/issues/new?template=translation.yml). We'll make sure nobody
-   else is on it already, and send you a copy of BagSmith with an empty file for your language in it.
-2. **Install that copy** like any other addon, in place of the BagSmith you have.
-3. **Open your language's file.** It's in your game's folder, under `Interface/AddOns/BagSmith/Locales`:
+It works the same whether you're the first one to start a language or you're helping with one. Say hello first, on
+[Discord](https://discord.gg/uYfcHPkcar) or in a
+[translation report](https://github.com/Shweep8/bagsmith/issues/new?template=translation.yml), so two people don't
+translate the same lines.
+
+1. **Open your language's file.** You have it already, if your BagSmith is 2.8.0 or newer. It's in your game's folder,
+   under `Interface/AddOns/BagSmith/Locales`:
 
    | Language | File |
    | --- | --- |
@@ -37,40 +35,38 @@ what it should say, and where you saw it. That's all.
 
    Use a plain text editor, such as Notepad++ or VS Code. Word and programs like it change the quotes, and the file
    stops working.
-4. **Translate a few lines** and save. [How to write a line](#how-to-write-a-line) is just below.
-5. **See it in game.** Go to Settings > General > Language, pick your language, and reload when BagSmith asks. After
-   that, save the file and type `/reload` whenever you want to see your latest changes.
-6. **Send us the file** on Discord, or attach it to a translation report. We check it when it arrives, and tell you if a
+2. **Translate a few lines** and save. [How to write a line](#how-to-write-a-line) is just below.
+3. **See it in game.** Type `/reload`, pick your language under Settings > General > Language, and reload when BagSmith
+   asks. From then on, save the file and type `/reload` whenever you want to see your latest changes.
+4. **Send us the file** on Discord, or attach it to a translation report. We check it when it arrives, and tell you if a
    line needs another look.
 
 There's no rush, and you don't have to finish. A line you leave empty shows in English, so a file that's only partly done
 already works.
 
-**Keep a copy of your file somewhere else.** Updating BagSmith replaces the one in the game's folder.
+**Keep a copy of your file somewhere else.** Updating BagSmith replaces the one in the game's folder. Put yours back
+after an update, and anything new shows in English until it's translated.
+
+A language shows up in Settings once its file has a line in it. It says "draft" there, and only people who pick it get
+it, until someone who speaks the language has read it through.
 
 Is your language not in the table? Tell us anyway, and we'll find out whether BagSmith can show it.
-
-## Help with a language that's been started
-
-If your language is in the list under Settings > General > Language, its file is in the BagSmith you already have. Say
-hello first, so two people don't work on the same lines. Then go on from step 3 above.
-
-A new language says "draft" in that list. It's only used by people who pick it, until someone who speaks the language has
-read it through.
 
 ## How to write a line
 
 Each phrase is one line, and it looks like this in your file:
 
 ```lua
-L["Backpack"] = ""
+L["Language"] = ""
 ```
 
 Write your translation between the empty quotes, and leave the left side alone. In German, for example, it becomes:
 
 ```lua
-L["Backpack"] = "Rucksack"
+L["Language"] = "Sprache"
 ```
+
+This one is a good first line: it's the title right above the list where you pick your language.
 
 ### Keep these as they are
 
@@ -131,12 +127,13 @@ Your file already has room for as many forms as your language needs.
 
 ## If something looks wrong
 
-- **Everything is in English again**, or BagSmith says it was updated while the game was running: a quote or a comma is
-  probably missing in a line you just changed. Fix it and `/reload`. If you can't find it, send us the file.
+- **BagSmith says it couldn't read your file**, or everything is in English again: a quote or a comma is probably missing
+  in a line you just changed. Fix it and type `/reload`. If you can't find it, send us the file.
 - **One line is still in English:** it's empty in your file, or it's one of the few things that stay in English: the
   What's New window, what support commands such as `/bs check` print, and messages for addon authors. If it's neither,
   tell us, because we missed one.
-- **Your language isn't in the list:** exit the game fully and start it again.
+- **Your language isn't in the list:** check that at least one line is filled in and the file is saved under the same
+  name, then type `/reload`. If it still isn't there, look for a missing quote or comma.
 - **Words are cut off or don't fit:** send us a screenshot. We can often make room.
 
 ## Thanks, and the terms
@@ -149,16 +146,12 @@ may use, change and share it as part of BagSmith. The full wording is under "Lic
 
 ## If you use GitHub
 
-You can do all of it yourself, without waiting for us to send you a file. You need [Python
-3](https://www.python.org/downloads/) and a copy of this repository, on the `dev` branch. Run these from the
-repository's main folder, with your language's code from the table above in place of `CODE` (the file's name without
-`.lua`).
+You can change the file right on GitHub: open it in [BagSmith/Locales](https://github.com/Shweep8/bagsmith/tree/dev/BagSmith/Locales),
+press the pencil, and GitHub walks you through opening a pull request. Pull requests go against the `dev` branch, and the
+file is checked by itself when you open one. [CONTRIBUTING.md](CONTRIBUTING.md) has the details.
 
-Start a language. This makes the empty file and adds it to BagSmith:
-
-```bash
-python3 tools/locales.py new CODE
-```
+With a copy of the repository and [Python 3](https://www.python.org/downloads/), you can run the same check yourself, from
+the repository's main folder. Put your language's code (the file's name without `.lua`) in place of `CODE`.
 
 Look for mistakes, and see what's left to do:
 
@@ -166,16 +159,8 @@ Look for mistakes, and see what's left to do:
 python3 tools/locales.py check CODE
 ```
 
-Bring the file up to date after BagSmith has changed. New phrases are added, what you've written is kept, and phrases
-that are no longer used move to the end:
+Add the phrases that are new in BagSmith. Everything you've written is kept:
 
 ```bash
 python3 tools/locales.py update CODE
 ```
-
-To see it in game, copy the `BagSmith` folder over the one in your game's `Interface/AddOns` folder. When you're
-ready, open a pull request against `dev`. The same check runs on it by itself, and [CONTRIBUTING.md](CONTRIBUTING.md)
-has the details.
-
-New phrases show in English until someone translates them, so there's no need to keep up with every beta. Before a release
-is the best time.

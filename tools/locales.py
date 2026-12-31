@@ -3,16 +3,18 @@
 Run from the repository root. TRANSLATING.md is the guide for translators; how the addon uses the files is at the top
 of BagSmith/Core/Locale.lua.
 
-    python3 tools/locales.py new CODE      # start a language: BagSmith/Locales/CODE.lua, every phrase blank
-    python3 tools/locales.py update CODE   # after BagSmith changed: new phrases added, yours kept, old ones set aside
+    python3 tools/locales.py update        # after BagSmith changed, every language: new phrases added, translations kept,
+                                           # old ones set aside
+    python3 tools/locales.py update CODE   # one of them
     python3 tools/locales.py check         # every language: mistakes, and how much is done
     python3 tools/locales.py check CODE    # one of them, with what's left to translate
     python3 tools/locales.py phrases       # every phrase BagSmith can show in another language
+    python3 tools/locales.py new CODE      # make the file of a language that has none: BagSmith/Locales/CODE.lua
 
 CODE is the game's code for the language, such as deDE, koKR or ptBR; without one, new lists them all. A phrase is one
 line, the English on the left and the translation on the right:
 
-    L["Backpack"] = "Rucksack"
+    L["Language"] = "Sprache"
 
 check refuses what would break or mislead in game: a line that can't be read, a phrase given twice, and a %s, %d or
 color code that is missing, added or out of order. What isn't translated yet, or belongs to a phrase BagSmith no longer
@@ -280,7 +282,9 @@ def head_of(code):
     more = []
     if len(counted) > 2:
         more = ["-- A phrase that counts something takes %d forms, { \"\", \"\", \"\" }, in this order: for %s." % (len(counted), "; for ".join(counted))]
-    return ['-- BagSmith in %s. How to translate: TRANSLATING.md in BagSmith\'s repository. A line left as "" shows in English.' % english] + more + [
+    return ["-- BagSmith in %s. Write your words between the empty quotes on the right, save, and type /reload in the game." % english,
+            "-- Once a line is filled in, you can pick %s in BagSmith's Settings > General > Language. Empty lines show in English." % english,
+            "-- The guide: https://github.com/Shweep8/bagsmith/blob/dev/TRANSLATING.md"] + more + [
             'local _, ns = ...',
             'ns.filesRead = ns.filesRead or {}; ns.filesRead["Locales/%s.lua"] = true' % code,
             'local L = ns.Language and ns.Language("%s", "%s", { english = "%s", draft = true, by = "" })' % (code, name, english),
@@ -367,19 +371,21 @@ def main(argv):
         print("Made BagSmith/Locales/%s.lua with %d phrases, and added it to the addon. TRANSLATING.md says how to fill it in." % (code, len(found)))
         return 0
     if command == "update":
-        if len(codes) != 1 or codes[0] not in languages():
-            print("Say which of these to update: %s" % (", ".join(languages()) or "none yet")); return 2
-        code = codes[0]
-        head, entries, problems = read_language(code)
-        if problems:                        # a line that can't be read would be lost
-            print("%s: fix these first, so nothing is lost:" % code)
-            for p in problems: print("    " + p)
-            return 1
-        write_language(code, head, entries, found)
-        list_file(code)
-        _, _, left, whole = check(code, found)
-        print("%s: %d of %d done, %d to translate, %d set aside at the end" % (code, whole - len(left), whole, len(left), len([1 for k, e in entries.items() if k not in found and e.done])))
-        return 0
+        if not languages() or any(c not in languages() for c in codes):
+            print("Say which of these to update, or none for all: %s" % (", ".join(languages()) or "none yet")); return 2
+        failed = 0
+        for code in codes or languages():
+            head, entries, problems = read_language(code)
+            if problems:                    # a line that can't be read would be lost
+                print("%s: fix these first, so nothing is lost:" % code)
+                for p in problems: print("    " + p)
+                failed = 1
+                continue
+            write_language(code, head, entries, found)
+            list_file(code)
+            _, _, left, whole = check(code, found)
+            print("%s: %d of %d done, %d to translate, %d set aside at the end" % (code, whole - len(left), whole, len(left), len([1 for k, e in entries.items() if k not in found and e.done])))
+        return failed
     # check
     bad = len(trouble)
     for t in trouble: print(t)
@@ -394,6 +400,9 @@ def main(argv):
         print("%s: %d of %d phrases done (%d%%)%s%s" % (code, done, whole, done * 100 // max(1, whole),
               ", the rest shows in Spanish" if code == "esMX" and left else "", ", %d no longer used" % len(unused) if unused else ""))
         for p in problems: print("    " + p)
+        _, entries, _ = read_language(code)
+        absent = [p for p in left if p.text not in entries]
+        if absent: print("    %d new phrases have no line in the file yet: python3 tools/locales.py update %s" % (len(absent), code))
         if codes:
             for p in left[:40]: print("    to do  %s: %s" % (p.where, short(p.text, 100)))
             if len(left) > 40: print("    and %d more" % (len(left) - 40))
