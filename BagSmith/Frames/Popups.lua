@@ -213,7 +213,10 @@ function ns.ShareWindow(mode, mode2)
 	if mode == "share" or mode == "text" then f.edit:HighlightText() end
 end
 
-function ns.Confirm(anchor, text, onYes, onNo)
+-- opts (2.8.0-beta3), for a question with words of its own: yes and no, what its two buttons say (Yes and Cancel
+-- otherwise); startYes, a controller starts on the first of them (for a question whose yes undoes nothing); over, it
+-- opens over the middle of anchor instead of under it.
+function ns.Confirm(anchor, text, onYes, onNo, opts)
 	local f = Popups.confirm
 	if not f then
 		f = CreateFrame("Frame", "BagSmithConfirm", UIParent, "BackdropTemplate")
@@ -249,12 +252,17 @@ function ns.Confirm(anchor, text, onYes, onNo)
 		f:SetScript("OnKeyDown", function(s, key) if key == "ESCAPE" then s:Hide() end end)
 		Popups.confirm = f
 		-- (2.5.0-beta4) with a controller, the question takes it; it starts on Cancel (B cancels too)
-		if ns.Controller and ns.Controller.WatchPopup then ns.Controller:WatchPopup(f, function(fr) return fr.no end, "ask") end   -- (2.5.0-beta10) its strip: Select, Cancel
+		if ns.Controller and ns.Controller.WatchPopup then ns.Controller:WatchPopup(f, function(fr) return fr.startYes and fr.yes or fr.no end, "ask") end   -- (2.5.0-beta10) its strip: Select, Cancel
 	end
 	if f:IsShown() then f:Hide() end   -- an earlier question closes first (its Cancel runs)
 	f.text:SetText(text)
 	f.onYes, f.onNo = onYes, onNo
 	f.sections = nil
+	f.language = nil   -- (2.8.0-beta3) so does Settings, for the question after a language is picked
+	f.startYes = opts and opts.startYes or nil
+	f.noWord = opts and opts.no or nil   -- (the controller's strip says it too)
+	f.yes.label:SetText(opts and opts.yes or L["Yes"]); f.no.label:SetText(opts and opts.no or L["Cancel"])
+	for _, b in ipairs({ f.yes, f.no }) do b:SetWidth(math.max(70, math.ceil(b.label:GetStringWidth() or 0) + 24)) end
 	f.lootHelper = nil; f.lootHelperKey = nil   -- the Loot Helper marks its own confirmations after opening them
 	local lines = math.max(1, math.ceil((f.text:GetStringWidth() or 0) / (340 - 32)))
 	local textH = math.max(f.text:GetStringHeight() or 14, lines * 15)
@@ -262,7 +270,8 @@ function ns.Confirm(anchor, text, onYes, onNo)
 	f:SetHeight(textH + 66)
 	f.yes:SetActive(true)
 	f:ClearAllPoints()
-	if anchor and anchor.GetCenter then f:SetPoint("TOP", anchor, "BOTTOM", 0, -6) else f:SetPoint("CENTER") end
+	if anchor and anchor.GetCenter and opts and opts.over then f:SetPoint("CENTER", anchor, "CENTER")
+	elseif anchor and anchor.GetCenter then f:SetPoint("TOP", anchor, "BOTTOM", 0, -6) else f:SetPoint("CENTER") end
 	f:Show()
 end
 

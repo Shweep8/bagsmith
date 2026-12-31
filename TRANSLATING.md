@@ -42,8 +42,8 @@ from translating the same text.
    can change the quotation marks and make the file unreadable.
 2. **Translate a few lines and save the file.** [How to translate a line](#how-to-translate-a-line) explains the format.
 3. **Check your translation in the game.** Type `/reload` in the chat window. Then open BagSmith's Settings, go to
-   General > Language, select your language, and reload again when BagSmith asks you to. After that, save the file and
-   type `/reload` each time you want to see your latest changes.
+   General > Language, select your language, and select Reload Now when BagSmith asks. After that, save the file and type
+   `/reload` each time you want to see your latest changes.
 4. **Send us the file.** Share it on Discord or attach it to a translation report. We'll check it and let you know if
    anything needs to be corrected.
 

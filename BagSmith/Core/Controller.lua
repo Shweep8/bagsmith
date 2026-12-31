@@ -4922,7 +4922,9 @@ function C:StripList(kind, f)
 		end }
 		return { menuSel, { id = "Amount", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_AMOUNT, cond = function() return C.menuSplit ~= nil end }, back }
 	elseif kind == "ask" then
-		return { sel, { id = "Cancel", keys = C.KEY_BACK, label = CANCEL or L["Cancel"] } }
+		-- (2.8.0-beta3) Back does what the question's second button says ("Later")
+		local function noWord() local q = ns.Popups and ns.Popups.confirm; return q and q.noWord or CANCEL or L["Cancel"] end
+		return { sel, { id = "Cancel", keys = C.KEY_BACK, label = noWord } }
 	elseif kind == "keys" then
 		local function letters() return C.keyboard ~= nil and not C.keyboard.numbers end
 		local function numbers() return C.keyboard ~= nil and C.keyboard.numbers and true or false end

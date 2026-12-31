@@ -3,7 +3,7 @@
 New:
 - BagSmith can now be in other languages. It follows your game's language by itself once there is a translation for it,
   and a new 'Language' choice under Settings > General picks another one, or keeps BagSmith in English. It applies to
-  all your characters after a reload.
+  all your characters, and BagSmith offers the reload it needs as soon as you pick one.
 - Anyone can help translate BagSmith, all of it or a single line, without knowing any code. There's a file ready for
   every language in BagSmith's Locales folder, and the guide is TRANSLATING.md in BagSmith's GitHub repository.
 

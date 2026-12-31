@@ -3585,6 +3585,9 @@ end
 -- options and help may be functions of the profile, for a row whose choices or help depend on other settings.
 local function reloadInterface()
 	if InCombatLockdown() then ns:Print(L["You can reload the interface once combat ends."]) return end
+	-- (2.8.0-beta3) A reload that works ends this timer with everything else. Still here: the game didn't take it from an
+	-- addon (it takes one from a mouse click, checked in game on 1.8.0-beta19), so BagSmith says what does it.
+	C_Timer.After(1, function() ns:Print(L["The interface didn't reload. Type /reload in chat to reload it."]) end)
 	ReloadUI()
 end
 -- (1.9.0-beta5, Jeor's compact layout; Shweep: "a 3-way button with Full Width, Split View and Compact View")
@@ -4302,7 +4305,8 @@ end
 -- BagSmith, Tooltips, Blizzard's Interface, Notices.)
 -- (2.8.0-beta1) The language BagSmith's own words are in (Core/Locale.lua), one choice for every character. There
 -- while there is more than English to choose from. First on the page, so that someone who can't read the rest finds it.
--- It takes a reload, which the callout under it offers once a choice has been made.
+-- It takes a reload, which a prompt offers as soon as a choice is made (Panel:AskLanguageReload), and after "Later" the
+-- callout under it.
 function Panel:LanguageRow()
 	local Lo = ns.Locale
 	local list = Lo and Lo:Choices() or {}
@@ -4318,11 +4322,22 @@ function Panel:LanguageRow()
 	end
 	self:Card(L["Language"])
 	self:Dropdown("language", L["Language"], choices, help, { get = function() return Lo:Chosen() or "" end,
-		set = function(code) if Lo:Choose(code) then self:Refresh() end end })
+		set = function(code) if Lo:Choose(code) then self:Refresh(); self:AskLanguageReload() end end })
 	if Lo:NeedsReload() and not self.filter then
 		self:MiniNote(L["Reload to change the language"], L["BagSmith reads its words as it loads, so your choice shows after a reload."])
 		self:Button(L["Reload Interface"], reloadInterface)
 	end
+end
+-- (2.8.0-beta3, Shweep: "I like a reload prompt showing up") Asked right after a language is picked. Back to the one in
+-- use, there is nothing to ask, and a question still open goes. In a fight the choice is kept and chat says when.
+function Panel:AskLanguageReload()
+	local open = ns.Popups.confirm
+	if open and open.language and open:IsShown() then open:Hide() end
+	if not ns.Locale:NeedsReload() then return end
+	if InCombatLockdown() then ns:Print(L["You can reload the interface once combat ends."]) return end
+	ns.Confirm(self.frame, L["Reload the interface now to change BagSmith's language?"], reloadInterface, nil,
+		{ yes = L["Reload Now"], no = L["Later"], startYes = true, over = true })
+	ns.Popups.confirm.language = true
 end
 pages.general = function(self, db)
 	self:Text(L["How BagSmith opens, what it adds to tooltips, and what it tells you."])
