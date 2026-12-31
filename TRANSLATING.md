@@ -1,25 +1,30 @@
 # Translating BagSmith
 
-Thank you for wanting BagSmith in your language! You don't need to know any code. BagSmith comes with a file for every
-language the game has, with the English on the left and room for your words on the right.
+Thank you for helping to translate BagSmith! You don't need any programming experience. BagSmith includes a translation
+file for each language the game supports. Each file has the English text on the left and space for your translation on the
+right.
 
-You can help as much or as little as you like: fix one line, translate a few, or do them all.
+You can correct a single line, translate part of a file, or translate all of it.
 
-## Fix a line
+## Correct a translation
 
-Tell us on the [BagSmith Discord](https://discord.gg/uYfcHPkcar) or in a
-[translation report](https://github.com/Shweep8/bagsmith/issues/new?template=translation.yml): what the line says now,
-what it should say, and where you saw it. That's all.
+If you find a mistake or a line that sounds unnatural, tell us on the
+[BagSmith Discord](https://discord.gg/uYfcHPkcar) or open a
+[translation report](https://github.com/Shweep8/bagsmith/issues/new?template=translation.yml) on GitHub. Please include:
 
-## Translate your language
+- the current text
+- the text you suggest instead
+- where you saw it in BagSmith
 
-It works the same whether you're the first one to start a language or you're helping with one. Say hello first, on
-[Discord](https://discord.gg/uYfcHPkcar) or in a
-[translation report](https://github.com/Shweep8/bagsmith/issues/new?template=translation.yml), so two people don't
-translate the same lines.
+## Translate a language
 
-1. **Open your language's file.** You have it already, if your BagSmith is 2.8.0 or newer. It's in your game's folder,
-   under `Interface/AddOns/BagSmith/Locales`:
+The steps are the same whether you are starting a new language or adding to an existing translation. Before you begin,
+tell us which language you plan to work on, either on [Discord](https://discord.gg/uYfcHPkcar) or in a
+[translation report](https://github.com/Shweep8/bagsmith/issues/new?template=translation.yml). This prevents two people
+from translating the same text.
+
+1. **Open the file for your language.** The files are included in BagSmith 2.8.0 and later. In the folder where your game
+   is installed, open `Interface/AddOns/BagSmith/Locales` and find the file for your language:
 
    | Language | File |
    | --- | --- |
@@ -33,133 +38,153 @@ translate the same lines.
    | Spanish | `esES.lua` |
    | Traditional Chinese | `zhTW.lua` |
 
-   Use a plain text editor, such as Notepad++ or VS Code. Word and programs like it change the quotes, and the file
-   stops working.
-2. **Translate a few lines** and save. [How to write a line](#how-to-write-a-line) is just below.
-3. **See it in game.** Type `/reload`, pick your language under Settings > General > Language, and reload when BagSmith
-   asks. From then on, save the file and type `/reload` whenever you want to see your latest changes.
-4. **Send us the file** on Discord, or attach it to a translation report. We check it when it arrives, and tell you if a
-   line needs another look.
+   Use a plain text editor, such as Notepad++ or VS Code. Don't use a word processor, such as Microsoft Word, because it
+   can change the quotation marks and make the file unreadable.
+2. **Translate a few lines and save the file.** [How to translate a line](#how-to-translate-a-line) explains the format.
+3. **Check your translation in the game.** Type `/reload` in the chat window. Then open BagSmith's Settings, go to
+   General > Language, select your language, and reload again when BagSmith asks you to. After that, save the file and
+   type `/reload` each time you want to see your latest changes.
+4. **Send us the file.** Share it on Discord or attach it to a translation report. We'll check it and let you know if
+   anything needs to be corrected.
 
-There's no rush, and you don't have to finish. A line you leave empty shows in English, so a file that's only partly done
-already works.
+A few things to know before you start:
 
-**Keep a copy of your file somewhere else.** Updating BagSmith replaces the one in the game's folder. Put yours back
-after an update, and anything new shows in English until it's translated.
+- **You don't have to translate everything.** Any line you leave empty is shown in English.
+- **Keep a backup of your file.** Updating BagSmith replaces the file in the game folder. After an update, copy your
+  version back into the folder. New text is shown in English until it is translated.
+- **New translations are marked as drafts.** Your language appears in BagSmith's Settings after you translate at least one
+  line. It is labeled "draft" until a fluent speaker has reviewed it, and only players who select it will see it.
+- **If your language isn't in the table,** contact us and we'll find out whether BagSmith can support it.
 
-A language shows up in Settings once its file has a line in it. It says "draft" there, and only people who pick it get
-it, until someone who speaks the language has read it through.
+## How to translate a line
 
-Is your language not in the table? Tell us anyway, and we'll find out whether BagSmith can show it.
-
-## How to write a line
-
-Each phrase is one line, and it looks like this in your file:
+Each line in the file contains one piece of text from BagSmith:
 
 ```lua
 L["Language"] = ""
 ```
 
-Write your translation between the empty quotes, and leave the left side alone. In German, for example, it becomes:
+Type your translation between the empty quotation marks on the right. Don't change the English text on the left. For
+example, in German:
 
 ```lua
 L["Language"] = "Sprache"
 ```
 
-This one is a good first line: it's the title right above the list where you pick your language.
+This is a good line to translate first because it is easy to find in the game. It is the heading above the language list in
+BagSmith's Settings.
 
-### Keep these as they are
+### Placeholders and codes
 
-| You see | What it is | What to do |
+Some lines contain placeholders, which BagSmith replaces with a name or a number, or codes that control how the text is
+displayed. Your translation must contain the same placeholders and color codes as the English text.
+
+| Code | Meaning | What to do |
 | --- | --- | --- |
-| `%s` `%d` | BagSmith puts a name or a number here | Keep every one |
-| `%%` | A percent sign | Write `%%` too |
-| `\n` | Starts a new line | Keep it where it helps |
-| `\|cffffd100` ... `\|r` | Colors the words in between | Keep both, around the same words |
-| `\|T` ... `\|t` | A small picture | Keep all of it |
-| `/bs` | A command to type | Keep it |
+| `%s` | BagSmith inserts text here, such as an item name. | Include every `%s` from the English text. |
+| `%d` | BagSmith inserts a number here. | Include every `%d` from the English text. |
+| `%.1f`, `%.2f`, `%02x` | BagSmith inserts a specially formatted number here. | Copy the code exactly. |
+| `%%` | A percent sign (%) | Type `%%` instead of `%`. |
+| `\|cffffd100` and `\|r` | The start and end of colored text. The characters after `\|c` vary. | Copy both codes exactly and place them around the same words. |
+| `\n` | A line break | Place it where the new line should start. |
+| `/bs`, `/reload` | A command that players type | Don't translate it. |
 
-Names of addons and people stay as they are too.
+Don't translate the names of addons or people.
 
-### When the order is different
+### Changing the word order
 
-If your language needs the names or numbers in another order, number them. `%1$s` is the first one in the English, and
-`%2$s` is the second. In Spanish:
+Placeholders must appear in the same order as in the English text unless you number them. If your language needs a
+different order, add a number to each placeholder: `%1$s` is the first placeholder in the English text, `%2$s` is the
+second, and so on. For `%d`, write `%1$d` or `%2$d`. For example, in Spanish:
 
 ```lua
 L["%s has no price for %s yet."] = "Todavía no hay precio para %2$s en %1$s."
 ```
 
-### Lines that count something
+### Singular and plural
 
-Your file already has room for as many forms as your language needs.
+Some lines change depending on a number, such as "1 item" and "5 items". Your file is already set up with the number of
+forms your language needs:
 
-- **Two forms**, one for 1 and one for more, are two lines. In French:
+- **One form for every number:** there is only one line to translate.
+- **Singular and plural:** there are two separate lines. For example, in French:
 
   ```lua
   L["%d item"] = "%d objet"
   L["%d items"] = "%d objets"
   ```
 
-- **One form** for every number is a single line, like any other.
-- **More than two forms** are several pairs of quotes in one line. Fill in all of them. The top of your file says which
-  numbers each one is for.
+- **Three or more forms:** one line contains several pairs of quotation marks. Fill in every pair. The notes at the top of
+  your file explain which numbers each form is used for.
 
   ```lua
   L["%d items"] = { "", "", "" }
   ```
 
-### Small things you may run into
+### Other details
 
-- **Quotes inside your text:** use your language's own, such as « » or „ “. If you need a plain `"`, write `\"`.
-- **An @ and a word at the end**, as in `L["Back@slot"]`, is a hint for you and never shows. This one is the slot a cloak
-  goes in, and `L["Back"]` is the button.
-- **Very short ones:** `%dm`, `%dh`, `%dd` and `%dw` are minutes, hours, days and weeks. `%dg`, `%ds` and `%dc` are gold,
-  silver and copper. There's only room for a letter or two.
+- **Quotation marks:** if your translation contains quotation marks, use the style that is normal in your language, such as
+  « » or „ “. If you need straight quotation marks, type `\"` instead of `"`.
+- **Notes after an @ sign:** some lines end with @ and a word, such as `L["Back@slot"]`. The @ and the word after it are a
+  note for translators and are never shown in the game, so leave them out of your translation. In this example, the note
+  tells you that "Back" is the equipment slot for cloaks. `L["Back"]` without a note is the button that goes back.
+- **Abbreviations:** `%dm`, `%dh`, `%dd` and `%dw` mean minutes, hours, days and weeks. `%dg`, `%ds` and `%dc` mean gold,
+  silver and copper. Keep the `%d` and replace the letter after it with a short abbreviation in your language. There is
+  only enough space for one or two letters.
 
-## Making it read well
+## Writing style
 
-- Write the way you'd tell a friend. Short and plain is better than word for word.
-- Use the words your game uses for things like the bank, the backpack or a soulbound item. Item names, item types and
-  rarities already come from the game, so you won't find those in the file.
-- Keep buttons and column titles about as short as the English. There's little room there.
-- Call a setting by the same name everywhere. Search the file for its English name to find the other places.
+- Write naturally. Your translation doesn't have to match the English word for word.
+- Use the same terms as the game does in your language, for example for the bank, the backpack and soulbound items.
+- Keep button labels and column headings about as short as the English text, because space is limited.
+- Use the same name for a setting everywhere it is mentioned. To find every mention, search the file for the setting's
+  English name.
 
-## If something looks wrong
+The names of items, item types and item qualities come from the game, so you don't need to translate them.
 
-- **BagSmith says it couldn't read your file**, or everything is in English again: a quote or a comma is probably missing
-  in a line you just changed. Fix it and type `/reload`. If you can't find it, send us the file.
-- **One line is still in English:** it's empty in your file, or it's one of the few things that stay in English: the
-  What's New window, what support commands such as `/bs check` print, and messages for addon authors. If it's neither,
-  tell us, because we missed one.
-- **Your language isn't in the list:** check that at least one line is filled in and the file is saved under the same
-  name, then type `/reload`. If it still isn't there, look for a missing quote or comma.
-- **Words are cut off or don't fit:** send us a screenshot. We can often make room.
+## Troubleshooting
 
-## Thanks, and the terms
+- **BagSmith says it couldn't read the language file, or all of the text is in English again.** A quotation mark or comma
+  is probably missing from a line you changed recently. Correct the line, save the file, and type `/reload`. If you can't
+  find the mistake, send us the file and we'll help.
+- **Your language isn't in the list.** Make sure that you have translated at least one line and that the file still has its
+  original name, then type `/reload`. If the language is still missing, check for a missing quotation mark or comma.
+- **Some text is still in English.** Check whether that line is empty in your file. The What's New window, the output of
+  support commands such as `/bs check`, and messages for addon developers are always in English. If you find any other
+  text that isn't in the file, please tell us.
+- **The text is cut off or doesn't fit.** Send us a screenshot. We can often make more space.
 
-Tell us the name you'd like to be thanked by. It goes in the release's notes and in Settings > About & Support.
+## Credit and terms
 
-By sending a translation, whichever way, you agree to the same terms as any contribution: it's your own work, and Shweep
-may use, change and share it as part of BagSmith. The full wording is under "Licence for contributions" in
-[CONTRIBUTING.md](CONTRIBUTING.md).
+We'll credit you in the release notes and in BagSmith's Settings, under About & Support. Tell us which name to use, or let
+us know if you prefer not to be named.
 
-## If you use GitHub
+By submitting a translation, you agree to the same terms as any other contributor. You confirm that the translation is your
+own work, or that you have the right to submit it, and you allow Shweep to use, change and distribute it as part of
+BagSmith. For the full terms, see "Licence for contributions" in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-You can change the file right on GitHub: open it in [BagSmith/Locales](https://github.com/Shweep8/bagsmith/tree/dev/BagSmith/Locales),
-press the pencil, and GitHub walks you through opening a pull request. Pull requests go against the `dev` branch, and the
-file is checked by itself when you open one. [CONTRIBUTING.md](CONTRIBUTING.md) has the details.
+## Using GitHub
 
-With a copy of the repository and [Python 3](https://www.python.org/downloads/), you can run the same check yourself, from
-the repository's main folder. Put your language's code (the file's name without `.lua`) in place of `CODE`.
+If you have a GitHub account, you can edit the file for your language directly on GitHub:
 
-Look for mistakes, and see what's left to do:
+1. Open the file in [BagSmith/Locales](https://github.com/Shweep8/bagsmith/tree/dev/BagSmith/Locales) on the `dev` branch.
+2. Select the pencil icon to edit the file.
+3. When you're finished, follow GitHub's instructions to open a pull request against the `dev` branch. The file is checked
+   automatically.
+
+For more information about pull requests, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+You can also check the file on your own computer. You need a copy of this repository and
+[Python 3](https://www.python.org/downloads/). Run the commands below from the main folder of the repository, and replace
+`CODE` with the name of your file without `.lua`, such as `frFR`.
+
+To find mistakes and list the lines that still need a translation:
 
 ```bash
 python3 tools/locales.py check CODE
 ```
 
-Add the phrases that are new in BagSmith. Everything you've written is kept:
+To add new text from the latest version of BagSmith without losing your translations:
 
 ```bash
 python3 tools/locales.py update CODE
