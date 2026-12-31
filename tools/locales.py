@@ -3,15 +3,16 @@
 Run from the repository root. TRANSLATING.md is the guide for translators; how the addon uses the files is at the top
 of BagSmith/Core/Locale.lua.
 
-    python3 tools/locales.py new ruRU            # start a language: BagSmith/Locales/ruRU.lua, every phrase blank
-    python3 tools/locales.py update ruRU         # after BagSmith changed: new phrases added, yours kept, old ones set aside
-    python3 tools/locales.py check               # every language: mistakes, and how much is done
-    python3 tools/locales.py check ruRU          # one of them, with what's left to translate
-    python3 tools/locales.py phrases             # every phrase BagSmith can show in another language
+    python3 tools/locales.py new CODE      # start a language: BagSmith/Locales/CODE.lua, every phrase blank
+    python3 tools/locales.py update CODE   # after BagSmith changed: new phrases added, yours kept, old ones set aside
+    python3 tools/locales.py check         # every language: mistakes, and how much is done
+    python3 tools/locales.py check CODE    # one of them, with what's left to translate
+    python3 tools/locales.py phrases       # every phrase BagSmith can show in another language
 
-A phrase is one line, the English on the left and the translation on the right:
+CODE is the game's code for the language, such as deDE, koKR or ptBR; without one, new lists them all. A phrase is one
+line, the English on the left and the translation on the right:
 
-    L["Mark as Junk"] = "Пометить как хлам"
+    L["Backpack"] = "Rucksack"
 
 check refuses what would break or mislead in game: a line that can't be read, a phrase given twice, and a %s, %d or
 color code that is missing, added or out of order. What isn't translated yet, or belongs to a phrase BagSmith no longer
