@@ -162,9 +162,9 @@ def main():
         code, out = run("check")
         check("no line in the file" not in out, "and then no file is behind")
         put("koKR", text("koKR").replace('L["Language"] = ""', 'L["Language"] = "'))
-        put("deDE", gap)
+        put("deDE", gap); put("ruRU", now.replace(first + "\n", "", 1))      # one before it, one after
         code, out = run("update")
-        check(code == 1 and "koKR: fix these first" in out and text("deDE") == german, "one it can't read doesn't stop the others")
+        check(code == 1 and "koKR: fix these first" in out and text("deDE") == german and text("ruRU") == now, "one it can't read doesn't stop the others")
         put("koKR", text("koKR").replace('L["Language"] = "\n', 'L["Language"] = ""\n'))
         broken = fill(good, "Language", '"Язык')
         put("ruRU", broken)
