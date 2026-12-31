@@ -4,11 +4,12 @@
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
 local Skins = ns.Skins
 local Popups = {}
 ns.Popups = Popups
 -- (2.0.0-beta16) said under Save as Tab while the tabs are hidden (Settings > Style > Tabs > Tab Type: No Tabs)
-Popups.TABS_HIDDEN_HINT = "Tabs are hidden right now. Turn them on in Settings > Tabs to see this one."   -- (2.0.0-beta18) was Settings > Style > Tabs
+Popups.TABS_HIDDEN_HINT = L["Tabs are hidden right now. Turn them on in Settings > Tabs to see this one."]   -- (2.0.0-beta18) was Settings > Style > Tabs
 
 local function fs(parent, template, justify)
 	local s = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
@@ -52,7 +53,7 @@ function ns.ShowLink(title, url)
 		f.title:SetPoint("TOPLEFT", 16, -14)
 		f.help = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		f.help:SetPoint("TOPLEFT", 16, -38); f.help:SetPoint("TOPRIGHT", -16, -38); f.help:SetJustifyH("LEFT")
-		f.help:SetText("Press Ctrl+C to copy, then paste it into your browser.")
+		f.help:SetText(L["Press Ctrl+C to copy, then paste it into your browser."])
 		f.edit = CreateFrame("EditBox", "BagSmithLinkBox", f, "InputBoxTemplate")
 		f.edit:SetHeight(22); f.edit:SetPoint("TOPLEFT", 22, -60); f.edit:SetPoint("TOPRIGHT", -18, -60)
 		f.edit:SetAutoFocus(false)
@@ -68,7 +69,7 @@ function ns.ShowLink(title, url)
 				C_Timer.After(0.2, function() if f.showToken == shown then f:Hide() end end)
 			end
 		end)
-		f.close = ns.TextButton(f, "Close", 80, function() f:Hide() end)
+		f.close = ns.TextButton(f, L["Close"], 80, function() f:Hide() end)
 		f.close:SetHeight(24); f.close:SetPoint("BOTTOMRIGHT", -14, 12)
 		f:SetScript("OnHide", function() f.edit:ClearFocus() end)
 		Skins:Register(f, function(fr)
@@ -131,7 +132,7 @@ function ns.ShareWindow(mode, mode2)
 		f.edit:SetScript("OnEditFocusGained", function(e) if f.locked then e:HighlightText() end end)
 		f.edit:SetScript("OnKeyDown", function(e, key)
 			if f.locked and key == "C" and ((IsControlKeyDown and IsControlKeyDown()) or (IsMetaKeyDown and IsMetaKeyDown())) then
-				f.hint:SetText("Copied!")
+				f.hint:SetText(L["Copied!"])
 			end
 		end)
 		f.hint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -139,12 +140,12 @@ function ns.ShareWindow(mode, mode2)
 		f.hint:SetJustifyH("LEFT")
 		-- Import: the new profile's name.
 		f.nameLabel = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-		f.nameLabel:SetPoint("BOTTOMLEFT", 16, 48); f.nameLabel:SetText("Name")
+		f.nameLabel:SetPoint("BOTTOMLEFT", 16, 48); f.nameLabel:SetText(L["Name"])
 		f.name = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
 		f.name:SetSize(200, 20); f.name:SetAutoFocus(false); f.name:SetMaxLetters(32)
 		f.name:SetPoint("LEFT", f.nameLabel, "RIGHT", 12, 0)
 		f.name:SetScript("OnEscapePressed", function() f:Hide() end)
-		f.ok = ns.TextButton(f, "Import", 80, function()
+		f.ok = ns.TextButton(f, L["Import"], 80, function()
 			local result, err = ns.Share:Import(f.edit:GetText(), f.name:GetText())
 			if not result then f.hint:SetText("|cffff6060" .. err .. "|r"); return end
 			f:Hide()
@@ -152,11 +153,11 @@ function ns.ShareWindow(mode, mode2)
 			-- profile into use and says so itself (ns.ShareWindowImported, asked for once)
 			local then_ = ns.ShareWindowImported
 			ns.ShareWindowImported = nil
-			if then_ then then_(result) else ns:Print("Imported the profile \"%s\". Assign it in Settings > Profile to use it.", result) end
+			if then_ then then_(result) else ns:Print(L["Imported the profile \"%s\". Assign it in Settings > Profile to use it."], result) end
 			if ns.SettingsPanel and ns.SettingsPanel.Refresh then ns.SettingsPanel:Refresh() end
 		end)
 		f.ok:SetHeight(24); f.ok:SetPoint("BOTTOMRIGHT", -14, 12)
-		f.close = ns.TextButton(f, "Close", 80, function() f:Hide() end)
+		f.close = ns.TextButton(f, L["Close"], 80, function() f:Hide() end)
 		f.close:SetHeight(24); f.close:SetPoint("RIGHT", f.ok, "LEFT", -6, 0)
 		f:SetScript("OnKeyDown", function(s, key) if key == "ESCAPE" then s:Hide() end end)
 		-- Skinned last: the skin callback colors the pieces made above.
@@ -180,30 +181,30 @@ function ns.ShareWindow(mode, mode2)
 		f.help:SetText(opts.help or "")
 		f.locked = opts.text or ""
 		f.edit:SetText(f.locked)
-		f.hint:SetText((IsMacClient and IsMacClient()) and "Press Cmd+C to copy" or "Press Ctrl+C to copy")
+		f.hint:SetText((IsMacClient and IsMacClient()) and L["Press Cmd+C to copy"] or L["Press Ctrl+C to copy"])
 		f.nameLabel:Hide(); f.name:Hide(); f.ok:Hide()
-		f.close.label:SetText("Close")
+		f.close.label:SetText(L["Close"])
 		f.close:ClearAllPoints(); f.close:SetPoint("BOTTOMRIGHT", -14, 12)
 	elseif mode == "share" then
 		local code, err = ns.Share:Export()
-		f.title:SetText("Share Profile: " .. ns.profileName); if ns.Classic then ns.Classic:RefreshTitle(f) end
+		f.title:SetText(L["Share Profile: %s"]:format(ns.profileName)); if ns.Classic then ns.Classic:RefreshTitle(f) end
 		-- (2.3.0-beta1, the plain-words pass, batch 10 #5)
-		f.help:SetText("This code holds the profile's settings and saved tabs. Copy it to keep it, or give it to someone. They can import it in Settings > Profile.")
+		f.help:SetText(L["This code holds the profile's settings and saved tabs. Copy it to keep it, or give it to someone. They can import it in Settings > Profile."])
 		f.locked = code or ""
 		f.edit:SetText(code or "")
-		f.hint:SetText(code and ((IsMacClient and IsMacClient()) and "Press Cmd+C to copy" or "Press Ctrl+C to copy") or ("|cffff6060" .. tostring(err) .. "|r"))
+		f.hint:SetText(code and ((IsMacClient and IsMacClient()) and L["Press Cmd+C to copy"] or L["Press Ctrl+C to copy"]) or ("|cffff6060" .. tostring(err) .. "|r"))
 		f.nameLabel:Hide(); f.name:Hide(); f.ok:Hide()
-		f.close.label:SetText("Close")
+		f.close.label:SetText(L["Close"])
 		f.close:ClearAllPoints(); f.close:SetPoint("BOTTOMRIGHT", -14, 12)
 	else
-		f.title:SetText("Import Profile"); if ns.Classic then ns.Classic:RefreshTitle(f) end
+		f.title:SetText(L["Import Profile"]); if ns.Classic then ns.Classic:RefreshTitle(f) end
 		-- (2.3.0-beta1, the plain-words pass, batch 10 #6)
-		f.help:SetText("Paste a BagSmith profile code. It's added as a new profile, and nothing you have now changes.")
+		f.help:SetText(L["Paste a BagSmith profile code. It's added as a new profile, and nothing you have now changes."])
 		f.locked = nil
 		f.edit:SetText("")
 		f.name:SetText("")
 		f.nameLabel:Show(); f.name:Show(); f.ok:Show()
-		f.close.label:SetText("Cancel")
+		f.close.label:SetText(L["Cancel"])
 		f.close:ClearAllPoints(); f.close:SetPoint("RIGHT", f.ok, "LEFT", -6, 0)
 	end
 	f:ClearAllPoints(); f:SetPoint("CENTER")
@@ -224,7 +225,7 @@ function ns.Confirm(anchor, text, onYes, onNo)
 		f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
 		f:EnableMouse(true)
 		-- Classic: Blizzard's dialog border, like its own pop-up questions.
-		f.classicSpec = ns.Classic.DialogSpec(f, { title = function() return "Confirm" end, restore = function() Skins:ApplyBackdrop(f); local s = Skins:Current(); f:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end })
+		f.classicSpec = ns.Classic.DialogSpec(f, { title = function() return L["Confirm"] end, restore = function() Skins:ApplyBackdrop(f); local s = Skins:Current(); f:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end })
 		Skins:Register(f, function(fr)
 			Skins:ApplyBackdrop(fr); local s = Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
 			ns.Classic:Dress(fr, fr.classicSpec, ns.Classic.IsOn())
@@ -236,9 +237,9 @@ function ns.Confirm(anchor, text, onYes, onNo)
 		ns.Classic:Dress(f, f.classicSpec, ns.Classic.IsOn())   -- (the text exists now: the move joins the dressing)
 		f.text:SetJustifyH("LEFT"); f.text:SetJustifyV("TOP"); f.text:SetWordWrap(true); f.text:SetNonSpaceWrap(true)
 		f.text:SetHeight(60)   -- room for several lines; the frame sizes to the text below
-		f.yes = ns.TextButton(f, "Yes", 70, function() local fn = f.onYes; f.onNo = nil; f:Hide(); if fn then fn() end end)
+		f.yes = ns.TextButton(f, L["Yes"], 70, function() local fn = f.onYes; f.onNo = nil; f:Hide(); if fn then fn() end end)
 		f.yes:SetHeight(24); f.yes:SetPoint("BOTTOMRIGHT", -14, 12)
-		f.no = ns.TextButton(f, "Cancel", 70, function() f:Hide() end)
+		f.no = ns.TextButton(f, L["Cancel"], 70, function() f:Hide() end)
 		f.no:SetHeight(24); f.no:SetPoint("RIGHT", f.yes, "LEFT", -6, 0)
 		f:SetScript("OnHide", function(s)
 			local no = s.onNo
@@ -282,7 +283,7 @@ end
 -- rule list keeps a draft of the rules (a rule with nothing picked yet lives only there) and writes the sound ones
 -- back on every change.
 ------------------------------------------------------------------------
-local QUALITY = { { 0, "Poor" }, { 1, "Common" }, { 2, "Uncommon" }, { 3, "Rare" }, { 4, "Epic" }, { 5, "Legendary" } }
+local QUALITY = { { 0, L["Poor"] }, { 1, L["Common"] }, { 2, L["Uncommon"] }, { 3, L["Rare"] }, { 4, L["Epic"] }, { 5, L["Legendary"] } }
 
 local FW, FPAD = 480, 14
 local RULES_W, RULES_MAX = FW - FPAD * 2 - 22, 190   -- the rules, beside their scroll bar; they scroll past this height
@@ -329,7 +330,7 @@ local function whereBags(view)
 		-- the current character's live names standing in for missing ones.
 		local info
 		if view.IsCached and view:IsCached() then info = saved and saved[bag] else info = (saved and saved[bag]) or ns.bagInfo[bag] end
-		if info and (info.size or 0) > 0 then out[#out + 1] = info.name or ("Bag " .. bag) end
+		if info and (info.size or 0) > 0 then out[#out + 1] = info.name or L["Bag %s"]:format(tostring(bag)) end
 	end
 	return out
 end
@@ -368,7 +369,7 @@ function Popups:BuildFilters(view)
 	drag:SetScript("OnDragStop", function() f:StopMovingOrSizing(); f.moved = true end)
 	f.title = fs(f, "GameFontNormal"); f.title:SetPoint("TOPLEFT", FPAD, -11)
 	tint(f.title, "heading")
-	local close = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() f:Hide() end)
+	local close = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", L["Close"], function() f:Hide() end)
 	ns.WindowCloseIcon(close)   -- (2.0.0-beta19) the larger X every window's close button wears
 	close:SetPoint("TOPRIGHT", -8, -6)
 	-- Classic: Blizzard's window frame (no portrait), title in the strip.
@@ -423,7 +424,7 @@ function Popups:BuildFilters(view)
 		ns.Controller:TypingBox(search)
 	end
 	local shint = fs(f); shint:SetPoint("TOPLEFT", FPAD, y - 28); tint(shint, "muted")
-	shint:SetText("Words match names and types. Shortcuts: boe, bop, new, q:rare, t:herb, il>20. A saved tab keeps its search.")
+	shint:SetText(L["Words match names and types. Shortcuts: boe, bop, new, q:rare, t:herb, il>20. A saved tab keeps its search."])
 	shint:SetWidth(FW - FPAD * 2); shint:SetWordWrap(true)
 	y = y - 28 - 32
 
@@ -443,7 +444,7 @@ function Popups:BuildFilters(view)
 	end
 	local function filters() return f.view.st.filters end
 	-- Quality: any of the ones lit
-	heading("Rarity")   -- (2.5.0-beta3, Shweep: "Rarity everywhere")
+	heading(L["Rarity"])   -- (2.5.0-beta3, Shweep: "Rarity everywhere")
 	local chips = {}
 	for _, q in ipairs(QUALITY) do
 		local c = chip(f, q[2], function(on) filters().q[q[1]] = on or nil; ns:RefreshViews(true) end)
@@ -452,13 +453,13 @@ function Popups:BuildFilters(view)
 	end
 	row(chips)
 	-- Quick picks
-	heading("Quick picks")
-	local newC = chip(f, "New", function(on) filters().new = on; ns:RefreshViews(true) end)
-	newC.groupKey, newC.tip = "new", "Only items that are new in your bags."
-	local usableC = chip(f, "Usable by Me", function(on) filters().usable = on or nil; ns:RefreshViews(true) end)
-	usableC.groupKey, usableC.tip = "usable", "Hides what your character can't use: a level, class or skill it doesn't have."
+	heading(L["Quick picks"])
+	local newC = chip(f, L["New"], function(on) filters().new = on; ns:RefreshViews(true) end)
+	newC.groupKey, newC.tip = "new", L["Only items that are new in your bags."]
+	local usableC = chip(f, L["Usable by Me"], function(on) filters().usable = on or nil; ns:RefreshViews(true) end)
+	usableC.groupKey, usableC.tip = "usable", L["Hides what your character can't use: a level, class or skill it doesn't have."]
 	-- (1.9.0-beta4, Shweep) Global Inventory only: your characters on other rulesets too (hidden by default)
-	local realmsC = chip(f, "Include Other Rulesets", function(on)
+	local realmsC = chip(f, L["Include Other Rulesets"], function(on)
 		if ns.Inventory then ns.Inventory:Settings().allRealms = on end
 		ns:RefreshViews(true)
 	end)
@@ -468,37 +469,37 @@ function Popups:BuildFilters(view)
 	y = y - 4
 
 	-- Only show items that fit [all of these] [any one of these], then the rules
-	f.ask = fs(f); f.ask:SetPoint("TOPLEFT", FPAD, y - 4); f.ask:SetText("Only show items that fit"); tint(f.ask, "text")
-	f.all = ns.TextButton(f, "all of these", 92, function() Popups:SetFilterMode(f, "all") end); f.all:SetHeight(20)
+	f.ask = fs(f); f.ask:SetPoint("TOPLEFT", FPAD, y - 4); f.ask:SetText(L["Only show items that fit"]); tint(f.ask, "text")
+	f.all = ns.TextButton(f, L["all of these"], 92, function() Popups:SetFilterMode(f, "all") end); f.all:SetHeight(20)
 	f.all:SetPoint("LEFT", f.ask, "RIGHT", 8, 0)
-	f.any = ns.TextButton(f, "any one of these", 118, function() Popups:SetFilterMode(f, "any") end); f.any:SetHeight(20)
+	f.any = ns.TextButton(f, L["any one of these"], 118, function() Popups:SetFilterMode(f, "any") end); f.any:SetHeight(20)
 	f.any:SetPoint("LEFT", f.all, "RIGHT", 6, 0)
-	f.all.tip = "An item must fit every rule below."
-	f.any.tip = "An item only has to fit one of the rules below."
+	f.all.tip = L["An item must fit every rule below."]
+	f.any.tip = L["An item only has to fit one of the rules below."]
 	y = y - 28
 	f.rulesTop = y
 	-- (named, as the game's scroll frame template names its own parts after it)
-	local suffix = view.isBank and "Bank" or "Bags"
+	local suffix = view.isBank and L["Bank"] or L["Bags"]
 	f.rules = CreateFrame("ScrollFrame", "BagSmithFilterRules" .. suffix, f, "UIPanelScrollFrameTemplate")
 	f.rules:SetPoint("TOPLEFT", FPAD, y); f.rules:SetSize(RULES_W, 30)
 	f.rulesChild = CreateFrame("Frame", nil, f.rules); f.rulesChild:SetSize(RULES_W, 1); f.rules:SetScrollChild(f.rulesChild)
 	ns.WheelStep(f.rules, 40)
 	-- the rule list (Frames/RuleList.lua): a filter's, so Section, Bag and Time in Bags are offered too
-	local L = setmetatable({ filter = true, rows = {}, parent = f.rulesChild, width = RULES_W, host = f, pickerName = "BagSmithFilterPicker" .. suffix }, ns.RuleList)
-	f.list = L
-	L.draft = L:DraftFrom(nil)
-	function L:Changed()
+	local list = setmetatable({ filter = true, rows = {}, parent = f.rulesChild, width = RULES_W, host = f, pickerName = "BagSmithFilterPicker" .. suffix }, ns.RuleList)
+	f.list = list
+	list.draft = list:DraftFrom(nil)
+	function list:Changed()
 		local now = filters()
 		now.rules = ns.Rules.Clean(self:Rules())
 		self.bound, self.wrote = now, now.rules
 		Popups:LayoutFilters(f)
 		ns:RefreshViews(true)
 	end
-	function L:Added()
+	function list:Added()
 		f.rules:SetVerticalScroll(math.max(0, (f.rulesHeight or 0) - RULES_MAX))
 	end
 	-- the choices only this window knows: your sections, and the bags it shows
-	function L:Options(k)
+	function list:Options(k)
 		if k == "sec" then
 			local out = {}
 			for _, id in ipairs(ns.CATS) do out[#out + 1] = { label = ns.CAT_LABEL[id] or id, v = { id } } end
@@ -511,9 +512,9 @@ function Popups:BuildFilters(view)
 		end
 		return ns.Rules:Options(k)
 	end
-	f.add = ns.TextButton(f.rulesChild, "+ Add a Rule", 104, function(b) L:AddMenu(b) end); f.add:SetHeight(22)
+	f.add = ns.TextButton(f.rulesChild, L["+ Add a Rule"], 104, function(b) list:AddMenu(b) end); f.add:SetHeight(22)
 	-- (2.3.0-beta1, the plain-words pass, batch 10 #2)
-	f.hint = fs(f.rulesChild); f.hint:SetText("Pick two or more on one line and any of them counts."); tint(f.hint, "muted")
+	f.hint = fs(f.rulesChild); f.hint:SetText(L["Pick two or more on one line and any of them counts."]); tint(f.hint, "muted")
 	-- (1.10.0-beta13, the beta12 audit's F3) conditions from an older version that couldn't become rules here
 	f.older = fs(f.rulesChild); f.older:SetWidth(RULES_W - 4); f.older:SetJustifyH("LEFT"); f.older:SetWordWrap(true); f.older:Hide()
 
@@ -525,7 +526,7 @@ function Popups:BuildFilters(view)
 	ty = ty - 8
 	-- how much of the tab the filters leave: "14 of 57 items shown"
 	f.count = fs(tail); f.count:SetPoint("TOPLEFT", FPAD, ty - 5); tint(f.count, "text")
-	local clear = ns.TextButton(tail, "Clear All", 80, function()
+	local clear = ns.TextButton(tail, L["Clear All"], 80, function()
 		local v = f.view
 		v.st.filters = ns.EmptyFilters(); if v.search then v.search:SetText("") end
 		Popups:SyncFilters(); ns:RefreshViews(true)
@@ -542,62 +543,59 @@ function Popups:BuildFilters(view)
 	box:SetScript("OnEnterPressed", function() Popups:CommitSheet() end)
 	box:SetScript("OnEscapePressed", function(b) b:ClearFocus() end)
 	f.sheetBox = box
-	local save = ns.TextButton(tail, "Save as Tab", 116, function() Popups:CommitSheet() end)
+	local save = ns.TextButton(tail, L["Save as Tab"], 116, function() Popups:CommitSheet() end)
 	save:SetHeight(24); save:SetPoint("LEFT", box, "RIGHT", 8, 0)
 	f.saveBtn = save
-	local section = ns.TextButton(tail, "Save as Section...", 132, function() Popups:SaveAsSection(f) end)
+	local section = ns.TextButton(tail, L["Save as Section..."], 132, function() Popups:SaveAsSection(f) end)
 	section:SetHeight(24); section:SetPoint("LEFT", save, "RIGHT", 8, 0)
-	section.tip = "Opens the section editor with these rules, to look over before it's made."
+	section.tip = L["Opens the section editor with these rules, to look over before it's made."]
 	f.sectionBtn = section
 	local hint = fs(tail); hint:SetPoint("TOPLEFT", FPAD, ty - 30); tint(hint, "muted")
 	hint:SetWidth(FW - FPAD * 2); hint:SetWordWrap(true)
 	f.saveHint = hint
 	ty = ty - 30 - 34
-	f.deleteBtn = ns.TextButton(tail, "Delete Tab", 100, function(btn)
+	f.deleteBtn = ns.TextButton(tail, L["Delete Tab"], 100, function(btn)
 		local v, name = Popups.view, Popups.editing
 		if not name then return end
-		ns.Confirm(btn, ("Delete the tab \"%s\"?"):format(name), function()
+		ns.Confirm(btn, L["Delete the tab \"%s\"?"]:format(name), function()
 			ns:DeleteSheet(name, v); f:Hide()
 		end)
 	end)
 	f.deleteBtn:SetHeight(24); f.deleteBtn:SetPoint("TOPLEFT", FPAD, ty)
-	local done = ns.TextButton(tail, "Done", 70, function() f:Hide() end)
+	local done = ns.TextButton(tail, L["Done"], 70, function() f:Hide() end)
 	done:SetHeight(24); done:SetPoint("TOPRIGHT", -FPAD, ty)
 	f.doneBtn = done
 	f.tailHeight = -ty + 24 + FPAD
 	tail:SetHeight(f.tailHeight)
-	f:SetScript("OnHide", function() L:ClosePicker() end)
+	f:SetScript("OnHide", function() list:ClosePicker() end)
 	ns.Classic:DressButtons(f)
 end
 
 function Popups:SetFilterMode(f, mode)
-	local L = f.list
-	L.draft.mode = mode == "any" and "any" or "all"
-	L:Changed()
+	local list = f.list
+	list.draft.mode = mode == "any" and "any" or "all"
+	list:Changed()
 end
 
 -- "A", "A and B", "A, B and C"
-local function joinWords(list)
-	if #list <= 2 then return table.concat(list, " and ") end
-	return table.concat(list, ", ", 1, #list - 1) .. " and " .. list[#list]
-end
+local joinWords = ns.AndList
 -- Lays out the rules and what rides below them, and sizes the window to fit.
 function Popups:LayoutFilters(f)
-	local L = f.list
-	if not L then return end
+	local list = f.list
+	if not list then return end
 	local s = Skins:Current()
-	f.all:SetActive(L.draft.mode ~= "any"); f.any:SetActive(L.draft.mode == "any")
-	local h, lists = L:Layout(s)
+	f.all:SetActive(list.draft.mode ~= "any"); f.any:SetActive(list.draft.mode == "any")
+	local h, lists = list:Layout(s)
 	f.add:ClearAllPoints(); f.add:SetPoint("TOPLEFT", f.rulesChild, "TOPLEFT", 0, -h)
-	f.add:SetAlpha(#L.draft.rows >= ns.Rules.MAX_ROWS and 0.5 or 1)
+	f.add:SetAlpha(#list.draft.rows >= ns.Rules.MAX_ROWS and 0.5 or 1)
 	h = h + 28
 	f.hint:SetShown(lists > 0)
 	if lists > 0 then f.hint:ClearAllPoints(); f.hint:SetPoint("TOPLEFT", f.rulesChild, "TOPLEFT", 0, -h); h = h + 16 end
 	-- (1.10.0-beta13, F3) older conditions still in force beside "any one of these": said, since no rule shows them
-	local older = ns.UnfoldedWords and ns.UnfoldedWords(L.bound) or {}
+	local older = ns.UnfoldedWords and ns.UnfoldedWords(list.bound) or {}
 	f.older:SetShown(#older > 0)
 	if #older > 0 then
-		f.older:SetText(("This filter also narrows by %s, kept from an older version. That still applies, though it can't be shown as a rule here. Clear All removes it."):format(joinWords(older)))
+		f.older:SetText(L["This filter also narrows by %s, kept from an older version. That still applies, though it can't be shown as a rule here. Clear All removes it."]:format(joinWords(older)))
 		f.older:SetTextColor(0.95, 0.6, 0.45)
 		f.older:ClearAllPoints(); f.older:SetPoint("TOPLEFT", f.rulesChild, "TOPLEFT", 0, -h)
 		h = h + math.max(28, (f.older.GetStringHeight and f.older:GetStringHeight() or 28)) + 4
@@ -628,9 +626,9 @@ function Popups:UpdateCount(view, shown, total)
 		self:SyncFilters()
 	end
 	local n, of = f.shownCount or 0, f.totalCount or 0
-	if of == 0 then f.count:SetText("Nothing on this tab")
-	elseif n == of then f.count:SetText(of == 1 and "The 1 item here is shown" or ("All %d items shown"):format(of))
-	else f.count:SetText(("%d of %d items shown"):format(n, of)) end
+	if of == 0 then f.count:SetText(L["Nothing on this tab"])
+	elseif n == of then f.count:SetText(ns.LN("The %d item here is shown", "All %d items shown", of):format(of))
+	else f.count:SetText(L["%d of %d items shown"]:format(n, of)) end
 end
 
 -- Saves a new sheet, or applies name + filters to the sheet being edited.
@@ -657,7 +655,7 @@ function Popups:SectionRules(filters)
 	local rules = f.rules or { mode = "all", rows = {} }
 	local rows, left, seen = {}, {}, {}
 	local function leave(word) if not seen[word] then seen[word] = true; left[#left + 1] = word end end
-	if (f.text or "") ~= "" then leave("the search") end
+	if (f.text or "") ~= "" then leave(L["the search"]) end
 	for _, row in ipairs(rules.rows) do
 		local def = R.KEYS[row.k]
 		if def and def.filterOnly then leave(def.label) else rows[#rows + 1] = row end
@@ -671,10 +669,10 @@ function Popups:SectionRules(filters)
 			table.insert(rows, 1, { k = "quality", v = v })
 			if #rows == 1 then rules.mode = "all" end
 		else
-			leave("Rarity")
+			leave(L["Rarity"])
 		end
 	end
-	if f.new then leave("New") end
+	if f.new then leave(L["New"]) end
 	-- older fields that couldn't be shown as rules (ns.UnfoldedWords) can't come along either
 	local kept = ns.UnfoldedWords and ns.UnfoldedWords(f) or {}
 	-- (1.10.0-beta13) Usable by Me is a rule a section can have since beta11: the quick pick becomes that rule, where
@@ -685,7 +683,7 @@ function Popups:SectionRules(filters)
 			rows[#rows + 1] = { k = "usable", v = { "yes" } }
 			if #rows == 1 then rules.mode = "all" end
 		else
-			leave("Usable by Me")
+			leave(L["Usable by Me"])
 		end
 	end
 	-- (1.10.0-beta13, the beta12 audit's F3) A section holds R.MAX_ROWS rules. A filter can come to one more (its rules
@@ -696,11 +694,11 @@ function Popups:SectionRules(filters)
 	local out = R.Clean({ mode = rules.mode, rows = rows })
 	local notes = {}
 	if #over > 0 then
-		notes[#notes + 1] = ("A section can have %d rules, so the last %s left out: %s."):format(
-			R.MAX_ROWS, #over == 1 and "one was" or (#over .. " were"), table.concat(over, "; "))
+		notes[#notes + 1] = #over == 1 and L["A section can have %d rules, so the last one was left out: %s."]:format(R.MAX_ROWS, table.concat(over, "; "))
+			or L["A section can have %d rules, so the last %d were left out: %s."]:format(R.MAX_ROWS, #over, table.concat(over, "; "))
 	end
-	if #left > 0 then notes[#notes + 1] = ("Left out, since a section's rules are about the item itself: %s."):format(joinWords(left)) end
-	if #kept > 0 then notes[#notes + 1] = ("Left out, kept from an older version: %s."):format(joinWords(kept)) end
+	if #left > 0 then notes[#notes + 1] = L["Left out, since a section's rules are about the item itself: %s."]:format(joinWords(left)) end
+	if #kept > 0 then notes[#notes + 1] = L["Left out, kept from an older version: %s."]:format(joinWords(kept)) end
 	return out, #notes > 0 and table.concat(notes, " ") or nil
 end
 function Popups:SaveAsSection(f)
@@ -721,12 +719,12 @@ function Popups:SyncFilters()
 	local filters = ns.FoldFilters(v.st.filters)
 	-- the rule list's draft follows the window's filters: made again only when they were replaced by something else
 	-- (another sheet, Clear All, a section deleted), never over a rule that is still being filled in
-	local L = f.list
-	if L.bound ~= filters or filters.rules ~= L.wrote then
-		L:ClosePicker()
-		L.draft = L:DraftFrom(filters.rules)
-		L.bound, L.wrote = filters, filters.rules
-		L:ClearBoxes()
+	local list = f.list
+	if list.bound ~= filters or filters.rules ~= list.wrote then
+		list:ClosePicker()
+		list.draft = list:DraftFrom(filters.rules)
+		list.bound, list.wrote = filters, filters.rules
+		list:ClearBoxes()
 		f.rules:SetVerticalScroll(0)
 	end
 	for _, c in ipairs(f.checks) do
@@ -743,24 +741,24 @@ function Popups:SyncFilters()
 	-- "Bags, on the All tab"
 	local sheet = v.st.sheet or "All"
 	local tab = ns.TAB_LABEL[sheet] or sheet
-	local what = v.isBank and "Bank" or ((v.isMain and ns.ui.global) and "Global Inventory" or "Bags")
-	f.where:SetText(("%s, on the %s tab"):format(what, tab))
+	local what = v.isBank and L["Bank"] or ((v.isMain and ns.ui.global) and L["Global Inventory"] or L["Bags"])
+	f.where:SetText(L["%s, on the %s tab"]:format(what, tab))
 	if self.editing then
-		f.title:SetText((v.isBank and "Bank Tab: " or "Tab: ") .. self.editing)
-		f.sheetLabel:SetText("Edit Tab")
-		f.saveBtn.label:SetText("Save Changes")
-		f.saveHint:SetText("Change the name or the filters above, then save. Delete removes the tab.")
+		f.title:SetText((v.isBank and L["Bank Tab: %s"] or L["Tab: %s"]):format(self.editing))
+		f.sheetLabel:SetText(L["Edit Tab"])
+		f.saveBtn.label:SetText(L["Save Changes"])
+		f.saveHint:SetText(L["Change the name or the filters above, then save. Delete removes the tab."])
 		f.deleteBtn:Show()
 	else
-		f.title:SetText(v.isBank and "Bank Filters" or "Filters")
-		f.sheetLabel:SetText("Keep these filters:")
-		f.saveBtn.label:SetText("Save as Tab")
+		f.title:SetText(v.isBank and L["Bank Filters"] or L["Filters"])
+		f.sheetLabel:SetText(L["Keep these filters:"])
+		f.saveBtn.label:SetText(L["Save as Tab"])
 		-- (2.0.0-beta16, Shweep, of Save as Tab while the tabs are hidden: it "stays available ... the saved tab waits
 		-- until tabs are shown. (but has a warning that tabs are set to hidden currently - if applicable)")
 		if ns.db and ns.db.tabsHidden then
 			f.saveHint:SetText(Popups.TABS_HIDDEN_HINT)
 		else
-			f.saveHint:SetText("A tab shows only these items. A section groups them together wherever they show.")
+			f.saveHint:SetText(L["A tab shows only these items. A section groups them together wherever they show."])
 		end
 		f.deleteBtn:Hide()
 	end
@@ -912,11 +910,11 @@ end
 
 function Popups:FillCharacters()
 	local f = self.chars
-	local q = (f.search:GetText() or ""):lower()
+	local q = ns.Lower(f.search:GetText() or "")
 	local list = ns:CachedCharacters()
 	local i = 0
 	for _, c in ipairs(list) do
-		local hay = ((c.name or "") .. " " .. (c.class or "")):lower()
+		local hay = ns.Lower((c.name or "") .. " " .. (c.class or ""))
 		if q == "" or hay:find(q, 1, true) then
 			i = i + 1
 			local r = f.rows[i]
@@ -937,7 +935,7 @@ function Popups:FillCharacters()
 			r.key, r.isMe = c.key, c.isMe
 			r.name:SetText(c.name or "?")
 			r.name:SetTextColor(ns.ClassColor(c.class))
-			r.lvl:SetText(("Lv %d%s"):format(c.level or 0, c.isMe and ", you" or ""))
+			r.lvl:SetText((c.isMe and L["Lv %d, you"] or L["Lv %d"]):format(c.level or 0))
 			r.lvl:SetTextColor(Skins:Color("muted"))
 			if CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[c.class] then
 				r.icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")

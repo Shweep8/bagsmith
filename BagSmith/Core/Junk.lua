@@ -17,6 +17,7 @@
 	marked; grey items are always junk.
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local J = { blocked = 0 }
 ns.Junk = J
 
@@ -60,7 +61,7 @@ function J:IsGrey(rec) return rec and not rec.empty and rec.quality == 0 and J:S
 -- A failed read of the game's sets counts as membership: nothing is marked or sold on a guess (1.2.0).
 local function inGearSet(rec)
 	if not ns.GearSets then return nil end
-	if ns.GearSets.readFailed then return { "(gear sets could not be read)" } end
+	if ns.GearSets.readFailed then return { L["(gear sets could not be read)"] } end
 	return ns.GearSets:SetsOf(rec) or nil
 end
 -- Can this item be marked? Your own items with a vendor price, better than
@@ -87,18 +88,18 @@ end
 
 -- Why an item can't be marked (for the Junk column's tooltip).
 function J:WhyNot(rec)
-	if rec.cached then return "Marks are per character: switch to that character to mark their items." end
-	if rec.isQuest then return "Quest items can't be marked as junk." end
-	if ns.GearSets and ns.GearSets.readFailed then return "BagSmith couldn't check your gear sets just now, so nothing can be marked as junk. Try again in a moment." end
+	if rec.cached then return L["Marks are per character: switch to that character to mark their items."] end
+	if rec.isQuest then return L["Quest items can't be marked as junk."] end
+	if ns.GearSets and ns.GearSets.readFailed then return L["BagSmith couldn't check your gear sets just now, so nothing can be marked as junk. Try again in a moment."] end
 	local sets = inGearSet(rec)
-	if sets then return ("It's in your gear set %s, so it can't be marked as junk."):format(sets[1]) end
-	if not J:Sellable(rec) then return "This item can't be sold to a vendor, so it can't be marked as junk." end
-	return "This item can't be marked as junk."
+	if sets then return L["It's in your gear set %s, so it can't be marked as junk."]:format(sets[1]) end
+	if not J:Sellable(rec) then return L["This item can't be sold to a vendor, so it can't be marked as junk."] end
+	return L["This item can't be marked as junk."]
 end
 
 function J:Toggle(rec)
 	if not rec or rec.empty then return end
-	if J:IsGrey(rec) then ns:Print("Grey items are always sold with Sell All Junk."); return end
+	if J:IsGrey(rec) then ns:Print(L["Grey items are always sold with Sell All Junk."]); return end
 	-- Adding a mark needs an item that can be marked; removing one never does.
 	if not J:Markable(rec) and not (not rec.cached and J:Marked(rec.itemID)) then return end
 	local m = J:Marks()
@@ -235,16 +236,16 @@ function J:CellEnter(jc)
 	GameTooltip:SetOwner(jc, "ANCHOR_TOP")
 	local key = J:Key()
 	if jc.state == "blocked" then
-		ns.TipText(GameTooltip, "Can't Be Marked as Junk"); ns.TipLine(GameTooltip, (b.rec and J:WhyNot(b.rec)) or "", 0.6, 0.6, 0.6, true)
+		ns.TipText(GameTooltip, L["Can't Be Marked as Junk"]); ns.TipLine(GameTooltip, (b.rec and J:WhyNot(b.rec)) or "", 0.6, 0.6, 0.6, true)
 	elseif jc.state == "grey" then
-		ns.TipText(GameTooltip, "Junk"); ns.TipLine(GameTooltip, "Grey items are always sold with Sell All Junk.", 0.6, 0.6, 0.6, true)
+		ns.TipText(GameTooltip, L["Junk"]); ns.TipLine(GameTooltip, L["Grey items are always sold with Sell All Junk."], 0.6, 0.6, 0.6, true)
 	elseif jc.state == "marked" then
-		ns.TipText(GameTooltip, "Marked as Junk"); ns.TipLine(GameTooltip, "Sold with Sell All Junk. Click to unmark.", 0.6, 0.6, 0.6, true)
-		if key then ns.TipLine(GameTooltip, ("Or press %s with the pointer on the item."):format(key), 0.6, 0.6, 0.6, true) end
+		ns.TipText(GameTooltip, L["Marked as Junk"]); ns.TipLine(GameTooltip, L["Sold with Sell All Junk. Click to unmark."], 0.6, 0.6, 0.6, true)
+		if key then ns.TipLine(GameTooltip, L["Or press %s with the pointer on the item."]:format(key), 0.6, 0.6, 0.6, true) end
 	else
-		ns.TipText(GameTooltip, "Mark as Junk"); ns.TipLine(GameTooltip, "Click to sell it with Sell All Junk.", 0.6, 0.6, 0.6, true)
-		if key then ns.TipLine(GameTooltip, ("Or press %s with the pointer on the item."):format(key), 0.6, 0.6, 0.6, true)
-		else ns.TipLine(GameTooltip, "Tip: set a key for this in Settings > Keybindings.", 0.6, 0.6, 0.6, true) end
+		ns.TipText(GameTooltip, L["Mark as Junk"]); ns.TipLine(GameTooltip, L["Click to sell it with Sell All Junk."], 0.6, 0.6, 0.6, true)
+		if key then ns.TipLine(GameTooltip, L["Or press %s with the pointer on the item."]:format(key), 0.6, 0.6, 0.6, true)
+		else ns.TipLine(GameTooltip, L["Tip: set a key for this in Settings > Keybindings."], 0.6, 0.6, 0.6, true) end
 	end
 	GameTooltip:Show()
 end
@@ -260,11 +261,11 @@ function J:Key() return ns.KeyBinds and ns.KeyBinds:Key("BAGSMITH_MARKJUNK") end
 function J:AddTooltipLines(tip, rec)
 	if not (tip and rec and not rec.empty and not rec.cached and not J:IsGrey(rec)) then return end
 	local marked = J:Marked(rec.itemID)
-	if marked then ns.TipLine(tip, "Marked as junk: sold with Sell All Junk.", 0.98, 0.78, 0.46) end
+	if marked then ns.TipLine(tip, L["Marked as junk: sold with Sell All Junk."], 0.98, 0.78, 0.46) end
 	-- A hint only when a key is bound (no clutter otherwise).
 	local key = J:Key()
 	if key and (marked or J:Markable(rec)) then
-		ns.TipLine(tip, ("Press %s to %s"):format(key, marked and "unmark" or "mark as junk"), 0.6, 0.6, 0.6)
+		ns.TipLine(tip, L["Press %s to %s"]:format(key, marked and "unmark" or L["mark as junk"]), 0.6, 0.6, 0.6)
 	end
 end
 
@@ -289,12 +290,12 @@ end
 function J:ProtectReason(r)
 	local parts = {}
 	local sets = inGearSet(r)
-	if sets then parts[#parts + 1] = ("gear set: %s"):format(sets[1]) end
-	if ns.Marks and r.itemID and ns.Marks:IsFavorite(r.itemID) then parts[#parts + 1] = "favorite" end
+	if sets then parts[#parts + 1] = L["gear set: %s"]:format(sets[1]) end
+	if ns.Marks and r.itemID and ns.Marks:IsFavorite(r.itemID) then parts[#parts + 1] = L["favorite"] end
 	local S = ns.Sections
 	if S then
 		local sec = S:EffectiveSection(r, ns.ui and ns.ui.sheet)   -- (1.10.0-beta5) as the bags window shows it
-		if sec and not S:Shown(sec, "vendor") then parts[#parts + 1] = ("hidden at vendors: %s"):format(S:Label(sec)) end
+		if sec and not S:Shown(sec, "vendor") then parts[#parts + 1] = L["hidden at vendors: %s"]:format(S:Label(sec)) end
 	end
 	if #parts > 0 then return table.concat(parts, "; ") end
 end
@@ -302,13 +303,13 @@ end
 function J:Remind(list, blizzard)
 	if #list == 0 then return end
 	local names = {}
-	for i = 1, math.min(3, #list) do names[#names + 1] = ("%s (%s)"):format(list[i].name or "an item", list[i].reason) end
+	for i = 1, math.min(3, #list) do names[#names + 1] = ("%s (%s)"):format(list[i].name or L["an item"], list[i].reason) end
 	local what = table.concat(names, ", ")
-	if #list > 3 then what = what .. (" and %d more"):format(#list - 3) end
+	if #list > 3 then what = L["%s and %d more"]:format(what, #list - 3) end
 	if blizzard then
-		ns:Print("Blizzard's Sell All Junk sold %s. Blizzard's button always sells every grey item, even favorites and hidden ones.", what)
+		ns:Print(L["Blizzard's Sell All Junk sold %s. Blizzard's button always sells every grey item, even favorites and hidden ones."], what)
 	else
-		ns:Print("Sold %s. Junk selling includes grey and junk-marked items even when they're favorites or hidden.", what)
+		ns:Print(L["Sold %s. Junk selling includes grey and junk-marked items even when they're favorites or hidden."], what)
 	end
 end
 -- Blizzard's Sell All Junk: the greys it's selling are still in the bags
@@ -424,9 +425,9 @@ function J:Watched(bag)
 	return J.watchBags ~= false
 end
 -- (2.3.0-beta1, the plain-words pass, batch 2 #16)
-J.UNWATCHED = "BagSmith can't see when your bags' Sell Junk settings change, so it won't sell from those bags automatically. The pouch still sells, using the game's current settings."
+J.UNWATCHED = L["BagSmith can't see when your bags' Sell Junk settings change, so it won't sell from those bags automatically. The pouch still sells, using the game's current settings."]
 -- (2.3.0-beta1, the plain-words pass, batch 5 #8 and audit #14)
-J.HOLD_HINT = "The game hasn't confirmed that change yet. To sell from that bag anyway, uncheck Sell Junk under Ignore this bag in its menu."
+J.HOLD_HINT = L["The game hasn't confirmed that change yet. To sell from that bag anyway, uncheck Sell Junk under Ignore this bag in its menu."]
 function J:SaleState(bag)
 	if not self:ClientHasIgnoreSellJunk(bag) then return "sell" end
 	if self:Unanswered(bag) then return "keep" end   -- (beta24; beta25: the one rule for both menus)
@@ -536,11 +537,11 @@ function J:Sell(kind, how, retried)
 	-- never silent about what stays: protected junk, and junk the vendor won't pay for. (beta24) Said once the sale has
 	-- been sent, so a bag that came to keep its junk at the last moment is in the same line; until beta23 it was said
 	-- before, and an item held back at the last moment went unmentioned.
-	if kept and kept.total > 0 then ns:Print("Kept %s out of the sale: %s.", kept.total == 1 and "1 item" or (kept.total .. " items"), ns.Why:Phrase(kept)) end
+	if kept and kept.total > 0 then ns:Print(ns.LN("Kept %d item out of the sale: %s.", "Kept %d items out of the sale: %s.", kept.total), kept.total, ns.Why:Phrase(kept)) end
 	-- (beta25) once a session each: the way out of a request the game hasn't taken, and a kind of bag BagSmith can't watch
 	if kept and kept.by.bagWaiting and not J.holdHintSaid then J.holdHintSaid = true; ns:Print(J.HOLD_HINT) end
 	if unwatched and not J.unwatchedSaid then J.unwatchedSaid = true; ns:Print(J.UNWATCHED) end
-	if skipped > 0 then ns:Print("%d junk %s no vendor price, so %s.", skipped, skipped == 1 and "item has" or "items have", skipped == 1 and "it stays" or "they stay") end
+	if skipped > 0 then ns:Print(ns.LN("%d junk item has no vendor price, so it stays.", "%d junk items have no vendor price, so they stay.", skipped), skipped) end
 	if held > 0 then
 		-- (an item held back here was never sent: it is not "didn't sell", and the check below leaves it out)
 		local sent = {}
@@ -570,9 +571,9 @@ function J:Sell(kind, how, retried)
 		if tries == 1 and J.blocked > before then
 			J.needsClick = true
 			-- (2.3.0-beta1, the plain-words pass, batch 2 #14)
-			if how == "auto" then J.autoBlocked = true; ns:Print("The game only sells on a click, so use Sell All Junk.")
+			if how == "auto" then J.autoBlocked = true; ns:Print(L["The game only sells on a click, so use Sell All Junk."])
 			-- (2.3.0-beta1, the plain-words pass, batch 2 #14 and audit #5)
-			else ns:Print("The game only sells marked items on a click, so use the %s button on the vendor window.", J:ButtonTitle()) end
+			else ns:Print(L["The game only sells marked items on a click, so use the %s button on the vendor window."], J:ButtonTitle()) end
 			J:UpdateSellButton()
 			return
 		end
@@ -598,9 +599,15 @@ function J:Sell(kind, how, retried)
 		ns:Debug("Junk sale check (%s, look %d): %d left the bags, %d still there (%d locked)", how, tries, sold, #still, pending)
 		if sold > 0 then
 			local money = GetCoinTextureString and GetCoinTextureString(value) or ns.Money(value)
-			local noun = (kind == "marked") and "marked" or "junk"
-			local fmt = (how == "after Sell All Junk") and "Also sold %d %s %s for %s." or "Sold %d %s %s for %s."
-			ns:Print(fmt, sold, noun, sold == 1 and "item" or "items", money)
+			local fmt
+			if how == "after Sell All Junk" then
+				fmt = kind == "marked" and ns.LN("Also sold %d marked item for %s.", "Also sold %d marked items for %s.", sold)
+					or ns.LN("Also sold %d junk item for %s.", "Also sold %d junk items for %s.", sold)
+			else
+				fmt = kind == "marked" and ns.LN("Sold %d marked item for %s.", "Sold %d marked items for %s.", sold)
+					or ns.LN("Sold %d junk item for %s.", "Sold %d junk items for %s.", sold)
+			end
+			ns:Print(fmt, sold, money)
 		end
 		J:Remind(remind, false)
 		if #still > 0 then
@@ -611,14 +618,15 @@ function J:Sell(kind, how, retried)
 			-- offered "Sell Marked Items" and then sold the greys too. The words and the click now both follow the sale.
 			local names = {}
 			for i, s in ipairs(still) do
-				if i <= 3 then names[#names + 1] = (s.it.name or "an item") .. ((s.count or 1) > 1 and (" x" .. s.count) or "") end
+				if i <= 3 then names[#names + 1] = (s.it.name or L["an item"]) .. ((s.count or 1) > 1 and (" x" .. s.count) or "") end
 			end
 			local more = #still - #names
 			local junk = kind == "all"
 			J.retry, J.retryJunk = true, junk
 			-- (2.3.0-beta1, the plain-words pass, batch 2 #15 and audit #5)
-			ns:Print("Didn't sell: %s%s. Click %s, the pouch on the vendor window, to try again.", table.concat(names, ", "),
-				more > 0 and (", and %d more"):format(more) or "", J:ButtonTitle())
+			local what = table.concat(names, ", ")
+			if more > 0 then what = L["%s, and %d more"]:format(what, more) end
+			ns:Print(L["Didn't sell: %s. Click %s, the pouch on the vendor window, to try again."], what, J:ButtonTitle())
 		end
 		J:UpdateSellButton()
 	end
@@ -632,7 +640,7 @@ end
 -- (2.0.0-beta24, Shweep: option A of the beta23 re-audit's restart boundary) A game that is running an update it has
 -- not fully read (Core/Init.lua, the load check) sells nothing by itself: automatic selling waits for the restart,
 -- and says so once. What the player asks for (the pouch, Sell All Junk) still sells, with every bag check.
-J.AUTO_PAUSED = "Automatic junk selling is paused until you restart the game."
+J.AUTO_PAUSED = L["Automatic junk selling is paused until you restart the game."]
 function J:AutoSell()
 	if not (ns.db and ns.db.autoSellJunk) or J.autoBlocked then return 0 end
 	if ns.LoadCheck and ns.LoadCheck.Incomplete and ns.LoadCheck:Incomplete() then
@@ -659,9 +667,10 @@ function J:SellButton()
 		local junk = J.retry and J.retryJunk
 		local list, value, loading = junk and J:JunkInBags() or J:MarkedInBags(), 0, false
 		for _, it in ipairs(list) do if it.value then value = value + it.value else loading = true end end
-		ns.TipLine(GameTooltip, ("%d %s %s for %s%s"):format(#list, junk and "junk" or "marked", #list == 1 and "item" or "items",
-			GetCoinTextureString and GetCoinTextureString(value) or ns.Money(value), loading and " (some prices still loading)" or ""), 1, 1, 1)
-		ns.TipLine(GameTooltip, junk and "Junk that didn't sell last time, with any other junk in your bags." or "Items you marked as junk in BagSmith.", 0.6, 0.6, 0.6, true)
+		local line = junk and ns.LN("%d junk item for %s", "%d junk items for %s", #list) or ns.LN("%d marked item for %s", "%d marked items for %s", #list)
+		line = line:format(#list, GetCoinTextureString and GetCoinTextureString(value) or ns.Money(value))
+		ns.TipLine(GameTooltip, loading and L["%s (some prices still loading)"]:format(line) or line, 1, 1, 1)
+		ns.TipLine(GameTooltip, junk and L["Junk that didn't sell last time, with any other junk in your bags."] or L["Items you marked as junk in BagSmith."], 0.6, 0.6, 0.6, true)
 		GameTooltip:Show()
 	end)
 	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -670,7 +679,7 @@ function J:SellButton()
 	return b
 end
 -- What the vendor-window button will do: after junk that didn't sell, it sells all junk; otherwise marked items.
-function J:ButtonTitle() return (J.retry and J.retryJunk) and "Sell Junk" or "Sell Marked Items" end
+function J:ButtonTitle() return (J.retry and J.retryJunk) and L["Sell Junk"] or L["Sell Marked Items"] end
 function J:UpdateSellButton()
 	local b = J.btn
 	if not merchantOpen() then if b then b:Hide() end return end

@@ -15,6 +15,7 @@
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
 local Skins = ns.Skins
 local Drop = {}
 ns.Drop = Drop
@@ -168,7 +169,7 @@ function Drop:Place(view)
 	if own then bag, slot = hoveredEmpty(view, itemID) end
 	if not bag then bag, slot = self:Target(view, itemID, own) end
 	if not bag then
-		ns:Print(own and (view.isBank and "No free slot in your bank." or "No free slot in your bags.") or (view.isBank and "Your bank is full." or "Your bags are full."))
+		ns:Print(own and (view.isBank and L["No free slot in your bank."] or L["No free slot in your bags."]) or (view.isBank and L["Your bank is full."] or L["Your bags are full."]))
 		return false
 	end
 	-- The row this drag started from (its gesture ticket, exact members),
@@ -212,7 +213,7 @@ function Drop:Place(view)
 			C_Timer.After(0.1, poll)
 		elseif CursorHasItem and CursorHasItem() then
 			-- (2.3.0-beta1, the plain-words pass, batch 2 #17)
-			ns:Print("The first stack of %s didn't finish moving, so the rest stayed put.", from.name or "that item")
+			ns:Print(L["The first stack of %s didn't finish moving, so the rest stayed put."], from.name or L["that item"])
 		end
 		-- (otherwise: returned, or only partly moved: nothing else moves, quietly)
 	end
@@ -223,8 +224,8 @@ end
 -- (2.5.0-beta6) A controller's Put Down: the item in your hand into this window, by the same rules as a drop on the
 -- overlay (a stack with room for an item from elsewhere; an empty slot, a special bag first, for one from these bags,
 -- so a split never goes back onto its own stack), without the pointer: it goes to the first slot that fits.
-Drop.NO_ROOM_BAGS, Drop.NO_ROOM_BANK = "No free slot in your bags.", "No free slot in your bank."
-Drop.FULL_BAGS, Drop.FULL_BANK = "Your bags are full.", "Your bank is full."
+Drop.NO_ROOM_BAGS, Drop.NO_ROOM_BANK = L["No free slot in your bags."], L["No free slot in your bank."]
+Drop.FULL_BAGS, Drop.FULL_BANK = L["Your bags are full."], L["Your bank is full."]
 function Drop:PutDown(view)
 	if not (view and canTake(view)) or InCombatLockdown() then return false end
 	local itemID = cursorItem()
@@ -301,7 +302,7 @@ function Drop:FreeSlots(where)
 	end
 	return nil
 end
-Drop.WHERE_NAME = { bank = "the bank", mail = "the mail", trade = "the trade window" }
+Drop.WHERE_NAME = { bank = L["the bank"], mail = L["the mail"], trade = L["the trade window"] }
 -- Where a placed stack stays in its bag slot, locked, until the mail is sent or the trade is done (1.2.0 for the
 -- trade; 1.7.0-beta11 for the mail, which this client treats the same way): a stack counts as placed only when it is
 -- locked in its slot and the window holds one more of that very item than before.
@@ -350,7 +351,7 @@ end
 Drop.session = { mail = 0, trade = 0 }
 function Drop:BumpSession(where)
 	self.session[where] = (self.session[where] or 0) + 1
-	if self.active and self.active.where == where then self:CancelMoves(("%s closed."):format(self.WHERE_NAME[where])) end
+	if self.active and self.active.where == where then self:CancelMoves(L["%s closed."]:format(self.WHERE_NAME[where])) end
 end
 -- (1.7.0-beta12) While the mailbox's send form or a trade window is open, a merged row stands on its fullest stack
 -- (mergeStacks, Frames/ViewList.lua); the bags redraw when that starts or stops.
@@ -407,7 +408,7 @@ function Drop:MoveRestJob(job)
 	if job.token and job.token ~= self.gesture then return end   -- an older gesture
 	if self.active then
 		-- (2.3.0-beta1, the plain-words pass, batch 2 #18)
-		ns:Print("Still moving %s. Try again in a moment.", self.active.name or "the last item")
+		ns:Print(L["Still moving %s. Try again in a moment."], self.active.name or L["the last item"])
 		return
 	end
 	local first = job.first or {}
@@ -422,7 +423,7 @@ function Drop:MoveRestJob(job)
 	local left = 0
 	local free = self:FreeSlots(where)
 	if free then
-		if free <= 0 then ns:Print("%s has no free slots for the rest of %s.", (self.WHERE_NAME[where]:gsub("^%l", string.upper)), job.name or "that item"); return end
+		if free <= 0 then ns:Print(L["%s has no free slots for the rest of %s."], ns.Capital(self.WHERE_NAME[where]), job.name or L["that item"]); return end
 		if not self.HOLDS[where] and free < #todo then left = #todo - free; for i = #todo, free + 1, -1 do todo[i] = nil end end
 	end
 	self.moveToken = (self.moveToken or 0) + 1
@@ -432,7 +433,7 @@ function Drop:MoveRestJob(job)
 	local holds = self.HOLDS[where] == true
 	local base = nil
 	if holds then base = self.tradeBaseline; self.tradeBaseline = nil end
-	local name = job.name or "that item"
+	local name = job.name or L["that item"]
 	local total, moved, why = #todo + 1, 0, nil
 	-- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2) why is a whole sentence ("The rest stayed because
 	-- combat started."); nothing, when nothing moved at all, is said on its own, without "Moved 0 of 5 stacks" in front
@@ -442,8 +443,8 @@ function Drop:MoveRestJob(job)
 	local function finish()
 		if self.active and self.active.token == token then self.active = nil end
 		if nothing then ns:Print("%s", nothing)
-		elseif moved < total then ns:Print("Moved %d of %d stacks of %s. %s", moved, total, name, why or "The rest stayed.")
-		elseif left > 0 then ns:Print("Moved %d %s of %s. %d more wouldn't fit in %s.", moved, moved == 1 and "stack" or "stacks", name, left, self.WHERE_NAME[where]) end
+		elseif moved < total then ns:Print(L["Moved %d of %d stacks of %s. %s"], moved, total, name, why or L["The rest stayed."])
+		elseif left > 0 then ns:Print(ns.LN("Moved %d stack of %s. %d more wouldn't fit in %s.", "Moved %d stacks of %s. %d more wouldn't fit in %s.", moved), moved, name, left, self.WHERE_NAME[where]) end
 	end
 	-- (1.7.0-beta14, R2) every scheduled step of this job, protected: an error ends this job (if it's still the current
 	-- one), once
@@ -453,7 +454,7 @@ function Drop:MoveRestJob(job)
 			if ns:Guard(MOVE_LABEL, fn, ...) then return end
 			if ended or token ~= self.moveToken then return end
 			ended = true
-			why = "The rest stayed because something went wrong. Type /bs errors to see what."   -- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
+			why = L["The rest stayed because something went wrong. Type /bs errors to see what."]   -- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
 			finish()
 		end
 	end
@@ -478,11 +479,11 @@ function Drop:MoveRestJob(job)
 	-- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
 	local function ok()
 		if token ~= self.moveToken then return false end
-		if where == "bank" and not ns.atBank then why = "The rest stayed because the bank closed."; return false end
-		if where ~= "bank" and self:Where() ~= where then why = ("The rest stayed because %s closed."):format(self.WHERE_NAME[where]); return false end
-		if session ~= nil and self.session[where] ~= session then why = ("The rest stayed because %s was closed and reopened."):format(self.WHERE_NAME[where]); return false end
-		if InCombatLockdown() then why = "The rest stayed because combat started."; return false end
-		if CursorHasItem and CursorHasItem() then why = "The rest stayed because something was on your cursor."; return false end
+		if where == "bank" and not ns.atBank then why = L["The rest stayed because the bank closed."]; return false end
+		if where ~= "bank" and self:Where() ~= where then why = L["The rest stayed because %s closed."]:format(self.WHERE_NAME[where]); return false end
+		if session ~= nil and self.session[where] ~= session then why = L["The rest stayed because %s was closed and reopened."]:format(self.WHERE_NAME[where]); return false end
+		if InCombatLockdown() then why = L["The rest stayed because combat started."]; return false end
+		if CursorHasItem and CursorHasItem() then why = L["The rest stayed because something was on your cursor."]; return false end
 		return true
 	end
 	local function settle(it, fn, n)
@@ -509,7 +510,7 @@ function Drop:MoveRestJob(job)
 			if not here(info) then total = total - 1; return later(0, step) end   -- gone already: not ours to count
 			if info.isLocked then
 				if holds then total = total - 1; return later(0, step) end   -- already in the trade window or the mail
-				why = "The rest stayed because a stack stayed locked."; return finish()   -- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
+				why = L["The rest stayed because a stack stayed locked."]; return finish()   -- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
 			end
 			if holds then heldBefore = held() end
 			pcall(C_Container.UseContainerItem, it.bag, it.slot)
@@ -519,12 +520,12 @@ function Drop:MoveRestJob(job)
 					if token ~= self.moveToken then return end
 					if not went(after) then
 						-- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
-						why = (holds and not here(after) and "The rest stayed because a stack couldn't be found after its click.")
-							or (after and after.isLocked and "The rest stayed because a stack stayed locked.")
-							or (where == "mail" and "The rest stayed. The mail may be full, or the game may want a click for each stack.")
-							or (where == "trade" and "The rest stayed. The trade window may be full, or the game may want a click for each stack.")
-							or (job.fromBank and "The rest stayed. Your bags may be full, or the game may want a click for each stack."
-							or "The rest stayed. Your bank may be full, or the game may want a click for each stack.")
+						why = (holds and not here(after) and L["The rest stayed because a stack couldn't be found after its click."])
+							or (after and after.isLocked and L["The rest stayed because a stack stayed locked."])
+							or (where == "mail" and L["The rest stayed. The mail may be full, or the game may want a click for each stack."])
+							or (where == "trade" and L["The rest stayed. The trade window may be full, or the game may want a click for each stack."])
+							or (job.fromBank and L["The rest stayed. Your bags may be full, or the game may want a click for each stack."]
+							or L["The rest stayed. Your bank may be full, or the game may want a click for each stack."])
 						return finish()
 					end
 					moved = moved + 1
@@ -549,17 +550,17 @@ function Drop:MoveRestJob(job)
 				if holds then
 					-- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2) said on their own, without "Moved 0 of 5
 					-- stacks" in front
-					if not (info and here(info)) and where == "trade" then nothing = ("Nothing moved: BagSmith couldn't find the stack of %s you clicked."):format(name); return finish() end
+					if not (info and here(info)) and where == "trade" then nothing = L["Nothing moved: BagSmith couldn't find the stack of %s you clicked."]:format(name); return finish() end
 					-- the window's count of this item before the click, from mouse-down; without it nothing can be told
-					if not (base and base.itemID == job.itemID and (base.where or "trade") == where and (GetTime() - (base.at or 0)) < 10) then nothing = ("Nothing moved: BagSmith couldn't confirm where the stack of %s you clicked went."):format(name); return finish() end
+					if not (base and base.itemID == job.itemID and (base.where or "trade") == where and (GetTime() - (base.at or 0)) < 10) then nothing = L["Nothing moved: BagSmith couldn't confirm where the stack of %s you clicked went."]:format(name); return finish() end
 					local grew = (held() or 0) > (base.count or 0)
 					if info and here(info) then placed = info.isLocked == true and grew else placed = grew end
 				else placed = went(info) end
 				if not placed then
 					-- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
-					nothing = (info and here(info) and info.isLocked) and ("Nothing moved: the stack of %s stayed locked."):format(name)
-						or (holds and ("Nothing moved: %s may be full."):format(self.WHERE_NAME[where]))
-						or (job.fromBank and "Nothing moved: your bags may be full." or "Nothing moved: your bank may be full.")
+					nothing = (info and here(info) and info.isLocked) and L["Nothing moved: the stack of %s stayed locked."]:format(name)
+						or (holds and L["Nothing moved: %s may be full."]:format(self.WHERE_NAME[where]))
+						or (job.fromBank and L["Nothing moved: your bags may be full."] or L["Nothing moved: your bank may be full."])
 					return finish()
 				end
 				moved = 1
@@ -569,7 +570,7 @@ function Drop:MoveRestJob(job)
 				self:TidyStacks(job.itemID, name, todo, ok, protect(function(failed)
 					if token ~= self.moveToken then return end
 					-- (1.7.0-beta13, A1) an error while tidying ends the job: nothing else moves
-					if failed then why = "The rest stayed because something went wrong. Type /bs errors to see what."; return finish() end   -- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
+					if failed then why = L["The rest stayed because something went wrong. Type /bs errors to see what."]; return finish() end   -- (2.3.0-beta1, the plain-words pass, batch 2 #19 and audit #2)
 					-- (1.7.0-beta14, R1) the job's guard before reading the bags again: a job that's over reads nothing
 					if not ok() then return finish() end
 					local rest = {}
@@ -625,7 +626,7 @@ function Drop:TidyStacks(itemID, name, slots, guard, done)
 	local function fail() pcall(putBack); finish(true) end
 	local function refused()
 		putBack()
-		ns:Print("Couldn't top up the stacks of %s, so the rest go as they are.", name or "that item")   -- (2.3.0-beta1, the plain-words pass, batch 2 #20)
+		ns:Print(L["Couldn't top up the stacks of %s, so the rest go as they are."], name or L["that item"])   -- (2.3.0-beta1, the plain-words pass, batch 2 #20)
 	end
 	local function live(it)
 		local info = C_Container.GetContainerItemInfo(it.bag, it.slot)
@@ -706,7 +707,7 @@ function Drop:CancelMoves(reason)
 	local a = self.active
 	self.active = nil
 	self.moveToken = (self.moveToken or 0) + 1
-	ns:Print("Stopped moving %s: %s", a.name or "the last item", reason)
+	ns:Print(L["Stopped moving %s: %s"], a.name or L["the last item"], reason)
 end
 ns:OnSignal("ADDON_READY", function()
 	ns:On("BANKFRAME_CLOSED", function() Drop:CancelMoves("the bank closed.") end)
@@ -775,35 +776,35 @@ fillText = function(view, o, own, split, here)
 	-- From this window's own bags (1.4.0-beta2): an empty slot or nothing.
 	if own then
 		if itemID and Drop:Target(view, itemID, true) then
-			o.label:SetText(here and "Drop to put it here" or "Drop to put it in a free slot"); o.label:SetTextColor(r, g, b)
-			o.sub:SetText(split and "Or click its stack to put it back" or "It goes to an empty slot, not back onto its stack")
+			o.label:SetText(here and L["Drop to put it here"] or L["Drop to put it in a free slot"]); o.label:SetTextColor(r, g, b)
+			o.sub:SetText(split and L["Or click its stack to put it back"] or L["It goes to an empty slot, not back onto its stack"])
 		else
-			o.label:SetText("No free slot"); o.label:SetTextColor(0.94, 0.58, 0.58)
-			o.sub:SetText(view.isBank and "Your bank has no empty slot that can hold it" or "Your bags have no empty slot that can hold it")
+			o.label:SetText(L["No free slot"]); o.label:SetTextColor(0.94, 0.58, 0.58)
+			o.sub:SetText(view.isBank and L["Your bank has no empty slot that can hold it"] or L["Your bags have no empty slot that can hold it"])
 		end
 		o.sub:SetTextColor(Skins:Color("muted"))
 		return
 	end
 	local target = itemID and Drop:Target(view, itemID)
 	if itemID and target and free == 0 then
-		o.label:SetText(view.isBank and "Drop to put in your bank" or "Drop to put in your bags")
+		o.label:SetText(view.isBank and L["Drop to put in your bank"] or L["Drop to put in your bags"])
 		o.label:SetTextColor(r, g, b)
-		o.sub:SetText("It joins a stack that has room")
+		o.sub:SetText(L["It joins a stack that has room"])
 		o.sub:SetTextColor(Skins:Color("muted"))
 	elseif itemID and not target and free > 0 then
-		o.label:SetText("No room for this item")
+		o.label:SetText(L["No room for this item"])
 		o.label:SetTextColor(0.94, 0.58, 0.58)
-		o.sub:SetText("The free slots are in bags that can't hold it")
+		o.sub:SetText(L["The free slots are in bags that can't hold it"])
 		o.sub:SetTextColor(Skins:Color("muted"))
 	elseif free > 0 then
-		o.label:SetText(view.isBank and "Drop to put in your bank" or "Drop to put in your bags")
+		o.label:SetText(view.isBank and L["Drop to put in your bank"] or L["Drop to put in your bags"])
 		o.label:SetTextColor(r, g, b)
-		o.sub:SetText(("%d free slot%s"):format(free, free == 1 and "" or "s"))
+		o.sub:SetText(ns.LN("%d free slot", "%d free slots", free):format(free))
 		o.sub:SetTextColor(Skins:Color("muted"))
 	else
-		o.label:SetText(view.isBank and "Your bank is full" or "Your bags are full")
+		o.label:SetText(view.isBank and L["Your bank is full"] or L["Your bags are full"])
 		o.label:SetTextColor(0.94, 0.58, 0.58)
-		o.sub:SetText("The item stays on your cursor")
+		o.sub:SetText(L["The item stays on your cursor"])
 		o.sub:SetTextColor(Skins:Color("muted"))
 	end
 end

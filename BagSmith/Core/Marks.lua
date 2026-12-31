@@ -13,6 +13,7 @@
 	explain why. Each has a key binding for the item under the pointer.
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local M = {}
 ns.Marks = M
 
@@ -82,15 +83,15 @@ local KINDS = {
 		art = function(tex) tex:SetTexture("Interface\\AddOns\\BagSmith\\Media\\ui-star.tga") end,
 		state = function(rec)
 			if not rec or rec.empty then return "none" end
-			if rec.cached then return "blocked", "Favorites are your own items: switch to that character to favorite theirs." end
-			if not M:IsFavorite(rec.itemID) and M:IsKeyRec(rec) then return "blocked", "Keys always stay in Keys." end   -- (2.4.1)
+			if rec.cached then return "blocked", L["Favorites are your own items: switch to that character to favorite theirs."] end
+			if not M:IsFavorite(rec.itemID) and M:IsKeyRec(rec) then return "blocked", L["Keys always stay in Keys."] end   -- (2.4.1)
 			return M:IsFavorite(rec.itemID) and "on" or "eligible"
 		end,
 		toggle = function(rec) M:ToggleFavorite(rec) end,
 		tip = function(state, reason, key)
-			if state == "blocked" then return "Can't Be a Favorite", reason end
-			if state == "on" then return "Favorite", "In the Favorites section at the top. Click to unfavorite.", key end
-			return "Favorite", "Click to pin it in the Favorites section at the top.", key
+			if state == "blocked" then return L["Can't Be a Favorite"], reason end
+			if state == "on" then return L["Favorite"], L["In the Favorites section at the top. Click to unfavorite."], key end
+			return L["Favorite"], L["Click to pin it in the Favorites section at the top."], key
 		end,
 		binding = "BAGSMITH_FAVORITE",
 	},
@@ -99,16 +100,16 @@ local KINDS = {
 		art = function(tex) tex:SetTexture(WALLET) end,
 		state = function(rec)
 			if not rec or rec.empty then return "none" end
-			if rec.cached then return "blocked", "Tracking is set from your own items: switch to that character, or add it from the currency drawer." end
-			if M:IsBuiltInCurrency(rec) then return "fixed", "Already a currency: it's always in the currency drawer." end
+			if rec.cached then return "blocked", L["Tracking is set from your own items: switch to that character, or add it from the currency drawer."] end
+			if M:IsBuiltInCurrency(rec) then return "fixed", L["Already a currency: it's always in the currency drawer."] end
 			return M:IsTracked(rec.itemID) and "on" or "eligible"
 		end,
 		toggle = function(rec) M:ToggleCurrency(rec) end,
 		tip = function(state, reason, key)
-			if state == "blocked" then return "Can't Track This Here", reason end
-			if state == "fixed" then return "Currency", reason end
-			if state == "on" then return "Tracked as a Currency", "Shown in the currency drawer, even when you have none. Click to stop tracking.", key end
-			return "Track as Currency", "Click to show it in the currency drawer with its count.", key
+			if state == "blocked" then return L["Can't Track This Here"], reason end
+			if state == "fixed" then return L["Currency"], reason end
+			if state == "on" then return L["Tracked as a Currency"], L["Shown in the currency drawer, even when you have none. Click to stop tracking."], key end
+			return L["Track as Currency"], L["Click to show it in the currency drawer with its count."], key
 		end,
 		binding = "BAGSMITH_CURRENCYITEM",
 	},
@@ -179,7 +180,7 @@ function M:CellEnter(c)
 	GameTooltip:SetOwner(c, "ANCHOR_TOP")
 	ns.TipText(GameTooltip, title)
 	if line then ns.TipLine(GameTooltip, line, 0.6, 0.6, 0.6, true) end
-	if showKey then ns.TipLine(GameTooltip, ("Or press %s with the pointer on the item."):format(showKey), 0.6, 0.6, 0.6, true) end
+	if showKey then ns.TipLine(GameTooltip, L["Or press %s with the pointer on the item."]:format(showKey), 0.6, 0.6, 0.6, true) end
 	GameTooltip:Show()
 end
 function M:CellLeave(c)
@@ -201,12 +202,12 @@ end
 -- Tooltip lines on item tooltips (with the key hints once keys are set).
 function M:AddTooltipLines(tip, rec)
 	if not (tip and rec and not rec.empty and not rec.cached) then return end
-	if M:IsFavorite(rec.itemID) then ns.TipLine(tip, "Favorite", GOLD[1], GOLD[2], GOLD[3]) end
-	if M:IsTracked(rec.itemID) then ns.TipLine(tip, "Tracked as a currency", GOLD[1], GOLD[2], GOLD[3]) end
+	if M:IsFavorite(rec.itemID) then ns.TipLine(tip, L["Favorite"], GOLD[1], GOLD[2], GOLD[3]) end
+	if M:IsTracked(rec.itemID) then ns.TipLine(tip, L["Tracked as a currency"], GOLD[1], GOLD[2], GOLD[3]) end
 	local kf = ns.KeyBinds and ns.KeyBinds:Key("BAGSMITH_FAVORITE")
-	if kf then ns.TipLine(tip, ("Press %s to %s"):format(kf, M:IsFavorite(rec.itemID) and "unfavorite" or "favorite"), 0.6, 0.6, 0.6) end
+	if kf then ns.TipLine(tip, (M:IsFavorite(rec.itemID) and L["Press %s to unfavorite"] or L["Press %s to favorite"]):format(kf), 0.6, 0.6, 0.6) end
 	local kc = ns.KeyBinds and ns.KeyBinds:Key("BAGSMITH_CURRENCYITEM")
-	if kc and not M:IsBuiltInCurrency(rec) then ns.TipLine(tip, ("Press %s to %s"):format(kc, M:IsTracked(rec.itemID) and "stop tracking as a currency" or "track as a currency"), 0.6, 0.6, 0.6) end
+	if kc and not M:IsBuiltInCurrency(rec) then ns.TipLine(tip, (M:IsTracked(rec.itemID) and L["Press %s to stop tracking as a currency"] or L["Press %s to track as a currency"]):format(kc), 0.6, 0.6, 0.6) end
 end
 
 ------------------------------------------------------------------------

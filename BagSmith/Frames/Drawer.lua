@@ -6,11 +6,14 @@
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
 local Skins = ns.Skins
 local Drawer = {}
 ns.Drawer = Drawer
 
 local WIDTH, ROW_H = 280, 26
+-- Where a currency is kept, as shown (the words themselves are saved with each character: Core/Currency.lua)
+local SOURCE = { Wallet = L["Wallet"], Bags = L["Bags"], Bank = L["Bank"], ["Bags and bank"] = L["Bags and bank"] }
 
 local function fs(parent, template, justify)
 	local s = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
@@ -40,8 +43,8 @@ function Drawer:Create()
 	self.frame = f
 	-- (skin callback set below, once the title and close button exist)
 
-	f.title = fs(f, "GameFontNormal"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText("Currencies")
-	local close = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", nil)
+	f.title = fs(f, "GameFontNormal"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText(L["Currencies"])
+	local close = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", L["Close"], nil)
 	ns.WindowCloseIcon(close)   -- (2.0.0-beta19) the larger X every window's close button wears
 	close:SetPoint("TOPRIGHT", -8, -8)
 	close:SetScript("OnClick", function() Drawer:Hide() end)
@@ -61,16 +64,16 @@ function Drawer:Create()
 	ns.WheelStep(scroll, ROW_H * ns.WHEEL_ROWS)   -- (1.7.5-beta1) the wheel: two rows a notch (Init.lua, ns.WheelStep)
 	f.scroll, f.child, f.rows, f.heads = scroll, child, {}, {}
 
-	f.import = ns.TextButton(f, "Import Blizzard Picks", 150, function()
+	f.import = ns.TextButton(f, L["Import Blizzard Picks"], 150, function()
 		local n = ns.Currency:ImportBlizzard()
-		ns:Print("Imported %d currencies from the Blizzard backpack.", n)
+		ns:Print(L["Imported %d currencies from the Blizzard backpack."], n)
 		Drawer:Refresh()
 	end)
 	f.import:SetHeight(22); f.import:SetPoint("BOTTOMLEFT", 12, 10)
 	-- (1.7.0-beta14) the picks are pinned on their own now; the button brings back any you've unpinned
-	f.import.tip = "Pin your Blizzard picks again"
+	f.import.tip = L["Pin your Blizzard picks again"]
 	-- (2.3.0-beta1, the plain-words pass, batch 5 #8 and audit #14)
-	f.import.tipSub = "Currencies you check Show on Backpack for in the game's currency tab are pinned for you when the bags open. This pins them all again, including any you've unpinned."
+	f.import.tipSub = L["Currencies you check Show on Backpack for in the game's currency tab are pinned for you when the bags open. This pins them all again, including any you've unpinned."]
 
 	-- Add Item: track any item as a currency. Type to search items you have
 	-- (bags, bank, other characters' saved bags, ones tracked before), or
@@ -78,7 +81,7 @@ function Drawer:Create()
 	local add = CreateFrame("EditBox", "BagSmithDrawerAdd", f, "SearchBoxTemplate")
 	add:SetSize(WIDTH - 24, 22); add:SetAutoFocus(false)
 	add:SetPoint("BOTTOMLEFT", 16, 40)
-	if add.Instructions then add.Instructions:SetText("Add an item as a currency") end
+	if add.Instructions then add.Instructions:SetText(L["Add an item as a currency"]) end
 	add:SetScript("OnTextChanged", function(box, user) if SearchBoxTemplate_OnTextChanged then SearchBoxTemplate_OnTextChanged(box) end; Drawer:Suggest() end)
 	add:SetScript("OnEnterPressed", function(box) Drawer:AddFromBox() end)
 	add:SetScript("OnEscapePressed", function(box) box:SetText(""); box:ClearFocus(); Drawer:Suggest() end)
@@ -148,7 +151,7 @@ local function row(f, i)
 	r.star:SetScript("OnEnter", function(b)
 		if not ns.TooltipsOK() then return end
 		GameTooltip:SetOwner(b, "ANCHOR_TOP")
-		ns.TipText(GameTooltip, ns.Currency:IsFavorite(b:GetParent().key) and "Unpin" or "Pin to Footer")
+		ns.TipText(GameTooltip, ns.Currency:IsFavorite(b:GetParent().key) and L["Unpin"] or L["Pin to Footer"])
 		GameTooltip:Show()
 	end)
 	r.star:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -161,7 +164,7 @@ local function row(f, i)
 		if not per and not self.kid and ns.Currency and ns.Currency.Breakdown then per, total = ns.Currency:Breakdown(self.key) end
 		if not (per and ns.TooltipsOK()) then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:AddDoubleLine(self.nameText or "", "Total: " .. tostring(total or 0), 1, 0.82, 0, 0.55, 0.78, 1)
+		GameTooltip:AddDoubleLine(self.nameText or "", L["Total: %d"]:format(total or 0), 1, 0.82, 0, 0.55, 0.78, 1)
 		for _, p in ipairs(per) do
 			local cr, cg, cb = ns.ClassColor(p.class)
 			GameTooltip:AddDoubleLine((ns.Inventory and ns.Inventory.ClassIcon(p.class) or "") .. (p.name or "?"), tostring(p.count), cr, cg, cb, 1, 1, 1)
@@ -182,11 +185,11 @@ local function row(f, i)
 	r.name = fs(r); r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0); r.name:SetPoint("RIGHT", -100, 4)
 	r.src = fs(r); r.src:SetPoint("LEFT", r.icon, "RIGHT", 6, -9); r.src:SetPoint("RIGHT", -100, -9)
 	r.count = fs(r, nil, "RIGHT"); r.count:SetPoint("RIGHT", -46, 0); r.count:SetWidth(52)
-	r.up = ns.IconButton(r, "Interface\\AddOns\\BagSmith\\Media\\ui-chev-up.tga", "Move Up", function(b) ns.Currency:MoveFavorite(b:GetParent().key, -1); Drawer:Refresh() end)
+	r.up = ns.IconButton(r, "Interface\\AddOns\\BagSmith\\Media\\ui-chev-up.tga", L["Move Up"], function(b) ns.Currency:MoveFavorite(b:GetParent().key, -1); Drawer:Refresh() end)
 	r.up:SetSize(20, 20); r.up:SetPoint("RIGHT", -20, 0)
-	r.down = ns.IconButton(r, "Interface\\AddOns\\BagSmith\\Media\\ui-chev-down.tga", "Move Down", function(b) ns.Currency:MoveFavorite(b:GetParent().key, 1); Drawer:Refresh() end)
+	r.down = ns.IconButton(r, "Interface\\AddOns\\BagSmith\\Media\\ui-chev-down.tga", L["Move Down"], function(b) ns.Currency:MoveFavorite(b:GetParent().key, 1); Drawer:Refresh() end)
 	r.down:SetSize(20, 20); r.down:SetPoint("RIGHT", 0, 0)
-	r.remove = ns.IconButton(r, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Stop Tracking", function(b) ns.Marks:Untrack(b:GetParent().id); Drawer:Refresh() end)
+	r.remove = ns.IconButton(r, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", L["Stop Tracking"], function(b) ns.Marks:Untrack(b:GetParent().id); Drawer:Refresh() end)
 	r.remove:SetSize(16, 16); r.remove:SetPoint("RIGHT", -2, 0)
 	-- (2.5.0-beta24) with a controller the row is the stop: Select pins it, More Actions has the rest (Core/Controller.lua)
 	if ns.Controller and ns.Controller.DrawerRowMade then ns.Controller:DrawerRowMade(r) end
@@ -197,11 +200,11 @@ end
 -- (1.9.0-beta4, Shweep: "confirm whose currencies") The title names whose they are: yours, the character you're viewing,
 -- or Global Inventory's (every character's).
 function Drawer:Title()
-	if ns.ui.global and not ns.ui.owner then return "Global Currencies" end
+	if ns.ui.global and not ns.ui.owner then return L["Global Currencies"] end
 	local data = ns.ui.owner and BagSmithDB.cache[ns.ui.owner]
 	local name = data and data.name or (ns.DisplayName and ns:DisplayName("player")) or ""
 	local first = name:match("^(%S+)") or name
-	return first ~= "" and (first .. "'s Currencies") or "Currencies"
+	return first ~= "" and L["%s's Currencies"]:format(first) or L["Currencies"]
 end
 function Drawer:Refresh()
 	local f = self.frame
@@ -215,9 +218,9 @@ function Drawer:Refresh()
 	f.title:SetText(self:Title())
 	if ns.Classic and ns.Classic.Retitle then ns.Classic:Retitle(f, f.title:GetText()) end
 	if global then
-		f.hint:SetText(#favs > 0 and "Pinned currencies show in Global Inventory's footer, totalled for all your characters." or "All your characters' currencies. Pin one to show it in Global Inventory's footer.")
+		f.hint:SetText(#favs > 0 and L["Pinned currencies show in Global Inventory's footer, totalled for all your characters."] or L["All your characters' currencies. Pin one to show it in Global Inventory's footer."])
 	else
-		f.hint:SetText(#favs > 0 and ("%d of %d pinned fit in the footer"):format(main.favShown or 0, #favs) or "Pin a currency to show it in the bag footer.")
+		f.hint:SetText(#favs > 0 and L["%d of %d pinned fit in the footer"]:format(main.favShown or 0, #favs) or L["Pin a currency to show it in the bag footer."])
 	end
 	f.hint:SetTextColor(Skins:Color("muted"))
 	self:PlaceList()
@@ -256,7 +259,7 @@ function Drawer:Refresh()
 		r.icon:SetTexture(e.icon); r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 		local none = e.custom and (e.count or 0) == 0   -- a tracked item you have none of: dimmed
 		r.name:SetText((r.kids and arrow(open) or "") .. e.name); r.name:SetTextColor(Skins:Color(none and "muted" or "text"))
-		r.src:SetText(e.source or ""); r.src:SetTextColor(Skins:Color("muted"))
+		r.src:SetText(SOURCE[e.source] or e.source or ""); r.src:SetTextColor(Skins:Color("muted"))
 		r.count:SetText(BreakUpLargeNumbers and BreakUpLargeNumbers(e.count) or e.count)
 		r.count:SetTextColor(Skins:Color(none and "muted" or "text"))
 		r.icon:SetDesaturated(none and true or false)
@@ -274,7 +277,7 @@ function Drawer:Refresh()
 		h:ClearAllPoints(); h:SetPoint("TOPLEFT", f.child, "TOPLEFT", 0, -y); h:Show()
 		y = y + 24
 	end
-	addHead("Pinned", "")
+	addHead(L["Pinned"], "")
 	for _, e in ipairs(favs) do addRow(e, true) end
 	local wallet, tokens, tracked = {}, {}, {}
 	for _, e in ipairs(all) do
@@ -284,9 +287,9 @@ function Drawer:Refresh()
 			else tokens[#tokens + 1] = e end
 		end
 	end
-	if #wallet > 0 then addHead("Wallet"); for _, e in ipairs(wallet) do addRow(e, false) end end
-	if #tokens > 0 then addHead("Carried Tokens", "bags and bank"); for _, e in ipairs(tokens) do addRow(e, false) end end
-	if #tracked > 0 then addHead("Tracked Items", "bags and bank"); for _, e in ipairs(tracked) do addRow(e, false) end end
+	if #wallet > 0 then addHead(L["Wallet"]); for _, e in ipairs(wallet) do addRow(e, false) end end
+	if #tokens > 0 then addHead(L["Carried Tokens"], L["bags and bank"]); for _, e in ipairs(tokens) do addRow(e, false) end end
+	if #tracked > 0 then addHead(L["Tracked Items"], L["bags and bank"]); for _, e in ipairs(tracked) do addRow(e, false) end end
 	for j = ri + 1, #f.rows do f.rows[j]:Hide() end
 	for j = hi + 1, #f.heads do f.heads[j]:Hide() end
 	f.child:SetSize(rowWidth(f), math.max(1, y))
@@ -301,13 +304,13 @@ end
 -- shown just above the box; Enter or a click adds one.
 local MAX_SUGGEST = 6
 local function candidates(text)
-	text = text:lower()
+	text = ns.Lower(text)
 	local out, seen = {}, {}
 	local function consider(id, name, icon)
 		if not id or seen[id] or not name then return end
 		seen[id] = true
 		if ns.Marks:IsTracked(id) or (ns.TOKEN_IDS and ns.TOKEN_IDS[id]) then return end
-		if name:lower():find(text, 1, true) then out[#out + 1] = { id = id, name = name, icon = icon } end
+		if ns.Lower(name):find(text, 1, true) then out[#out + 1] = { id = id, name = name, icon = icon } end
 	end
 	for _, r in ipairs(ns.items or {}) do consider(r.itemID, r.name, r.icon) end
 	for _, r in ipairs((ns.bankScanned and ns.bankItems) or ns:SavedBank() or {}) do consider(r.itemID, r.name, r.icon) end
@@ -345,14 +348,14 @@ function Drawer:Suggest()
 	end
 	for i = math.min(#list, MAX_SUGGEST) + 1, #f.suggest do f.suggest[i]:Hide() end
 	f.addHint:SetText((#text >= 2 and #list == 0 and not text:find("item:%d+") and not text:match("^%s*%d+%s*$"))
-		and "No items match. Paste an item link (shift-click an item) or an item ID to add any item." or "")
+		and L["No items match. Paste an item link (shift-click an item) or an item ID to add any item."] or "")
 	f.addHint:SetTextColor(Skins:Color("muted"))
 end
 function Drawer:AddItem(id)
 	local f = self.frame
 	if ns.Marks:Track(id) then
 		local name = (C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(id)) or ("item " .. id)
-		ns:Print("Tracking %s as a currency.", name)
+		ns:Print(L["Tracking %s as a currency."], name)
 	end
 	if f then f.add:SetText(""); f.add:ClearFocus(); self:Suggest() end
 	self:Refresh()

@@ -11,6 +11,7 @@
 	on BagSmith's own refreshes; a registered source can say its prices changed.
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local AH = {}
 ns.AH = AH
 
@@ -74,8 +75,8 @@ local SOURCES = {
 			if type(v) == "number" and v == v and v >= 0 and v < math.huge then return v end
 			return nil, "unknown"
 		end,
-		noPrice = "Auctionator has no price for %s yet. Open the Auction House and run an Auctionator scan, or search for it there, and BagSmith will pick the price up.",
-		column = "Prices from Auctionator's last auction house scan.",
+		noPrice = L["Auctionator has no price for %s yet. Open the Auction House and run an Auctionator scan, or search for it there, and BagSmith will pick the price up."],
+		column = L["Prices from Auctionator's last auction house scan."],
 	},
 	blackthornes = {
 		name = "Blackthornes Tradeskills",
@@ -94,14 +95,14 @@ local SOURCES = {
 			if days > MAX_AGE_DAYS then return nil, "old" end
 			return days
 		end,
-		noPrice = "Blackthornes Tradeskills has no price for %s yet. Open the Auction House and scan (/bts scan), and BagSmith will pick the price up.",
-		column = "Prices from Blackthornes Tradeskills' auction house scans.",
+		noPrice = L["Blackthornes Tradeskills has no price for %s yet. Open the Auction House and scan (/bts scan), and BagSmith will pick the price up."],
+		column = L["Prices from Blackthornes Tradeskills' auction house scans."],
 	},
 }
 AH.ORDER = { "auctionator", "blackthornes" }
 AH.SOURCES = SOURCES
 -- (2.3.0-beta1, the plain-words pass, batch 1 #9 and audit #4)
-AH.INSTALL_HINT = "Shows auction house prices from Auctionator, Blackthornes Tradeskills or TradeSkillMaster. Install one to use this column."
+AH.INSTALL_HINT = L["Shows auction house prices from Auctionator, Blackthornes Tradeskills or TradeSkillMaster. Install one to use this column."]
 
 ------------------------------------------------------------------------
 -- (2.0.0-beta31, the 2.1.0 list, Shweep: "our API / Plugin support, does it allow for any AH addon author to build a
@@ -131,7 +132,7 @@ local function switchOff(d)
 	d.off = true
 	-- said once: d.off is set here only, and an id can't be registered twice
 	-- (2.3.0-beta1, the plain-words pass, batch 2 #12)
-	if ns.Print then ns:Print("%s kept failing to give prices, so BagSmith won't ask it again until you reload.", d.name) end
+	if ns.Print then ns:Print(L["%s kept failing to give prices, so BagSmith won't ask it again until you reload."], d.name) end
 	if AH:CheckSource() and ns.ready then ns:RefreshViews(true) end
 end
 -- a price's age as the tooltip reads it: whole days, or "old" (past the cutoff), or "unknown" (none given, or not a
@@ -176,9 +177,9 @@ function AH:AddSource(key, def)
 		local a, why = ageOf(days)
 		return copper, a or why
 	end
-	d.from = def.from or function() return ("From %s"):format(d.name) end
-	d.noPrice = def.noPrice or (d.name:gsub("%%", "") .. " has no price for %s yet.")
-	d.column = def.column or ("Prices from %s."):format(d.name)
+	d.from = def.from or function() return L["From %s"]:format(d.name) end
+	d.noPrice = def.noPrice or L["%s has no price for %s yet."]:format((d.name:gsub("%%", "")), "%s")
+	d.column = def.column or L["Prices from %s."]:format(d.name)
 	SOURCES[key] = d
 	self.ORDER[#self.ORDER + 1] = key
 	-- (2.0.0-beta34, the beta33 re-audit's BS33-01) A source added once BagSmith is ready (from another source's
@@ -205,7 +206,7 @@ end
 -- AH:AddSource wraps every source). "i:<itemID>" is a valid item string, for an item known only by its number. Its
 -- prices come from the TSM Desktop App and have no date in the public API: the tooltip names the price instead.
 -- Which price: ns.db.tsmPrice, "TSM Price" in Settings while TradeSkillMaster is the source in use.
-AH.TSM_PRICES = { { key = "DBMarket", label = "Market Value" }, { key = "DBMinBuyout", label = "Minimum Buyout" }, { key = "DBRegionMarketAvg", label = "Region Market Average" } }
+AH.TSM_PRICES = { { key = "DBMarket", label = L["Market Value"] }, { key = "DBMinBuyout", label = L["Minimum Buyout"] }, { key = "DBRegionMarketAvg", label = L["Region Market Average"] } }
 local function tsmApi()
 	local a = type(TSM_API) == "table" and TSM_API or nil
 	return (a and type(a.ToItemString) == "function" and type(a.GetCustomPriceValue) == "function") and a or nil
@@ -231,8 +232,8 @@ AH:AddSource("tsm", {
 		return nil
 	end,
 	from = function() return ("From TradeSkillMaster (%s)"):format(AH.TSMPriceLabel()) end,
-	noPrice = "TradeSkillMaster has no price for %s yet. Its prices come from the TSM Desktop App.",
-	column = "Prices from TradeSkillMaster.",
+	noPrice = L["TradeSkillMaster has no price for %s yet. Its prices come from the TSM Desktop App."],
+	column = L["Prices from TradeSkillMaster."],
 })
 
 -- The source in use ("auctionator" or "blackthornes"), or nil when neither is installed.
@@ -250,7 +251,7 @@ function AH:ColumnText() local k = self:Source(); return k and SOURCES[k].column
 function AH:NoPriceText(what)
 	local k = self:Source()
 	if not k then return self.INSTALL_HINT end
-	return SOURCES[k].noPrice:format(what or "this item")
+	return SOURCES[k].noPrice:format(what or L["this item"])
 end
 
 -- True when a price source is installed and offers its price lookup.
@@ -377,19 +378,19 @@ function AH:AddTooltipLines(tip, rec)
 	-- be another by then
 	local p, age, k = self:Quote(rec)
 	if not p then
-		ns.TipLine(tip, "AH Price: not scanned", 0.6, 0.6, 0.6)
+		ns.TipLine(tip, L["AH Price: not scanned"], 0.6, 0.6, 0.6)
 		return
 	end
-	tip:AddDoubleLine("AH Price (each)", ns.Money(p), 0.98, 0.78, 0.46, 1, 1, 1)
+	tip:AddDoubleLine(L["AH Price (each)"], ns.Money(p), 0.98, 0.78, 0.46, 1, 1, 1)
 	local when
 	local from = SOURCES[k] and SOURCES[k].from
 	-- (2.0.0-beta31, Shweep's "3. Yes") a source whose prices have no date names itself, and TradeSkillMaster its price
 	if age == "unknown" and from then when = from()
-	elseif age == "unknown" then when = "Scan date unknown"   -- (1.6.0-beta6, F5; Shweep's wording)
-	elseif age == "old" then when = "Over 3 weeks old"
-	elseif age < 1 then when = "Seen today"
-	elseif age < 2 then when = "Seen yesterday"
-	else when = ("Seen %d days ago"):format(age) end
+	elseif age == "unknown" then when = L["Scan date unknown"]   -- (1.6.0-beta6, F5; Shweep's wording)
+	elseif age == "old" then when = L["Over 3 weeks old"]
+	elseif age < 1 then when = L["Seen today"]
+	elseif age < 2 then when = L["Seen yesterday"]
+	else when = L["Seen %d days ago"]:format(age) end
 	ns.TipLine(tip, when, 0.6, 0.6, 0.6)
 end
 

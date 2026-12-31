@@ -4,6 +4,7 @@
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
 
 -- Item IDs that are currencies-in-disguise (battleground marks, raid tokens, tickets).
 -- Filled in from beta dumps; anything here lands in the Tokens category and the currency drawer.
@@ -243,13 +244,17 @@ function ns:BindText(rec)
 	return ""
 end
 
+-- (2.8.0-beta1) the Bind column's word (ns:BindText is compared and saved, so it stays as it is)
+local BIND_LABEL = { BoE = L["BoE"], BoP = L["BoP"], BoU = L["BoU"] }
+function ns:BindLabel(rec) return BIND_LABEL[ns:BindText(rec)] or "" end
+
 local SLOT_NAME = {
-	INVTYPE_HEAD = "Head", INVTYPE_NECK = "Neck", INVTYPE_SHOULDER = "Shoulder", INVTYPE_BODY = "Shirt", INVTYPE_CHEST = "Chest",
-	INVTYPE_ROBE = "Chest", INVTYPE_WAIST = "Waist", INVTYPE_LEGS = "Legs", INVTYPE_FEET = "Feet", INVTYPE_WRIST = "Wrist",
-	INVTYPE_HAND = "Hands", INVTYPE_FINGER = "Finger", INVTYPE_TRINKET = "Trinket", INVTYPE_CLOAK = "Back", INVTYPE_WEAPON = "One-Hand",
-	INVTYPE_SHIELD = "Off Hand", INVTYPE_2HWEAPON = "Two-Hand", INVTYPE_WEAPONMAINHAND = "Main Hand", INVTYPE_WEAPONOFFHAND = "Off Hand",
-	INVTYPE_HOLDABLE = "Held", INVTYPE_RANGED = "Ranged", INVTYPE_RANGEDRIGHT = "Ranged", INVTYPE_THROWN = "Thrown",
-	INVTYPE_RELIC = "Relic", INVTYPE_TABARD = "Tabard", INVTYPE_BAG = "Bag", INVTYPE_QUIVER = "Quiver", INVTYPE_AMMO = "Ammo",
+	INVTYPE_HEAD = L["Head"], INVTYPE_NECK = L["Neck"], INVTYPE_SHOULDER = L["Shoulder"], INVTYPE_BODY = L["Shirt"], INVTYPE_CHEST = L["Chest"],
+	INVTYPE_ROBE = L["Chest"], INVTYPE_WAIST = L["Waist"], INVTYPE_LEGS = L["Legs"], INVTYPE_FEET = L["Feet"], INVTYPE_WRIST = L["Wrist"],
+	INVTYPE_HAND = L["Hands"], INVTYPE_FINGER = L["Finger"], INVTYPE_TRINKET = L["Trinket"], INVTYPE_CLOAK = L["Back@slot"], INVTYPE_WEAPON = L["One-Hand"],
+	INVTYPE_SHIELD = L["Off Hand"], INVTYPE_2HWEAPON = L["Two-Hand"], INVTYPE_WEAPONMAINHAND = L["Main Hand"], INVTYPE_WEAPONOFFHAND = L["Off Hand"],
+	INVTYPE_HOLDABLE = L["Held"], INVTYPE_RANGED = L["Ranged"], INVTYPE_RANGEDRIGHT = L["Ranged"], INVTYPE_THROWN = L["Thrown"],
+	INVTYPE_RELIC = L["Relic"], INVTYPE_TABARD = L["Tabard"], INVTYPE_BAG = L["Bag"], INVTYPE_QUIVER = L["Quiver"], INVTYPE_AMMO = L["Ammo"],
 }
 function ns:SlotText(rec)
 	return SLOT_NAME[rec.equipLoc or ""] or ""
@@ -257,7 +262,7 @@ end
 
 -- What the Type column shows: long words shortened for the column only.
 -- Search still reads the full item type, so "miscellaneous" and "misc" both match.
-local SHORT_TYPE = { Miscellaneous = "Misc." }
+local SHORT_TYPE = { Miscellaneous = L["Misc."] }
 function ns:TypeLabel(rec)
 	local t = ns:TypeText(rec)
 	return SHORT_TYPE[t] or t
@@ -300,9 +305,9 @@ end
 -- the gear whose Type column happens to show the slot (rings, necks, trinkets and held items, whose type is
 -- Miscellaneous), never a belt, helm or leggings (Cloth, Leather, Mail, Plate). A name of more than one word is also
 -- spelled joined and with a hyphen, so "off hand", "off-hand" and "offhand" all find an off-hand piece.
-local SLOT_ALSO = { INVTYPE_HOLDABLE = "Held In Off-hand" }   -- the game's English words, if its own string is missing
+local SLOT_ALSO = { INVTYPE_HOLDABLE = L["Held In Off-hand"] }   -- the game's English words, if its own string is missing
 local function spellings(s)
-	s = s:lower()
+	s = ns.Lower(s)
 	if not s:find("[%s%-]") then return s end
 	return s .. " " .. s:gsub("[%s%-]+", "") .. " " .. s:gsub("[%s%-]+", "-") .. " " .. s:gsub("[%s%-]+", " ")
 end
@@ -327,13 +332,13 @@ function ns:ParseSearch(text)
 	local cached = parseCache[text]
 	if cached then return cached end
 	local preds = {}
-	for tok in (text or ""):lower():gmatch("%S+") do
+	for tok in ns.Lower(text or ""):gmatch("%S+") do
 		if tok == "boe" then preds[#preds + 1] = function(r) return ns:BindText(r) == "BoE" end
 		elseif tok == "bop" then preds[#preds + 1] = function(r) return ns:BindText(r) == "BoP" end
 		elseif tok == "new" then preds[#preds + 1] = function(r) return r.isNew end
 		elseif KIND_WORDS[tok] then
 			local kind, word = KIND_WORDS[tok], tok
-			preds[#preds + 1] = function(r) return ns:ConsumableKind(r) == kind or ((r.name or ""):lower():find(word, 1, true) ~= nil) end
+			preds[#preds + 1] = function(r) return ns:ConsumableKind(r) == kind or (ns.Lower(r.name or ""):find(word, 1, true) ~= nil) end
 		else
 			local op, n = tok:match("^il([<>=]=?)(%d+)$")
 			if op then
@@ -352,12 +357,12 @@ function ns:ParseSearch(text)
 					for name, id in pairs(QUALITY_NAMES) do if name:sub(1, #q) == q then want = id end end
 					preds[#preds + 1] = function(r) return want ~= nil and r.quality == want end
 				elseif t then
-					preds[#preds + 1] = function(r) return ((r.itemSubType or "") .. " " .. (r.itemType or "") .. " " .. ns:TypeText(r) .. " " .. sectionWords(r)):lower():find(t, 1, true) ~= nil or slotWords(r):find(t, 1, true) ~= nil end
+					preds[#preds + 1] = function(r) return ns.Lower((r.itemSubType or "") .. " " .. (r.itemType or "") .. " " .. ns:TypeText(r) .. " " .. sectionWords(r)):find(t, 1, true) ~= nil or slotWords(r):find(t, 1, true) ~= nil end
 				else
 					preds[#preds + 1] = function(r)
 						-- Match the full type words, including the one the Type column shows (in full, never shortened).
 						-- (2.2.0-beta1) and the slot (slotWords, above)
-						return ((r.name or "") .. " " .. (r.itemSubType or "") .. " " .. (r.itemType or "") .. " " .. ns:TypeText(r) .. " " .. sectionWords(r)):lower():find(tok, 1, true) ~= nil
+						return ns.Lower((r.name or "") .. " " .. (r.itemSubType or "") .. " " .. (r.itemType or "") .. " " .. ns:TypeText(r) .. " " .. sectionWords(r)):find(tok, 1, true) ~= nil
 							or slotWords(r):find(tok, 1, true) ~= nil
 					end
 				end
@@ -547,11 +552,11 @@ function ns.UnfoldedWords(f)
 	-- (1.10.0-beta14, R4) Type: item kinds by name, from before sections. No window writes it any more and it never
 	-- becomes a rule (a name is not the game's type), but a sheet from long ago or an import can carry it, and it
 	-- narrows the filter like the rest: named, wherever the others are.
-	if next(f.t or {}) then out[#out + 1] = "Type" end
-	if next(f.cat or {}) then out[#out + 1] = "Section" end
-	if next(f.bd or {}) then out[#out + 1] = "Binding" end
-	if next(f.w or {}) then out[#out + 1] = "Bag" end
-	if f.ageMin or f.ageMax then out[#out + 1] = "Time in Bags" end
+	if next(f.t or {}) then out[#out + 1] = L["Type"] end
+	if next(f.cat or {}) then out[#out + 1] = L["Section"] end
+	if next(f.bd or {}) then out[#out + 1] = L["Binding"] end
+	if next(f.w or {}) then out[#out + 1] = L["Bag"] end
+	if f.ageMin or f.ageMax then out[#out + 1] = L["Time in Bags"] end
 	return out
 end
 local fold = ns.FoldFilters
@@ -647,11 +652,11 @@ end
 function ns.AgeText(seen)
 	if not seen then return "" end
 	local d = time() - seen
-	if d < 60 then return "now" end
-	if d < 3600 then return math.floor(d / 60) .. "m" end
-	if d < 86400 then return math.floor(d / 3600) .. "h" end
-	if d < 86400 * 14 then return math.floor(d / 86400) .. "d" end
-	return math.floor(d / (86400 * 7)) .. "w"
+	if d < 60 then return L["now"] end
+	if d < 3600 then return L["%dm"]:format(math.floor(d / 60)) end
+	if d < 86400 then return L["%dh"]:format(math.floor(d / 3600)) end
+	if d < 86400 * 14 then return L["%dd"]:format(math.floor(d / 86400)) end
+	return L["%dw"]:format(math.floor(d / (86400 * 7)))
 end
 
 ------------------------------------------------------------------------
@@ -766,10 +771,10 @@ end
 ------------------------------------------------------------------------
 -- Returns lane id and label for a record under the given grouping.
 function ns:LaneOf(rec, grp, opts)
-	if opts.reagentLane and ns:IsReagentBag(rec.bag) then return "~rb", opts.reagentName or "Reagent Bag Slot", true end
+	if opts.reagentLane and ns:IsReagentBag(rec.bag) then return "~rb", opts.reagentName or L["Reagent Bag Slot"], true end
 	-- Keys: their own section in By Type always (at their Section Order place);
 	-- in All and By Bag only with Keys in Their Own Section.
-	if rec.cat == "Keys" and (ns.db.keys or grp == "type") then return "~ky", "Keys", true end
+	if rec.cat == "Keys" and (ns.db.keys or grp == "type") then return "~ky", L["Keys"], true end
 	if grp == "type" then
 		-- (1.10.0-beta5) its section on the tab being drawn (opts.sheet)
 		local cat = (opts.sheet and ns.Sections) and ns.Sections:CatOn(rec, opts.sheet) or rec.cat

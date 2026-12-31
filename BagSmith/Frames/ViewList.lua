@@ -6,6 +6,7 @@
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
 local Skins, Buttons = ns.Skins, ns.Buttons
 local View = ns.View
 local C = View.C
@@ -400,7 +401,7 @@ function View:LayoutHeader(plan)
 			b.text:SetJustifyH((col.numeric or NUMERIC[col.key]) and "RIGHT" or "LEFT")
 			local cs = self.st.colSort
 			local iconCol = col.key == "jk" or col.key == "fv" or col.key == "cc"
-			b.text:SetText(iconCol and "" or ns.COL_LABEL[col.key] or "Item")
+			b.text:SetText(iconCol and "" or ns.COL_LABEL[col.key] or L["Item"])
 			if iconCol then
 				-- Icon headers: the Sell All Junk pouch, the star, the wallet.
 				if not b.junkIcon then
@@ -462,7 +463,7 @@ end
 -- 30 to 400 px for a fixed column, 90 px at least for Item. Double-click a
 -- line to reset both columns.
 local function limits(key) if key == "n" then return ITEM_MIN, math.huge end return COL_MIN, COL_MAX end
-local function colName(key) return ns.COL_LABEL[key] or "Item" end
+local function colName(key) return ns.COL_LABEL[key] or L["Item"] end
 
 local function onGripDown(g)
 	g.dragging = true
@@ -514,8 +515,8 @@ function View:LayoutColumnGrips(plan, narrowHeader)
 					local r1, g1, b1 = Skins:Accent(); s.tex:SetVertexColor(r1, g1, b1, 0.9)
 					if ns.HelpTipsOK() then
 						GameTooltip:SetOwner(s, "ANCHOR_TOP")
-						ns.TipText(GameTooltip, ("Drag to resize %s and %s"):format(colName(s.left.key), colName(s.right.key)))
-						ns.TipLine(GameTooltip, "Double-click to reset both", 0.6, 0.6, 0.6)
+						ns.TipText(GameTooltip, L["Drag to resize %s and %s"]:format(colName(s.left.key), colName(s.right.key)))
+						ns.TipLine(GameTooltip, L["Double-click to reset both"], 0.6, 0.6, 0.6)
 						GameTooltip:Show()
 					end
 				end)
@@ -564,8 +565,8 @@ local function coinTip(btn)
 	if not (h and ns.TooltipsOK()) then return end
 	GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
 	ns.TipText(GameTooltip, h.text:GetText() or "", 1, 1, 1)
-	ns.TipLine(GameTooltip, "V: " .. tostring(btn.v or "-"), 0.9, 0.9, 0.9)
-	if btn.ah then ns.TipLine(GameTooltip, "AH: " .. btn.ah, 0.9, 0.9, 0.9) end
+	ns.TipLine(GameTooltip, L["V: %s"]:format(tostring(btn.v or "-")), 0.9, 0.9, 0.9)
+	if btn.ah then ns.TipLine(GameTooltip, L["AH: %s"]:format(btn.ah), 0.9, 0.9, 0.9) end
 	GameTooltip:Show()
 end
 local function headerCoin(h)
@@ -683,12 +684,13 @@ local function writeHeaderValues(infos, sized)
 		h.sub:SetShown(text ~= "")
 		return titleW(h) + h.sub:GetStringWidth() + 60 <= i.colW
 	end
+	local function oneLine(i) return i.ah and L["V: %s, AH: %s"]:format(i.v, i.ah) or L["V: %s"]:format(i.v) end
 	-- (2.7.2-beta2) a line of their own under the name, from where the name begins: all the header's width to fit in
 	local function under(i)
 		local h = i.h
 		reset(h)
 		h.sub:ClearAllPoints(); h.sub:SetPoint("BOTTOMLEFT", h.textX or 20, 3)
-		h.sub:SetText("V: " .. i.v .. (i.ah and (", AH: " .. i.ah) or ""))
+		h.sub:SetText(oneLine(i))
 		h.sub:Show()
 		return (h.textX or 20) + h.sub:GetStringWidth() + EDGE <= i.colW
 	end
@@ -699,7 +701,7 @@ local function writeHeaderValues(infos, sized)
 				local h = i.h
 				h.vAmt:SetText(i.v); amtW = math.max(amtW, h.vAmt:GetStringWidth())
 				if i.ah then h.aAmt:SetText(i.ah); amtW = math.max(amtW, h.aAmt:GetStringWidth()) end
-				h.vLabel:SetText("V:"); h.aLabel:SetText("AH:")
+				h.vLabel:SetText(L["V:"]); h.aLabel:SetText(L["AH:"])
 				labelW = math.max(labelW, h.vLabel:GetStringWidth(), h.aLabel:GetStringWidth())
 			end
 		end
@@ -708,10 +710,10 @@ local function writeHeaderValues(infos, sized)
 		local h = i.h
 		reset(h)
 		h.vAmt:ClearAllPoints(); h.vAmt:SetPoint("TOPRIGHT", -EDGE, -3); h.vAmt:SetText(i.v); h.vAmt:Show()
-		h.vLabel:ClearAllPoints(); h.vLabel:SetPoint("TOPRIGHT", -(EDGE + amtW + LABEL_GAP), -3); h.vLabel:SetText("V:"); h.vLabel:Show()
+		h.vLabel:ClearAllPoints(); h.vLabel:SetPoint("TOPRIGHT", -(EDGE + amtW + LABEL_GAP), -3); h.vLabel:SetText(L["V:"]); h.vLabel:Show()
 		if i.ah then
 			h.aAmt:ClearAllPoints(); h.aAmt:SetPoint("BOTTOMRIGHT", -EDGE, 3); h.aAmt:SetText(i.ah); h.aAmt:Show()
-			h.aLabel:ClearAllPoints(); h.aLabel:SetPoint("BOTTOMRIGHT", -(EDGE + amtW + LABEL_GAP), 3); h.aLabel:SetText("AH:"); h.aLabel:Show()
+			h.aLabel:ClearAllPoints(); h.aLabel:SetPoint("BOTTOMRIGHT", -(EDGE + amtW + LABEL_GAP), 3); h.aLabel:SetText(L["AH:"]); h.aLabel:Show()
 		else
 			h.aAmt:Hide(); h.aLabel:Hide()
 		end
@@ -726,7 +728,7 @@ local function writeHeaderValues(infos, sized)
 		b:ClearAllPoints(); b:SetPoint("RIGHT", -EDGE, h.rowUp or 0); b:Show()
 		return true
 	end
-	local formats = { function(i) return single(i, "V: " .. i.v .. (i.ah and (", AH: " .. i.ah) or "")) end }
+	local formats = { function(i) return single(i, oneLine(i)) end }
 	local names = { "single" }
 	if anyAH then formats[#formats + 1] = stacked; names[#names + 1] = "stacked" end
 	formats[#formats + 1] = under; names[#names + 1] = "under"   -- (2.7.2-beta2) before the coin
@@ -738,10 +740,10 @@ local function writeHeaderValues(infos, sized)
 	local function recentFits(i, words, short)
 		local h, btn = i.h, i.h.clearRecent
 		if btn then
-			btn.label:SetText(short and "Clear" or "Clear Recent")
+			btn.label:SetText(short and L["Clear"] or L["Clear Recent"])
 			btn:SetWidth(short and math.max(44, math.ceil(btn.label:GetStringWidth()) + 16) or 86)
 		end
-		single(i, words and "also in their sections" or "")
+		single(i, words and L["also in their sections"] or "")
 		local need = titleW(h) + (btn and (8 + btn:GetWidth()) or 0) + 60
 		if words then need = need + 12 + h.sub:GetStringWidth() end
 		return need <= i.colW
@@ -749,7 +751,7 @@ local function writeHeaderValues(infos, sized)
 	for _, i in ipairs(infos) do
 		if i.recent and not recentFits(i, true, false) and not recentFits(i, false, false) then recentFits(i, false, true) end
 		-- An empty custom section: no values; in icon view, a muted hint.
-		if i.emptyCustom then single(i, i.emptyHint and "Empty. Drag an item onto this title." or "") end
+		if i.emptyCustom then single(i, i.emptyHint and L["Empty. Drag an item onto this title."] or "") end
 		-- A gear set with nothing in your bags: where its items are instead.
 		if i.emptySet then single(i, i.setNote or "") end
 	end
@@ -1164,7 +1166,7 @@ refresh = function(self, force, reason)
 		self:RefreshInPlace(bank, false)
 		local waiting = false
 		for _, bg in ipairs(self:Bags()) do if ns.bagInfo[bg] and ns.bagInfo[bg].pendingGrow then waiting = true end end
-		self.statusText:SetText(waiting and "Locked in combat; new bag slots appear after" or "Layout locked in combat")
+		self.statusText:SetText(waiting and L["Locked in combat; new bag slots appear after"] or L["Layout locked in combat"])
 		ns:Safely("layout:" .. self.name, function() self:Refresh(true) end)
 		self:UpdateFooter(bagInfo)
 		return
@@ -1173,7 +1175,7 @@ refresh = function(self, force, reason)
 	self.layoutSig, self.laid = nil, nil   -- (2.6.0-beta5) remembered again once this layout is done
 	local waiting = false
 	for _, b in ipairs(self:Bags()) do if ns.bagInfo[b] and ns.bagInfo[b].pendingGrow then waiting = true end end
-	self.statusText:SetText(waiting and "New bag slots appear after combat" or "")
+	self.statusText:SetText(waiting and L["New bag slots appear after combat"] or "")
 
 	if self.bankBar then
 		local h = ns.Bank and ns.Bank:FillBar(self.bankBar) or 0
@@ -1309,10 +1311,10 @@ function View:LockCell(host, i, rec, x, y, cell)
 		c:EnableMouse(true)
 		c:SetScript("OnEnter", function(cf)
 			if not (cf.rec and ns.TooltipsOK()) then return end
-			local where = ns.Sections:Where() == "ah" and "the auction house" or "vendors"
 			GameTooltip:SetOwner(cf, "ANCHOR_RIGHT")
-			ns.TipText(GameTooltip, cf.rec.name or "Hidden item", 1, 1, 1)
-			ns.TipLine(GameTooltip, ("Hidden at %s (%s). Use Show Them at the end of the bags list to show it."):format(where, ns.Sections:Label(ns.Sections:EffectiveSection(cf.rec, self.st and self.st.sheet))), 0.8, 0.8, 0.8, true)
+			ns.TipText(GameTooltip, cf.rec.name or L["Hidden item"], 1, 1, 1)
+			ns.TipLine(GameTooltip, (ns.Sections:Where() == "ah" and L["Hidden at the auction house (%s). Use Show Them at the end of the bags list to show it."]
+				or L["Hidden at vendors (%s). Use Show Them at the end of the bags list to show it."]):format(ns.Sections:Label(ns.Sections:EffectiveSection(cf.rec, self.st and self.st.sheet))), 0.8, 0.8, 0.8, true)
 			GameTooltip:Show()
 		end)
 		c:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1355,14 +1357,15 @@ function View:PlaceHiddenNotice(host, y, width)
 	end
 	note:SetParent(host)
 	note:ClearAllPoints(); note:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -(y + 8)); note:SetWidth(width)
-	local place = where == "ah" and "at the auction house" or "at this vendor"
-	local items = n == 1 and "1 item" or ("%d items"):format(n)
+	local ah = where == "ah"
 	if ns.ui.showHidden then
-		note.text:SetText(("Showing %s from sections hidden %s"):format(items, place))
-		note.btn.label:SetText("Hide Again")
+		note.text:SetText((ah and ns.LN("Showing %d item from sections hidden at the auction house", "Showing %d items from sections hidden at the auction house", n)
+			or ns.LN("Showing %d item from sections hidden at this vendor", "Showing %d items from sections hidden at this vendor", n)):format(n))
+		note.btn.label:SetText(L["Hide Again"])
 	else
-		note.text:SetText(("%s hidden %s (%s)"):format(items, place, table.concat(self.hiddenSecs or {}, ", ")))
-		note.btn.label:SetText("Show Them")
+		note.text:SetText((ah and ns.LN("%d item hidden at the auction house (%s)", "%d items hidden at the auction house (%s)", n)
+			or ns.LN("%d item hidden at this vendor (%s)", "%d items hidden at this vendor (%s)", n)):format(n, table.concat(self.hiddenSecs or {}, ", ")))
+		note.btn.label:SetText(L["Show Them"])
 	end
 	note.text:SetWidth(math.max(80, width - 24)); note.text:SetTextColor(Skins:Color("muted"))
 	note.btn:SetWidth(math.ceil(note.btn.label:GetStringWidth()) + 28)
@@ -1500,7 +1503,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			if (a.setSlot or 99) ~= (b.setSlot or 99) then return (a.setSlot or 99) < (b.setSlot or 99) end
 			return (a.name or "") < (b.name or "")
 		end
-		local function nameOrder(a, b) local la, lb = a.label:lower(), b.label:lower(); if la ~= lb then return la < lb end return a.label < b.label end
+		local function nameOrder(a, b) local la, lb = ns.Lower(a.label), ns.Lower(b.label); if la ~= lb then return la < lb end return a.label < b.label end
 		local f = self.st.filters or {}
 		local narrowing = ns.FilterCount(f) > 0 or (f.text or "") ~= ""
 		local where = ns.Sections and ns.Sections:Where()
@@ -1568,7 +1571,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		if #favs > 0 then
 			table.sort(favs, ns:CurrentSorter(self.st, self:Pref("sort"), self))
 			ns:SplitsBeside(favs)   -- (2.4.0-beta5)
-			favLane = { id = "~fav", label = "Favorites", items = favs, favorites = true }
+			favLane = { id = "~fav", label = L["Favorites"], items = favs, favorites = true }
 			shown = rest
 		end
 	end
@@ -1620,7 +1623,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 		end
 		table.insert(lanes, at, lane)
 		-- Beside a special section, an unlabeled list gets an "All Items" header.
-		for _, l in ipairs(lanes) do if l.id == "" then l.id, l.label = "~all", "All Items" end end
+		for _, l in ipairs(lanes) do if l.id == "" then l.id, l.label = "~all", L["All Items"] end end
 		return at
 	end
 	if favLane then insertByOrder(favLane) end
@@ -1765,7 +1768,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			-- beside a pinned section, the unlabeled main list gets its "All Items" header
 			local hasAll = false
 			for _, l in ipairs(lanes) do if l.id == "~all" then hasAll = true end end
-			if not hasAll then for _, l in ipairs(lanes) do if l.id == "" then l.id, l.label = "~all", "All Items"; break end end end
+			if not hasAll then for _, l in ipairs(lanes) do if l.id == "" then l.id, l.label = "~all", L["All Items"]; break end end end
 		end
 	end
 	local laneIdx, cachedIdx, linkIdx = 0, 0, 0
@@ -1789,7 +1792,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 	if self.kind == "main" and not cached and db.recentSection and self.st.sheet ~= "Bank" and self.st.sheet ~= "GearSets" and self.st.sheet ~= "Recent" then
 		local recent = ns:RecentRecords(shownAll)
 		if #recent > 0 then
-			local lane = { id = "~recent", label = "Recent", items = recent, recent = true }
+			local lane = { id = "~recent", label = L["Recent"], items = recent, recent = true }
 			local order = {}
 			for i, id in ipairs(db.laneOrder) do order[id] = i end
 			local mine = order["~recent"] or 1
@@ -1808,7 +1811,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			-- list gets an "All Items" header so the two don't run together.
 			-- Not in Section Order and not draggable; collapsible like any section.
 			for _, l in ipairs(lanes) do
-				if l.id == "" then l.id, l.label = "~all", "All Items" end
+				if l.id == "" then l.id, l.label = "~all", L["All Items"] end
 			end
 		end
 	end
@@ -1851,7 +1854,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 				return false
 			end)
 			-- with a section above it, the main list needs its title, or the two run together
-			if lanes[1] ~= mainLane and mainLane.id == "" then mainLane.id, mainLane.label = "~all", "All Items" end
+			if lanes[1] ~= mainLane and mainLane.id == "" then mainLane.id, mainLane.label = "~all", L["All Items"] end
 		end
 	end
 
@@ -1957,7 +1960,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			end
 			if lane.gearSet then
 				local m = Skins:Current().muted
-				h.text:SetText(("|cff%02x%02x%02xGear Set:|r %s"):format(math.floor(m[1] * 255 + 0.5), math.floor(m[2] * 255 + 0.5), math.floor(m[3] * 255 + 0.5), lane.label))
+				h.text:SetText(L["|cff%02x%02x%02xGear Set:|r %s"]:format(math.floor(m[1] * 255 + 0.5), math.floor(m[2] * 255 + 0.5), math.floor(m[3] * 255 + 0.5), lane.label))
 			else
 				h.text:SetText(lane.label)
 			end
@@ -2034,10 +2037,10 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 						GameTooltip:SetOwner(btn, "ANCHOR_TOP")
 						ns.TipText(GameTooltip, btn.text:GetText() or "", 1, 1, 1)
 						local values = btn.compactValues
-						if values.v then ns.TipLine(GameTooltip, "V: " .. values.v, 0.9, 0.9, 0.9) end
-						if values.ah then ns.TipLine(GameTooltip, "AH: " .. values.ah, 0.9, 0.9, 0.9) end
+						if values.v then ns.TipLine(GameTooltip, L["V: %s"]:format(values.v), 0.9, 0.9, 0.9) end
+						if values.ah then ns.TipLine(GameTooltip, L["AH: %s"]:format(values.ah), 0.9, 0.9, 0.9) end
 						if btn.laneId == "~recent" then
-							ns.TipLine(GameTooltip, "Recent items also appear in their default sections.", nil, nil, nil, true)
+							ns.TipLine(GameTooltip, L["Recent items also appear in their default sections."], nil, nil, nil, true)
 						end
 						GameTooltip:Show()
 						return
@@ -2045,15 +2048,15 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 					if not ns.HelpTipsOK() then return end
 					GameTooltip:SetOwner(btn, "ANCHOR_TOP")
 					if btn.laneId == "~recent" then
-						ns.TipText(GameTooltip, "Recent Items", 1, 1, 1)
-						ns.TipLine(GameTooltip, "Items you picked up since you logged in. They're also in their default sections; Clear Recent empties this list without moving or removing anything.", nil, nil, nil, true)
+						ns.TipText(GameTooltip, L["Recent Items"], 1, 1, 1)
+						ns.TipLine(GameTooltip, L["Items you picked up since you logged in. They're also in their default sections; Clear Recent empties this list without moving or removing anything."], nil, nil, nil, true)
 					else
 						ns.TipText(GameTooltip, btn.text:GetText() or "", 1, 1, 1)
 						if ns.GearSets and ns.GearSets.IsLane(btn.laneId) then
-							ns.TipLine(GameTooltip, "A gear set from the game's Equipment Manager: its items that are in your bags. Right-click for more.", nil, nil, nil, true)
+							ns.TipLine(GameTooltip, L["A gear set from the game's Equipment Manager: its items that are in your bags. Right-click for more."], nil, nil, nil, true)
 						end
-						ns.TipLine(GameTooltip, "Vendor (V): what a merchant pays for everything in this section.", nil, nil, nil, true)
-						if btn.showAH then ns.TipLine(GameTooltip, ("AH: the total from %s. Items it hasn't priced are left out."):format(ns.AH:SourceName() or "your price addon"), nil, nil, nil, true) end
+						ns.TipLine(GameTooltip, L["Vendor (V): what a merchant pays for everything in this section."], nil, nil, nil, true)
+						if btn.showAH then ns.TipLine(GameTooltip, L["AH: the total from %s. Items it hasn't priced are left out."]:format(ns.AH:SourceName() or L["your price addon"]), nil, nil, nil, true) end
 					end
 					GameTooltip:Show()
 				end)
@@ -2066,13 +2069,13 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			-- Recent's own Clear Recent button, beside its title.
 			if lane.recent then
 				if not h.clearRecent then
-					h.clearRecent = ns.TextButton(h, "Clear Recent", 86, function() ns:ClearRecent() end)
+					h.clearRecent = ns.TextButton(h, L["Clear Recent"], 86, function() ns:ClearRecent() end)
 					h.clearRecent:SetHeight(18)
 					h.clearRecent:SetScript("OnEnter", nil)
 				end
-				if compact then h.clearRecent.label:SetText("Clear Recent"); h.clearRecent:SetWidth(86) end
+				if compact then h.clearRecent.label:SetText(L["Clear Recent"]); h.clearRecent:SetWidth(86) end
 				-- Right after the count: "Recent (23) [Clear Recent]".
-				h.clearRecent.tip = (db.newdot and db.newdotClearRecent) and "Empties the Recent list and clears the green dots." or "Empties the Recent list."
+				h.clearRecent.tip = (db.newdot and db.newdotClearRecent) and L["Empties the Recent list and clears the green dots."] or L["Empties the Recent list."]
 				h.clearRecent:ClearAllPoints()
 				h.clearRecent:SetPoint("LEFT", h.count, "RIGHT", 8, 0)
 				h.clearRecent:Show()
@@ -2083,9 +2086,9 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			local shardHere = hasShardAction(lane)
 			if shardHere then
 				if not h.clearShards then
-					h.clearShards = ns.TextButton(h, "Clear Shards", 86, function() ns.MakeRoom:ShowShards() end)
+					h.clearShards = ns.TextButton(h, L["Clear Shards"], 86, function() ns.MakeRoom:ShowShards() end)
 					h.clearShards:SetHeight(18)
-					h.clearShards.tip = "Destroy Soul Shards kept in your ordinary bags (never ones in a soul bag)."
+					h.clearShards.tip = L["Destroy Soul Shards kept in your ordinary bags (never ones in a soul bag)."]
 				end
 				h.clearShards:ClearAllPoints()
 				h.clearShards:SetPoint("LEFT", h.count, "RIGHT", 8, 0)
@@ -2098,7 +2101,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			local GSm = ns.GearSets
 			if lane.gearSet and lane.canEquip and GSm and not cached and self.kind == "main" and self.st.sheet ~= "Bank" then
 				if not h.equipSet then
-					h.equipSet = ns.TextButton(h, "Equip", 54, function(b) ns.GearSets:Equip(b.setName) end)
+					h.equipSet = ns.TextButton(h, L["Equip"], 54, function(b) ns.GearSets:Equip(b.setName) end)
 					h.equipSet:SetHeight(18)
 				end
 				h.equipSet.setName = lane.gearSet
@@ -2114,7 +2117,7 @@ function View:Layout(shown, all, plan, width, bagInfo, bank, cached)
 			if lane.allWorn then
 				if not h.wornTag then
 					h.wornTag = h:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall"))
-					h.wornTag:SetText("Worn")
+					h.wornTag:SetText(L["Worn"])
 				end
 				h.wornTag:ClearAllPoints(); h.wornTag:SetPoint("LEFT", h.count, "RIGHT", 10, 0)
 				h.wornTag:SetTextColor(unpack(Skins:Current().muted))
@@ -2320,10 +2323,10 @@ function View:PlaceGearSetsNote(host, y, width, show, lanes)
 		note = CreateFrame("Frame", nil, host)
 		note.text = note:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlight"))
 		note.text:SetPoint("TOP", note, "TOP", 0, -10); note.text:SetJustifyH("CENTER")
-		note.btn = ns.TextButton(note, "Create Gear Set", 130, function() if ns.GearSets then ns.GearSets:PromptNew() end end)
+		note.btn = ns.TextButton(note, L["Create Gear Set"], 130, function() if ns.GearSets then ns.GearSets:PromptNew() end end)
 		note.btn:SetHeight(22); note.btn:SetPoint("TOP", note.text, "BOTTOM", 0, -10)
 		-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 5 #6)
-		note.btn.tip = "Saves what you're wearing now as a gear set, except your shirt and tabard."
+		note.btn.tip = L["Saves what you're wearing now as a gear set, except your shirt and tabard."]
 		-- (1.11.0-beta5) the count, on a line of its own under the note when no set is showing
 		note.count = note:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall"))
 		note.count:SetPoint("TOP", note.text, "BOTTOM", 0, -4); note.count:SetJustifyH("CENTER"); note.count:Hide()
@@ -2336,18 +2339,18 @@ function View:PlaceGearSetsNote(host, y, width, show, lanes)
 		local full = have >= most
 		note:SetParent(host)
 		note:ClearAllPoints(); note:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -(y + 8)); note:SetWidth(width)
-		note.text:SetText(("%d of %d gear sets"):format(have, most)); note.text:SetWidth(math.max(80, width - 24)); note.text:SetTextColor(Skins:Color("muted"))
-		note.btn.label:SetText("New Gear Set")
+		note.text:SetText(L["%d of %d gear sets"]:format(have, most)); note.text:SetWidth(math.max(80, width - 24)); note.text:SetTextColor(Skins:Color("muted"))
+		note.btn.label:SetText(L["New Gear Set"])
 		note.btn:Show()
 		if note.btn.SetClassic then note.btn:SetClassic(ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn() or false) end
 		note.btn:SetActive(false)
-		View.GlobalOff(note.btn, full, "New Gear Set", ("You have the most sets the game allows (%d). Delete one to make another."):format(most), false)
+		View.GlobalOff(note.btn, full, L["New Gear Set"], L["You have the most sets the game allows (%d). Delete one to make another."]:format(most), false)
 		local h = 10 + math.max(14, math.ceil(note.text:GetStringHeight() or 14)) + 10 + 22 + 10
 		note:SetHeight(h)
 		note:Show()
 		return y + 8 + h + 8
 	end
-	note.btn.label:SetText("Create Gear Set")
+	note.btn.label:SetText(L["Create Gear Set"])
 	View.GlobalOff(note.btn, false)
 	note:SetParent(host)
 	note:ClearAllPoints(); note:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -(y + 8)); note:SetWidth(width)
@@ -2355,9 +2358,9 @@ function View:PlaceGearSetsNote(host, y, width, show, lanes)
 	local f = self.st.filters or {}
 	local narrowing = ns.FilterCount(f) > 0 or (f.text or "") ~= ""
 	local text
-	if not mine then text = "No gear set items saved for this character. Log in as them to see their sets."
-	elseif #ns.GearSets:Sets() == 0 then text = "No gear sets yet."
-	else text = narrowing and "No gear set items match." or "No gear sets yet." end
+	if not mine then text = L["No gear set items saved for this character. Log in as them to see their sets."]
+	elseif #ns.GearSets:Sets() == 0 then text = L["No gear sets yet."]
+	else text = narrowing and L["No gear set items match."] or L["No gear sets yet."] end
 	-- (1.11.0-beta5, the beta4 audit's B4-3: "New Gear Set disappears if the current search matches nothing") With sets
 	-- of your own and none of them showing, the count and New Gear Set stay, as they do under the sets, greyed at the
 	-- game's limit. Still nothing for another character's bags.
@@ -2365,12 +2368,12 @@ function View:PlaceGearSetsNote(host, y, width, show, lanes)
 	local countH = 0
 	if kept then
 		local most = GSets:MaxSets()
-		note.count:SetText(("%d of %d gear sets"):format(have, most)); note.count:SetWidth(math.max(80, width - 24)); note.count:SetTextColor(Skins:Color("muted"))
+		note.count:SetText(L["%d of %d gear sets"]:format(have, most)); note.count:SetWidth(math.max(80, width - 24)); note.count:SetTextColor(Skins:Color("muted"))
 		note.count:Show()
 		countH = 4 + math.max(12, math.ceil(note.count:GetStringHeight() or 12))
 		note.btn:ClearAllPoints(); note.btn:SetPoint("TOP", note.count, "BOTTOM", 0, -10)
-		note.btn.label:SetText("New Gear Set")
-		View.GlobalOff(note.btn, have >= most, "New Gear Set", ("You have the most sets the game allows (%d). Delete one to make another."):format(most), false)
+		note.btn.label:SetText(L["New Gear Set"])
+		View.GlobalOff(note.btn, have >= most, L["New Gear Set"], L["You have the most sets the game allows (%d). Delete one to make another."]:format(most), false)
 	end
 	note.text:SetText(text); note.text:SetWidth(math.max(80, width - 24)); note.text:SetTextColor(Skins:Color("muted"))
 	local withButton = mine and (kept or #ns.GearSets:Sets() == 0)

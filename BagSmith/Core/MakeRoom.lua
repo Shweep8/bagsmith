@@ -19,6 +19,7 @@
 	on its own. Settings live under Automations (its Loot Helper page).
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local MR = { skipped = {}, pending = {} }
 ns.MakeRoom = MR
 
@@ -118,17 +119,17 @@ end
 -- button takes that item off. Each is made once; rows are reused.
 local NW, NROW = 300, 24
 local LISTS = {
-	never = { frameKey = "neverFrame", global = "BagSmithNeverAsk", title = "Loot Exclusion List",
+	never = { frameKey = "neverFrame", global = "BagSmithNeverAsk", title = L["Loot Exclusion List"],
 		list = function() return MR:NeverList() end, remove = function(id) MR:Unnever(id) end,
-		removeTip = "Remove from your Loot Exclusion List",
-		count = function(n) return n == 1 and "1 item on your Loot Exclusion List." or ("%d items on your Loot Exclusion List."):format(n) end,
-		empty = "Your Loot Exclusion List is empty. Use Exclude in the Loot Helper to add items." },
-	protect = { frameKey = "protectFrame", global = "BagSmithProtected", title = "Protected Items",
+		removeTip = L["Remove from your Loot Exclusion List"],
+		count = function(n) return ns.LN("%d item on your Loot Exclusion List.", "%d items on your Loot Exclusion List.", n):format(n) end,
+		empty = L["Your Loot Exclusion List is empty. Use Exclude in the Loot Helper to add items."] },
+	protect = { frameKey = "protectFrame", global = "BagSmithProtected", title = L["Protected Items"],
 		list = function() return MR:ProtectedList() end, remove = function(id) MR:Unprotect(id) end,
 		-- (2.3.0-beta1, the plain-words pass, batch 2 #1)
-		removeTip = "Stop protecting it, so the Loot Helper can suggest it again",
-		count = function(n) return n == 1 and "1 item the Loot Helper won't suggest destroying." or ("%d items the Loot Helper won't suggest destroying."):format(n) end,
-		empty = "Nothing is protected yet. Use Protect in the Loot Helper to add items." },
+		removeTip = L["Stop protecting it, so the Loot Helper can suggest it again"],
+		count = function(n) return ns.LN("%d item the Loot Helper won't suggest destroying.", "%d items the Loot Helper won't suggest destroying.", n):format(n) end,
+		empty = L["Nothing is protected yet. Use Protect in the Loot Helper to add items."] },
 }
 MR.LISTS = LISTS
 local function listWindow(kind)
@@ -162,7 +163,7 @@ local function listWindow(kind)
 	f.rows = {}
 	f.empty = f:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.empty:SetPoint("TOPLEFT", 16, -96)
 	f.empty:SetWidth(NW - 32); f.empty:SetJustifyH("LEFT")
-	f.close = ns.TextButton(f, "Close", 70, function() f:Hide() end); f.close:SetHeight(22); f.close:SetPoint("BOTTOMRIGHT", -12, 12)
+	f.close = ns.TextButton(f, L["Close"], 70, function() f:Hide() end); f.close:SetHeight(22); f.close:SetPoint("BOTTOMRIGHT", -12, 12)
 	f.classicSpec = ns.Classic.DialogSpec(f, { restore = function() ns.Skins:ApplyBackdrop(f); local s = ns.Skins:Current(); f:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end })
 	ns.Skins:Register(f, function(fr)
 		ns.Skins:ApplyBackdrop(fr); local s = ns.Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
@@ -202,9 +203,9 @@ function MR:RefreshListWindow(kind)
 	local f = self[spec.frameKey]
 	if not (f and f:IsShown()) then return end
 	local all = spec.list()
-	local text = (f.search:GetText() or ""):lower()
+	local text = ns.Lower(f.search:GetText() or "")
 	local list = {}
-	for _, e in ipairs(all) do if text == "" or e.name:lower():find(text, 1, true) then list[#list + 1] = e end end
+	for _, e in ipairs(all) do if text == "" or ns.Lower(e.name):find(text, 1, true) then list[#list + 1] = e end end
 	f.sub:SetText(spec.count(#all))
 	for i, e in ipairs(list) do
 		local r = listRow(f, i)
@@ -217,7 +218,7 @@ function MR:RefreshListWindow(kind)
 	for i = #list + 1, #f.rows do f.rows[i]:Hide() end
 	f.child:SetHeight(math.max(1, #list * NROW))
 	f.empty:SetShown(#list == 0)
-	f.empty:SetText(#all == 0 and spec.empty or "No items match.")
+	f.empty:SetText(#all == 0 and spec.empty or L["No items match."])
 end
 local function manage(kind)
 	local f = listWindow(kind)
@@ -253,12 +254,12 @@ function MR:Rank(v)
 	return v.vendor
 end
 function MR:ValueText(v)
-	local vt = "Vendor " .. ((v.vendor or 0) > 0 and money(v.vendor) or "-")
+	local vt = L["Vendor %s"]:format((v.vendor or 0) > 0 and money(v.vendor) or "-")
 	if not (ns.AH and ns.AH:Available()) then return "|cffffffff" .. vt .. "|r" end
 	if v.bound then   -- (1.6.0-beta11) the vendor price is the one that counts
-		return "|cffffffff" .. vt .. "|r   AH " .. (v.bound == "bop" and (ITEM_BIND_ON_PICKUP or "Binds when picked up") or (ITEM_SOULBOUND or "Soulbound"))
+		return "|cffffffff" .. vt .. "|r   " .. L["AH %s"]:format(v.bound == "bop" and (ITEM_BIND_ON_PICKUP or L["Binds when picked up"]) or (ITEM_SOULBOUND or L["Soulbound"]))
 	end
-	local at = "AH " .. (v.ah and money(v.ah) or "no price yet")
+	local at = L["AH %s"]:format(v.ah and money(v.ah) or L["no price yet"])
 	-- the price the ranking follows is the brighter one
 	if (ns.db.makeRoomValue or "ah") == "ah" and v.ah then return vt .. "   |cffffffff" .. at .. "|r" end
 	return "|cffffffff" .. vt .. "|r   " .. at
@@ -330,7 +331,7 @@ local function readRewards()
 	end
 	-- One slot for the reward you'll choose (any of them).
 	if (GetNumQuestChoices and GetNumQuestChoices() or 0) > 0 then
-		out[#out + 1] = { name = "Your choice of reward", qty = 1, icon = "Interface\\Icons\\INV_Misc_QuestionMark" }
+		out[#out + 1] = { name = L["Your choice of reward"], qty = 1, icon = "Interface\\Icons\\INV_Misc_QuestionMark" }
 	end
 	return out
 end
@@ -347,7 +348,7 @@ local function questEntries(self)
 		-- The game doesn't say which item a quest hands you on accepting, nor how many. (1.7.4-beta1) At least one, and
 		-- more once a refusal shows it: the game said full with that many free slots (q.minNeed, set in questFull).
 		for _ = 1, math.max(1, q.minNeed or 1) do
-			out[#out + 1] = { name = "An item from this quest", qty = 1, icon = "Interface\\Icons\\INV_Misc_QuestionMark" }
+			out[#out + 1] = { name = L["An item from this quest"], qty = 1, icon = "Interface\\Icons\\INV_Misc_QuestionMark" }
 		end
 	end
 	return out
@@ -625,11 +626,11 @@ end
 function MR:HowItDecides()
 	local ahPrices = (ns.db and (ns.db.makeRoomValue or "ah") == "ah") and ns.AH and ns.AH:Available()
 	return {
-		"Mostly it goes by price, cheapest first. Things you craft with stay further down, and if you have two stacks of something, the smaller one goes first.",
-		"Junk always shows up, even when it's worth more than what you're looting.",
-		"Anything you still need for a quest is never on the list, unless its heading is collapsed in your quest log.",
-		ahPrices and "Prices come from the AH when it has one, otherwise the vendor." or "Prices come from the vendor.",
-		"It learns what you craft with when you open your profession window.",
+		L["Mostly it goes by price, cheapest first. Things you craft with stay further down, and if you have two stacks of something, the smaller one goes first."],
+		L["Junk always shows up, even when it's worth more than what you're looting."],
+		L["Anything you still need for a quest is never on the list, unless its heading is collapsed in your quest log."],
+		ahPrices and L["Prices come from the AH when it has one, otherwise the vendor."] or L["Prices come from the vendor."],
+		L["It learns what you craft with when you open your profession window."],
 	}
 end
 
@@ -871,9 +872,8 @@ function MR:BagsLootCantUse(waiting)
 		end
 	end
 	if #names == 0 then return nil end
-	if #names > 3 then return ("%s, %s, %s and %d more"):format(names[1], names[2], names[3], #names - 3) end
-	if #names == 1 then return names[1] end
-	return table.concat(names, ", ", 1, #names - 1) .. " or " .. names[#names]
+	if #names > 3 then return L["%s, %s, %s and %d more"]:format(names[1], names[2], names[3], #names - 3) end
+	return ns.OrList(names)
 end
 
 -- How many slots Blizzard's Clean Up Bags would free: stacks merging into
@@ -1079,34 +1079,34 @@ function MR:StillOk(o)
 	return true
 end
 local REFUSED = {
-	moved = "That item moved, so nothing was destroyed. The Loot Helper has updated.",
-	changed = "That item changed since it was offered, so nothing was destroyed. The Loot Helper has updated.",
-	favorite = "That item is a favorite now, so nothing was destroyed.",
-	protected = "You protected that item, so nothing was destroyed.",   -- (1.7.0-beta1)
-	questneed = "One of your quests still asks for that item, so nothing was destroyed.",   -- (1.7.0-beta3)
-	questlog = "BagSmith couldn't check your quests just now, so nothing was destroyed. Try again in a moment.",   -- (1.7.0-beta5)
-	gearset = "That item is in one of your gear sets, so nothing was destroyed.",
-	quest = "That's a quest item, so nothing was destroyed.",
-	upgrade = "%s says that item is an upgrade, so nothing was destroyed.",   -- (2.2.0-beta1) the upgrade addon that said so
-	pawn = "%s hasn't decided yet whether that item is an upgrade. Try again in a moment.",
-	itemtree = "ItemTree says to keep that item, so nothing was destroyed.",   -- (1.10.0-beta7)
+	moved = L["That item moved, so nothing was destroyed. The Loot Helper has updated."],
+	changed = L["That item changed since it was offered, so nothing was destroyed. The Loot Helper has updated."],
+	favorite = L["That item is a favorite now, so nothing was destroyed."],
+	protected = L["You protected that item, so nothing was destroyed."],   -- (1.7.0-beta1)
+	questneed = L["One of your quests still asks for that item, so nothing was destroyed."],   -- (1.7.0-beta3)
+	questlog = L["BagSmith couldn't check your quests just now, so nothing was destroyed. Try again in a moment."],   -- (1.7.0-beta5)
+	gearset = L["That item is in one of your gear sets, so nothing was destroyed."],
+	quest = L["That's a quest item, so nothing was destroyed."],
+	upgrade = L["%s says that item is an upgrade, so nothing was destroyed."],   -- (2.2.0-beta1) the upgrade addon that said so
+	pawn = L["%s hasn't decided yet whether that item is an upgrade. Try again in a moment."],
+	itemtree = L["ItemTree says to keep that item, so nothing was destroyed."],   -- (1.10.0-beta7)
 	-- (1.10.0-beta13) it says how to go on, since ItemTree may stay silent
 	-- (2.3.0-beta1, the plain-words pass, batch 2 #3)
-	itemtreeunknown = "ItemTree didn't answer about that item, so nothing was destroyed. Try again in a moment, or turn off Hold Back in the Loot Helper on ItemTree's card in Settings > Addon Sources.",
-	stale = "That offer was for a different loot window, so nothing was destroyed.",
-	nohelp = "Destroying that wouldn't make room for what's waiting now, so nothing was destroyed.",
-	unknown = "BagSmith couldn't check your gear sets just now, so nothing was destroyed. Try again in a moment.",
-	questunknown = "BagSmith couldn't check whether that's a quest item just now, so nothing was destroyed. Try again in a moment.",   -- (1.6.0-beta7, Shweep)
-	worth = "That item is now worth more than what's waiting for its slot, so nothing was destroyed. The Loot Helper has updated.",
-	basis = "What's waiting changed since that was offered, so nothing was destroyed. The Loot Helper has updated.",
-	price = "That item's price changed since it was offered, so nothing was destroyed. The Loot Helper has updated.",   -- (1.6.0-beta6, Shweep's wording)
-	novalue = "That item has no vendor price, so it's kept. Nothing was destroyed.",
+	itemtreeunknown = L["ItemTree didn't answer about that item, so nothing was destroyed. Try again in a moment, or turn off Hold Back in the Loot Helper on ItemTree's card in Settings > Addon Sources."],
+	stale = L["That offer was for a different loot window, so nothing was destroyed."],
+	nohelp = L["Destroying that wouldn't make room for what's waiting now, so nothing was destroyed."],
+	unknown = L["BagSmith couldn't check your gear sets just now, so nothing was destroyed. Try again in a moment."],
+	questunknown = L["BagSmith couldn't check whether that's a quest item just now, so nothing was destroyed. Try again in a moment."],   -- (1.6.0-beta7, Shweep)
+	worth = L["That item is now worth more than what's waiting for its slot, so nothing was destroyed. The Loot Helper has updated."],
+	basis = L["What's waiting changed since that was offered, so nothing was destroyed. The Loot Helper has updated."],
+	price = L["That item's price changed since it was offered, so nothing was destroyed. The Loot Helper has updated."],   -- (1.6.0-beta6, Shweep's wording)
+	novalue = L["That item has no vendor price, so it's kept. Nothing was destroyed."],
 	-- (2.3.0-beta1, the plain-words pass, batch 2 #2 and audit #22)
-	ask = "BagSmith is set to ask before destroying that, so nothing was destroyed. Click it again and BagSmith will ask first.",
+	ask = L["BagSmith is set to ask before destroying that, so nothing was destroyed. Click it again and BagSmith will ask first."],
 	-- (1.7.0-beta9, the beta8 audit's A1; Shweep's wording) the game refused the delete
-	blocked = "The game wouldn't let BagSmith destroy that, so it's back in your bags. You can still drag it out of your bags to destroy it yourself.",
+	blocked = L["The game wouldn't let BagSmith destroy that, so it's back in your bags. You can still drag it out of your bags to destroy it yourself."],
 }
-local SHARD_BLOCKED = "The game wouldn't let BagSmith destroy that Soul Shard, so it's back in your bags. You can still drag it out of your bags to destroy it yourself."
+local SHARD_BLOCKED = L["The game wouldn't let BagSmith destroy that Soul Shard, so it's back in your bags. You can still drag it out of your bags to destroy it yourself."]
 -- The row's click: asks first if the current settings and quality call for it, or if the button said it would ask
 -- (a button drawn before a setting changed is only ever more careful, never less); otherwise destroys at once.
 -- (2.3.2, Shweep's test, 6 Dec: a white item destroyed at once with Ask Before Destroying off, but the game refused the
@@ -1155,7 +1155,7 @@ function MR:Destroy(o, confirmed)
 	local ok, why = self:StillOk(o)
 	if not ok then
 		local text = REFUSED[why] or REFUSED.changed
-		if why == "upgrade" or why == "pawn" then text = text:format(self.refusedBy or "Your upgrade addon") end
+		if why == "upgrade" or why == "pawn" then text = text:format(self.refusedBy or L["Your upgrade addon"]) end
 		ns:Print(text); self:Refresh(); return false
 	end
 	if not confirmed and self:AsksFirstLive(o) then ns:Print(REFUSED.ask); self:Refresh(); return false end
@@ -1227,7 +1227,7 @@ function MR:DestroyNextShard(btn)
 		local qty = math.max(1, math.min(self.shardQty or 1, can))
 		if can < 1 then return end
 		if ns.db and ns.db.makeRoomAsk then
-			ns.Confirm(btn, ("Destroy %d Soul %s? You'll click once for each."):format(qty, qty == 1 and "Shard" or "Shards"), function()
+			ns.Confirm(btn, ns.LN("Destroy %d Soul Shard? You'll click once for each.", "Destroy %d Soul Shards? You'll click once for each.", qty):format(qty), function()
 				-- (2.3.2) Yes starts the batch and destroys nothing: the game can refuse a delete run from the pop-up's
 				-- Yes, so each shard goes with a click on Destroy Shards itself (it used to destroy the first)
 				self.shardBatch, self.shardConfirmed = qty, true
@@ -1243,8 +1243,8 @@ function MR:DestroyNextShard(btn)
 		-- (1.7.0-beta5, F1) never below the keep: the shards are counted live, right before the delete
 		local keep, live = (ns.db and ns.db.shardKeep) or 0, self:LiveShards()
 		if not live or live - 1 < keep then
-			ns:Print(not live and "BagSmith couldn't count your Soul Shards just now, so nothing was destroyed. Try again in a moment."
-				or ("That would leave you with fewer than %d Soul %s, so nothing was destroyed."):format(keep, keep == 1 and "Shard" or "Shards"))
+			ns:Print(not live and L["BagSmith couldn't count your Soul Shards just now, so nothing was destroyed. Try again in a moment."]
+				or ns.LN("That would leave you with fewer than %d Soul Shard, so nothing was destroyed.", "That would leave you with fewer than %d Soul Shards, so nothing was destroyed.", keep):format(keep))
 			self.shardBatch = nil
 			self:Paint()
 			return
@@ -1592,7 +1592,7 @@ function MR:Frame()
 		local point, _, rel, x, yy = self:GetPoint(1)
 		if point then ns.db.makeRoomPos = { point, "UIParent", rel or point, math.floor(x + 0.5), math.floor(yy + 0.5) } end
 	end)
-	f.closeX = ns.IconButton(f, MEDIA .. "ui-close.tga", "Close", function() f:Hide() end)
+	f.closeX = ns.IconButton(f, MEDIA .. "ui-close.tga", L["Close"], function() f:Hide() end)
 	ns.WindowCloseIcon(f.closeX)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.closeX:SetSize(18, 18); f.closeX:SetPoint("TOPRIGHT", -10, -10)
 	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12)
@@ -1615,33 +1615,33 @@ function MR:Frame()
 	-- Clean Up Bags is a way to free a slot like the others: a row you can choose.
 	-- (1.7.0-beta10) in the one list of ways to make room, with a cost column
 	f.cleanup = makeItemRow(f.letGo.child, { choosable = true, cost = true }); f.cleanup:Hide()
-	f.cleanup.icon:SetTexture(MEDIA .. "ui-broom.tga"); f.cleanup.name:SetText("Clean Up Bags")
-	f.cleanup.tipFn = function(tip) ns.TipText(tip, "Clean Up Bags", 1, 1, 1); ns.TipLine(tip, "Blizzard's Clean Up Bags merges partial stacks, which can free a slot or two.", 0.9, 0.9, 0.9, true) end
+	f.cleanup.icon:SetTexture(MEDIA .. "ui-broom.tga"); f.cleanup.name:SetText(L["Clean Up Bags"])
+	f.cleanup.tipFn = function(tip) ns.TipText(tip, L["Clean Up Bags"], 1, 1, 1); ns.TipLine(tip, L["Blizzard's Clean Up Bags merges partial stacks, which can free a slot or two."], 0.9, 0.9, 0.9, true) end
 	-- The one action, for the row you've chosen.
 	f.act = ns.TextButton(f, "", W - 24, function(btn) if MR.actRun then MR.actRun(btn) end end); f.act:SetHeight(24); f.act:Hide()
 	-- (1.7.0-beta10, Shweep: Protect "a secondary choice to the destroy button") beside it, for the chosen item to let go
-	f.protect = ns.TextButton(f, "Protect", PROTECT_W, function() if MR.protectRun then MR.protectRun() end end); f.protect:SetHeight(24); f.protect:Hide()
+	f.protect = ns.TextButton(f, L["Protect"], PROTECT_W, function() if MR.protectRun then MR.protectRun() end end); f.protect:SetHeight(24); f.protect:Hide()
 	f.protect:SetSecondary(true)   -- 1.7.0-beta11: gray in both skins, a second choice beside the main button
-	f.protect.tip = "Don't suggest again"
-	f.protect.tipSub = "The Loot Helper won't offer this item again. Settings > Loot Helper lists what you've protected."
+	f.protect.tip = L["Don't suggest again"]
+	f.protect.tipSub = L["The Loot Helper won't offer this item again. Settings > Loot Helper lists what you've protected."]
 	f.foot = f:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.foot:SetJustifyH("CENTER"); f.foot:SetWordWrap(false); f.foot:Hide()
 	-- Soul Shards row
 	f.shard = CreateFrame("Frame", nil, f); f.shard:SetSize(W - 24, 24)
 	f.shard.text = f.shard:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.shard.text:SetPoint("TOPLEFT", 0, 0)
 	f.shard.text:SetWidth(W - 24); f.shard.text:SetJustifyH("LEFT")
-	f.shard.minus = ns.IconButton(f.shard, MEDIA .. "ui-minus.tga", "Fewer", function() MR.shardQty = math.max(1, (MR.shardQty or 1) - 1); MR:Paint() end)
+	f.shard.minus = ns.IconButton(f.shard, MEDIA .. "ui-minus.tga", L["Fewer"], function() MR.shardQty = math.max(1, (MR.shardQty or 1) - 1); MR:Paint() end)
 	f.shard.minus:SetSize(20, 20); f.shard.minus:SetPoint("TOPLEFT", 0, -16)
 	f.shard.qty = f.shard:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlight")); f.shard.qty:SetPoint("LEFT", f.shard.minus, "RIGHT", 6, 0)
-	f.shard.plus = ns.IconButton(f.shard, MEDIA .. "ui-plus.tga", "More", function() local _, can = MR:Shards(); MR.shardQty = math.min(can, (MR.shardQty or 1) + 1); MR:Paint() end)
+	f.shard.plus = ns.IconButton(f.shard, MEDIA .. "ui-plus.tga", L["More"], function() local _, can = MR:Shards(); MR.shardQty = math.min(can, (MR.shardQty or 1) + 1); MR:Paint() end)
 	f.shard.plus:SetSize(20, 20); f.shard.plus:SetPoint("LEFT", f.shard.qty, "RIGHT", 6, 0)
-	f.shard.go = ns.TextButton(f.shard, "Destroy Shards", 150, function(b) MR:DestroyNextShard(b) end)
+	f.shard.go = ns.TextButton(f.shard, L["Destroy Shards"], 150, function(b) MR:DestroyNextShard(b) end)
 	f.shard.go:SetHeight(20); f.shard.go:SetPoint("LEFT", f.shard.plus, "RIGHT", 8, 0)
 	f.status = f:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.status:SetPoint("BOTTOMLEFT", 12, 12)
 	f.status:SetWidth(W - 24); f.status:SetJustifyH("CENTER")
 	-- When nothing can free a slot: the card, with BagSmith's mark.
 	f.card = CreateFrame("Frame", nil, f); f.card:SetSize(W - 24, 150); f.card:Hide()
 	f.card.mark = f.card:CreateTexture(nil, "ARTWORK"); f.card.mark:SetSize(48, 48); f.card.mark:SetPoint("TOP", 0, -8); f.card.mark:SetTexture(MEDIA .. "mark128.tga")
-	f.card.head = f.card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.card.head:SetPoint("TOP", f.card.mark, "BOTTOM", 0, -8); f.card.head:SetText("Nothing here frees a slot.")
+	f.card.head = f.card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.card.head:SetPoint("TOP", f.card.mark, "BOTTOM", 0, -8); f.card.head:SetText(L["Nothing here frees a slot."])
 	f.card.text = f.card:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.card.text:SetPoint("TOP", f.card.head, "BOTTOM", 0, -6)
 	f.card.text:SetWidth(W - 60); f.card.text:SetJustifyH("CENTER"); f.card.text:SetWordWrap(true)
 	f.classicSpec = ns.Classic.DialogSpec(f, { hide = { f.closeX }, restore = function() ns.Skins:ApplyBackdrop(f); local s = ns.Skins:Current(); f:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end })
@@ -1707,43 +1707,45 @@ function MR:Paint()
 	local quest = self.mode == "quest"
 	local n = #waiting
 	if shardsOnly then
-		f.title:SetText("Clear Soul Shards"); if ns.Classic then ns.Classic:RefreshTitle(f) end
-		f.sub:SetText("Soul Shards in your ordinary bags. Shards in a soul bag are never touched.")
+		f.title:SetText(L["Clear Soul Shards"]); if ns.Classic then ns.Classic:RefreshTitle(f) end
+		f.sub:SetText(L["Soul Shards in your ordinary bags. Shards in a soul bag are never touched."])
 	elseif quest then
 		-- Quest mode: BagSmith never completes or accepts for you.
-		f.title:SetText("Loot Helper"); if ns.Classic then ns.Classic:RefreshTitle(f) end
+		f.title:SetText(L["Loot Helper"]); if ns.Classic then ns.Classic:RefreshTitle(f) end
 		local q = self.quest or {}
-		local click = q.kind == "accept" and "Accept" or "Complete Quest"
+		local click = q.kind == "accept" and L["Accept"] or L["Complete Quest"]
 		-- The quest window may have closed (clicking Accept closes it at once).
-		local how = q.closedAt and ("talk to the quest giver and click " .. click) or ("click " .. click)
-		local from = q.title and q.title ~= "" and q.title or "this quest"
+		local how = q.closedAt and L["talk to the quest giver and click %s"]:format(click) or L["click %s"]:format(click)
+		local from = q.title and q.title ~= "" and q.title or L["this quest"]
 		-- (1.7.4-beta1, Shweep) say it plainly: a quest gives everything at once, so it's a count of free slots
-		local slots = function(k) return k == 1 and "slot" or "slots" end
 		if n > 0 and q.kind == "complete" then
 			local total = #self:QuestItems()
 			if total > 1 then
-				f.sub:SetText(("Your bags are full. %s gives you all %d rewards at once, so you need %d more free %s. Make room, then %s.")
-					:format(from, total, n, slots(n), how))
+				f.sub:SetText(ns.LN("Your bags are full. %s gives you all %d rewards at once, so you need %d more free slot. Make room, then %s.",
+					"Your bags are full. %s gives you all %d rewards at once, so you need %d more free slots. Make room, then %s.", n):format(from, total, n, how))
 			else
-				f.sub:SetText(("Your bags are full: %s's reward needs %d more free %s. Make room, then %s."):format(from, n, slots(n), how))
+				f.sub:SetText(ns.LN("Your bags are full: %s's reward needs %d more free slot. Make room, then %s.",
+					"Your bags are full: %s's reward needs %d more free slots. Make room, then %s.", n):format(from, n, how))
 			end
 		elseif n > 0 then
 			local need = math.max(1, q.minNeed or 1)
 			-- (2.3.0-beta1, the plain-words pass, batch 2 #6)
-			f.sub:SetText(("Your bags are full. Accepting %s gives you at least %d %s, so you need at least %d free %s. The game doesn't say exactly how many. Make room, then %s.")
-				:format(from, need, need == 1 and "item" or "items", need, slots(need), how))
+			f.sub:SetText(ns.LN("Your bags are full. Accepting %s gives you at least %d item, so you need at least %d free slot. The game doesn't say exactly how many. Make room, then %s.",
+				"Your bags are full. Accepting %s gives you at least %d items, so you need at least %d free slots. The game doesn't say exactly how many. Make room, then %s.", need)
+				:format(from, need, need, how))
 		elseif q.kind == "complete" then
-			f.sub:SetText(("There's room now: %s."):format(how))
+			f.sub:SetText(L["There's room now: %s."]:format(how))
 		else
 			local need = math.max(1, q.minNeed or 1)
 			-- (2.3.0-beta1, the plain-words pass, batch 2 #5)
-			f.sub:SetText(("There's room now: %s. If the game still says your bags are full, the quest gives more than %d %s, and BagSmith will tell you how many more slots to free.")
-				:format(how, need, need == 1 and "item" or "items"))
+			f.sub:SetText(ns.LN("There's room now: %s. If the game still says your bags are full, the quest gives more than %d item, and BagSmith will tell you how many more slots to free.",
+				"There's room now: %s. If the game still says your bags are full, the quest gives more than %d items, and BagSmith will tell you how many more slots to free.", need)
+				:format(how, need))
 		end
 	else
-		f.title:SetText("Loot Helper"); if ns.Classic then ns.Classic:RefreshTitle(f) end
-		f.sub:SetText(n > 0 and ("%d %s won't fit. Make room to finish looting."):format(n, n == 1 and "item" or "items")
-			or "Everything fits now.")
+		f.title:SetText(L["Loot Helper"]); if ns.Classic then ns.Classic:RefreshTitle(f) end
+		f.sub:SetText(n > 0 and ns.LN("%d item won't fit. Make room to finish looting.", "%d items won't fit. Make room to finish looting.", n):format(n)
+			or L["Everything fits now."])
 	end
 	local y, hi = 12 + (f.title:GetStringHeight() or 18) + 4 + (f.sub:GetStringHeight() or 14) + 12, 0
 	if n > 0 then
@@ -1755,16 +1757,16 @@ function MR:Paint()
 			if (self.quest or {}).kind == "complete" then rows = all
 			else
 				local k = #all
-				rows = { { name = k > 1 and ("At least %d items from this quest"):format(k) or "An item from this quest", qty = 1, icon = all[1] and all[1].icon } }
+				rows = { { name = k > 1 and L["At least %d items from this quest"]:format(k) or L["An item from this quest"], qty = 1, icon = all[1] and all[1].icon } }
 			end
 		else
 			-- (1.7.0-beta10, Shweep) the loot it's making room for is the highlighted row; click another to switch
 			target = self:Target(waiting)
 		end
-		hi = hi + 1; y = head(f, hi, quest and ((self.quest or {}).kind == "complete" and "Rewards" or "Given when you accept") or "Waiting to loot", y)
+		hi = hi + 1; y = head(f, hi, quest and ((self.quest or {}).kind == "complete" and L["Rewards"] or L["Given when you accept"]) or L["Waiting to loot"], y)
 		local ar, ag, ab = ns.Skins:Accent()
 		for i, w in ipairs(rows) do
-			local r = row(f, f.waitRows, i, function() return makeItemRow(f, { buttons = { { "Skip", 46 }, { "Exclude", 62 } } }) end)
+			local r = row(f, f.waitRows, i, function() return makeItemRow(f, { buttons = { { L["Skip"], 46 }, { L["Exclude"], 62 } } }) end)
 			r:ClearAllPoints(); r:SetPoint("TOPLEFT", 6, -y)
 			r.icon:SetTexture(w.icon); r.count:SetText((w.qty or 1) > 1 and tostring(w.qty) or "")
 			r.name:SetText(w.name); r.name:SetTextColor(qualityColor(w.quality))
@@ -1790,15 +1792,15 @@ function MR:Paint()
 			r.onTarget = pickable and function() MR.target = key; MR.sel, MR.selPicked = nil, nil; MR:Paint() end or nil
 			r.tipFn = function(tip)
 				if w.slot and tip.SetLootItem then tip:SetLootItem(w.slot) elseif w.link then tip:SetHyperlink(w.link) else ns.TipText(tip, w.name) end
-				if pickable then ns.TipLine(tip, "Click to make room for this instead.", 0.4, 0.8, 1, true) end
+				if pickable then ns.TipLine(tip, L["Click to make room for this instead."], 0.4, 0.8, 1, true) end
 			end
 			-- Skip and Exclude are about leaving loot behind: not for quests.
 			r.btns[1]:SetShown(not quest); r.btns[2]:SetShown(not quest)
 			if ns.Pawn then ns.Pawn:DecorateIcon(r, r.icon, ns.Pawn:IsUpgradeLink(w.link)) end
 			r.btns[1].onClick = function() MR:Skip(w) end
-			r.btns[1].tip = "Leave it in the loot window this time"
+			r.btns[1].tip = L["Leave it in the loot window this time"]
 			r.btns[2].onClick = function() MR:NeverAsk(w) end
-			r.btns[2].tip = "Add it to your Loot Exclusion List"
+			r.btns[2].tip = L["Add it to your Loot Exclusion List"]
 			y = y + ROW_H
 		end
 	end
@@ -1812,9 +1814,10 @@ end
 -- listed or nothing listed, and "or protected" when the line under the list counts protected items (those can be
 -- cheaper than the loot). Shweep: "Really need to make things always sound normal".
 function MR.WorthNote(name, junkListed, protected)
-	local tail = protected and ", or protected." or "."
-	if junkListed then return ("Only junk is listed. Everything else is worth more than %s%s"):format(name, tail) end
-	return ("Everything in your bags is worth more than %s%s"):format(name, tail)
+	if junkListed then
+		return (protected and L["Only junk is listed. Everything else is worth more than %s, or protected."] or L["Only junk is listed. Everything else is worth more than %s."]):format(name)
+	end
+	return (protected and L["Everything in your bags is worth more than %s, or protected."] or L["Everything in your bags is worth more than %s."]):format(name)
 end
 
 function MR:PaintSections(f, waiting, shardsOnly, y, hi)
@@ -1836,9 +1839,9 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 		-- (1.7.0-beta12, Shweep) a quest item will never have a price: "yet" would promise one
 		-- (2.3.0-beta1, the plain-words pass, batch 2 #4)
 		f.note:SetText(target and target.id and (self:IsQuestItem(target)
-				and ("%s is a quest item, so it has no price. These are just your cheapest items."):format(target.name)
-				or ("%s has no price yet, so these are just your cheapest items."):format(target.name))
-			or "There's no price to compare with, so these are just your cheapest items.")
+				and L["%s is a quest item, so it has no price. These are just your cheapest items."]:format(target.name)
+				or L["%s has no price yet, so these are just your cheapest items."]:format(target.name))
+			or L["There's no price to compare with, so these are just your cheapest items."])
 		f.note:Show()
 		y = y + (f.note:GetStringHeight() or 12) + 4
 	elseif target and target.id and not quest and (pricier or 0) > 0 then
@@ -1854,9 +1857,9 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 		local excluded = self:ExcludedLoot()
 		if #excluded > 0 then
 			f.excl:ClearAllPoints(); f.excl:SetPoint("TOPLEFT", 12, -(y + 2))
-			f.excl:SetText(("%d excluded %s in the loot window"):format(#excluded, #excluded == 1 and "item stays" or "items stay")); f.excl:Show()
+			f.excl:SetText(ns.LN("%d excluded item stays in the loot window", "%d excluded items stay in the loot window", #excluded):format(#excluded)); f.excl:Show()
 			f.exclInfo:ClearAllPoints(); f.exclInfo:SetPoint("LEFT", f.excl, "LEFT", (f.excl:GetStringWidth() or 150) + 4, 0)
-			f.exclInfo.title = "Left in the loot window"; f.exclInfo.lines = { ns.Why:Line("lootExcluded", excluded) }; f.exclInfo:Show()
+			f.exclInfo.title = L["Left in the loot window"]; f.exclInfo.lines = { ns.Why:Line("lootExcluded", excluded) }; f.exclInfo:Show()
 			y = y + 16
 		end
 	end
@@ -1872,17 +1875,17 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 	-- then items to let go, least missed first; the cost on the right. One choice, one button.
 	local n = shardsOnly and 0 or (#combine + (cleanUp and 1 or 0) + #destroy)
 	if n > 0 then
-		local forWhat = target and target.name or "this loot"
+		local forWhat = target and target.name or L["this loot"]
 		if quest then
 			local q = self.quest or {}
-			if q.kind == "complete" then forWhat = (q.title and q.title ~= "") and (q.title .. "'s rewards") or "the quest's rewards"
-			else forWhat = #self:QuestItems() > 1 and "them" or "it" end
+			if q.kind == "complete" then forWhat = (q.title and q.title ~= "") and L["%s's rewards"]:format(q.title) or L["the quest's rewards"]
+			else forWhat = #self:QuestItems() > 1 and L["them"] or L["it"] end
 		end
 		-- (2.0.1-beta1) "Make room for", not "To make room for" (the player's other quote)
-		hi = hi + 1; y = head(f, hi, ("Make room for %s"):format(forWhat), y)
+		hi = hi + 1; y = head(f, hi, L["Make room for %s"]:format(forWhat), y)
 		local h = f.heads[hi]
 		h:SetWidth(W - 24 - 22); h:SetWordWrap(false)
-		f.footInfo.title = "How it decides"
+		f.footInfo.title = L["How it decides"]
 		f.footInfo.lines = MR:HowItDecides()
 		f.footInfo:ClearAllPoints(); f.footInfo:SetPoint("LEFT", h, "LEFT", math.min(h:GetStringWidth() or 160, W - 24 - 22) + 4, 0)
 		f.footInfo:Show()
@@ -1907,19 +1910,19 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 			place(r)
 			r.icon:SetTexture(c.src.icon); r.count:SetText("")
 			r.name:SetText(c.name); r.name:SetTextColor(qualityColor(c.src.quality))
-			r.value:SetText("Combine 2 stacks into 1. Frees 1 slot."); r.value:SetTextColor(unpack(s.muted))
-			r.cost:SetText("Free"); r.cost:SetTextColor(unpack(s.text))
+			r.value:SetText(L["Combine 2 stacks into 1. Frees 1 slot."]); r.value:SetTextColor(unpack(s.muted))
+			r.cost:SetText(L["Free"]); r.cost:SetTextColor(unpack(s.text))
 			r.tipFn = function(tip) tip:SetBagItem(c.src.bag, c.src.slot) end
 			if ns.Pawn then ns.Pawn:DecorateIcon(r, r.icon, ns.Pawn:IsUpgrade(c.src)) end
-			options[#options + 1] = { key = ("c:%d:%d"):format(c.src.bag, c.src.slot), row = r, accent = true, label = "Combine " .. (c.name or "Stacks"),
-				tip = "Pours the smaller stack into the larger one", run = function() MR:Combine(c) end }
+			options[#options + 1] = { key = ("c:%d:%d"):format(c.src.bag, c.src.slot), row = r, accent = true, label = L["Combine %s"]:format(c.name or L["Stacks"]),
+				tip = L["Pours the smaller stack into the larger one"], run = function() MR:Combine(c) end }
 		end
 		if cleanUp then
 			local r = f.cleanup
 			place(r); r:Show()
-			r.name:SetTextColor(unpack(s.text)); r.value:SetText("Sort and stack everything. Can free a slot or two."); r.value:SetTextColor(unpack(s.muted))
-			r.cost:SetText("Free"); r.cost:SetTextColor(unpack(s.text))
-			options[#options + 1] = { key = "cleanup", row = r, accent = true, label = "Clean Up Bags", tip = "Blizzard's Clean Up Bags merges partial stacks", run = function() MR:CleanUp() end }
+			r.name:SetTextColor(unpack(s.text)); r.value:SetText(L["Sort and stack everything. Can free a slot or two."]); r.value:SetTextColor(unpack(s.muted))
+			r.cost:SetText(L["Free"]); r.cost:SetTextColor(unpack(s.text))
+			options[#options + 1] = { key = "cleanup", row = r, accent = true, label = L["Clean Up Bags"], tip = L["Blizzard's Clean Up Bags merges partial stacks"], run = function() MR:CleanUp() end }
 		end
 		for i, d in ipairs(destroy) do
 			local r = row(f, f.destroyRows, i, function() return makeItemRow(list.child, { choosable = true, cost = true }) end)
@@ -1928,7 +1931,7 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 			r.icon:SetTexture(rec.icon); r.count:SetText((rec.count or 1) > 1 and tostring(rec.count) or "")
 			r.name:SetText(rec.name or "?"); r.name:SetTextColor(qualityColor(rec.quality))
 			r.value:SetText(self:ValueText(d.values)); r.value:SetTextColor(unpack(s.muted))
-			r.cost:SetText((d.junk and "Junk  " or "") .. ((d.rank or 0) > 0 and money(d.rank) or "-")); r.cost:SetTextColor(unpack(s.text))
+			r.cost:SetText((d.junk and (L["Junk"] .. "  ") or "") .. ((d.rank or 0) > 0 and money(d.rank) or "-")); r.cost:SetTextColor(unpack(s.text))
 			r.tipFn = function(tip) tip:SetBagItem(rec.bag, rec.slot) end
 			if ns.Pawn then ns.Pawn:DecorateIcon(r, r.icon, ns.Pawn:IsUpgrade(rec)) end
 			-- The offer is this exact item and count; it's checked again at the moment of destroying.
@@ -1937,21 +1940,21 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 			local offer = MR:Offer(rec, d.junk, basis, (not d.junk) and MR:Rank(d.values) or nil)
 			local key = ("d:%d:%d:%d:%s"):format(rec.bag, rec.slot, rec.itemID, basis)
 			local ask = MR:AsksFirst(rec, d.junk)   -- for the button's words; the click decides afresh (1.5.1-beta3)
-			local what = (rec.name or "this item") .. ((rec.count or 1) > 1 and (" x" .. rec.count) or "")
-			options[#options + 1] = { key = key, row = r, accent = false, label = "Destroy " .. what, protect = rec.itemID,
-				tip = d.junk and "Junk: destroyed in one click" or (ask and "Asks before destroying" or "Destroyed at once"),
+			local what = (rec.name or L["this item"]) .. ((rec.count or 1) > 1 and (" x" .. rec.count) or "")
+			options[#options + 1] = { key = key, row = r, accent = false, label = L["Destroy %s"]:format(what), protect = rec.itemID,
+				tip = d.junk and L["Junk: destroyed in one click"] or (ask and L["Asks before destroying"] or L["Destroyed at once"]),
 				-- (2.3.2) after the first click, when it asks
-				armedLabel = "Click Again to Destroy " .. what,
-				armedTip = ("Click again to destroy %s. It sells for %s."):format(what, money(d.values.vendor or 0)),
+				armedLabel = L["Click Again to Destroy %s"]:format(what),
+				armedTip = L["Click again to destroy %s. It sells for %s."]:format(what, money(d.values.vendor or 0)),
 				run = function(btn) MR:TryDestroy(offer, btn, what, d.values.vendor, key, ask) end }
 		end
 		list:SetVerticalScroll(math.max(0, math.min(list:GetVerticalScroll() or 0, n * ROW_H - viewH)))
 		y = y + viewH
 		if heldN > 0 then
 			f.held:ClearAllPoints(); f.held:SetPoint("TOPLEFT", 12, -(y + 4))
-			f.held:SetText(("%d protected %s offered"):format(heldN, heldN == 1 and "item isn't" or "items aren't")); f.held:Show()
+			f.held:SetText(ns.LN("%d protected item isn't offered", "%d protected items aren't offered", heldN):format(heldN)); f.held:Show()
 			f.heldInfo:ClearAllPoints(); f.heldInfo:SetPoint("LEFT", f.held, "LEFT", (f.held:GetStringWidth() or 150) + 4, 0)
-			f.heldInfo.title = "Kept out of these suggestions"; f.heldInfo.lines = ns.Why:Lines(held); f.heldInfo:Show()
+			f.heldInfo.title = L["Kept out of these suggestions"]; f.heldInfo.lines = ns.Why:Lines(held); f.heldInfo:Show()
 			y = y + 18
 		end
 	end
@@ -1962,11 +1965,13 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 		f.card:ClearAllPoints(); f.card:SetPoint("TOPLEFT", 12, -(y + 4))
 		-- (1.5.1) and the bags this loot can't go in, whose free slots and items can't make room for it
 		local cant = self:BagsLootCantUse(judge)
-		f.card.text:SetText((heldN > 0 and ("Everything left is protected: %s. "):format(ns.Why:Phrase(held)) or "")
-			.. (cant and ("This loot can't go in your %s. "):format(cant) or "")
-			.. "Take what fits from the loot window, or make room by hand."
-			-- (1.7.0-beta10) nothing frees a slot for this one; another waiting item may have a way
-			.. (#waiting > 1 and " Or click another waiting item to make room for it instead." or ""))
+		local say = {}
+		if heldN > 0 then say[#say + 1] = L["Everything left is protected: %s."]:format(ns.Why:Phrase(held)) end
+		if cant then say[#say + 1] = L["This loot can't go in your %s."]:format(cant) end
+		say[#say + 1] = L["Take what fits from the loot window, or make room by hand."]
+		-- (1.7.0-beta10) nothing frees a slot for this one; another waiting item may have a way
+		if #waiting > 1 then say[#say + 1] = L["Or click another waiting item to make room for it instead."] end
+		f.card.text:SetText(table.concat(say, " "))
 		local ch = math.max(150, 8 + 48 + 8 + (f.card.head:GetStringHeight() or 18) + 6 + (f.card.text:GetStringHeight() or 36) + 12)
 		f.card:SetHeight(ch)
 		f.card:Show()
@@ -2009,7 +2014,7 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 		local armed = chosen.armedLabel and MR:Armed(chosen.key)
 		f.act.label:SetText(armed and chosen.armedLabel or chosen.label); f.act.tip = armed and chosen.armedTip or chosen.tip
 		-- (a long name: the words alone, the row above it shows which item)
-		if armed and (f.act.label:GetStringWidth() or 0) > actW - 12 then f.act.label:SetText("Click Again to Destroy") end
+		if armed and (f.act.label:GetStringWidth() or 0) > actW - 12 then f.act.label:SetText(L["Click Again to Destroy"]) end
 		f.act.armed = armed or nil
 		-- (and the tooltip under the pointer, which was just clicked, says the same)
 		if GameTooltip:IsOwned(f.act) then local enter = f.act:GetScript("OnEnter"); if enter then enter(f.act) end end
@@ -2042,27 +2047,27 @@ function MR:PaintSections(f, waiting, shardsOnly, y, hi)
 			-- (1.7.4-beta1) a count: one slot freed, so many still needed
 			local left, q = #waiting - 1, self.quest or {}
 			local total = #self:QuestItems()
-			if left > 0 then f.foot:SetText(("Then you need %d more free %s."):format(left, left == 1 and "slot" or "slots"))
-			elseif q.kind == "complete" then f.foot:SetText(total > 1 and ("Then there's room for all %d rewards."):format(total) or "Then there's room for the reward.")
-			else f.foot:SetText(total > 1 and "Then there's room for them." or "Then there's room for it.") end
+			if left > 0 then f.foot:SetText(ns.LN("Then you need %d more free slot.", "Then you need %d more free slots.", left):format(left))
+			elseif q.kind == "complete" then f.foot:SetText(total > 1 and L["Then there's room for all %d rewards."]:format(total) or L["Then there's room for the reward."])
+			else f.foot:SetText(total > 1 and L["Then there's room for them."] or L["Then there's room for it."]) end
 		else
-			f.foot:SetText(("Then %s goes in your bags."):format(target.name))
+			f.foot:SetText(L["Then %s goes in your bags."]:format(target.name))
 		end
 		f.foot:SetShown(not hasStatus)
 		y = y + 16
 	elseif hasStatus then y = y + 16 end
 	-- Soul Shards (warlocks with shards in ordinary bags, above the minimum), below the list and its button.
 	if shardRow then
-		if not shardsOnly then hi = hi + 1; y = head(f, hi, "Soul Shards", y + 6) end
+		if not shardsOnly then hi = hi + 1; y = head(f, hi, L["Soul Shards"], y + 6) end
 		self.shardQty = math.max(1, math.min(self.shardQty or math.max(1, #waiting), can))
 		f.shard:ClearAllPoints(); f.shard:SetPoint("TOPLEFT", 12, -y); f.shard:Show()
 		local keep = ns.db.shardKeep or 0
-		f.shard.text:SetText(("%d in ordinary bags%s"):format(#shards, keep > 0 and (" (keeping at least " .. keep .. ")") or ""))
+		f.shard.text:SetText(keep > 0 and L["%d in ordinary bags (keeping at least %d)"]:format(#shards, keep) or L["%d in ordinary bags"]:format(#shards))
 		f.shard.qty:SetText(tostring(self.shardQty))
-		f.shard.go.label:SetText(self.shardBatch and ("Destroy Next Shard (%d left)"):format(self.shardBatch) or "Destroy Shards")
+		f.shard.go.label:SetText(self.shardBatch and L["Destroy Next Shard (%d left)"]:format(self.shardBatch) or L["Destroy Shards"])
 		y = y + 42
 	elseif shardsOnly then
-		f.sub:SetText("No Soul Shards to clear in your ordinary bags" .. ((ns.db.shardKeep or 0) > 0 and " beyond the ones you keep." or "."))
+		f.sub:SetText((ns.db.shardKeep or 0) > 0 and L["No Soul Shards to clear in your ordinary bags beyond the ones you keep."] or L["No Soul Shards to clear in your ordinary bags."])
 	end
 	f:SetHeight(y + 10)
 end
@@ -2184,7 +2189,7 @@ function MR:Install()
 		MR.ledger, MR.request, MR.refused = {}, nil, {}
 		local f = MR.frame
 		if f and f:IsShown() and MR.mode == "loot" then
-			if next(MR.pending) then f.status:SetText("The loot window closed. Loot again to pick up the rest.") end
+			if next(MR.pending) then f.status:SetText(L["The loot window closed. Loot again to pick up the rest."]) end
 			local token = MR.session
 			C_Timer.After(4, function()
 				-- Only if no newer loot window has opened since.

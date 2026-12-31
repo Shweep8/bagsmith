@@ -13,6 +13,7 @@
 	- the moved-items window (Settings > Custom Sections > Manage...).
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local S = ns.Sections
 local Skins = ns.Skins
 
@@ -44,8 +45,32 @@ local function retryFaces()
 	end
 end
 ns.MENU_FACES_PENDING = pendingFaces   -- (for the tests)
+-- (2.8.0-beta1) While BagSmith's language is in letters the game's isn't (Fonts:Families), a text is never given a file of
+-- its own: that file's letters would be all it has, and a row reused later would keep it. A name shown in its own font
+-- gets a font object of that font instead, and every other row the game's, which has every alphabet.
+local faceObjects = {}
+local function faceObject(path, object)
+	local key = path .. "\n" .. object
+	local font = faceObjects[key]
+	if font == nil then
+		local _, size, flags = _G[object]:GetFont()
+		faceObjects.n = (faceObjects.n or 0) + 1
+		font = CreateFont("BagSmithMenuFace" .. faceObjects.n)
+		local ok, res = pcall(font.SetFont, font, path, size, flags or "")
+		if not ok or res == false then font = false end
+		faceObjects[key] = font
+	end
+	return font or nil
+end
 function ns.MenuFace(fs, path, object)
 	if not (fs.SetFont and fs.GetFont) then return end
+	if ns.Fonts and ns.Fonts:Families() and object and _G[object] then
+		local r, g, b, a
+		if fs.GetTextColor then r, g, b, a = fs:GetTextColor() end
+		fs:SetFontObject(path and faceObject(path, object) or _G[object])
+		if r then fs:SetTextColor(r, g, b, a) end
+		return
+	end
 	pendingFaces[fs] = nil
 	local obj = object and _G[object]
 	local objPath, objSize, objFlags
@@ -562,8 +587,8 @@ function ns.Prompt(title, default, onOK, maxLetters, note)
 			if fn then done, why = fn(f.edit:GetText()) end
 			if done then f:Hide() else f.err:SetTextColor(1, 0.4, 0.4); f.err:SetText(why or "") end
 		end
-		f.ok = ns.TextButton(f, "Save", 70, ok); f.ok:SetHeight(24); f.ok:SetPoint("BOTTOMRIGHT", -14, 12)
-		f.cancel = ns.TextButton(f, "Cancel", 70, function() f:Hide() end); f.cancel:SetHeight(24)
+		f.ok = ns.TextButton(f, L["Save"], 70, ok); f.ok:SetHeight(24); f.ok:SetPoint("BOTTOMRIGHT", -14, 12)
+		f.cancel = ns.TextButton(f, L["Cancel"], 70, function() f:Hide() end); f.cancel:SetHeight(24)
 		f.cancel:SetPoint("RIGHT", f.ok, "LEFT", -6, 0)
 		f.edit:SetScript("OnEnterPressed", ok)
 		f.edit:SetScript("OnEscapePressed", function() f:Hide() end)
@@ -603,7 +628,7 @@ end
 ------------------------------------------------------------------------
 function S:PromptNew(thenMove)
 	local db = ns.db
-	return ns.Prompt("New Section", "", function(text)
+	return ns.Prompt(L["New Section"], "", function(text)
 		if ns.db ~= db then return true end   -- the profile changed: this was for the old one
 		local id, why = S:Create(text)
 		if not id then return false, why end
@@ -613,13 +638,13 @@ function S:PromptNew(thenMove)
 end
 function S:PromptRename(id)
 	local db = ns.db
-	return ns.Prompt("Rename Section", S:Label(id), function(text) if ns.db ~= db then return true end return S:Rename(id, text) end)
+	return ns.Prompt(L["Rename Section"], S:Label(id), function(text) if ns.db ~= db then return true end return S:Rename(id, text) end)
 end
 function S:ConfirmDelete(id, anchor)
 	local n = S:ItemCount(id)
-	local what = n == 1 and "Its 1 item goes back to its own section." or n > 1 and ("Its %d items go back to their own sections."):format(n) or "It has no items."
+	local what = n > 0 and ns.LN("Its %d item goes back to its own section.", "Its %d items go back to their own sections.", n):format(n) or L["It has no items."]
 	local db = ns.db
-	ns.Confirm(anchor or UIParent, ("Delete the section \"%s\"? %s"):format(S:Label(id), what), function() if ns.db == db then S:Delete(id) end end)
+	ns.Confirm(anchor or UIParent, L["Delete the section \"%s\"? %s"]:format(S:Label(id), what), function() if ns.db == db then S:Delete(id) end end)
 	if ns.Popups.confirm then ns.Popups.confirm.sections = true end
 end
 
@@ -646,10 +671,10 @@ S.ICONS = {
 	gearSet = M_ICON .. "ui-sword-shield.tga", destroy = M_ICON .. "ui-close.tga",
 }
 S.ICON_SIZES = { key = { 7, 14 }, swap = { 16, 4 } }
-S.KEY_NOTE = "Keys always stay in Keys."
-S.MOVE_ROW = "Move to Section"   -- (2.5.0-beta17) one row; its sections in a list beside the menu
-S.MOVE_HERE = "Move Here"
-S.SHARE = "Share in Chat"
+S.KEY_NOTE = L["Keys always stay in Keys."]
+S.MOVE_ROW = L["Move to Section"]   -- (2.5.0-beta17) one row; its sections in a list beside the menu
+S.MOVE_HERE = L["Move Here"]
+S.SHARE = L["Share in Chat"]
 -- (2.5.0-beta3) An item's link into the chat box being typed in, else a new one (as the game's own bags do).
 -- (2.5.0-beta16, a tester on beta15: "Linking item in chat cause action block") With the Controller UI on, BagSmith never
 -- opens chat itself: opened from an addon's code, the game's chat open runs its controller code under BagSmith's mark and
@@ -658,7 +683,7 @@ S.SHARE = "Share in Chat"
 -- /reload. Nor the game's InsertLink: on a chat box open but not being typed in, it calls SetFocus, the same open. So:
 -- the link goes straight into a chat box being typed in (Insert only); otherwise BagSmith holds it for a minute and puts
 -- it in when the player opens chat by their own press (the game's Open Chat passes no text, so nothing overwrites it).
-S.SHARE_WAIT = "Open your chat and the link will be waiting there."
+S.SHARE_WAIT = L["Open your chat and the link will be waiting there."]
 S.SHARE_HOLD = 60
 -- The chat box being typed in, if any: the game's active one, with the keyboard's focus, and no text of the game's own
 -- about to be set (OpenChat with text sets it on the box's next frame).
@@ -739,10 +764,10 @@ end
 -- (2.5.0-beta4) More Actions' own entries with a controller. What the game must do itself (Disenchant, Feed Pet: spells
 -- on the item) carry a macro: while one is chosen, A is bound to BagSmith's secure button (Core/Controller.lua); the
 -- row's own click is only reached if the game kept A for itself, and says so.
-S.DESTROY = "Destroy"
-S.DESTROY_AGAIN = "Press again to destroy it"
+S.DESTROY = L["Destroy"]
+S.DESTROY_AGAIN = L["Press again to destroy it"]
 S.DESTROY_COLOR = { 1, 0.35, 0.3 }
-S.MENU_REFUSED = "The game didn't let BagSmith's menu do that. %s"
+S.MENU_REFUSED = L["The game didn't let BagSmith's menu do that. %s"]
 local function spellName(id, fallback)
 	local get = (C_Spell and C_Spell.GetSpellName) or GetSpellInfo
 	local ok, name = pcall(get, id)
@@ -773,9 +798,9 @@ function S:ControllerActions(rec, owner)
 	end
 	local q = rec.quality or 0
 	if ns.Disenchant and ns.Disenchant.Known and ns.Disenchant:Known() and q >= 2 and q <= 4 and (rec.classID == 2 or rec.classID == 4) then
-		out[#out + 1] = { text = "Disenchant", icon = DE_ICON,
+		out[#out + 1] = { text = L["Disenchant"], icon = DE_ICON,
 			macro = ("/cast %s\n/use %d %d"):format(spellName(S.DISENCHANT_SPELL, "Disenchant"), rec.bag, rec.slot),
-			onClick = function() ns:Print(S.MENU_REFUSED, "Try the Disenchant Helper instead.") end }
+			onClick = function() ns:Print(S.MENU_REFUSED, L["Try the Disenchant Helper instead."]) end }
 	end
 	-- (2.5.0-beta16, a tester on beta15: "Put on action bar option is not working, it's instantly cause action block")
 	-- The game's own way is not used (beta5 to beta15 did): its action bar edit mode (BindItem) only works from the
@@ -784,9 +809,9 @@ function S:ControllerActions(rec, owner)
 	-- above, is BagSmith's own chooser instead and never opens that screen.
 	local class = UnitClass and select(2, UnitClass("player"))
 	if class == "HUNTER" and UnitExists and UnitExists("pet") and not (UnitIsDead and UnitIsDead("pet")) and rec.classID == 0 and rec.subclassID == 5 then
-		out[#out + 1] = { text = "Feed Pet", icon = S.ICONS.feed,
+		out[#out + 1] = { text = L["Feed Pet"], icon = S.ICONS.feed,
 			macro = ("/cast %s\n/use %d %d"):format(spellName(S.FEED_PET_SPELL, "Feed Pet"), rec.bag, rec.slot),
-			onClick = function() ns:Print(S.MENU_REFUSED, "Use Feed Pet from your spellbook or action bar instead.") end }
+			onClick = function() ns:Print(S.MENU_REFUSED, L["Use Feed Pet from your spellbook or action bar instead."]) end }
 	end
 	return out
 end
@@ -795,16 +820,16 @@ end
 -- code it left the game's controller handling refusing the D-pad ("Interface action failed") until a /reload. The amount
 -- is chosen on the menu's row (the shoulders, while the row is chosen; Core/Controller.lua) and the split is BagSmith's
 -- own call, which the game allows. From 1 to one less than the stack (all of it is just picking it up).
-S.SPLIT = "Split Stack"
-S.SPLIT_MOVED = "That stack moved, so nothing was split."
+S.SPLIT = L["Split Stack"]
+S.SPLIT_MOVED = L["That stack moved, so nothing was split."]
 function S.SplitValue(split)
 	local C = ns.Controller
 	local less, more = C and C.KeyName and C:KeyName("PREV") or "LB", C and C.KeyName and C:KeyName("NEXT") or "RB"
-	return ("%s  %d of %d  %s"):format(less, split.amount, split.count, more)
+	return L["%s  %d of %d  %s"]:format(less, split.amount, split.count, more)
 end
 -- (2.5.0-beta9) One step of the amount on Split Stack's row, from the shoulders (Core/Controller.lua: SplitStep) or the
 -- mouse wheel over the row: from 1 to one less than the stack. True when it changed.
-S.SPLIT_TIP = "The shoulder buttons or the mouse wheel change the amount."
+S.SPLIT_TIP = L["The shoulder buttons or the mouse wheel change the amount."]
 function S.StepSplit(split, row, by)
 	if not split then return false end
 	local n = math.max(1, math.min(split.max or 1, (split.amount or 1) + (by or 0)))
@@ -827,11 +852,11 @@ function S:SplitFromMenu(rec, amount)
 end
 -- Destroy, from the controller's menu, on its second press: the item picked up from its slot (still the same item)
 -- and deleted, and checked gone; if the game refuses, it goes back to its slot and chat says so (the Loot Helper's way).
-S.DESTROY_BLOCKED = "The game wouldn't let BagSmith destroy that, so it's back in your bags. You can still drag it out of your bags to destroy it yourself."
-S.DESTROY_MOVED = "That item moved, so nothing was destroyed."
+S.DESTROY_BLOCKED = L["The game wouldn't let BagSmith destroy that, so it's back in your bags. You can still drag it out of your bags to destroy it yourself."]
+S.DESTROY_MOVED = L["That item moved, so nothing was destroyed."]
 function S:DestroyFromMenu(rec)
 	if not (rec and rec.bag and rec.slot and rec.itemID) then return false end
-	if InCombatLockdown() then ns:Print("Not in combat."); return false end
+	if InCombatLockdown() then ns:Print(L["Not in combat."]); return false end
 	local info = C_Container.GetContainerItemInfo(rec.bag, rec.slot)
 	if not (info and info.itemID == rec.itemID) or info.isLocked then ns:Print(S.DESTROY_MOVED); return false end
 	ClearCursor()
@@ -880,8 +905,8 @@ function S:ItemMenu(rec, owner, opts)
 	local sets = ns.GearSets and ns.GearSets:SetsOf(rec)
 	if sets then
 		items[1].gap = false
-		local names = #sets == 1 and sets[1] or (table.concat(sets, ", ", 1, #sets - 1) .. " and " .. sets[#sets])
-		items[#items + 1] = { text = (#sets == 1 and "In gear set %s" or "In gear sets %s"):format(names), icon = S.ICONS.gearSet, disabled = true, gap = not moved }
+		local names = ns.AndList(sets)
+		items[#items + 1] = { text = (#sets == 1 and L["In gear set %s"] or L["In gear sets %s"]):format(names), icon = S.ICONS.gearSet, disabled = true, gap = not moved }
 	end
 	-- (2.5.0-beta4) with a controller, what the game's own bags offer first: Split Stack, Disenchant, Feed Pet
 	if ctl then
@@ -901,7 +926,7 @@ function S:ItemMenu(rec, owner, opts)
 	end
 	-- Moved: the way back comes first, right under the name.
 	if moved and not isKey then
-		items[#items + 1] = { text = ("Reset to Its Original Section (%s)"):format(S:Label(own)), icon = UNDO, onClick = guard(function() S:Clear(id) end), gap = true }
+		items[#items + 1] = { text = L["Reset to Its Original Section (%s)"]:format(S:Label(own)), icon = UNDO, onClick = guard(function() S:Clear(id) end), gap = true }
 	end
 	-- (2.5.0-beta17, a tester on beta15: "i need to press down a lot in this to get to share or disenchant opt"; Shweep:
 	-- "maybe a subpop out menu and condense? can bring this to mouse users too", then "yes flyout") Move to Section is one
@@ -913,18 +938,18 @@ function S:ItemMenu(rec, owner, opts)
 			local list = {}
 			for _, sec in ipairs(S:Targets()) do
 				-- The item's default section is marked; picking it moves the item back.
-				local label = S:Label(sec) .. (sec == own and " (default)" or "")
+				local label = sec == own and L["%s (default)"]:format(S:Label(sec)) or S:Label(sec)
 				-- (1.10.0-beta5) a section that isn't shown on this tab says where it is
 				local sc = S:Custom(sec)
-				if sc and sc.sheets and not S:OnSheet(sc, sheet) then label = ("%s (on %s)"):format(label, S:SheetsText(sc.sheets)) end
+				if sc and sc.sheets and not S:OnSheet(sc, sheet) then label = L["%s (on %s)"]:format(label, S:SheetsText(sc.sheets)) end
 				-- (2.0.0-beta14, Shweep: "Round marks on the four pick-one lists") one section holds the item: a round mark
 				list[#list + 1] = { text = label, radio = true, checked = sec == current, group = true, onClick = guard(function() S:Move(id, sec) end) }
 			end
 			if #list > 0 then list[#list].gap = true end
 			-- (2.5.0-beta10) with a controller too, now that it can type a name (its keyboard)
-			list[#list + 1] = { text = "New Section...", onClick = guard(function() S:PromptNew(id) end) }
+			list[#list + 1] = { text = L["New Section..."], onClick = guard(function() S:PromptNew(id) end) }
 			-- (1.10.0-beta1) a section that fills itself with items like this one
-			list[#list + 1] = { text = "New Section From This Item...", onClick = guard(function() S:PromptFromItem(rec) end) }
+			list[#list + 1] = { text = L["New Section From This Item..."], onClick = guard(function() S:PromptFromItem(rec) end) }
 			-- with a controller, as many sections as the screen has room for (the list scrolls as you move past its ends)
 			if ctl then list.listRows = 99 end
 			list.selectWord = S.MOVE_HERE   -- the controller's strip, while in the list
@@ -935,17 +960,17 @@ function S:ItemMenu(rec, owner, opts)
 	if ns.Marks then
 		local fav = ns.Marks:IsFavorite(id)
 		if fav or not isKey then
-			items[#items + 1] = { text = fav and "Remove from Favorites" or "Favorite", icon = STAR, iconTint = fav and { 1, 0.82, 0 } or nil, onClick = guard(function() ns.Marks:ToggleFavorite(rec) end) }
+			items[#items + 1] = { text = fav and L["Remove from Favorites"] or L["Favorite"], icon = STAR, iconTint = fav and { 1, 0.82, 0 } or nil, onClick = guard(function() ns.Marks:ToggleFavorite(rec) end) }
 		end
 	end
 	if ns.Junk then
 		local marked = ns.Junk:Marked(id)
 		local can = marked or (ns.Junk.Markable and ns.Junk:Markable(rec))
-		items[#items + 1] = { text = marked and "Unmark as Junk" or "Mark as Junk", icon = POUCH, disabled = not can, onClick = guard(function() ns.Junk:Toggle(rec) end) }
+		items[#items + 1] = { text = marked and L["Unmark as Junk"] or L["Mark as Junk"], icon = POUCH, disabled = not can, onClick = guard(function() ns.Junk:Toggle(rec) end) }
 	end
 	if ns.Marks then
 		local tracked = ns.Marks:IsTracked(id)
-		items[#items + 1] = { text = tracked and "Stop Tracking as Currency" or "Track as Currency", icon = WALLET, onClick = guard(function() ns.Marks:ToggleCurrency(rec) end) }
+		items[#items + 1] = { text = tracked and L["Stop Tracking as Currency"] or L["Track as Currency"], icon = WALLET, onClick = guard(function() ns.Marks:ToggleCurrency(rec) end) }
 	end
 	if ctl then
 		items[#items + 1] = { text = S.SHARE, icon = CHAT, onClick = function() S:ShareInChat(rec) end }
@@ -1009,11 +1034,11 @@ function S:DropHint(laneId)
 	if id and self:IsKeyItem(id) then return nil end   -- (2.4.1) a key: no section takes it
 	local kind = id and self:DropKind(laneId)
 	if not kind then return end
-	local name = (link and link:match("%[(.-)%]")) or (C_Item.GetItemInfo and C_Item.GetItemInfo(id)) or "this item"
-	if kind == "home" then return ("Drop to move %s back to All Items"):format(name) end
-	if kind == "favorite" then return ("Drop to favorite %s"):format(name)
-	elseif kind == "junk" then return ("Drop to mark %s as junk"):format(name) end
-	return ("Drop to move %s to %s"):format(name, self:Label(laneId))
+	local name = (link and link:match("%[(.-)%]")) or (C_Item.GetItemInfo and C_Item.GetItemInfo(id)) or L["this item"]
+	if kind == "home" then return L["Drop to move %s back to All Items"]:format(name) end
+	if kind == "favorite" then return L["Drop to favorite %s"]:format(name)
+	elseif kind == "junk" then return L["Drop to mark %s as junk"]:format(name) end
+	return L["Drop to move %s to %s"]:format(name, self:Label(laneId))
 end
 -- Returns true if it took the item (which goes straight back to its slot).
 function S:DropOnSection(laneId)
@@ -1037,12 +1062,12 @@ function S:DropOnSection(laneId)
 		own = self:OwnCategory(rec)
 		cur = self:MovedTo(id) or own
 		if not self:Pinned(cur) then return false end
-		local name = rec.name or "That item"
+		local name = rec.name or L["That item"]
 		if self:Pinned(own) then
 			if cur ~= own then
-				ns:Print("%s stays in a pinned section: its own section, %s, is pinned too. Unpin %s, or move it to another section.", name, self:Label(own), self:Label(own))
+				ns:Print(L["%s stays in a pinned section: its own section, %s, is pinned too. Unpin %s, or move it to another section."], name, self:Label(own), self:Label(own))
 			else
-				ns:Print("%s belongs in %s, which is pinned. Unpin %s, or move it to another section.", name, self:Label(own), self:Label(own))
+				ns:Print(L["%s belongs in %s, which is pinned. Unpin %s, or move it to another section."], name, self:Label(own), self:Label(own))
 			end
 			return false
 		end
@@ -1124,13 +1149,13 @@ function S:IntoAllItems(itemID)
 	if not rec then return false end
 	local own = self:OwnCategory(rec)
 	if self:Pinned(own) then
-		ns:Print("%s stays in a pinned section: its own section, %s, is pinned too. Unpin %s, or move it to another section.", rec.name or "That item", self:Label(own), self:Label(own))
+		ns:Print(L["%s stays in a pinned section: its own section, %s, is pinned too. Unpin %s, or move it to another section."], rec.name or L["That item"], self:Label(own), self:Label(own))
 		return false
 	end
 	S:Move(itemID, own)
 	return true
 end
-S.CLEAR_RECENT, S.CLEAR_SHARDS = "Clear Recent", "Clear Shards"
+S.CLEAR_RECENT, S.CLEAR_SHARDS = L["Clear Recent"], L["Clear Shards"]
 function S:SectionMenu(laneId, owner)
 	-- (2.0.0-beta12, Shweep: "also yes the bag section header menus - add it there too") a By Bag section is a bag: its
 	-- menu is that bag's sorting choices, the game's own (Core/BagSorting.lua). It had no menu until then, and has
@@ -1155,19 +1180,19 @@ function S:SectionMenu(laneId, owner)
 		if mine then
 			if v and v.kind == "main" and v.st and v.st.sheet ~= "Bank" then
 				local blocked = GS:EquipBlocked()
-				items[#items + 1] = { text = "Equip", disabled = blocked ~= nil, tip = blocked, onClick = function() GS:Equip(name) end }
+				items[#items + 1] = { text = L["Equip"], disabled = blocked ~= nil, tip = blocked, onClick = function() GS:Equip(name) end }
 			end
-			items[#items + 1] = { text = "Update from What I'm Wearing...", onClick = function() GS:ConfirmUpdate(name, owner) end }
-			items[#items + 1] = { text = "Put on Action Bar", onClick = function() GS:PickUp(name) end, gap = true }
+			items[#items + 1] = { text = L["Update from What I'm Wearing..."], onClick = function() GS:ConfirmUpdate(name, owner) end }
+			items[#items + 1] = { text = L["Put on Action Bar"], onClick = function() GS:PickUp(name) end, gap = true }
 			-- (1.11.0-beta1, Shweep: "I will let you keep doing them in the bags too") what Settings > Sections has for
 			-- a set, here on the set: rename it, delete it, and make another (greyed at the game's limit, with why)
-			items[#items + 1] = { text = "Rename...", onClick = function() GS:PromptRename(name) end }
-			items[#items + 1] = { text = "Delete...", onClick = function() GS:ConfirmDelete(name, owner) end, gap = true }
+			items[#items + 1] = { text = L["Rename..."], onClick = function() GS:PromptRename(name) end }
+			items[#items + 1] = { text = L["Delete..."], onClick = function() GS:ConfirmDelete(name, owner) end, gap = true }
 			local most = GS:MaxSets()
 			local full = #GS:Sets() >= most
-			items[#items + 1] = { text = "New Gear Set...", disabled = full, gap = true,
+			items[#items + 1] = { text = L["New Gear Set..."], disabled = full, gap = true,
 				-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 5 #6)
-				tip = full and ("You have the most sets the game allows (%d). Delete one to make another."):format(most) or "Saves what you're wearing now as a gear set, except your shirt and tabard.",
+				tip = full and L["You have the most sets the game allows (%d). Delete one to make another."]:format(most) or L["Saves what you're wearing now as a gear set, except your shirt and tabard."],
 				onClick = function() GS:PromptNew() end }
 		end
 		-- (one choice for every set, like their one place in Section Order)
@@ -1175,8 +1200,8 @@ function S:SectionMenu(laneId, owner)
 		-- places listed to him, "boxes on the five on/off rows, and leave the action-worded ones alone. Round marks on
 		-- the four pick-one lists.") The five on/off rows are these two and, below, Show at Vendor, Show at Auction
 		-- House and Show When Empty: each has a box to tick (it.box).
-		items[#items + 1] = { text = "Show Gear Sets at Vendor", box = true, checked = S:Shown("~gs", "vendor"), onClick = function() if same() then S:SetShown("~gs", "vendor", not S:Shown("~gs", "vendor")) end end }
-		items[#items + 1] = { text = "Show Gear Sets at Auction House", box = true, checked = S:Shown("~gs", "ah"), onClick = function() if same() then S:SetShown("~gs", "ah", not S:Shown("~gs", "ah")) end end }
+		items[#items + 1] = { text = L["Show Gear Sets at Vendor"], box = true, checked = S:Shown("~gs", "vendor"), onClick = function() if same() then S:SetShown("~gs", "vendor", not S:Shown("~gs", "vendor")) end end }
+		items[#items + 1] = { text = L["Show Gear Sets at Auction House"], box = true, checked = S:Shown("~gs", "ah"), onClick = function() if same() then S:SetShown("~gs", "ah", not S:Shown("~gs", "ah")) end end }
 		return ns.ShowMenu(items, owner)
 	end
 	-- (2.5.0-beta8, a tester on beta7: "Can't navigate to 'Clear Recent' button") the header's own Clear Recent and Clear
@@ -1194,28 +1219,28 @@ function S:SectionMenu(laneId, owner)
 	-- no longer says it
 	if S:Pinnable(laneId) then
 		local pinned = S:Pinned(laneId)
-		items[#items + 1] = { text = pinned and "Unpin Section" or "Pin Section", onClick = function() if same() then S:SetPinned(laneId, not S:Pinned(laneId)) end end,
-			tip = pinned and "Back to its usual place." or "Shown ahead of your other sections, after Recent. In All view its items get their own section, above or below All Items by its place in Section Order.", gap = true }
+		items[#items + 1] = { text = pinned and L["Unpin Section"] or L["Pin Section"], onClick = function() if same() then S:SetPinned(laneId, not S:Pinned(laneId)) end end,
+			tip = pinned and L["Back to its usual place."] or L["Shown ahead of your other sections, after Recent. In All view its items get their own section, above or below All Items by its place in Section Order."], gap = true }
 	end
 	-- (Recent, Keys and Reagent Bag are views of other sections, so they have no toggles.)
 	if laneId ~= "~recent" and laneId ~= "~ky" and laneId ~= "~rb" then
-		items[#items + 1] = { text = "Show at Vendor", box = true, checked = S:Shown(laneId, "vendor"), onClick = function() if same() then S:SetShown(laneId, "vendor", not S:Shown(laneId, "vendor")) end end }
-		items[#items + 1] = { text = "Show at Auction House", box = true, checked = S:Shown(laneId, "ah"), onClick = function() if same() then S:SetShown(laneId, "ah", not S:Shown(laneId, "ah")) end end, gap = S:IsCustom(laneId) }
+		items[#items + 1] = { text = L["Show at Vendor"], box = true, checked = S:Shown(laneId, "vendor"), onClick = function() if same() then S:SetShown(laneId, "vendor", not S:Shown(laneId, "vendor")) end end }
+		items[#items + 1] = { text = L["Show at Auction House"], box = true, checked = S:Shown(laneId, "ah"), onClick = function() if same() then S:SetShown(laneId, "ah", not S:Shown(laneId, "ah")) end end, gap = S:IsCustom(laneId) }
 	end
 	if S:IsCustom(laneId) then
 		local c = S:Custom(laneId)
-		items[#items + 1] = { text = "Show When Empty", box = true, checked = c and c.showEmpty ~= false, disabled = not ns.db.showEmptySections,
+		items[#items + 1] = { text = L["Show When Empty"], box = true, checked = c and c.showEmpty ~= false, disabled = not ns.db.showEmptySections,
 			onClick = function() if same() then local cc = S:Custom(laneId); if cc then S:SetShowEmpty(laneId, cc.showEmpty == false) end end end, gap = true }
 		-- (1.10.0-beta3) its name and its rules, in the editor
-		items[#items + 1] = { text = "Edit Section...", onClick = function() if same() then S:EditSection(laneId) end end,
-			tip = "Change its name, and the rules that fill it by itself." }
+		items[#items + 1] = { text = L["Edit Section..."], onClick = function() if same() then S:EditSection(laneId) end end,
+			tip = L["Change its name, and the rules that fill it by itself."] }
 		-- (1.11.0-beta2) and, from the sheet's side, which of your sections show on the tab you're on
-		items[#items + 1] = { text = "Sections on This Tab...", onClick = function() if same() then S:OpenSheetSections() end end,
-			tip = "Choose which of your sections show on this tab only, several at once." }
-		items[#items + 1] = { text = "Rename...", onClick = function() if same() then S:PromptRename(laneId) end end }
-		items[#items + 1] = { text = "Delete...", onClick = function() if same() then S:ConfirmDelete(laneId) end end }
+		items[#items + 1] = { text = L["Sections on This Tab..."], onClick = function() if same() then S:OpenSheetSections() end end,
+			tip = L["Choose which of your sections show on this tab only, several at once."] }
+		items[#items + 1] = { text = L["Rename..."], onClick = function() if same() then S:PromptRename(laneId) end end }
+		items[#items + 1] = { text = L["Delete..."], onClick = function() if same() then S:ConfirmDelete(laneId) end end }
 	end
-	items[#items + 1] = { text = "New Section...", onClick = function() if same() then S:PromptNew() end end }
+	items[#items + 1] = { text = L["New Section..."], onClick = function() if same() then S:PromptNew() end end }
 	return ns.ShowMenu(items, owner)
 end
 
@@ -1232,7 +1257,7 @@ function S:MovedWindow()
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
 	f:SetMovable(true); f:RegisterForDrag("LeftButton")
 	f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
-	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText("Moved Items")
+	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText(L["Moved Items"])
 	f.sub = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.sub:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -3)
 	f.sub:SetWidth(NW - 24); f.sub:SetJustifyH("LEFT")
 	f.search = CreateFrame("EditBox", "BagSmithMovedSearch", f, "SearchBoxTemplate")
@@ -1246,7 +1271,7 @@ function S:MovedWindow()
 	f.rows = {}
 	f.empty = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.empty:SetPoint("TOPLEFT", 16, -96)
 	f.empty:SetWidth(NW - 32); f.empty:SetJustifyH("LEFT")
-	f.close = ns.TextButton(f, "Close", 70, function() f:Hide() end); f.close:SetHeight(22); f.close:SetPoint("BOTTOMRIGHT", -12, 12)
+	f.close = ns.TextButton(f, L["Close"], 70, function() f:Hide() end); f.close:SetHeight(22); f.close:SetPoint("BOTTOMRIGHT", -12, 12)
 	f.classicSpec = ns.Classic.DialogSpec(f, { restore = function() Skins:ApplyBackdrop(f); local s = Skins:Current(); f:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end })
 	Skins:Register(f, function(fr)
 		Skins:ApplyBackdrop(fr); local s = Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
@@ -1285,7 +1310,7 @@ local function movedRow(f, i)
 	r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(18, 18); r.icon:SetPoint("LEFT", 2, 0)
 	r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
 	r.name:SetPoint("RIGHT", -28, 0); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
-	r.remove = ns.IconButton(r, "Interface\\AddOns\\BagSmith\\Media\\ui-undo.tga", "Reset to Its Original Section", function(b)
+	r.remove = ns.IconButton(r, "Interface\\AddOns\\BagSmith\\Media\\ui-undo.tga", L["Reset to Its Original Section"], function(b)
 		-- Only for the profile this window was opened for.
 		if ns.db ~= S.movedDB then f:Hide() return end
 		S:Clear(b:GetParent().id)
@@ -1303,27 +1328,27 @@ function S:RefreshMovedWindow()
 	local f = self.movedFrame
 	if not (f and f:IsShown()) then return end
 	local all = self:MovedList()
-	local text = (f.search:GetText() or ""):lower()
+	local text = ns.Lower(f.search:GetText() or "")
 	local list = {}
 	for _, e in ipairs(all) do
-		local hay = (e.name .. " " .. S:Label(e.to)):lower()
+		local hay = ns.Lower(e.name .. " " .. S:Label(e.to))
 		if text == "" or hay:find(text, 1, true) then list[#list + 1] = e end
 	end
-	f.sub:SetText(#all == 1 and "1 item moved to another section." or ("%d items moved to other sections."):format(#all))
+	f.sub:SetText(ns.LN("%d item moved to another section.", "%d items moved to other sections.", #all):format(#all))
 	local s = Skins:Current()
 	for i, e in ipairs(list) do
 		local r = movedRow(f, i)
 		r.id = e.id
 		local icon = (C_Item.GetItemIconByID and C_Item.GetItemIconByID(e.id)) or (C_Item.GetItemInfoInstant and select(5, C_Item.GetItemInfoInstant(e.id)))
 		r.icon:SetTexture(icon)
-		local where = e.own and e.own ~= e.to and ("in %s (was %s)"):format(S:Label(e.to), S:Label(e.own)) or ("in %s"):format(S:Label(e.to))
+		local where = e.own and e.own ~= e.to and L["in %s (was %s)"]:format(S:Label(e.to), S:Label(e.own)) or L["in %s"]:format(S:Label(e.to))
 		r.name:SetText(("%s  |cff9a9a9a%s|r"):format(e.name, where)); r.name:SetTextColor(unpack(s.text))
 		r:ClearAllPoints(); r:SetPoint("TOPLEFT", f.child, "TOPLEFT", 0, -(i - 1) * NROW); r:Show()
 	end
 	for i = #list + 1, #f.rows do f.rows[i]:Hide() end
 	f.child:SetHeight(math.max(1, #list * NROW))
 	f.empty:SetShown(#list == 0)
-	f.empty:SetText(#all == 0 and "No items moved yet. Drag an item onto a section title, or Alt+Left-click it." or "No items match.")
+	f.empty:SetText(#all == 0 and L["No items moved yet. Drag an item onto a section title, or Alt+Left-click it."] or L["No items match."])
 end
 function S:ManageMoves()
 	local f = self:MovedWindow()
@@ -1354,22 +1379,22 @@ function S:SheetWindow()
 		t:SetJustifyH("LEFT"); t:SetJustifyV("TOP"); t:SetWidth(width or (SW - SPAD * 2)); t:SetWordWrap(wrap and true or false)
 		return t
 	end
-	f.title = text("GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText("Sections on a Tab")
-	f.sheetLabel = text(nil, 40); f.sheetLabel:SetPoint("TOPLEFT", SPAD, -46); f.sheetLabel:SetText("Tab")
+	f.title = text("GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText(L["Sections on a Tab"])
+	f.sheetLabel = text(nil, 40); f.sheetLabel:SetPoint("TOPLEFT", SPAD, -46); f.sheetLabel:SetText(L["Tab"])
 	f.pick = ns.TextButton(f, "", 180, function(b) S:PickSheetMenu(b) end); f.pick:SetHeight(22); f.pick:SetPoint("TOPLEFT", SPAD + 44, -42)
-	f.pick.tip = "The tab to set sections for."
+	f.pick.tip = L["The tab to set sections for."]
 	f.intro = text(nil, nil, true); f.intro:SetPoint("TOPLEFT", SPAD, -72)
 	-- (2.3.0-beta1, the plain-words pass, batch 5 #8 and audit #14)
-	f.intro:SetText("Check the sections that should show on this tab only. A section you leave unchecked keeps showing where it does now.")
+	f.intro:SetText(L["Check the sections that should show on this tab only. A section you leave unchecked keeps showing where it does now."])
 	f.scroll = CreateFrame("ScrollFrame", "BagSmithSheetSectionsScroll", f, "UIPanelScrollFrameTemplate")
 	f.scroll:SetPoint("TOPLEFT", SPAD, -112); f.scroll:SetSize(SW - SPAD * 2 - 22, SVIEW * SROW)
 	f.child = CreateFrame("Frame", nil, f.scroll); f.child:SetSize(SW - SPAD * 2 - 22, 1); f.scroll:SetScrollChild(f.child)
 	ns.WheelStep(f.scroll, SROW * ns.WHEEL_ROWS)
 	f.rows = {}
 	f.empty = text(nil, SW - SPAD * 2 - 22, true); f.empty:SetPoint("TOPLEFT", f.scroll, "TOPLEFT", 2, -4)
-	f.empty:SetText("You have no sections of your own yet. Make one in Settings > Custom Sections.")
+	f.empty:SetText(L["You have no sections of your own yet. Make one in Settings > Custom Sections."])
 	f.err = text(nil, SW - SPAD * 2 - 90, true); f.err:SetPoint("BOTTOMLEFT", SPAD, 14); f.err:SetTextColor(1, 0.4, 0.4)
-	f.done = ns.TextButton(f, "Done", 70, function() f:Hide() end); f.done:SetHeight(24); f.done:SetPoint("BOTTOMRIGHT", -12, 12)
+	f.done = ns.TextButton(f, L["Done"], 70, function() f:Hide() end); f.done:SetHeight(24); f.done:SetPoint("BOTTOMRIGHT", -12, 12)
 	f.classicSpec = ns.Classic.DialogSpec(f, { restore = function() Skins:ApplyBackdrop(f); local s = Skins:Current(); f:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end })
 	Skins:Register(f, function(fr)
 		Skins:ApplyBackdrop(fr); local s = Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
@@ -1413,7 +1438,7 @@ function S:PickSheetMenu(anchor)
 	end
 	return ns.ShowMenu(items, anchor)
 end
-S.SHEET_GONE = "That tab isn't there any more, so nothing was changed."
+S.SHEET_GONE = L["That tab isn't there any more, so nothing was changed."]
 function S:TickSheetSection(id)
 	local f = self.sheetFrame
 	if not (f and f.sheet and id) then return end
@@ -1468,7 +1493,7 @@ function S:SheetListChanged(old, new)
 			local gone = f.sheet == old and not self:IsTabChoice(old)
 			if gone and new and self:IsTabChoice(new) then f.sheet, gone = new, false; f.err:SetText("") end
 			self:RefreshSheetSections()
-			if gone then f.err:SetText(("The tab \"%s\" is gone. Now on \"%s\"."):format(tostring(old), self:TabLabel(f.sheet))) end
+			if gone then f.err:SetText(L["The tab \"%s\" is gone. Now on \"%s\"."]:format(tostring(old), self:TabLabel(f.sheet))) end
 		end
 	end
 	local E = ns.SectionEditor
@@ -1509,14 +1534,14 @@ function S:FromItemWindow()
 		t:SetJustifyH("LEFT"); t:SetWidth(width or (FW - FPAD * 2)); t:SetWordWrap(false)
 		return t
 	end
-	f.title = text("GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText("New Section From This Item")
+	f.title = text("GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText(L["New Section From This Item"])
 	f.icon = f:CreateTexture(nil, "ARTWORK"); f.icon:SetSize(26, 26); f.icon:SetPoint("TOPLEFT", FPAD, -40)
 	f.item = text("GameFontNormal", FW - FPAD * 2 - 34); f.item:SetPoint("LEFT", f.icon, "RIGHT", 8, 0)
-	f.nameLabel = text(); f.nameLabel:SetPoint("TOPLEFT", FPAD, -76); f.nameLabel:SetText("Section name")
+	f.nameLabel = text(); f.nameLabel:SetPoint("TOPLEFT", FPAD, -76); f.nameLabel:SetText(L["Section name"])
 	f.edit = CreateFrame("EditBox", "BagSmithSectionFromItemName", f, "InputBoxTemplate")
 	f.edit:SetHeight(22); f.edit:SetPoint("TOPLEFT", FPAD + 6, -92); f.edit:SetPoint("TOPRIGHT", -FPAD, -92)
 	f.edit:SetAutoFocus(false); f.edit:SetMaxLetters(40)
-	f.ask = text(); f.ask:SetPoint("TOPLEFT", FPAD, -124); f.ask:SetText("Put items in it that have the same:")
+	f.ask = text(); f.ask:SetPoint("TOPLEFT", FPAD, -124); f.ask:SetText(L["Put items in it that have the same:"])
 	f.checks, f.rows = {}, {}
 	f.head = text(); f.sub = text(); f.more = text(); f.also = text(); f.err = text()
 	f.also:SetWordWrap(true); f.err:SetWordWrap(true); f.err:SetTextColor(1, 0.4, 0.4)
@@ -1526,8 +1551,8 @@ function S:FromItemWindow()
 		if not id then f.err:SetText(why or ""); S:RefreshFromItem(); return end
 		f:Hide()
 	end
-	f.create = ns.TextButton(f, "Create Section", 116, create); f.create:SetHeight(24); f.create:SetPoint("BOTTOMRIGHT", -12, 12)
-	f.cancel = ns.TextButton(f, "Cancel", 70, function() f:Hide() end); f.cancel:SetHeight(24); f.cancel:SetPoint("RIGHT", f.create, "LEFT", -6, 0)
+	f.create = ns.TextButton(f, L["Create Section"], 116, create); f.create:SetHeight(24); f.create:SetPoint("BOTTOMRIGHT", -12, 12)
+	f.cancel = ns.TextButton(f, L["Cancel"], 70, function() f:Hide() end); f.cancel:SetHeight(24); f.cancel:SetPoint("RIGHT", f.create, "LEFT", -6, 0)
 	f.edit:SetScript("OnEnterPressed", create)
 	f.edit:SetScript("OnEscapePressed", function() f:Hide() end)
 	f:SetScript("OnHide", function() f.edit:ClearFocus() end)
@@ -1611,12 +1636,12 @@ function S:RefreshFromItem()
 	f.preview = { here = here, elsewhere = elsewhere }
 	y = y - 10
 	f.head:ClearAllPoints(); f.head:SetPoint("TOPLEFT", FPAD, y)
-	f.head:SetText(#here == 1 and "Would go in this section: 1 item" or ("Would go in this section: %d items"):format(#here))
+	f.head:SetText(ns.LN("Would go in this section: %d item", "Would go in this section: %d items", #here):format(#here))
 	y = y - 15
 	f.sub:ClearAllPoints(); f.sub:SetPoint("TOPLEFT", FPAD, y)
 	local ticked = next(f.on) ~= nil
 	-- (2.3.0-beta1, the plain-words pass, batch 5 #8 and audit #14)
-	f.sub:SetText(not ticked and "Check at least one to see what goes in." or (#here == 0 and "Nothing in your bags or bank would go here right now." or "Looking at your bags and bank."))
+	f.sub:SetText(not ticked and L["Check at least one to see what goes in."] or (#here == 0 and L["Nothing in your bags or bank would go here right now."] or L["Looking at your bags and bank."]))
 	y = y - 18
 	-- (1.11.0-beta1) with the newer rules an item can have more to tick: the list of what would go in gives up rows
 	-- (down to three) so the window still fits the screen
@@ -1633,7 +1658,7 @@ function S:RefreshFromItem()
 	for i = shown + 1, #f.rows do f.rows[i]:Hide() end
 	f.more:ClearAllPoints(); f.more:SetPoint("TOPLEFT", FPAD + 26, y)
 	f.more:SetShown(#here > shown)
-	if #here > shown then f.more:SetText(("and %d more"):format(#here - shown)); y = y - 16 end
+	if #here > shown then f.more:SetText(L["and %d more"]:format(#here - shown)); y = y - 16 end
 	-- the ones that fit but are decided first, with why
 	f.also:ClearAllPoints(); f.also:SetPoint("TOPLEFT", FPAD, y - 4)
 	f.also:SetShown(#elsewhere > 0)
@@ -1643,8 +1668,8 @@ function S:RefreshFromItem()
 			local e = elsewhere[i]
 			parts[#parts + 1] = ("%s (%s)"):format(e.rec.name or "?", e.why)
 		end
-		if #elsewhere > 4 then parts[#parts + 1] = ("%d more"):format(#elsewhere - 4) end
-		f.also:SetText("Fits, but stays somewhere else: " .. table.concat(parts, "; ") .. ".")
+		if #elsewhere > 4 then parts[#parts + 1] = L["%d more"]:format(#elsewhere - 4) end
+		f.also:SetText(L["Fits, but stays somewhere else: %s."]:format(table.concat(parts, "; ")))
 		local lines = math.max(1, math.ceil((f.also:GetStringWidth() or 0) / (FW - FPAD * 2)))
 		y = y - 4 - lines * 13
 	end

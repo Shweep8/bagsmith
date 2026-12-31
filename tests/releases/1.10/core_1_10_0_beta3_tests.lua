@@ -512,7 +512,7 @@ end
 	check(DE.held and DE.held.by.junk and #DE.held.by.junk == 1 and DE.held.by.junk[1] == "Sturdy Boots" and DE.held.total == 1, "and it's counted with the items not offered")
 	local lines = n.Why:Lines(DE.held)
 	check(#lines == 1 and lines[1]:find("Marked as junk (1):", 1, true) and lines[1]:find("Sturdy Boots", 1, true), "under its own words: Marked as junk (" .. tostring(lines[1]) .. ")")
-	check(n.Why.NOUN.junk[1] == "item you marked as junk" and n.Why.NOUN.junk[2] == "items you marked as junk", "(and the sentence for an empty list has its words)")
+	check(n.Why.NOUN.junk[1] == "%d item you marked as junk" and n.Why.NOUN.junk[2] == "%d items you marked as junk", "(and the sentence for an empty list has its words)")
 	-- marked from the bags, not the Helper: the same
 	n.Junk:Toggle(recOf(7002)); M.runTimers(); DE:Refresh()
 	check(n.Junk:Marked(7002) and not offered(7002) and #DE.entries == 1 and #DE.held.by.junk == 2, "an item marked as junk from the bags leaves it too")

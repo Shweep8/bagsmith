@@ -160,7 +160,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local side = rowOf(P, "side")
 	check(side and side.text.text == "Currency Drawer Opens to the" and more(P, "Currency Drawer") ~= nil and more(P, "Currency Drawer").summary == "Opens to the left", skin .. ": Settings > Windows > Currency Drawer: the row names the drawer")
 	-- the menu really says Pin Section
-	check(slurp("BagSmith/Frames/SectionsUI.lua"):find('pinned and "Unpin Section" or "Pin Section"', 1, true) ~= nil, skin .. ": (a section's menu has Pin Section, as the line says)")
+	check(dofile("tests/plainwords.lua")(slurp("BagSmith/Frames/SectionsUI.lua")):find('pinned and "Unpin Section" or "Pin Section"', 1, true) ~= nil, skin .. ": (a section's menu has Pin Section, as the line says)")
 	-- Quick Setup: the same rows
 	P.moreOpen = {}
 	click(M, P.frame.quick)

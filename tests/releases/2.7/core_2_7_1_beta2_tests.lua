@@ -179,7 +179,11 @@ end
 ------------------------------------------------------------------------
 -- 3. 2.7's NEW tags
 ------------------------------------------------------------------------
-local function bootNew(skin, version, extra)
+-- (by design since 2.8.0-beta1: Settings' own list is a later release's now; what it did for 2.7 is checked with 2.7's list,
+-- as it was, put in its place)
+local LIST27 = { release = "2.7", pages = {}, heads = { ["general/Blizzard's Interface"] = "general" }, keys = { hideBlizzBagsBtn = "general" }, buttons = {},
+	added = { ["2.7.1"] = { heads = { ["window/Gamepad"] = "window" }, keys = { ctlViewSearch = "window" } } } }
+local function bootNew(skin, version, extra, own)
 	package.loaded.mock = nil
 	local M = require("mock")
 	local pad = dofile("tests/controller.lua")(M, { on = true })
@@ -190,21 +194,19 @@ local function bootNew(skin, version, extra)
 	_G.BagSmithWhatsNew = nil
 	local n = M.loadAddon("BagSmith")
 	n.version = version
+	if not own then n.SettingsPanel.NEW = LIST27 end
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	return n, M, n.SettingsPanel, pad
 end
 do
 	-- the list names the release this build is of: the check that was missing through 2.6.0 and 2.7.0
-	local n, M, P = bootNew("modern", VERSION)
+	local n, M, P = bootNew("modern", VERSION, nil, true)
 	local xy = VERSION:match("^(%d+%.%d+)")
 	check(xy ~= nil and P.NEW.release == xy, "Settings' NEW list names this release (" .. tostring(P.NEW.release) .. " for " .. VERSION .. ")")
 	local N = P.NEW
-	check(N.keys.hideBlizzBagsBtn == "general" and N.heads["general/Blizzard's Interface"] == "general", "2.7.0's: Hide the Blizzard's Bags Button, and the card that holds it, on General")
-	local p1 = N.added["2.7.1"]
-	check(p1 and p1.keys.ctlViewSearch == "window" and p1.heads["window/Gamepad"] == "window", "2.7.1's: View Button Opens Search, and the Gamepad card, on Windows")
 	check(N.keys.ctlWrap == nil and N.keys.allCombined == nil and N.heads["window/Gamepad"] == nil and next(N.buttons) == nil, "2.5's entries are gone from the release's own lists")
 	-- every key it lists is a setting Settings draws, every card one it draws
-	local src = slurp("BagSmith/Frames/SettingsPanel.lua")
+	local src = dofile("tests/plainwords.lua")(slurp("BagSmith/Frames/SettingsPanel.lua"))
 	local function each(list, fn) for id, page in pairs(list or {}) do fn(id, page) end end
 	local function keyDrawn(id) return src:find('"' .. id .. '"', 1, true) ~= nil end
 	local function cardDrawn(id) local title = id:match("/(.+)$"); return title ~= nil and src:find('self:More("' .. title .. '"', 1, true) ~= nil end
@@ -215,7 +217,8 @@ do
 		each(list.keys, function(id) check(keyDrawn(id), "listed and drawn: " .. id) end)
 		each(list.heads, function(id) check(cardDrawn(id), "listed and drawn: " .. id) end)
 	end
-	check(P:InRelease("keys", "hideBlizzBagsBtn") and P:InRelease("keys", "ctlViewSearch") and not P:InRelease("keys", "ctlWrap"), "a search for \"new\" finds 2.7's two, not 2.5's")
+	local _, _, P7 = bootNew("modern", "2.7.1")
+	check(P7:InRelease("keys", "hideBlizzBagsBtn") and P7:InRelease("keys", "ctlViewSearch") and not P7:InRelease("keys", "ctlWrap"), "a search for \"new\" finds 2.7's two, not 2.5's")
 	_G.BagSmithDB = nil
 end
 for _, skin in ipairs({ "modern", "classic" }) do

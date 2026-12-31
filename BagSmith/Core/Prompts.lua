@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 --[[
 	Prompts: auto-confirming the game's yes/no boxes (1.2.0).
 
@@ -17,23 +18,23 @@ ns.Prompts = P
 
 -- The kinds, each with the StaticPopup names it covers and a setting key.
 P.GROUPS = {
-	{ key = "autoConfirmEquip", label = "Equipping Bind-on-Equip Gear", which = { "EQUIP_BIND" } },
-	{ key = "autoConfirmUse", label = "Using or Looting an Item That Binds", which = { "USE_BIND", "ACTION_WILL_BIND_ITEM", "LOOT_BIND" } },
-	{ key = "autoConfirmEnchant", label = "Replacing or Binding With an Enchant", which = { "REPLACE_ENCHANT", "TRADE_REPLACE_ENCHANT", "BIND_ENCHANT" } },
-	{ key = "autoConfirmRoll", label = "Loot Rolls", which = { "CONFIRM_LOOT_ROLL" } },
+	{ key = "autoConfirmEquip", label = L["Equipping Bind-on-Equip Gear"], which = { "EQUIP_BIND" } },
+	{ key = "autoConfirmUse", label = L["Using or Looting an Item That Binds"], which = { "USE_BIND", "ACTION_WILL_BIND_ITEM", "LOOT_BIND" } },
+	{ key = "autoConfirmEnchant", label = L["Replacing or Binding With an Enchant"], which = { "REPLACE_ENCHANT", "TRADE_REPLACE_ENCHANT", "BIND_ENCHANT" } },
+	{ key = "autoConfirmRoll", label = L["Loot Rolls"], which = { "CONFIRM_LOOT_ROLL" } },
 }
 -- Which BagSmith actions a box may follow, each with its setting key.
 P.SOURCES = {
-	{ key = "autoConfirmSrcGear", label = "Equipping a Gear Set", what = "gear set" },
-	{ key = "autoConfirmSrcItem", label = "Clicking an Item in the Bag", what = "item click" },
-	{ key = "autoConfirmSrcJunk", label = "Selling Junk at a Vendor", what = "sell junk" },
-	{ key = "autoConfirmSrcDE", label = "The Disenchant Helper", what = "disenchant" },
+	{ key = "autoConfirmSrcGear", label = L["Equipping a Gear Set"], what = "gear set" },
+	{ key = "autoConfirmSrcItem", label = L["Clicking an Item in the Bag"], what = "item click" },
+	{ key = "autoConfirmSrcJunk", label = L["Selling Junk at a Vendor"], what = "sell junk" },
+	{ key = "autoConfirmSrcDE", label = L["The Disenchant Helper"], what = "disenchant" },
 }
 local sourceKey = {}
 for _, s in ipairs(P.SOURCES) do sourceKey[s.what] = s.key end
 -- The key that must be held for a yes: "always" means none. Shift as the keep-it-open escape applies
 -- only in that mode (in the Shift mode it means the opposite).
-P.KEYS = { { "always", "Always" }, { "shift", "While Holding Shift" }, { "ctrl", "While Holding Ctrl" }, { "custom", "Custom" } }
+P.KEYS = { { "always", L["Always"] }, { "shift", L["While Holding Shift"] }, { "ctrl", L["While Holding Ctrl"] }, { "custom", L["Custom"] } }
 P.CUSTOM_HOLD_CAP = 5   -- seconds: a press with no release seen (a client that never reports the release) still ends
 function P:CustomKey() return ns.KeyBinds and ns.KeyBinds:Key("BAGSMITH_CONFIRMKEY") or nil end
 function P:CustomHeld()
@@ -117,7 +118,7 @@ function P:OnShown(which)
 			self.confirmed = (self.confirmed or 0) + 1
 			local g = groupOf[which]
 			-- never silent: one chat line per confirmed box
-			ns:Print("Confirmed for you: %s%s", g and g.label:lower() or which:lower(), item ~= "" and (" (" .. item:gsub("|n", " ") .. ")") or "")
+			ns:Print(L["Confirmed for you: %s"], (g and ns.Small(g.label) or which:lower()) .. (item ~= "" and (" (" .. item:gsub("|n", " ") .. ")") or ""))
 			self.lastConfirmed = { which = which, text = item }
 		end
 	end)

@@ -10,6 +10,7 @@ GetNumLootItems=function()return #loot end
 GetLootSlotType=function(i)return loot[i] and 1 or 0 end
 GetLootSlotLink=function(i)return 'item:'..loot[i].id end
 GetLootSlotInfo=function(i)local e=loot[i];return nil,'Item '..e.id,e.qty,nil,1 end
+assert(loadfile("BagSmith/Core/Locale.lua"))("BagSmith", n)   -- (2.8.0-beta1) the words come first, as in the TOC
 assert(loadfile('BagSmith/Core/MakeRoom.lua'))('BagSmith',n)
 local MR=n.MakeRoom;MR.mode='loot'
 local checks=0

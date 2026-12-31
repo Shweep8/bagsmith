@@ -47,6 +47,8 @@ HELPERS = {"mock.lua", "look.lua", "lifecycle.lua", "invariants.lua", "modern_ch
            "navsweep.lua",   # (2.5.0-beta14) the standing navigation sweep's shared pieces
            "refill.lua",     # (2.6.0-beta5) the refill-in-place comparison, shared by its two sets
            "truetime.lua",   # (2.7.4-beta1) a session with a true clock, and the game losing a list's place
+           "plainwords.lua", # (2.8.0-beta1) the source with its words as before L["..."]
+           "langsweep.lua",  # (2.8.0-beta1) every text shown, and which of them can't be translated
            "bagbar.lua"}     # (2.7.3-beta1) the game's bag bar buttons, and a mouse click on the Blizzard's Bags button
 
 

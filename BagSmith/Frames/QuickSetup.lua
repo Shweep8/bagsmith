@@ -1,5 +1,6 @@
 local ADDON, ns = ...
 ns.filesRead = ns.filesRead or {}; ns.filesRead["Frames/QuickSetup.lua"] = true   -- (2.0.0-beta17) this file was read: Core/Init.lua's load check
+local L = ns.L
 -- (2.0.0-beta9) Quick Setup: a few quick picks for someone new, and for anyone who wants to run through the main
 -- choices again. It runs in the Settings window, in that window's place and skin: the page list, the search and
 -- the footer's buttons step aside, the left 70% shows one step at a time, and the right 30% is Your Setup, the
@@ -65,7 +66,7 @@ local Skins = ns.Skins
 local QS = {}
 ns.QuickSetup = QS
 
-QS.TITLE = "BagSmith Quick Setup"
+QS.TITLE = L["BagSmith Quick Setup"]
 -- (2.0.0-beta10) its own shape: Settings is 757 by 656. The page keeps Settings' width (the rows are Settings' own),
 -- so the extra width is all Your Setup's.
 QS.WIN_W, QS.WIN_H = 820, 520
@@ -90,18 +91,18 @@ QS.GO_W, QS.GO_H = 170, 32   -- the first and last page's one button
 -- (2.5.0-beta12) Every step, those shown only sometimes too (hide: Place Your Bags, with the Controller UI on); QS.STEPS is
 -- the ones there now (QS.RefreshSteps), so a step's number is its place among them.
 QS.ALL_STEPS = {
-	{ name = "Skin", key = "skin", ask = "Pick a look", line = "Modern is flat. Classic looks like the game's own windows.",
+	{ name = L["Skin"], key = "skin", ask = L["Pick a look"], line = L["Modern is flat. Classic looks like the game's own windows."],
 		rows = { "skin" }, says = { "skin" } },
 	-- (2.0.1-beta1, Shweep's pick A) View and Sections set the bank too (SettingsPanel.lua, QS_BANK), and their lines say so
-	{ name = "View", key = "view", ask = "List or icons?", line = "Your bags and bank both open this way. You can switch either one anytime at the top of its window.",
+	{ name = L["View"], key = "view", ask = L["List or icons?"], line = L["Your bags and bank both open this way. You can switch either one anytime at the top of its window."],
 		rows = { "view", "iconLayout" }, says = { "view" } },
-	{ name = "Windows", key = "windows", ask = "How big?",
+	{ name = L["Windows"], key = "windows", ask = L["How big?"],
 		rows = { "sizeMode", "side" }, says = { "sizeMode" } },
 	-- (2.3.0-beta2, the maintainer's design, settled 5 Dec: "B but fix wording a bit", then "perfect") Auto Size, under
 	-- Windows as Position and Collapsible are under Tabs: Auto Height and Auto Width as Off and On cards, Settings' own
 	-- numbers beside them (beside: drawn by Panel:RowBeside, behind a soft rule; "I do wan these width and height settings
 	-- also in Quick Setup"). With Window Size on Scalable the rows are greyed, saying why. tell: what Your Setup says.
-	{ name = "Auto Size", key = "autosize", sub = true, ask = "Grow with your items?",
+	{ name = L["Auto Size"], key = "autosize", sub = true, ask = L["Grow with your items?"],
 		rows = { "autoHeight", "autoWidth" }, beside = { autoHeight = { "maxH" }, autoWidth = { "iconsAcross", "maxW" } },
 		-- (2.3.1-beta3) no "Find these later" line: Windows, the step above it, says the same, and Auto Height's tradeoff in red
 		-- (Panel.HeightHelp) needs the room
@@ -121,8 +122,8 @@ QS.ALL_STEPS = {
 	-- (hide), so a fresh install with a controller meets it on its first run; mouse players never see it (they drag the
 	-- title and the corner) and its place in the count and the bar isn't there for them. No Settings rows: a button that
 	-- starts Move & Size on the bags (the controller stays here; A or B brings it back, the line under it updated).
-	{ name = "Place Your Bags", key = "place", sub = true, ask = "Where do your bags go?", kicker = "WITH A GAMEPAD",   -- (2.5.0-beta28: Gamepad, his word)
-		line = "Move and size your bags right on your screen. You can do this again anytime from More Actions on the bags' toolbar, or Settings > Windows.",
+	{ name = L["Place Your Bags"], key = "place", sub = true, ask = L["Where do your bags go?"], kicker = L["WITH A GAMEPAD"],   -- (2.5.0-beta28: Gamepad, his word)
+		line = L["Move and size your bags right on your screen. You can do this again anytime from More Actions on the bags' toolbar, or Settings > Windows."],
 		rows = {}, noWhere = true,
 		hide = function() local c = ns.Controller; return not (c and c.On and c:On()) end,
 		draw = function(P) QS.DrawPlace(P) end,
@@ -130,8 +131,8 @@ QS.ALL_STEPS = {
 	-- (2.5.0-beta28, Shweep: "ideally this is quick setup if using a controller, with the other controller only setting", then
 	-- "call it Gamepad Setup in Quick Setup") Gamepad Setup, right after Place Your Bags and like it shown only with the
 	-- Controller UI on: Wrap Around at the Edges and Wrap Around To (Settings > Windows > Gamepad), as picture cards
-	{ name = "Gamepad Setup", key = "gamepad", sub = true, ask = "What happens at the edge of your bags?", kicker = "WITH A GAMEPAD",
-		line = "At the far end of a row, with nothing more that way, your gamepad can go round to the other end, or out to your tabs at the side.",
+	{ name = L["Gamepad Setup"], key = "gamepad", sub = true, ask = L["What happens at the edge of your bags?"], kicker = L["WITH A GAMEPAD"],
+		line = L["At the far end of a row, with nothing more that way, your gamepad can go round to the other end, or out to your tabs at the side."],
 		rows = { "ctlWrap", "ctlWrapTo" },
 		hide = function() local c = ns.Controller; return not (c and c.On and c:On()) end,
 		tell = function()
@@ -140,48 +141,48 @@ QS.ALL_STEPS = {
 			if db.ctlWrapTo == "tabs" and Panel.WrapToWhy(db) == nil then return QS.TELL.wrapTabs end
 			return QS.TELL.wrapBags
 		end },
-	{ name = "Sections", key = "sections", ask = "Group your items?", line = "By type, by bag, or not at all. Your bags and bank both open this way.",
+	{ name = L["Sections"], key = "sections", ask = L["Group your items?"], line = L["By type, by bag, or not at all. Your bags and bank both open this way."],
 		rows = { "grp", "reagent" }, says = { "grp" } },
 	-- (2.3.0-beta5, Shweep: "update finishing touches too as it is kinda odd what it is called and where it is in the order
 	-- of Quick Setup") Finishing Touches' two rows each go under the step they belong to: Highlight Pinned Sections under
 	-- Sections, Icon Frame Weight under Item Icons. Neither fits on its step's page as a third picture row, so each is a
 	-- step of its own under it, as Auto Size is under Windows.
-	{ name = "Pinned Sections", key = "pinned", sub = true, ask = "Highlight your pinned sections?",
+	{ name = L["Pinned Sections"], key = "pinned", sub = true, ask = L["Highlight your pinned sections?"],
 		rows = { "pinnedHighlight" }, says = { "pinnedHighlight" } },
 	-- (2.3.0-beta6, Shweep: "what if Frame Weight and Iconsize was the Item Icons step and then Rarity and Quest was under
 	-- it?"; of the name, "Frame Colors?") Item Icons is how every icon looks: Icon Size, then Icon Frame Weight, Settings'
 	-- own rows. Under it, Frame Colors (Rarity Frames and Quest Item Frame, with the question and line Item Icons had),
 	-- then Junk & Unusable. Frame Weight's own step, beta5's, is gone. tell: the size and the weight.
-	{ name = "Item Icons", key = "icons", ask = "How should your icons look?",
+	{ name = L["Item Icons"], key = "icons", ask = L["How should your icons look?"],
 		rows = { "iconSize", "borderWeight" },
-		tell = function() return ("Size %d, %s"):format(tonumber((ns.db or {}).iconSize) or 37, Panel.RowValue("borderWeight") or "Normal") end },
-	{ name = "Frame Colors", key = "colors", sub = true, ask = "Frames on your icons?", line = "They show an item's rarity at a glance.",
+		tell = function() return L["Size %d, %s"]:format(tonumber((ns.db or {}).iconSize) or 37, Panel.RowValue("borderWeight") or L["Normal"]) end },
+	{ name = L["Frame Colors"], key = "colors", sub = true, ask = L["Frames on your icons?"], line = L["They show an item's rarity at a glance."],
 		rows = { "border", "questFrame" }, says = { "border" } },
-	{ name = "Junk & Unusable", key = "junk", sub = true, ask = "Spot junk and what you can't use?",
+	{ name = L["Junk & Unusable"], key = "junk", sub = true, ask = L["Spot junk and what you can't use?"],
 		rows = { "dimJunk", "unusableOverlay" }, beside = { unusableOverlay = { "unusableOverlayOpacity" } },
 		tell = function() return Panel.JunkLine(ns.db or {}) end },
 	-- (2.0.0-beta16) Tab Type has a third choice, No Tabs: the question names it
 	-- (2.0.0-beta26) and a fourth, Icons and Names: a question for four choices (it was "Names, icons or no tabs?")
-	{ name = "Tabs", key = "tabs", ask = "How should your tabs look?",
+	{ name = L["Tabs"], key = "tabs", ask = L["How should your tabs look?"],
 		rows = { "tabStyle" }, says = { "tabStyle" } },
 	-- (2.0.0-beta26) the column says where and how: "Left, outside" (Tab Placement applies on every side now)
 	-- (2.0.0-beta31, Shweep: "wonder if we should show the two secondary tab steps in onboarding slightly indented under
 	-- the first") sub: under Tabs in Your Setup, one step in, named without the word Tabs ("prefer collapsible from
 	-- folding")
-	{ name = "Position", key = "position", sub = true, ask = "Where do your tabs go?",
+	{ name = L["Position"], key = "position", sub = true, ask = L["Where do your tabs go?"],
 		rows = { "tabPosition", "tabBottom" }, says = { "tabPosition", "tabBottom" }, short = { tabBottom = true } },
 	-- (2.0.0-beta31, Shweep: "we need to update quick setup w/ collapsable tabs + travel mode setting") Collapsible Tabs
 	-- and Hide Tabs in Travel Mode, Settings' own rows. With the tabs inside the window Collapsible Tabs is greyed, its
 	-- reason in view under it ("still think a player should be aware"); with No Tabs both are, as Position's are.
 	-- (No line of its own: Collapsible Tabs' help right under it says what the handle does, and two rows of cards with
 	-- their help fill the room a step has.)
-	{ name = "Collapsible", key = "collapsible", sub = true, ask = "Collapse your tabs?",
+	{ name = L["Collapsible"], key = "collapsible", sub = true, ask = L["Collapse your tabs?"],
 		rows = { "tabsCollapsible", "tabsTravelHide" }, says = { "tabsCollapsible", "tabsTravelHide" }, travel = true },
 	-- (2.0.1-beta1, Shweep: "we should update Quick Setup w/ Combat Fading and Clicks in Combat so players are not surprised
 	-- if they don't want either of those") both are on to start, as ever; this asks. Settings' own rows (Panel.ROWS).
-	{ name = "Combat", key = "combat", ask = "What happens in combat?",
+	{ name = L["Combat"], key = "combat", ask = L["What happens in combat?"],
 		-- (2.3.0-beta5) the bags work fully in combat with the second off, and the line says so
-		line = "Your windows fade in combat, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in combat.",
+		line = L["Your windows fade in combat, and clicks on them go to the game so you don't use an item by accident. Turn off Prevent Accidental Clicks in Combat to use your bags fully in combat."],
 		-- (2.4.1, Shweep: "and that should be in Quick Setup") and Brighten on Mouseover for combat; the click lock works on
 		-- its own now, faded or not, so the summary says so for solid windows too
 		rows = { "combatFade", "combatLock", "combatHover" },
@@ -194,7 +195,7 @@ QS.ALL_STEPS = {
 	-- (2.0.0-beta35) the two Helpers, and a warlock's shards (which the Loot Helper can clear). only: a row shown only
 	-- where QS.ONLY says so. lineFor: its line, what each helper shown does, in its page's opening words (the rows are
 	-- Settings' own, word for word). offer: Next here answers the Disenchant Helper's offer. tell: what Your Setup says.
-	{ name = "Helpers", key = "helpers", ask = "Want a helping hand?",
+	{ name = L["Helpers"], key = "helpers", ask = L["Want a helping hand?"],
 		rows = { "makeRoom", "shardKeep", "deEnabled" }, only = { shardKeep = "warlock", deEnabled = "enchanter" }, offer = true,
 		lineFor = function(step)
 			local t = { QS.HELPERS.loot }
@@ -208,52 +209,52 @@ QS.ALL_STEPS = {
 			if ns.db and ns.db.deEnabled and QS.Shows(step, "deEnabled") then t[#t + 1] = QS.TELL.de end
 			return #t > 0 and table.concat(t, ", ") or QS.TELL.off
 		end },
-	{ name = "A Few More", key = "more", ask = "A few extras",
+	{ name = L["A Few More"], key = "more", ask = L["A few extras"],
 		rows = { "sort", "autoSellJunk", "openAt", "minimap" } },
 }
 QS.STEPS = {}
 -- (filled at the end of this file, once QS.IndexOf is there: QS.RefreshSteps)
 QS.WELCOME = {
-	ask = "Welcome to BagSmith",
+	ask = L["Welcome to BagSmith"],
 	-- (2.0.0-beta11) his second line, without "in this setup" so it stays on one line. The line that told someone who
 	-- has used BagSmith before that each step shows what they have ("Already set up? ...") is gone: "that's implied".
 	lines = {
-		"Let's set up your bags.",
-		"Your bags have been opened so you can preview your choices.",
+		L["Let's set up your bags."],
+		L["Your bags have been opened so you can preview your choices."],
 	},
 }
 QS.DONE = {
-	ask = "You're all set",
-	line = "You can return to Quick Setup anytime from Settings.",   -- (2.0.0-beta11) his words
+	ask = L["You're all set"],
+	line = L["You can return to Quick Setup anytime from Settings."],   -- (2.0.0-beta11) his words
 	-- (2.3.0-beta1, the plain-words pass, batch 9 #2)
-	imported = "You're using your imported profile, %s.",
-	working = "BagSmith is working with %s.",   -- (2.0.0-beta35) the addons it found (QS.WorkingWith)
+	imported = L["You're using your imported profile, %s."],
+	working = L["BagSmith is working with %s."],   -- (2.0.0-beta35) the addons it found (QS.WorkingWith)
 }
 -- (2.0.0-beta35) the Helpers step: who sees a row (step.only), and what Your Setup says of it
 QS.ONLY = {
 	enchanter = function() local DE = ns.Disenchant; return DE and DE.Known and DE:Known() and true or false end,
 	warlock = function() local MR = ns.MakeRoom; return MR and MR.IsWarlock and MR:IsWarlock() and true or false end,
 }
-QS.TELL = { loot = "Loot", de = "Disenchant", off = "Off",
+QS.TELL = { loot = L["Loot"], de = L["Disenchant"], off = L["Off"],
 	-- (2.0.1-beta1) the Combat step's
-	fadeLock = "Fades, clicks go to the game", fade = "Fades", solid = "Stays solid",
+	fadeLock = L["Fades, clicks go to the game"], fade = L["Fades"], solid = L["Stays solid"],
 	-- (2.4.1) the click lock on its own, and Brighten on Mouseover in combat; short enough for the column beside the
 	-- step's name, as "Fades, clicks go to the game" is (a longer one is cut off with "...")
-	solidLock = "Solid, clicks go to the game", fadeHover = "Fades, brightens on mouseover",
-	fadeHoverLock = "Fades, brightens, no clicks",
+	solidLock = L["Solid, clicks go to the game"], fadeHover = L["Fades, brightens on mouseover"],
+	fadeHoverLock = L["Fades, brightens, no clicks"],
 	-- (2.3.0-beta2) the Auto Size step's: which of the two grow
-	autoBoth = "Height and width", autoHeight = "Height", autoWidth = "Width",
+	autoBoth = L["Height and width"], autoHeight = L["Height"], autoWidth = L["Width"],
 	-- (2.5.0-beta28) the Gamepad Setup step's
-	wrapBags = "Within your bags", wrapTabs = "To your tabs", wrapOff = "Stops at the edge" }
+	wrapBags = L["Within your bags"], wrapTabs = L["To your tabs"], wrapOff = L["Stops at the edge"] }
 -- the Helpers step's line, a sentence for each helper it shows
 QS.HELPERS = {
-	loot = "When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest.",
-	shards = "It can clear Soul Shards too, and always leaves you the number you keep.",
+	loot = L["When your bags are too full for your loot, the Loot Helper shows ways to make room, then picks up the rest."],
+	shards = L["It can clear Soul Shards too, and always leaves you the number you keep."],
 	-- (2.3.0-beta1, the plain-words pass, batch 6 #3)
-	de = "The Disenchant Helper lists the gear in your bags you could disenchant and takes you through it one click at a time.",
+	de = L["The Disenchant Helper lists the gear in your bags you could disenchant and takes you through it one click at a time."],
 	-- (2.0.0-beta36, the audit's BS35-01: "Make the consequence of leaving it off clear on the page"; Shweep: "let them know
 	-- while we may not ask again they can always still turn it on in settings anytime")
-	deOff = "If you leave it off, BagSmith won't ask again on this character, but you can turn it on in Settings anytime.",
+	deOff = L["If you leave it off, BagSmith won't ask again on this character, but you can turn it on in Settings anytime."],
 }
 -- (2.0.0-beta36) the first and the last page's keys in the reload record
 QS.KEY_WELCOME, QS.KEY_DONE = "welcome", "done"
@@ -270,15 +271,15 @@ function QS.IndexOf(key)
 	return nil
 end
 QS.BUTTONS = {
-	import = "Import a profile code", reset = "Reset to defaults",
-	back = "Back", skip = "Skip Step", next = "Next", start = "Start", done = "Done", settings = "Open Settings",
+	import = L["Import a profile code"], reset = L["Reset to defaults"],
+	back = L["Back"], skip = L["Skip Step"], next = L["Next"], start = L["Start"], done = L["Done"], settings = L["Open Settings"],
 }
 QS.TIPS = {
-	skip = "Leaves this step as it is and goes to the next.",
-	import = "Paste a profile code someone gave you, and use that profile instead of setting up here.",
+	skip = L["Leaves this step as it is and goes to the next."],
+	import = L["Paste a profile code someone gave you, and use that profile instead of setting up here."],
 }
-QS.COUNT = "Step %d of %d"
-QS.WHERE = "Find %s later in Settings > %s."
+QS.COUNT = L["Step %d of %d"]
+QS.WHERE_ONE, QS.WHERE = L["Find this later in Settings > %s."], L["Find these later in Settings > %s."]
 
 -- step 0 is the welcome, 1 to #STEPS the steps, #STEPS + 1 the last page
 QS.step = 0
@@ -298,10 +299,7 @@ function QS.Rows(step)
 	return out
 end
 -- "A, B and C"
-local function andList(names)
-	if #names <= 1 then return names[1] end
-	return table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names]
-end
+local andList = ns.AndList
 -- "Find these later in Settings > Windows and Style.": the pages the step's rows live on, by their names in
 -- Settings' own list. (2.0.0-beta35) the rows it shows.
 function QS.Where(step)
@@ -312,7 +310,7 @@ function QS.Where(step)
 		if page and not seen[page] then seen[page] = true; names[#names + 1] = page end
 	end
 	if #names == 0 then return nil end
-	return QS.WHERE:format(#rows == 1 and "this" or "these", andList(names))
+	return (#rows == 1 and QS.WHERE_ONE or QS.WHERE):format(andList(names))
 end
 -- (2.0.0-beta35, Shweep: "including your optional suggestions") The last page's line naming the addons BagSmith is
 -- working with: the price source in use, and ItemTree and Pawn when they are there, as Settings > Addon Sources says
@@ -330,17 +328,17 @@ function QS.WorkingWith()
 end
 -- What a step is set to, for the column: its row's choice in its own words ("Fit to Items").
 -- (2.0.0-beta26) short: rows said in one lowercase word after the first ("Outside the Window": "outside")
-QS.SHORT = { ["Below the Window"] = "below", ["Outside the Window"] = "outside", ["Inside the Window"] = "inside" }
+QS.SHORT = { [L["Below the Window"]] = L["below"], [L["Outside the Window"]] = L["outside"], [L["Inside the Window"]] = L["inside"] }
 -- (2.0.0-beta31) Collapsible's column: the handle's On or Off, and this when Hide Tabs in Travel Mode is on
-QS.SAYS_TRAVEL = "hidden in Travel"
-QS.SAYS_TRAVEL_FOLD = "collapsed in Travel"   -- (2.0.0-beta40) with the handle: they collapse to it (Panel.TravelCollapses)
+QS.SAYS_TRAVEL = L["hidden in Travel"]
+QS.SAYS_TRAVEL_FOLD = L["collapsed in Travel"]   -- (2.0.0-beta40) with the handle: they collapse to it (Panel.TravelCollapses)
 function QS.Says(step)
 	if step.tell then return step.tell(step) end   -- (2.0.0-beta35) the Helpers step's own
 	local t = {}
 	for _, id in ipairs(step.says or {}) do
 		local v = Panel.RowValue(id)
-		if v and #t > 0 and step.short and step.short[id] then v = QS.SHORT[v] or v:lower() end
-		if id == "tabsTravelHide" then v = (v == "On") and (Panel.TravelCollapses(ns.db) and QS.SAYS_TRAVEL_FOLD or QS.SAYS_TRAVEL) or nil end
+		if v and #t > 0 and step.short and step.short[id] then v = QS.SHORT[v] or ns.Small(v) end
+		if id == "tabsTravelHide" then v = (v == L["On"]) and (Panel.TravelCollapses(ns.db) and QS.SAYS_TRAVEL_FOLD or QS.SAYS_TRAVEL) or nil end
 		if v then t[#t + 1] = v end
 	end
 	return table.concat(t, ", ")
@@ -428,7 +426,7 @@ function QS:Build()
 	local col = CreateFrame("Frame", nil, f)
 	col.line = col:CreateTexture(nil, "ARTWORK"); col.line:SetWidth(1)
 	col.line:SetPoint("TOPLEFT", -10, 0); col.line:SetPoint("BOTTOMLEFT", -10, 0)
-	col.head = fs(col, "GameFontNormalSmall"); col.head:SetPoint("TOPLEFT", 8, -10); col.head:SetText("Your Setup")
+	col.head = fs(col, "GameFontNormalSmall"); col.head:SetPoint("TOPLEFT", 8, -10); col.head:SetText(L["Your Setup"])
 	col.rows, col.byKey = {}, {}
 	-- (2.5.0-beta12) a line for every step, kept by its key; the column shows the steps there now (QS:PlaceRows)
 	for i, step in ipairs(QS.ALL_STEPS) do
@@ -637,7 +635,7 @@ function QS:Chrome(on)
 	self.count:SetShown(on)
 	for _, b in pairs(self.buttons) do b:Hide() end
 	self.sep:Hide()
-	f.title:SetText(on and QS.TITLE or "BagSmith Settings")
+	f.title:SetText(on and QS.TITLE or L["BagSmith Settings"])
 	-- the Classic skin's own title strip says the same
 	if ns.Classic and ns.Classic.IsOn and ns.Classic.IsOn() and Panel.classicSpec then
 		ns.Classic:Dress(f, Panel.classicSpec, true)
@@ -893,24 +891,26 @@ function QS:ControllerChanged()
 	if QS.RefreshSteps() and Panel.wizard == QS and Panel.frame and Panel.frame:IsShown() then Panel:Refresh() end
 end
 -- (2.5.0-beta12) Place Your Bags: the button that starts Move & Size on the bags, and where they are now
-QS.PLACE = { button = "Move & Size Now", now = "Your bags now: %s, %s." }
+QS.PLACE = { button = L["Move & Size Now"], now = L["Your bags now: %s, %s."] }
+local PLACE_WORDS = { topleft = L["top left"], topright = L["top right"], bottomleft = L["bottom left"], bottomright = L["bottom right"],
+	top = L["top"], bottom = L["bottom"], left = L["left"], right = L["right"], [""] = L["middle"] }
 -- Where the bags are on the screen, in a word or two ("bottom right"); cap: with a capital (Your Setup's column)
 function QS.PlaceWhere(cap)
 	local v = ns.Window and ns.Window.main
 	local f = v and v.frame
 	local W, H = UIParent and UIParent:GetWidth(), UIParent and UIParent:GetHeight()
-	local L, B, w, hh
+	local left, B, w, hh
 	if f and f.GetRect and W and H and W > 0 and H > 0 then
 		local ok, l, b, ww, h2 = pcall(f.GetRect, f)
 		if ok and l and b and ww and h2 then
 			local s = ((f.GetEffectiveScale and f:GetEffectiveScale()) or 1) / ((UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1)
-			L, B, w, hh = l * s, b * s, ww * s, h2 * s
+			left, B, w, hh = l * s, b * s, ww * s, h2 * s
 		end
 	end
 	local h, vv
-	if L then
+	if left then
 		-- the side it's nearer: its gap to that edge less than half the other side's
-		local gl, gr, gb, gt = L, W - (L + w), B, H - (B + hh)
+		local gl, gr, gb, gt = left, W - (left + w), B, H - (B + hh)
 		h = (gl < gr / 2 and "left") or (gr < gl / 2 and "right") or nil
 		vv = (gb < gt / 2 and "bottom") or (gt < gb / 2 and "top") or nil
 	else
@@ -920,13 +920,12 @@ function QS.PlaceWhere(cap)
 		h = (pt:find("LEFT") and "left") or (pt:find("RIGHT") and "right") or nil
 		vv = (pt:find("TOP") and "top") or (pt:find("BOTTOM") and "bottom") or nil
 	end
-	local t = (vv and h) and (vv .. " " .. h) or (vv or h or "middle")
-	if cap then t = t:sub(1, 1):upper() .. t:sub(2) end
-	return t
+	local t = PLACE_WORDS[(vv or "") .. (h or "")]
+	return cap and ns.Capital(t) or t
 end
 function QS.PlaceLine()
 	local size = (Panel.SizeSummary and ns.db) and Panel.SizeSummary(ns.db) or ""
-	if size ~= "" then size = size:sub(1, 1):lower() .. size:sub(2) end
+	if size ~= "" then size = ns.Uncapital(size) end
 	return QS.PLACE.now:format(QS.PlaceWhere(false), size)
 end
 function QS.DrawPlace(P)
@@ -1072,7 +1071,7 @@ function QS:Import()
 	ns.ShareWindowImported = function(name)
 		local ok, err = ns.Profiles:Use(name)
 		if ok == false then ns:Print(err) return end
-		ns:Print("Imported the profile \"%s\" and switched to it.", name)
+		ns:Print(L["Imported the profile \"%s\" and switched to it."], name)
 		if Panel.wizard == QS then
 			QS.importedName = name
 			QS:Go(#QS.STEPS + 1)

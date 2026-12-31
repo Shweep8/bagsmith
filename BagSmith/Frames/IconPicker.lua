@@ -12,6 +12,7 @@
 --]]
 local ADDON, ns = ...
 ns.filesRead = ns.filesRead or {}; ns.filesRead["Frames/IconPicker.lua"] = true   -- (2.0.0-beta17) this file was read: Core/Init.lua's load check
+local L = ns.L
 local Skins = ns.Skins
 local T = ns.TabIcons
 local Picker = {}
@@ -20,29 +21,29 @@ ns.IconPicker = Picker
 local COLS, ROWS, CELL, GAP = 9, 7, 40, 4
 local WIN_W, WIN_H = 18 * 2 + COLS * CELL + (COLS - 1) * GAP, 478
 Picker.COLS, Picker.ROWS = COLS, ROWS
-Picker.MODES = { { "suggested", "Suggested" }, { "kind", "By Kind" }, { "search", "Search" }, { "all", "All Icons" } }
+Picker.MODES = { { "suggested", L["Suggested"] }, { "kind", L["By Kind"] }, { "search", L["Search"] }, { "all", L["All Icons"] } }
 -- (2.0.0-beta3, Shweep on 2.0.0-beta2: the Classic look cut the line off, "A spell, an item you've had, a number, or a
 -- pas...") A page's line is one line, the full width of the window's inside, and 60 characters at most: the Classic
 -- look's font is the wider of the two. kind is kept, not shown (its row holds the kinds button); search is the line
 -- under the box, shown only while the box is empty.
 Picker.HINT = {
-	suggested = "This tab's items, your recent picks and BagSmith's own tabs.",
-	kind = "Every item icon in the game, by kind of item.",
-	search = "A spell or item name, an icon's number, or a Wowhead link.",
-	all = "Every icon the macro window offers.",
+	suggested = L["This tab's items, your recent picks and BagSmith's own tabs."],
+	kind = L["Every item icon in the game, by kind of item."],
+	search = L["A spell or item name, an icon's number, or a Wowhead link."],
+	all = L["Every icon the macro window offers."],
 }
 -- (2.0.0-beta3, Shweep on 2.0.0-beta2: say where a link comes from, and how) What an empty Search page says in its
 -- grid, and the address its button hands over (an addon cannot open a web page: ns.ShowLink shows it, ready to copy).
 -- (2.0.0-beta4, Shweep on beta3: "wowhead button at top is slightly confusing with instructions further down") The
 -- button stands with the words about Wowhead, in the empty page, a line under it saying what it gives; the words are
 -- shorter, so the last one is not left on a line of its own.
-Picker.SEARCH_HOW = "Know its name? Type a spell, or an item you've had.\n\nFound it on Wowhead? Paste the page's address in the box above with Ctrl+V. An icon's number works too."
-Picker.WOWHEAD = { label = "Wowhead Icons", tip = "A link to copy into your browser", note = "Gives you a link to copy into your browser.", url = "https://www.wowhead.com/forever/icons" }
+Picker.SEARCH_HOW = L["Know its name? Type a spell, or an item you've had.\n\nFound it on Wowhead? Paste the page's address in the box above with Ctrl+V. An icon's number works too."]
+Picker.WOWHEAD = { label = L["Wowhead Icons"], tip = L["A link to copy into your browser"], note = L["Gives you a link to copy into your browser."], url = "https://www.wowhead.com/forever/icons" }
 -- (2.0.0-beta24, the beta23 re-audit's BS20-05 residual) What the page says when the game errored partway through
 -- reading its items or its spells (Core/TabIcons.lua): what was read so far shows, and asking again tries once more.
 -- One line each, 60 characters at most, as above.
-Picker.ITEMS_PARTIAL = "Couldn't read every item. Click By Kind to try once more."
-Picker.SPELLS_PARTIAL = "Couldn't read every spell. Search again to try once more."
+Picker.ITEMS_PARTIAL = L["Couldn't read every item. Click By Kind to try once more."]
+Picker.SPELLS_PARTIAL = L["Couldn't read every spell. Search again to try once more."]
 -- (2.0.0-beta3) the bar beside the grid: BAR_W wide to take hold of, its drawn part as thin as it always was
 local BAR_W, BAR_THIN, BAR_MIN_H = 13, 3, 18
 
@@ -90,7 +91,7 @@ function Picker:Create()
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
 	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 18, -14)
 	f.sub = fs(f); f.sub:SetPoint("LEFT", f.title, "RIGHT", 10, -1)
-	f.close = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() f:Hide() end)
+	f.close = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", L["Close"], function() f:Hide() end)
 	ns.WindowCloseIcon(f.close)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.close:SetPoint("TOPRIGHT", -10, -10)
 	-- (2.0.0-beta3, Shweep on 2.0.0-beta2: a second close button and the tab's name showed from under the game's title
@@ -116,7 +117,7 @@ function Picker:Create()
 	f.hint = fs(f); f.hint:SetPoint("TOPLEFT", 18, -74); f.hint:SetWidth(WIN_W - 36); f.hint:SetWordWrap(true)
 	f.kindBtn = ns.TextButton(f, "", 260, function(btn) Picker:KindMenu(btn) end)
 	f.kindBtn:SetHeight(22); f.kindBtn:SetPoint("TOPLEFT", 18, -70)
-	f.kindBtn.tip = "Pick a kind of item"
+	f.kindBtn.tip = L["Pick a kind of item"]
 	f.edit = CreateFrame("EditBox", "BagSmithIconPickerSearch", f, "InputBoxTemplate")
 	f.edit:SetHeight(22); f.edit:SetPoint("TOPLEFT", 24, -70); f.edit:SetWidth(WIN_W - 48); f.edit:SetAutoFocus(false)
 	f.edit.bsSearch = true   -- (2.5.0-beta10) the controller's keyboard: no capital to start
@@ -152,7 +153,7 @@ function Picker:Create()
 			for name in pairs(btn.entry.names or {}) do
 				if first then ns.TipText(GameTooltip, name, 1, 1, 1); first = false else ns.TipLine(GameTooltip, name, 0.9, 0.9, 0.9) end
 			end
-			if first then ns.TipText(GameTooltip, "Icon " .. tostring(btn.entry.icon), 1, 1, 1) else ns.TipLine(GameTooltip, "Icon " .. tostring(btn.entry.icon), 0.6, 0.6, 0.6) end
+			if first then ns.TipText(GameTooltip, L["Icon %s"]:format(tostring(btn.entry.icon)), 1, 1, 1) else ns.TipLine(GameTooltip, L["Icon %s"]:format(tostring(btn.entry.icon)), 0.6, 0.6, 0.6) end
 			GameTooltip:Show()
 		end)
 		c:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -186,11 +187,11 @@ function Picker:Create()
 	f.pickTex = f:CreateTexture(nil, "ARTWORK"); f.pickTex:SetSize(30, 30); f.pickTex:SetPoint("BOTTOMLEFT", 18, 14)
 	if f.pickTex.SetTexCoord then f.pickTex:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
 	f.pickText = fs(f); f.pickText:SetPoint("LEFT", f.pickTex, "RIGHT", 8, 0); f.pickText:SetWidth(150)
-	f.cancel = ns.TextButton(f, "Cancel", 64, function() f:Hide() end); f.cancel:SetHeight(24); f.cancel:SetPoint("BOTTOMRIGHT", -18, 16)
-	f.default = ns.TextButton(f, "Default", 64, function() Picker:Pick({ icon = T:Default(Picker.id), names = {} }, true) end)
+	f.cancel = ns.TextButton(f, L["Cancel"], 64, function() f:Hide() end); f.cancel:SetHeight(24); f.cancel:SetPoint("BOTTOMRIGHT", -18, 16)
+	f.default = ns.TextButton(f, L["Default"], 64, function() Picker:Pick({ icon = T:Default(Picker.id), names = {} }, true) end)
 	f.default:SetHeight(24); f.default:SetPoint("RIGHT", f.cancel, "LEFT", -6, 0)
-	f.default.tip = "Back to this tab's own icon"
-	f.use = ns.TextButton(f, "Use Icon", 80, function() Picker:Accept() end); f.use:SetHeight(24); f.use:SetPoint("RIGHT", f.default, "LEFT", -6, 0)
+	f.default.tip = L["Back to this tab's own icon"]
+	f.use = ns.TextButton(f, L["Use Icon"], 80, function() Picker:Accept() end); f.use:SetHeight(24); f.use:SetPoint("RIGHT", f.default, "LEFT", -6, 0)
 	f:SetScript("OnHide", function() f.edit:ClearFocus(); T.onProgress = nil; Picker:DragEnd(); T:PauseScans() end)   -- (beta23) and the passes pause
 	ns:CloseOnEscape(f, function() f:Hide() end)
 	Skins:Register(f, function(fr)
@@ -210,8 +211,8 @@ end
 -- side by side under no bar ("Choose an Icon: Trade Goods").
 function Picker:BarTitle()
 	local id = self.id
-	if id == nil then return "Choose an Icon" end
-	return "Choose an Icon: " .. tostring(ns.TAB_LABEL[id] or id)
+	if id == nil then return L["Choose an Icon"] end
+	return L["Choose an Icon: %s"]:format(tostring(ns.TAB_LABEL[id] or id))
 end
 
 -- Open for a tab of a window (the bags or the bank).
@@ -225,7 +226,7 @@ function Picker:Open(id, view)
 	self.byDefault = T:Chosen(id, view) == nil
 	self.mode, self.offset, self.query = "suggested", 0, ""
 	f.edit:SetText("")
-	f.title:SetText("Choose an Icon")
+	f.title:SetText(L["Choose an Icon"])
 	f.sub:SetText(ns.TAB_LABEL[id] or id)
 	-- (2.0.0-beta3) Classic's bar is titled when the window shows; opened for another tab while it is already
 	-- showing, nothing shows anew, so the bar is told here
@@ -292,13 +293,13 @@ function Picker:Refresh()
 		self.kind = cur
 		if cur then self.kindKey = cur.class * 1000 + cur.sub; for _, icon in ipairs(cur.icons) do list[#list + 1] = { icon = icon, names = {} } end end
 		if failed then note = Picker.ITEMS_PARTIAL
-		elseif not done then note = ("Reading the game's items... %d%%"):format(math.floor(at * 100)) end
+		elseif not done then note = L["Reading the game's items... %d%%"]:format(math.floor(at * 100)) end
 	elseif self.mode == "search" then
 		local done, at, failed
 		list, done, at, failed = T:Search(self.query)
 		if not done and not self.spellsAsked then self.spellsAsked = true; T:Spells(again) end
 		if failed and self.query:find("%S") then note = Picker.SPELLS_PARTIAL
-		elseif not done and self.query:find("%S") then note = ("Reading the game's spells... %d%%"):format(math.floor(at * 100)) end
+		elseif not done and self.query:find("%S") then note = L["Reading the game's spells... %d%%"]:format(math.floor(at * 100)) end
 	else
 		for _, icon in ipairs(T:All()) do list[#list + 1] = { icon = icon, names = {} } end
 	end
@@ -424,14 +425,14 @@ function Picker:Status()
 	if self.mode == "kind" then
 		local _, done, at, failed = T:Kinds()
 		if failed then f.status:SetText(Picker.ITEMS_PARTIAL) return end   -- (beta24)
-		if not done then f.status:SetText(("Reading the game's items... %d%%"):format(math.floor(at * 100))) return end
+		if not done then f.status:SetText(L["Reading the game's items... %d%%"]:format(math.floor(at * 100))) return end
 	elseif self.mode == "search" and self.query:find("%S") then
 		local done, at, failed = T:Spells()
 		if failed then f.status:SetText(Picker.SPELLS_PARTIAL) return end
-		if not done then f.status:SetText(("Reading the game's spells... %d%%"):format(math.floor(at * 100))) return end
+		if not done then f.status:SetText(L["Reading the game's spells... %d%%"]:format(math.floor(at * 100))) return end
 	end
 	local n = #(self.list or {})
-	f.status:SetText(n == 1 and "1 icon" or (n .. " icons"))
+	f.status:SetText(ns.LN("%d icon", "%d icons", n):format(n))
 end
 
 function Picker:Draw()
@@ -455,7 +456,7 @@ function Picker:Draw()
 	if mode == "search" then f.hint:SetText(self.query:find("%S") and "" or Picker.HINT.search) end
 	if mode == "kind" then
 		f.hint:SetText("")
-		f.kindBtn.label:SetText(self.kind and self.kind.label or "Kinds of item")
+		f.kindBtn.label:SetText(self.kind and self.kind.label or L["Kinds of item"])
 		f.kindBtn:SetWidth(math.max(160, math.min(WIN_W - 36, math.ceil(f.kindBtn.label:GetStringWidth() or 0) + 28)))
 	end
 	local list = self.list or {}
@@ -487,7 +488,7 @@ function Picker:Draw()
 	end
 	if #list == 0 then
 		-- (2.0.0-beta3) Search with nothing typed: how to find an icon, a link's among them (it said nothing)
-		local why = (mode == "search" and (self.query:find("%S") and (self.note or "Nothing found. Try another word, or paste an icon's number.") or Picker.SEARCH_HOW)) or (mode == "kind" and (self.note or "")) or ""
+		local why = (mode == "search" and (self.query:find("%S") and (self.note or L["Nothing found. Try another word, or paste an icon's number."]) or Picker.SEARCH_HOW)) or (mode == "kind" and (self.note or "")) or ""
 		f.empty:SetText(why); f.empty:Show()
 	else
 		f.empty:Hide()
@@ -505,7 +506,7 @@ function Picker:Draw()
 	self:Status()
 	if picked then
 		f.pickTex:SetTexture(picked); f.pickTex:Show()
-		f.pickText:SetText(self.byDefault and ("Icon " .. picked .. " (default)") or ("Icon " .. picked))
+		f.pickText:SetText((self.byDefault and L["Icon %s (default)"] or L["Icon %s"]):format(tostring(picked)))
 	else
 		f.pickTex:Hide(); f.pickText:SetText("")
 	end
@@ -518,7 +519,7 @@ function Picker:Pick(entry, asDefault)
 	self:Draw()
 end
 -- (2.0.0-beta23, the beta22 audit's BS20-03) said when the tab it was opened for is no longer there to save to
-Picker.TAB_CHANGED = "That tab changed while the icon picker was open, so its icon wasn't saved. Right-click the tab to choose again."
+Picker.TAB_CHANGED = L["That tab changed while the icon picker was open, so its icon wasn't saved. Right-click the tab to choose again."]
 function Picker:Accept()
 	local sel = self.selected
 	if not sel then return false end

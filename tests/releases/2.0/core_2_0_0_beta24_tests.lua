@@ -507,7 +507,7 @@ do   -- in the picker: By Kind
 	check(done and not failed and P.kind and P.kind.label == "Weapon: Daggers", "choosing By Kind again tries once more, and reads on (" .. tostring(P.kind and P.kind.label) .. ")")
 end
 for _, k in ipairs({ "ITEMS_PARTIAL", "SPELLS_PARTIAL" }) do
-	local src = slurp("BagSmith/Frames/IconPicker.lua")
+	local src = dofile("tests/plainwords.lua")(slurp("BagSmith/Frames/IconPicker.lua"))
 	local text = src:match("Picker%." .. k .. " = \"([^\"]+)\"")
 	check(text and #text <= 60 and not text:find("\226\128\148") and not text:find("\226\128\147"), k .. ": one line of 60 characters at most, no dashes (" .. tostring(text and #text) .. ")")
 end
@@ -518,8 +518,8 @@ end
 do
 	local n = boot("modern", {})
 	local W = n.Why
-	check(W.LABEL.bagWaiting == "In a bag still being set to ignore Sell Junk" and W.NOUN.bagWaiting[1] == "item in a bag still being set to ignore Sell Junk"
-		and W.NOUN.bagWaiting[2] == "items in bags still being set to ignore Sell Junk", "the words for a bag whose request to ignore Sell Junk isn't answered")
+	check(W.LABEL.bagWaiting == "In a bag still being set to ignore Sell Junk" and W.NOUN.bagWaiting[1] == "%d item in a bag still being set to ignore Sell Junk"
+		and W.NOUN.bagWaiting[2] == "%d items in bags still being set to ignore Sell Junk", "the words for a bag whose request to ignore Sell Junk isn't answered")
 	local at = {}
 	for i, c in ipairs(W.ORDER) do at[c] = i end
 	check(at.bagKeeps and at.bagWaiting == at.bagKeeps + 1 and at.bagUnread == at.bagWaiting + 1, "between a bag that ignores Sell Junk and one that couldn't be read")

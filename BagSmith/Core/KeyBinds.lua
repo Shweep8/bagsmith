@@ -8,28 +8,29 @@
 	Alt), Esc cancels, Clear removes it. Saved with the player's bindings.
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local KB = {}
 ns.KeyBinds = KB
 
 BINDING_CATEGORY_BAGSMITH = "BagSmith"
 BINDING_HEADER_BAGSMITH = "BagSmith"
-BINDING_NAME_BAGSMITH_MARKJUNK = "Mark as Junk"
-BINDING_NAME_BAGSMITH_TRAVEL = "Toggle Travel Mode"
-BINDING_NAME_BAGSMITH_CURRENCY = "Toggle Currency Drawer"
-BINDING_NAME_BAGSMITH_FAVORITE = "Favorite Item"
-BINDING_NAME_BAGSMITH_CURRENCYITEM = "Track as Currency"
-BINDING_NAME_BAGSMITH_MOVESECTION = "Move to Section"
-BINDING_NAME_BAGSMITH_CONFIRMKEY = "Confirm Prompts (hold)"
+BINDING_NAME_BAGSMITH_MARKJUNK = L["Mark as Junk"]
+BINDING_NAME_BAGSMITH_TRAVEL = L["Toggle Travel Mode"]
+BINDING_NAME_BAGSMITH_CURRENCY = L["Toggle Currency Drawer"]
+BINDING_NAME_BAGSMITH_FAVORITE = L["Favorite Item"]
+BINDING_NAME_BAGSMITH_CURRENCYITEM = L["Track as Currency"]
+BINDING_NAME_BAGSMITH_MOVESECTION = L["Move to Section"]
+BINDING_NAME_BAGSMITH_CONFIRMKEY = L["Confirm Prompts (hold)"]
 
 KB.LIST = {
-	{ "BAGSMITH_MARKJUNK", "Mark as Junk", "The item under the pointer, in either view." },
-	{ "BAGSMITH_FAVORITE", "Favorite Item", "The item under the pointer, in either view." },
-	{ "BAGSMITH_CURRENCYITEM", "Track as Currency", "The item under the pointer, in either view." },
-	{ "BAGSMITH_MOVESECTION", "Move to Section", "Opens the item menu for the item under the pointer, with its sections already out." },   -- (2.5.0-beta17: the list beside the menu)
-	{ "BAGSMITH_TRAVEL", "Toggle Travel Mode" },
-	{ "BAGSMITH_CURRENCY", "Toggle Currency Drawer" },
-	{ "CLICK BagSmithDisenchantButton:LeftButton", "Disenchant Next Item", "In the Disenchant Helper: the same as clicking its Disenchant button." },
-	{ "BAGSMITH_CONFIRMKEY", "Confirm Prompts (hold)", "With Confirm set to Custom (Automations > Prompts): a yes/no box that appears while this key is held is confirmed." },
+	{ "BAGSMITH_MARKJUNK", L["Mark as Junk"], L["The item under the pointer, in either view."] },
+	{ "BAGSMITH_FAVORITE", L["Favorite Item"], L["The item under the pointer, in either view."] },
+	{ "BAGSMITH_CURRENCYITEM", L["Track as Currency"], L["The item under the pointer, in either view."] },
+	{ "BAGSMITH_MOVESECTION", L["Move to Section"], L["Opens the item menu for the item under the pointer, with its sections already out."] },   -- (2.5.0-beta17: the list beside the menu)
+	{ "BAGSMITH_TRAVEL", L["Toggle Travel Mode"] },
+	{ "BAGSMITH_CURRENCY", L["Toggle Currency Drawer"] },
+	{ "CLICK BagSmithDisenchantButton:LeftButton", L["Disenchant Next Item"], L["In the Disenchant Helper: the same as clicking its Disenchant button."] },
+	{ "BAGSMITH_CONFIRMKEY", L["Confirm Prompts (hold)"], L["With Confirm set to Custom (Automations > Prompts): a yes/no box that appears while this key is held is confirmed."] },
 }
 -- The custom confirm key: the binding runs on press and release, so BagSmith knows when it is held.
 function BagSmith_ConfirmKey(keystate)
@@ -46,7 +47,7 @@ function BagSmith_ToggleCurrency() if ns.ready then ns.Window:Show(); ns.Drawer:
 -- A key's name spelled out: "CTRL-SHIFT-J" -> "Ctrl-Shift-J", "SPACE" ->
 -- "Space". (The game's own GetBindingText abbreviates on this client:
 -- "c-J".) Modifiers in the usual order, then the game's name for the key.
-local MOD = { CTRL = "Ctrl", SHIFT = "Shift", ALT = "Alt", META = "Cmd" }
+local MOD = { CTRL = L["Ctrl"], SHIFT = L["Shift"], ALT = L["Alt"], META = L["Cmd"] }
 local ORDER = { "CTRL", "SHIFT", "ALT", "META" }
 function KB:Pretty(key)
 	if not key or key == "" then return nil end
@@ -117,7 +118,7 @@ end
 -- single bag's) that isn't a bare function key: the game's stock second key for the backpack is F12 and for the bags
 -- F8 to F11, so a player whose own key is on Open All Bags (Tab, say) with F12 left on Toggle Backpack reads Tab, not
 -- F12. With nothing but function keys, the first of them.
-KB.BAG_LABEL = "Open with the Bag Keybind (%s)"
+KB.BAG_LABEL = L["Open with the Bag Keybind (%s)"]
 function KB:MainBagKey(keys)
 	for _, k in ipairs(keys) do if not k:match("^F%d+$") then return k end end
 	return keys[1]
@@ -128,21 +129,21 @@ local function gameName(action, fallback)
 end
 function KB:BagKeyWords()
 	local keys = KB:BagKeys() or { "B" }
-	local where = "You can still open BagSmith from the minimap button or /bs."
+	local where = L["You can still open BagSmith from the minimap button or /bs."]
 	if #keys == 0 then
-		return KB.BAG_LABEL:format("Not Set"),
-			("No key opens your bags right now. Set one in the game's Key Bindings, under %s or %s. %s"):format(
-				gameName("TOGGLEBACKPACK", "Toggle Backpack"), gameName("OPENALLBAGS", "Open All Bags"), where)
+		return KB.BAG_LABEL:format(L["Not Set"]),
+			L["No key opens your bags right now. Set one in the game's Key Bindings, under %s or %s. %s"]:format(
+				gameName("TOGGLEBACKPACK", L["Toggle Backpack"]), gameName("OPENALLBAGS", L["Open All Bags"]), where)
 	end
 	local main = KB:MainBagKey(keys)
 	return KB.BAG_LABEL:format(main),
-		("Turn off to keep Blizzard's bags on %s%s. %s"):format(main, #keys > 1 and " and your other bag keys" or "", where)
+		(#keys > 1 and L["Turn off to keep Blizzard's bags on %s and your other bag keys. %s"] or L["Turn off to keep Blizzard's bags on %s. %s"]):format(main, where)
 end
 
 -- Bind a key (the game's form, "ALT-CTRL-SHIFT-K") to an action, replacing
 -- the action's old keys. Returns a message to show, or nil.
 function KB:Set(action, key)
-	if InCombatLockdown() then return "Key bindings can't be changed during combat." end
+	if InCombatLockdown() then return L["Key bindings can't be changed during combat."] end
 	local old = GetBindingAction and GetBindingAction(key)
 	local previous = {}
 	for _, k in ipairs({ GetBindingKey(action) }) do if k and k ~= "" then previous[#previous + 1] = k end end
@@ -151,15 +152,15 @@ function KB:Set(action, key)
 		-- The game refused the key: put the old binding back, save nothing.
 		for _, k in ipairs(previous) do SetBinding(k, action) end
 		if old and old ~= "" then SetBinding(key, old) end
-		return "That key can't be used for this."
+		return L["That key can't be used for this."]
 	end
 	SaveBindings(GetCurrentBindingSet())
 	if old and old ~= "" and old ~= action then
-		return ("%s was %s; it's now %s."):format(KB:Pretty(key), actionName(old), actionName(action))
+		return L["%s was %s; it's now %s."]:format(KB:Pretty(key), actionName(old), actionName(action))
 	end
 end
 function KB:Clear(action)
-	if InCombatLockdown() then return "Key bindings can't be changed during combat." end
+	if InCombatLockdown() then return L["Key bindings can't be changed during combat."] end
 	for _, k in ipairs({ GetBindingKey(action) }) do if k and k ~= "" then SetBinding(k, nil) end end
 	SaveBindings(GetCurrentBindingSet())
 end
@@ -199,7 +200,7 @@ function KB:Capture(action, done)
 			local existing = GetBindingAction and GetBindingAction(full)
 			if existing and existing ~= "" and existing ~= act and ns.Confirm then
 				local was, now = actionName(existing), actionName(act)
-				ns.Confirm(nil, ("%s is bound to %s. Bind it to %s instead? %s will be unbound."):format(KB:Pretty(full), was, now, was),
+				ns.Confirm(nil, L["%s is bound to %s. Bind it to %s instead? %s will be unbound."]:format(KB:Pretty(full), was, now, was),
 					function() local msg = KB:Set(act, full); if cb then cb(msg or true) end end,
 					function() if cb then cb(nil) end end)
 				return

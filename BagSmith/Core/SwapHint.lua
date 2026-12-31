@@ -35,10 +35,11 @@
 	handler, just before the hook, which claims it (see Hint:OnBagButton).
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local Hint = {}
 ns.SwapHint = Hint
 
-Hint.TEXT = "The game can't swap a bag into the slot of the bag it's stored in. Move the new bag out of that bag first."
+Hint.TEXT = L["The game can't swap a bag into the slot of the bag it's stored in. Move the new bag out of that bag first."]
 local WINDOW = 10     -- seconds a picked-up bag is remembered
 local THROTTLE = 3    -- seconds between two hints
 local HOLD, FADE = 8, 1.5   -- the on-screen message: full strength, then fading out
@@ -118,7 +119,7 @@ local function slotUnderPointer()
 	if GetMouseFoci then list = GetMouseFoci() elseif GetMouseFocus then list = { GetMouseFocus() } end
 	for _, f in ipairs(list or {}) do
 		if type(f) == "table" then
-			if f.invID then return { inv = f.invID }, "Bank Bags slot" end
+			if f.invID then return { inv = f.invID }, L["Bank Bags slot"] end
 			local name = f.GetName and f:GetName()
 			local n = name and name:match("^CharacterBag(%d)Slot$")
 			if n then return { bag = tonumber(n) + 1 }, name end
@@ -187,16 +188,16 @@ end
 -- is said in chat and on screen, and N is left in Y's slot, from where the player's own drag works.
 ------------------------------------------------------------------------
 Hint.SWAP_STEP, Hint.SWAP_TRIES = 0.25, 12
-local SWAP_LABEL = "Swapping bags"
-Hint.NO_ROOM = "To swap in %s, BagSmith first moves it out of %s, so it needs a free slot in another bag. Free one and drop it again."
-Hint.REFUSED = "The game didn't swap the bags (%s may be too small for what %s holds)."   -- (where N is: only if seen)
-Hint.IN_COMBAT = "Bags can't be swapped in combat. Try again once combat ends."
-Hint.SAME = "%s is the same kind of bag as the one in that slot, so there's nothing to swap."
+local SWAP_LABEL = L["Swapping bags"]
+Hint.NO_ROOM = L["To swap in %s, BagSmith first moves it out of %s, so it needs a free slot in another bag. Free one and drop it again."]
+Hint.REFUSED = L["The game didn't swap the bags (%s may be too small for what %s holds)."]   -- (where N is: only if seen)
+Hint.IN_COMBAT = L["Bags can't be swapped in combat. Try again once combat ends."]
+Hint.SAME = L["%s is the same kind of bag as the one in that slot, so there's nothing to swap."]
 local function itemName(id)
 	local n = id and C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(id)
-	return n or "the new bag"
+	return n or L["the new bag"]
 end
-local function bagLabel(bag) return (ns.BagName and ns:BagName(bag)) or ("bag " .. tostring(bag)) end
+local function bagLabel(bag) return (ns.BagName and ns:BagName(bag)) or L["bag %s"]:format(tostring(bag)) end
 local function equipped(inv) return inv and GetInventoryItemID and GetInventoryItemID("player", inv) or nil end
 -- Where a bag can be set down first: a general bag (not a profession bag, quiver or keyring) other than X.
 local function swapRoom(x)
@@ -281,7 +282,7 @@ function Hint:SwapIn(x, inv, srcSlot, newID, srcBag)
 	-- the new bag's place, named only where BagSmith sees it: the free slot it used, or its own slot
 	local function withNew(text)
 		local w = (seen(newID, y, ys) and bagLabel(y)) or (seen(newID, sb, srcSlot) and bagLabel(sb))
-		return w and (text .. " " .. ("%s is in your %s now."):format(nName, w)) or text
+		return w and (text .. " " .. L["%s is in your %s now."]:format(nName, w)) or text
 	end
 	-- (1.7.1-beta2, the audit's advisory A) one way out after an error: said once, kept for /bs errors (ns:Guard),
 	-- the new bag put back if BagSmith holds it, the swap ended
@@ -289,9 +290,9 @@ function Hint:SwapIn(x, inv, srcSlot, newID, srcBag)
 		pcall(putBack)
 		local ok, held = pcall(cursorItem)
 		if ok and held == oldID then
-			finish(("Something went wrong swapping the bags; %s is on your cursor: set it down in a free slot. See /bs errors."):format(xName), true)
+			finish(L["Something went wrong swapping the bags; %s is on your cursor: set it down in a free slot. See /bs errors."]:format(xName), true)
 		else
-			finish("Something went wrong swapping the bags; see /bs errors.", true)
+			finish(L["Something went wrong swapping the bags; see /bs errors."], true)
 		end
 	end
 	-- every step, check, continuation and timeout runs protected, and nothing runs once the swap is over
@@ -304,7 +305,7 @@ function Hint:SwapIn(x, inv, srcSlot, newID, srcBag)
 	local function bankGone() return bankJob and (not ns.atBank or Hint.bankSession ~= session) end
 	local function stopBank()
 		putBack()
-		finish(withNew(("Stopped swapping in %s: the bank closed."):format(nName)), true)
+		finish(withNew(L["Stopped swapping in %s: the bank closed."]:format(nName)), true)
 	end
 	job.stop = protect(function() if bankGone() then stopBank() end end)
 	-- wait for a condition, then run the next step (called only from protected code; each try is protected too)
@@ -321,7 +322,7 @@ function Hint:SwapIn(x, inv, srcSlot, newID, srcBag)
 		if cursorItem() == newID then holding = newID; ClearCursor(); holding = nil end
 		await(function() return located(newID, sb, srcSlot) and not info(sb, srcSlot).isLocked and not CursorHasItem() end,
 			function() if direct then return step3() end return step2() end,
-			function() finish(("Couldn't swap in %s: it didn't settle back in your %s."):format(nName, bagLabel(sb)), true) end)
+			function() finish(L["Couldn't swap in %s: it didn't settle back in your %s."]:format(nName, bagLabel(sb)), true) end)
 	end
 	-- 2. N to the free slot in another bag
 	step2 = function()
@@ -340,10 +341,10 @@ function Hint:SwapIn(x, inv, srcSlot, newID, srcBag)
 		end
 		if outcome ~= "moved" then
 			putBack()
-			return finish(withNew(("Couldn't move %s out of your %s to swap it in. Try the drag again."):format(nName, bagLabel(x))), true)
+			return finish(withNew(L["Couldn't move %s out of your %s to swap it in. Try the drag again."]:format(nName, bagLabel(x))), true)
 		end
 		await(function() return located(newID, y, ys) and not info(y, ys).isLocked end, step3,
-			function() finish(withNew(("Couldn't swap in %s: the game didn't confirm moving it to your %s."):format(nName, bagLabel(y))), true) end)
+			function() finish(withNew(L["Couldn't swap in %s: the game didn't confirm moving it to your %s."]:format(nName, bagLabel(y))), true) end)
 	end
 	-- 3. N into X's slot
 	step3 = function()
@@ -375,11 +376,11 @@ function Hint:SwapIn(x, inv, srcSlot, newID, srcBag)
 		if outcome == "oldheld" then
 			-- (never put the old bag back by clearing the cursor: it may have nowhere to go; the player sets it down)
 			holding = nil
-			return finish(("Swapped in %s; %s is on your cursor: set it down in a free slot."):format(nName, xName), true)
+			return finish(L["Swapped in %s; %s is on your cursor: set it down in a free slot."]:format(nName, xName), true)
 		end
 		if outcome ~= "put" then
 			putBack()
-			return finish(withNew(("Couldn't swap in %s. Drag it to the bag slot again."):format(nName)), true)
+			return finish(withNew(L["Couldn't swap in %s. Drag it to the bag slot again."]:format(nName)), true)
 		end
 		-- (1.7.1-beta2, F2) the swap is done when the bag slot holds N, whatever the player has picked up meanwhile
 		await(function() return equipped(inv) == newID end, step4,
@@ -387,10 +388,10 @@ function Hint:SwapIn(x, inv, srcSlot, newID, srcBag)
 	end
 	-- 4. say where the old bag went, only where it's seen: settled in the free slot, or on the cursor; else nowhere
 	local function report()
-		if seen(oldID, y, ys) then finish(("Swapped in %s; %s is in your %s now."):format(nName, xName, bagLabel(y)))
+		if seen(oldID, y, ys) then finish(L["Swapped in %s; %s is in your %s now."]:format(nName, xName, bagLabel(y)))
 		elseif cursorItem() == oldID then
-			finish(("Swapped in %s; %s is on your cursor: set it down in a free slot."):format(nName, xName), true)
-		else finish(("Swapped in %s."):format(nName)) end
+			finish(L["Swapped in %s; %s is on your cursor: set it down in a free slot."]:format(nName, xName), true)
+		else finish(L["Swapped in %s."]:format(nName)) end
 	end
 	step4 = function()
 		await(function() return seen(oldID, y, ys) or cursorItem() == oldID end, report, report)
@@ -659,12 +660,12 @@ end)
 -- when no other bag has a free slot to set it down in first; and, for a special bag (a quiver, a herb bag), a worn
 -- bag holding things that can't go in it.
 ------------------------------------------------------------------------
-Hint.MENU_TITLE = "Swap in %s for:"
-Hint.MENU_ROW = "%s (%d slots, %d used)"
-Hint.WHY_SAME = "It is the same kind of bag."
-Hint.WHY_INSIDE = "The new bag is inside this one, and no other bag has a free slot to set it down in first."
-Hint.WHY_KIND = "It holds things that can't go in that kind of bag."
-Hint.MENU_STALE = "Your bags changed while the menu was open, so nothing was swapped."
+Hint.MENU_TITLE = L["Swap in %s for:"]
+Hint.MENU_ROW = L["%s (%d slots, %d used)"]
+Hint.WHY_SAME = L["It is the same kind of bag."]
+Hint.WHY_INSIDE = L["The new bag is inside this one, and no other bag has a free slot to set it down in first."]
+Hint.WHY_KIND = L["It holds things that can't go in that kind of bag."]
+Hint.MENU_STALE = L["Your bags changed while the menu was open, so nothing was swapped."]
 -- (the bank by BagSmith's own word, ns.atBank: the game's BankFrame is BagSmith's to hide or keep while it stands in for it)
 local AWAY = { "MerchantFrame", "MailFrame", "TradeFrame", "AuctionHouseFrame", "AuctionFrame", "GuildBankFrame" }
 local function atAWindow()
@@ -805,7 +806,7 @@ ns:On("BAG_UPDATE", function() Hint:RecheckOffer("a bag changed") end)
 -- (2.5.0-beta15) The same list from the bag's own menu (More Actions, or Alt+click): "Swap In For...", there while every
 -- bag slot is full (with one empty, Use or a right-click equips the bag). CanOfferFor: whether the entry belongs in the
 -- menu now; OfferFor: the list, as a new attempt (an older offer is void), beside the bag's button.
-Hint.MENU_ENTRY = "Swap In For..."
+Hint.MENU_ENTRY = L["Swap In For..."]
 function Hint:CanOfferFor(bag, slot, id)
 	if self.swapping or InCombatLockdown() or atAWindow() or CursorHasItem() then return false end
 	if not (bag and slot and isBag(id)) then return false end

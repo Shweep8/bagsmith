@@ -37,6 +37,7 @@
 	load check has to know it: ns.EXTRA_COLS there.
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local Columns = {}
 ns.Columns = Columns
 
@@ -74,7 +75,7 @@ function Columns:Width(key) local d = self.defs[key]; return d and d.width or ni
 function Columns:Available(key)
 	local d = self.defs[key]
 	if not d then return true end
-	if d.off then return false, "This column ran into errors, so it is off until you reload." end
+	if d.off then return false, L["This column ran into errors, so it is off until you reload."] end
 	if not d.available then return true end
 	local ok, yes, why = pcall(d.available)
 	if not ok then return false end
@@ -213,7 +214,7 @@ end
 Columns.MAX_ADDON = 8        -- columns from other addons, in all
 Columns.CACHE_MAX = 4000     -- answers kept for one column before they are all forgotten and asked again
 Columns.TEXT_MAX = 200       -- bytes of a cell's text kept (room for a color code or a small picture's markup)
-Columns.ADDON_TIP = "Added by another addon."
+Columns.ADDON_TIP = L["Added by another addon."]
 local addonCount = 0
 local refusedSaid = {}
 local function refuse(id, why)

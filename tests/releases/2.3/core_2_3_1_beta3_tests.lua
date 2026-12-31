@@ -81,7 +81,7 @@ for _, skin in ipairs({ "modern", "classic" }) do
 	local c = P.REMINDER_COLOR
 	local hex = ("%02x%02x%02x"):format(math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5))
 	local red = P.HeightHelp("")
-	check(P.AUTO.heightTradeoff == LINE, skin .. ": the line, as he settled it")
+	check(P.AUTO.heightTradeoff:gsub(" %%s", "") == LINE, skin .. ": the line, as he settled it")
 	check(red:find("|cff" .. hex, 1, true) ~= nil and red:find("Travel Mode |T" .. P.SIGNPOST, 1, true) ~= nil and plain(red:gsub("|T[^|]*|t ?", "")) == "\n" .. LINE,
 		skin .. ": in the Tabs page's reminder red, the signpost right after \"Travel Mode\"")
 	check(P.AUTO.heightCheck == nil and P.AUTO.widthCheck == nil, skin .. ": the checkboxes' own help lines are gone with them")

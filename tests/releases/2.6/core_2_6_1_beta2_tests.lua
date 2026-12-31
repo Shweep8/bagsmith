@@ -328,7 +328,7 @@ do
 	check(e.v == "2.7.0" and #e.items == 6 and e.opens == nil, "the newest card is 2.7's: six items, opening by itself as a new release does")   -- (by design since 2.7.0-beta8: Shweep, "yes can fold 4 into 3" and "keep the new ones": hiding the button is the button's own last sentence, and three items follow it; six in all)
 	local all = table.concat(e.items, " ") .. " " .. e.note
 	check(not all:find("\226\128\148", 1, true) and not all:find("add%-on") and not all:find("in a fight", 1, true) and not all:find("Gamepad", 1, true), "in the words players know")
-	local panel = readAll("BagSmith/Frames/SettingsPanel.lua")
+	local panel = dofile("tests/plainwords.lua")(readAll("BagSmith/Frames/SettingsPanel.lua"))
 	check(panel:find([[self:Check("hideBlizzBagsBtn", "Hide the Blizzard's Bags Button", "Hides the 'Blizzard's Bags' button at the top right of your bags.")]], 1, true) ~= nil,
 		"the setting's help is plain: it names the button and where it is (Shweep: \"the setting description is hard to understand for this\")")
 	-- the icon: the W a shade darker than the infinity across it (Shweep: "ever so slightly make the W darker, like 5% keep

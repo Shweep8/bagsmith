@@ -17,6 +17,7 @@
 	view only while one is open, and the footer offers to show them.
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local S = {}
 ns.Sections = S
 
@@ -29,18 +30,18 @@ for _, k in ipairs(ns.GEAR_KINDS) do S.BUILTIN[#S.BUILTIN + 1] = ns.GEAR_ID[k] e
 local BUILTIN_SET = {}
 for _, id in ipairs(S.BUILTIN) do BUILTIN_SET[id] = true end
 S.BUILTIN_SET = BUILTIN_SET
-local SPECIAL_LABEL = { ["~recent"] = "Recent Items", ["~fav"] = "Favorites", ["~gs"] = "Gear Sets", ["~ky"] = "Keys", ["~rb"] = "Reagent Bag Slot", Junk = "Junk",
-	["~all"] = "All Items" }   -- (1.10.0-beta10) All Items has a place in Section Order
+local SPECIAL_LABEL = { ["~recent"] = L["Recent Items"], ["~fav"] = L["Favorites"], ["~gs"] = L["Gear Sets"], ["~ky"] = L["Keys"], ["~rb"] = L["Reagent Bag Slot"], Junk = L["Junk"],
+	["~all"] = L["All Items"] }   -- (1.10.0-beta10) All Items has a place in Section Order
 
 function S:Customs() return (ns.db and ns.db.customSections) or {} end
 -- (1.10.0-beta11) Sections to start from (Settings > Custom Sections): each opens the editor with its name and rules
 -- filled in, for the player to look over and create. Types by the game's own numbers (Trade Goods 7: Cloth 5, Herb
 -- 9, as Shweep's game lists them), so they read in the player's language.
 S.EXAMPLES = {
-	{ name = "Cloth", rules = { mode = "all", rows = { { k = "type", v = { "7:5" } } } } },
-	{ name = "Herbs", rules = { mode = "all", rows = { { k = "type", v = { "7:9" } } } } },
-	{ name = "Gear to Sell", rules = { mode = "all", rows = { { k = "bind", v = { "boe" } }, { k = "usable", v = { "yes" }, n = true } } } },
-	{ name = "Food and Drink", rules = { mode = "all", rows = { { k = "cons", v = { "Food", "Drink" } } } } },
+	{ name = L["Cloth"], rules = { mode = "all", rows = { { k = "type", v = { "7:5" } } } } },
+	{ name = L["Herbs"], rules = { mode = "all", rows = { { k = "type", v = { "7:9" } } } } },
+	{ name = L["Gear to Sell"], rules = { mode = "all", rows = { { k = "bind", v = { "boe" } }, { k = "usable", v = { "yes" }, n = true } } } },
+	{ name = L["Food and Drink"], rules = { mode = "all", rows = { { k = "cons", v = { "Food", "Drink" } } } } },
 }
 -- Pinned sections (1.4.0): item sections (built-in or custom) shown at the top, after Recent; in All view their
 -- items leave the main list for their own section. By Bag ignores pins.
@@ -101,7 +102,7 @@ end
 function S:CanTake(id) return BUILTIN_SET[id] or self:IsCustom(id) or false end
 -- (1.7.0-beta10, Shweep) While Split Gear by Binding splits anything out, Gear holds what's left and reads "Gear: Other",
 -- beside Gear: Soulbound and Gear: BoE. (The Gear tab and the category filter keep "Gear": they cover all of it.)
-S.GEAR_OTHER = "Gear: Other"
+S.GEAR_OTHER = L["Gear: Other"]
 function S:GearSplitOn()
 	for _, id in pairs(ns.GEAR_ID) do if self:ConsSplitActive(id) then return true end end
 	return false
@@ -246,8 +247,8 @@ function S:SetOnSheet(id, sheet, on)
 	if on and not at then
 		-- (1.11.0-beta5, the beta4 audit's B4-1) only onto a sheet there is: a window left open on one that was since
 		-- renamed or deleted writes nothing (taking a name off a list is always allowed)
-		if not self:IsTabChoice(sheet) then return false, "That tab isn't there any more, so nothing was changed." end
-		if #list >= S.MAX_SHEETS then return false, ("A section can be set to %d tabs at most."):format(S.MAX_SHEETS) end
+		if not self:IsTabChoice(sheet) then return false, L["That tab isn't there any more, so nothing was changed."] end
+		if #list >= S.MAX_SHEETS then return false, L["A section can be set to %d tabs at most."]:format(S.MAX_SHEETS) end
 		list[#list + 1] = sheet
 	elseif not on and at then
 		table.remove(list, at)
@@ -259,12 +260,12 @@ end
 -- Where a section shows, said from one sheet: "every sheet", "only here", "here and Gear", "only on Gear and Bank".
 function S:SheetNote(id, sheet)
 	local list = self:Sheets(id)
-	if not list then return "every tab" end
+	if not list then return L["every tab"] end
 	local others, here = {}, false
 	for _, name in ipairs(list) do if name == sheet then here = true else others[#others + 1] = name end end
-	if here and #others == 0 then return "only here" end
-	if here then return "here and " .. self:SheetsText(others) end
-	return "only on " .. self:SheetsText(others)
+	if here and #others == 0 then return L["only here"] end
+	if here then return L["here and %s"]:format(self:SheetsText(others)) end
+	return L["only on %s"]:format(self:SheetsText(others))
 end
 -- The section a record is in on one tab. The same as rec.cat unless one of your sections only shows on some sheets.
 function S:CatOn(rec, sheet)
@@ -312,8 +313,7 @@ function S:SheetsText(sheets)
 	if type(sheets) ~= "table" or #sheets == 0 then return "" end
 	local names = {}
 	for i, id in ipairs(sheets) do names[i] = self:TabLabel(id) end
-	if #names <= 2 then return table.concat(names, " and ") end
-	return table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names]
+	return ns.AndList(names)
 end
 -- Is this item on that tab at all, before a search or the Filter button? bank: the record is in the bank. memo: a
 -- table a caller keeps while it asks about many items, so a sheet's filters are read once.
@@ -379,7 +379,7 @@ function S:SheetDeleted(name)
 			if #c.sheets == 0 then
 				c.sheets = nil
 				-- (2.3.0-beta1, the plain-words pass, batch 2 #11)
-				ns:Print("The section \"%s\" was only shown on the tab %s. It now shows on every tab.", c.name, name)
+				ns:Print(L["The section \"%s\" was only shown on the tab %s. It now shows on every tab."], c.name, name)
 			end
 		end
 	end
@@ -453,24 +453,24 @@ local function cleanName(name)
 	return name:sub(1, 40)
 end
 function S:NameTaken(name, except)
-	local low = name:lower()
+	local low = ns.Lower(name)
 	-- (1.5.0-beta9: Split Consumables' names count only while in use, so a section of your own can be called "Potions")
-	for _, id in ipairs(S.BUILTIN) do if (not ns.PARENT_CAT[id] or self:ConsSplitActive(id)) and (ns.CAT_LABEL[id] or id):lower() == low then return true end end
-	for _, l in pairs(SPECIAL_LABEL) do if l:lower() == low then return true end end
-	if self:GearSplitOn() and S.GEAR_OTHER:lower() == low then return true end   -- (1.7.0-beta10)
-	for _, c in ipairs(self:Customs()) do if c.id ~= except and c.name:lower() == low then return true end end
+	for _, id in ipairs(S.BUILTIN) do if (not ns.PARENT_CAT[id] or self:ConsSplitActive(id)) and ns.Lower(ns.CAT_LABEL[id] or id) == low then return true end end
+	for _, l in pairs(SPECIAL_LABEL) do if ns.Lower(l) == low then return true end end
+	if self:GearSplitOn() and ns.Lower(S.GEAR_OTHER) == low then return true end   -- (1.7.0-beta10)
+	for _, c in ipairs(self:Customs()) do if c.id ~= except and ns.Lower(c.name) == low then return true end end
 	return false
 end
 -- Returns the new section's id, or nil and why not.
 function S:Create(name)
 	name = cleanName(name)
-	if not name then return nil, "Enter a name first." end
-	if self:NameTaken(name) then return nil, "There's already a section with that name." end
+	if not name then return nil, L["Enter a name first."] end
+	if self:NameTaken(name) then return nil, L["There's already a section with that name."] end
 	-- Never reuse an id: old sheets, filters and collapse state may still name it.
 	local n = (ns.db.sectionNextId or 1) - 1
 	for _, c in ipairs(self:Customs()) do local k = tonumber(c.id:match("^c(%d+)$")); if k and k > n then n = k end end
 	n = math.floor(n)
-	if n < 0 or n >= (ns.MAX_SECTION_ID or 999999) then return nil, "No more sections can be made in this profile." end
+	if n < 0 or n >= (ns.MAX_SECTION_ID or 999999) then return nil, L["No more sections can be made in this profile."] end
 	local id = ("c%d"):format(n + 1)
 	ns.db.sectionNextId = n + 2
 	table.insert(ns.db.customSections, { id = id, name = name })
@@ -497,7 +497,7 @@ function S:Rules(id) local c = self:Custom(id); return c and c.rules or nil end
 function S:CreateWithRules(name, rules)
 	local clean = ns.Rules and ns.Rules.Clean(rules)
 	-- (2.3.0-beta1, the plain-words pass, batch 5 #8 and audit #14)
-	if not clean then return nil, "Check at least one thing for the items to have in common." end
+	if not clean then return nil, L["Check at least one thing for the items to have in common."] end
 	local id, why = self:Create(name)
 	if not id then return nil, why end
 	self:SetRules(id, clean)
@@ -531,23 +531,23 @@ function S:PreviewRules(rules, skip, sheets)
 	-- why the item doesn't land in the section on one tab (nil: it does)
 	local function whyNot(rec, sheet)
 		local own = rec.ownCat or ns:Categorize(rec)
-		if ns.Junk and ns.Junk:Marked(rec.itemID) then return "You marked it as junk" end
-		if own == "Junk" or rec.quality == 0 then return "Grey items always go to Junk" end
-		if own == "Keys" then return "Keys always stay in Keys" end   -- (2.4.1)
-		if ns.db.favSection and ns.Marks and ns.Marks:IsFavorite(rec.itemID) then return "You starred it, so it stays in Favorites" end
-		if ns.GearSets and ns.GearSets:Showing() and ns.GearSets:SetsOf(rec) then return "It's in a gear set" end
+		if ns.Junk and ns.Junk:Marked(rec.itemID) then return L["You marked it as junk"] end
+		if own == "Junk" or rec.quality == 0 then return L["Grey items always go to Junk"] end
+		if own == "Keys" then return L["Keys always stay in Keys"] end   -- (2.4.1)
+		if ns.db.favSection and ns.Marks and ns.Marks:IsFavorite(rec.itemID) then return L["You starred it, so it stays in Favorites"] end
+		if ns.GearSets and ns.GearSets:Showing() and ns.GearSets:SetsOf(rec) then return L["It's in a gear set"] end
 		local moved = self:MovedTo(rec.itemID)
 		if moved and moved ~= skip then
 			-- (a section you put it in only keeps it where that section is shown)
 			local c = self:Custom(moved)
-			if not c or self:OnSheet(c, sheet) then return ("You put it in %s yourself"):format(self:Label(moved)) end
+			if not c or self:OnSheet(c, sheet) then return L["You put it in %s yourself"]:format(self:Label(moved)) end
 		elseif moved then
 			return nil
 		end
 		-- a rule section above this one (every one, for a new section) that is shown here gets it first
 		for i, c in ipairs(order) do
 			if at and i >= at then break end
-			if c.rules and c.id ~= skip and self:OnSheet(c, sheet) and Rules:Fits(c.rules, rec) then return ("%s is higher on your list"):format(c.name) end
+			if c.rules and c.id ~= skip and self:OnSheet(c, sheet) and Rules:Fits(c.rules, rec) then return L["%s is higher on your list"]:format(c.name) end
 		end
 		return nil
 	end
@@ -601,9 +601,9 @@ end
 function S:Rename(id, name)
 	local c = self:Custom(id)
 	name = cleanName(name)
-	if not c then return nil, "That section is gone." end
-	if not name then return nil, "Enter a name first." end
-	if self:NameTaken(name, id) then return nil, "There's already a section with that name." end
+	if not c then return nil, L["That section is gone."] end
+	if not name then return nil, L["Enter a name first."] end
+	if self:NameTaken(name, id) then return nil, L["There's already a section with that name."] end
 	c.name = name
 	ns:Fire("SETTINGS_CHANGED", "customSections")
 	return true
@@ -640,7 +640,7 @@ function S:Delete(id)
 		for _, sh in ipairs(ns.db[key] or {}) do
 			if type(sh.f) == "table" and ns.DropFilterSection(sh.f, id) then
 				-- (2.3.0-beta1, the plain-words pass, batch 2 #11 and audit #23)
-				ns:Print("The tab \"%s\" was filtered by the section %s. It now shows every section.", sh.n or "?", label)
+				ns:Print(L["The tab \"%s\" was filtered by the section %s. It now shows every section."], sh.n or "?", label)
 			end
 		end
 	end

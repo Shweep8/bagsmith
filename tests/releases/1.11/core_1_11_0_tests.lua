@@ -39,7 +39,7 @@ end
 
 do
 	-- the names the changelog uses are the ones on the Helper's buttons and band
-	local src = slurp("BagSmith/Core/Disenchant.lua")
+	local src = dofile("tests/plainwords.lua")(slurp("BagSmith/Core/Disenchant.lua"))
 	check(src:find('ns.TextButton(f.cur, "Disenchant Anyway"', 1, true) and src:find('ns.TextButton(f.cur, "Hold Back"', 1, true) and src:find('"Held Back (%d)"', 1, true),
 		"Disenchant Anyway, Hold Back and Held Back are what the Helper itself says")
 end

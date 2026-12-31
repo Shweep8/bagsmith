@@ -15,6 +15,7 @@ CreateFrame = function()
 	frames[#frames + 1] = f
 	return f
 end
+assert(loadfile("BagSmith/Core/Locale.lua"))("BagSmith", ns)   -- (2.8.0-beta1) the words come first, as in the TOC
 assert(loadfile("BagSmith/Core/Buttons.lua"))("BagSmith", ns)
 local B = ns.Buttons
 

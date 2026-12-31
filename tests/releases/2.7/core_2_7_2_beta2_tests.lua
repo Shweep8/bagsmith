@@ -490,8 +490,8 @@ do
 	check(HELP:find("In 'Compact View' the header shows a coin", 1, true) and not HELP:find("At smaller widths", 1, true), "it says where the coin is: 'Compact View', no longer \"at smaller widths\"")
 	check(HELP:find("hover or click it for the values", 1, true) ~= nil, "and how to read it")
 	check(not HELP:find("\226\128\148") and not HELP:find("\226\128\147") and not HELP:find("add%-on") and not HELP:find('"', 1, true), "plain words: no dashes, addon, single quotes for the view's name")
-	local src = slurp("BagSmith/Frames/SettingsPanel.lua")
-	check(select(2, src:gsub('self:Check%("sectionValues"', "")) == 1 and src:find('self:Check("sectionValues", "Show Section Values", "Each section\'s header shows', 1, true) and src:find(', { info = true })', 1, true), "one row for it in the source, its help behind an (i)")
+	local src = dofile("tests/plainwords.lua")(slurp("BagSmith/Frames/SettingsPanel.lua"))
+	check(select(2, src:gsub('self:Check%("sectionValues"', "")) == 1 and src:find('self:Check("sectionValues", "Show Section Values", ("Each section\'s header shows', 1, true) and src:find(', { info = true })', 1, true), "one row for it in the source, its help behind an (i)")
 	local rowLine = src:match('\n(%s*self:Check%("sectionValues"[^\n]*)') or ""
 	check(rowLine ~= "" and not rowLine:find("At smaller widths", 1, true) and rowLine:find("In 'Compact View' the header shows a coin", 1, true), "the old sentence about smaller widths is gone from the row")
 	-- what the help says is so: the coin in Compact View tells the values on a hover and on a click
@@ -541,7 +541,7 @@ do
 	-- the patch has its card; none had been asked for until then)
 	check(select(2, slurp("BagSmith/Frames/WhatsNew.lua"):gsub('v = "2%.7%.2"', "")) == 1, "one What's New entry for the patch")
 	-- nothing new in Settings: no NEW tag owed
-	local settings = slurp("BagSmith/Frames/SettingsPanel.lua")
+	local settings = dofile("tests/plainwords.lua")(slurp("BagSmith/Frames/SettingsPanel.lua"))
 	check(not settings:find("LANE_LINE", 1, true) and not settings:find('["2.7.2"]', 1, true), "no setting for it, and nothing added to Settings in 2.7.2")
 	local view = slurp("BagSmith/Frames/ViewList.lua")
 	check(view:find('formats[#formats + 1] = under; names[#names + 1] = "under"', 1, true) and view:find('names[#names + 1] = "coin"', 1, true)

@@ -18,6 +18,9 @@
 	far enough that all tabbed releases count as unseen.
 --]]
 local ADDON, ns = ...
+-- (2.8.0-beta1) The window's own words are in the language in use. The cards are in English, on purpose: they are read
+-- once, and there are many of them.
+local L = ns.L
 local WN = {}
 ns.WhatsNew = WN
 
@@ -559,7 +562,7 @@ local function create()
 	f.logo:SetPoint("TOPLEFT", PAD, -PAD)
 	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	f.title:SetPoint("LEFT", f.logo, "RIGHT", 10, 0); f.title:SetPoint("RIGHT", f, "RIGHT", -36, 0); f.title:SetJustifyH("LEFT")
-	f.close = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() WN:Close() end)
+	f.close = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", L["Close"], function() WN:Close() end)
 	ns.WindowCloseIcon(f.close)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.close:SetSize(22, 22); f.close:SetPoint("TOPRIGHT", -8, -8)
 	f.lines = {}
@@ -584,7 +587,7 @@ local function create()
 	f.content:SetScript("OnHyperlinkClick", function(_, link) WN.OnLink(link) end)
 	f.content:SetScript("OnHyperlinkEnter", function(self, link)
 		if ns.HelpTipsOK() and tostring(link):find("^bagsmith:settings:") then
-			GameTooltip:SetOwner(self, "ANCHOR_CURSOR"); ns.TipText(GameTooltip, "Click to go there in Settings"); GameTooltip:Show()
+			GameTooltip:SetOwner(self, "ANCHOR_CURSOR"); ns.TipText(GameTooltip, L["Click to go there in Settings"]); GameTooltip:Show()
 		end
 	end)
 	f.content:SetScript("OnHyperlinkLeave", function() GameTooltip:Hide() end)
@@ -612,15 +615,15 @@ local function create()
 	f.fieldText:SetJustifyH("LEFT"); f.fieldText:SetWordWrap(false)
 	f.field:SetScript("OnClick", function() WN:StartCopy() end)
 	f.field:SetScript("OnEnter", function(b)
-		if ns.HelpTipsOK() then GameTooltip:SetOwner(b, "ANCHOR_TOP"); ns.TipText(GameTooltip, WN.URL, 1, 1, 1); ns.TipLine(GameTooltip, "Click to copy", 0.6, 0.6, 0.6); GameTooltip:Show() end
+		if ns.HelpTipsOK() then GameTooltip:SetOwner(b, "ANCHOR_TOP"); ns.TipText(GameTooltip, WN.URL, 1, 1, 1); ns.TipLine(GameTooltip, L["Click to copy"], 0.6, 0.6, 0.6); GameTooltip:Show() end
 	end)
 	f.field:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	f.copy = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-copy.tga", "Copy the address", function() WN:StartCopy() end)
+	f.copy = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-copy.tga", L["Copy the address"], function() WN:StartCopy() end)
 	f.copy:SetSize(22, 22)
 	-- The Discord: an icon (the address shows, ready to copy, like the About page's).
-	f.discord = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-discord.tga", "Join the BagSmith Discord", function()
-		local L = ns.SettingsPanel and ns.SettingsPanel.LINKS and ns.SettingsPanel.LINKS.discord
-		ns.ShowLink("Discord", L and L.url or "https://discord.gg/uYfcHPkcar")
+	f.discord = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-discord.tga", L["Join the BagSmith Discord"], function()
+		local link = ns.SettingsPanel and ns.SettingsPanel.LINKS and ns.SettingsPanel.LINKS.discord
+		ns.ShowLink("Discord", link and link.url or "https://discord.gg/uYfcHPkcar")
 	end)
 	f.discord:SetSize(22, 22)
 	if f.discord.icon and f.discord.icon.SetVertexColor then f.discord.icon:SetVertexColor(1, 1, 1) end
@@ -640,12 +643,12 @@ local function create()
 	f.url:SetScript("OnKeyDown", function(box, key)
 		if key == "C" and ((IsControlKeyDown and IsControlKeyDown()) or (IsMetaKeyDown and IsMetaKeyDown())) then
 			f.copied = true
-			f.copyHint:SetText("Copied!")
+			f.copyHint:SetText(L["Copied!"])
 			local token = f.copyToken   -- this copy request only (a newer one keeps its own field)
 			C_Timer.After(1.2, function() if f.copyToken ~= token then return end f.copied = nil; box:ClearFocus(); WN:EndCopy() end)
 		end
 	end)
-	f.gotIt = ns.TextButton(f, "Got It", 90, function() WN:Close() end)
+	f.gotIt = ns.TextButton(f, L["Got It"], 90, function() WN:Close() end)
 	f.gotIt:SetHeight(22)
 	f.gotIt:SetPoint("BOTTOMRIGHT", -PAD, PAD)
 	f.classicSpec = {
@@ -728,8 +731,8 @@ local function tabLabel(e)
 	if p[3] > 0 then return ("%d.%d.%d"):format(p[1], p[2], p[3]) end
 	return ("%d.%d"):format(p[1], p[2])
 end
-WN.INTRO = "Highlights from recent major updates."   -- (no count: fine while fewer than five exist)
-WN.CHANGELOG_LINE = "|cfffac775Previous Updates & Patches:|r See full changelog @ CurseForge:"
+WN.INTRO = L["Highlights from recent major updates."]   -- (no count: fine while fewer than five exist)
+WN.CHANGELOG_LINE = L["|cfffac775Previous Updates & Patches:|r See full changelog @ CurseForge:"]
 local ITEM_GAP, INDENT, MAX_SCREEN = 6, 10, 0.85
 local NOTE_GAP = 22   -- (1.9.8-beta2) the room above an entry's note: set apart from the bullets, a line or two down
 WN.NOTE_GAP = NOTE_GAP
@@ -843,8 +846,8 @@ WN.LINK_COLOR = "|cff8cc8ff"
 local function pageAt(s, i, labels)
 	local best
 	for _, p in ipairs(labels) do
-		local L = p[2]
-		if s:sub(i, i + #L - 1) == L and not s:sub(i + #L, i + #L):find("^[%w]") and (not best or #L > #best[2]) then best = p end
+		local name = p[2]
+		if s:sub(i, i + #name - 1) == name and not s:sub(i + #name, i + #name):find("^[%w]") and (not best or #name > #best[2]) then best = p end
 	end
 	return best
 end
@@ -923,7 +926,7 @@ function WN:Fill(entries, sel, sub)
 	f.sub = patches[sub or 0] and sub or nil
 	local classic = ns.Classic.IsOn()
 	local sk = ns.Skins:Current()
-	f.title:SetText("What's New")
+	f.title:SetText(L["What's New"])
 	-- Classic shows the title in Blizzard's strip, which is only written when
 	-- the window is dressed (before this text existed): update it now.
 	ns.Classic:Retitle(f, f.title:GetText())
@@ -1179,7 +1182,7 @@ function WN:StartCopy()
 	f.copyToken = (f.copyToken or 0) + 1
 	f.field:Hide()
 	f.url:SetText(WN.URL); f.url:Show(); f.url:SetFocus(); f.url:HighlightText()
-	f.copyHint:SetText((IsMacClient and IsMacClient()) and "Press Cmd+C to copy" or "Press Ctrl+C to copy")
+	f.copyHint:SetText((IsMacClient and IsMacClient()) and L["Press Cmd+C to copy"] or L["Press Ctrl+C to copy"])
 	f.copyHint:Show()
 end
 function WN:EndCopy()

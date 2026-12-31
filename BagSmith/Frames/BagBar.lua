@@ -19,6 +19,7 @@
 	and turning the setting off brings it back at once.
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local BB = {}
 ns.BagBar = BB
 
@@ -57,18 +58,18 @@ end
 -- bag. What each special bag holds, in a few words (the strip's second line) and a sentence (the tooltips). Forever's
 -- own Reagent, Cooking and Trinket Bags get their names and free slots only (Shweep: "name and slots is perfectly fine").
 BB.HOLDS = {
-	quiver = { "arrows only", "Holds arrows only." },
-	ammo = { "bullets only", "Holds bullets only." },
-	soul = { "Soul Shards only", "Holds Soul Shards only." },
-	herb = { "herbs only", "Holds herbs only." },
-	enchanting = { "enchanting only", "Holds enchanting materials only." },
-	engineering = { "engineering only", "Holds engineering parts and tools only." },
-	mining = { "mining only", "Holds ore, stone, bars and gems only." },
-	leatherworking = { "leather only", "Holds leather and hides only." },
-	fishing = { "fishing gear only", "Holds fishing gear only." },
+	quiver = { L["arrows only"], L["Holds arrows only."] },
+	ammo = { L["bullets only"], L["Holds bullets only."] },
+	soul = { L["Soul Shards only"], L["Holds Soul Shards only."] },
+	herb = { L["herbs only"], L["Holds herbs only."] },
+	enchanting = { L["enchanting only"], L["Holds enchanting materials only."] },
+	engineering = { L["engineering only"], L["Holds engineering parts and tools only."] },
+	mining = { L["mining only"], L["Holds ore, stone, bars and gems only."] },
+	leatherworking = { L["leather only"], L["Holds leather and hides only."] },
+	fishing = { L["fishing gear only"], L["Holds fishing gear only."] },
 }
 BB.TEXT_MAX = 170   -- the widest the strip's words may grow before they take a shorter form
-BB.LOOT_NOTE = "Loot that isn't one of these needs a free slot in your ordinary bags."
+BB.LOOT_NOTE = L["Loot that isn't one of these needs a free slot in your ordinary bags."]
 local function hexOf(key)
 	local r, g, b = ns:BagKindColor(key)
 	return ("|cff%02x%02x%02x"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
@@ -78,7 +79,7 @@ local function invFor(bag)
 	if bag == 0 then return nil end
 	return C_Container.ContainerIDToInventoryID and C_Container.ContainerIDToInventoryID(bag) or nil
 end
-local function bagName(bag) return ns:BagName(bag) or ("Bag " .. bag) end
+local function bagName(bag) return ns:BagName(bag) or L["Bag %s"]:format(tostring(bag)) end
 -- The kind of a bag in the strip: "reagent", a special kind's key, or nil for an ordinary bag.
 local function kindOf(bag)
 	if ns:IsReagentBag(bag) then return "reagent" end
@@ -115,14 +116,14 @@ function BB:FreeLines(bar)
 	bar.freeKinds = #kinds
 	if #kinds == 0 then
 		bar.line1:Hide(); bar.label:Show()
-		bar.label:SetText("Bags")
+		bar.label:SetText(L["Bags"])
 		bar.label:SetTextColor(ns.Skins:Color("accent"))
-		bar.hint:SetText(("%d of %d slots free"):format(g, gt))
+		bar.hint:SetText(L["%d of %d slots free"]:format(g, gt))
 		bar.hint:SetTextColor(ns.Skins:Color("muted"))
 		return math.max(bar.label:GetStringWidth(), bar.hint:GetStringWidth())
 	end
 	bar.label:Hide(); bar.line1:Show()
-	bar.line1:SetText(("%d of %d slots free"):format(g, gt))
+	bar.line1:SetText(L["%d of %d slots free"]:format(g, gt))
 	bar.line1:SetTextColor(1, 1, 1)
 	bar.hint:SetTextColor(1, 1, 1)
 	-- each form as { plain words, the words in color }: measured plain, shown in color
@@ -130,9 +131,9 @@ function BB:FreeLines(bar)
 	if #kinds == 1 then
 		local k = kinds[1]
 		local holds = BB.HOLDS[k.key]
-		local words = holds and ("%d of %d free, %s"):format(k.free, k.total, holds[1]) or ("%d of %d free in %s"):format(k.free, k.total, ns:BagKindName(k.key))
+		local words = holds and L["%d of %d free, %s"]:format(k.free, k.total, holds[1]) or L["%d of %d free in %s"]:format(k.free, k.total, ns:BagKindName(k.key))
 		forms[1] = { words, hexOf(k.key) .. words .. "|r" }
-		local short = ("%d of %d free"):format(k.free, k.total)
+		local short = L["%d of %d free"]:format(k.free, k.total)
 		forms[2] = { short, hexOf(k.key) .. short .. "|r" }
 	else
 		local plainParts, parts, total = {}, {}, 0
@@ -141,7 +142,7 @@ function BB:FreeLines(bar)
 			plainParts[#plainParts + 1] = words; parts[#parts + 1] = hexOf(k.key) .. words .. "|r"; total = total + k.free
 		end
 		forms[1] = { table.concat(plainParts, ", "), table.concat(parts, ", ") }
-		local short = ("%d free in special bags"):format(total)
+		local short = L["%d free in special bags"]:format(total)
 		forms[2] = { short, short }
 	end
 	local width = 0
@@ -157,9 +158,9 @@ function BB:FreeTooltip(owner, bank)
 	if not ns.TooltipsOK() then return end
 	local g, gt, kinds = self:FreeKinds(bank and ns.BANK_BAGS or nil)
 	GameTooltip:SetOwner(owner, "ANCHOR_TOP")
-	ns.TipText(GameTooltip, "Free slots", 1, 0.82, 0)
-	local name = bank and "Bank" or "Bags"
-	GameTooltip:AddDoubleLine(#kinds > 0 and (name .. " (anything fits)") or name, ("%d / %d"):format(g, gt), 1, 1, 1, 1, 1, 1)
+	ns.TipText(GameTooltip, L["Free slots"], 1, 0.82, 0)
+	local name = bank and L["Bank"] or L["Bags"]
+	GameTooltip:AddDoubleLine(#kinds > 0 and L["%s (anything fits)"]:format(name) or name, ("%d / %d"):format(g, gt), 1, 1, 1, 1, 1, 1)
 	for _, k in ipairs(kinds) do
 		local r, gg, b = ns:BagKindColor(k.key)
 		GameTooltip:AddDoubleLine(ns:BagKindName(k.key), ("%d / %d"):format(k.free, k.total), r, gg, b, 1, 1, 1)
@@ -224,15 +225,15 @@ local function tooltip(btn)
 	elseif btn.bag == 0 then
 		ns.TipText(GameTooltip, bagName(0), 1, 1, 1)
 	else
-		ns.TipText(GameTooltip, ns:IsReagentBag(btn.bag) and "Empty Reagent Bag Slot" or "Empty Bag Slot", 1, 1, 1)
-		ns.TipLine(GameTooltip, "Drop a bag here", 0.6, 0.6, 0.6)
+		ns.TipText(GameTooltip, ns:IsReagentBag(btn.bag) and L["Empty Reagent Bag Slot"] or L["Empty Bag Slot"], 1, 1, 1)
+		ns.TipLine(GameTooltip, L["Drop a bag here"], 0.6, 0.6, 0.6)
 	end
 	if info and (info.size or 0) > 0 then
-		BB:InfoLine(("%d of %d slots free"):format(info.free or 0, info.size))
+		BB:InfoLine(L["%d of %d slots free"]:format(info.free or 0, info.size))
 		BB:HoldsLine(btn.bag)   -- (2.4.0-beta1) a special bag: what goes in it
 		-- (2.0.0-beta12) what the game is told about this bag: "Assigned To: Equipment", "Ignore this bag: Cleanup"
 		if ns.BagSorting then for _, line in ipairs(ns.BagSorting:TipLines(btn.bag)) do ns.TipLine(GameTooltip, line, 1, 0.82, 0) end end
-		ns.TipLine(GameTooltip, "Click to open or close its own window", 0.6, 0.6, 0.6)
+		ns.TipLine(GameTooltip, L["Click to open or close its own window"], 0.6, 0.6, 0.6)
 	end
 	GameTooltip:Show()
 end
@@ -344,18 +345,18 @@ end
 local function keyTooltip(btn)
 	if not ns.TooltipsOK() then return end
 	GameTooltip:SetOwner(btn, "ANCHOR_TOP")
-	ns.TipText(GameTooltip, "Keys", 1, 1, 1)
+	ns.TipText(GameTooltip, L["Keys"], 1, 1, 1)
 	local list = keys()
 	if #list == 0 then
-		ns.TipLine(GameTooltip, "No keys in your bags", 0.6, 0.6, 0.6)
+		ns.TipLine(GameTooltip, L["No keys in your bags"], 0.6, 0.6, 0.6)
 	else
 		for i, r in ipairs(list) do
-			if i > 12 then ns.TipLine(GameTooltip, ("and %d more"):format(#list - 12), 0.6, 0.6, 0.6); break end
+			if i > 12 then ns.TipLine(GameTooltip, L["and %d more"]:format(#list - 12), 0.6, 0.6, 0.6); break end
 			local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[r.quality or 1]
 			local name = (r.count or 1) > 1 and ("%s x%d"):format(r.name or "?", r.count) or (r.name or "?")
 			if c then ns.TipLine(GameTooltip, name, c.r, c.g, c.b) else ns.TipLine(GameTooltip, name, 1, 1, 1) end
 		end
-		ns.TipLine(GameTooltip, keysOnly() and "Click to show everything again" or "Click to show only your keys", 0.6, 0.6, 0.6)
+		ns.TipLine(GameTooltip, keysOnly() and L["Click to show everything again"] or L["Click to show only your keys"], 0.6, 0.6, 0.6)
 	end
 	GameTooltip:Show()
 end
@@ -409,7 +410,7 @@ end
 -- ns:BagItemID), else from its name among the items BagSmith has saved for any character (bags and bank) or the game
 -- already knows, else a plain bag.
 BB.ALT_BAG_ICON = "Interface\\Icons\\INV_Misc_Bag_08"
-BB.ALT_NOTE = "As of this character's last login"
+BB.ALT_NOTE = L["As of this character's last login"]
 function BB:AltData(key)
 	local c = BagSmithDB and BagSmithDB.cache
 	local d = type(c) == "table" and c[key] or nil
@@ -644,16 +645,16 @@ function BB:AltTooltip(btn)
 	local info = btn.altInfo
 	if info and (tonumber(info.size) or 0) > 0 then
 		local name
-		if btn.altBank and bankTab(info) then name = "Bank Tab"
-		else name = (type(info.name) == "string" and info.name ~= "" and info.name) or (btn.bag == 0 and (BACKPACK_TOOLTIP or "Backpack")) or "Bag" end
+		if btn.altBank and bankTab(info) then name = L["Bank Tab"]
+		else name = (type(info.name) == "string" and info.name ~= "" and info.name) or (btn.bag == 0 and (BACKPACK_TOOLTIP or L["Backpack"])) or L["Bag"] end
 		ns.TipText(GameTooltip, name, 1, 1, 1)
-		BB:InfoLine(("%d of %d slots free"):format(tonumber(info.free) or 0, tonumber(info.size) or 0))
+		BB:InfoLine(L["%d of %d slots free"]:format(tonumber(info.free) or 0, tonumber(info.size) or 0))
 		local holds = BB.HOLDS[altKind(info) or ""]
 		if holds then BB:InfoLine(holds[2], true) end
 	elseif btn.altBank then
-		ns.TipText(GameTooltip, "Empty Bank Bag Slot", 1, 1, 1)
+		ns.TipText(GameTooltip, L["Empty Bank Bag Slot"], 1, 1, 1)
 	else
-		ns.TipText(GameTooltip, ns:IsReagentBag(btn.bag) and "Empty Reagent Bag Slot" or "Empty Bag Slot", 1, 1, 1)
+		ns.TipText(GameTooltip, ns:IsReagentBag(btn.bag) and L["Empty Reagent Bag Slot"] or L["Empty Bag Slot"], 1, 1, 1)
 	end
 	ns.TipLine(GameTooltip, btn.altNote or BB.ALT_NOTE, 0.6, 0.6, 0.6)
 	GameTooltip:Show()
@@ -662,9 +663,9 @@ function BB:AltFreeTooltip(owner, bar)
 	if not ns.TooltipsOK() then return end
 	local g, gt, kinds = BB:AltFree(bar.altSaved, bar.altList)
 	GameTooltip:SetOwner(owner, "ANCHOR_TOP")
-	ns.TipText(GameTooltip, "Free slots", 1, 0.82, 0)
-	local name = bar.altBank and "Bank" or "Bags"
-	GameTooltip:AddDoubleLine(#kinds > 0 and (name .. " (anything fits)") or name, ("%d / %d"):format(g, gt), 1, 1, 1, 1, 1, 1)
+	ns.TipText(GameTooltip, L["Free slots"], 1, 0.82, 0)
+	local name = bar.altBank and L["Bank"] or L["Bags"]
+	GameTooltip:AddDoubleLine(#kinds > 0 and L["%s (anything fits)"]:format(name) or name, ("%d / %d"):format(g, gt), 1, 1, 1, 1, 1, 1)
 	for _, k in ipairs(kinds) do
 		local r, gg, b = ns:BagKindColor(k.key)
 		GameTooltip:AddDoubleLine(ns:BagKindName(k.key), ("%d / %d"):format(k.free, k.total), r, gg, b, 1, 1, 1)
@@ -690,7 +691,7 @@ function BB:FillAltStrip(bar, spec)
 	bar.line1:Hide(); bar.label:Show(); bar.hint:Show()
 	bar.label:SetText(spec.label)
 	bar.label:SetTextColor(ns.Skins:Color("accent"))
-	bar.hint:SetText(("%d of %d slots free"):format(g, gt))
+	bar.hint:SetText(L["%d of %d slots free"]:format(g, gt))
 	bar.hint:SetTextColor(ns.Skins:Color("muted"))
 	local textW = math.max(bar.label:GetStringWidth(), bar.hint:GetStringWidth())
 	bar.freeHover:SetSize(textW + 8, SLOT); bar.freeHover:Show()
@@ -730,13 +731,13 @@ function BB:FillAltStrip(bar, spec)
 	return SLOT + 14
 end
 function BB:FillAlt(bar, key, data)
-	return BB:FillAltStrip(bar, { key = key, saved = data.bags, list = bags(), label = "Bags", note = BB.ALT_NOTE, field = "slots" })
+	return BB:FillAltStrip(bar, { key = key, saved = data.bags, list = bags(), label = L["Bags"], note = BB.ALT_NOTE, field = "slots" })
 end
 -- (2.6.0-beta2) a character's bank bags as saved at their last bank visit (you, or another character): the bags window's
 -- Bank tab, and the bank window's strip with another character picked
-BB.ALT_BANK_NOTE = "As of the last visit to the bank"
+BB.ALT_BANK_NOTE = L["As of the last visit to the bank"]
 function BB:FillBankAlt(bar, key, data, field)
-	return BB:FillAltStrip(bar, { key = key, saved = data.bankBags, list = BB:BankStripBags(), label = "Bank Bags", note = BB.ALT_BANK_NOTE, bank = true, field = field or "slots" })
+	return BB:FillAltStrip(bar, { key = key, saved = data.bankBags, list = BB:BankStripBags(), label = L["Bank Bags"], note = BB.ALT_BANK_NOTE, bank = true, field = field or "slots" })
 end
 
 -- The words' font strings and their hover, made once.

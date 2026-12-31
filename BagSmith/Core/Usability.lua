@@ -141,7 +141,7 @@ end
 -- The same for words a player typed, or BagSmith's own: spaces run together, trimmed, lower case.
 function U.Words(s)
 	if type(s) ~= "string" then return "" end
-	return (s:gsub("%s+", " "):match("^%s*(.-)%s*$") or ""):lower()
+	return ns.Lower(s:gsub("%s+", " "):match("^%s*(.-)%s*$") or "")
 end
 -- Still worth asking about (not yet left until its data arrives)?
 function U:TextWaiting(rec)

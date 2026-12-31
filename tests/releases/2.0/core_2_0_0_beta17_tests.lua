@@ -31,7 +31,7 @@ for file in ([[Libs/LibStub/LibStub.lua Libs/CallbackHandler-1.0/CallbackHandler
 	BASE[file] = true
 end
 local TEXT = "BagSmith was updated while the game was running, so part of it hasn't loaded. Exit the game fully and start it again."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 2 #9)
-local ADDED = { "Core/BagSorting.lua", "Core/TabIcons.lua", "Frames/IconPicker.lua", "Frames/QuickSetup.lua", "Core/Controller.lua", "Frames/BindBar.lua" }   -- (by design since 2.5.0-beta1: and the controller support)   -- (by design since 2.7.0-beta1: and Bind to Action Bar's chooser)
+local ADDED = { "Core/BagSorting.lua", "Core/TabIcons.lua", "Frames/IconPicker.lua", "Frames/QuickSetup.lua", "Core/Controller.lua", "Frames/BindBar.lua", "Core/Locale.lua" }   -- (by design since 2.5.0-beta1: and the controller support)   -- (by design since 2.7.0-beta1: and Bind to Action Bar's chooser)
 
 local function tocFiles()
 	local out = {}
@@ -90,7 +90,10 @@ do
 	check(type(LC) == "table" and type(LC.FILES) == "table", "the load check is there, with its list of files")
 	local files = tocFiles()
 	local inToc, listed = set(files), set(LC.FILES)
-	check(#LC.FILES == #ADDED and table.concat(LC.FILES, " ") == table.concat(ADDED, " "), "the files added since 1.12.3 (four in 2.0, one in 2.5, one in 2.7), in the TOC's order (" .. table.concat(LC.FILES, " ") .. ")")
+	-- (by design since 2.8.0-beta1: Core/Locale.lua, and after it a language's file each, put there by tools/locales.py)
+	local own = {}
+	for _, rel in ipairs(LC.FILES) do if not rel:find("^Locales/%l%l%u%u%.lua$") then own[#own + 1] = rel end end
+	check(#own == #ADDED and table.concat(own, " ") == table.concat(ADDED, " "), "the files added since 1.12.3 (four in 2.0, one in 2.5, one in 2.7, one in 2.8), and the languages' (" .. table.concat(LC.FILES, " ") .. ")")
 	local unlisted, stale, twice, seen = {}, {}, {}, {}
 	for _, rel in ipairs(files) do
 		if not BASE[rel] and not listed[rel] then unlisted[#unlisted + 1] = rel end
@@ -105,7 +108,7 @@ do
 	-- each listed file says it was read, with its own name, before anything else it does; no file says another's
 	local late, wrong, none = {}, {}, {}
 	for _, rel in ipairs(files) do
-		if rel:find("^Core/") or rel:find("^Frames/") then
+		if rel:find("^Core/") or rel:find("^Frames/") or rel:find("^Locales/") then
 			local src = slurp("BagSmith/" .. rel)
 			local marks = {}
 			for name in src:gmatch('ns%.filesRead%["([^"]+)"%] = true') do marks[#marks + 1] = name end
@@ -115,7 +118,7 @@ do
 				else
 					local head = src:sub(1, (src:find('ns.filesRead["' .. rel .. '"] = true', 1, true)) - 1)
 					-- before the mark: comments, blank lines, the line that takes the addon's name and table, and the table's making
-					local code = head:gsub("%-%-%[%[.-%]%]", ""):gsub("%-%-[^\n]*", ""):gsub("local ADDON, ns = %.%.%.", ""):gsub("ns%.filesRead = ns%.filesRead or {};", ""):gsub("%s+", "")
+					local code = head:gsub("%-%-%[%[.-%]%]", ""):gsub("%-%-[^\n]*", ""):gsub("local [%w_]+, ns = %.%.%.", ""):gsub("ns%.filesRead = ns%.filesRead or {};", ""):gsub("%s+", "")
 					if code ~= "" then late[#late + 1] = rel end
 				end
 			elseif #marks > 0 and rel ~= "Core/Init.lua" then wrong[#wrong + 1] = rel end

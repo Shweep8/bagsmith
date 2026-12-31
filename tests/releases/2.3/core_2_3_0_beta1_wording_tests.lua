@@ -9,6 +9,8 @@
 --     nothing moved said on its own, and "Moved 1 stack";
 --   - the vendor-window pouch named by its title (J:ButtonTitle: "Sell Marked Items", or "Sell Junk" on a retry);
 --   - Settings > Keys says what a game click on Alt does ("tries the item on"), not the game's name for it.
+-- (2.8.0-beta1) Every line below is read as it was before L["..."]; the few that were built from pieces are whole
+-- sentences now, one for a single thing and one for several (ns.LN), so they can be translated.
 -- Left alone: /bs debug lines, the /bs diagnostic commands, his own words (batch 9 #1 and #3 among them), What's New
 -- and the changelog (the release's own), and ", so nothing was destroyed." wherever it is.
 -- This set pins the new words, file by file as the code has them, checks the old ones are gone, and checks what the
@@ -16,7 +18,8 @@
 
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 local cache = {}
-local function src(p) cache[p] = cache[p] or slurp(p); return cache[p] end
+local plain = dofile("tests/plainwords.lua")   -- (2.8.0-beta1) as they read before L["..."]
+local function src(p) cache[p] = cache[p] or plain(slurp(p)); return cache[p] end
 local function count(s, what) local n, i = 0, 1; while true do local a, b = s:find(what, i, true); if not a then return n end n = n + 1; i = b + 1 end end
 
 local DE, AH, MR, JK, DR = "BagSmith/Core/Disenchant.lua", "BagSmith/Core/AH.lua", "BagSmith/Core/MakeRoom.lua", "BagSmith/Core/Junk.lua", "BagSmith/Frames/Drop.lua"
@@ -54,7 +57,7 @@ pin("B1 #9, audit #4", DE, [[DE.NO_AUCTIONATOR = "The AH column shows prices fro
 	"to enable this column. It shows the auction house prices they have.")
 pin("B1 #9, audit #4", AH, [[AH.INSTALL_HINT = "Shows auction house prices from Auctionator, Blackthornes Tradeskills or TradeSkillMaster. Install one to use this column."]],
 	"to enable this column. It shows the auction house prices they have.")
-pin("B1 #10", DE, [[need%s more Enchanting skill than your %d."):format(heldBack, heldBack == 1 and "item" or "items", heldBack == 1 and "s" or "", skill)]],
+pin("B1 #10", DE, [["%d item needs more Enchanting skill than your %d.", "%d items need more Enchanting skill than your %d.", heldBack):format(heldBack, skill)]],
 	[[more Enchanting skill than %d."]])
 pin("B1 #11, audit #3", DE, [["Nothing to disenchant.", "Nothing in your bags is ready to disenchant right now."]], "worth considering right now")
 pin("B1 #12", DE, [[f.sub:SetText("This character can't disenchant. Disenchanting comes with the Enchanting profession.")]],
@@ -78,11 +81,12 @@ pin("B2 #3", MR, "ItemTree didn't answer about that item, so nothing was destroy
 pin("B2 #4", MR, "so it has no price. These are just your cheapest items.", "simply your cheapest")
 pin("B2 #4", MR, "has no price yet, so these are just your cheapest items.")
 pin("B2 #4", MR, "There's no price to compare with, so these are just your cheapest items.")
-pin("B2 #5", MR, "If the game still says your bags are full, the quest gives more than %d %s, and BagSmith will tell you how many more slots to free.",
+pin("B2 #5", MR, "If the game still says your bags are full, the quest gives more than %d items, and BagSmith will tell you how many more slots to free.",
 	"and this will say how many more free slots you need.")
-pin("B2 #6", MR, "The game doesn't say exactly how many. Make room, then %s.", "The game doesn't say how many items.")
+pin("B2 #6", MR, "The game doesn't say exactly how many. Make room, then %s.", "The game doesn't say how many items.", 2)   -- (one free slot, several)
 -- B2 #7, his decision: the safety line stays, word for word, on all 21 refusals that had it
-check(count(src(MR), ", so nothing was destroyed.") == 21, "B2 #7: \", so nothing was destroyed.\" is kept on all 21 refusals (" .. count(src(MR), ", so nothing was destroyed.") .. ")")
+-- (22 since 2.8.0-beta1: the Soul Shards' one is written for one shard and for several)
+check(count(src(MR), ", so nothing was destroyed.") == 22, "B2 #7: \", so nothing was destroyed.\" is kept on all 21 refusals (" .. count(src(MR), ", so nothing was destroyed.") .. ")")
 pin("B2 #8", "BagSmith/Frames/Window.lua", [[ns:Print("Type |cfffac775/bs quiet|r to stop showing this line.")]], "Say |cfffac775/bs quiet|r")
 pin("B2 #9", "BagSmith/Core/Init.lua", [[LC.TEXT = "BagSmith was updated while the game was running, so part of it hasn't loaded. Exit the game fully and start it again."]],
 	"has not loaded yet. Please exit")
@@ -95,15 +99,15 @@ pin("B2 #13", "BagSmith/Frames/Bank.lua", [[ns:Print("Blizzard's bank window is 
 pin("B2 #14", JK, [[ns:Print("The game only sells on a click, so use Sell All Junk.")]], "The game needs a click to sell")
 pin("B2 #14, audit #5", JK, [[ns:Print("The game only sells marked items on a click, so use the %s button on the vendor window.", J:ButtonTitle())]],
 	{ "The game wants a click to sell marked items", "use the Sell Marked button" })
-pin("B2 #15, audit #5", JK, [[ns:Print("Didn't sell: %s%s. Click %s, the pouch on the vendor window, to try again.", table.concat(names, ", "),]], "(the pouch on the vendor window)")
-pin("B2 #15, audit #5", JK, [[more > 0 and (", and %d more"):format(more) or "", J:ButtonTitle())]], [[junk and "Sell Junk" or "Sell Marked")]])
+pin("B2 #15, audit #5", JK, [[ns:Print("Didn't sell: %s. Click %s, the pouch on the vendor window, to try again.", what, J:ButtonTitle())]], "(the pouch on the vendor window)")
+pin("B2 #15, audit #5", JK, [["%s, and %d more"]], [[junk and "Sell Junk" or "Sell Marked")]])
 pin("B2 #16", JK, [[J.UNWATCHED = "BagSmith can't see when your bags' Sell Junk settings change, so it won't sell from those bags automatically. The pouch still sells, using the game's current settings."]],
 	"can't see changes to your bags' Sell Junk settings here")
 pin("B2 #17", DR, [[ns:Print("The first stack of %s didn't finish moving, so the rest stayed put.", from.name or "that item")]], "didn't settle, so the rest weren't moved")
 pin("B2 #18", DR, [[ns:Print("Still moving %s. Try again in a moment.", self.active.name or "the last item")]], "Still moving %s; try again")
 -- B2 #19 and audit #2: every reason a sentence of its own; "Nothing moved" on its own; "Moved 1 stack"
 pin("B2 #19, audit #2", DR, [[ns:Print("Moved %d of %d stacks of %s. %s", moved, total, name, why or "The rest stayed.")]], { [["the rest stayed (]], "; %s\"" })
-pin("B2 #19, audit #2", DR, [[ns:Print("Moved %d %s of %s. %d more wouldn't fit in %s.", moved, moved == 1 and "stack" or "stacks", name, left, self.WHERE_NAME[where])]], "would not fit in")
+pin("B2 #19, audit #2", DR, [["Moved %d stack of %s. %d more wouldn't fit in %s.", "Moved %d stacks of %s. %d more wouldn't fit in %s.", moved), moved, name, left, self.WHERE_NAME[where])]], "would not fit in")
 pin("B2 #19, audit #2", DR, [["The rest stayed because something went wrong. Type /bs errors to see what."]], { "see /bs errors", "while topping up the stacks" }, 2)
 pin("B2 #19, audit #2", DR, [["The rest stayed because the bank closed."]])
 pin("B2 #19, audit #2", DR, [[("The rest stayed because %s closed."):format(self.WHERE_NAME[where])]])
@@ -186,8 +190,8 @@ pin("B4 #7", SP, [["Item Level Color", "The color of the item level.")]], [["The
 -- widths this is displayed as a coin")
 pin("B5 #1", SP, "Each section's header shows what its items are worth: V for vendor, and AH when you have a price addon like Auctionator. In 'Compact View' the header shows a coin",
 	{ "AH while the AH Price column is on", "At smaller widths this is displayed as a coin |T" })
-check(src(SP):find("instead: hover or click it for the values. Turn it off for cleaner headers. You can still hover a section's name to see the values.\", { info = true })", 1, true), "B5 #1: the rest of the batch's words are as they were")
-check(src(SP):find("In 'Compact View' the header shows a coin |TInterface\\\\MoneyFrame\\\\UI-GoldIcon:0|t instead: hover or click it for the values.", 1, true), "B5 #1: the sentence about the coin, with the coin drawn in it")
+check(src(SP):find("instead: hover or click it for the values. Turn it off for cleaner headers. You can still hover a section's name to see the values.\"):format(\"|TInterface\\\\MoneyFrame\\\\UI-GoldIcon:0|t\"), { info = true })", 1, true), "B5 #1: the rest of the batch's words are as they were")
+check(src(SP):find("In 'Compact View' the header shows a coin %s instead: hover or click it for the values.", 1, true), "B5 #1: the sentence about the coin, with the coin drawn in it")
 pin("B5 #2", SP, [["Applies when Sections is set to Combined or By Bag. By Section always gives keys their own section."]], [["When Sections is set to Combined or By Bag.]])
 pin("B5 #3", SP, "and the ones below it show below. With the other two choices, its place doesn't matter.", "The other two choices pass over it.")
 pin("B5 #4", SP, "Works with Split View and Compact View, under Icons View Layout in Settings > Style.", "For Split View and Compact View, in Settings > Style.", 2)
@@ -221,7 +225,7 @@ pin("B7 #2", SP, "Your items' tooltips show what one sells for at the auction ho
 pin("B7 #3", SP, "Hides the game's row of bag buttons. BagSmith's own bag bar, from the button at the bottom right of your bags, does the same job.",
 	{ "BagSmith's bag strip", "the button beside your slot count" })
 pin("B7 #4", SP, [["Your bags window's columns in List view. Its Bank tab uses them too.")]], "(its Bank tab uses them too)")
-pin("B7 #5", SP, [[.. " Check a column to show it. Item is always shown, but you can move it.")]], "Tick a column to show it.")
+pin("B7 #5", SP, [[.. " " .. "Check a column to show it. Item is always shown, but you can move it.")]], "Tick a column to show it.")
 pin("B7 #5", SP, "Item, Who, Where and Vendor always show, in that order. Check other columns to show them after. The arrows reorder them.",
 	"Tick other columns to show them after; the arrows reorder them.")
 pin("B7 #6", SP, "When the window is too narrow for every column, the checked ones are set aside first, top to bottom.", "the ticked ones are set aside first")
@@ -278,7 +282,7 @@ pin("B11 #3, audit #19", "BagSmith/Core/Slash.lua", [[ns:Print("Gamepad support 
 pin("audit #14", JK, "To sell from that bag anyway, uncheck Sell Junk under Ignore this bag in its menu.", "untick Sell Junk")
 pin("audit #14", "BagSmith/Frames/Drawer.lua", "Currencies you check Show on Backpack for in the game's currency tab are pinned for you when the bags open.", "Currencies you tick")
 pin("audit #14", RL, [[("%d of %d checked"):format(ticked, #g.kinds)]], [["%d of %d ticked"]])
-pin("audit #14", SP, [[" Check a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."]], "Tick a tab to show it.")
+pin("audit #14", SP, [["Check a tab to show it. All is always shown, but you can move it. Save tabs of your own from the Filter panel."]], "Tick a tab to show it.")
 pin("audit #14", SU, "Check the sections that should show on this tab only. A section you leave unchecked keeps showing where it does now.", "Tick the sections")
 pin("audit #14", SU, [[not ticked and "Check at least one to see what goes in."]], "Tick at least one")
 pin("audit #14", "BagSmith/Core/Sections.lua", [[return nil, "Check at least one thing for the items to have in common." end]], "Tick at least one thing")
@@ -287,7 +291,7 @@ pin("audit #20, as B5 #6", SU, [["Saves what you're wearing now as a gear set, e
 pin("audit #20, as B5 #6", "BagSmith/Frames/ViewList.lua", [[note.btn.tip = "Saves what you're wearing now as a gear set, except your shirt and tabard."]], "(shirt and tabard left out)")
 pin("audit #20, as B5 #5", SP, [[self:Text("This version of the game offers no addon enable controls here: use the game's AddOns screen to enable or disable plugins.]], "This client offers no addon")
 pin("audit #20, as B5 #5", "BagSmith/Core/API.lua", [[s.text = "Installed, dependencies couldn't be verified in this version of the game"]], "could not be verified on this client")
-pin("audit #20, as B5 #5", "BagSmith/Core/API.lua", [[s.text = "Installed, unavailable in this version of the game (" ..]], "unavailable on this client")
+pin("audit #20, as B5 #5", "BagSmith/Core/API.lua", [[s.text = ("Installed, unavailable in this version of the game (%s)"):format(]], "unavailable on this client")
 pin("audit #20, as B5 #5", "BagSmith/Core/API.lua", [[INCOMPATIBLE = "it is incompatible with this version of the game" }]], "incompatible with this client")
 pin("audit #20", SP, [["Hold Back in the Loot Helper", "Won't suggest an item any of your upgrade addons says is an upgrade.")]], "Won't offer")
 pin("audit #20", SP, [["Hold Back in the Disenchant Helper", "Holds back gear any of your upgrade addons says is an upgrade.")]])

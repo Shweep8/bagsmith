@@ -11,3 +11,4 @@ Run from the repository root (the folder holding `BagSmith/` and `tests/`), with
 - `capture010.lua`: captures saved variables from a prod build (run inside an unzipped prod folder with the tests copied in) to make an upgrade fixture.
 - `zz_dup.lua`: a 1.5.0-beta10 probe (stacked duplicates in a pinned custom section, Sort: Off, Merge Stacks off and on);
   it prints what each cell shows and checks nothing. Moved here from `tests/` in 1.9.4, when sets moved into folders.
+- `test_locales.py`: the translation tool (`tools/locales.py`), tried on a copy of the addon: starting a language, what `check` refuses, and that `update` keeps a translator's work. `python3 tests/tools/test_locales.py`; the Tests workflow runs it.

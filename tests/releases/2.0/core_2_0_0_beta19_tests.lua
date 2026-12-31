@@ -191,7 +191,7 @@ do
 	local windows, rows, wrong = 0, 0, {}
 	for _, f in ipairs(files) do
 		local lines = {}
-		for l in (slurp("BagSmith/" .. f) .. "\n"):gmatch("([^\n]*)\n") do lines[#lines + 1] = l end
+		for l in (dofile("tests/plainwords.lua")(slurp("BagSmith/" .. f)) .. "\n"):gmatch("([^\n]*)\n") do lines[#lines + 1] = l end
 		for i, l in ipairs(lines) do
 			if l:find('ui%-close%.tga"', 1) and l:find("IconButton%(") then
 				local tip = l:match('ui%-close%.tga", "([^"]+)"')

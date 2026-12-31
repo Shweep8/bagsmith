@@ -20,6 +20,7 @@
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
 
 local Hooks = {}
 ns.Hooks = Hooks
@@ -479,25 +480,25 @@ function Hooks:WatchVisit()
 		end
 	end
 end
-Hooks.VISIT_COMBAT = "BagSmith can't step aside in combat. Try again once combat ends."   -- (as Clean Up says it, ns.CLEAN_IN_COMBAT)
+Hooks.VISIT_COMBAT = L["BagSmith can't step aside in combat. Try again once combat ends."]   -- (as Clean Up says it, ns.CLEAN_IN_COMBAT)
 -- What the press says, in chat and across the screen (a gamepad's player may have no chat in sight): the next press is
 -- theirs. With the bag key's name where the game tells it (Core/KeyBinds.lua).
-Hooks.VISIT_BEGUN = "BagSmith is standing aside. Press %s and Blizzard's bags will open. BagSmith is back when you close them."
-Hooks.VISIT_HINT = "Press %s for Blizzard's bags"
+Hooks.VISIT_BEGUN = L["BagSmith is standing aside. Press %s and Blizzard's bags will open. BagSmith is back when you close them."]
+Hooks.VISIT_HINT = L["Press %s for Blizzard's bags"]
 -- (2.6.1-beta3) With the Controller UI on, the keyboard's key is no help ("your bag key (B)" named the pad's Back to a
 -- gamepad's player), and the gamepad has no bags button of its own (the game's source: its bags are on the radial): a
 -- pad button the player has put on the bags is named if there is one, else the words name no key.
-Hooks.VISIT_BEGUN_PAD = "BagSmith is standing aside. Open your bags again and Blizzard's bags will open. BagSmith is back when you close them."
-Hooks.VISIT_HINT_PAD = "Open your bags again for Blizzard's bags"
+Hooks.VISIT_BEGUN_PAD = L["BagSmith is standing aside. Open your bags again and Blizzard's bags will open. BagSmith is back when you close them."]
+Hooks.VISIT_HINT_PAD = L["Open your bags again for Blizzard's bags"]
 function Hooks:BagKeyWords()
 	local KB = ns.KeyBinds
 	if ns.Controller and ns.Controller.On and ns.Controller:On() then
 		local pad = KB and KB.BagPadKey and KB:BagPadKey() or nil
-		return pad and ("your bags button (%s)"):format(pad) or nil
+		return pad and L["your bags button (%s)"]:format(pad) or nil
 	end
 	local keys = KB and KB.BagKeys and KB:BagKeys() or { "B" }
 	local main = #keys > 0 and KB and KB.MainBagKey and KB:MainBagKey(keys) or keys[1]
-	return main and ("your bag key (%s)"):format(main) or "your bag key"
+	return main and L["your bag key (%s)"]:format(main) or L["your bag key"]
 end
 -- The chat line and the line across the screen for this player.
 function Hooks:VisitWords()

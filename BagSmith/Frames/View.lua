@@ -16,6 +16,7 @@
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
 local Skins, Buttons = ns.Skins, ns.Buttons
 
 local View = {}
@@ -202,7 +203,7 @@ end
 -- control Global Inventory can't use: greyed and disabled, its tooltip naming it, saying so and why. Information, not
 -- help, so shown with Show Help Tooltips off. The game runs no hover scripts on a disabled button unless asked to
 -- (beta4's greyed buttons had their reasons, unseen), hence SetMotionScriptsWhileDisabled.
-View.GLOBAL_OFF = "Not available in Global Inventory"
+View.GLOBAL_OFF = L["Not available in Global Inventory"]
 local function offTip(b)
 	if not (b.offReason and ns.TooltipsOK()) then return false end
 	GameTooltip:SetOwner(b, "ANCHOR_TOP")
@@ -220,15 +221,15 @@ end
 View.OffTip = offTip
 -- each greyed control's reason, one line
 View.GLOBAL_WHY = {
-	merge = "Global Inventory already shows each item once, with every character's count together.",
-	icons = "Global Inventory is a list, so it can show who has each item and where.",
-	gearSets = "Gear sets belong to the character you're playing.",
-	bagWindows = "Bag windows show the bags of the character you're playing.",
-	bagBar = "The bag bar shows the bags of the character you're playing.",
-	byBag = "Global Inventory brings all your characters' bags together, so it groups items by section.",   -- (beta17)
+	merge = L["Global Inventory already shows each item once, with every character's count together."],
+	icons = L["Global Inventory is a list, so it can show who has each item and where."],
+	gearSets = L["Gear sets belong to the character you're playing."],
+	bagWindows = L["Bag windows show the bags of the character you're playing."],
+	bagBar = L["The bag bar shows the bags of the character you're playing."],
+	byBag = L["Global Inventory brings all your characters' bags together, so it groups items by section."],   -- (beta17)
 }
-View.CLEAN_BANK_AWAY = "Only at the bank. Away from it, this is a saved view of your bank."   -- (1.12.4; 2.0.0-beta29)
-View.CLEAN_BANK_OTHER = "Only for your own bank. This is another character's, as saved."   -- (2.6.0-beta7, the self-audit)
+View.CLEAN_BANK_AWAY = L["Only at the bank. Away from it, this is a saved view of your bank."]   -- (1.12.4; 2.0.0-beta29)
+View.CLEAN_BANK_OTHER = L["Only for your own bank. This is another character's, as saved."]   -- (2.6.0-beta7, the self-audit)
 View.CLEAN_BANK_GAP = 4   -- (the bank's broom, either side of it in the search row)
 function View.GlobalOff(b, off, name, reason, head)
 	if not b then return end
@@ -566,7 +567,7 @@ function View:MakePicker(title)
 	self.charArrow:SetPoint("RIGHT", -6, 0)
 	self.charArrow:SetTexture("Interface\\AddOns\\BagSmith\\Media\\ui-chev-down.tga")
 	self.charArrow:SetVertexColor(0.62, 0.6, 0.55)
-	self.charReset = iconButton(title, MEDIA .. "ui-close.tga", self.isBank and "Back to Your Own Bank" or "Back to Your Own Bags", function() self:PickOwner(nil) end)
+	self.charReset = iconButton(title, MEDIA .. "ui-close.tga", self.isBank and L["Back to Your Own Bank"] or L["Back to Your Own Bags"], function() self:PickOwner(nil) end)
 	self.charReset.tex:SetSize(11, 11)
 	self.charReset:SetPoint("LEFT", self.charBtn, "RIGHT", 2, 0)
 	self.charReset:Hide()
@@ -645,7 +646,7 @@ function View:Build()
 	self.subText:SetPoint("LEFT", self.titleText, "RIGHT", 8, 0)
 
 	local MEDIA = "Interface\\AddOns\\BagSmith\\Media\\"
-	local close = iconButton(title, MEDIA .. "ui-close.tga", "Close", function()
+	local close = iconButton(title, MEDIA .. "ui-close.tga", L["Close"], function()
 		if self.kind == "bag" then
 			-- Close just this window. The footer icon still opens or closes the
 			-- whole set; once every window in a set is closed the set is off.
@@ -673,7 +674,7 @@ function View:Build()
 		-- (2.0.0-beta39, Shweep: "my concern is a player finding the setting") while Travel Mode has the tabs out of sight
 		-- (Hide Tabs in Travel Mode), the tooltip says so, and a right-click opens Settings at that switch; otherwise a
 		-- right-click does nothing, as before
-		self.btnTravel = iconButton(title, MEDIA .. "ui-signpost.tga", "Travel Mode", function(_, mouse)
+		self.btnTravel = iconButton(title, MEDIA .. "ui-signpost.tga", L["Travel Mode"], function(_, mouse)
 			if mouse == "RightButton" then
 				if self:TabsTravelHidden() and ns.SettingsPanel and ns.SettingsPanel.Open then ns.SettingsPanel:Open("sheets", "Hide Tabs in Travel Mode") end
 				return
@@ -692,8 +693,8 @@ function View:Build()
 		self.titleDivider = title:CreateTexture(nil, "ARTWORK")
 		self.titleDivider:SetSize(1, 16)
 		-- (1.9.0-beta2, Shweep) Global Inventory: left of Travel Mode, the divider moving to its left
-		self.btnGlobal = iconButton(title, MEDIA .. "ui-globe.tga", "Global Inventory", function() self:ToggleGlobal() end)   -- (2.5.0-beta25) with its Loading line
-		self.btnGlobal.tipSub = function() return ns.ui.global and "Click to go back to your bags." or "Every item on your characters on this realm, in one list." end
+		self.btnGlobal = iconButton(title, MEDIA .. "ui-globe.tga", L["Global Inventory"], function() self:ToggleGlobal() end)   -- (2.5.0-beta25) with its Loading line
+		self.btnGlobal.tipSub = function() return ns.ui.global and L["Click to go back to your bags."] or L["Every item on your characters on this realm, in one list."] end
 		self.btnGlobal:SetPoint("RIGHT", self.btnTravel, "LEFT", 0, 0)
 		self.titleDivider:SetPoint("RIGHT", self.btnGlobal, "LEFT", -4, 0)
 		-- (2.6.1-beta1, Shweep: "a like Blizzard Wow button next to the global travel mode and close ... a W with an infinity
@@ -709,24 +710,24 @@ function View:Build()
 		self.btnBlizzard:HookScript("OnEnter", function(btn) if ns.Hooks and ns.Hooks.OfferClick then ns.Hooks:OfferClick(btn) end end)
 		self.btnBlizzard:SetPoint("RIGHT", self.btnGlobal, "LEFT", 0, 0)
 		self:SyncBlizzardButton()
-		self.btnSettings = iconButton(title, MEDIA .. "ui-cog.tga", "Settings", function() ns.SettingsPanel:Toggle() end)
+		self.btnSettings = iconButton(title, MEDIA .. "ui-cog.tga", L["Settings"], function() ns.SettingsPanel:Toggle() end)
 		self.btnSettings:SetPoint("RIGHT", self.titleDivider, "LEFT", -4, 0)
-		self.btnCurrency = iconButton(title, MEDIA .. "ui-wallet.tga", "Currencies", function() ns.Drawer:Toggle() end)
+		self.btnCurrency = iconButton(title, MEDIA .. "ui-wallet.tga", L["Currencies"], function() ns.Drawer:Toggle() end)
 		self.btnCurrency:SetPoint("RIGHT", self.btnSettings, "LEFT", 0, 0)
-		self.btnBank = iconButton(title, MEDIA .. "ui-bank.tga", "Bank", function() self:SetSheet(self.st.sheet == "Bank" and "All" or "Bank") end)
+		self.btnBank = iconButton(title, MEDIA .. "ui-bank.tga", L["Bank"], function() self:SetSheet(self.st.sheet == "Bank" and "All" or "Bank") end)
 		self.btnBank:SetPoint("RIGHT", self.btnCurrency, "LEFT", 0, 0)
 		-- The Gear Sets tab, the same way (shown when the client has equipment sets).
-		self.btnGearSets = iconButton(title, MEDIA .. "ui-sword-shield.tga", "Gear Sets", function() self:SetSheet(self.st.sheet == "GearSets" and "All" or "GearSets") end)
+		self.btnGearSets = iconButton(title, MEDIA .. "ui-sword-shield.tga", L["Gear Sets"], function() self:SetSheet(self.st.sheet == "GearSets" and "All" or "GearSets") end)
 		self.btnGearSets:SetPoint("RIGHT", self.btnBank, "LEFT", 0, 0)
 		self.btnGearSets:Hide()
 		-- The Disenchant Helper (1.2.0), shown while the helper is on in settings.
-		self.btnDisenchant = iconButton(title, MEDIA .. "ui-disenchant.tga", "Disenchant Helper", function() if ns.Disenchant then ns.Disenchant:Toggle() end end)
+		self.btnDisenchant = iconButton(title, MEDIA .. "ui-disenchant.tga", L["Disenchant Helper"], function() if ns.Disenchant then ns.Disenchant:Toggle() end end)
 		self.btnDisenchant:SetPoint("RIGHT", self.btnBank, "LEFT", 0, 0)
 		self.btnDisenchant:Hide()
 		-- (2.0.0-beta12, Shweep: "right click of broom") a right-click on the broom opens the game's Sorting choices
 		-- for each bag (Core/BagSorting.lua); a left click cleans up, as ever. (The bank window's broom, since beta29,
 		-- takes the left click only.)
-		self.btnClean = iconButton(title, MEDIA .. "ui-broom.tga", "Clean Up Bags", function(btn, mouse)
+		self.btnClean = iconButton(title, MEDIA .. "ui-broom.tga", L["Clean Up Bags"], function(btn, mouse)
 			if mouse == "RightButton" then
 				if ns.BagSorting then ns.BagSorting:ListMenu(btn) end
 				return
@@ -747,11 +748,11 @@ function View:Build()
 		-- shows the view you're in and switches to the other. It sits just before the broom, the arrows before it, and
 		-- shows only in Travel Mode. In Modern the search box gives up its room (or folds into its icon a little sooner):
 		-- his choice, "accept it folds sooner".
-		self.btnViewTravel = iconButton(title, MEDIA .. "ui-list.tga", "List View", function() self:ToggleListIcons() end)
-		self.btnViewTravel.tipSub = function() return self:Pref("view") == "list" and "Click to switch to Icons" or "Click to switch to List" end
+		self.btnViewTravel = iconButton(title, MEDIA .. "ui-list.tga", L["List View"], function() self:ToggleListIcons() end)
+		self.btnViewTravel.tipSub = function() return self:Pref("view") == "list" and L["Click to switch to Icons"] or L["Click to switch to List"] end
 		self.btnViewTravel:SetPoint("RIGHT", self.btnClean, "LEFT", -2, 0)
 		self.btnViewTravel:Hide()
-		self.btnLanesTravel = iconButton(title, MEDIA .. "ui-collapse.tga", "Collapse or Expand All Sections", function() self:ToggleAllLanes() end)
+		self.btnLanesTravel = iconButton(title, MEDIA .. "ui-collapse.tga", L["Collapse or Expand All Sections"], function() self:ToggleAllLanes() end)
 		self.btnLanesTravel:SetPoint("RIGHT", self.btnViewTravel, "LEFT", 0, 0)
 		self.btnLanesTravel:Hide()
 
@@ -766,9 +767,9 @@ function View:Build()
 		search:SetHeight(TOOL_H)
 		search:SetAutoFocus(false)
 		search.bsSearch = true   -- (2.5.0-beta10) the controller's keyboard: a search starts without a capital
-		search.bsHint = function() return self.isBank and "Search your bank" or "Search your bags" end   -- (2.5.0-beta11) its hint
+		search.bsHint = function() return self.isBank and L["Search your bank"] or L["Search your bags"] end   -- (2.5.0-beta11) its hint
 		-- (2.5.0-beta12) the controller keyboard's title strip (Classic) and its suggestions: this window's own items
-		search.bsTitle = function() return self.isBank and "Search Your Bank" or "Search Your Bags" end
+		search.bsTitle = function() return self.isBank and L["Search Your Bank"] or L["Search Your Bags"] end
 		search.bsSuggest = function() return { recs = self:SearchRecords() } end
 		-- Above the drag band: in Travel Mode the search sits in the title row.
 		search:SetFrameLevel(drag:GetFrameLevel() + 3)
@@ -786,7 +787,7 @@ function View:Build()
 		-- (1.9.0-beta4, Shweep) Travel Mode, too narrow for the search box in the title row: a search icon in its place;
 		-- clicked, search opens as its own full-width row under the title, and folds back once cleared and left
 		if self.isMain then
-			self.btnSearchFold = iconButton(self.title, "Interface\\AddOns\\BagSmith\\Media\\ui-search.tga", "Search", function() self:OpenTravelSearch(not self.searchOpen) end)
+			self.btnSearchFold = iconButton(self.title, "Interface\\AddOns\\BagSmith\\Media\\ui-search.tga", L["Search"], function() self:OpenTravelSearch(not self.searchOpen) end)
 			self.btnSearchFold:Hide()
 			search:HookScript("OnEditFocusLost", function(box)
 				if self.searchOpen and (box:GetText() or "") == "" then self:OpenTravelSearch(false) end
@@ -795,7 +796,7 @@ function View:Build()
 		-- (2.3.0-beta1) the room the box keeps for its note (View:NoteRoom): what follows the box hangs after it
 		self.noteSlot = CreateFrame("Frame", nil, f); self.noteSlot:SetSize(0.1, TOOL_H)
 		self.noteSlot:SetPoint("LEFT", search, "RIGHT", 0, 0)
-		self.btnFilter = textButton(f, "Filter", 64, function() ns.Popups:ToggleFilters(self) end)
+		self.btnFilter = textButton(f, L["Filter"], 64, function() ns.Popups:ToggleFilters(self) end)
 		self.btnFilter.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
 		self.btnFilter:SetHeight(TOOL_H - 4)
 		self.btnFilter:SetPoint("LEFT", self.noteSlot, "RIGHT", 6, 0)
@@ -807,8 +808,8 @@ function View:Build()
 		self.countNote = fontString(f, "GameFontHighlightSmall")
 		self.countNote:SetTextColor(unpack(MUTED)); self.countNote:Hide()
 		self.countMeasure = fontString(f, "GameFontHighlightSmall"); self.countMeasure:Hide()
-		self.btnShowAll = iconButton(f, MEDIA .. "ui-close.tga", "Clear Search and Filters", function() self:ShowAll() end)
-		self.btnShowAll.tipSub = "Shows everything in this tab again."
+		self.btnShowAll = iconButton(f, MEDIA .. "ui-close.tga", L["Clear Search and Filters"], function() self:ShowAll() end)
+		self.btnShowAll.tipSub = L["Shows everything in this tab again."]
 		self.btnShowAll:SetSize(18, 18); self.btnShowAll.tex:SetSize(11, 11)
 		self.btnShowAll:SetFrameLevel(search:GetFrameLevel()); self.btnShowAll:Hide()
 
@@ -902,7 +903,7 @@ function View:Build()
 		end
 		-- (2.0.0-beta18, Shweep: "wonder if All was ever the best name?"; "Combined") the first choice is Combined (it was All,
 		-- beside the All tab); its button is wider to fit, and a narrow window steps down a little sooner
-		self.syncGrp = seg("Sections", { { "none", "Combined", 60 }, { "type", "By Section", 64 }, { "bag", "By Bag", 54 } }, function() return self:Pref("grp") end, function(v) self:SetPref("grp", v) end)
+		self.syncGrp = seg(L["Sections"], { { "none", L["Combined"], 60 }, { "type", L["By Section"], 64 }, { "bag", L["By Bag"], 54 } }, function() return self:Pref("grp") end, function(v) self:SetPref("grp", v) end)
 		self.grpSegBtns = self.segBoxes[#self.segBoxes].btns   -- (1.9.0-beta17) By Bag, greyed in Global Inventory
 		self.toolItems[#self.toolItems].hideAt = 3
 		-- (1.6.0) For narrow windows: Sections as one button with a menu (from the fourth step), then, at the fifth,
@@ -921,9 +922,9 @@ function View:Build()
 			end
 			ns.ShowMenu(items, b)
 		end)
-		self.btnGrpMenu.tip = "Sections"
+		self.btnGrpMenu.tip = L["Sections"]
 		self.btnGrpMenu.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
-		self.btnGrpMenu.tipSub = "Show all your items together, by section, or by bag"
+		self.btnGrpMenu.tipSub = L["Show all your items together, by section, or by bag"]
 		self.btnGrpMenu.label:ClearAllPoints()
 		self.btnGrpMenu.label:SetPoint("LEFT", 8, 0); self.btnGrpMenu.label:SetPoint("RIGHT", -18, 0)
 		self.btnGrpMenu.chev = self.btnGrpMenu:CreateTexture(nil, "OVERLAY")
@@ -932,7 +933,7 @@ function View:Build()
 		self.btnGrpMenu.chev:SetVertexColor(MUTED[1], MUTED[2], MUTED[3])
 		self.btnGrpMenu.riders = { self.btnGrpMenu.chev }
 		self.toolItems[#self.toolItems + 1] = { frame = self.btnGrpMenu, width = 88, gap = 14, onlyAt = 3 }
-		self.btnSort = textButton(tools, "Sort: Rarity", 96, function()
+		self.btnSort = textButton(tools, L["Sort: Rarity"], 96, function()
 			local modes, cur = { "quality", "name", "ilvl", "newest", "oldest", "off" }, self:Pref("sort")
 			local i = ns.IndexOf(modes, cur) or 1
 			-- A header sort is let go of, as always. (1.12.1-beta1) With one exception: a choice made on the other side
@@ -949,29 +950,29 @@ function View:Build()
 		self.toolItems[#self.toolItems + 1] = { frame = self.btnSort, width = 96, gap = 8, w4 = 72 }
 		-- (2.0.0-beta19, Shweep: "option B") The icon buttons go together at the row's right end: Collapse or Expand All
 		-- Sections, Merge Stacks, List / Icons (right = true). The collapse arrows stood between Sections and Sort.
-		self.btnLanes = iconButton(tools, MEDIA .. "ui-collapse.tga", "Collapse or Expand All Sections", function() self:ToggleAllLanes() end)
+		self.btnLanes = iconButton(tools, MEDIA .. "ui-collapse.tga", L["Collapse or Expand All Sections"], function() self:ToggleAllLanes() end)
 		self.toolItems[#self.toolItems + 1] = { frame = self.btnLanes, width = 24, gap = 4, live = true, right = true }
 		local function toggleMerge()
 			-- (1.9.0-beta5, Shweep) greyed in Global Inventory, which already shows each item once (beta4's All Rows is gone)
 			if self.isMain and ns.ui.global then return end
 			self:SetPref("mergeStacks", not self:Pref("mergeStacks")); self:SyncTools(); ns:RefreshViews(true)
 		end
-		self.btnMerge = textButton(tools, "Merge Stacks", 92, toggleMerge)
+		self.btnMerge = textButton(tools, L["Merge Stacks"], 92, toggleMerge)
 		self.btnMerge.label:SetFontObject(faceFont())   -- (1.9.0-beta19)
-		self.btnMerge.tip = "Combine stacks of the same item into one, with the total count: one row in List view, one icon in Icons"
+		self.btnMerge.tip = L["Combine stacks of the same item into one, with the total count: one row in List view, one icon in Icons"]
 		-- (2.0.0-beta18, Shweep: "merge can also become an icon (not in travel mode, just in reg mode) and that could be an
 		-- icon button"; of the icons, "origin merge": its own) Merge Stacks is its icon button at every width; the words
 		-- were the toolbar's until its narrowest step. The worded button is kept, never shown (the Classic skin dresses it).
 		self.btnMerge:Hide()
-		self.btnMergeIcon = iconButton(tools, MEDIA .. "ui-merge.tga", "Merge Stacks", toggleMerge)
-		self.btnMergeIcon.tipSub = function() return self:Pref("mergeStacks") and "On: each item shows once, with its total count" or "Off: click to show each item once, with its total count" end
+		self.btnMergeIcon = iconButton(tools, MEDIA .. "ui-merge.tga", L["Merge Stacks"], toggleMerge)
+		self.btnMergeIcon.tipSub = function() return self:Pref("mergeStacks") and L["On: each item shows once, with its total count"] or L["Off: click to show each item once, with its total count"] end
 		self.toolItems[#self.toolItems + 1] = { frame = self.btnMergeIcon, width = 24, gap = 4, live = true, right = true }
 		-- (2.0.0-beta18, Shweep: "honestly could replace the words when not in travel mode (both places a square button)")
 		-- List / Icons is its icon button at every width too: the list icon in List view, a grid of four filled squares in
 		-- Icons view ("filled grid, the list you showed"). The worded switch and its "View" label are gone.
 		self.syncView = function() end
-		self.btnViewIcon = iconButton(tools, MEDIA .. "ui-list.tga", "List View", function() self:ToggleListIcons() end)
-		self.btnViewIcon.tipSub = function() return self:Pref("view") == "list" and "Click to switch to Icons" or "Click to switch to List" end
+		self.btnViewIcon = iconButton(tools, MEDIA .. "ui-list.tga", L["List View"], function() self:ToggleListIcons() end)
+		self.btnViewIcon.tipSub = function() return self:Pref("view") == "list" and L["Click to switch to Icons"] or L["Click to switch to List"] end
 		self.toolItems[#self.toolItems + 1] = { frame = self.btnViewIcon, width = 24, gap = 0, live = true, right = true }
 		-- (1.12.4, a player's report: "there's no clean up option for the bank"; folded into 2.0 in 2.0.0-beta29) The bank
 		-- window's own broom, in its search row between the search box and Filter: the search box gives it the room, so
@@ -979,8 +980,8 @@ function View:Build()
 		-- sorts your bags and your bank together from either window (Shweep: "for now tho the hotfix would keep them
 		-- synced always"); away from it, greyed: the bank there is a saved view.
 		if self.isBank then
-			self.btnCleanBank = iconButton(title, MEDIA .. "ui-broom.tga", "Clean Up Bags and Bank", function() self:CleanUp() end)   -- (the title row's, as the bags window's broom is; placed in the search row)
-			self.btnCleanBank.tipSub = "Sorts your bags and your bank, and stacks their items"
+			self.btnCleanBank = iconButton(title, MEDIA .. "ui-broom.tga", L["Clean Up Bags and Bank"], function() self:CleanUp() end)   -- (the title row's, as the bags window's broom is; placed in the search row)
+			self.btnCleanBank.tipSub = L["Sorts your bags and your bank, and stacks their items"]
 			self.btnCleanBank:SetPoint("LEFT", self.noteSlot, "RIGHT", View.CLEAN_BANK_GAP, 0)
 			self.btnFilter:ClearAllPoints()
 			self.btnFilter:SetPoint("LEFT", self.btnCleanBank, "RIGHT", View.CLEAN_BANK_GAP, 0)
@@ -1051,12 +1052,12 @@ function View:Build()
 		b:SetScript("OnEnter", function(btn)
 			if not ns.HelpTipsOK() then return end
 			GameTooltip:SetOwner(btn, "ANCHOR_TOP")
-			ns.TipText(GameTooltip, "Click to sort by " .. text)
-			if key == "age" then ns.TipLine(GameTooltip, "Time since BagSmith first saw the item in your bags", 0.6, 0.6, 0.6) end
+			ns.TipText(GameTooltip, L["Click to sort by %s"]:format(text))
+			if key == "age" then ns.TipLine(GameTooltip, L["Time since BagSmith first saw the item in your bags"], 0.6, 0.6, 0.6) end
 			-- (1.12.0-beta1) a registered column says what it shows (Pawn's: how much of an upgrade)
 			local reg = ns.Columns:Get(key)
 			if reg and reg.tip then ns.TipLine(GameTooltip, reg.tip, 0.6, 0.6, 0.6) end
-			ns.TipLine(GameTooltip, "Drag the gold line on either side to resize", 0.6, 0.6, 0.6)
+			ns.TipLine(GameTooltip, L["Drag the gold line on either side to resize"], 0.6, 0.6, 0.6)
 			-- (1.6.0-beta6) what a narrow window has set aside, and where to choose
 			local aside = self:AsideText()
 			if aside then ns.TipLine(GameTooltip, aside, 0.98, 0.78, 0.46) end
@@ -1071,9 +1072,9 @@ function View:Build()
 		self.headerLabels[key] = b
 		return b
 	end
-	headerLabel("n", "Item")
+	headerLabel("n", L["Item"])
 	for _, c in ipairs(ns.COLS) do headerLabel(c[1], c[2]) end
-	headerLabel("who", "Who")   -- (1.9.0-beta2) Global Inventory's own column
+	headerLabel("who", L["Who"])   -- (1.9.0-beta2) Global Inventory's own column
 	-- (1.12.0-beta1) the registered columns there are now (Pawn's); one registered later gets its heading when it is
 	-- first laid out (View:LayoutHeader)
 	for _, key in ipairs(ns.Columns.keys) do headerLabel(key, ns.COL_LABEL[key] or key) end
@@ -1120,7 +1121,7 @@ function View:Build()
 			if ns.Inventory then ns.Inventory:AddGoldLines(GameTooltip) end
 			if main and ns.HelpTipsOK() then
 				GameTooltip:AddLine(" ")
-				ns.TipLine(GameTooltip, "Click to open or close the currency drawer.", 0.8, 0.8, 0.8, true)
+				ns.TipLine(GameTooltip, L["Click to open or close the currency drawer."], 0.8, 0.8, 0.8, true)
 			end
 			GameTooltip:Show()
 		end
@@ -1131,15 +1132,15 @@ function View:Build()
 	-- Leave room for the resize grip in the corner of the main window.
 	local rightEdge = self.big and -18 or -2
 	if self.isBank then
-		self.btnBags = countButton(footer, "Interface\\AddOns\\BagSmith\\Media\\mark.tga", "Show each bank bag in its own small window", function()
+		self.btnBags = countButton(footer, "Interface\\AddOns\\BagSmith\\Media\\mark.tga", L["Show each bank bag in its own small window"], function()
 			ns.ui.bankBagWindows = not ns.ui.bankBagWindows; ns.ui.closedBankBags = {}; self:SyncTools(); ns:RefreshViews(true)
 		end)
 	elseif self.kind == "main" then
-		self.btnBags = countButton(footer, "Interface\\AddOns\\BagSmith\\Media\\mark.tga", "Show the backpack and each bag in its own small window", function()
+		self.btnBags = countButton(footer, "Interface\\AddOns\\BagSmith\\Media\\mark.tga", L["Show the backpack and each bag in its own small window"], function()
 			local b = ns.SessionWindows(); ns.ui.bagWindows = not b; ns.ui.closedBags = {}; self:SyncTools(); ns:RefreshViews(true)
 		end)
 		-- Side by side: [reagent button] 6px [bags button]
-		self.btnReagent = countButton(footer, "Interface\\AddOns\\BagSmith\\Media\\ui-leaf.tga", "Show the bag in your reagent bag slot in its own small window", function()
+		self.btnReagent = countButton(footer, "Interface\\AddOns\\BagSmith\\Media\\ui-leaf.tga", L["Show the bag in your reagent bag slot in its own small window"], function()
 			local _, r = ns.SessionWindows(); ns.ui.reagentWindow = not r
 			self:SyncTools(); ns:RefreshViews(true)
 		end)
@@ -1151,7 +1152,7 @@ function View:Build()
 		end)
 		self.btnBagBar:SetHeight(20)
 		self.btnBagBar.inFooter = true   -- keeps 20 px in Classic, like the count buttons beside it
-		self.btnBagBar.tip = "Show or hide your bags: equip or swap bags, and open a bag's own window"
+		self.btnBagBar.tip = L["Show or hide your bags: equip or swap bags, and open a bag's own window"]
 		-- A narrow slot and six square slots: a mini bag bar, BagSmith's "open your bags" mark.
 		local bi = self.btnBagBar:CreateTexture(nil, "OVERLAY")
 		bi:SetSize(56, 14); bi:SetPoint("CENTER", 0, 0)
@@ -1205,7 +1206,7 @@ function View:Build()
 		sb:ClearAllPoints()
 		sb:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 6, -2)
 		sb:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 6, 2)
-		for _, key in ipairs({ "Back", "Forward", "ScrollUpButton", "ScrollDownButton" }) do
+		for _, key in ipairs({ L["Back"], L["Forward"], "ScrollUpButton", "ScrollDownButton" }) do
 			local btn = sb[key] or _G[(sb:GetName() or "") .. key]
 			if btn then btn:SetAlpha(0); btn:EnableMouse(false) end
 		end
@@ -1325,7 +1326,7 @@ end
 -- row's right end, so the toolbar and the search row above it both end at the window's edge, at every width.
 -- (2.0.0-beta19, Shweep: "option B") The three icon buttons (collapse arrows, Merge Stacks, List / Icons) go there
 -- together, the room left over between Sort and them.
-View.GRP_CHOICES = { { "none", "Combined" }, { "type", "By Section" }, { "bag", "By Bag" } }   -- (2.0.0-beta18) Combined, was All
+View.GRP_CHOICES = { { "none", L["Combined"] }, { "type", L["By Section"] }, { "bag", L["By Bag"] } }   -- (2.0.0-beta18) Combined, was All
 View.TOOL_LEVELS = 4
 local function toolShown(it, level)
 	if it.isLabel and level >= 1 then return false end
@@ -1460,11 +1461,11 @@ end
 
 -- (1.6.0) The toolbar's narrowest step: the Sort button without "Sort:", the Sections button naming the choice.
 -- (2.5.0-beta3, Shweep: "Rarity everywhere") the toolbar says Rarity, as Settings' Open Sorted By does
-local SORT_NAME = { quality = "Rarity", name = "Name", ilvl = "iLvl", newest = "Newest", oldest = "Oldest", off = "Off" }
+local SORT_NAME = { quality = L["Rarity"], name = L["Name"], ilvl = L["iLvl"], newest = L["Newest"], oldest = L["Oldest"], off = L["Off"] }
 function View:SyncSortLabel()
 	local cs = ns:ActiveColSort(self.st, self)   -- (1.12.0-beta7, B6-A1: not a column that has left the row; 1.12.1-beta1: nor one this window doesn't have)
-	local name = cs and (ns.COL_LABEL[cs.key] or "Item") or (SORT_NAME[self:Pref("sort")] or self:Pref("sort"))
-	self.btnSort.label:SetText(((self.toolsLevel or 0) >= 4) and name or ("Sort: " .. name))
+	local name = cs and (ns.COL_LABEL[cs.key] or L["Item"]) or (SORT_NAME[self:Pref("sort")] or self:Pref("sort"))
+	self.btnSort.label:SetText(((self.toolsLevel or 0) >= 4) and name or L["Sort: %s"]:format(name))
 end
 function View:SyncGrpMenu()
 	local cur = self:Pref("grp")
@@ -1485,7 +1486,7 @@ function View:SyncGrpMenu()
 	for _, b in ipairs({ self.btnViewIcon or false, self.btnViewTravel or false }) do   -- (2.0.0-beta18) and Travel Mode's
 		if b then
 			b.tex:SetTexture("Interface\\AddOns\\BagSmith\\Media\\" .. (list and "ui-list.tga" or "ui-grid.tga"))
-			b.tip = list and "List View" or "Icons View"
+			b.tip = list and L["List View"] or L["Icons View"]
 		end
 	end
 end
@@ -1501,7 +1502,7 @@ function View:AsideText()
 	if not (d and #d > 0) then return nil end
 	local names = {}
 	for _, key in ipairs(d) do names[#names + 1] = ns.COL_LABEL[key] or key end
-	return ("Set aside to fit: %s. Widen the window, or choose in Settings > %s."):format(table.concat(names, ", "), self.isBank and "Bank Columns" or "Bag Columns")
+	return L["Set aside to fit: %s. Widen the window, or choose in Settings > %s."]:format(table.concat(names, ", "), self.isBank and L["Bank Columns"] or L["Bag Columns"])
 end
 
 -- The search box: its own row under the title (ending with the toolbar), or
@@ -1590,7 +1591,7 @@ function View:NoteRoom()
 	end
 	local digits = string.rep("9", math.max(2, #tostring(self.noteTotal or 0)))
 	local state = self.noteState or ""
-	self.countMeasure:SetText((state ~= "" and (state .. ", ") or "") .. ("%s of %s shown"):format(digits, digits))
+	self.countMeasure:SetText((state ~= "" and (state .. ", ") or "") .. L["%s of %s shown"]:format(digits, digits))
 	local m = self.countMeasure
 	local w = (m.GetUnboundedStringWidth and m:GetUnboundedStringWidth()) or m:GetStringWidth() or 0
 	local room = math.ceil(8 + w + 6 + 18 + 2)
@@ -1765,9 +1766,9 @@ end
 -- (2.0.0-beta40, Shweep: "possibly should say hide/collapse if applicable") the words follow what happens: with the
 -- handle (Collapsible Tabs, the tabs outside the window) they are collapsed to it, or shown with it until the bags close;
 -- without it, hidden
-View.TRAVEL_TABS_TIP = "Your tabs are hidden while Travel Mode is on. Right-click for the setting."
-View.TRAVEL_TABS_FOLDED_TIP = "Your tabs are collapsed while Travel Mode is on. Click the handle to show them, or right-click for the setting."
-View.TRAVEL_TABS_SHOWN_TIP = "Your tabs collapse again when you close your bags. Right-click for the setting."
+View.TRAVEL_TABS_TIP = L["Your tabs are hidden while Travel Mode is on. Right-click for the setting."]
+View.TRAVEL_TABS_FOLDED_TIP = L["Your tabs are collapsed while Travel Mode is on. Click the handle to show them, or right-click for the setting."]
+View.TRAVEL_TABS_SHOWN_TIP = L["Your tabs collapse again when you close your bags. Right-click for the setting."]
 function View:TabsTravelHidden()
 	local db = ns.db
 	return db and db.tabsTravelHide and not db.tabsHidden and self:TravelOn() and true or false
@@ -2235,15 +2236,15 @@ end
 View.BLIZZARD_ICON = "Interface\\AddOns\\BagSmith\\Media\\ui-blizzard-bags.tga"   -- 32 px: drawn at 16, two texels to a pixel
 View.BLIZZARD_ICON_LARGE = "Interface\\AddOns\\BagSmith\\Media\\ui-blizzard-bags-large.tga"   -- 64 px, for What's New
 View.BLIZZARD_ICON_FALLBACK = "Interface\\AddOns\\BagSmith\\Media\\ui-bagbar.tga"
-View.BLIZZARD_BAGS = "Blizzard's Bags"
+View.BLIZZARD_BAGS = L["Blizzard's Bags"]
 -- (2.6.1-beta2) BagSmith steps aside and the player's own bag key opens them (Core/Hooks.lua has why)
 -- (2.6.1-beta3, Shweep: "use the recommended tooltip") the simpler one. With the Controller UI on, A on the button opens
 -- them in the one press (Core/Controller.lua, C:BindUse), so the tip says only that.
 -- (2.7.0-beta1) One press again for mouse and keyboard (Core/Hooks.lua), so one tip for everyone: _SUB_PAD, despite its
 -- name. The two-step line, _SUB, is left for the one case that is still two steps: the mouse on the button while the
 -- Controller UI is on and the gamepad's choice is elsewhere.
-View.BLIZZARD_BAGS_SUB = "Click, then press your bag key to open Blizzard's bags. BagSmith is back when you close them."
-View.BLIZZARD_BAGS_SUB_PAD = "Opens Blizzard's bags. BagSmith is back when you close them."
+View.BLIZZARD_BAGS_SUB = L["Click, then press your bag key to open Blizzard's bags. BagSmith is back when you close them."]
+View.BLIZZARD_BAGS_SUB_PAD = L["Opens Blizzard's bags. BagSmith is back when you close them."]
 function View.BlizzardTip()
 	local C = ns.Controller
 	if C and C.On and C:On() and not (ns.Hooks and ns.Hooks.armed) then return View.BLIZZARD_BAGS_SUB end
@@ -2270,13 +2271,13 @@ ns:OnSignal("SETTINGS_CHANGED", function(key)
 	end
 end)
 function View:TitleForms()
-	if self.isBank then return { "Bank" } end
+	if self.isBank then return { L["Bank"] } end
 	if not self.isMain then return { self.opts.title or "" } end
-	if ns.ui.global then return { "Global Inventory", "Global Inv" } end   -- (1.9.0-beta2, Shweep's names)
+	if ns.ui.global then return { L["Global Inventory"], L["Global Inv"] } end   -- (1.9.0-beta2, Shweep's names)
 	local saved = self.st.sheet == "Bank"
 	-- (1.9.0-beta2, Shweep) "Bags", no longer "Your Bags": room in the title row for the globe
-	local base, short = saved and "Bank (Saved)" or "Bags", saved and "Bank" or "Bags"
-	if self:TravelOn() then return base == short and { base .. " (Travel Mode)", base } or { base .. " (Travel Mode)", base, short } end
+	local base, short = saved and L["Bank (Saved)"] or L["Bags"], saved and L["Bank"] or L["Bags"]
+	if self:TravelOn() then return base == short and { L["%s (Travel Mode)"]:format(base), base } or { L["%s (Travel Mode)"]:format(base), base, short } end
 	return base == short and { base } or { base, short }
 end
 function View:UpdateTitle()
@@ -2489,16 +2490,15 @@ function View:UpdateChrome(shown, total, bagInfo, cached)
 	local sub = ""
 	local owner = self:Owner()   -- (2.6.0-beta4) the bank window's own, while it's unlinked
 	if owner then
-		sub = "read only"   -- (1.6.0-beta11, Shweep) the picker already says whose bags these are
-		if self.st.sheet == "Bank" then sub = sub .. ", saved bank" end
+		sub = self.st.sheet == "Bank" and L["read only, saved bank"] or L["read only"]   -- (1.6.0-beta11, Shweep) the picker already says whose bags these are
 	elseif self.st.sheet == "Bank" and self.isMain then
-		sub = "saved view"
+		sub = L["saved view"]
 	elseif self.isBank then
-		sub = ns.atBank and "" or "saved view"
+		sub = ns.atBank and "" or L["saved view"]
 	end
 	-- (1.9.0-beta8, Shweep: the value note "is getting lost ... hard to understand") Global Inventory's worth is its Total
 	-- row now (UpdateTotalRow), under the Vendor and AH Price columns; the title keeps only "N of M shown"
-	local shownNote = #shown ~= total and ("%d of %d shown"):format(#shown, total) or nil
+	local shownNote = #shown ~= total and L["%d of %d shown"]:format(#shown, total) or nil
 	-- (1.10.0-beta4) the Filters window says the same under its rules
 	if ns.Popups and ns.Popups.UpdateCount then ns.Popups:UpdateCount(self, #shown, total) end
 	-- (2.3.0-beta1) after the search box (View:PlaceNote); on the title row only in Travel Mode, where search is there too
@@ -2550,11 +2550,11 @@ function View:UpdateChrome(shown, total, bagInfo, cached)
 			-- (1.9.0-beta4, Shweep) greyed out in Global Inventory: your character's sets
 			local gbl = self.isMain and ns.ui.global
 			self.btnGearSets.baseTip = self.btnGearSets.baseTip or self.btnGearSets.tip
-			View.GlobalOff(self.btnGearSets, gbl, "Gear Sets", View.GLOBAL_WHY.gearSets)
+			View.GlobalOff(self.btnGearSets, gbl, L["Gear Sets"], View.GLOBAL_WHY.gearSets)
 			self:RefreshToolbar()
 		end
 		self.btnFilter:SetActive(ns.FilterCount(self.st.filters) > 0)
-		self.btnFilter.label:SetText(ns.FilterCount(self.st.filters) > 0 and ("Filter (%d)"):format(ns.FilterCount(self.st.filters)) or "Filter")
+		self.btnFilter.label:SetText(ns.FilterCount(self.st.filters) > 0 and L["Filter (%d)"]:format(ns.FilterCount(self.st.filters)) or L["Filter"])
 	end
 	if self.isMain then self:LayoutTitleRow() end   -- (1.6.0) the note and picker just changed
 end
@@ -2621,7 +2621,7 @@ end
 -- the window, as the band under it does (Lock Windows included). Lit softly while pointed at: a round wash over the
 -- portrait, its ring's shape, in Classic; the Modern icon buttons' own wash over the mark. Not over another character's
 -- bags or Global Inventory, which can't be cleaned up (the icon is as it was there).
-View.CLEAN_ICON_TIP = "Right-click to clean up."
+View.CLEAN_ICON_TIP = L["Right-click to clean up."]
 -- (2.1.0-beta2, Shweep on beta1: "the ring around the top left bagsmith icon in classic has no soft glow on hover"; "the
 -- modern bag icon in top left would be nice to see that soft glow with the accent color on hover for clean up") A soft
 -- ring of light (Media/ui-glow-ring.tga, tools/generate_glow_ring.py).
@@ -2641,7 +2641,7 @@ View.CLEAN_ICON_GLOW = { art = "Interface\\AddOns\\BagSmith\\Media\\ui-glow-ring
 	halo = { size = 100, color = { 1, 0.82, 0.38 }, alpha = 0.8 } }
 View.CLEAN_ICON_WASH = { classic = 0.16 }
 View.MARK_ART = "Interface\\AddOns\\BagSmith\\Media\\mark.tga"
-function View:CleanIconTitle() return (self.isBank or ns.atBank) and "Clean Up Bags and Bank" or "Clean Up Bags" end
+function View:CleanIconTitle() return (self.isBank or ns.atBank) and L["Clean Up Bags and Bank"] or L["Clean Up Bags"] end
 -- The ring's own art, lit (Classic): made once, over the corner piece
 function View:RingGlow(piece)
 	if self.ringGlow then return self.ringGlow end
@@ -2798,12 +2798,12 @@ function View:SyncTools()
 	for _, b in ipairs({ self.btnBags, self.btnReagent }) do
 		if b and b.isCount then
 			b.baseTip = b.baseTip or b.tip
-			View.GlobalOff(b, gbl, b == self.btnReagent and "Reagent Bag Slot Window" or "Bag Windows", View.GLOBAL_WHY.bagWindows)
+			View.GlobalOff(b, gbl, b == self.btnReagent and L["Reagent Bag Slot Window"] or L["Bag Windows"], View.GLOBAL_WHY.bagWindows)
 			if gbl then
 				b.tip = b.baseTip   -- (beta5) its reason is GlobalOff's
 			elseif browsing then
 				b:Disable(); b:SetAlpha(0.45)
-				b.tip = "Bag windows show your own bags. Switch back to your character to open them."
+				b.tip = L["Bag windows show your own bags. Switch back to your character to open them."]
 			else
 				b:Enable(); b:SetAlpha(1)
 				b.tip = b.baseTip
@@ -2813,23 +2813,23 @@ function View:SyncTools()
 	-- (1.9.0-beta4, Shweep) the bag bar's button in Global Inventory: there, greyed out, saying why (its strip stays hidden)
 	local bb = self.btnBagBar
 	if bb then
-		View.GlobalOff(bb, gbl, "Bag Bar", View.GLOBAL_WHY.bagBar)
+		View.GlobalOff(bb, gbl, L["Bag Bar"], View.GLOBAL_WHY.bagBar)
 	end
 	-- (1.9.0-beta5, Shweep) Merge Stacks and Icons greyed in Global Inventory, saying why
-	View.GlobalOff(self.btnMergeIcon, gbl, "Merge Stacks", View.GLOBAL_WHY.merge)
+	View.GlobalOff(self.btnMergeIcon, gbl, L["Merge Stacks"], View.GLOBAL_WHY.merge)
 	for _, b in ipairs(self.viewSegBtns or {}) do
-		View.GlobalOff(b, gbl and b.value == "icons", "Icons View", View.GLOBAL_WHY.icons)
+		View.GlobalOff(b, gbl and b.value == "icons", L["Icons View"], View.GLOBAL_WHY.icons)
 	end
 	-- (1.9.0-beta17) and By Bag (Global Inventory shows By Bag as By Section)
 	for _, b in ipairs(self.grpSegBtns or {}) do
-		View.GlobalOff(b, gbl and b.value == "bag", "By Bag", View.GLOBAL_WHY.byBag)
+		View.GlobalOff(b, gbl and b.value == "bag", L["By Bag"], View.GLOBAL_WHY.byBag)
 	end
-	View.GlobalOff(self.btnViewIcon, gbl, "Icons View", View.GLOBAL_WHY.icons)
+	View.GlobalOff(self.btnViewIcon, gbl, L["Icons View"], View.GLOBAL_WHY.icons)
 	-- (1.12.4; 2.0.0-beta29) Clean Up: at the bank, the bags and the bank together from either window; the bank's broom
 	-- greyed away from it
-	if self.btnClean then self.btnClean.tip = ns.atBank and "Clean Up Bags and Bank" or "Clean Up Bags" end
+	if self.btnClean then self.btnClean.tip = ns.atBank and L["Clean Up Bags and Bank"] or L["Clean Up Bags"] end
 	local otherBank = self.isBank and self:Owner() ~= nil   -- (2.6.0-beta7, the self-audit: greyed there too)
-	View.GlobalOff(self.btnCleanBank, not ns.atBank or otherBank, "Clean Up Bags and Bank", (ns.atBank and otherBank) and View.CLEAN_BANK_OTHER or View.CLEAN_BANK_AWAY, false)
+	View.GlobalOff(self.btnCleanBank, not ns.atBank or otherBank, L["Clean Up Bags and Bank"], (ns.atBank and otherBank) and View.CLEAN_BANK_OTHER or View.CLEAN_BANK_AWAY, false)
 	if self.btnReagent then self.btnReagent:SetActive(sr and true or false) end
 	self:SyncSortLabel()
 	if self.btnGrpMenu then self:SyncGrpMenu() end
@@ -2839,7 +2839,7 @@ function View:SyncTools()
 	local all = #ids > 0
 	for _, id in ipairs(ids) do if not collapsedSet[id] then all = false end end
 	self.btnLanes.tex:SetTexture("Interface\\AddOns\\BagSmith\\Media\\" .. (all and "ui-expand.tga" or "ui-collapse.tga"))
-	self.btnLanes.tip = all and "Expand All Sections" or "Collapse All Sections"
+	self.btnLanes.tip = all and L["Expand All Sections"] or L["Collapse All Sections"]
 	self.btnLanes:SetShown(#ids > 0)
 	local T = self.btnLanesTravel
 	if T then
@@ -2945,16 +2945,16 @@ function View:UpdateTabs()
 	self.tabs:Show()
 	-- Plus: new sheet from the Filter panel. Pencil: edit the selected custom sheet.
 	if not self.tabAdd then
-		self.tabAdd = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-plus.tga", "New tab: save a search and its filters as a tab of your own", function() ns.Popups:OpenFilters(self, "new") end)
+		self.tabAdd = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-plus.tga", L["New tab: save a search and its filters as a tab of your own"], function() ns.Popups:OpenFilters(self, "new") end)
 		self.tabAdd.tex:SetSize(12, 12)
-		self.tabEdit = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-pencil.tga", "Edit this tab: rename, change its filters, or delete it", function() ns.Popups:OpenFilters(self, "edit", self.st.sheet) end)
+		self.tabEdit = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-pencil.tga", L["Edit this tab: rename, change its filters, or delete it"], function() ns.Popups:OpenFilters(self, "edit", self.st.sheet) end)
 		self.tabEdit.tex:SetSize(13, 13)
 	end
 	-- (1.6.0-beta5) the "»" button: the tabs that don't fit, and New Sheet... (2.0.0-beta26) One for every kind of tab:
 	-- the small one icon tabs had since beta3 (View:LayoutTabs), its menu View:TabMoreMenu; tabMoreI is its other name.
 	if not self.tabMore then
-		self.tabMore = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-chev-right.tga", "More Tabs", function(b) self:TabMoreMenu(b) end)
-		self.tabMore.tipSub = "The tabs that don't fit, and New Tab..."
+		self.tabMore = iconButton(self.tabs, "Interface\\AddOns\\BagSmith\\Media\\ui-chev-right.tga", L["More Tabs"], function(b) self:TabMoreMenu(b) end)
+		self.tabMore.tipSub = L["The tabs that don't fit, and New Tab..."]
 		self.tabMoreI = self.tabMore
 	end
 	-- (2.0.0-beta3) icon tabs were laid out by themselves, along the bottom or down a side. (2.0.0-beta26, Shweep: "the new
@@ -2975,12 +2975,12 @@ function View:FreeTip()
 		local free, total, list = ns.Inventory:FreeSlots(ns.Inventory:Settings().allRealms)
 		return function(tt, help)
 			if help then tt:AddLine(" ") end
-			if help then tt:AddLine("Free slots", 1, 0.82, 0) else ns.TipText(tt, "Free slots", 1, 0.82, 0) end
+			if help then tt:AddLine(L["Free slots"], 1, 0.82, 0) else ns.TipText(tt, L["Free slots"], 1, 0.82, 0) end
 			for _, c in ipairs(list) do
 				local r, g, b = ns.ClassColor(c.class)
 				tt:AddDoubleLine(ns.Inventory.ClassIcon(c.class) .. (c.name or "?"), ("%d / %d"):format(c.free, c.total), r, g, b, 1, 1, 1)
 			end
-			tt:AddDoubleLine("Total", ("%d / %d"):format(free, total), 1, 0.82, 0, 1, 1, 1)
+			tt:AddDoubleLine(L["Total"], ("%d / %d"):format(free, total), 1, 0.82, 0, 1, 1, 1)
 		end
 	end
 	local special = self.freeSpecial or {}
@@ -2989,8 +2989,8 @@ function View:FreeTip()
 	local reagent = self.freeReagent
 	return function(tt, help)
 		if help then tt:AddLine(" ") end
-		if help then tt:AddLine("Free slots", 1, 0.82, 0) else ns.TipText(tt, "Free slots", 1, 0.82, 0) end
-		tt:AddDoubleLine("Bags (anything fits)", ("%d / %d"):format(g[1], g[2]), 1, 1, 1, 1, 1, 1)
+		if help then tt:AddLine(L["Free slots"], 1, 0.82, 0) else ns.TipText(tt, L["Free slots"], 1, 0.82, 0) end
+		tt:AddDoubleLine(L["Bags (anything fits)"], ("%d / %d"):format(g[1], g[2]), 1, 1, 1, 1, 1, 1)
 		if reagent then
 			local r, gg, b = ns:BagKindColor("reagent")
 			tt:AddDoubleLine(ns:BagKindName("reagent"), ("%d / %d"):format(reagent[1], reagent[2]), r, gg, b, 1, 1, 1)
@@ -3166,7 +3166,7 @@ function View:UpdateFooter(bagInfo)
 				local per, total = c.per, c.total
 				if not (per and #per > 0) and ns.Currency and ns.Currency.Breakdown then per, total = ns.Currency:Breakdown(c.key) end
 				if per and #per > 0 then
-					GameTooltip:AddDoubleLine(c.name or "", "Total: " .. tostring(total or 0), 1, 0.82, 0, 0.55, 0.78, 1)
+					GameTooltip:AddDoubleLine(c.name or "", L["Total: %d"]:format(total or 0), 1, 0.82, 0, 0.55, 0.78, 1)
 					for _, p in ipairs(per) do
 						local cr, cg, cb = ns.ClassColor(p.class)
 						GameTooltip:AddDoubleLine((ns.Inventory and ns.Inventory.ClassIcon(p.class) or "") .. (p.name or "?"), tostring(p.count), cr, cg, cb, 1, 1, 1)
@@ -3197,7 +3197,7 @@ function View:UpdateFooter(bagInfo)
 		if not self.favMore then
 			self.favMore = textButton(self.footer, "", 34, function() ns.Drawer:Toggle() end)
 			self.favMore.label:SetFontObject(footerFont())   -- (beta8)
-			self.favMore.tip = "More pinned currencies: open the currency drawer"
+			self.favMore.tip = L["More pinned currencies: open the currency drawer"]
 		end
 		while shownCount > 0 and x + 34 > avail do
 			local last = self.favChips[shownCount]
@@ -3225,7 +3225,7 @@ end
 -- (2.5.0-beta25, Shweep on beta24: "anything we can do to make sure you know it is loading") The globe: Global Inventory
 -- reads every character's items and draws a row for each, all in one go, so a line over the list says it's loading,
 -- and the list comes the next frame (the game draws the line first). Leaving it is quick: at once.
-View.GLOBAL_LOADING = "Loading Global Inventory..."
+View.GLOBAL_LOADING = L["Loading Global Inventory..."]
 function View:ShowLoading(on)
 	local host = self.scroll or self.frame
 	if not host then return end
@@ -3453,7 +3453,7 @@ function View:TabHandle(where, folded)
 			btn.hover = true; View.PaintTabHandle(btn)
 			if ns.HelpTipsOK() then
 				GameTooltip:SetOwner(btn, "ANCHOR_TOP")
-				ns.TipText(GameTooltip, btn.folded and "Show Tabs" or "Collapse Tabs")   -- (beta31: "collapse", his word; was "Fold Tabs Away")
+				ns.TipText(GameTooltip, btn.folded and L["Show Tabs"] or L["Collapse Tabs"])   -- (beta31: "collapse", his word; was "Fold Tabs Away")
 				GameTooltip:Show()
 			end
 		end)
@@ -3839,7 +3839,7 @@ function View:TabMoreMenu(b)
 		-- (2.0.0-beta14) one tab is shown: a round mark, filled on the one in use if it is among these
 		items[#items + 1] = { text = ns.TAB_LABEL[id] or id, radio = true, checked = self.st.sheet == id, onClick = function() self:SetSheet(id) end }
 	end
-	if not (self.isMain and ns.ui.global) then items[#items + 1] = { text = "New Tab...", gap = true, onClick = function() ns.Popups:OpenFilters(self, "new") end } end
+	if not (self.isMain and ns.ui.global) then items[#items + 1] = { text = L["New Tab..."], gap = true, onClick = function() ns.Popups:OpenFilters(self, "new") end } end
 	ns.ShowMenu(items, b)
 end
 -- (2.0.0-beta3) Icon tabs, along the bottom or down a side. widths: the tabs to lay out, in order.
@@ -3991,7 +3991,7 @@ function View:LayoutTabs(kind, widths, labels, side, G, gbl, below, inside)
 			self:TabIcon(b, id, labels[id], side, (framed and "framed") or (art and "art") or "chip", bw, bh)
 		end
 		b:SetActive(self.st.sheet == id)   -- (paints the tab in its look: View.TabLook)
-		View.GlobalOff(b, gbl and id == "GearSets", "Gear Sets", View.GLOBAL_WHY.gearSets)
+		View.GlobalOff(b, gbl and id == "GearSets", L["Gear Sets"], View.GLOBAL_WHY.gearSets)
 		b:Show()
 		pos = pos + along + gap
 	end
@@ -4597,14 +4597,14 @@ function View:TabMenu(btn)
 	if not id or not ns.TabIcons then return end
 	if self.isMain and ns.ui.global and not ns.TAB_LABEL[id] then return end
 	local items = { { text = ns.TAB_LABEL[id] or id, title = true } }
-	items[#items + 1] = { text = "Choose Icon...", onClick = function() if ns.IconPicker then ns.IconPicker:Open(id, self) end end }
+	items[#items + 1] = { text = L["Choose Icon..."], onClick = function() if ns.IconPicker then ns.IconPicker:Open(id, self) end end }
 	if ns.TabIcons:Chosen(id, self) then
-		items[#items + 1] = { text = "Use Default Icon", onClick = function() ns.TabIcons:Set(id, nil, self) end }
+		items[#items + 1] = { text = L["Use Default Icon"], onClick = function() ns.TabIcons:Set(id, nil, self) end }
 	end
 	if not ns.TAB_LABEL[id] then
-		items[#items + 1] = { text = "Edit Tab...", gap = true, onClick = function() self:SetSheet(id); ns.Popups:OpenFilters(self, "edit", id) end }
+		items[#items + 1] = { text = L["Edit Tab..."], gap = true, onClick = function() self:SetSheet(id); ns.Popups:OpenFilters(self, "edit", id) end }
 	end
-	if id == "Recent" then items[#items + 1] = { text = "Clear Recent", gap = true, onClick = function() ns:ClearRecent() end } end   -- (issue #35)
+	if id == "Recent" then items[#items + 1] = { text = L["Clear Recent"], gap = true, onClick = function() ns:ClearRecent() end } end   -- (issue #35)
 	ns.ShowMenu(items, btn)
 end
 
@@ -4637,7 +4637,7 @@ function View:SetOwner(key)
 	if key and not BagSmithDB.cache[key] then ns.ui.owner = nil end
 	if ns.ui.owner and self.st and self.st.sheet == "Recent" then self.st.sheet = "All" end   -- (issue #35) Recent is your own bags'
 	ns:RefreshViews(true)
-	if ns.ui.owner then ns:Print("Viewing %s, read only.", BagSmithDB.cache[ns.ui.owner].name) end
+	if ns.ui.owner then ns:Print(L["Viewing %s, read only."], BagSmithDB.cache[ns.ui.owner].name) end
 	if ns.ui.owner then ns:DebugOwner(ns.ui.owner) end
 end
 -- (2.6.0-beta4, Shweep: "a toggle beside the alt dropdown in bank to have it follow main bag or toggle independently,
@@ -4645,9 +4645,9 @@ end
 -- Linked (the default, ns.db.bankFollowsBags), the bank window shows your bags' choice (ns.ui.owner) and both pickers make
 -- that one choice, as since 2.6.0-beta2. Unlinked, the bank window has its own (ns.ui.bankOwner, for as long as it's open)
 -- and each picker chooses for its own window.
-View.LINK_ON, View.LINK_OFF = "Linked - Follows Bags", "Unlinked - Doesn't Follow Bags"   -- (Shweep's words)
-View.LINK_ON_SUB = "The bank shows the same character as your bags. Click to let it pick its own."
-View.LINK_OFF_SUB = "The bank picks its own character. Click to follow your bags again."
+View.LINK_ON, View.LINK_OFF = L["Linked - Follows Bags"], L["Unlinked - Doesn't Follow Bags"]   -- (Shweep's words)
+View.LINK_ON_SUB = L["The bank shows the same character as your bags. Click to let it pick its own."]
+View.LINK_OFF_SUB = L["The bank picks its own character. Click to follow your bags again."]
 function ns:BankFollowsBags() return not (ns.db and ns.db.bankFollowsBags == false) end
 -- whose items this window shows: your bags' choice, or the bank window's own while it's unlinked (nil: your own)
 -- (2.6.0-beta7, the self-audit, finding 1) and each bank bag's own window is the bank window's: it shows only beside a bank
@@ -4662,7 +4662,7 @@ function View:SetBankOwner(key)
 	if key and not BagSmithDB.cache[key] then key = nil end
 	ns.ui.bankOwner = key
 	ns:RefreshViews(true)
-	if key then ns:Print("Viewing %s's bank, read only.", BagSmithDB.cache[key].name) end
+	if key then ns:Print(L["Viewing %s's bank, read only."], BagSmithDB.cache[key].name) end
 end
 -- linked again: the bank shows your bags' choice; unlinked: it keeps showing whoever it shows now, its own from here
 function View:SetBankLinked(on)
@@ -4780,12 +4780,12 @@ View.CLEANUP_BANK_DELAY = 0.3
 local function syncBrooms() for _, v in pairs(ns.views or {}) do if v.big and v.SyncTools then v:SyncTools() end end end
 ns:OnSignal("BANK_CLOSED", syncBrooms)
 function View:CleanUp()
-	if not self.isBank and (ns.ui.owner or ns.ui.global) then ns:Print("You can only clean up your own bags."); return end
+	if not self.isBank and (ns.ui.owner or ns.ui.global) then ns:Print(L["You can only clean up your own bags."]); return end
 	-- (2.6.0-beta7, the self-audit, finding 2) nor from a bank window showing another character's saved bank: its broom,
 	-- its bag icon's right-click and the gamepad's menu sorted your own bags and bank from a window marked read only
-	if self.isBank and self:Owner() then ns:Print("You can only clean up your own bank."); return end
+	if self.isBank and self:Owner() then ns:Print(L["You can only clean up your own bank."]); return end
 	if InCombatLockdown() then ns:Print(ns.CLEAN_IN_COMBAT); return end   -- (2.3.0-beta5) says why
-	if UnitIsDead("player") then ns:Print("Can't clean up right now."); return end
+	if UnitIsDead("player") then ns:Print(L["Can't clean up right now."]); return end
 	if self.isBank and not ns.atBank then return end
 	ns:NoteCleanup()
 	if C_Container.SortBags then
@@ -4837,13 +4837,13 @@ function View:UpdateTotalRow(shown, plan)
 		r:SetScript("OnEnter", function(row)
 			if not ns.TooltipsOK() then return end
 			GameTooltip:SetOwner(row, "ANCHOR_TOP")
-			ns.TipText(GameTooltip, "Total")
-			ns.TipLine(GameTooltip, "Everything shown above, on all your characters: it follows your search, tab and filters.", 0.8, 0.8, 0.8, true)
+			ns.TipText(GameTooltip, L["Total"])
+			ns.TipLine(GameTooltip, L["Everything shown above, on all your characters: it follows your search, tab and filters."], 0.8, 0.8, 0.8, true)
 			-- (beta9) the exact sums, whatever the row had room for
-			ns.TipLine(GameTooltip, "Vendor: what a vendor would pay for all of it.", 1, 1, 1, true)
+			ns.TipLine(GameTooltip, L["Vendor: what a vendor would pay for all of it."], 1, 1, 1, true)
 			if row.sums and row.sums.v and row.sums.v > 0 then ns.TipLine(GameTooltip, "   " .. ns.Money(row.sums.v), 1, 1, 1) end
 			if row.cells.ah:IsShown() then
-				ns.TipLine(GameTooltip, "AH Price: at your price source's prices. Items it hasn't priced count as nothing.", 1, 1, 1, true)
+				ns.TipLine(GameTooltip, L["AH Price: at your price source's prices. Items it hasn't priced count as nothing."], 1, 1, 1, true)
 				if row.sums and row.sums.ah and row.sums.ah > 0 then ns.TipLine(GameTooltip, "   " .. ns.Money(row.sums.ah), 1, 1, 1) end
 			end
 			GameTooltip:Show()
@@ -4869,7 +4869,7 @@ function View:UpdateTotalRow(shown, plan)
 		end
 		local n = #(shown or {})
 		r.sums = { v = v, ah = a }
-		r.label:SetText("Total")
+		r.label:SetText(L["Total"])
 		local at = {}
 		for _, col in ipairs(plan) do at[col.key] = col end
 		local item = at.n
@@ -4879,20 +4879,20 @@ function View:UpdateTotalRow(shown, plan)
 		-- edge but may take the empty cells to its left (Who, Where, Type), as a spreadsheet lets text run on; still too
 		-- tight, the count shortens to "(N)", then the sums drop their copper, then their silver. Never cut short.
 		-- (beta10, Shweep) "V:" and "AH:" before them, as the section headers write theirs
-		local LABEL = { v = "V: ", ah = "AH: " }
+		local LABEL = { v = L["V: %s"], ah = L["AH: %s"] }
 		local function money(c, drop, key)
-			if c <= 0 then return LABEL[key] .. "-" end
+			if c <= 0 then return LABEL[key]:format("-") end
 			if drop == 1 and c >= 100 then c = c - c % 100 elseif drop == 2 and c >= 10000 then c = c - c % 10000 end
-			return LABEL[key] .. ns.Money(c)
+			return LABEL[key]:format(ns.Money(c))
 		end
 		local function width(fs, text) fs:SetText(text); return (fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth() or 0 end
-		local labelEnd = (item and item.colX or 0) + 4 + width(r.label, "Total") + 6
+		local labelEnd = (item and item.colX or 0) + 4 + width(r.label, L["Total"]) + 6
 		local sums = {}
 		for _, col in ipairs(plan) do if (col.key == "v" or col.key == "ah") and r.cells[col.key] then sums[#sums + 1] = col end end
 		local tries = { { 0, "full" }, { 0, "short" }, { 1, "short" }, { 2, "short" }, { 2, "none" } }
 		local pick
 		for _, t in ipairs(tries) do
-			local countText = t[2] == "full" and (n == 1 and "(1 item shown)" or ("(%d items shown)"):format(n)) or (t[2] == "short" and ("(%d)"):format(n) or "")
+			local countText = t[2] == "full" and ns.LN("(%d item shown)", "(%d items shown)", n):format(n) or (t[2] == "short" and ("(%d)"):format(n) or "")
 			local left = labelEnd + (countText ~= "" and (width(r.count, countText) + 8) or 0)
 			local fits, place = true, {}
 			for _, col in ipairs(sums) do
@@ -5106,12 +5106,12 @@ function View:SaveSizedPosition()
 	local saved = ns.db[key]
 	local point = type(saved) == "table" and saved[1] or "BOTTOMRIGHT"
 	if self.isMain and ns.db.sizeMode == "auto" then point = bottomAnchor(point) end
-	local L, R, T, B = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
-	if not (L and R and T and B) then return end
+	local left, R, T, B = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+	if not (left and R and T and B) then return end
 	local s, us = f:GetEffectiveScale(), UIParent:GetEffectiveScale()
 	local UW, UH = UIParent:GetWidth() * us / s, UIParent:GetHeight() * us / s
 	local x, y
-	if point:find("LEFT") then x = L elseif point:find("RIGHT") then x = R - UW else x = (L + R) / 2 - UW / 2 end
+	if point:find("LEFT") then x = left elseif point:find("RIGHT") then x = R - UW else x = (left + R) / 2 - UW / 2 end
 	if point:find("TOP") then y = T - UH elseif point:find("BOTTOM") then y = B else y = (T + B) / 2 - UH / 2 end
 	ns:Set(key, { point, "UIParent", point, math.floor(x + 0.5), math.floor(y + 0.5) }, true)
 end

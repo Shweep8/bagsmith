@@ -217,7 +217,7 @@ end)()
 	check(DE.held and DE.held.total == 1 and DE.held.by.itemtree and DE.held.by.itemtree[1] == "Worn Dagger", "and it's counted with the items not offered")
 	local lines = n.Why:Lines(DE.held)
 	check(#lines == 1 and lines[1]:find("ItemTree says to keep (1):", 1, true) and lines[1]:find("Worn Dagger", 1, true), "under its own words: ItemTree says to keep (" .. tostring(lines[1]) .. ")")
-	check(n.Why.NOUN.itemtree[1] == "item ItemTree says to keep" and n.Why.NOUN.itemtree[2] == "items ItemTree says to keep" and n.Why:Phrase(DE.held) == "1 item ItemTree says to keep",
+	check(n.Why.NOUN.itemtree[1] == "%d item ItemTree says to keep" and n.Why.NOUN.itemtree[2] == "%d items ItemTree says to keep" and n.Why:Phrase(DE.held) == "1 item ItemTree says to keep",
 		"and the sentence for an empty list has its words (" .. tostring(n.Why:Phrase(DE.held)) .. ")")
 	-- asked last, and once: only about what would otherwise be offered
 	check(it.asked[7004] == nil, "the grey rag was never a disenchant: ItemTree isn't asked about it")

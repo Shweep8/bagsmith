@@ -3,6 +3,8 @@
 Thanks for wanting to help. BagSmith is maintained by Shweep, and pull requests are welcome. Here's how they're
 handled, so yours gets in smoothly.
 
+**Want BagSmith in your language?** You don't need to know any code. See [TRANSLATING.md](TRANSLATING.md).
+
 ## Before you start
 
 - **Ask first for anything that changes BagSmith for everyone**: a default, where a window sits, what a click does, a
@@ -29,6 +31,9 @@ handled, so yours gets in smoothly.
     or two.
   - Check every line against what the code really does, and don't describe an improvement as if it were new.
   - What's New titles are short and name the benefit, and the line under each says what to do.
+- **Words a player sees go through `L`:** `L["Mark as Junk"]`, and `ns.LN("%d item", "%d items", n):format(n)` for
+  anything counted, so they can be translated. Write whole sentences, with `%s` and `%d` for the parts that change, and
+  never glue pieces of one together. `Core/Locale.lua` says how it works.
 - **Code:** follow the file you're in. A few things that have cost us time on this client:
   - Use `HookScript` on frames, not `hooksecurefunc` on a frame's methods (it breaks here).
   - Anchor a window that can move to the screen, not to another frame.
@@ -53,7 +58,7 @@ handled, so yours gets in smoothly.
 ## Licence for contributions
 
 BagSmith itself is all rights reserved (see [LICENSE](LICENSE)). You may fork this repository and change the code in
-order to propose changes back to it. By opening a pull request, you confirm that the work is your own, or that you
-have the right to submit it, and you agree that Shweep may use, change and distribute it as part of BagSmith, under
-BagSmith's licence now or any licence it has later. Contributions to the plugin docs (`docs/`) and the example plugin
-(`BagSmith_ExamplePlugin/`) are under their MIT License.
+order to propose changes back to it. By opening a pull request, or sending a translation in any other way, you confirm
+that the work is your own, or that you have the right to submit it, and you agree that Shweep may use, change and
+distribute it as part of BagSmith, under BagSmith's licence now or any licence it has later. Contributions to the plugin
+docs (`docs/`) and the example plugin (`BagSmith_ExamplePlugin/`) are under their MIT License.

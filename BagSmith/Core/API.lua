@@ -23,6 +23,7 @@
 	No method performs an item action.
 ]]
 local ADDON, ns = ...
+local L = ns.L
 -- 1.1 (BagSmith 1.5.0): icon corner widgets (Core/Corners.lua). 1.2 (BagSmith 1.12.0): List view columns (Core/Columns.lua)
 -- 1.3 (BagSmith 2.0.0): auction price sources (Core/AH.lua)
 local API = { VERSION = { major = 1, minor = 4 } }   -- (2.2.0-beta1) 1.4: upgrade sources (Core/Pawn.lua)
@@ -278,7 +279,7 @@ end
 -- Status for one discovered entry: plain words; loaded, enabled-for-next-reload and active are distinct.
 -- Why the game did not load an enabled addon, in plain words (the client's reason codes).
 -- (2.3.0-beta1, the plain-words pass, audit #20, as batch 5 #5)
-local LOAD_REASONS = { MISSING_DEPENDENCY = "a dependency is missing", DISABLED = "disabled", INTERFACE_VERSION = "it is written for another game version", INSECURE = "the game refused it", CORRUPT = "its files are damaged", DEP_DISABLED = "a dependency is disabled", DEP_MISSING = "a dependency is missing", DEP_INCOMPATIBLE = "a dependency is for another game version", DEP_INTERFACE_VERSION = "a dependency is for another game version", DEMAND_LOADED = "it loads on demand", INCOMPATIBLE = "it is incompatible with this version of the game" }
+local LOAD_REASONS = { MISSING_DEPENDENCY = L["a dependency is missing"], DISABLED = "disabled", INTERFACE_VERSION = L["it is written for another game version"], INSECURE = L["the game refused it"], CORRUPT = L["its files are damaged"], DEP_DISABLED = L["a dependency is disabled"], DEP_MISSING = L["a dependency is missing"], DEP_INCOMPATIBLE = L["a dependency is for another game version"], DEP_INTERFACE_VERSION = L["a dependency is for another game version"], DEMAND_LOADED = L["it loads on demand"], INCOMPATIBLE = L["it is incompatible with this version of the game"] }
 -- The addon itself cannot load here (its own reason), or the game says one of its dependencies cannot (DEP_*).
 local function wrongClient(entry) local r = entry.reason; return r == "INTERFACE_VERSION" or r == "INCOMPATIBLE" or r == "INSECURE" or r == "CORRUPT" end
 local function depBlocked(entry) local r = entry.reason; return type(r) == "string" and (r:sub(1, 4) == "DEP_" or r == "MISSING_DEPENDENCY") end
@@ -309,36 +310,36 @@ function API:PluginStatus(entry)
 	-- a pending change is a real difference between the current enable state and this session's baseline
 	if enabled ~= nil and wasEnabled ~= nil and enabled ~= wasEnabled then
 		s.pending = true
-		if enabled == "enabled" then s.pendingText = loaded and "Enabled (loaded)" or "Enabled, reload required"
-		else s.pendingText = loaded and (active and "Disabled next reload, still active now" or "Disabled next reload, still loaded now") or "Disabled" end
+		if enabled == "enabled" then s.pendingText = loaded and L["Enabled (loaded)"] or L["Enabled, reload required"]
+		else s.pendingText = loaded and (active and L["Disabled next reload, still active now"] or L["Disabled next reload, still loaded now"]) or L["Disabled"] end
 	end
 	-- eligibility is judged whether or not the addon is enabled now
-	if entry.problem then s.text = "Installed, problem: " .. entry.problem; s.canEnable = false
+	if entry.problem then s.text = L["Installed, problem: %s"]:format(entry.problem); s.canEnable = false
 	elseif not depsOk then
 		-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 5 #5)
-		if depWhy == "unverifiable" then s.text = "Installed, dependencies couldn't be verified in this version of the game"
+		if depWhy == "unverifiable" then s.text = L["Installed, dependencies couldn't be verified in this version of the game"]
 		else
-			local how = depWhy == "disabled" and "disabled dependency" or depWhy == "missing" and "missing dependency" or depWhy == "unknown" and "dependency of unknown state"
-				or ("unusable dependency (" .. (LOAD_REASONS[(depWhy or ""):match("^unloadable:(.*)$") or ""] or tostring((depWhy or ""):match("^unloadable:(.*)$"))) .. ")")
-			s.text = ("Installed, %s %s"):format(how, tostring(dep))
+			local how = depWhy == "disabled" and L["disabled dependency"] or depWhy == "missing" and L["missing dependency"] or depWhy == "unknown" and L["dependency of unknown state"]
+				or L["unusable dependency (%s)"]:format(LOAD_REASONS[(depWhy or ""):match("^unloadable:(.*)$") or ""] or tostring((depWhy or ""):match("^unloadable:(.*)$")))
+			s.text = L["Installed, %s %s"]:format(how, tostring(dep))
 		end
 		s.canEnable = false
-	elseif not compatible then s.text = "Incompatible, " .. why; s.canEnable = false
+	elseif not compatible then s.text = L["Incompatible, %s"]:format(why); s.canEnable = false
 	-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 5 #5)
-	elseif wrongClient(entry) then s.text = "Installed, unavailable in this version of the game (" .. (LOAD_REASONS[entry.reason] or tostring(entry.reason)) .. ")"; s.canEnable = false
-	elseif loadabilityUnknown and not loaded then s.text = "Installed, loadability unknown for this character (the client gave no answer); enabling is not offered"; s.canEnable = false
-	elseif depBlocked(entry) then s.text = "Installed, " .. (LOAD_REASONS[entry.reason] or ("the game reports " .. tostring(entry.reason))); s.canEnable = false
-	elseif reg and reg.state == "failed" then s.text = "Failed to start" .. (reg.lastError and (": " .. reg.lastError) or "")
-	elseif active then s.text = s.pending and s.pendingText or "Active"
-	elseif reg and reg.state == "incompatible" then s.text = "Incompatible, " .. tostring(reg.lastError)
-	elseif reg and (reg.state == "registered" or reg.state == "waiting") then s.text = "Registered, waiting for BagSmith"
-	elseif loaded and not reg then s.text = s.pending and s.pendingText or "Loaded, not registered with the BagSmith API"
+	elseif wrongClient(entry) then s.text = L["Installed, unavailable in this version of the game (%s)"]:format(LOAD_REASONS[entry.reason] or tostring(entry.reason)); s.canEnable = false
+	elseif loadabilityUnknown and not loaded then s.text = L["Installed, loadability unknown for this character (the client gave no answer); enabling is not offered"]; s.canEnable = false
+	elseif depBlocked(entry) then s.text = L["Installed, %s"]:format(LOAD_REASONS[entry.reason] or L["the game reports %s"]:format(tostring(entry.reason))); s.canEnable = false
+	elseif reg and reg.state == "failed" then s.text = reg.lastError and L["Failed to start: %s"]:format(reg.lastError) or L["Failed to start"]
+	elseif active then s.text = s.pending and s.pendingText or L["Active"]
+	elseif reg and reg.state == "incompatible" then s.text = L["Incompatible, %s"]:format(tostring(reg.lastError))
+	elseif reg and (reg.state == "registered" or reg.state == "waiting") then s.text = L["Registered, waiting for BagSmith"]
+	elseif loaded and not reg then s.text = s.pending and s.pendingText or L["Loaded, not registered with the BagSmith API"]
 	elseif enabled == "enabled" then
 		if s.pending then s.text = s.pendingText
-		elseif loaded == false then s.text = "Enabled, not loaded" .. (entry.reason and entry.reason ~= "" and (": " .. (LOAD_REASONS[entry.reason] or tostring(entry.reason))) or " (reload required)")
-		else s.text = "Enabled" end
-	elseif enabled == "disabled" then s.text = s.pending and s.pendingText or "Disabled"
-	else s.text = "Installed (enable state unavailable; use the game's AddOns screen)"; s.canEnable = false; s.canDisable = false end
+		elseif loaded == false then s.text = entry.reason and entry.reason ~= "" and L["Enabled, not loaded: %s"]:format(LOAD_REASONS[entry.reason] or tostring(entry.reason)) or L["Enabled, not loaded (reload required)"]
+		else s.text = L["Enabled"] end
+	elseif enabled == "disabled" then s.text = s.pending and s.pendingText or L["Disabled"]
+	else s.text = L["Installed (enable state unavailable; use the game's AddOns screen)"]; s.canEnable = false; s.canDisable = false end
 	if not self:CanToggle() then s.canEnable = false; s.canDisable = false; s.manageElsewhere = true end
 	return s
 end
@@ -360,19 +361,19 @@ end
 -- Enable or disable ONE installed addon (by its folder name, the canonical identity of a row) for THIS CHARACTER,
 -- read back before reporting; takes effect after a user-requested reload. The character must be known.
 function API:SetPluginEnabled(addon, enabled)
-	if InCombatLockdown and InCombatLockdown() then return false, C.COMBAT, "Not in combat. Try again when combat ends." end
-	if not self:CanToggle() then return false, C.UNAVAILABLE, "This client offers no addon enable controls here; use the game's AddOns screen." end
+	if InCombatLockdown and InCombatLockdown() then return false, C.COMBAT, L["Not in combat. Try again when combat ends."] end
+	if not self:CanToggle() then return false, C.UNAVAILABLE, L["This client offers no addon enable controls here; use the game's AddOns screen."] end
 	local e = self.discoveredByAddon and self.discoveredByAddon[addon]
-	if not e or not addonInfo(addon) then return false, C.INVALID_ARGUMENT, "No installed plugin addon named " .. tostring(addon) .. "." end
+	if not e or not addonInfo(addon) then return false, C.INVALID_ARGUMENT, L["No installed plugin addon named %s."]:format(tostring(addon)) end
 	local char = thisCharacter()
-	if not char then return false, C.UNAVAILABLE, "The character this change applies to is not known yet; use the game's AddOns screen." end
+	if not char then return false, C.UNAVAILABLE, L["The character this change applies to is not known yet; use the game's AddOns screen."] end
 	local s = self:PluginStatus(e)
 	if enabled and not s.canEnable then return false, C.UNAVAILABLE, s.text end
 	if not enabled and not s.canDisable then return false, C.UNAVAILABLE, s.text end
 	local ok, err = pcall(enabled and C_AddOns.EnableAddOn or C_AddOns.DisableAddOn, e.addon, char)
 	if not ok then return false, C.UNAVAILABLE, tostring(err) end
 	local now = enableStateFor(e.addon)
-	if (enabled and now ~= "enabled") or (not enabled and now ~= "disabled") then return false, C.UNAVAILABLE, "The game did not record the change; check the AddOns screen." end
+	if (enabled and now ~= "enabled") or (not enabled and now ~= "disabled") then return false, C.UNAVAILABLE, L["The game did not record the change; check the AddOns screen."] end
 	self:RefreshPlugins()
 	return true, now
 end
@@ -382,8 +383,8 @@ function API:PendingReloadCount()
 	return n
 end
 function API:RequestReload()
-	if InCombatLockdown and InCombatLockdown() then return false, C.COMBAT, "Reloading the interface is not possible in combat. Try again when combat ends." end
-	if type(ReloadUI) ~= "function" then return false, C.UNAVAILABLE, "Reload is not available here." end
+	if InCombatLockdown and InCombatLockdown() then return false, C.COMBAT, L["Reloading the interface is not possible in combat. Try again when combat ends."] end
+	if type(ReloadUI) ~= "function" then return false, C.UNAVAILABLE, L["Reload is not available here."] end
 	ReloadUI()
 	return true
 end
@@ -738,7 +739,7 @@ end
 function API:DispatchCommand(name, arg)
 	local c = self.commands[name and name:lower() or ""]
 	if not c then return false end
-	if c.plugin.state ~= "active" then ns:Print("The %s plugin is not active (%s).", c.plugin.id, c.plugin.state); return true end
+	if c.plugin.state ~= "active" then ns:Print(L["The %s plugin is not active (%s)."], c.plugin.id, c.plugin.state); return true end
 	call(c.plugin, "command " .. name, c.fn, arg)
 	return true
 end

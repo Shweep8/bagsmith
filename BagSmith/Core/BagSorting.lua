@@ -1,5 +1,6 @@
 local ADDON, ns = ...
 ns.filesRead = ns.filesRead or {}; ns.filesRead["Core/BagSorting.lua"] = true   -- (2.0.0-beta17) this file was read: Core/Init.lua's load check
+local L = ns.L
 --[[ (2.0.0-beta12) The game's own sorting choices for a bag, set from BagSmith.
 
 	A player's ask (Shweep's suggestions channel, 30 Nov): "i want some thing to help keep what items i want in each
@@ -35,30 +36,30 @@ local function word(global, ours)
 end
 -- The six kinds, in the game's order.
 BS.KINDS = {
-	{ key = "equipment", flag = "ClassEquipment", global = "BAG_FILTER_EQUIPMENT", ours = "Equipment", atlas = "bags-icon-equipment" },
-	{ key = "consumables", flag = "ClassConsumables", global = "BAG_FILTER_CONSUMABLES", ours = "Consumables", atlas = "bags-icon-consumables" },
-	{ key = "profession", flag = "ClassProfessionGoods", global = "BAG_FILTER_PROFESSION_GOODS", ours = "Profession Goods", atlas = "bags-icon-profession-goods" },
-	{ key = "junk", flag = "ClassJunk", global = "BAG_FILTER_JUNK", ours = "Junk", atlas = "bags-icon-junk" },
-	{ key = "quest", flag = "ClassQuestItems", global = "BAG_FILTER_QUEST_ITEMS", ours = "Quest Items", atlas = "bags-icon-questitem" },
-	{ key = "reagents", flag = "ClassReagents", global = "BAG_FILTER_REAGENTS", ours = "Reagents", atlas = "bags-icon-reagents" },
+	{ key = "equipment", flag = "ClassEquipment", global = "BAG_FILTER_EQUIPMENT", ours = L["Equipment"], atlas = "bags-icon-equipment" },
+	{ key = "consumables", flag = "ClassConsumables", global = "BAG_FILTER_CONSUMABLES", ours = L["Consumables"], atlas = "bags-icon-consumables" },
+	{ key = "profession", flag = "ClassProfessionGoods", global = "BAG_FILTER_PROFESSION_GOODS", ours = L["Profession Goods"], atlas = "bags-icon-profession-goods" },
+	{ key = "junk", flag = "ClassJunk", global = "BAG_FILTER_JUNK", ours = L["Junk"], atlas = "bags-icon-junk" },
+	{ key = "quest", flag = "ClassQuestItems", global = "BAG_FILTER_QUEST_ITEMS", ours = L["Quest Items"], atlas = "bags-icon-questitem" },
+	{ key = "reagents", flag = "ClassReagents", global = "BAG_FILTER_REAGENTS", ours = L["Reagents"], atlas = "bags-icon-reagents" },
 }
 BS.SEVERAL_ATLAS = "bags-icon-multiple"
 function BS.Words()
 	return {
-		title = word("BAG_FILTER_TITLE_SORTING", "Sorting"),
-		assign = word("BAG_FILTER_ASSIGN_TO", "Assign to Bag:"),
-		ignore = word("BAG_FILTER_IGNORE", "Ignore this bag"),
-		cleanup = word("BAG_FILTER_CLEANUP", "Cleanup"),
-		sellJunk = word("SELL_ALL_JUNK_ITEMS_EXCLUDE_FLAG", "Sell Junk"),
-		assignedTo = word("BAG_FILTER_ASSIGNED_TO", "Assigned To: %s"),
+		title = word("BAG_FILTER_TITLE_SORTING", L["Sorting"]),
+		assign = word("BAG_FILTER_ASSIGN_TO", L["Assign to Bag:"]),
+		ignore = word("BAG_FILTER_IGNORE", L["Ignore this bag"]),
+		cleanup = word("BAG_FILTER_CLEANUP", L["Cleanup"]),
+		sellJunk = word("SELL_ALL_JUNK_ITEMS_EXCLUDE_FLAG", L["Sell Junk"]),
+		assignedTo = word("BAG_FILTER_ASSIGNED_TO", L["Assigned To: %s"]),
 	}
 end
 function BS.KindLabel(kind) return word(kind.global, kind.ours) end
 -- BagSmith's own words around the game's
-BS.BACK = "Back"
-BS.TIP_BROOM = "Right-click to choose what goes in each bag"
-BS.TIP_ICON = "Click to choose what goes in this bag"
-BS.TIP_ICON_IGNORE = "Click for this bag's sorting choices"
+BS.BACK = L["Back"]
+BS.TIP_BROOM = L["Right-click to choose what goes in each bag"]
+BS.TIP_ICON = L["Click to choose what goes in this bag"]
+BS.TIP_ICON_IGNORE = L["Click for this bag's sorting choices"]
 
 local function fn(name) local f = type(C_Container) == "table" and C_Container[name]; return type(f) == "function" and f or nil end
 -- Has this client what it takes?
@@ -92,7 +93,7 @@ function BS:Bags()
 end
 -- A bag by its place and its name, "Bag 2: Linen Bag", since two bags often share a name (the game's own menu says
 -- only "Bag 2"); the backpack and the reagent bag slot by their names alone.
-BS.BAG_N = "Bag %d"
+BS.BAG_N = L["Bag %d"]
 function BS:BagLabel(bag)
 	local name = ns:BagName(bag)
 	if bag == ns.BACKPACK or ns:IsReagentBag(bag) or type(bag) ~= "number" then return name or BS.BAG_N:format(tonumber(bag) or 0) end

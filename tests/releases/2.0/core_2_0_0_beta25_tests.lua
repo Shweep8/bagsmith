@@ -259,8 +259,8 @@ do
 		"the changelog says the retry sells marked items only (it said \"tries just those items again\")")
 	local n = boot({})
 	local W = n.Why
-	check(W.LABEL.bagUnwatched == "In a bag whose Sell Junk changes BagSmith can't see" and W.NOUN.bagUnwatched[1] == "item in a bag whose Sell Junk changes BagSmith can't see"
-		and W.NOUN.bagUnwatched[2] == "items in bags whose Sell Junk changes BagSmith can't see", "the words for a bag BagSmith can't watch")
+	check(W.LABEL.bagUnwatched == "In a bag whose Sell Junk changes BagSmith can't see" and W.NOUN.bagUnwatched[1] == "%d item in a bag whose Sell Junk changes BagSmith can't see"
+		and W.NOUN.bagUnwatched[2] == "%d items in bags whose Sell Junk changes BagSmith can't see", "the words for a bag BagSmith can't watch")
 	local at = {}
 	for i, c in ipairs(W.ORDER) do at[c] = i end
 	check(at.bagUnwatched == at.bagUnread + 1, "after a bag that couldn't be read")

@@ -1,6 +1,7 @@
 -- Classic keeps an untinted default frame; only uncommon+ and quests get color.
 local ns = { db = { skin = "classic", border = "all" }, OnSignal = function() end }
 C_Item = { GetItemQualityColor = function(q) return q == 2 and 0 or 1, 1, q == 2 and 0 or 1 end }
+assert(loadfile("BagSmith/Core/Locale.lua"))("BagSmith", ns)   -- (2.8.0-beta1) the words come first, as in the TOC
 assert(loadfile("BagSmith/Core/Buttons.lua"))("BagSmith", ns)
 local B = ns.Buttons
 local function texture()

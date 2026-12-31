@@ -24,15 +24,16 @@ controller in combat. You can open them again once the fight is over."
 ]]
 local ADDON, ns = ...
 ns.filesRead = ns.filesRead or {}; ns.filesRead["Core/Controller.lua"] = true   -- (2.5.0-beta1) this file was read: Core/Init.lua's load check
+local L = ns.L
 local C = {}
 ns.Controller = C
 
-C.COMBAT_NOTE = "With a gamepad, your bags close when combat starts, since the game won't let an addon's bags work with a gamepad in combat. You can open them again once combat ends."   -- (2.5.0-beta28: gamepad, his word)
-C.COMBAT_ERROR = "Your bags can't open with a gamepad in combat."
+C.COMBAT_NOTE = L["With a gamepad, your bags close when combat starts, since the game won't let an addon's bags work with a gamepad in combat. You can open them again once combat ends."]   -- (2.5.0-beta28: gamepad, his word)
+C.COMBAT_ERROR = L["Your bags can't open with a gamepad in combat."]
 -- The retired Gamepad companion still turned on: it drives the controller its own way (its own bindings, highlight and
 -- combat driver), so BagSmith stays out of its way rather than both answering the same buttons.
 C.COMPANION = "BagSmith_Gamepad"
-C.COMPANION_NOTE = "Gamepad support is built into BagSmith now. The BagSmith Gamepad add-on is still on, so BagSmith leaves your gamepad to it. To use the built-in support, disable BagSmith Gamepad in the game's AddOns list."
+C.COMPANION_NOTE = L["Gamepad support is built into BagSmith now. The BagSmith Gamepad add-on is still on, so BagSmith leaves your gamepad to it. To use the built-in support, disable BagSmith Gamepad in the game's AddOns list."]
 -- (2.6.0-beta1) Modern's focus glow is BagSmith's own (C:ModernGlow); before, the game's diamond metal dialog frame
 -- ("Dialog"). Classic keeps the game's glow for its framed windows (C:GlowShape).
 C.GLOW_LAYOUT = nil
@@ -2161,7 +2162,7 @@ C.KEY_SELECT = GAMEPAD_FACE_BOTTOM or "PAD1"
 C.KEY_BACK = GAMEPAD_FACE_RIGHT or "PAD2"
 C.KEY_PREV_WINDOW = GAMEPAD_TRIGGER_LEFT or "PADLTRIGGER"     -- (2.5.0-beta4) the game's own: the window before / after
 C.KEY_NEXT_WINDOW = GAMEPAD_TRIGGER_RIGHT or "PADRTRIGGER"
-C.WINDOWS_LABEL = "Switch Window"
+C.WINDOWS_LABEL = L["Switch Window"]
 -- (2.5.0-beta6) a shoulder button's name as the game writes it for this controller (LB, L1...), else LB and RB
 C.KEY_FALLBACK = { PREV = "LB", NEXT = "RB" }
 function C:KeyName(which)
@@ -2247,7 +2248,7 @@ end
 -- mouse click puts these down since a game update: no macro, no button. So Use is no longer kept for it (it's the
 -- game's own again once the bags close); Back stays on the game's stop, which works, and the prompt says the mouse puts
 -- it down.
-C.PLACE_NOTE = "Click the ground with your mouse to put it down."
+C.PLACE_NOTE = L["Click the ground with your mouse to put it down."]
 C.USE_FRESH = 1   -- seconds: a spell that starts waiting this soon after X used an item is that item's
 C.PLACE_PROMPT_Y = 200   -- the prompt's height above the bottom of the screen
 -- The item buttons' right-click (Core/Buttons.lua, after the game's own click): which slot was just used.
@@ -2306,7 +2307,7 @@ function C:ShowPlacePrompt(show)
 		holder:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, C.PLACE_PROMPT_Y)
 		self.placeHolder = holder
 		-- (2.5.0-beta23) Back: Cancel, and above it a line saying the mouse puts it down
-		self.placeStrip = self:MakeStrip(holder, "BagSmithPlacePrompts", { { id = "Cancel", keys = C.KEY_BACK, label = CANCEL or "Cancel" } })
+		self.placeStrip = self:MakeStrip(holder, "BagSmithPlacePrompts", { { id = "Cancel", keys = C.KEY_BACK, label = CANCEL or L["Cancel"] } })
 		local note = UIParent:CreateFontString("BagSmithPlacePromptNote", "OVERLAY", "GameFontHighlight")
 		note:SetPoint("BOTTOM", holder, "BOTTOM", 0, C.PROMPT_H + 6)
 		note:SetText(C.PLACE_NOTE)
@@ -2514,8 +2515,8 @@ end
 -- Drawer row is the stop, as List view's rows are (since 2.5.0-beta4): Select pins or unpins it, and More Actions does
 -- what its small buttons do (Pin or Unpin, Move Up, Move Down, Stop Tracking); those are passed over with a controller.
 -- In Global Inventory, Select on a currency more than one character has shows or hides their rows, as a click does.
-C.CUR_PIN, C.CUR_UNPIN, C.CUR_UP, C.CUR_DOWN, C.CUR_UNTRACK = "Pin to Footer", "Unpin", "Move Up", "Move Down", "Stop Tracking"
-C.CUR_PIN_WORD = "Pin"
+C.CUR_PIN, C.CUR_UNPIN, C.CUR_UP, C.CUR_DOWN, C.CUR_UNTRACK = L["Pin to Footer"], L["Unpin"], L["Move Up"], L["Move Down"], L["Stop Tracking"]
+C.CUR_PIN_WORD = L["Pin"]
 -- (2.5.0-beta25, Shweep on beta24: "in currency panl, can't travel from pin to up, down, or delete", "not obvious when
 -- you see UI elements to move to and can't") The row stays the pin's stop (Select pins or unpins); Right goes along it
 -- to its own buttons, Move Up and Move Down (a pinned one) or Stop Tracking (an item you track), each a stop that Select
@@ -2630,7 +2631,7 @@ function C:CurrencyMenu(view, r)
 	local Cur = ns.Currency
 	if not (Cur and ns.ShowMenu and r and r.key) then return nil end
 	local key, id = r.key, r.id
-	local name = r.nameText or (r.name and r.name.GetText and r.name:GetText()) or "Currency"
+	local name = r.nameText or (r.name and r.name.GetText and r.name:GetText()) or L["Currency"]
 	name = tostring(name):gsub("|T.-|t%s*", "")
 	local items = { { text = name, title = true } }
 	local function redraw() if ns.Drawer and ns.Drawer.Refresh then ns.Drawer:Refresh() end; C:DrawerRetarget(key) end
@@ -2652,16 +2653,16 @@ end
 -- (2.5.0-beta15, Shweep: "anything else we may have missed?") A bag slot's menu: Take Out (only a drag did it), and its
 -- bag's own window. Taken out, the bag is held as any item is: A on a free slot puts it there, X in the first free
 -- one, B back.
-C.BAG_TAKE_OUT = "Take Out"
-C.BAG_TAKE_OUT_FULL = "It has things in it: holding it, you can put it in another bag slot, but it has to be empty to go in your bags."
-C.BAG_OPEN_WINDOW, C.BAG_CLOSE_WINDOW = "Open Its Window", "Close Its Window"
+C.BAG_TAKE_OUT = L["Take Out"]
+C.BAG_TAKE_OUT_FULL = L["It has things in it: holding it, you can put it in another bag slot, but it has to be empty to go in your bags."]
+C.BAG_OPEN_WINDOW, C.BAG_CLOSE_WINDOW = L["Open Its Window"], L["Close Its Window"]
 function C:BagSlotMenu(view, btn)
 	if not (btn and ns.ShowMenu) then return nil end
 	local inv = btn.inv or btn.invID
 	local id = inv and GetInventoryItemID and GetInventoryItemID("player", inv) or nil
 	local bag = btn.bag
 	local name = id and ((C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(id)) or (GetItemInfo and GetItemInfo(id))) or nil
-	local items = { { text = name or (bag == 0 and (BACKPACK_TOOLTIP or "Backpack")) or "Bag Slot", title = true } }
+	local items = { { text = name or (bag == 0 and (BACKPACK_TOOLTIP or L["Backpack"])) or L["Bag Slot"], title = true } }
 	if id and bag ~= 0 then
 		local size = bag and C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerNumSlots(bag) or 0
 		local okF, free = pcall(function() return C_Container.GetContainerNumFreeSlots(bag) end)
@@ -2846,7 +2847,7 @@ C.WINDOW_REFRESH = 0.5
 -- fight, or before the Controller UI was on, is handed over once it can be (C:HandOverWindows). f.ctlFirst: where the
 -- controller starts in it (a button, or a function that finds one), else wherever the game starts.
 C.windows = setmetatable({}, { __mode = "k" })
-C.FOLD_WORD = "Fold"   -- Settings: Back folds the card you're in
+C.FOLD_WORD = L["Fold"]   -- Settings: Back folds the card you're in
 function C:WatchWindow(f)
 	if f.ctlWatched then return end
 	f.ctlWatched, f.ctlWindow = true, true
@@ -3469,7 +3470,7 @@ C.KB_LETTERS = {
 	{ { "shift", 2 }, ",", ".", { "space", 2 }, { "delete", 2 }, { "done", 2 } },
 }
 C.KB_NUMBERS = { { "1", "2", "3" }, { "4", "5", "6" }, { "7", "8", "9" }, { "delete", "0", "done" } }
-C.KB_WORDS = { shift = "Shift", space = "Space", delete = "Delete", done = "Done", clear = "Clear" }
+C.KB_WORDS = { shift = L["Shift"], space = L["Space"], delete = L["Delete"], done = L["Done"], clear = L["Clear"] }
 -- (2.5.0-beta24, Shweep: "can't get to the clear button in search, should we allow that?", then "Clear key, but show me a
 -- mockup", and on it "Yes, I like A") Clear at the end of the line: empties the box in one press (the keys below as they
 -- were; the number pad has it too, the line being the same), dimmed while there's nothing to clear.
@@ -3483,7 +3484,7 @@ C.KB_CHOSEN_FACE, C.KB_LIT_FACE = { 0.353, 0.271, 0.125 }, { 0.30, 0.23, 0.08 }
 C.KB_DONE_FACE, C.KB_DONE_EDGE = { 0.141, 0.384, 0.184 }, { 0.310, 0.682, 0.373 }
 C.KB_WHITE, C.KB_DARK, C.KB_GOLD = { 1, 1, 1 }, { 0.106, 0.086, 0.067 }, { 1, 0.847, 0.302 }
 C.KB_HINT_COLOR = "8f8676"
-C.KB_HINT_SEARCH, C.KB_HINT_TYPE = "Search", "Type here"
+C.KB_HINT_SEARCH, C.KB_HINT_TYPE = L["Search"], L["Type here"]
 C.KB_FLASH = 0.12   -- seconds a key shows it typed
 local WHITE8 = "Interface\\Buttons\\WHITE8X8"
 -- a text in BagSmith's keyboard font (the game's own font for the size; if the client refuses it, the game's large font)
@@ -3817,7 +3818,7 @@ function C:KeyLayout(f)
 	f:SetSize(w, keysTop + (k.numbers and f.numbersAreaH or f.lettersAreaH) + P)
 end
 -- What the frame's title strip says (Classic): the box's own words, else what kind of box it is
-C.KB_TITLE, C.KB_TITLE_SEARCH = "Keyboard", "Search"
+C.KB_TITLE, C.KB_TITLE_SEARCH = L["Keyboard"], L["Search"]
 function C:KeyTitle()
 	local k = self.keyboard
 	local box = k and k.box
@@ -4202,11 +4203,11 @@ end
 C.MS_MOVE_STEP, C.MS_SIZE_STEP = 10, 20
 C.MS_REPEAT_START, C.MS_REPEAT_EVERY, C.MS_SIZE_EVERY = 0.35, 0.08, 0.15
 C.MS_FAST_2, C.MS_FAST_4 = 1.0, 2.0   -- seconds held before a move step doubles, then doubles again
-C.MS_MOVE, C.MS_SIZE, C.MS_RESET, C.MS_DONE = "Move", "Size", "Reset", "Done"
-C.MS_BACK_SETUP = "Back to Quick Setup"   -- (2.5.0-beta20) Done's word when Quick Setup sent you
-C.MS_MENU, C.MS_LOCK, C.MS_SETTINGS = "Move & Size", "Lock Windows", "Settings"
-C.MS_LOCKED = "Lock Windows is on. Unlock your windows to move and size them?"
-C.MS_MOVING = "Move with the D-pad"
+C.MS_MOVE, C.MS_SIZE, C.MS_RESET, C.MS_DONE = L["Move"], L["Size"], L["Reset"], L["Done"]
+C.MS_BACK_SETUP = L["Back to Quick Setup"]   -- (2.5.0-beta20) Done's word when Quick Setup sent you
+C.MS_MENU, C.MS_LOCK, C.MS_SETTINGS = L["Move & Size"], L["Lock Windows"], L["Settings"]
+C.MS_LOCKED = L["Lock Windows is on. Unlock your windows to move and size them?"]
+C.MS_MOVING = L["Move with the D-pad"]
 C.MS_DIRS = { PADDUP = "UP", PADDDOWN = "DOWN", PADDLEFT = "LEFT", PADDRIGHT = "RIGHT" }
 -- (2.5.0-beta13, Shweep on beta12: "not seeeing a button strip in move and size") The strip's D-pad prompt: the game's own
 -- key for the whole D-pad (one picture of it). Beta12 gave it the four D-pad keys, and the game draws a prompt with one or
@@ -4230,7 +4231,7 @@ end
 function C:WindowMenu(view, btn)
 	if not (view and ns.ShowMenu) then return nil end
 	local items = {
-		{ text = view.isBank and "Bank" or "Bags", title = true },
+		{ text = view.isBank and L["Bank"] or L["Bags"], title = true },
 		{ text = C.MS_MENU, onClick = function() C:MoveSizeStart(view) end },
 		{ text = C.MS_LOCK, checked = ns:WindowsLocked(), onClick = function() ns:Set("lockWindows", not ns:WindowsLocked()) end },
 		{ text = C.MS_SETTINGS, onClick = function() if ns.SettingsPanel and ns.SettingsPanel.Open then ns.SettingsPanel:Open("window") end end },
@@ -4248,7 +4249,7 @@ function C:WindowMenu(view, btn)
 	ns.ShowMenu(items, btn or view.frame)
 	return ns.menuFrame and ns.menuFrame:IsShown() and ns.menuFrame or nil
 end
-C.CLEAN_UP_BAGS, C.CLEAN_UP_BANK, C.BAG_SORTING = "Clean Up Bags", "Clean Up Bank", "Bag Sorting..."
+C.CLEAN_UP_BAGS, C.CLEAN_UP_BANK, C.BAG_SORTING = L["Clean Up Bags"], L["Clean Up Bank"], L["Bag Sorting..."]
 -- Whether the mode is on (for one window, when given)
 function C:MovingSizing(view)
 	local ms = self.moveSize
@@ -4338,9 +4339,9 @@ function C:MoveSizeText()
 	if not ms then return "" end
 	if ms.mode ~= "size" then return C.MS_MOVING end
 	local view, db = ms.view, ns.db
-	if view.isBank then return ("%d wide and %d tall"):format(tonumber(db.bankW) or 0, tonumber(db.bankH) or 0) end
+	if view.isBank then return L["%d wide and %d tall"]:format(tonumber(db.bankW) or 0, tonumber(db.bankH) or 0) end
 	local gw, gh = view.GlobalSize and view:GlobalSize()
-	if gw then return ("%d wide and %d tall"):format(gw, gh) end
+	if gw then return L["%d wide and %d tall"]:format(gw, gh) end
 	local P = ns.SettingsPanel
 	if P and P.SizeSummary then local ok, t = pcall(P.SizeSummary, db); if ok and t then return t end end
 	return ""
@@ -4378,14 +4379,14 @@ function C:MoveSizeMove(dx, dy)
 	local view = ms and ms.view
 	if not view then return false end
 	local f = view.frame
-	local L, B, W, H = f:GetLeft(), f:GetBottom(), f:GetWidth(), f:GetHeight()
-	if not (L and B and W and H) then return false end
+	local left, B, W, H = f:GetLeft(), f:GetBottom(), f:GetWidth(), f:GetHeight()
+	if not (left and B and W and H) then return false end
 	local s = (f.GetEffectiveScale and f:GetEffectiveScale()) or 1
 	local us = (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
 	local UW, UH = UIParent:GetWidth() * us / s, UIParent:GetHeight() * us / s
-	local nl = math.max(0, math.min(UW - W, L + dx))
+	local nl = math.max(0, math.min(UW - W, left + dx))
 	local nb = math.max(0, math.min(UH - H, B + dy))
-	if math.abs(nl - L) < 0.5 and math.abs(nb - B) < 0.5 then return false end
+	if math.abs(nl - left) < 0.5 and math.abs(nb - B) < 0.5 then return false end
 	f:ClearAllPoints()
 	f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", nl, nb)
 	-- saved from the corner its saved place uses (it grows from the same corner as before), as a resize saves it; Auto
@@ -4705,18 +4706,18 @@ end
 -- below the window it sits under them (Shweep: a custom anchor), else under the window (or the tabs' handle).
 C.PROMPT_GAP = 4
 C.PROMPT_H = 40   -- (2.5.0-beta5) the strip's height, near enough: the room it needs under the window
-C.SECTIONS_LABEL = "Sections"
+C.SECTIONS_LABEL = L["Sections"]
 -- (2.5.0-beta5, the plan's own words) Deposit on a bag item and Withdraw on a bank item while the bank is open; Open on
 -- an item with loot in it; Read on one with words to read (the game's own words where it has them)
-C.DEPOSIT, C.WITHDRAW = "Deposit", "Withdraw"
+C.DEPOSIT, C.WITHDRAW = L["Deposit"], L["Withdraw"]
 -- (2.5.0-beta6) holding an item: A puts it here (an empty slot, or the same item) or swaps it (another item), X puts it
 -- down in a free slot, B puts it back where it came from
-C.PUT_HERE, C.SWAP, C.PUT_DOWN, C.PUT_BACK = "Put Here", "Swap", "Put Down", "Put Back"
+C.PUT_HERE, C.SWAP, C.PUT_DOWN, C.PUT_BACK = L["Put Here"], L["Swap"], L["Put Down"], L["Put Back"]
 -- (2.5.0-beta9, Shweep: "should it maybe say drop split?", then "go with place split") a split you just made, in your
 -- hand: X's word says so, since that's what it does with it (not "Drop": in the game that's getting rid of an item)
-C.PLACE_SPLIT = "Place Split"
-C.SHOW_CHARS, C.HIDE_CHARS = "Show Characters", "Hide Characters"   -- (2.5.0-beta14) Global Inventory's rows
-C.PUT_IN_BAG = "Put in Bag"   -- (2.5.0-beta15) an item held over a bag slot
+C.PLACE_SPLIT = L["Place Split"]
+C.SHOW_CHARS, C.HIDE_CHARS = L["Show Characters"], L["Hide Characters"]   -- (2.5.0-beta14) Global Inventory's rows
+C.PUT_IN_BAG = L["Put in Bag"]   -- (2.5.0-beta15) an item held over a bag slot
 local function heldItem()
 	if not (CursorHasItem and CursorHasItem()) then return nil end
 	if type(GetCursorInfo) ~= "function" then return true end
@@ -4729,7 +4730,7 @@ local function useLabel()
 		local p = ns.splitPending
 		return (p and held ~= true and p.itemID == held) and C.PLACE_SPLIT or C.PUT_DOWN
 	end
-	if MerchantFrame and MerchantFrame.IsShown and MerchantFrame:IsShown() then return CONTEXT_ACTION_LABEL_SELL or "Sell" end
+	if MerchantFrame and MerchantFrame.IsShown and MerchantFrame:IsShown() then return CONTEXT_ACTION_LABEL_SELL or L["Sell"] end
 	local SN = nav()
 	local b = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
 	local W = ns.Window
@@ -4738,21 +4739,21 @@ local function useLabel()
 	end
 	local rec = b and b.rec
 	local info = rec and rec.bag and rec.slot and C_Container and C_Container.GetContainerItemInfo and C_Container.GetContainerItemInfo(rec.bag, rec.slot)
-	if info and info.hasLoot then return CONTEXT_ACTION_LABEL_OPEN or "Open" end
-	if info and info.isReadable then return CONTEXT_ACTION_LABEL_READ or "Read" end
+	if info and info.hasLoot then return CONTEXT_ACTION_LABEL_OPEN or L["Open"] end
+	if info and info.isReadable then return CONTEXT_ACTION_LABEL_READ or L["Read"] end
 	local id = b and b.rec and b.rec.itemID
 	local eq = (C_Item and C_Item.IsEquippableItem) or IsEquippableItem
 	if id and type(eq) == "function" then
 		local ok, yes = pcall(eq, id)
-		if ok and yes then return CONTEXT_ACTION_LABEL_EQUIP or "Equip" end
+		if ok and yes then return CONTEXT_ACTION_LABEL_EQUIP or L["Equip"] end
 	end
-	return CONTEXT_ACTION_LABEL_USE or "Use"
+	return CONTEXT_ACTION_LABEL_USE or L["Use"]
 end
 C.UseLabel = useLabel
 local function backLabel()
 	if CursorHasItem and CursorHasItem() then return C.PUT_BACK end
 	if C:GlobalRowsOf(C:CurrentButton()) then return C.HIDE_CHARS end   -- (2.5.0-beta14)
-	return FRAME_ACTION_CLOSE or "Close"
+	return FRAME_ACTION_CLOSE or L["Close"]
 end
 C.BackLabel = backLabel
 local function onItem()
@@ -4767,7 +4768,7 @@ local function hasMore()
 	return C:MoreKind(C.boundView, b) ~= nil
 end
 -- (2.5.0-beta5) Select on a section header says what it does there: Open a folded section, Close an open one
-C.OPEN_SECTION, C.CLOSE_SECTION = "Open", "Close"
+C.OPEN_SECTION, C.CLOSE_SECTION = L["Open"], L["Close"]
 local function selectLabel()
 	local SN = nav()
 	local b = SN and type(SN.GetCurrentButton) == "function" and SN:GetCurrentButton() or nil
@@ -4809,7 +4810,7 @@ local function selectLabel()
 			return C.CLOSE_SECTION
 		end
 	end
-	return ACTION_LABEL_SELECT or "Select"
+	return ACTION_LABEL_SELECT or L["Select"]
 end
 C.SelectLabel = selectLabel
 function C:MakePrompts(view)
@@ -4829,7 +4830,7 @@ function C:MakePrompts(view)
 		local clickable = type(SmartNavigation_IsCurrentButtonClickable) == "function" and SmartNavigation_IsCurrentButtonClickable or nil
 		prompt(C.KEY_SELECT, "BagSmithSelectPrompt", selectLabel, clickable, always)
 		prompt(C.KEY_USE, "BagSmithUsePrompt", useLabel, function() return C:Holding(view) or onItem() end, ifUsable)
-		prompt(C.KEY_MORE, "BagSmithMoreActionsPrompt", CONTEXT_ACTION_LABEL_MORE_ACTIONS or "More Actions", function() return not heldItem() and hasMore() end, ifUsable)
+		prompt(C.KEY_MORE, "BagSmithMoreActionsPrompt", CONTEXT_ACTION_LABEL_MORE_ACTIONS or L["More Actions"], function() return not heldItem() and hasMore() end, ifUsable)
 		prompt({ C.KEY_PREV, C.KEY_NEXT }, "BagSmithSectionsPrompt", C.SECTIONS_LABEL, function() return #C:SectionHeads(view) > 0 end, ifUsable)
 		-- (2.5.0-beta4) the triggers, when there's another window to move to (the bank, the bags, a vendor...)
 		prompt({ C.KEY_PREV_WINDOW, C.KEY_NEXT_WINDOW }, "BagSmithWindowsPrompt", C.WINDOWS_LABEL, function() return C:OtherWindows() end, ifUsable)
@@ -4891,14 +4892,14 @@ end
 -- window's (the game's own prompt strip: its button pictures and words, no key bindings, so nothing about A or B
 -- changes): joined to its bottom edge, or its top when there's no room below (the windows' own rule), so it moves with
 -- the pop-up and nothing covers it. Each shows only what works where you are. The window's strip still hides meanwhile.
-C.STRIP_AMOUNT, C.STRIP_TYPE, C.STRIP_DELETE, C.STRIP_SPACE, C.STRIP_CHANGE = "Amount", "Type", "Delete", "Space", "Change"
-C.STRIP_COMPLETE = "Complete"   -- (2.5.0-beta12) RB takes the first suggestion
+C.STRIP_AMOUNT, C.STRIP_TYPE, C.STRIP_DELETE, C.STRIP_SPACE, C.STRIP_CHANGE = L["Amount"], L["Type@keyboard"], L["Delete"], L["Space"], L["Change"]
+C.STRIP_COMPLETE = L["Complete"]   -- (2.5.0-beta12) RB takes the first suggestion
 C.STRIP_NAMES = { menu = "BagSmithMenuPrompts", ask = "BagSmithConfirmPrompts", basic = "BagSmithPopupPrompts", keys = "BagSmithKeyboardPrompts",
 	picker = "BagSmithIconPickerPrompts" }
-C.STRIP_PAGE = "Page"   -- (2.5.0-beta14) the icon picker's LB and RB
-C.STRIP_USE_ICON = "Use Icon"   -- (2.5.0-beta14) and its X
-local function selectWord() return ACTION_LABEL_SELECT or "Select" end
-local function backWord() return BACK or "Back" end
+C.STRIP_PAGE = L["Page"]   -- (2.5.0-beta14) the icon picker's LB and RB
+C.STRIP_USE_ICON = L["Use Icon"]   -- (2.5.0-beta14) and its X
+local function selectWord() return ACTION_LABEL_SELECT or L["Select"] end
+local function backWord() return BACK or L["Back"] end
 function C:StripList(kind, f)
 	local sel = { id = "Select", keys = C.KEY_SELECT, label = selectWord }
 	local back = { id = "Back", keys = C.KEY_BACK, label = backWord }
@@ -4908,7 +4909,7 @@ function C:StripList(kind, f)
 		-- (2.5.0-beta19) one of BagSmith's windows: Back closes it, or does what the window says it does there
 		local close = { id = "Back", keys = C.KEY_BACK, label = function()
 			local word = f and f.ctlBackWord and f.ctlBackWord(f)
-			return word or FRAME_ACTION_CLOSE or "Close"
+			return word or FRAME_ACTION_CLOSE or L["Close"]
 		end }
 		return { sel, windows, close }
 	end
@@ -4921,12 +4922,12 @@ function C:StripList(kind, f)
 		end }
 		return { menuSel, { id = "Amount", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_AMOUNT, cond = function() return C.menuSplit ~= nil end }, back }
 	elseif kind == "ask" then
-		return { sel, { id = "Cancel", keys = C.KEY_BACK, label = CANCEL or "Cancel" } }
+		return { sel, { id = "Cancel", keys = C.KEY_BACK, label = CANCEL or L["Cancel"] } }
 	elseif kind == "keys" then
 		local function letters() return C.keyboard ~= nil and not C.keyboard.numbers end
 		local function numbers() return C.keyboard ~= nil and C.keyboard.numbers and true or false end
 		-- (2.5.0-beta31) on the Classic frame's X, Select closes the keyboard
-		local function typeWord() return (C.kb and C.kb.onClose) and (FRAME_ACTION_CLOSE or "Close") or C.STRIP_TYPE end
+		local function typeWord() return (C.kb and C.kb.onClose) and (FRAME_ACTION_CLOSE or L["Close"]) or C.STRIP_TYPE end
 		return { { id = "Type", keys = C.KEY_SELECT, label = typeWord }, { id = "Delete", keys = C.KEY_USE, label = C.STRIP_DELETE },
 			{ id = "Space", keys = C.KEY_MORE, label = C.STRIP_SPACE, cond = letters },
 			{ id = "Change", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_CHANGE, cond = numbers },
@@ -4943,9 +4944,9 @@ function C:StripList(kind, f)
 		-- (2.7.0-beta1) Bind to Action Bar's chooser: what A, X, B and the shoulders do where it is (Frames/BindBar.lua)
 		local B = ns.BindBar
 		local function mode(m) return function() return B ~= nil and B.st ~= nil and B.st.mode == m end end
-		return { { id = "Replace", keys = C.KEY_SELECT, label = B and B.WORDS.REPLACE or "Replace", cond = mode("ask") },
-			{ id = "Done", keys = C.KEY_SELECT, label = B and B.WORDS.TO_BAGS or "Back to Bags", cond = mode("done") },
-			{ id = "Undo", keys = C.KEY_USE, label = B and B.WORDS.UNDO or "Undo", cond = function() return B ~= nil and B:CanUndo() end },
+		return { { id = "Replace", keys = C.KEY_SELECT, label = B and B.WORDS.REPLACE or L["Replace"], cond = mode("ask") },
+			{ id = "Done", keys = C.KEY_SELECT, label = B and B.WORDS.TO_BAGS or L["Back to Bags"], cond = mode("done") },
+			{ id = "Undo", keys = C.KEY_USE, label = B and B.WORDS.UNDO or L["Undo"], cond = function() return B ~= nil and B:CanUndo() end },
 			{ id = "Page", keys = { C.KEY_PREV, C.KEY_NEXT }, label = C.STRIP_PAGE, cond = mode("pick") },
 			{ id = "Back", keys = C.KEY_BACK, label = function()
 				if B and B.st and B.st.mode == "ask" then return B.WORDS.PICK_ANOTHER end
@@ -5219,7 +5220,7 @@ function C:BlockSeen(addon, fn)
 	self.lastBlockAt = now
 	local places = C.StackPlaces(type(debugstack) == "function" and debugstack(2) or "")
 	local what = fn and ("%s tried %s. "):format(tostring(addon or "An add-on"), tostring(fn)) or ""
-	ns:Print("Blocked: %s%s", what, #places > 0 and table.concat(places, " < ") or "(no trace)")
+	ns:Print("Blocked: %s%s", what, #places > 0 and table.concat(places, " < ") or L["(no trace)"])
 end
 
 -- (2.5.0-beta7) /bs taint: whether any of the game's controller, bag, character or player frame state was written by an
@@ -5310,9 +5311,9 @@ function C:TaintScan()
 end
 function C:TaintReport()
 	local found = self:TaintScan()
-	if not found then ns:Print("This game client can't check that."); return end
+	if not found then ns:Print(L["This game client can't check that."]); return end
 	if #found == 0 then ns:Print(C.TAINT_CLEAN); return end
-	ns:Print("Marked by an add-on (%d%s):", #found, #found >= C.TAINT_MAX and ", the first ones" or "")
+	ns:Print("Marked by an add-on (%d%s):", #found, #found >= C.TAINT_MAX and ", the first ones" or "")   -- english: support output, the same in every language
 	for _, line in ipairs(found) do ns:Print("  %s", line) end
 	ns:Print(C.TAINT_MACRO)
 end

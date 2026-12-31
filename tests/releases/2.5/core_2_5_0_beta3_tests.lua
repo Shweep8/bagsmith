@@ -27,8 +27,8 @@ for line in (top .. "\n"):gmatch("(.-)\n") do
 end
 check(not long and not dash, "no line over 116 characters, no em or en dashes")
 -- the words a player reads in the menu and the prompts
-local ctl = slurp("BagSmith/Core/Controller.lua")
-local secs = slurp("BagSmith/Frames/SectionsUI.lua")
+local ctl = dofile("tests/plainwords.lua")(slurp("BagSmith/Core/Controller.lua"))
+local secs = dofile("tests/plainwords.lua")(slurp("BagSmith/Frames/SectionsUI.lua"))
 check(secs:find('S.SHARE = "Share in Chat"', 1, true) and ctl:find('C.SECTIONS_LABEL = "Sections"', 1, true), "the menu's Share in Chat and the shoulders' Sections, in plain words")
 local said = {}
 for s in (ctl .. secs):gmatch('"([^"\n]*)"') do said[#said + 1] = s end

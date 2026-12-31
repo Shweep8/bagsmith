@@ -564,11 +564,11 @@ do
 	local lev = row(P, "seg", "deLeveling")
 	check(lev and lev.help.text == "While you're leveling, materials count at full value and disenchanting is suggested even when it's worth up to 10% less than selling. Automatic does this until your Enchanting reaches its current cap.",
 		"Leveling Enchanting's help: disenchanting is suggested: " .. tostring(lev and lev.help.text))
-	local de = slurp("BagSmith/Core/Disenchant.lua")
+	local de = dofile("tests/plainwords.lua")(slurp("BagSmith/Core/Disenchant.lua"))
 	local winner = 0
 	for line in de:gmatch("[^\n]+") do if not line:match("^%s*%-%-") and line:find("\"[^\"]*[Ww]inner[^\"]*\"") then winner = winner + 1 end end
 	check(winner == 0 and select(2, de:gsub("\"Can't compare yet: a disenchant is still collecting its loot%.\"", "")) == 1 and select(2, de:gsub("\"Can't compare: part of the saved record couldn't be read%.\"", "")) == 1
-		and de:find("\"Can't compare: 1 of these had no auction price when you disenchanted it.\"", 1, true) and de:find("(\"Can't compare: %d of these had no auction price when you disenchanted them.\")", 1, true),
+		and de:find("\"Can't compare: %d of these had no auction price when you disenchanted it.\"", 1, true) and de:find("\"Can't compare: %d of these had no auction price when you disenchanted them.\"", 1, true),
 		"the disenchant record's notes say Can't compare, and none names a winner")
 	-- no page of Settings says that anything wins, with every card open
 	local wins, pagesRead = {}, 0

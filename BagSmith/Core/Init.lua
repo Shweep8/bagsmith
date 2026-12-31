@@ -4,6 +4,36 @@
 --]]
 
 local ADDON, ns = ...
+-- (2.8.0-beta1) BagSmith's words in the language in use: Core/Locale.lua, read just before this file. A game that was
+-- running when 2.8 arrived hasn't read it (the load check, below, says so): BagSmith is in English until it has.
+if not ns.L then
+	local function plain(key) return (key:gsub("@%l+$", "")) end
+	ns.L = setmetatable({}, { __index = function(_, key) return plain(key) end })
+	function ns.LN(one, many, n) return plain(n == 1 and one or many) end
+	function ns.Mark(s) return s end
+	ns.Lower = string.lower
+	function ns.Capital(s) return s:sub(1, 1):upper() .. s:sub(2) end
+	function ns.Uncapital(s) return s:sub(1, 1):lower() .. s:sub(2) end
+	function ns.Small(s) return s:lower() end
+end
+local L = ns.L
+-- "Head, Chest and Legs", "Head, Chest or Legs": the list's commas, then the last two joined as the language does.
+local function joined(list, last)
+	local n = #list
+	if n <= 1 then return list[1] or "" end
+	return last:format(table.concat(list, ", ", 1, n - 1), list[n])
+end
+function ns.AndList(list) return joined(list, L["%s and %s"]) end
+function ns.OrList(list) return joined(list, L["%s or %s"]) end
+-- Short facts on one line, a comma between them: "Junk in Sepia, unusable items in red"
+function ns.Facts(...)
+	local line
+	for i = 1, select("#", ...) do
+		local fact = select(i, ...)
+		if fact then line = line and L["%s, %s"]:format(line, fact) or fact end
+	end
+	return line or ""
+end
 _G.BagSmith = ns   -- (BagSmith's namespace, for its own tests and tooling; not a public contract: other addons use BagSmith.API)
 
 ns.name = ADDON
@@ -118,8 +148,8 @@ end
 -- (2.6.0-beta5) the bank tabs' placeholder bags, by item ID (ns:BagName)
 ns.BANK_TAB_BAG_IDS = { [242709] = true }   -- Character Bank Tab Bag (DNT)
 function ns:BagName(bag)
-	if bag == ns.BACKPACK then return BACKPACK_TOOLTIP or "Backpack" end
-	if bag == ns.KEYRING then return KEYRING or "Keyring" end
+	if bag == ns.BACKPACK then return BACKPACK_TOOLTIP or L["Backpack"] end
+	if bag == ns.KEYRING then return KEYRING or L["Keyring"] end
 	-- The bank's own slots: the window already says "Bank".
 	if bag == ns.BANK then return "Default" end
 	local ok, invID = pcall(C_Container.ContainerIDToInventoryID, bag)
@@ -141,9 +171,9 @@ function ns:BagName(bag)
 		if name and ns:IsBankBag(bag) and (name:find("%(DNT%)") or name:find("Bank Tab Bag")) then return "Default" end
 		if name and name ~= "" then return name end
 	end
-	if ns:IsReagentBag(bag) then return "Reagent bag slot" end
-	if ns:IsBankBag(bag) then return ("Bank bag %d"):format(bag - ns.NUM_BAGS) end
-	return ("Bag %d"):format(bag)
+	if ns:IsReagentBag(bag) then return L["Reagent bag slot"] end
+	if ns:IsBankBag(bag) then return L["Bank bag %d"]:format(bag - ns.NUM_BAGS) end
+	return L["Bag %d"]:format(bag)
 end
 
 -- (1.8.0-beta5, a player's request via Shweep) Special bags: which kind of bag each one is, for the free-slot breakdown
@@ -153,18 +183,18 @@ end
 -- does. Ordinary bags (1, 0) have no kind. Each kind's name is the game's own (translated), else the English one;
 -- color is its default glow color (Settings > Item Icons > Special Bags; every glow is off until turned on).
 ns.BAG_KINDS = {
-	{ key = "quiver", class = 11, sub = 2, name = "Quiver", color = "d9b26f" },
-	{ key = "ammo", class = 11, sub = 3, name = "Ammo Pouch", color = "c08552" },
-	{ key = "soul", class = 1, sub = 1, name = "Soul Bag", color = "a77be0" },
-	{ key = "herb", class = 1, sub = 2, name = "Herb Bag", color = "6cc44f" },
-	{ key = "enchanting", class = 1, sub = 3, name = "Enchanting Bag", color = "6d9cf2" },
-	{ key = "engineering", class = 1, sub = 4, name = "Engineering Bag", color = "e8913f" },
-	{ key = "mining", class = 1, sub = 6, name = "Mining Bag", color = "aab0b8" },
-	{ key = "leatherworking", class = 1, sub = 7, name = "Leatherworking Bag", color = "b07d52" },
-	{ key = "fishing", class = 1, sub = 9, name = "Tackle Box", color = "4fc0d6" },
-	{ key = "cooking", class = 1, sub = 10, name = "Cooking Bag", color = "e6c75a" },
-	{ key = "trinket", class = 1, sub = 12, name = "Trinket Bag", color = "e06aa8" },
-	{ key = "reagent", class = 1, sub = 11, name = "Reagent Bag", color = "46c7a8" },
+	{ key = "quiver", class = 11, sub = 2, name = L["Quiver"], color = "d9b26f" },
+	{ key = "ammo", class = 11, sub = 3, name = L["Ammo Pouch"], color = "c08552" },
+	{ key = "soul", class = 1, sub = 1, name = L["Soul Bag"], color = "a77be0" },
+	{ key = "herb", class = 1, sub = 2, name = L["Herb Bag"], color = "6cc44f" },
+	{ key = "enchanting", class = 1, sub = 3, name = L["Enchanting Bag"], color = "6d9cf2" },
+	{ key = "engineering", class = 1, sub = 4, name = L["Engineering Bag"], color = "e8913f" },
+	{ key = "mining", class = 1, sub = 6, name = L["Mining Bag"], color = "aab0b8" },
+	{ key = "leatherworking", class = 1, sub = 7, name = L["Leatherworking Bag"], color = "b07d52" },
+	{ key = "fishing", class = 1, sub = 9, name = L["Tackle Box"], color = "4fc0d6" },
+	{ key = "cooking", class = 1, sub = 10, name = L["Cooking Bag"], color = "e6c75a" },
+	{ key = "trinket", class = 1, sub = 12, name = L["Trinket Bag"], color = "e06aa8" },
+	{ key = "reagent", class = 1, sub = 11, name = L["Reagent Bag"], color = "46c7a8" },
 }
 ns.BAG_KIND = {}
 do
@@ -204,7 +234,7 @@ end
 function ns:BagKindsSorted()
 	local list = {}
 	for _, k in ipairs(ns.BAG_KINDS) do list[#list + 1] = k end
-	table.sort(list, function(a, b) return ns:BagKindName(a.key):lower() < ns:BagKindName(b.key):lower() end)
+	table.sort(list, function(a, b) return ns.Lower(ns:BagKindName(a.key)) < ns.Lower(ns:BagKindName(b.key)) end)
 	return list
 end
 -- A kind's glow color as r, g, b (the profile's choice, else the default).
@@ -340,8 +370,8 @@ function ns:Guard(label, fn, ...)
 		if not reported[label] then
 			reported[label] = true
 			ns.errors = (ns.errors or 0) + 1
-			ns:Print("|cffff6060Error in %s:|r %s", label, tostring(err))
-			ns:Print("Type /bs errors to list them, and please report them.")
+			ns:Print(L["|cffff6060Error in %s:|r %s"], label, tostring(err))
+			ns:Print(L["Type /bs errors to list them, and please report them."])
 		end
 	end
 	return ok
@@ -773,8 +803,8 @@ function ns:Safely(key, fn)
 end
 -- (2.3.0-beta5, his reply to two players: "Clean Up and sorting, will still wait until the fight ends, and I'll have
 -- messages explaining that") What Clean Up says when it's asked for during a fight: in chat, and under its button.
-ns.CLEAN_IN_COMBAT = "Clean Up can't run in combat. Try again once combat ends."
-ns.CLEAN_IN_COMBAT_TIP = "Can't run in combat"
+ns.CLEAN_IN_COMBAT = L["Clean Up can't run in combat. Try again once combat ends."]
+ns.CLEAN_IN_COMBAT_TIP = L["Can't run in combat"]
 -- (2.3.0-beta5) As Safely, for work the game blocks only while `locked` says so: a bag window's layout, which waits
 -- for the end of a fight only when the game protects that window (View:CombatLocked). Otherwise it runs at once.
 function ns:SafelyIf(locked, key, fn)
@@ -879,12 +909,12 @@ end
 -- and no controller button (Escape closes it, as it closes any window), and What's New waits (Frames/WhatsNew.lua).
 -- A FILE ADDED TO THE TOC GOES IN LoadCheck.FILES AND MARKS ITSELF, as the six below do.
 -- tests/releases/2.0/core_2_0_0_beta17_tests.lua holds the TOC as 1.12.3 had it and fails for a file in neither.
-local LC = { FILES = { "Core/BagSorting.lua", "Core/TabIcons.lua", "Frames/IconPicker.lua", "Frames/QuickSetup.lua", "Core/Controller.lua", "Frames/BindBar.lua" } }   -- (2.5.0-beta1: and Controller; 2.7.0-beta1: and BindBar)
+local LC = { FILES = { "Core/BagSorting.lua", "Core/TabIcons.lua", "Frames/IconPicker.lua", "Frames/QuickSetup.lua", "Core/Controller.lua", "Frames/BindBar.lua", "Core/Locale.lua", "Locales/ruRU.lua" } }   -- (2.5.0-beta1: and Controller; 2.7.0-beta1: and BindBar; 2.8.0-beta1: and Locale)
 ns.LoadCheck = LC
 ns.filesRead = ns.filesRead or {}
 -- (2.3.0-beta1, the plain-words pass, batch 2 #9)
-LC.TEXT = "BagSmith was updated while the game was running, so part of it hasn't loaded. Exit the game fully and start it again."
-LC.BUTTON = "Okay"
+LC.TEXT = L["BagSmith was updated while the game was running, so part of it hasn't loaded. Exit the game fully and start it again."]
+LC.BUTTON = L["Okay"]
 LC.DELAY = 1     -- seconds after the loading screen: the line is then the last thing in chat
 LC.WIDTH = 380
 -- the files that were not read, in the list's order (none: an empty list)

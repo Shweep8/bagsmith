@@ -1,4 +1,5 @@
 local ns={OnSignal=function()end}
+assert(loadfile("BagSmith/Core/Locale.lua"))("BagSmith", ns)   -- (2.8.0-beta1) the words come first, as in the TOC
 assert(loadfile('BagSmith/Core/MakeRoom.lua'))('BagSmith',ns)
 local MR=ns.MakeRoom
 local passes,fails=0,0

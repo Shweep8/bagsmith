@@ -22,6 +22,7 @@
 	among a section's rules) is kept exactly as it came, with kept = true. L:Rules() turns the draft back into rules.
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local Skins = ns.Skins
 local RL = {}
 RL.__index = RL
@@ -46,7 +47,7 @@ local function layer(frame, strata)
 	if frame.SetFixedFrameStrata then frame:SetFixedFrameStrata(true) end   -- (never back to its parent's layer)
 end
 local OPS = { "ge", "le", "in" }
-local OP_TEXT = { ge = "at least", le = "at most", ["in"] = "between" }
+local OP_TEXT = { ge = L["at least"], le = L["at most"], ["in"] = "between" }
 local INLINE = { quality = true, bind = true, bag = true,   -- few enough choices to show them all on the row
 	it_prof = true, it_quest = true, it_upgrade = true, it_vendor = true, it_advice = true,
 	cons = true, quest = true, mat = true, usable = true }   -- (1.10.0-beta11)
@@ -54,46 +55,46 @@ local PICKED = { type = true, slot = true, sec = true }      -- long lists: pick
 -- (1.10.0-beta11) The kinds of rule, in the groups + Add a Rule shows them in (the mockup's Add a Rule list). A kind
 -- may have its own words on the menu (menu) when the rule's own name is shorter.
 local GROUPS = {
-	{ title = "About the item", kinds = {
-		{ k = "type", hint = "What kind of item it is: Cloth, Herbs, Plate, Potions..." },
-		{ k = "slot", hint = "Where it's worn: Head, Trinket, Two-Hand..." },
-		{ k = "quality", hint = "Common, Uncommon, Rare, Epic..." },
-		{ k = "bind", hint = "Soulbound, Binds when equipped, No binding..." },
-		{ k = "ilvl", hint = "At least, at most, or between two numbers." },
-		{ k = "name", hint = "Its name contains a word you type." },
+	{ title = L["About the item"], kinds = {
+		{ k = "type", hint = L["What kind of item it is: Cloth, Herbs, Plate, Potions..."] },
+		{ k = "slot", hint = L["Where it's worn: Head, Trinket, Two-Hand..."] },
+		{ k = "quality", hint = L["Common, Uncommon, Rare, Epic..."] },
+		{ k = "bind", hint = L["Soulbound, Binds when equipped, No binding..."] },
+		{ k = "ilvl", hint = L["At least, at most, or between two numbers."] },
+		{ k = "name", hint = L["Its name contains a word you type."] },
 		-- (2.5.0-beta22, Shweep: "yes for 2.5")
-		{ k = "tip", hint = "Its tooltip says words you type, like \"library's collection\"." },
+		{ k = "tip", hint = L["Its tooltip says words you type, like \"library's collection\"."] },
 	} },
-	{ title = "What it is for", kinds = {
-		{ k = "cons", menu = "Food, Drink and Potions", hint = "What kind of consumable it is: Food, Drink, Potions, Bandages..." },
-		{ k = "quest", hint = "Needed for a quest, or starts one." },
-		{ k = "mat", hint = "Used to craft something." },
-		{ k = "usable", hint = "Your class and level can use it." },
+	{ title = L["What it is for"], kinds = {
+		{ k = "cons", menu = L["Food, Drink and Potions"], hint = L["What kind of consumable it is: Food, Drink, Potions, Bandages..."] },
+		{ k = "quest", hint = L["Needed for a quest, or starts one."] },
+		{ k = "mat", hint = L["Used to craft something."] },
+		{ k = "usable", hint = L["Your class and level can use it."] },
 	} },
-	{ title = "Value", kinds = {
-		{ k = "price", hint = "What a vendor pays for one: at least, at most, or between." },
+	{ title = L["Value"], kinds = {
+		{ k = "price", hint = L["What a vendor pays for one: at least, at most, or between."] },
 	} },
 }
 -- (for filters only: about where an item is right now, so never a section's)
-local FILTER_GROUP = { title = "Where it is", kinds = {
-	{ k = "sec", hint = "The section it's in: Gear, Trade Goods, one of yours..." },
-	{ k = "bag", hint = "Which of your bags it sits in." },
-	{ k = "age", hint = "How long it has been in your bags, in hours." },
+local FILTER_GROUP = { title = L["Where it is"], kinds = {
+	{ k = "sec", hint = L["The section it's in: Gear, Trade Goods, one of yours..."] },
+	{ k = "bag", hint = L["Which of your bags it sits in."] },
+	{ k = "age", hint = L["How long it has been in your bags, in hours."] },
 } }
 -- (1.10.0-beta6) what ItemTree knows, offered while it's installed and "Use ItemTree" is on
 local ITEMTREE_KINDS = {
-	{ k = "it_prof", hint = "A recipe of one of your professions uses it, or ItemTree keeps it for one." },
-	{ k = "it_quest", hint = "A quest you can still do needs it." },
+	{ k = "it_prof", hint = L["A recipe of one of your professions uses it, or ItemTree keeps it for one."] },
+	{ k = "it_quest", hint = L["A quest you can still do needs it."] },
 	-- (2.3.0-beta1, the plain-words pass, batch 10 #3)
-	{ k = "it_upgrade", hint = "Better than what you're wearing, according to ItemTree." },
-	{ k = "it_vendor", hint = "A vendor sells it, so it's easy to buy again." },
-	{ k = "it_advice", hint = "What ItemTree would do with it: Keep, Equip, Vendor..." },
+	{ k = "it_upgrade", hint = L["Better than what you're wearing, according to ItemTree."] },
+	{ k = "it_vendor", hint = L["A vendor sells it, so it's easy to buy again."] },
+	{ k = "it_advice", hint = L["What ItemTree would do with it: Keep, Equip, Vendor..."] },
 }
 -- (2.3.0-beta1, the plain-words pass, batch 10 #1)
-local PICK_ASK = { type = "Check every kind you want:", slot = "Check every slot you want:", sec = "Check every section you want:" }
+local PICK_ASK = { type = L["Check every kind you want:"], slot = L["Check every slot you want:"], sec = L["Check every section you want:"] }
 -- (2.3.0-beta1, the plain-words pass, batch 10 #1 and audit #13)
-local PICK_NONE = { type = "Check at least one kind.", slot = "Check at least one slot.", sec = "Check at least one section." }
-local PICK_HINT = { type = "What kind of item it is", slot = "Where it's worn", sec = "Where it's filed in your bags" }
+local PICK_NONE = { type = L["Check at least one kind."], slot = L["Check at least one slot."], sec = L["Check at least one section."] }
+local PICK_HINT = { type = L["What kind of item it is"], slot = L["Where it's worn"], sec = L["Where it's filed in your bags"] }
 RL.OP_TEXT = OP_TEXT
 
 local function has(list, v) for i, x in ipairs(list) do if x == v then return i end end end
@@ -209,7 +210,7 @@ local BOX_W, NUM_W = { 38, 22, 22 }, 52
 local function numInput(parent, onChange)
 	local n = CreateFrame("Frame", nil, parent); n:SetSize(NUM_W, 20)
 	n.boxes, n.tags = {}, {}
-	for i, tag in ipairs({ "g", "s", "c" }) do
+	for i, tag in ipairs({ L["g@gold"], L["s@silver"], L["c@copper"] }) do
 		local b = CreateFrame("EditBox", nil, n, "InputBoxTemplate")
 		b:SetAutoFocus(false); b:SetNumeric(true); b:SetHeight(20); b:SetMaxLetters(i == 1 and 4 or 2)
 		b.bsNumeric = true   -- (2.5.0-beta10) the controller's number pad
@@ -277,43 +278,43 @@ end
 -- A rule's row
 ------------------------------------------------------------------------
 function RL:Row(i)
-	local L = self
-	local r = L.rows[i]
+	local list = self
+	local r = list.rows[i]
 	if r then return r end
-	r = CreateFrame("Frame", nil, L.parent); r:SetSize(L.width, 24)
+	r = CreateFrame("Frame", nil, list.parent); r:SetSize(list.width, 24)
 	r.index = i
 	r.label = r:CreateFontString(nil, "OVERLAY", "GameFontNormal"); r.label:SetPoint("TOPLEFT", 0, -4)
 	r.label:SetJustifyH("LEFT"); r.label:SetWidth(LABEL_W); r.label:SetWordWrap(false)
-	r.verb = ns.TextButton(r, "is", 52, function(b) L:VerbClick(i, b) end); r.verb:SetHeight(20); r.verb:SetPoint("TOPLEFT", LABEL_W, -1)
-	r.remove = ns.IconButton(r, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Remove this rule", function() L:RemoveRow(i) end)
+	r.verb = ns.TextButton(r, L["is"], 52, function(b) list:VerbClick(i, b) end); r.verb:SetHeight(20); r.verb:SetPoint("TOPLEFT", LABEL_W, -1)
+	r.remove = ns.IconButton(r, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", L["Remove this rule"], function() list:RemoveRow(i) end)
 	r.remove:SetSize(18, 18); r.remove:SetPoint("TOPRIGHT", -2, -2)
-	r.note = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.note:SetJustifyH("LEFT"); r.note:SetWidth(L.width - 4)
+	r.note = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.note:SetJustifyH("LEFT"); r.note:SetWidth(list.width - 4)
 	r.chips = {}
-	r.choose = ns.TextButton(r, "Choose...", 70, function() L:OpenPicker(i) end); r.choose:SetHeight(CHIP_H)
-	r.choose.tip = "Opens the whole list to pick from."
+	r.choose = ns.TextButton(r, L["Choose..."], 70, function() list:OpenPicker(i) end); r.choose:SetHeight(CHIP_H)
+	r.choose.tip = L["Opens the whole list to pick from."]
 	r.andText = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.andText:SetText("and")
 	r.unitText = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	r.num = {}
 	for j = 1, 2 do
 		r.num[j] = numInput(r, function(n)
-			local row = L.draft and L.draft.rows[i]
+			local row = list.draft and list.draft.rows[i]
 			if not row then return end
 			if j == 1 then row.a = n:Get() else row.b = n:Get() end
-			L:Changed()
+			list:Changed()
 		end)
 	end
 	-- (1.10.0-beta11) a rule you type into (Name): a box for the next word, and Add
 	r.word = CreateFrame("EditBox", nil, r, "InputBoxTemplate")
 	r.word:SetAutoFocus(false); r.word:SetSize(118, 20); r.word:SetMaxLetters(40)
-	r.word:SetScript("OnEnterPressed", function(box) L:AddWord(i, box) end)
+	r.word:SetScript("OnEnterPressed", function(box) list:AddWord(i, box) end)
 	r.word:SetScript("OnEscapePressed", function(box) box:SetText(""); box:ClearFocus() end)
 	r.word:Hide()
-	r.wordAdd = ns.TextButton(r, "Add", 44, function() L:AddWord(i, r.word) end); r.wordAdd:SetHeight(CHIP_H)
-	r.wordAdd.tip = "Adds the word to the rule. Enter does the same."
+	r.wordAdd = ns.TextButton(r, L["Add"], 44, function() list:AddWord(i, r.word) end); r.wordAdd:SetHeight(CHIP_H)
+	r.wordAdd.tip = L["Adds the word to the rule. Enter does the same."]
 	r.wordAdd:Hide()
 	r.line = r:CreateTexture(nil, "BACKGROUND"); r.line:SetHeight(1)
 	r.line:SetPoint("BOTTOMLEFT", 0, 0); r.line:SetPoint("BOTTOMRIGHT", 0, 0)
-	L.rows[i] = r
+	list.rows[i] = r
 	return r
 end
 local function rowChip(L, r, j)
@@ -344,14 +345,14 @@ function RL:LayoutRow(r, row, s)
 	r.verb:ClearAllPoints(); r.verb:SetPoint("TOPLEFT", lw, -1)
 	if number then
 		r.verb:SetWidth(74); r.verb.label:SetText(OP_TEXT[row.op] or OP_TEXT.ge); r.verb:SetActive(false)
-		r.verb.tip = "At least, at most, or between two numbers."
+		r.verb.tip = L["At least, at most, or between two numbers."]
 	elseif typed then
 		-- (1.10.0-beta11) Name: contains / does not contain
 		r.verb:SetWidth(112); r.verb.label:SetText(row.n and def.verbs[2] or def.verbs[1]); r.verb:SetActive(row.n and true or false)
-		r.verb.tip = ("Switch between %s and %s."):format(def.verbs[1], def.verbs[2])
+		r.verb.tip = L["Switch between %s and %s."]:format(def.verbs[1], def.verbs[2])
 	elseif list then
-		r.verb:SetWidth(52); r.verb.label:SetText(row.n and "is not" or "is"); r.verb:SetActive(row.n and true or false)
-		r.verb.tip = "Switch between is and is not."
+		r.verb:SetWidth(52); r.verb.label:SetText(row.n and L["is not"] or L["is"]); r.verb:SetActive(row.n and true or false)
+		r.verb.tip = L["Switch between is and is not."]
 	end
 	local y = 26
 	-- the choices
@@ -364,7 +365,7 @@ function RL:LayoutRow(r, row, s)
 		if on and o.quality and not (ns.Classic and ns.Classic.IsOn()) then label = (qualityHex(o.quality) or "") .. label .. (qualityHex(o.quality) and "|r" or "") end
 		c.option = o
 		c.label:SetText(label)
-		c.tip = not INLINE[row.k] and "Click to take this off the rule." or nil
+		c.tip = not INLINE[row.k] and L["Click to take this off the rule."] or nil
 		c:SetActive(on)
 		used = j
 	end
@@ -417,7 +418,7 @@ function RL:LayoutRow(r, row, s)
 		end
 		-- its unit after the last box ("hours")
 		if def.unit then
-			r.unitText:SetText(def.unit[2]); r.unitText:SetTextColor(unpack(s.text))
+			r.unitText:SetText(def.unit[3]); r.unitText:SetTextColor(unpack(s.text))
 			r.unitText:ClearAllPoints(); r.unitText:SetPoint("LEFT", last, "RIGHT", 4, 0); r.unitText:Show()
 		end
 		y = ny + 26
@@ -425,16 +426,16 @@ function RL:LayoutRow(r, row, s)
 	-- a word when the row doesn't count yet, or can't be changed here
 	local note
 	local known = R.KEYS[row.k]
-	if known and known.filterOnly and not self.filter then note = "Only a filter can use this rule. Here it fits nothing."
+	if known and known.filterOnly and not self.filter then note = L["Only a filter can use this rule. Here it fits nothing."]
 	elseif def and def.addon == "ItemTree" and not (ns.ItemTree and ns.ItemTree:Enabled()) then
 		-- (1.10.0-beta6) kept, and waiting for ItemTree
-		note = (ns.ItemTree and ns.ItemTree:Installed()) and "ItemTree is turned off in Settings, so this rule fits nothing for now."
-			or "ItemTree isn't installed, so this rule fits nothing for now."
+		note = (ns.ItemTree and ns.ItemTree:Installed()) and L["ItemTree is turned off in Settings, so this rule fits nothing for now."]
+			or L["ItemTree isn't installed, so this rule fits nothing for now."]
 	-- (2.3.0-beta1, the plain-words pass, batch 10 #4 and audit #8)
-	elseif row.kept or not def then note = "Made by another addon or a newer BagSmith, and kept as it is."
-	elseif number and not self:RowUsable(row) then note = "Type a number, or this rule is ignored."
-	elseif typed and #row.v == 0 then note = "Type a word and press Enter, or this rule is ignored."
-	elseif list and #row.v == 0 then note = "Pick at least one, or this rule is ignored." end
+	elseif row.kept or not def then note = L["Made by another addon or a newer BagSmith, and kept as it is."]
+	elseif number and not self:RowUsable(row) then note = L["Type a number, or this rule is ignored."]
+	elseif typed and #row.v == 0 then note = L["Type a word and press Enter, or this rule is ignored."]
+	elseif list and #row.v == 0 then note = L["Pick at least one, or this rule is ignored."] end
 	r.note:SetShown(note ~= nil)
 	if note then
 		r.note:SetText(note)
@@ -464,7 +465,7 @@ function RL:Layout(s, top)
 end
 
 function RL:VerbClick(i, button)
-	local L = self
+	local list = self
 	local row = self.draft and self.draft.rows[i]
 	local def = row and self:Def(row.k)
 	if not def or row.kept then return end
@@ -473,12 +474,12 @@ function RL:VerbClick(i, button)
 		for _, op in ipairs(OPS) do
 			-- (2.0.0-beta14, Shweep: "Round marks on the four pick-one lists") one comparison is in use
 			items[#items + 1] = { text = OP_TEXT[op], radio = true, checked = (row.op or "ge") == op, onClick = function()
-				local now = L.draft and L.draft.rows[i]
+				local now = list.draft and list.draft.rows[i]
 				if now ~= row then return end
 				-- "between" keeps the number already typed as its first; leaving it drops the second
 				row.op = op
 				if op ~= "in" then row.b = nil end
-				L:Changed()
+				list:Changed()
 			end }
 		end
 		return ns.ShowMenu(items, button)
@@ -519,33 +520,33 @@ function RL:ItemTreeKinds()
 end
 -- + Add a Rule: what should the rule look at?
 function RL:AddMenu(button)
-	local L, d = self, self.draft
+	local list, d = self, self.draft
 	if not d then return end
 	local R = ns.Rules
 	if #d.rows >= R.MAX_ROWS then
-		local words = self.filter and "A filter can have %d rules, and this one has them all." or "A section can have %d rules, and this one has them all."
+		local words = self.filter and L["A filter can have %d rules, and this one has them all."] or L["A section can have %d rules, and this one has them all."]
 		return ns.ShowMenu({ { text = words:format(R.MAX_ROWS), disabled = true } }, button)
 	end
-	local items = { { text = "What should the rule look at?", title = true } }
+	local items = { { text = L["What should the rule look at?"], title = true } }
 	-- (1.10.0-beta11) in groups, each under a quiet line that names it
 	for _, g in ipairs(self:Groups()) do
 		items[#items + 1] = { text = g.title, disabled = true }
 		for _, kind in ipairs(g.kinds) do
-			items[#items + 1] = { text = kind.menu or R.KEYS[kind.k].label, tip = kind.hint, onClick = function() L:AddRow(kind.k) end }
+			items[#items + 1] = { text = kind.menu or R.KEYS[kind.k].label, tip = kind.hint, onClick = function() list:AddRow(kind.k) end }
 		end
 		items[#items].gap = true
 	end
 	-- (1.10.0-beta6) What ItemTree knows: its rules while it's in use, else one quiet line that says where they are
 	local IT = ns.ItemTree
 	if IT and IT:Enabled() then
-		items[#items + 1] = { text = "What ItemTree knows", title = true, color = { 0.624, 0.902, 0.882 } }   -- (1.10.0-beta7) ItemTree's teal
+		items[#items + 1] = { text = L["What ItemTree knows"], title = true, color = { 0.624, 0.902, 0.882 } }   -- (1.10.0-beta7) ItemTree's teal
 		for _, kind in ipairs(self:ItemTreeKinds()) do
-			items[#items + 1] = { text = R.KEYS[kind.k].label, tip = kind.hint, onClick = function() L:AddRow(kind.k) end }
+			items[#items + 1] = { text = R.KEYS[kind.k].label, tip = kind.hint, onClick = function() list:AddRow(kind.k) end }
 		end
 	elseif IT and IT:Installed() then
-		items[#items + 1] = { text = "ItemTree is turned off. Turn it on in Settings to add its rules.", disabled = true }
+		items[#items + 1] = { text = L["ItemTree is turned off. Turn it on in Settings to add its rules."], disabled = true }
 	else
-		items[#items + 1] = { text = "Optional: the ItemTree addon adds more rules here.", disabled = true }
+		items[#items + 1] = { text = L["Optional: the ItemTree addon adds more rules here."], disabled = true }
 	end
 	return ns.ShowMenu(items, button)
 end
@@ -576,8 +577,8 @@ function RL:AddWord(i, box)
 	local word = tostring(box:GetText() or ""):gsub("|", ""):gsub("%c", " "):match("^%s*(.-)%s*$") or ""
 	box:SetText("")
 	if word == "" or not def.valid(word) or #row.v >= ns.Rules.MAX_VALUES then return false end
-	local lower = word:lower()
-	for _, v in ipairs(row.v) do if type(v) == "string" and v:lower() == lower then return false end end
+	local lower = ns.Lower(word)
+	for _, v in ipairs(row.v) do if type(v) == "string" and ns.Lower(v) == lower then return false end end
 	row.v[#row.v + 1] = word
 	self:Changed()
 	return true
@@ -607,7 +608,7 @@ function RL:Shade()
 	return shade
 end
 function RL:Picker()
-	local L = self
+	local list = self
 	local p = self.picker
 	if p then return p end
 	local host = self.host
@@ -625,7 +626,7 @@ function RL:Picker()
 		if width then t:SetWidth(width) end
 		return t
 	end
-	p.title = text("GameFontNormalLarge"); p.title:SetPoint("TOPLEFT", 12, -12); p.title:SetText("Add a Rule")
+	p.title = text("GameFontNormalLarge"); p.title:SetPoint("TOPLEFT", 12, -12); p.title:SetText(L["Add a Rule"])
 	p.head = text("GameFontNormal"); p.head:SetPoint("TOPLEFT", PAD, -40)
 	p.hint = text(); p.hint:SetPoint("LEFT", p.head, "RIGHT", 8, 0)
 	p.ask = text(nil, PW - PAD * 2); p.ask:SetPoint("TOPLEFT", PAD, -60)
@@ -635,13 +636,13 @@ function RL:Picker()
 	ns.WheelStep(p.scroll, PROW * ns.WHEEL_ROWS)
 	p.rows = {}
 	p.note = text(nil, PW - PAD * 2); p.note:SetPoint("BOTTOMLEFT", PAD, 92)
-	p.note:SetText("This list comes from the game itself, so a new kind of item shows up here on its own.")
-	p.sayLabel = text(); p.sayLabel:SetPoint("BOTTOMLEFT", PAD, 74); p.sayLabel:SetText("Your rule will say")
+	p.note:SetText(L["This list comes from the game itself, so a new kind of item shows up here on its own."])
+	p.sayLabel = text(); p.sayLabel:SetPoint("BOTTOMLEFT", PAD, 74); p.sayLabel:SetText(L["Your rule will say"])
 	p.say = text(nil, PW - PAD * 2); p.say:SetPoint("TOPLEFT", p, "BOTTOMLEFT", PAD, 70); p.say:SetHeight(28)
-	p.ok = ns.TextButton(p, "Add Rule", 90, function() L:PickerDone() end); p.ok:SetHeight(24); p.ok:SetPoint("BOTTOMRIGHT", -12, 12)
-	p.cancel = ns.TextButton(p, "Cancel", 70, function() L:ClosePicker() end); p.cancel:SetHeight(24); p.cancel:SetPoint("RIGHT", p.ok, "LEFT", -6, 0)
-	p:SetScript("OnHide", function() host.shade:Hide(); L.pick = nil end)
-	p.classicSpec = ns.Classic.DialogSpec(p, { restore = function() Skins:ApplyBackdrop(p); local s = Skins:Current(); p:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end, close = function() L:ClosePicker() end })
+	p.ok = ns.TextButton(p, L["Add Rule"], 90, function() list:PickerDone() end); p.ok:SetHeight(24); p.ok:SetPoint("BOTTOMRIGHT", -12, 12)
+	p.cancel = ns.TextButton(p, L["Cancel"], 70, function() list:ClosePicker() end); p.cancel:SetHeight(24); p.cancel:SetPoint("RIGHT", p.ok, "LEFT", -6, 0)
+	p:SetScript("OnHide", function() host.shade:Hide(); list.pick = nil end)
+	p.classicSpec = ns.Classic.DialogSpec(p, { restore = function() Skins:ApplyBackdrop(p); local s = Skins:Current(); p:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end, close = function() list:ClosePicker() end })
 	Skins:Register(p, function(fr)
 		Skins:ApplyBackdrop(fr); local s = Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
 		fr.title:SetTextColor(unpack(s.heading)); fr.head:SetTextColor(unpack(s.heading))
@@ -649,7 +650,7 @@ function RL:Picker()
 		fr.ask:SetTextColor(unpack(s.text)); fr.say:SetTextColor(unpack(s.text))
 		ns.Classic:Dress(fr, fr.classicSpec, ns.Classic.IsOn())
 		if ns.Classic.DressScrollBar then ns.Classic:DressScrollBar(fr.scroll, ns.Classic.IsOn()) end
-		if fr:IsShown() then L:RefreshPicker() end
+		if fr:IsShown() then list:RefreshPicker() end
 	end)
 	p:Hide()
 	self.picker = p
@@ -690,8 +691,8 @@ function RL:OpenPicker(index, k)
 		local tall = math.max(PH, math.min(PH_FIXED + lines * PROW, PH_MAX, screen))
 		p:SetHeight(tall); p.scroll:SetHeight(tall - PH_FIXED)
 	end
-	p.title:SetText(index and "Change a Rule" or "Add a Rule")
-	p.ok.label:SetText(index and "Done" or "Add Rule")
+	p.title:SetText(index and L["Change a Rule"] or L["Add a Rule"])
+	p.ok.label:SetText(index and L["Done"] or L["Add Rule"])
 	p.head:SetText(ns.Rules.KEYS[k].label); p.hint:SetText(PICK_HINT[k] or "")
 	p.ask:SetText(PICK_ASK[k] or "")
 	p.note:SetShown(k == "type")
@@ -723,10 +724,10 @@ function RL:PickerList()
 				local any, ticked = has(pick.v, g.any) ~= nil, 0
 				for _, kind in ipairs(g.kinds) do if has(pick.v, kind.v) then ticked = ticked + 1 end end
 				-- (2.3.0-beta1, the plain-words pass, batch 5 #8 and audit #14)
-				local count = any and "every kind" or (ticked > 0 and ("%d of %d checked"):format(ticked, #g.kinds) or ("%d kinds"):format(#g.kinds))
+				local count = any and L["every kind"] or (ticked > 0 and L["%d of %d checked"]:format(ticked, #g.kinds) or L["%d kinds"]:format(#g.kinds))
 				list[#list + 1] = { head = true, class = g.class, label = g.label, count = count, open = pick.open[g.class] and true or false }
 				if pick.open[g.class] then
-					list[#list + 1] = { label = "Any kind of " .. g.label, option = { v = { g.any } }, on = any, indent = true, group = g }
+					list[#list + 1] = { label = L["Any kind of %s"]:format(g.label), option = { v = { g.any } }, on = any, indent = true, group = g }
 					for _, kind in ipairs(g.kinds) do
 						list[#list + 1] = { label = kind.label, option = { v = { kind.v } }, on = any or has(pick.v, kind.v) ~= nil, locked = any, indent = true }
 					end

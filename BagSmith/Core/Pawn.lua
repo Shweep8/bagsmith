@@ -36,6 +36,7 @@
 	what each documents for other addons.
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local P = {}
 ns.Pawn = P
 
@@ -115,8 +116,8 @@ SOURCES.pawn = {
 		return out
 	end,
 	amountText = function(n) return ("+%d%%"):format(math.max(1, math.floor(n * 100 + 0.5))) end,
-	offText = "Pawn's bag upgrade advisor is off, so it marks no upgrades for now. You can turn it on in Pawn's options.",
-	columnOff = "Pawn's bag upgrade advisor is off, so there is nothing to show. You can turn it on in Pawn's options.",
+	offText = L["Pawn's bag upgrade advisor is off, so it marks no upgrades for now. You can turn it on in Pawn's options."],
+	columnOff = L["Pawn's bag upgrade advisor is off, so there is nothing to show. You can turn it on in Pawn's options."],
 }
 
 -- Sharpie's Gear Judge, through SharpiesGearJudgeAPI (its SGJ_API.lua and SGJ_API_Info.md, API version 1, made for
@@ -168,8 +169,8 @@ SOURCES.sharpies = {
 		return nil, true
 	end,
 	amountText = function(n) return ("+%.1f%%"):format(n) end,
-	offText = "Sharpie's Gear Judge's bag arrows are off, so it marks no upgrades for now. You can turn them on in its options.",
-	columnOff = "Sharpie's Gear Judge's bag arrows are off, so there is nothing to show. You can turn them on in its options.",
+	offText = L["Sharpie's Gear Judge's bag arrows are off, so it marks no upgrades for now. You can turn them on in its options."],
+	columnOff = L["Sharpie's Gear Judge's bag arrows are off, so there is nothing to show. You can turn them on in its options."],
 }
 
 -- Forever Leveling BiS, through ForeverLevelingBiS_API (its API.md: "You may call this API from any addon"). Its green
@@ -208,8 +209,8 @@ SOURCES.flb = {
 		return up and true or false
 	end,
 	amountText = function(n) return ("+%.1f"):format(n) end,
-	offText = "Forever Leveling BiS's Bag upgrades switch is off, so it marks no upgrades for now. You can turn it on in its settings.",
-	columnOff = "Forever Leveling BiS's Bag upgrades switch is off, so there is nothing to show. You can turn it on in its settings.",
+	offText = L["Forever Leveling BiS's Bag upgrades switch is off, so it marks no upgrades for now. You can turn it on in its settings."],
+	columnOff = L["Forever Leveling BiS's Bag upgrades switch is off, so there is nothing to show. You can turn it on in its settings."],
 }
 
 -- Whether a source is there (and, for one another addon added, not switched off or still joining), and whether it is on.
@@ -680,7 +681,7 @@ function P:HeldUpgrade(rec)
 	if waiting then return nil, waiting end
 	return false
 end
-function P:NameOf(k) return k and SOURCES[k] and SOURCES[k].name or "Your upgrade addon" end
+function P:NameOf(k) return k and SOURCES[k] and SOURCES[k].name or L["Your upgrade addon"] end
 
 ------------------------------------------------------------------------
 -- (2.2.0-beta1) More upgrade sources: one door, P:AddSource, which BagSmith.API 1.4's RegisterUpgradeSource opens to
@@ -698,7 +699,7 @@ local function switchOff(d)
 	if d.off then return end
 	d.off = true
 	-- (2.3.0-beta1, the plain-words pass, batch 2 #12)
-	if ns.Print then ns:Print("%s kept failing to answer about upgrades, so BagSmith won't ask it again until you reload.", d.name) end
+	if ns.Print then ns:Print(L["%s kept failing to answer about upgrades, so BagSmith won't ask it again until you reload."], d.name) end
 	P:CheckSource()
 	P.others = {}
 	P:HelpersFollow()
@@ -727,7 +728,7 @@ function P:AddSource(key, def)
 		return up == true, false, (up == true and pct and pct == pct and pct > 0 and pct < math.huge) and pct or nil
 	end
 	d.amountText = function(n) return ("+%.1f%%"):format(n) end
-	d.offText = ("%s marks no upgrades for now."):format(d.name)
+	d.offText = L["%s marks no upgrades for now."]:format(d.name)
 	SOURCES[key] = d
 	self.ORDER[#self.ORDER + 1] = key
 	if ns.ready then
@@ -895,13 +896,13 @@ function P:AddTooltipLines() end   -- Pawn adds its own
 -- (1.12.0-beta2, Shweep on beta1's sentence: "This is far too long.."; his pick of three)
 -- (2.2.0-beta1) the column is Upgrade now, from the source in use (its key stays "pawn": nobody's columns change)
 -- (Shweep's pick of 1.12.0-beta2, "Pawn's upgrade amount.", for whichever addon is in use)
-P.COLUMN_TIP = "The upgrade amount."
-P.COLUMN_TIP_FROM = "%s's upgrade amount."
-P.INSTALL_HINT = "Shows when Pawn, Sharpie's Gear Judge or Forever Leveling BiS is installed."
+P.COLUMN_TIP = L["The upgrade amount."]
+P.COLUMN_TIP_FROM = L["%s's upgrade amount."]
+P.INSTALL_HINT = L["Shows when Pawn, Sharpie's Gear Judge or Forever Leveling BiS is installed."]
 if ns.Columns then
 	ns.Columns:Register("pawn", {
 		-- (2.2.0-beta1) "Upgrade", from the source in use: the column a player ticked as Pawn's stays ticked
-		label = "Upgrade", owner = "Upgrade", width = 64, numeric = true,   -- (beta2: 58 before the arrow; room for the arrow and "+250%")
+		label = L["Upgrade"], owner = "Upgrade", width = 64, numeric = true,   -- (beta2: 58 before the arrow; room for the arrow and "+250%")
 		color = { 0.1, 1, 0.1 },   -- the game's green, as Pawn's own upgrade lines are
 		text = function(rec) return P:ColumnText(rec) end,
 		sort = function(rec) return P:ColumnSort(rec) end,

@@ -4,6 +4,9 @@
 --]]
 
 local ADDON, ns = ...
+-- (2.8.0-beta1) What a player asks for is in the language in use; what is read out for a bug report (check, dump, perf,
+-- cpu, questlog, corners, flicker) stays in English, for whoever reads the report.
+local L = ns.L
 
 local function dump()
 	ns:Scan()
@@ -123,8 +126,8 @@ local commands = {
 	quest = function()
 		local found = {}
 		for _, rec in ipairs(ns.items or {}) do if rec.questStart then found[#found + 1] = rec.link or rec.name or "?" end end
-		if #found == 0 then ns:Print("No item in your bags begins a quest you haven't accepted.")
-		else ns:Print("Items that begin a quest: %s", table.concat(found, ", ")) end
+		if #found == 0 then ns:Print(L["No item in your bags begins a quest you haven't accepted."])
+		else ns:Print(L["Items that begin a quest: %s"], table.concat(found, ", ")) end
 	end,
 	settings = function() ns.SettingsPanel:Toggle() end,
 	currency = function() ns.Window:Show(); ns.Drawer:Toggle() end,
@@ -133,7 +136,7 @@ local commands = {
 	dump = dump,
 	reset = function()
 		ns:ResetSettings()
-		ns:Print("Settings reset to defaults.")
+		ns:Print(L["Settings reset to defaults."])
 	end,
 	-- (1.5.0-beta9) what this client reports for consumables: the game's consumable types, the names it uses for
 	-- eating and drinking, and each consumable in your bags with its type, use spell and where BagSmith puts it
@@ -209,50 +212,50 @@ local commands = {
 		-- (2.5.0-beta3, Shweep: "Rarity everywhere") rarity, the word players read; quality, the setting's own value, still works
 		local key = (arg == "rarity") and "quality" or arg
 		if ns:Set("sort", key) then
-			ns:Print("Sorting by %s.", key == "quality" and "rarity" or arg)
+			ns:Print(L["Sorting by %s."], key == "quality" and L["rarity"] or arg)
 		else
-			ns:Print("Sort options: rarity, name, ilvl, newest, oldest.")
+			ns:Print(L["Sort options: rarity, name, ilvl, newest, oldest."])
 		end
 	end,
 	scale = function(arg)
 		local n = tonumber(arg)
 		if n and ns:Set("scale", n) then
-			ns:Print("Scale set to %.2f.", ns.db.scale)
+			ns:Print(L["Scale set to %.2f."], ns.db.scale)
 		else
-			ns:Print("Usage: /bs scale 0.5 to 1.5")
+			ns:Print(L["Usage: /bs scale 0.5 to 1.5"])
 		end
 	end,
 	blizzard = function()
 		ns:Set("replaceBlizzardBags", not ns.db.replaceBlizzardBags)
-		ns:Print("Opening with the bag keybind: %s.", tostring(ns.db.replaceBlizzardBags))
+		ns:Print(L["Opening with the bag keybind: %s."], ns.db.replaceBlizzardBags and L["on"] or L["off"])
 	end,
 	profile = function(arg)
 		local sub, name = (arg or ""):match("^(%S*)%s*(.-)$")
 		sub = (sub or ""):lower()
 		local P = ns.Profiles
 		if sub == "" or sub == "list" then
-			ns:Print("Active profile: %s", ns.profileName)
-			ns:Print("Profiles: %s", table.concat(P:List(), ", "))
-			ns:Print("Usage: /bs profile use <name> | copy <name> | delete <name> | reset")
+			ns:Print(L["Active profile: %s"], ns.profileName)
+			ns:Print(L["Profiles: %s"], table.concat(P:List(), ", "))
+			ns:Print(L["Usage: /bs profile use <name> | copy <name> | delete <name> | reset"])
 		elseif sub == "use" then
 			local ok, err = P:Use(name)
-			ns:Print(ok and ("Now using profile %s."):format(ns.profileName) or err)
+			ns:Print(ok and L["Now using profile %s."]:format(ns.profileName) or err)
 		elseif sub == "copy" then
 			local ok, err = P:CopyFrom(name)
-			ns:Print(ok and ("Copied %s into %s."):format(name, ns.profileName) or err)
+			ns:Print(ok and L["Copied %s into %s."]:format(name, ns.profileName) or err)
 		elseif sub == "delete" then
 			local ok, err = P:Delete(name)
-			ns:Print(ok and ("Deleted profile %s."):format(name) or err)
+			ns:Print(ok and L["Deleted profile %s."]:format(name) or err)
 		elseif sub == "reset" then
 			P:Reset()
-			ns:Print("Profile %s reset to defaults.", ns.profileName)
+			ns:Print(L["Profile %s reset to defaults."], ns.profileName)
 		else
-			ns:Print("Usage: /bs profile use <name> | copy <name> | delete <name> | reset | list")
+			ns:Print(L["Usage: /bs profile use <name> | copy <name> | delete <name> | reset | list"])
 		end
 	end,
 	quiet = function()
 		ns:Set("quiet", not ns.db.quiet)
-		ns:Print("Startup message %s.", ns.db.quiet and "off" or "on")
+		ns:Print(ns.db.quiet and L["Startup message off."] or L["Startup message on."])
 	end,
 	check = function()
 		ns:Print("--- BagSmith self check ---")
@@ -267,6 +270,7 @@ local commands = {
 		-- (2.0.0-beta17) files an update added that this game has not read yet (it needs a restart, not a /reload)
 		local unread = ns.LoadCheck and ns.LoadCheck:Missing() or {}
 		ns:Print("Files not read: %s", #unread > 0 and table.concat(unread, ", ") or "none")
+		if ns.Locale then ns:Print("Language: %s", ns.Locale:Line()) end   -- (2.8.0-beta1)
 		if ns.Tutorials then ns:Print("Blizzard's reagent bag tip: %s", ns.Tutorials:Status()) end
 		ns:Print("Item tooltip placement: %s", type(_G.ContainerFrameItemButton_CalculateItemTooltipAnchors) == "function"
 			and "Blizzard's anchor calculation" or "BagSmith's copy of Blizzard's rule (left of items on the right half of the screen)")
@@ -362,7 +366,7 @@ local commands = {
 		end
 	end,
 	help = function()
-		ns:Print("Commands: /bs toggle | settings | currency | check | errors | dump | sort <mode> | scale <n> | profile ... | reset | debug | corners | consumables | questlog | quiet | blizzard | skincheck | new | cpu")
+		ns:Print(L["Commands: %s"], "/bs toggle | settings | currency | check | errors | dump | sort <mode> | scale <n> | profile ... | reset | debug | corners | consumables | questlog | quiet | blizzard | skincheck | new | cpu")
 	end,
 }
 
@@ -578,6 +582,6 @@ SlashCmdList.BAGSMITH = function(msg)
 	if ns.API and ns.API:DispatchCommand(cmd, arg) then return end
 	-- (2.3.0-beta1, the plain-words pass, batch 11 #3 and audit #19)
 	-- (2.5.0-beta1) the companion is retired: controller support is built in
-	if cmd == "gamepad" then ns:Print("Gamepad support is built into BagSmith now. Turn on the game's Controller UI, and your bags work with your gamepad."); return end
+	if cmd == "gamepad" then ns:Print(L["Gamepad support is built into BagSmith now. Turn on the game's Controller UI, and your bags work with your gamepad."]); return end
 	commands.help()
 end

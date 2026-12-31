@@ -321,7 +321,7 @@ do
 	end
 	check(a and b and a < b and entries == 3 and not long and not dash, "Fixed, then Changed: three entries, no long line, no dashes")
 	-- the page names the entry uses are the ones Settings shows
-	local sp = slurp("BagSmith/Frames/SettingsPanel.lua")
+	local sp = dofile("tests/plainwords.lua")(slurp("BagSmith/Frames/SettingsPanel.lua"))
 	check(sp:find('{ "bagcols", "Bag Columns", "columns" }', 1, true) and sp:find('{ "bankcols", "Bank Columns", "columns" }', 1, true) and sp:find('{ "globalcols", "Global Inv Columns", "columns" }', 1, true),
 		"Bag Columns, Bank Columns and Global Inv Columns are the names of the Settings pages")
 end

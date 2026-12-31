@@ -1,4 +1,5 @@
 local _, ns = ...
+local L = ns.L
 --[[ Why an item was left out (1.3.0).
 
 	One vocabulary for every place BagSmith quietly keeps items out of something: the Disenchant Helper's
@@ -10,66 +11,70 @@ local Why = {}
 ns.Why = Why
 
 Why.LABEL = {
-	favorite = "Favorites",
-	gearset = "In a gear set",
-	bagKeeps = "In a bag that ignores Sell Junk",   -- (2.0.0-beta12) the game's "Ignore this bag: Sell Junk", set for its bag
-	bagUnread = "In a bag whose Sell Junk setting couldn't be read",   -- (2.0.0-beta23) the beta22 audit's BS20-02
+	favorite = L["Favorites"],
+	gearset = L["In a gear set"],
+	bagKeeps = L["In a bag that ignores Sell Junk"],   -- (2.0.0-beta12) the game's "Ignore this bag: Sell Junk", set for its bag
+	bagUnread = L["In a bag whose Sell Junk setting couldn't be read"],   -- (2.0.0-beta23) the beta22 audit's BS20-02
 	-- (2.0.0-beta24) asked to ignore Sell Junk, and the game hasn't answered yet (Core/Junk.lua, J:Unanswered)
-	bagWaiting = "In a bag still being set to ignore Sell Junk",
+	bagWaiting = L["In a bag still being set to ignore Sell Junk"],
 	-- (2.0.0-beta25) an automatic sale, and a kind of bag whose Sell Junk requests BagSmith can't see (Core/Junk.lua)
-	bagUnwatched = "In a bag whose Sell Junk changes BagSmith can't see",
-	junk = "Marked as junk",   -- (1.10.0-beta3) the Disenchant Helper leaves these for the vendor
-	quest = "Quest items",
+	bagUnwatched = L["In a bag whose Sell Junk changes BagSmith can't see"],
+	junk = L["Marked as junk"],   -- (1.10.0-beta3) the Disenchant Helper leaves these for the vendor
+	quest = L["Quest items"],
 	pawn = function()   -- (2.2.0-beta1) the one upgrade addon that is on, by name; "Gear upgrades" with several
 		local name = ns.Pawn and ns.Pawn.HoldName and ns.Pawn:HoldName()
-		return name and (name .. " upgrades") or "Gear upgrades"
+		return name and L["%s upgrades"]:format(name) or L["Gear upgrades"]
 	end,
-	itemtree = "ItemTree says to keep",   -- (1.10.0-beta7) the optional ItemTree addon's Keep mark
-	novalue = "No vendor price",
-	refundable = "Refundable",
-	tradeable = "Still tradeable",
-	epic = "Epics (off in settings)",
-	skill = "Needs more Enchanting skill",
-	deExcluded = "On your DE Exclusion List",
-	lootExcluded = "On your Loot Exclusion List",
-	protected = "Protected by you",   -- (1.7.0-beta1) the Loot Helper's Protect
-	questneed = "Needed for a quest",   -- (1.7.0-beta3) a quest objective asks for it
-	unknown = "Couldn't be checked right now",
+	itemtree = L["ItemTree says to keep"],   -- (1.10.0-beta7) the optional ItemTree addon's Keep mark
+	novalue = L["No vendor price"],
+	refundable = L["Refundable"],
+	tradeable = L["Still tradeable"],
+	epic = L["Epics (off in settings)"],
+	skill = L["Needs more Enchanting skill"],
+	deExcluded = L["On your DE Exclusion List"],
+	lootExcluded = L["On your Loot Exclusion List"],
+	protected = L["Protected by you"],   -- (1.7.0-beta1) the Loot Helper's Protect
+	questneed = L["Needed for a quest"],   -- (1.7.0-beta3) a quest objective asks for it
+	unknown = L["Couldn't be checked right now"],
 	-- (1.10.0-beta14, Shweep: "agreed") ItemTree is on for this Helper and hasn't answered about these yet
-	itemtreewait = "Waiting for ItemTree",
+	itemtreewait = L["Waiting for ItemTree"],
 }
--- singular and plural for the empty card's sentence
+-- how many, for the empty card's sentence: the English for one and for more (ns.LN picks the language's own)
+local M = ns.Mark
 Why.NOUN = {
-	favorite = { "favorite", "favorites" },
-	gearset = { "item in a gear set", "items in a gear set" },
-	bagKeeps = { "item in a bag that ignores Sell Junk", "items in bags that ignore Sell Junk" },
-	bagUnread = { "item in a bag whose Sell Junk setting couldn't be read", "items in bags whose Sell Junk setting couldn't be read" },
-	bagWaiting = { "item in a bag still being set to ignore Sell Junk", "items in bags still being set to ignore Sell Junk" },
-	bagUnwatched = { "item in a bag whose Sell Junk changes BagSmith can't see", "items in bags whose Sell Junk changes BagSmith can't see" },
-	junk = { "item you marked as junk", "items you marked as junk" },
-	quest = { "quest item", "quest items" },
-	pawn = function()   -- (2.2.0-beta1) as LABEL's
-		local name = ns.Pawn and ns.Pawn.HoldName and ns.Pawn:HoldName()
-		if name then return { name .. " upgrade", name .. " upgrades" } end
-		return { "gear upgrade", "gear upgrades" }
-	end,
-	itemtree = { "item ItemTree says to keep", "items ItemTree says to keep" },
-	novalue = { "item with no vendor price", "items with no vendor price" },
-	refundable = { "refundable item", "refundable items" },
-	tradeable = { "still-tradeable item", "still-tradeable items" },
-	epic = { "epic", "epics" },
-	skill = { "item above your Enchanting skill", "items above your Enchanting skill" },
-	deExcluded = { "item on your DE Exclusion List", "items on your DE Exclusion List" },
-	lootExcluded = { "item on your Loot Exclusion List", "items on your Loot Exclusion List" },
-	protected = { "item you protected", "items you protected" },
-	questneed = { "item a quest needs", "items quests need" },
-	unknown = { "item that couldn't be checked", "items that couldn't be checked" },
-	itemtreewait = { "item waiting for ItemTree", "items waiting for ItemTree" },
+	favorite = { M"%d favorite", M"%d favorites" },
+	gearset = { M"%d item in a gear set", M"%d items in a gear set" },
+	bagKeeps = { M"%d item in a bag that ignores Sell Junk", M"%d items in bags that ignore Sell Junk" },
+	bagUnread = { M"%d item in a bag whose Sell Junk setting couldn't be read", M"%d items in bags whose Sell Junk setting couldn't be read" },
+	bagWaiting = { M"%d item in a bag still being set to ignore Sell Junk", M"%d items in bags still being set to ignore Sell Junk" },
+	bagUnwatched = { M"%d item in a bag whose Sell Junk changes BagSmith can't see", M"%d items in bags whose Sell Junk changes BagSmith can't see" },
+	junk = { M"%d item you marked as junk", M"%d items you marked as junk" },
+	quest = { M"%d quest item", M"%d quest items" },
+	pawn = { M"%d gear upgrade", M"%d gear upgrades" },   -- (the one upgrade addon that is on, by name: Why:Count)
+	itemtree = { M"%d item ItemTree says to keep", M"%d items ItemTree says to keep" },
+	novalue = { M"%d item with no vendor price", M"%d items with no vendor price" },
+	refundable = { M"%d refundable item", M"%d refundable items" },
+	tradeable = { M"%d still-tradeable item", M"%d still-tradeable items" },
+	epic = { M"%d epic", M"%d epics" },
+	skill = { M"%d item above your Enchanting skill", M"%d items above your Enchanting skill" },
+	deExcluded = { M"%d item on your DE Exclusion List", M"%d items on your DE Exclusion List" },
+	lootExcluded = { M"%d item on your Loot Exclusion List", M"%d items on your Loot Exclusion List" },
+	protected = { M"%d item you protected", M"%d items you protected" },
+	questneed = { M"%d item a quest needs", M"%d items quests need" },
+	unknown = { M"%d item that couldn't be checked", M"%d items that couldn't be checked" },
+	itemtreewait = { M"%d item waiting for ItemTree", M"%d items waiting for ItemTree" },
 }
+function Why:Count(code, n)
+	local noun = self.NOUN[code]
+	if not noun then return ("%d %s"):format(n, code) end
+	local name = code == "pawn" and ns.Pawn and ns.Pawn.HoldName and ns.Pawn:HoldName()   -- (2.2.0-beta1)
+	if name then return ns.LN("%d %s upgrade", "%d %s upgrades", n):format(n, name) end
+	return ns.LN(noun[1], noun[2], n):format(n)
+end
 Why.ORDER = { "favorite", "protected", "gearset", "bagKeeps", "bagWaiting", "bagUnread", "bagUnwatched", "junk", "quest", "questneed", "pawn", "itemtree", "itemtreewait", "deExcluded", "lootExcluded", "refundable", "tradeable", "epic", "skill", "novalue", "unknown" }
 Why.SHOWN_NAMES = 3
 
--- (2.2.0-beta1) a label or noun can be a function, for words that follow a setting (the upgrade addons' names)
+-- (2.2.0-beta1) a label can be a function, for words that follow a setting (the upgrade addons' names)
 local function word(v) if type(v) == "function" then local ok, w = pcall(v); return ok and w or nil end return v end
 Why.Word = word
 function Why:New() return { total = 0, by = {} } end
@@ -89,7 +94,9 @@ function Why:Lines(h)
 			local shown = {}
 			for i = 1, math.min(#names, self.SHOWN_NAMES) do shown[i] = names[i] end
 			local more = #names - #shown
-			out[#out + 1] = ("|cffe6b450%s (%d):|r %s%s"):format(word(self.LABEL[code]) or code, #names, table.concat(shown, ", "), more > 0 and (", and %d more"):format(more) or "")
+			local list = table.concat(shown, ", ")
+			if more > 0 then list = L["%s, and %d more"]:format(list, more) end
+			out[#out + 1] = ("|cffe6b450%s (%d):|r %s"):format(word(self.LABEL[code]) or code, #names, list)
 		end
 	end
 	return out
@@ -106,12 +113,10 @@ function Why:Phrase(h)
 	for _, code in ipairs(self.ORDER) do
 		local names = h.by[code]
 		if names and #names > 0 then
-			local noun = word(self.NOUN[code]) or { code, code }
-			parts[#parts + 1] = ("%d %s"):format(#names, #names == 1 and noun[1] or noun[2])
+			parts[#parts + 1] = self:Count(code, #names)
 		end
 	end
-	if #parts <= 1 then return parts[1] or "" end
-	return table.concat(parts, ", ", 1, #parts - 1) .. " and " .. parts[#parts]
+	return ns.AndList(parts)
 end
 
 -- The small info icon: hover for the grouped reasons (button.title and button.lines).

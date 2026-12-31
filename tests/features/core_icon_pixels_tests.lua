@@ -2,6 +2,7 @@
 -- and physical resolutions. Unlike the generic mock, these textures resolve anchors.
 local ns = { db = { skin = 'classic', border = 'unc' }, OnSignal = function() end }
 C_Item = { GetItemQualityColor = function() return 0, 1, 0 end }
+assert(loadfile("BagSmith/Core/Locale.lua"))("BagSmith", ns)   -- (2.8.0-beta1) the words come first, as in the TOC
 assert(loadfile('BagSmith/Core/Buttons.lua'))('BagSmith', ns)
 local function texture()
  local t = { points = {} }

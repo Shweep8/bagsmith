@@ -220,7 +220,7 @@ do
 	check((n.errors or 0) == 0, "without a price addon: no errors")
 end
 do
-	local de = slurp("BagSmith/Core/Disenchant.lua"):gsub("%-%-%[%[.-%]%]", ""):gsub("%-%-[^\n]*", "")
+	local de = dofile("tests/plainwords.lua")(slurp("BagSmith/Core/Disenchant.lua")):gsub("%-%-%[%[.-%]%]", ""):gsub("%-%-[^\n]*", "")
 	check(select(2, de:gsub('"no price yet"', "")) == 1 and de:find('m.value and coins(m.value) or "no price yet"', 1, true) ~= nil, "the words are left only in the Results view, where its value column has room")
 	check(not de:find('"No price yet for %s"', 1, true), "the recommendation line no longer names the material")
 end

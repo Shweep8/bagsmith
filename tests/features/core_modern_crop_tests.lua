@@ -1,6 +1,7 @@
 local ns = { db = { skin = 'modern', border = 'unc' }, OnSignal = function() end }
 C_Item = { GetItemQualityColor = function() return 0, 1, 0 end }
 PixelUtil = { GetPixelToUIUnitFactor = function() return 768/1440 end }
+assert(loadfile("BagSmith/Core/Locale.lua"))("BagSmith", ns)   -- (2.8.0-beta1) the words come first, as in the TOC
 assert(loadfile('BagSmith/Core/Buttons.lua'))('BagSmith', ns)
 local function texture()
   return setmetatable({ coords = {0,0,0,1,1,0,1,1} }, { __index = {

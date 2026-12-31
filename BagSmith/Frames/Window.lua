@@ -6,6 +6,7 @@
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
 local View = ns.View
 
 local Window = {}
@@ -13,8 +14,8 @@ ns.Window = Window
 
 function Window:Create()
 	if self.main then return end
-	self.main = View.New("BagSmithFrame", { kind = "main", title = "Bags" })
-	self.bank = View.New("BagSmithBankFrame", { kind = "bank", title = "Bank" })
+	self.main = View.New("BagSmithFrame", { kind = "main", title = L["Bags"] })
+	self.bank = View.New("BagSmithBankFrame", { kind = "bank", title = L["Bank"] })
 	-- Clean Up Bags When Opened: once per opening, never in combat, at the
 	-- bank, or while viewing another character's bags.
 	-- (1.9.7-beta1, Shweep: "we prob should not auto-cleanup bags when you visit a vendor and are selling junk
@@ -72,7 +73,7 @@ function Window:Create()
 	end })
 	self.bankBagViews = setmetatable({}, { __index = function(t, bag)
 		if type(bag) ~= "number" or not listed(ns.BANK_BAGS, bag) then return nil end
-		local v = View.New("BagSmithBankBag" .. id(bag), { kind = "bag", bank = true, title = "Bank", bags = { bag },
+		local v = View.New("BagSmithBankBag" .. id(bag), { kind = "bag", bank = true, title = L["Bank"], bags = { bag },
 			anchor = function() return self.bank.frame end })
 		rawset(t, bag, v)
 		if ns.Controller and ns.Controller.AddView then ns.Controller:AddView(v) end   -- (2.5.0-beta14) with a controller
@@ -124,7 +125,7 @@ function ns:ApplyLayout()
 		local v = rawget(W.bankBagViews, bag)   -- (1.6.2-beta1) built only when it's wanted
 		if want then
 			v = v or W.bankBagViews[bag]
-			v.opts.title = "Bank: " .. (ns.bagInfo[bag] and ns.bagInfo[bag].name or ns:BagName(bag))
+			v.opts.title = L["Bank: %s"]:format(tostring(ns.bagInfo[bag] and ns.bagInfo[bag].name or ns:BagName(bag)))
 			if not v:IsShown() and not db.bagPoints[tostring(bag)] then anyNewBank = true end
 			v:Show()
 		elseif v then v:Hide() end
@@ -284,13 +285,13 @@ local TRAVEL_HOLDS = {
 	{ "taxi", nil, nil, "travelLeaveTaxi" },   -- flight paths: see checkTaxi below
 	{ "trade", "TRADE_SHOW", "TRADE_CLOSED", "travelLeaveTrade" },
 }
-local TRAVEL_WHERE = { bank = "at the bank", guildbank = "at the guild bank", ah = "at the auction house", vendor = "at the vendor", taxi = "on a flight path", trade = "trading" }
+local TRAVEL_WHERE = { bank = L["at the bank"], guildbank = L["at the guild bank"], ah = L["at the auction house"], vendor = L["at the vendor"], taxi = L["on a flight path"], trade = "trading" }
 -- The signpost's tooltip: what Travel Mode is, or why Auto Travel Mode has it off.
 function ns:TravelTip()
 	for _, h in ipairs(TRAVEL_HOLDS) do
-		if ns.ui.travelHold[h[1]] and ns.db.travelMode then return ("Off while you're %s. Click to turn it back on now."):format(TRAVEL_WHERE[h[1]]) end
+		if ns.ui.travelHold[h[1]] and ns.db.travelMode then return L["Off while you're %s. Click to turn it back on now."]:format(TRAVEL_WHERE[h[1]]) end
 	end
-	return "A compact view for adventuring. Click again anytime for your full inventory tools."
+	return L["A compact view for adventuring. Click again anytime for your full inventory tools."]
 end
 
 -- Flight paths: the game says whether you're on one; takeoff and landing
@@ -442,9 +443,9 @@ function ns:SaveSheet(name, view)
 	view = view or Window.main
 	local list, order = view.isBank and ns.db.bankSheets or ns.db.sheets, view.isBank and ns.db.bankTabOrder or ns.db.tabOrder
 	name = tostring(name or ""):gsub("^%s+", ""):gsub("%s+$", "")
-	if name == "" then return false, "Enter a tab name first." end
-	if ns.TAB_LABEL[name] then return false, "That name is taken." end
-	for _, s in ipairs(list) do if s.n == name then return false, "That name is taken." end end
+	if name == "" then return false, L["Enter a tab name first."] end
+	if ns.TAB_LABEL[name] then return false, L["That name is taken."] end
+	for _, s in ipairs(list) do if s.n == name then return false, L["That name is taken."] end end
 	-- (1.10.0-beta4) saved the way an older version reads it, wherever the filters only use what it knows
 	table.insert(list, { n = name, f = ns.UnfoldFilters(view.st.filters) })
 	table.insert(order, name)
@@ -459,10 +460,10 @@ function ns:UpdateSheet(oldName, newName, view)
 	view = view or Window.main
 	local list, order = view.isBank and ns.db.bankSheets or ns.db.sheets, view.isBank and ns.db.bankTabOrder or ns.db.tabOrder
 	newName = tostring(newName or ""):gsub("^%s+", ""):gsub("%s+$", "")
-	if newName == "" then return false, "Enter a tab name first." end
+	if newName == "" then return false, L["Enter a tab name first."] end
 	if newName ~= oldName then
-		if ns.TAB_LABEL[newName] then return false, "That name is taken." end
-		for _, s in ipairs(list) do if s.n == newName then return false, "That name is taken." end end
+		if ns.TAB_LABEL[newName] then return false, L["That name is taken."] end
+		for _, s in ipairs(list) do if s.n == newName then return false, L["That name is taken."] end end
 	end
 	for _, s in ipairs(list) do
 		if s.n == oldName then
@@ -480,7 +481,7 @@ function ns:UpdateSheet(oldName, newName, view)
 			return true
 		end
 	end
-	return false, "No tab named " .. oldName .. "."
+	return false, L["No tab named %s."]:format(oldName)
 end
 
 function ns:DeleteSheet(name, view)
@@ -711,10 +712,10 @@ ns:On("PLAYER_ENTERING_WORLD", function(isInitialLogin)
 		Window.main.frame:Hide()
 		ns.ready = true
 		if not ns.db.quiet then
-			ns:Print("v%s loaded. %d items in %d bags, %d buttons ready. Press B or type /bs.",
+			ns:Print(L["v%s loaded. %d items in %d bags, %d buttons ready. Press B or type /bs."],
 				ns.version, #ns.items, #ns.BAGS, #ns.Buttons.all)
 			-- (2.3.0-beta1, the plain-words pass, batch 2 #8)
-			ns:Print("Type |cfffac775/bs quiet|r to stop showing this line.")
+			ns:Print(L["Type |cfffac775/bs quiet|r to stop showing this line."])
 		end
 	end)
 end)

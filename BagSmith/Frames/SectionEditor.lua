@@ -10,6 +10,7 @@
 	(Core/Rules.lua) and hands them to Core/Sections.lua, which cleans them like any saved data.
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local S = ns.Sections
 local Skins = ns.Skins
 local E = setmetatable({}, ns.RuleList)
@@ -50,20 +51,20 @@ function E:Window()
 		if width then t:SetWidth(width) end
 		return t
 	end
-	f.title = text(f, "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText("Edit Section")
+	f.title = text(f, "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText(L["Edit Section"])
 	-- the left side: the name, all or any, then the rules
-	f.nameLabel = text(f); f.nameLabel:SetPoint("TOPLEFT", PAD, -40); f.nameLabel:SetText("Section name")
+	f.nameLabel = text(f); f.nameLabel:SetPoint("TOPLEFT", PAD, -40); f.nameLabel:SetText(L["Section name"])
 	f.edit = CreateFrame("EditBox", "BagSmithSectionEditorName", f, "InputBoxTemplate")
 	f.edit:SetHeight(22); f.edit:SetPoint("TOPLEFT", PAD + 6, -56); f.edit:SetWidth(LW - 10)
 	f.edit:SetAutoFocus(false); f.edit:SetMaxLetters(40)
 	f.edit:SetScript("OnEnterPressed", function(box) box:ClearFocus() end)
 	f.edit:SetScript("OnEscapePressed", function(box) box:ClearFocus() end)
 	f.edit:SetScript("OnTextChanged", function(box, user) if user or ns.typedByKeyboard then E:Error("") end end)   -- (2.5.0-beta10) the keyboard's typing too
-	f.ask = text(f); f.ask:SetPoint("TOPLEFT", PAD, -90); f.ask:SetText("Put an item in this section when it fits")
-	f.all = ns.TextButton(f, "all of these", 92, function() E:SetMode("all") end); f.all:SetHeight(20); f.all:SetPoint("TOPLEFT", PAD, -108)
-	f.any = ns.TextButton(f, "any one of these", 118, function() E:SetMode("any") end); f.any:SetHeight(20); f.any:SetPoint("LEFT", f.all, "RIGHT", 6, 0)
-	f.all.tip = "An item must fit every rule below."
-	f.any.tip = "An item only has to fit one of the rules below."
+	f.ask = text(f); f.ask:SetPoint("TOPLEFT", PAD, -90); f.ask:SetText(L["Put an item in this section when it fits"])
+	f.all = ns.TextButton(f, L["all of these"], 92, function() E:SetMode("all") end); f.all:SetHeight(20); f.all:SetPoint("TOPLEFT", PAD, -108)
+	f.any = ns.TextButton(f, L["any one of these"], 118, function() E:SetMode("any") end); f.any:SetHeight(20); f.any:SetPoint("LEFT", f.all, "RIGHT", 6, 0)
+	f.all.tip = L["An item must fit every rule below."]
+	f.any.tip = L["An item only has to fit one of the rules below."]
 	f.rules = CreateFrame("ScrollFrame", "BagSmithSectionEditorRules", f, "UIPanelScrollFrameTemplate")
 	f.rules:SetPoint("TOPLEFT", PAD, -TOP); f.rules:SetSize(RULES_W, H - TOP - BOTTOM)
 	f.rulesChild = CreateFrame("Frame", nil, f.rules); f.rulesChild:SetSize(RULES_W, 1); f.rules:SetScrollChild(f.rulesChild)
@@ -71,23 +72,23 @@ function E:Window()
 	f.rows = {}
 	-- the rule list's own parts (Frames/RuleList.lua): where its rows go, and the window its second one belongs to
 	self.rows, self.parent, self.width, self.host, self.pickerName = f.rows, f.rulesChild, RULES_W, f, "BagSmithSectionPicker"
-	f.add = ns.TextButton(f.rulesChild, "+ Add a Rule", 104, function(b) E:AddMenu(b) end); f.add:SetHeight(22)
+	f.add = ns.TextButton(f.rulesChild, L["+ Add a Rule"], 104, function(b) E:AddMenu(b) end); f.add:SetHeight(22)
 	-- (2.3.0-beta1, the plain-words pass, batch 10 #2)
-	f.hint = text(f.rulesChild, nil, RULES_W - 4); f.hint:SetText("Pick two or more on one line and any of them counts.")
+	f.hint = text(f.rulesChild, nil, RULES_W - 4); f.hint:SetText(L["Pick two or more on one line and any of them counts."])
 	f.order = text(f.rulesChild, nil, RULES_W - 4)
 	-- (1.10.0-beta5) Show this section on [every sheet] [only some sheets], then the tabs to tick
-	f.scopeLabel = text(f.rulesChild); f.scopeLabel:SetText("Show this section on")
-	f.scopeAll = ns.TextButton(f.rulesChild, "every tab", 84, function() E:SetScoped(false) end); f.scopeAll:SetHeight(20)
-	f.scopeSome = ns.TextButton(f.rulesChild, "only some tabs", 116, function() E:SetScoped(true) end); f.scopeSome:SetHeight(20)
+	f.scopeLabel = text(f.rulesChild); f.scopeLabel:SetText(L["Show this section on"])
+	f.scopeAll = ns.TextButton(f.rulesChild, L["every tab"], 84, function() E:SetScoped(false) end); f.scopeAll:SetHeight(20)
+	f.scopeSome = ns.TextButton(f.rulesChild, L["only some tabs"], 116, function() E:SetScoped(true) end); f.scopeSome:SetHeight(20)
 	-- (2.3.0-beta1, Shweep: "also want a new setting for sections (hide if empty)") the section's own Show When Empty,
 	-- the same choice as its box in Settings > Custom Sections
-	f.emptyLabel = text(f.rulesChild); f.emptyLabel:SetText("When it's empty")
-	f.emptyShow = ns.TextButton(f.rulesChild, "show it", 70, function() E:SetShowEmpty(true) end); f.emptyShow:SetHeight(20)
-	f.emptyHide = ns.TextButton(f.rulesChild, "hide it", 64, function() E:SetShowEmpty(false) end); f.emptyHide:SetHeight(20)
+	f.emptyLabel = text(f.rulesChild); f.emptyLabel:SetText(L["When it's empty"])
+	f.emptyShow = ns.TextButton(f.rulesChild, L["show it"], 70, function() E:SetShowEmpty(true) end); f.emptyShow:SetHeight(20)
+	f.emptyHide = ns.TextButton(f.rulesChild, L["hide it"], 64, function() E:SetShowEmpty(false) end); f.emptyHide:SetHeight(20)
 	f.emptyNote = text(f.rulesChild, nil, RULES_W - 4)
-	f.scopeAll.tip = "This section is on every tab."
+	f.scopeAll.tip = L["This section is on every tab."]
 	-- (2.3.0-beta1, the plain-words pass, batch 10 #1)
-	f.scopeSome.tip = "This section is only on the tabs you check. Everywhere else, its items stay in their default section."
+	f.scopeSome.tip = L["This section is only on the tabs you check. Everywhere else, its items stay in their default section."]
 	f.sheetChips = {}
 	f.scopeNote = text(f.rulesChild, nil, RULES_W - 4)
 	-- the line between the two sides
@@ -95,8 +96,8 @@ function E:Window()
 	f.divider:SetPoint("TOPLEFT", PAD + LW + GAP / 2, -40)
 	-- the right side: what the rules do
 	local rx = PAD + LW + GAP
-	f.shownTitle = text(f, "GameFontNormal"); f.shownTitle:SetPoint("TOPLEFT", rx, -40); f.shownTitle:SetText("What this does")
-	f.shownSub = text(f); f.shownSub:SetPoint("TOPLEFT", rx, -58); f.shownSub:SetText("Looking at your bags and bank")
+	f.shownTitle = text(f, "GameFontNormal"); f.shownTitle:SetPoint("TOPLEFT", rx, -40); f.shownTitle:SetText(L["What this does"])
+	f.shownSub = text(f); f.shownSub:SetPoint("TOPLEFT", rx, -58); f.shownSub:SetText(L["Looking at your bags and bank"])
 	f.shown = CreateFrame("ScrollFrame", "BagSmithSectionEditorShown", f, "UIPanelScrollFrameTemplate")
 	f.shown:SetPoint("TOPLEFT", rx, -80); f.shown:SetSize(SHOWN_W, H - 80 - BOTTOM)
 	f.shownChild = CreateFrame("Frame", nil, f.shown); f.shownChild:SetSize(SHOWN_W, 1); f.shown:SetScrollChild(f.shownChild)
@@ -106,11 +107,11 @@ function E:Window()
 	f.box = CreateFrame("Frame", nil, f.shownChild, "BackdropTemplate")
 	f.box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
 	-- the foot
-	f.foot = text(f, nil, LW); f.foot:SetPoint("BOTTOMLEFT", PAD, 12); f.foot:SetText("Nothing changes in your bags until you save.")
+	f.foot = text(f, nil, LW); f.foot:SetPoint("BOTTOMLEFT", PAD, 12); f.foot:SetText(L["Nothing changes in your bags until you save."])
 	-- (two lines' room: what Save as Section... left behind can be a sentence)
 	f.err = text(f, nil, LW); f.err:SetPoint("BOTTOMLEFT", PAD, 27); f.err:SetTextColor(1, 0.4, 0.4)
-	f.save = ns.TextButton(f, "Save Section", 116, function() E:Save() end); f.save:SetHeight(24); f.save:SetPoint("BOTTOMRIGHT", -12, 12)
-	f.cancel = ns.TextButton(f, "Cancel", 70, function() f:Hide() end); f.cancel:SetHeight(24); f.cancel:SetPoint("RIGHT", f.save, "LEFT", -6, 0)
+	f.save = ns.TextButton(f, L["Save Section"], 116, function() E:Save() end); f.save:SetHeight(24); f.save:SetPoint("BOTTOMRIGHT", -12, 12)
+	f.cancel = ns.TextButton(f, L["Cancel"], 70, function() f:Hide() end); f.cancel:SetHeight(24); f.cancel:SetPoint("RIGHT", f.save, "LEFT", -6, 0)
 	self:Shade()   -- while the second window is up, this one waits behind it
 	f:SetScript("OnHide", function() f.edit:ClearFocus(); E:ClosePicker() end)
 	f.classicSpec = ns.Classic.DialogSpec(f, { restore = function() Skins:ApplyBackdrop(f); local s = Skins:Current(); f:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end })
@@ -249,7 +250,7 @@ function E:RefreshShown(s)
 	local rules = R.Clean(self:Rules())
 	local sheets = self:Sheets()
 	local here, elsewhere = S:PreviewRules(rules, d.id, sheets)
-	f.shownSub:SetText(sheets and ("Looking at your bags and bank, on %s"):format(S:SheetsText(sheets)) or "Looking at your bags and bank")
+	f.shownSub:SetText(sheets and L["Looking at your bags and bank, on %s"]:format(S:SheetsText(sheets)) or L["Looking at your bags and bank"])
 	table.sort(here, byName)
 	table.sort(elsewhere, function(a, b) return byName(a.rec, b.rec) end)
 	self.shown = { here = here, elsewhere = elsewhere, rules = rules }
@@ -283,32 +284,32 @@ function E:RefreshShown(s)
 		return l
 	end
 	-- goes in this section
-	line("head", "Goes in this section", #here)
+	line("head", L["Goes in this section"], #here)
 	if #here == 0 then
 		local usable = 0
 		for _, r in ipairs(d.rows) do if self:RowUsable(r) then usable = usable + 1 end end
 		local words
-		if not rules then words = #d.rows == 0 and "Nothing goes here yet. Add a rule to fill it by itself." or "Nothing goes here yet. Pick something on a rule."
-		elseif d.mode ~= "any" and usable > 1 then words = "Nothing goes here yet. Pick something else on a rule, or switch to any one of these."
-		else words = "Nothing in your bags or bank goes here right now." end
+		if not rules then words = #d.rows == 0 and L["Nothing goes here yet. Add a rule to fill it by itself."] or L["Nothing goes here yet. Pick something on a rule."]
+		elseif d.mode ~= "any" and usable > 1 then words = L["Nothing goes here yet. Pick something else on a rule, or switch to any one of these."]
+		else words = L["Nothing in your bags or bank goes here right now."] end
 		line("note", words)
 	end
 	for i = 1, math.min(#here, PREVIEW_MAX) do
 		local rec = here[i]
 		line("item", rec.name or ("Item " .. tostring(rec.itemID)), { rec = rec })
 	end
-	if #here > PREVIEW_MAX then line("note", ("and %d more"):format(#here - PREVIEW_MAX)) end
+	if #here > PREVIEW_MAX then line("note", L["and %d more"]:format(#here - PREVIEW_MAX)) end
 	-- fits, but stays somewhere else: in its own outline
 	y = y + 10
 	local top = y
 	y = y + 4
-	line("head", "Fits, but stays somewhere else", #elsewhere)
-	if #elsewhere == 0 then line("note", rules and "Nothing. Everything that fits goes here." or "Nothing yet.") end
+	line("head", L["Fits, but stays somewhere else"], #elsewhere)
+	if #elsewhere == 0 then line("note", rules and L["Nothing. Everything that fits goes here."] or L["Nothing yet."]) end
 	for i = 1, math.min(#elsewhere, PREVIEW_MAX) do
 		local e = elsewhere[i]
 		line("item", e.rec.name or ("Item " .. tostring(e.rec.itemID)), { rec = e.rec, why = e.why })
 	end
-	if #elsewhere > PREVIEW_MAX then line("note", ("and %d more"):format(#elsewhere - PREVIEW_MAX)) end
+	if #elsewhere > PREVIEW_MAX then line("note", L["and %d more"]:format(#elsewhere - PREVIEW_MAX)) end
 	y = y + 4
 	f.box:ClearAllPoints(); f.box:SetPoint("TOPLEFT", f.shownChild, "TOPLEFT", 0, -top); f.box:SetSize(SHOWN_W, y - top)
 	f.box:SetBackdropColor(0, 0, 0, 0); f.box:SetBackdropBorderColor(s.line[1], s.line[2], s.line[3], 1)
@@ -331,10 +332,10 @@ local function orderNote(d)
 		end
 	end
 	if others == 0 then return "" end
-	local words = "If an item fits two of your sections, the one higher on your list gets it."
-	if #above == 1 then return words .. (" %s is above this one."):format(above[1]) end
-	if #above > 1 then return words .. (" %d of your sections are above this one."):format(#above) end
-	return words .. " This one is first."
+	local words = L["If an item fits two of your sections, the one higher on your list gets it."]
+	if #above == 1 then return words .. " " .. L["%s is above this one."]:format(above[1]) end
+	if #above > 1 then return words .. " " .. L["%d of your sections are above this one."]:format(#above) end
+	return words .. " " .. L["This one is first."]
 end
 
 function E:Refresh()
@@ -385,7 +386,7 @@ function E:Refresh()
 		y = y + 26
 		local sheets = self:Sheets()
 		-- (2.3.0-beta1, the plain-words pass, batch 10 #1)
-		f.scopeNote:SetText(sheets and "On your other tabs, these items stay in their default section." or "Check at least one, or this section shows on every tab.")
+		f.scopeNote:SetText(sheets and L["On your other tabs, these items stay in their default section."] or L["Check at least one, or this section shows on every tab."])
 		if sheets then f.scopeNote:SetTextColor(unpack(s.muted)) else f.scopeNote:SetTextColor(0.95, 0.6, 0.45) end
 		f.scopeNote:ClearAllPoints(); f.scopeNote:SetPoint("TOPLEFT", f.rulesChild, "TOPLEFT", 0, -y)
 		y = y + 4 + math.max(13, math.ceil(f.scopeNote:GetStringHeight() or 13))
@@ -444,8 +445,8 @@ function E:Open(id, start)
 	end
 	self.draft = d
 	self:ClearBoxes()
-	f.title:SetText(c and "Edit Section" or "New Section")
-	f.save.label:SetText(c and "Save Section" or "Create Section")
+	f.title:SetText(c and L["Edit Section"] or L["New Section"])
+	f.save.label:SetText(c and L["Save Section"] or L["Create Section"])
 	f.edit:SetText(c and c.name or (start and start.name) or "")
 	self:Error("")
 	if start and start.note then self:Info(start.note) end
@@ -465,8 +466,8 @@ end
 function E:EmptyNote(d)
 	if d.showEmpty == false then return nil end
 	local pinned = d.id and S:Pinned(d.id)
-	if pinned and ns.db.showEmptyPinned == false then return "Show Empty Pinned Sections is off in Settings, so it stays hidden while it's empty." end
-	if not pinned and not ns.db.showEmptySections then return "Show Empty Custom Sections is off in Settings, so it stays hidden while it's empty." end
+	if pinned and ns.db.showEmptyPinned == false then return L["Show Empty Pinned Sections is off in Settings, so it stays hidden while it's empty."] end
+	if not pinned and not ns.db.showEmptySections then return L["Show Empty Custom Sections is off in Settings, so it stays hidden while it's empty."] end
 	return nil
 end
 function E:Save()

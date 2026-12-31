@@ -44,45 +44,46 @@
 --]]
 local ADDON, ns = ...
 ns.filesRead = ns.filesRead or {}; ns.filesRead["Frames/BindBar.lua"] = true   -- this file was read: Core/Init.lua's load check
+local L = ns.L
 local Skins = ns.Skins
 local B = {}
 ns.BindBar = B
 
 -- Shweep's words (15 Dec), numbered as he settled them; the button names in them are the player's own
 B.WORDS = {
-	ENTRY = "Bind to Action Bar",
-	ENTRY_COMBAT = "Bind to Action Bar (not in combat)",
-	TITLE = "Bind to Action Bar",
-	IN_BAGS = "%d in your bags",
-	PRESS = "Press the button you want it on.",
-	HOLD = "Hold %s, %s or both for more buttons.",
-	SET_PLAIN = "No Triggers", SET_HOLD = "Hold %s", SET_BOTH = "Hold Both %s and %s",   -- (2.7.0-beta3, Shweep: "No Triggers | Hold Both LT and RT / Hold LT | Hold RT")
-	FREE = "%d free", FULL = "full",
+	ENTRY = L["Bind to Action Bar"],
+	ENTRY_COMBAT = L["Bind to Action Bar (not in combat)"],
+	TITLE = L["Bind to Action Bar"],
+	IN_BAGS = L["%d in your bags"],
+	PRESS = L["Press the button you want it on."],
+	HOLD = L["Hold %s, %s or both for more buttons."],
+	SET_PLAIN = L["No Triggers"], SET_HOLD = L["Hold %s"], SET_BOTH = L["Hold Both %s and %s"],   -- (2.7.0-beta3, Shweep: "No Triggers | Hold Both LT and RT / Hold LT | Hold RT")
+	FREE = L["%d free"], FULL = "full",
 	-- (2.7.0-beta5, Shweep on beta4 in the game, both looks: "The way we display the explanation for locked ones, I kind
 	-- of feel like a clearly seen key in the window would be better than the words under them") The key's words, beside
 	-- a lock like the buttons'; "The game reserves these four" under the first box is gone.
-	KEY_LOCK = "Reserved by the game",
-	PAGE = "Page",
-	ALREADY = "Already on %s",
-	RESERVED_PRESS = "The game reserves these buttons for itself. Hold %s or %s and press again.",
-	DONE = "Done.", DONE_ON = "%s is on %s.",
-	USE_PLAIN = "Press %s to use it, any time.",
-	USE_HOLD = "Hold %s and press %s to use it, any time.",
-	USE_BOTH = "Hold %s and %s and press %s to use it, any time.",
-	TO_BAGS = "Back to Bags", UNDO = "Undo",
-	TAKEN_BACK_FREE = "Taken back. %s is free again.",
-	TAKEN_BACK = "Taken back. %s is on %s again.",
-	HAS = "%s has %s on it.",
-	REPLACE_Q = "Replace it with %s?",
-	KEEP_SPELL = "%s stays in your spellbook, so you can put it back any time.",
-	KEEP_ITEM = "%s stays in your bags, so you can put it back any time.",
-	KEEP_MACRO = "Your macro is still saved, so you can put it back any time.",
-	KEEP_OTHER = "You can put it back any time.",
-	REPLACE = "Replace", PICK_ANOTHER = "Pick Another Button",
-	COMBAT = "Combat started, so nothing was changed. Try again once combat ends.",
-	CORNER = "%s + %s", CORNER_OWN = "The game's own",   -- (2.7.0-beta3) the two corner spots, as the mock he liked
-	REFUSED = "The game wouldn't put it there, so nothing was changed.",
-	GONE = "That item is no longer in your bags.",
+	KEY_LOCK = L["Reserved by the game"],
+	PAGE = L["Page"],
+	ALREADY = L["Already on %s"],
+	RESERVED_PRESS = L["The game reserves these buttons for itself. Hold %s or %s and press again."],
+	DONE = L["Done."], DONE_ON = L["%s is on %s."],
+	USE_PLAIN = L["Press %s to use it, any time."],
+	USE_HOLD = L["Hold %s and press %s to use it, any time."],
+	USE_BOTH = L["Hold %s and %s and press %s to use it, any time."],
+	TO_BAGS = L["Back to Bags"], UNDO = L["Undo"],
+	TAKEN_BACK_FREE = L["Taken back. %s is free again."],
+	TAKEN_BACK = L["Taken back. %s is on %s again."],
+	HAS = L["%s has %s on it."],
+	REPLACE_Q = L["Replace it with %s?"],
+	KEEP_SPELL = L["%s stays in your spellbook, so you can put it back any time."],
+	KEEP_ITEM = L["%s stays in your bags, so you can put it back any time."],
+	KEEP_MACRO = L["Your macro is still saved, so you can put it back any time."],
+	KEEP_OTHER = L["You can put it back any time."],
+	REPLACE = L["Replace"], PICK_ANOTHER = L["Pick Another Button"],
+	COMBAT = L["Combat started, so nothing was changed. Try again once combat ends."],
+	CORNER = "%s + %s", CORNER_OWN = L["The game's own"],   -- (2.7.0-beta3) the two corner spots, as the mock he liked
+	REFUSED = L["The game wouldn't put it there, so nothing was changed."],
+	GONE = L["That item is no longer in your bags."],
 	SOMETHING = "something",
 }
 local W = B.WORDS
@@ -280,8 +281,8 @@ function B:Wants(key)
 end
 -- A button's name as the game writes it for this gamepad (short, or its picture), else a plain one
 B.KEY_NAMES = { PADLTRIGGER = "LT", PADRTRIGGER = "RT", PADLSHOULDER = "LB", PADRSHOULDER = "RB", PAD1 = "A", PAD2 = "B", PAD3 = "X", PAD4 = "Y",
-	PADDUP = "D-pad Up", PADDDOWN = "D-pad Down", PADDLEFT = "D-pad Left", PADDRIGHT = "D-pad Right" }
-B.KEY_SHORT = { PADDUP = "Up", PADDDOWN = "Down", PADDLEFT = "Left", PADDRIGHT = "Right" }   -- on a button's square
+	PADDUP = L["D-pad Up"], PADDDOWN = L["D-pad Down"], PADDLEFT = L["D-pad Left"], PADDRIGHT = L["D-pad Right"] }
+B.KEY_SHORT = { PADDUP = L["Up"], PADDDOWN = L["Down"], PADDLEFT = L["Left"], PADDRIGHT = L["Right"] }   -- on a button's square
 function B:KeyLabel(key, short)
 	if type(GetBindingText) == "function" then
 		local ok, t = pcall(GetBindingText, key, "KEY_", true)
@@ -839,8 +840,8 @@ function B:Lights()
 	local s = skin()
 	local ar, ag, ab = accent()
 	local keys = st.keys
-	local L, R = self:KeyLabel(keys.L), self:KeyLabel(keys.R)
-	local heads = { W.SET_PLAIN, W.SET_HOLD:format(L), W.SET_HOLD:format(R), W.SET_BOTH:format(L, R) }
+	local modL, R = self:KeyLabel(keys.L), self:KeyLabel(keys.R)
+	local heads = { W.SET_PLAIN, W.SET_HOLD:format(modL), W.SET_HOLD:format(R), W.SET_BOTH:format(modL, R) }
 	for set, box in ipairs(f.sets) do
 		local on = focus == set
 		box.lit = on
@@ -960,7 +961,7 @@ function B:Draw()
 	local top = f.top or (-PAD - TITLE_H)
 	local q = st.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[st.quality]
 	local name = q and colored({ q.r, q.g, q.b }, st.name) or st.name
-	local L, R = self:KeyLabel(keys.L), self:KeyLabel(keys.R)
+	local modL, R = self:KeyLabel(keys.L), self:KeyLabel(keys.R)
 	local l1, l2, l3, l4 = "", "", "", ""
 	local asking = st.mode == "ask" and st.ask
 	f.oldIcon:SetShown(asking and true or false)
@@ -990,7 +991,7 @@ function B:Draw()
 		else
 			l1 = name .. "  " .. colored(s.muted, W.IN_BAGS:format(self:ItemCount(st.itemID)))
 			l2 = W.PRESS
-			l3 = W.HOLD:format(L, R)
+			l3 = W.HOLD:format(modL, R)
 			l4 = st.note or (here and W.ALREADY:format(self:Combo(math.floor((here - 1) / B.PER_SET) + 1, (here - 1) % B.PER_SET + 1, keys))) or ""
 		end
 	end

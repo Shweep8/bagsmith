@@ -65,6 +65,12 @@ BagSmith's tests run outside the game against a mock WoW client. You need Python
 Run them from the repository root (the folder holding `BagSmith/`). `tests/README.md` explains how the sets are
 organized. Mock results show the code's behaviour, not the real game client's.
 
+## Translations
+
+BagSmith is in English for now, and other languages show up under Settings > General as they're translated. If you'd
+like it in yours, or see a line that could read better, [TRANSLATING.md](TRANSLATING.md) shows how to help. No code
+needed.
+
 ## Contributing
 
 Pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: ask before changing how BagSmith

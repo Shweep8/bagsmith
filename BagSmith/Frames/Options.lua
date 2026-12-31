@@ -6,6 +6,7 @@
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
 local Options = {}
 ns.Options = Options
 
@@ -27,14 +28,14 @@ local function build()
 	local button = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
 	button:SetSize(220, 30)
 	button:SetPoint("TOP", title, "BOTTOM", 0, -22)
-	button:SetText("Open Settings")
+	button:SetText(L["Open Settings"])
 	button:SetScript("OnClick", function() Options:OpenSettings() end)
 
 	local how = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
 	how:SetPoint("TOP", button, "BOTTOM", 0, -26)
 	how:SetWidth(520)
 	how:SetJustifyH("CENTER")
-	how:SetText("You can also open settings by typing |cffffd200/bs settings|r, right-clicking the minimap button, or clicking the gear in the bag window.")
+	how:SetText(L["You can also open settings by typing |cffffd200/bs settings|r, right-clicking the minimap button, or clicking the gear in the bag window."])
 
 	panel.button, panel.mark = button, mark
 	return panel
@@ -50,7 +51,7 @@ function Options:OpenSettings()
 		ns.SettingsPanel:Show()
 	end
 	if InCombatLockdown() then
-		ns:Print("Settings will open when combat ends.")
+		ns:Print(L["Settings will open when combat ends."])
 		ns:Safely("openSettings", go)
 	else
 		go()

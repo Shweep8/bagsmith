@@ -12,6 +12,7 @@
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
 local Minimap_ = {}
 ns.MinimapButton = Minimap_
 
@@ -51,9 +52,9 @@ function Minimap_:Create()
 	b:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 		ns.TipText(GameTooltip, "BagSmith")
-		ns.TipLine(GameTooltip, "Left-click: open bags", 1, 1, 1)
-		ns.TipLine(GameTooltip, "Right-click: settings", 1, 1, 1)
-		ns.TipLine(GameTooltip, "Drag to move around the minimap", 0.6, 0.6, 0.6)
+		ns.TipLine(GameTooltip, L["Left-click: open bags"], 1, 1, 1)
+		ns.TipLine(GameTooltip, L["Right-click: settings"], 1, 1, 1)
+		ns.TipLine(GameTooltip, L["Drag to move around the minimap"], 0.6, 0.6, 0.6)
 		GameTooltip:Show()
 	end)
 	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -121,9 +122,9 @@ function Minimap_:CreateLDB()
 		end,
 		OnTooltipShow = function(tip)
 			ns.TipLine(tip, "BagSmith")
-			ns.TipLine(tip, "Left-click: open bags", 1, 1, 1)
-			ns.TipLine(tip, "Right-click: settings", 1, 1, 1)
-			ns.TipLine(tip, "Drag to move around the minimap", 0.6, 0.6, 0.6)
+			ns.TipLine(tip, L["Left-click: open bags"], 1, 1, 1)
+			ns.TipLine(tip, L["Right-click: settings"], 1, 1, 1)
+			ns.TipLine(tip, L["Drag to move around the minimap"], 0.6, 0.6, 0.6)
 		end,
 	})
 	if not obj then return false end

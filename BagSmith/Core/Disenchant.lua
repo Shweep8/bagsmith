@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 --[[
 	Disenchant Helper (1.2.0).
 
@@ -286,7 +287,7 @@ function DE:MergeCharacter()
 			end
 			ns:Debug("Disenchant Helper: this character's results were added to the log your characters share")
 		else
-			ns:Print("Disenchant Helper: the learned results from the beta builds were cleared (they could include loot that was not the helper's); estimates start from the typical results again.")
+			ns:Print(L["Disenchant Helper: the learned results from the beta builds were cleared (they could include loot that was not the helper's); estimates start from the typical results again."])
 		end
 	end
 	ns.cdb.deResults, ns.cdb.deResultsVersion = {}, self.LOG_VERSION
@@ -459,7 +460,7 @@ end
 function DE:OnLootChat(msg)
 	local c = self.castOpen
 	if not (c and msg) then return end
-	if (GetTime() - c.at) > self.LOOT_WINDOW then self:CloseCast("window passed"); return end
+	if (GetTime() - c.at) > self.LOOT_WINDOW then self:CloseCast(L["window passed"]); return end
 	local id, count, pushed = self.ParseLootLine(msg)
 	if not id then return end
 	if not self:Attributable(c, id) then return end   -- somebody else's loot, or a pickup: not the cast's (1.8.0: learned materials count)
@@ -471,7 +472,7 @@ function DE:OnLootChat(msg)
 	--   and off: a disenchant's loot comes from its own loot window and is announced as "You receive loot"; "You
 	--   receive item" never came. beta8 still counted that form for a second after the item left its slot.)
 	--   A "You receive loot" receipt, the form of a loot window's own, still counts for the cast's five seconds.
-	local when, form = GetTime() - c.at, pushed and "receive item" or "receive loot"
+	local when, form = GetTime() - c.at, pushed and L["receive item"] or "receive loot"
 	if c.ownWindow then
 		ns:Debug("Disenchant Helper: receipt at +%.1fs, %s x%d (\"%s\"): not counted, the cast's own loot window was read", when, self.MatName(id), count, form)
 		return
@@ -617,35 +618,35 @@ end
 -- missing and how to get it. The words were "no price yet", "No price yet" and "No price yet for <material>": too long
 -- for their columns, and on the item's line they ran into the likely results beside it.
 DE.NO_PRICE = "?"
-DE.VERDICT_TEXT = { de = "Disenchant", ah = "Sell at AH", vendor = "Vendor", sell = "Sell", unknown = DE.NO_PRICE, call = "Your call" }
+DE.VERDICT_TEXT = { de = L["Disenchant"], ah = L["Sell at AH"], vendor = L["Vendor"], sell = L["Sell"], unknown = DE.NO_PRICE, call = L["Your call"] }
 -- One line per material: a range and rough odds from the shipped table, or your own averages and how often
 -- the material showed up. The heading says which it is.
 -- (1.8.0) An item with no table, still short of enough of your own results: one line saying how far along it is, no
 -- result rows, "learning" as the basis.
 function DE:LearningText(n)
-	return ("Still learning: %d of %d disenchants in this range."):format(tonumber(n) or 0, self.CALIBRATE_AT)
+	return L["Still learning: %d of %d disenchants in this range."]:format(tonumber(n) or 0, self.CALIBRATE_AT)
 end
 function DE:LikelyLines(rec)
 	local list, basis, n = self:Expected(rec)
-	if basis == "learning" then return { self:LearningText(n) }, "learning from your results", basis, n, {} end
+	if basis == "learning" then return { self:LearningText(n) }, L["learning from your results"], basis, n, {} end
 	if not list then return nil end
 	local lines, parts = {}, {}
 	for _, m in ipairs(list) do
 		local rest
 		if basis == "yours" then
-			rest = (": %.1f per cast, in %d of %d"):format(m[2], m.seen or 0, n)
+			rest = L[": %.1f per cast, in %d of %d"]:format(m[2], m.seen or 0, n)
 		else
-			local qty = m.min == m.max and tostring(m.min) or ("%d to %d"):format(m.min, m.max)
-			rest = (": %s, about %d%%"):format(qty, math.floor(m.chance * 100 + 0.5))
+			local qty = m.min == m.max and tostring(m.min) or L["%d to %d"]:format(m.min, m.max)
+			rest = L[": %s, about %d%%"]:format(qty, math.floor(m.chance * 100 + 0.5))
 		end
 		lines[#lines + 1] = self.MatName(m[1]) .. rest
 		parts[#parts + 1] = { id = m[1], rest = rest }   -- (1.7.3-beta5) the result rows: a linked name, then the rest
 	end
-	local head = basis == "yours" and ("from %d of your results"):format(n) or ("DE estimate, %d of %d in this range"):format(n or 0, self.CALIBRATE_AT)
+	local head = basis == "yours" and L["from %d of your results"]:format(n) or L["DE estimate, %d of %d in this range"]:format(n or 0, self.CALIBRATE_AT)
 	-- (1.8.0-beta10) an estimate from only a few Forever results says so
 	if basis == "estimate" then
 		local shipped = self:Expectation(rec)
-		if shipped and shipped.early then head = ("early Forever estimate, %d of %d in this range"):format(n or 0, self.CALIBRATE_AT) end
+		if shipped and shipped.early then head = L["early Forever estimate, %d of %d in this range"]:format(n or 0, self.CALIBRATE_AT) end
 	end
 	return lines, head, basis, n, parts
 end
@@ -683,20 +684,20 @@ function DE:NeverWindow()
 	f.ctlPage = true   -- (2.7.3-beta2) Up and Down keep to the list's rows while it has any that way (C:PagePick)
 	f:SetSize(NW, 360); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end
-	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() f:Hide() end)
+	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", L["Close"], function() f:Hide() end)
 	ns.WindowCloseIcon(f.closeX)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.closeX:SetSize(18, 18); f.closeX:SetPoint("TOPRIGHT", -10, -10)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
 	f:SetMovable(true); f:RegisterForDrag("LeftButton")
 	f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
-	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText("DE Exclusion List")
+	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText(L["DE Exclusion List"])
 	f.sub = f:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.sub:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -3)
 	f.sub:SetWidth(NW - 24); f.sub:SetJustifyH("LEFT")
 	f.search = CreateFrame("EditBox", "BagSmithDisenchantNeverSearch", f, "SearchBoxTemplate")
 	f.search:SetSize(NW - 32, 22); f.search:SetAutoFocus(false); f.search:SetPoint("TOPLEFT", 18, -58)
 	f.search:SetScript("OnTextChanged", function(box) if SearchBoxTemplate_OnTextChanged then SearchBoxTemplate_OnTextChanged(box) end; DE:RefreshNeverWindow() end)
 	-- (2.5.0-beta12) the controller keyboard: the list's title, and suggestions from the names on it
-	f.search.bsSearch, f.search.bsTitle = true, "DE Exclusion List"
+	f.search.bsSearch, f.search.bsTitle = true, L["DE Exclusion List"]
 	f.search.bsSuggest = function()
 		local names = {}
 		for _, e in ipairs(DE:NeverList() or {}) do if e.name then names[#names + 1] = e.name end end
@@ -710,7 +711,7 @@ function DE:NeverWindow()
 	f.rows = {}
 	f.empty = f:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.empty:SetPoint("TOPLEFT", 16, -96)
 	f.empty:SetWidth(NW - 32); f.empty:SetJustifyH("LEFT")
-	f.close = ns.TextButton(f, "Close", 70, function() f:Hide() end); f.close:SetHeight(22); f.close:SetPoint("BOTTOMRIGHT", -12, 12)
+	f.close = ns.TextButton(f, L["Close"], 70, function() f:Hide() end); f.close:SetHeight(22); f.close:SetPoint("BOTTOMRIGHT", -12, 12)
 	f.classicSpec = ns.Classic.DialogSpec(f, { hide = { f.closeX }, restore = function() ns.Skins:ApplyBackdrop(f); local s = ns.Skins:Current(); f:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end })
 	ns.Skins:Register(f, function(fr)
 		ns.Skins:ApplyBackdrop(fr); local s = ns.Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
@@ -731,7 +732,7 @@ local function neverRow(f, i)
 	r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(18, 18); r.icon:SetPoint("LEFT", 2, 0)
 	r.name = r:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
 	r.name:SetPoint("RIGHT", -28, 0); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
-	r.remove = ns.IconButton(r, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Remove from your DE Exclusion List", function(b) DE:Unnever(b:GetParent().id) end)
+	r.remove = ns.IconButton(r, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", L["Remove from your DE Exclusion List"], function(b) DE:Unnever(b:GetParent().id) end)
 	r.remove:SetSize(16, 16); r.remove:SetPoint("RIGHT", -4, 0)
 	r:SetScript("OnEnter", function(self) if self.id and ns.TooltipsOK() then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetHyperlink("item:" .. self.id); GameTooltip:Show() end end)
 	r:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -742,10 +743,10 @@ function DE:RefreshNeverWindow()
 	local f = self.neverFrame
 	if not (f and f:IsShown()) then return end
 	local all = self:NeverList()
-	local text = (f.search:GetText() or ""):lower()
+	local text = ns.Lower(f.search:GetText() or "")
 	local list = {}
-	for _, e in ipairs(all) do if text == "" or e.name:lower():find(text, 1, true) then list[#list + 1] = e end end
-	f.sub:SetText(#all == 1 and "1 item on your DE Exclusion List." or ("%d items on your DE Exclusion List."):format(#all))
+	for _, e in ipairs(all) do if text == "" or ns.Lower(e.name):find(text, 1, true) then list[#list + 1] = e end end
+	f.sub:SetText(ns.LN("%d item on your DE Exclusion List.", "%d items on your DE Exclusion List.", #all):format(#all))
 	for i, e in ipairs(list) do
 		local r = neverRow(f, i)
 		r.id = e.id
@@ -757,7 +758,7 @@ function DE:RefreshNeverWindow()
 	for i = #list + 1, #f.rows do f.rows[i]:Hide() end
 	f.child:SetHeight(math.max(1, #list * NROW))
 	f.empty:SetShown(#list == 0)
-	f.empty:SetText(#all == 0 and "Your DE Exclusion List is empty. Use Exclude in the helper to add items." or "No items match.")
+	f.empty:SetText(#all == 0 and L["Your DE Exclusion List is empty. Use Exclude in the helper to add items."] or L["No items match."])
 end
 function DE:ManageNever()
 	local f = self:NeverWindow()
@@ -859,28 +860,28 @@ DE.Refundable, DE.Tradeable = refundable, tradeable
 -- or false and why. Anything the client cannot answer is a no.
 function DE:LiveCheck(entry)
 	-- (2.3.0-beta1, the plain-words pass, audit #16)
-	if not entry then return false, "no item was ready to disenchant" end
-	if entry.held then return false, "that item is held back" end   -- (1.11.0-beta6) a held-back row is looked at, never armed
-	if not (ns.db and ns.db.deEnabled) then return false, "the Disenchant Helper is off" end   -- (1.5.7, C1)
+	if not entry then return false, L["no item was ready to disenchant"] end
+	if entry.held then return false, L["that item is held back"] end   -- (1.11.0-beta6) a held-back row is looked at, never armed
+	if not (ns.db and ns.db.deEnabled) then return false, L["the Disenchant Helper is off"] end   -- (1.5.7, C1)
 	local C = C_Container
 	-- (2.3.0-beta1, the plain-words pass, audit #16)
-	if not (C and type(C.GetContainerItemInfo) == "function") then return false, "the bag couldn't be read" end
+	if not (C and type(C.GetContainerItemInfo) == "function") then return false, L["the bag couldn't be read"] end
 	local ok, info = pcall(C.GetContainerItemInfo, entry.bag, entry.slot)
 	-- (2.3.0-beta1, the plain-words pass, audit #16)
-	if not ok or type(info) ~= "table" then return false, "the slot couldn't be read" end
-	if info.itemID ~= entry.itemID then return false, "that slot holds a different item now" end
+	if not ok or type(info) ~= "table" then return false, L["the slot couldn't be read"] end
+	if info.itemID ~= entry.itemID then return false, L["that slot holds a different item now"] end
 	-- the same item ID is not the same item: where the client gives instances, the armed one must match the one in
 	-- the slot now; a record without an instance, or a slot whose instance cannot be read, cannot be identified
 	local sameInstance = false   -- (1.10.0-beta16) set once the instance in the slot is known to be the armed one
 	if C_Item and C_Item.GetItemGUID and ItemLocation then
 		local okG, guid = pcall(function() local loc = ItemLocation:CreateFromBagAndSlot(entry.bag, entry.slot); if loc and C_Item.DoesItemExist(loc) then return C_Item.GetItemGUID(loc) end end)
 		-- (2.3.0-beta1, the plain-words pass, audit #16)
-		if not okG or guid == nil then return false, "that item couldn't be identified" end
-		if not (entry.rec and entry.rec.guid) then return false, "that item couldn't be identified" end
-		if guid ~= entry.rec.guid then return false, "that slot holds another copy of the item now" end
+		if not okG or guid == nil then return false, L["that item couldn't be identified"] end
+		if not (entry.rec and entry.rec.guid) then return false, L["that item couldn't be identified"] end
+		if guid ~= entry.rec.guid then return false, L["that slot holds another copy of the item now"] end
 		sameInstance = true
 	end
-	if info.isLocked then return false, "that item is locked right now" end
+	if info.isLocked then return false, L["that item is locked right now"] end
 	-- (1.11.0-beta6) What the player set aside for this very piece with Offer Anyway (DE:OfferAnyway), read only now
 	-- that the slot is known to hold the armed piece. Each reason lifts its own check below and no other.
 	local over = self:OfferedWhy(entry.rec)
@@ -889,31 +890,31 @@ function DE:LiveCheck(entry)
 	-- there when the offer was made), the click is refused, whatever the item ID and link say. A piece nobody offered
 	-- keeps the path it always had.
 	-- (2.3.0-beta1, the plain-words pass, audit #16)
-	if next(over) ~= nil and not sameInstance then return false, "BagSmith couldn't confirm that's the item you chose with Disenchant Anyway" end
-	if self:Never()[entry.itemID] and not over.never then return false, "that item is on your DE Exclusion List" end
-	if ns.Marks and ns.Marks:IsFavorite(entry.itemID) and not over.favorite then return false, "that item is a favorite now" end
+	if next(over) ~= nil and not sameInstance then return false, L["BagSmith couldn't confirm that's the item you chose with Disenchant Anyway"] end
+	if self:Never()[entry.itemID] and not over.never then return false, L["that item is on your DE Exclusion List"] end
+	if ns.Marks and ns.Marks:IsFavorite(entry.itemID) and not over.favorite then return false, L["that item is a favorite now"] end
 	if ns.GearSets and ns.GearSets:Available() and not over["gear set"] then
 		local okS, setsAt, unreadable = pcall(function() return ns.GearSets:SetsAt(entry.bag, entry.slot) end)
 		-- (2.3.0-beta1, the plain-words pass, audit #16)
-		if not okS or unreadable then return false, "BagSmith couldn't check your gear sets" end
-		if setsAt and #setsAt > 0 then return false, "that item is in a gear set now" end
+		if not okS or unreadable then return false, L["BagSmith couldn't check your gear sets"] end
+		if setsAt and #setsAt > 0 then return false, L["that item is in a gear set now"] end
 	end
 	-- (2.3.0-beta1, the plain-words pass, audit #16)
-	if entry.rec and not self.IsGear(entry.rec) then return false, "that item isn't a weapon or armor" end
+	if entry.rec and not self.IsGear(entry.rec) then return false, L["that item isn't a weapon or armor"] end
 	-- the same gates the list applies, against the live slot; a read that fails is unknown, and unknown is a no
 	if ns.db and ns.db.deSkipRefundable ~= false then
 		local live = { bag = entry.bag, slot = entry.slot }
 		if not over.refundable then
 			local isRefundable, unknownR = refundable(live)
 			-- (2.3.0-beta1, the plain-words pass, audit #16)
-			if unknownR then return false, "BagSmith couldn't check whether that item is refundable" end
-			if isRefundable then return false, "that item is refundable now" end
+			if unknownR then return false, L["BagSmith couldn't check whether that item is refundable"] end
+			if isRefundable then return false, L["that item is refundable now"] end
 		end
 		if not over.tradeable then
 			local isTradeable, unknownT = tradeable(live)
 			-- (2.3.0-beta1, the plain-words pass, audit #16)
-			if unknownT then return false, "BagSmith couldn't check whether that item is tradeable" end
-			if isTradeable then return false, "that item is still tradeable" end
+			if unknownT then return false, L["BagSmith couldn't check whether that item is tradeable"] end
+			if isTradeable then return false, L["that item is still tradeable"] end
 		end
 	end
 	-- (1.10.0-beta15, the beta14 audit's B14-1) The slot is the armed piece's (the same item, the same instance, checked
@@ -929,7 +930,7 @@ function DE:LiveCheck(entry)
 		if entry.link and not sameInstance then
 			if ns.RescanSoon then ns:RescanSoon() end
 			-- (2.3.0-beta1, the plain-words pass, audit #16)
-			return false, "that item's link changed, and BagSmith couldn't confirm it's the same item"
+			return false, L["that item's link changed, and BagSmith couldn't confirm it's the same item"]
 		end
 		entry.link = info.hyperlink
 		if entry.rec then entry.rec.link = info.hyperlink end
@@ -939,16 +940,16 @@ function DE:LiveCheck(entry)
 	-- (2.2.0-beta1) any upgrade addon that is on, each asked fresh, named in the reason
 	if ns.db.deHoldPawn and ns.Pawn and not over.pawn then
 		local up, by = ns.Pawn:HeldUpgradeLink(info.hyperlink or entry.link, true)
-		if up == true then return false, ("%s says that item is an upgrade"):format(ns.Pawn:NameOf(by)) end
-		if up == nil then return false, ("%s hasn't decided yet whether that item is an upgrade"):format(ns.Pawn:NameOf(by)) end
+		if up == true then return false, L["%s says that item is an upgrade"]:format(ns.Pawn:NameOf(by)) end
+		if up == nil then return false, L["%s hasn't decided yet whether that item is an upgrade"]:format(ns.Pawn:NameOf(by)) end
 	end
 	-- (1.10.0-beta7) and the ItemTree addon's word, asked fresh (beta8: not for a piece it keeps for its dust)
 	-- (1.10.0-beta13, the beta12 audit's F1) and no answer from it now refuses too, whatever it said before
 	if ns.ItemTree and not over.itemtree then
 		local verdict = ns.ItemTree:Verdict({ itemID = entry.itemID, link = info.hyperlink or entry.link }, true, true)
-		if verdict == "hold" then return false, "ItemTree says to keep that item" end
+		if verdict == "hold" then return false, L["ItemTree says to keep that item"] end
 		-- (2.3.0-beta1, the plain-words pass, batch 2 #21)
-		if verdict == "unknown" then return false, "ItemTree didn't answer about that item. Try again in a moment, or turn off Hold Back in the Disenchant Helper on ItemTree's card in Settings > Addon Sources" end
+		if verdict == "unknown" then return false, L["ItemTree didn't answer about that item. Try again in a moment, or turn off Hold Back in the Disenchant Helper on ItemTree's card in Settings > Addon Sources"] end
 	end
 	return true
 end
@@ -1028,32 +1029,32 @@ end
 -- Neither: it can't be (the game won't disenchant it, or it is still being checked).
 ------------------------------------------------------------------------
 DE.HELD_INFO = {
-	itemtree = { short = "ItemTree: keep", text = "ItemTree says to keep", offer = "free" },
+	itemtree = { short = L["ItemTree: keep"], text = L["ItemTree says to keep"], offer = "free" },
 	-- (2.2.0-beta1) named for the one upgrade addon that is on, or "Upgrade" with several (see the end of this table)
-	pawn = { short = "Pawn upgrade", text = "Pawn says it's an upgrade", offer = "free" },
-	junk = { short = "Marked junk", text = "marked as junk, for the vendor", offer = "free" },
-	epic = { short = "Epic", text = "an epic (Include Epics is off)", offer = "ask", ask = "is an epic" },
-	favorite = { short = "Favorite", text = "a favorite", offer = "ask", ask = "is a favorite" },
-	["gear set"] = { short = "Gear set", text = "in a gear set", offer = "ask", ask = "is in a gear set" },
-	never = { short = "Excluded", text = "on your DE Exclusion List", offer = "ask", ask = "is on your DE Exclusion List" },
-	refundable = { short = "Refundable", text = "still refundable", offer = "ask", ask = "can still be refunded" },
-	tradeable = { short = "Tradeable", text = "still tradeable", offer = "ask", ask = "can still be traded to your group" },
-	skill = { short = "Needs skill", text = "needs more Enchanting skill", cant = "Your Enchanting skill is too low to disenchant it." },
+	pawn = { short = L["Pawn upgrade"], text = L["Pawn says it's an upgrade"], offer = "free" },
+	junk = { short = L["Marked junk"], text = L["marked as junk, for the vendor"], offer = "free" },
+	epic = { short = L["Epic"], text = L["an epic (Include Epics is off)"], offer = "ask", ask = L["is an epic"] },
+	favorite = { short = L["Favorite"], text = L["a favorite"], offer = "ask", ask = L["is a favorite"] },
+	["gear set"] = { short = L["Gear set"], text = L["in a gear set"], offer = "ask", ask = L["is in a gear set"] },
+	never = { short = L["Excluded"], text = L["on your DE Exclusion List"], offer = "ask", ask = L["is on your DE Exclusion List"] },
+	refundable = { short = L["Refundable"], text = L["still refundable"], offer = "ask", ask = L["can still be refunded"] },
+	tradeable = { short = L["Tradeable"], text = L["still tradeable"], offer = "ask", ask = L["can still be traded to your group"] },
+	skill = { short = L["Needs skill"], text = L["needs more Enchanting skill"], cant = L["Your Enchanting skill is too low to disenchant it."] },
 	-- (2.3.0-beta1, the plain-words pass, batch 1 #2 and audit #25)
-	itemtreewait = { short = "ItemTree: wait", text = "waiting for ItemTree", cant = "Waiting to hear from ItemTree. Try again in a moment." },
+	itemtreewait = { short = L["ItemTree: wait"], text = L["waiting for ItemTree"], cant = L["Waiting to hear from ItemTree. Try again in a moment."] },
 }
 do
 	local words = DE.HELD_INFO.pawn
 	DE.HELD_INFO.pawn = setmetatable({ offer = "free" }, { __index = function(_, k)
 		if k ~= "short" and k ~= "text" then return words[k] end
 		local name = ns.Pawn and ns.Pawn.HoldName and ns.Pawn:HoldName()
-		if k == "short" then return name and (name .. " upgrade") or "Upgrade" end
-		return name and (name .. " says it's an upgrade") or "an upgrade addon says it's an upgrade"
+		if k == "short" then return name and L["%s upgrade"]:format(name) or L["Upgrade"] end
+		return name and L["%s says it's an upgrade"]:format(name) or L["an upgrade addon says it's an upgrade"]
 	end })
 end
 DE.ARM_HOLD = 0.5   -- (1.11.0-beta8) seconds the Disenchant button stays dead after Disenchant Anyway put a piece in the list
 -- (2.3.0-beta1, the plain-words pass, batch 1 #1)
-DE.HELD_TIP, DE.HELD_TIP_SUB = "Held-back items", "Why each one is held back, and what it's worth at a vendor, at the auction house and as materials. Click to show or hide them."
+DE.HELD_TIP, DE.HELD_TIP_SUB = L["Held-back items"], L["Why each one is held back, and what it's worth at a vendor, at the auction house and as materials. Click to show or hide them."]
 DE.HELD_ORDER = { "itemtree", "pawn", "junk", "epic", "favorite", "gear set", "never", "refundable", "tradeable", "skill", "itemtreewait" }
 local NO_OFFER = {}
 -- The reasons set aside for this very piece: a table of reason = true, empty for a piece nobody offered (and for
@@ -1073,10 +1074,10 @@ end
 function DE:CanOffer(e)
 	local info = e and e.held and self.HELD_INFO[e.held]
 	if not info then return false end
-	if (e.quality or 0) > 4 then return false, "A legendary item is never offered." end
+	if (e.quality or 0) > 4 then return false, L["A legendary item is never offered."] end
 	if not info.offer then return false, info.cant end
 	-- (2.3.0-beta1, the plain-words pass, batch 1 #3 and audit #11)
-	if not (e.rec and e.rec.guid) then return false, "The game can't tell copies of this item apart, so Disenchant Anyway can't pick out just this one." end
+	if not (e.rec and e.rec.guid) then return false, L["The game can't tell copies of this item apart, so Disenchant Anyway can't pick out just this one."] end
 	return info.offer
 end
 -- The held-back row for the same piece and the same reason as this one, in the list as it stands now.
@@ -1123,7 +1124,7 @@ function DE:OfferAnyway(e, sure)
 		end
 		self.askFn, self.asked = answer, e
 		-- (2.3.0-beta1, the plain-words pass, batch 1 #4)
-		ns.Confirm(self.frame and self.frame.offer, ("%s %s.\nDisenchant this one anyway? Nothing happens until you click Disenchant."):format(e.name or "This item", self.HELD_INFO[e.held].ask), answer)
+		ns.Confirm(self.frame and self.frame.offer, L["%s %s.\nDisenchant this one anyway? Nothing happens until you click Disenchant."]:format(e.name or L["This item"], self.HELD_INFO[e.held].ask), answer)
 		return false
 	end
 	local key = e.rec.guid   -- (DE:CanOffer has made sure there is one)
@@ -1232,9 +1233,9 @@ end
 -- CLICK target exists from the first time the helper is opened.
 function DE:Button(parent)
 	if self.button then return self.button end
-	local b = ns.TextButton(parent or self:Frame().cur, "Disenchant", 140, nil, "SecureActionButtonTemplate, SecureHandlerStateTemplate", "BagSmithDisenchantButton")
+	local b = ns.TextButton(parent or self:Frame().cur, L["Disenchant"], 140, nil, "SecureActionButtonTemplate, SecureHandlerStateTemplate", "BagSmithDisenchantButton")
 	b:SetHeight(24)
-	b.tip = "Disenchant this item"
+	b.tip = L["Disenchant this item"]
 	if b.RegisterForClicks then b:RegisterForClicks("AnyUp", "AnyDown") end
 	-- (1.5.3) By the spell's ID, which the game understands in every language. It was the name, from GetSpellInfo
 	-- or else the English "Disenchant"; this client has no GetSpellInfo, so a game in any other language was asked
@@ -1265,7 +1266,7 @@ function DE:Button(parent)
 			DE.current = nil
 			DE.lastDisarm = why
 			-- (2.3.0-beta1, the plain-words pass, batch 2 #21 and audit #16)
-			ns:Print("Disenchant Helper: %s. The list has updated.", why or "that item changed")
+			ns:Print(L["Disenchant Helper: %s. The list has updated."], why or L["that item changed"])
 			DE.castingEntry = nil
 			local f = C_Timer and C_Timer.After or function(_, fn) fn() end
 			f(0, function() if DE.frame and DE.frame:IsShown() then DE:Refresh() end end)
@@ -1293,7 +1294,7 @@ function DE:Arm(entry)
 		if not self.warnedGuard then
 			self.warnedGuard = true
 			-- (2.3.0-beta1, the plain-words pass, batch 2 #22 and audit #1)
-			ns:Print("Disenchant Helper: the game wouldn't let BagSmith protect the Disenchant button in combat, so the Disenchant button stays off.")
+			ns:Print(L["Disenchant Helper: the game wouldn't let BagSmith protect the Disenchant button in combat, so the Disenchant button stays off."])
 		end
 		entry = nil
 	end
@@ -1696,7 +1697,7 @@ function DE.ToScreen(f)
 	f:ClearAllPoints(); f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top); f:SetSize(w, h)
 end
 -- Column layout from the window's width: the item name takes what the money columns leave.
-local COLS = { { "", 0, 14 }, { "Item", 18, nil }, { "Vendor", nil, 104 }, { "AH", nil, 104 }, { "Mats (DE est.)", nil, 110 }, { "Rec. Action", nil, 86 } }
+local COLS = { { "", 0, 14 }, { L["Item"], 18, nil }, { L["Vendor"], nil, 104 }, { "AH", nil, 104 }, { L["Mats (DE est.)"], nil, 110 }, { L["Rec. Action"], nil, 86 } }
 function DE:Columns(width)
 	local inner = width - 44
 	local fixed = 14 + 104 + 104 + 110 + 86 + (#COLS - 1) * 6   -- the fixed columns and the gaps between all six
@@ -1726,7 +1727,7 @@ function DE:Frame()
 	f.bsCatcher:SetScript("OnDragStop", function() local own = f:GetScript("OnDragStop"); if own then own(f) end end)
 	if f.SetToplevel then f:SetToplevel(true) end   -- above the bags window, and forward when clicked, like Settings
 	-- the corner X (Modern; the Classic chrome brings its own)
-	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Close", function() DE:Close() end)
+	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", L["Close"], function() DE:Close() end)
 	ns.WindowCloseIcon(f.closeX)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.closeX:SetSize(18, 18); f.closeX:SetPoint("TOPRIGHT", -10, -10)
 	f:SetMovable(true); f:RegisterForDrag("LeftButton")
@@ -1764,7 +1765,7 @@ function DE:Frame()
 	end)
 	f.grip:SetShown(not ns:WindowsLocked())   -- (1.7.0-beta2) no grip while Lock Windows is on
 	f:SetScript("OnSizeChanged", function() if f:IsShown() then DE:Layout() end end)
-	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText("Disenchant Helper")
+	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -12); f.title:SetText(L["Disenchant Helper"])
 	f.sub = f:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.sub:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -3)
 	f.sub:SetJustifyH("LEFT"); f.sub:SetWordWrap(true)
 	-- beside the count: how many items the list holds back, and why on hover (1.3.0)
@@ -1800,41 +1801,41 @@ function DE:Frame()
 	f.cur.info = ns.Why.InfoButton(f.cur)
 	DE.ApplyTextSize(f)
 	f.cur.info:SetPoint("LEFT", f.cur.basis, "RIGHT", 4, 0)
-	f.cur.info.title = "Your Disenchant Results"
+	f.cur.info.title = L["Your Disenchant Results"]
 	f.cur.info.lines = {
-		"Items of the same rarity and level range share this count. Uncommon weapons and armor count separately.",   -- (2.5.0-beta3: "Rarity everywhere")
+		L["Items of the same rarity and level range share this count. Uncommon weapons and armor count separately."],   -- (2.5.0-beta3: "Rarity everywhere")
 		-- (2.3.0-beta1, the plain-words pass, batch 1 #5 and audit #26)
-		("After %d disenchants, the estimates come from your own results."):format(DE.CALIBRATE_AT),
+		L["After %d disenchants, the estimates come from your own results."]:format(DE.CALIBRATE_AT),
 	}
 	-- (its 10 px follows Text Size too: DE.ApplyTextSize)
 	local b = self:Button(f.cur)
 	b:ClearAllPoints(); b:SetPoint("BOTTOMLEFT", f.cur, "BOTTOMLEFT", 0, 0)
-	f.skip = ns.TextButton(f.cur, "Skip", 66, function() DE:Skip() end); f.skip:SetHeight(24); f.skip:SetPoint("LEFT", b, "RIGHT", 6, 0)
-	f.skip.tip = "Pass on it for now"
-	f.never = ns.TextButton(f.cur, "Exclude", 70, function() DE:NeverCurrent() end); f.never:SetHeight(24); f.never:SetPoint("LEFT", f.skip, "RIGHT", 6, 0)
-	f.never.tip = "Add it to your DE Exclusion List"
+	f.skip = ns.TextButton(f.cur, L["Skip"], 66, function() DE:Skip() end); f.skip:SetHeight(24); f.skip:SetPoint("LEFT", b, "RIGHT", 6, 0)
+	f.skip.tip = L["Pass on it for now"]
+	f.never = ns.TextButton(f.cur, L["Exclude"], 70, function() DE:NeverCurrent() end); f.never:SetHeight(24); f.never:SetPoint("LEFT", f.skip, "RIGHT", 6, 0)
+	f.never.tip = L["Add it to your DE Exclusion List"]
 	-- (1.5.8) A button like its neighbours with the pouch from List view's Junk column as its label (the word ran past the
 	-- vertical rule over the count line in narrower windows; a bare icon didn't look like a button: Shweep). The pouch is
 	-- the label, so both skins dress and place it like any button's text; the row ends at 324, before the rule (330+).
 	f.junk = ns.TextButton(f.cur, "|TInterface\\AddOns\\BagSmith\\Media\\ui-pouch.tga:16:16|t", 30, function() DE:JunkCurrent() end)
 	f.junk:SetHeight(24); f.junk:SetPoint("LEFT", f.never, "RIGHT", 6, 0)
-	f.junk.tip = "Mark as Junk"
-	f.junk.tipSub = "Sell Junk will sell it at your next vendor."
+	f.junk.tip = L["Mark as Junk"]
+	f.junk.tipSub = L["Sell Junk will sell it at your next vendor."]
 	-- (1.11.0-beta6) For a held-back row: Offer Anyway beside the Disenchant button (greyed then: nothing is armed),
 	-- with Skip after it. For a piece the player offered: Hold Back, where Exclude sits for any other piece.
 	-- (1.11.0-beta8, Shweep: "instead of offer anyway, have Disenchant button be Disenchant Anyway. think that will
 	-- be more intuitive") An ordinary button lying exactly over the Disenchant button while a held-back row is in the
 	-- panel (the secure button under it is disarmed and greyed then). A click on it is the offer, never a cast; the
 	-- real button, in the same place, comes alive DE.ARM_HOLD seconds later, so a double click can't do both.
-	f.offer = ns.TextButton(f.cur, "Disenchant Anyway", 140, function() DE:OfferAnyway() end); f.offer:Hide()
+	f.offer = ns.TextButton(f.cur, L["Disenchant Anyway"], 140, function() DE:OfferAnyway() end); f.offer:Hide()
 	f.offer:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0); f.offer:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
 	if f.offer.SetFrameLevel and b.GetFrameLevel then f.offer:SetFrameLevel((b:GetFrameLevel() or 1) + 5) end
-	f.offer.tip = "Disenchant this piece anyway"
+	f.offer.tip = L["Disenchant this piece anyway"]
 	-- (2.3.0-beta1, the plain-words pass, batch 1 #6)
-	f.offer.tipSub = "Ignores why it's held back, for this piece only, until you close the helper. Then click Disenchant."
-	f.unoffer = ns.TextButton(f.cur, "Hold Back", 70, function() DE:TakeBack() end); f.unoffer:SetHeight(24); f.unoffer:SetPoint("LEFT", f.skip, "RIGHT", 6, 0); f.unoffer:Hide()
-	f.unoffer.tip = "Take back your offer"
-	f.unoffer.tipSub = "The piece goes back under Held Back."
+	f.offer.tipSub = L["Ignores why it's held back, for this piece only, until you close the helper. Then click Disenchant."]
+	f.unoffer = ns.TextButton(f.cur, L["Hold Back"], 70, function() DE:TakeBack() end); f.unoffer:SetHeight(24); f.unoffer:SetPoint("LEFT", f.skip, "RIGHT", 6, 0); f.unoffer:Hide()
+	f.unoffer.tip = L["Take back your offer"]
+	f.unoffer.tipSub = L["The piece goes back under Held Back."]
 	-- the list: a selection dot, the item, three values, the recommendation
 	f.heads = {}
 	for i = 1, #COLS do
@@ -1846,10 +1847,10 @@ function DE:Frame()
 	f.child = CreateFrame("Frame", nil, f.scroll); f.child:SetSize(W - 44, 10); f.scroll:SetScrollChild(f.child)
 	ns.WheelStep(f.scroll, ROW * ns.WHEEL_ROWS)   -- (1.7.5-beta1) the wheel: two rows a notch (Init.lua, ns.WheelStep)
 	f.status = f:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.status:SetPoint("BOTTOMLEFT", 12, 36); f.status:SetWidth(W - 24); f.status:SetJustifyH("LEFT"); f.status:SetWordWrap(true)
-	f.close = ns.TextButton(f, "Close", 70, function() DE:Close() end); f.close:SetHeight(22); f.close:SetPoint("BOTTOMRIGHT", -12, 10)
+	f.close = ns.TextButton(f, L["Close"], 70, function() DE:Close() end); f.close:SetHeight(22); f.close:SetPoint("BOTTOMRIGHT", -12, 10)
 	-- consider skipped items again: a small undo arrow at the top right, only while something is skipped
 	-- (2.3.0-beta1, the plain-words pass, batch 1 #7)
-	f.refresh = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-undo.tga", "Bring back skipped items", function() DE:ClearSkipped() end)
+	f.refresh = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-undo.tga", L["Bring back skipped items"], function() DE:ClearSkipped() end)
 	f.refresh:SetSize(18, 18); f.refresh:SetPoint("RIGHT", f.closeX, "LEFT", -6, 0); f.refresh:Hide()
 	-- the empty state: the icon, a headline and one line, in the middle of the list area
 	f.empty = CreateFrame("Frame", nil, f); f.empty:SetPoint("TOPLEFT", 12, -56); f.empty:SetPoint("BOTTOMRIGHT", -12, 44); f.empty:Hide()
@@ -1861,24 +1862,24 @@ function DE:Frame()
 	f.empty.value = f.empty:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontNormal")); f.empty.value:SetPoint("TOP", f.empty.haul, "BOTTOM", 0, -8); f.empty.value:SetWidth(400); f.empty.value:SetJustifyH("CENTER")
 	-- (1.11.0-beta4) what the session comes to, when this sitting isn't all of it, and a way into Results
 	f.empty.session = f.empty:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.empty.session:SetWidth(400); f.empty.session:SetJustifyH("CENTER"); f.empty.session:SetWordWrap(true); f.empty.session:Hide()
-	f.empty.results = ns.TextButton(f.empty, "See Results", 100, function() DE:ShowResults(true) end); f.empty.results:SetHeight(22); f.empty.results:Hide()
+	f.empty.results = ns.TextButton(f.empty, L["See Results"], 100, function() DE:ShowResults(true) end); f.empty.results:SetHeight(22); f.empty.results:Hide()
 	f.empty.line = f.empty:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.empty.line:SetPoint("TOP", f.empty.value, "BOTTOM", 0, -16); f.empty.line:SetWidth(360); f.empty.line:SetJustifyH("CENTER"); f.empty.line:SetWordWrap(true)
 	-- (2.3.0-beta1, the plain-words pass, audit #15)
-	f.empty.skipped = ns.TextButton(f.empty, "Bring back skipped", 160, function() DE:ClearSkipped() end); f.empty.skipped:SetHeight(22); f.empty.skipped:SetPoint("TOP", f.empty.line, "BOTTOM", 0, -10); f.empty.skipped:Hide()
+	f.empty.skipped = ns.TextButton(f.empty, L["Bring back skipped"], 160, function() DE:ClearSkipped() end); f.empty.skipped:SetHeight(22); f.empty.skipped:SetPoint("TOP", f.empty.line, "BOTTOM", 0, -10); f.empty.skipped:Hide()
 	f.empty.held = f.empty:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.empty.held:Hide()
 	f.empty.heldInfo = ns.Why.InfoButton(f.empty); f.empty.heldInfo:Hide()
-	f.empty.heldShow = ns.TextButton(f.empty, "Show Held Back", 120, function() DE:ShowHeld(true) end); f.empty.heldShow:SetHeight(22); f.empty.heldShow:Hide()   -- (1.11.0-beta6; beta7: centred, on its own line)
+	f.empty.heldShow = ns.TextButton(f.empty, L["Show Held Back"], 120, function() DE:ShowHeld(true) end); f.empty.heldShow:SetHeight(22); f.empty.heldShow:Hide()   -- (1.11.0-beta6; beta7: centred, on its own line)
 	f.empty.heldShow.tip = DE.HELD_TIP; f.empty.heldShow.tipSub = DE.HELD_TIP_SUB
-	f.empty.never = ns.TextButton(f.empty, "DE Exclusion List...", 140, function() DE:ManageNever() end); f.empty.never:SetHeight(22); f.empty.never:Hide()
+	f.empty.never = ns.TextButton(f.empty, L["DE Exclusion List..."], 140, function() DE:ManageNever() end); f.empty.never:SetHeight(22); f.empty.never:Hide()
 	-- the footer: what the mats values are, centered beside Close
 	-- centered on the window itself, like the title and the card (the line is short enough to clear Close)
 	f.footer = f:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.footer:SetPoint("BOTTOMLEFT", 12, 13); f.footer:SetPoint("BOTTOMRIGHT", -12, 13); f.footer:SetJustifyH("CENTER")
 	-- (2.3.0-beta1, the plain-words pass, batch 1 #8)
-	f.footer:SetText("Mats are estimates and get better as you disenchant."); f.footer:SetWordWrap(false)
+	f.footer:SetText(L["Mats are estimates and get better as you disenchant."]); f.footer:SetWordWrap(false)
 	-- (1.11.0-beta3) Results: a button across from Close, and the view it swaps the list for (DE:PaintResults)
-	f.resultsBtn = ns.TextButton(f, "Results", 70, function() DE:ToggleResults() end); f.resultsBtn:SetHeight(22); f.resultsBtn:SetPoint("BOTTOMLEFT", 12, 10)
-	f.resultsBtn.tip = "What your disenchants gave you"
-	f.resultsBtn.tipSub = "This session and all time. Click again for the list."
+	f.resultsBtn = ns.TextButton(f, L["Results"], 70, function() DE:ToggleResults() end); f.resultsBtn:SetHeight(22); f.resultsBtn:SetPoint("BOTTOMLEFT", 12, 10)
+	f.resultsBtn.tip = L["What your disenchants gave you"]
+	f.resultsBtn.tipSub = L["This session and all time. Click again for the list."]
 	-- (1.12.0-beta4, Shweep: "we have excess space at top in DE helper when in results screen") Results starts right
 	-- under the title, where the count line is in the list view (that line is hidden here, and Results began 18 px
 	-- below it: an empty band). -34 clears the title in the Modern look and the window's own title bar in Classic
@@ -1887,11 +1888,11 @@ function DE:Frame()
 	f.results = CreateFrame("Frame", nil, f); f.results:SetPoint("TOPLEFT", 12, DE.RESULTS_TOP); f.results:SetPoint("BOTTOMRIGHT", -12, 40); f.results:Hide()
 	do
 		local R = f.results
-		R.tabSession = ns.TextButton(R, "This Session", 100, function() DE:SetResultsTab("session") end); R.tabSession:SetHeight(22); R.tabSession:SetPoint("TOPLEFT", 0, 0)
-		R.tabSession.tip = "Since you logged in"
-		R.tabAll = ns.TextButton(R, "All Time", 80, function() DE:SetResultsTab("all") end); R.tabAll:SetHeight(22); R.tabAll:SetPoint("LEFT", R.tabSession, "RIGHT", 6, 0)
-		R.tabAll.tip = "Every disenchant on record, on all your characters"
-		R.back = ns.TextButton(R, "Back to List", 96, function() DE:ShowResults(false) end); R.back:SetHeight(22); R.back:SetPoint("TOPRIGHT", 0, 0)
+		R.tabSession = ns.TextButton(R, L["This Session"], 100, function() DE:SetResultsTab("session") end); R.tabSession:SetHeight(22); R.tabSession:SetPoint("TOPLEFT", 0, 0)
+		R.tabSession.tip = L["Since you logged in"]
+		R.tabAll = ns.TextButton(R, L["All Time"], 80, function() DE:SetResultsTab("all") end); R.tabAll:SetHeight(22); R.tabAll:SetPoint("LEFT", R.tabSession, "RIGHT", 6, 0)
+		R.tabAll.tip = L["Every disenchant on record, on all your characters"]
+		R.back = ns.TextButton(R, L["Back to List"], 96, function() DE:ShowResults(false) end); R.back:SetHeight(22); R.back:SetPoint("TOPRIGHT", 0, 0)
 		R.scroll = CreateFrame("ScrollFrame", "BagSmithDisenchantResultsScroll", R, "UIPanelScrollFrameTemplate")
 		R.scroll:SetPoint("TOPLEFT", 0, -32); R.scroll:SetPoint("BOTTOMRIGHT", -26, 0)
 		R.child = CreateFrame("Frame", nil, R.scroll); R.child:SetSize(W - 50, 10); R.scroll:SetScrollChild(R.child)
@@ -1925,7 +1926,7 @@ function DE:Frame()
 		DE:Arm(nil)
 		if DE.session and (DE.session.done or 0) > 0 then
 			local skipped = DE:SkippedCount()
-			ns:Print("Disenchant Helper: %s%s", DE:SessionSummary(), skipped > 0 and (" %d skipped."):format(skipped) or "")
+			ns:Print(L["Disenchant Helper: %s"], DE:SessionSummary() .. (skipped > 0 and (" " .. L["%d skipped."]:format(skipped)) or ""))
 			DE.sessionClosed = true
 		end
 		if ns.Window and ns.Window.main and ns.Window.main.RefreshToolbar then ns.Window.main:RefreshToolbar() end
@@ -2171,10 +2172,10 @@ end
 -- The wording for a missing price: one message everywhere.
 -- (1.6.0) either price addon (Core/AH.lua); the name stays for anything that reads it
 -- (2.3.0-beta1, the plain-words pass, batch 1 #9 and audit #4)
-DE.NO_AUCTIONATOR = "The AH column shows prices from Auctionator, Blackthornes Tradeskills or TradeSkillMaster. Install one to use it."
-DE.NO_PRICE_TIP = "A ? means there's no price yet:"   -- (2.7.3) the line over what is missing, in the item's tooltip
+DE.NO_AUCTIONATOR = L["The AH column shows prices from Auctionator, Blackthornes Tradeskills or TradeSkillMaster. Install one to use it."]
+DE.NO_PRICE_TIP = L["A ? means there's no price yet:"]   -- (2.7.3) the line over what is missing, in the item's tooltip
 function DE.NoPriceTip(what)
-	return ns.AH:NoPriceText(what or "this item")   -- (1.6.0) the source in use, with its own way to scan
+	return ns.AH:NoPriceText(what or L["this item"])   -- (1.6.0) the source in use, with its own way to scan
 end
 function DE:RowTip(r)
 	local e = r.entry
@@ -2196,13 +2197,13 @@ function DE:RowTip(r)
 	end
 	local lines, head = self:LikelyLines(e.rec)
 	if lines then
-		ns.TipLine(GameTooltip, ("Likely results (%s):"):format(head), 1, 0.82, 0)
+		ns.TipLine(GameTooltip, L["Likely results (%s):"]:format(head), 1, 0.82, 0)
 		for _, l in ipairs(lines) do ns.TipLine(GameTooltip, l, 0.9, 0.9, 0.9) end
 	end
 	-- (1.11.0-beta6) a held-back row says why, in full
 	if e.held and self.HELD_INFO[e.held] then
 		ns.TipLine(GameTooltip, " ")
-		ns.TipLine(GameTooltip, "Held back: " .. self.HELD_INFO[e.held].text, 1, 0.82, 0, true)
+		ns.TipLine(GameTooltip, L["Held back: %s"]:format(self.HELD_INFO[e.held].text), 1, 0.82, 0, true)
 	end
 	GameTooltip:Show()
 end
@@ -2238,7 +2239,7 @@ end
 function DE:ValueText(v, kind, e)
 	if kind == "ah" then
 		if not (ns.AH and ns.AH:Available()) then return "-" end
-		if e and e.bound then return "Soulbound" end   -- (1.6.0-beta11, Shweep's word)
+		if e and e.bound then return L["Soulbound"] end   -- (1.6.0-beta11, Shweep's word)
 		return v and self.Money(v) or DE.NO_PRICE
 	elseif kind == "mats" then
 		if not (ns.AH and ns.AH:Available()) then return "-" end
@@ -2270,14 +2271,15 @@ function DE:SessionPieces()
 	local more
 	if sess > just then
 		local _, total, unpriced = DE.Valued(self.play and self.play.mats)
-		more = ("This session: %d %s disenchanted"):format(sess, sess == 1 and "item" or "items")
-		if ns.AH and ns.AH:Available() and unpriced == 0 and total > 0 then more = more .. (", worth about %s"):format(self.Money(total)) end
-		more = more .. "."
+		if ns.AH and ns.AH:Available() and unpriced == 0 and total > 0 then
+			more = ns.LN("This session: %d item disenchanted, worth about %s.", "This session: %d items disenchanted, worth about %s.", sess):format(sess, self.Money(total))
+		else more = ns.LN("This session: %d item disenchanted.", "This session: %d items disenchanted.", sess):format(sess) end
 	end
+	local n = s.done or 0
 	return {
-		count = ("%s%d %s disenchanted"):format(more and "Just now: " or "", s.done or 0, (s.done or 0) == 1 and "item" or "items"),
+		count = (more and ns.LN("Just now: %d item disenchanted", "Just now: %d items disenchanted", n) or ns.LN("%d item disenchanted", "%d items disenchanted", n)):format(n),
 		haul = table.concat(names, "\n"),
-		value = (#names > 0 and priced and value > 0) and ("Worth about %s at current AH prices"):format(self.Money(value)) or "",
+		value = (#names > 0 and priced and value > 0) and L["Worth about %s at current AH prices"]:format(self.Money(value)) or "",
 		session = more,
 	}
 end
@@ -2291,7 +2293,8 @@ end
 function DE:SessionSummary()
 	local s = self.session or { done = self.done or 0, mats = {} }
 	local just, sess = self:JustNow()   -- (1.11.0-beta4) "just now", and the session's count after it when there is more
-	local parts = { ("%d %s disenchanted%s"):format(s.done or 0, (s.done or 0) == 1 and "item" or "items", sess > just and " just now" or "") }
+	local n = s.done or 0
+	local text = (sess > just and ns.LN("%d item disenchanted just now", "%d items disenchanted just now", n) or ns.LN("%d item disenchanted", "%d items disenchanted", n)):format(n)
 	local list = {}
 	for id, count in pairs(s.mats or {}) do list[#list + 1] = { id = id, count = count } end
 	table.sort(list, function(a, b) return a.count > b.count end)
@@ -2303,37 +2306,36 @@ function DE:SessionSummary()
 	end
 	-- (1.8.0) one sentence: "1 item disenchanted: Greater Magic Essence x2, worth about 7s 60c at current AH prices."
 	-- (it was "...x2. worth about...")
-	local text = parts[1]
 	if #names > 0 then text = text .. ": " .. table.concat(names, ", ") end
-	if #names > 0 and priced and value > 0 then text = text .. (", worth about %s at current AH prices"):format(self.Money(value)) end
+	if #names > 0 and priced and value > 0 then text = text .. L[", worth about %s at current AH prices"]:format(self.Money(value)) end
 	text = text .. "."
-	if sess > just then text = text .. (" This session: %d %s."):format(sess, sess == 1 and "item" or "items") end
+	if sess > just then text = text .. " " .. ns.LN("This session: %d item.", "This session: %d items.", sess):format(sess) end
 	return text
 end
 -- The empty state's words: why there is nothing, and what can bring something back.
 function DE:EmptyWords()
 	local known, skill = self:Known(), self:Skill()
 	-- (2.3.0-beta1, the plain-words pass, audit #20, as batch 1 #12)
-	if not known then return "This character can't disenchant.", "Disenchanting comes with the Enchanting profession." end
+	if not known then return L["This character can't disenchant."], L["Disenchanting comes with the Enchanting profession."] end
 	local skipped, never = self:SkippedCount(), self:NeverCount()
 	local parts = {}
-	if skipped > 0 then parts[#parts + 1] = ("%d skipped this session"):format(skipped) end
-	if never > 0 then parts[#parts + 1] = ("%d on your DE Exclusion List"):format(never) end
+	if skipped > 0 then parts[#parts + 1] = L["%d skipped this session"]:format(skipped) end
+	if never > 0 then parts[#parts + 1] = L["%d on your DE Exclusion List"]:format(never) end
 	local rest = #parts > 0 and (table.concat(parts, ", ") .. ".") or nil
 	if (self.done or 0) > 0 then
 		-- the haul leads whenever anything was disenchanted; what was set aside follows, apart from it
-		return rest and "Done for now." or "All done.", rest or "", self:SessionPieces()
+		return rest and L["Done for now."] or L["All done."], rest or "", self:SessionPieces()
 	end
-	if rest then return "Nothing left to consider.", rest end
+	if rest then return L["Nothing left to consider."], rest end
 	-- items held back by skill, if any
 	local heldBack, need = 0, nil
 	for _, rec in ipairs(ns.items or {}) do
 		if self.IsGear(rec) and (rec.quality or 0) >= self.MIN_QUALITY and skill and self.SkillFor(rec.ilvl or 0) > skill then heldBack = heldBack + 1; need = math.max(need or 0, self.SkillFor(rec.ilvl or 0)) end
 	end
 	-- (2.3.0-beta1, the plain-words pass, batch 1 #10)
-	if heldBack > 0 then return "Nothing you can disenchant yet.", ("%d %s need%s more Enchanting skill than your %d."):format(heldBack, heldBack == 1 and "item" or "items", heldBack == 1 and "s" or "", skill) end
+	if heldBack > 0 then return L["Nothing you can disenchant yet."], ns.LN("%d item needs more Enchanting skill than your %d.", "%d items need more Enchanting skill than your %d.", heldBack):format(heldBack, skill) end
 	-- (2.3.0-beta1, the plain-words pass, batch 1 #11 and audit #3)
-	return "Nothing to disenchant.", "Nothing in your bags is ready to disenchant right now."
+	return L["Nothing to disenchant."], L["Nothing in your bags is ready to disenchant right now."]
 end
 ------------------------------------------------------------------------
 -- Results (1.11.0-beta3): what your disenchants gave you, This Session (since you logged in) and All Time (every
@@ -2341,8 +2343,8 @@ end
 -- it and back. Out of combat only, like every other change to this window (its item panel is the secure button's
 -- parent); the Disenchant button is disarmed while the view is up.
 ------------------------------------------------------------------------
-local QUALITY_NAME = { [2] = "Uncommon", [3] = "Rare", [4] = "Epic", [5] = "Legendary" }
-function DE.QualityName(q) return _G["ITEM_QUALITY" .. tostring(q) .. "_DESC"] or QUALITY_NAME[q] or ("Rarity " .. tostring(q)) end
+local QUALITY_NAME = { [2] = L["Uncommon"], [3] = L["Rare"], [4] = L["Epic"], [5] = L["Legendary"] }
+function DE.QualityName(q) return _G["ITEM_QUALITY" .. tostring(q) .. "_DESC"] or QUALITY_NAME[q] or L["Rarity %s"]:format(tostring(q)) end
 local function ahPrice(id)
 	if not (ns.AH and ns.AH:Available()) then return nil end
 	return ns.AH:Price({ itemID = id, link = "item:" .. id })
@@ -2429,75 +2431,76 @@ end
 -- The view's lines, top to bottom: { kind = "head" | "row" | "note" | "gap", left, right, id (an item to show on hover) }.
 function DE:ResultLines(which)
 	local r = self:Results(which)
-	local L = {}
-	local function add(kind, left, right, id) L[#L + 1] = { kind = kind, left = left, right = right, id = id } end
+	local lines = {}
+	local function add(kind, left, right, id) lines[#lines + 1] = { kind = kind, left = left, right = right, id = id } end
 	if r.n == 0 then
-		add("note", which == "all" and "No disenchants on record yet." or "Nothing disenchanted this session yet.")
-		return L, r
+		add("note", which == "all" and L["No disenchants on record yet."] or L["Nothing disenchanted this session yet."])
+		return lines, r
 	end
-	add("head", "Items Disenchanted", tostring(r.n))
+	add("head", L["Items Disenchanted"], tostring(r.n))
 	if #r.byQuality > 0 then
 		local parts = {}
 		for _, b in ipairs(r.byQuality) do parts[#parts + 1] = ("%s%s|r %d"):format(hexOf(b.q), DE.QualityName(b.q), b.n) end
 		add("row", table.concat(parts, ",  "))
 	end
 	add("gap")
-	add("head", "Materials Received", r.ahOn and "AH Value Now" or nil)
-	if #r.mats == 0 then add("note", "None counted yet.") end
+	add("head", L["Materials Received"], r.ahOn and L["AH Value Now"] or nil)
+	if #r.mats == 0 then add("note", L["None counted yet."]) end
 	for _, m in ipairs(r.mats) do
 		local mq = select(3, itemInfo(m.id)) or self.MAT_QUALITY[m.id] or 1
-		add("row", ("%s%s|r x%d"):format(hexOf(mq), self.MatName(m.id), m.count), r.ahOn and (m.value and coins(m.value) or "no price yet") or "-", m.id)
+		add("row", ("%s%s|r x%d"):format(hexOf(mq), self.MatName(m.id), m.count), r.ahOn and (m.value and coins(m.value) or L["no price yet"]) or "-", m.id)
 	end
 	if r.ahOn and #r.mats > 1 then
-		add("row", r.matsUnpriced > 0 and ("Total (%d with no price yet)"):format(r.matsUnpriced) or "Total", coins(r.matsValue))
+		add("row", r.matsUnpriced > 0 and L["Total (%d with no price yet)"]:format(r.matsUnpriced) or L["Total"], coins(r.matsValue))
 	end
-	if not r.ahOn then add("note", "AH values need Auctionator, Blackthornes Tradeskills or TradeSkillMaster.") end
+	if not r.ahOn then add("note", L["AH values need Auctionator, Blackthornes Tradeskills or TradeSkillMaster."]) end
 	local t = r.tracked
 	if t and t.cn > 0 then
 		add("gap")
-		add("head", "If You Had Sold Them Instead")
+		add("head", L["If You Had Sold Them Instead"])
 		-- (1.11.0-beta5, B4-2) which disenchants the lines below count, when it isn't all of them
-		if r.partial then add("note", ("Counted since 1.11: %d of your %d disenchants."):format(t.cn, r.n)) end
+		if r.partial then add("note", L["Counted since 1.11: %d of your %d disenchants."]:format(t.cn, r.n)) end
 		local unseen = t.n - t.cn
 		if unseen > 0 then
-			if r.partial then add("note", unseen == 1 and "1 more since then gave no materials BagSmith saw." or ("%d more since then gave no materials BagSmith saw."):format(unseen))
-			else add("note", ("Counted: %d of %d disenchants. %s gave no materials BagSmith saw."):format(t.cn, t.n, unseen == 1 and "The other" or ("The other %d"):format(unseen))) end
+			if r.partial then add("note", ns.LN("%d more since then gave no materials BagSmith saw.", "%d more since then gave no materials BagSmith saw.@many", unseen):format(unseen))
+			elseif unseen == 1 then add("note", L["Counted: %d of %d disenchants. The other gave no materials BagSmith saw."]:format(t.cn, t.n))
+			else add("note", L["Counted: %d of %d disenchants. The other %d gave no materials BagSmith saw."]:format(t.cn, t.n, unseen)) end
 		end
 		-- (1.11.0-beta6, B5-2) every auction house amount in this block is what the sale would leave you
-		if r.ahOn and (t.ahN > 0 or t.matsKnown) then add("note", ("Auction house amounts here are after its %d%% cut."):format(DE.DecimalHundredths(DE.AH_CUT))) end
-		add("row", "To a Vendor", coins(t.vendor))
+		if r.ahOn and (t.ahN > 0 or t.matsKnown) then add("note", L["Auction house amounts here are after its %d%% cut."]:format(DE.DecimalHundredths(DE.AH_CUT))) end
+		add("row", L["To a Vendor"], coins(t.vendor))
 		if t.ahN > 0 then
-			add("row", t.ahN < t.cn and ("At the Auction House (%d of %d had a price)"):format(t.ahN, t.cn) or "At the Auction House", coins(t.ah))
-			if t.ahU == 0 then add("row", "Best of the Two", coins(t.alt)) end
+			add("row", t.ahN < t.cn and L["At the Auction House (%d of %d had a price)"]:format(t.ahN, t.cn) or L["At the Auction House"], coins(t.ah))
+			if t.ahU == 0 then add("row", L["Best of the Two"], coins(t.alt)) end
 		end
-		if t.matsKnown then add("row", "Their Materials, Sold at the AH Now", coins(t.matsNet)) end
+		if t.matsKnown then add("row", L["Their Materials, Sold at the AH Now"], coins(t.matsNet)) end
 		if r.pending then
 			-- (B5-3) the last disenchant's loot may not all be in yet
 			-- (2.0.0-beta8, Shweep: "yes update DE helper lang too") these three notes said "No winner yet" and "No winner named"
-			add("note", "Can't compare yet: a disenchant is still collecting its loot.")
+			add("note", L["Can't compare yet: a disenchant is still collecting its loot."])
 		elseif t.gap then
 			-- (B5-4) the saved record lost part of itself when it was read
-			add("note", "Can't compare: part of the saved record couldn't be read.")
+			add("note", L["Can't compare: part of the saved record couldn't be read."])
 		elseif t.ahU > 0 then
 			-- the best sale isn't known for all of them: no Best of the Two, no winner (said where one could have been
 			-- named: with no auction prices at all, the line above about AH values is the whole story)
-			if r.ahOn then add("note", t.ahU == 1 and "Can't compare: 1 of these had no auction price when you disenchanted it."
-				or ("Can't compare: %d of these had no auction price when you disenchanted them."):format(t.ahU)) end
+			if r.ahOn then add("note", ns.LN("Can't compare: %d of these had no auction price when you disenchanted it.",
+				"Can't compare: %d of these had no auction price when you disenchanted them.", t.ahU):format(t.ahU)) end
 		elseif t.ahead then
-			if t.ahead > 0 then add("row", "Disenchanting Came Out Ahead By", coins(t.ahead))
-			elseif t.ahead < 0 then add("row", "Selling Would Have Paid More By", coins(-t.ahead))
-			else add("row", "Disenchanting and Selling Came Out Even") end
+			if t.ahead > 0 then add("row", L["Disenchanting Came Out Ahead By"], coins(t.ahead))
+			elseif t.ahead < 0 then add("row", L["Selling Would Have Paid More By"], coins(-t.ahead))
+			else add("row", L["Disenchanting and Selling Came Out Even"]) end
 		end
 	end
 	local b = r.best
 	if b then
 		add("gap")
-		add("head", "Most Valuable Item Disenchanted")
+		add("head", L["Most Valuable Item Disenchanted"])
 		local name = DE.PlainName(b.name) or DE.PlainName((itemInfo(b.id))) or ("Item " .. tostring(b.id))
-		local worth = (b.ah and b.ah >= (b.vendor or 0)) and ("AH, after its cut, " .. coins(b.ah)) or ("Vendor " .. coins(b.vendor))
+		local worth = (b.ah and b.ah >= (b.vendor or 0)) and L["AH, after its cut, %s"]:format(coins(b.ah)) or L["Vendor %s"]:format(coins(b.vendor))
 		add("row", ("%s%s|r"):format(hexOf(b.q or 1), name), worth, b.id)
 	end
-	return L, r
+	return lines, r
 end
 local function resultRow(f, i)
 	local R = f.results
@@ -2683,7 +2686,7 @@ function DE:Paint()
 		local below = f.empty.line
 		if heldN > 0 then
 			f.empty.held:ClearAllPoints(); f.empty.held:SetPoint("TOP", f.empty.line, "BOTTOM", 0, -8)
-			f.empty.held:SetText(("%d held back"):format(heldN))
+			f.empty.held:SetText(L["%d held back"]:format(heldN))
 			f.empty.heldInfo:ClearAllPoints(); f.empty.heldInfo:SetPoint("LEFT", f.empty.held, "RIGHT", 4, 0)
 			f.empty.heldShow:ClearAllPoints(); f.empty.heldShow:SetPoint("TOP", f.empty.held, "BOTTOM", 0, -8)   -- (1.11.0-beta6; beta7: centred under the count)
 			below = f.empty.heldShow
@@ -2699,26 +2702,26 @@ function DE:Paint()
 	local skippedNow = self:SkippedCount()
 	f.refresh:SetShown(skippedNow > 0)
 	-- (2.3.0-beta1, the plain-words pass, batch 1 #7)
-	f.refresh.tip = ("Bring back skipped items (%d skipped this session)"):format(skippedNow)
+	f.refresh.tip = L["Bring back skipped items (%d skipped this session)"]:format(skippedNow)
 	-- the current item
 	if cur then
 		f.cur:Show()
 		f.cur.icon:SetTexture(cur.rec.icon)
 		f.cur.hover.entry = cur   -- (2.3.0-beta3) its tooltip is this item's
 		f.cur.name:SetText(cur.name or ""); f.cur.name:SetTextColor(qcolor(cur.quality))
-		f.cur.values:SetText(("Vendor %s   AH %s   Mats %s"):format(self:ValueText(cur.vendor, "vendor"), self:ValueText(cur.ah, "ah", cur), self:ValueText(cur.mats, "mats", cur)))
+		f.cur.values:SetText(L["Vendor %s   AH %s   Mats %s"]:format(self:ValueText(cur.vendor, "vendor"), self:ValueText(cur.ah, "ah", cur), self:ValueText(cur.mats, "mats", cur)))
 		local vt = self.VERDICT_TEXT[cur.verdict] or ""
-		if cur.verdict == "de" and self:Leveling() then vt = vt .. " (for leveling)" end   -- (1.6.0-beta8)
-		if cur.basis then vt = vt .. (cur.basis == "yours" and ("  (from %d of your results)"):format(cur.n or 0) or "  (DE estimate)") end
+		if cur.verdict == "de" and self:Leveling() then vt = L["%s (for leveling)"]:format(vt) end   -- (1.6.0-beta8)
+		if cur.basis then vt = vt .. "  " .. (cur.basis == "yours" and L["(from %d of your results)"]:format(cur.n or 0) or L["(DE estimate)"]) end
 		-- (2.7.3) no recommendation without a price: nothing on this line (it was "No price yet for <material>"); the ?
 		-- on the line above says so, and the item's tooltip names what is missing
 		if cur.verdict == "unknown" then vt = "" end
 		-- (1.11.0-beta6) a held-back row says why in place of the recommendation; a piece the player offered says so
 		local isHeld = cur.held ~= nil
-		if isHeld then vt = "Held back: " .. (self.HELD_INFO[cur.held] and self.HELD_INFO[cur.held].text or cur.held)
+		if isHeld then vt = L["Held back: %s"]:format(self.HELD_INFO[cur.held] and self.HELD_INFO[cur.held].text or cur.held)
 		elseif cur.offered then
 			local base = cur.verdict ~= "unknown" and self.VERDICT_TEXT[cur.verdict] or ""
-			vt = (base ~= "" and base .. "  " or "") .. ("(offered by you: %s)"):format(cur.offered)
+			vt = (base ~= "" and base .. "  " or "") .. L["(offered by you: %s)"]:format(cur.offered)
 		end
 		f.cur.verdict:SetText(vt)
 		local b = self:Button()
@@ -2726,15 +2729,15 @@ function DE:Paint()
 		f.skip:ClearAllPoints(); f.skip:SetPoint("LEFT", isHeld and f.offer or b, "RIGHT", 6, 0)
 		if isHeld then
 			local how, cant = self:CanOffer(cur)
-			ns.View.GlobalOff(f.offer, not how, "Disenchant Anyway", cant, false)
+			ns.View.GlobalOff(f.offer, not how, L["Disenchant Anyway"], cant, false)
 		end
 		local lines, head, likelyBasis, _, parts = self:LikelyLines(cur.rec)
-		f.cur.likelyHead:SetText("Likely results")
+		f.cur.likelyHead:SetText(L["Likely results"])
 		-- (1.7.3-beta5) one row per material, its name a link to the item's tooltip; the plain line only says there's no table
 		-- (1.8.0) or, for an item with no table that's learning from your results, how far along it is
-		f.cur.likely:SetText(not lines and "No table for this item." or likelyBasis == "learning" and lines[1] or "")
+		f.cur.likely:SetText(not lines and L["No table for this item."] or likelyBasis == "learning" and lines[1] or "")
 		self:PaintLikely(parts)
-		f.cur.basis:SetText(head and (head:sub(1, 1):upper() .. head:sub(2)) or "")
+		f.cur.basis:SetText(head and ns.Capital(head) or "")
 		f.cur.rule:Show(); f.cur.likelyHead:Show(); f.cur.likely:Show(); f.cur.basis:Show(); f.cur.info:SetShown(head ~= nil)
 		f.junk:SetShown(not isHeld and cur.verdict == "vendor" and ns.Junk ~= nil and not ns.Junk:Marked(cur.itemID))   -- never a nudge toward junking something the AH pays for
 	else
@@ -2759,8 +2762,8 @@ function DE:Paint()
 		if e.heading then
 			r.entry, r.heading = nil, true
 			for c = 1, #r.cells do r.cells[c]:SetText("") end
-			r.cells[2]:SetText(("Held Back (%d)"):format(heldCount)); r.cells[2]:SetTextColor(1, 0.82, 0)
-			r.cells[6]:SetText(self.showHeld and "Hide" or "Show"); r.cells[6]:SetTextColor(1, 0.82, 0)
+			r.cells[2]:SetText(L["Held Back (%d)"]:format(heldCount)); r.cells[2]:SetTextColor(1, 0.82, 0)
+			r.cells[6]:SetText(self.showHeld and L["Hide"] or L["Show"]); r.cells[6]:SetTextColor(1, 0.82, 0)
 			r.chev:SetTexture(self.showHeld and "Interface\\AddOns\\BagSmith\\Media\\ui-chev-down.tga" or "Interface\\AddOns\\BagSmith\\Media\\ui-chev-right.tga")
 			r.chev:Show(); r.band:Show(); r.rule:Show()
 			r.lock:Hide(); r.dot:Hide(); r.hl:Hide(); r.dotFill:Hide()
@@ -2771,7 +2774,7 @@ function DE:Paint()
 			r.cells[3]:SetText(self:ValueText(e.vendor, "vendor"))
 			r.cells[4]:SetText(self:ValueText(e.ah, "ah", e))
 			r.cells[5]:SetText(self:ValueText(e.mats, "mats", e))
-			r.cells[6]:SetText(e.held and (self.HELD_INFO[e.held] and self.HELD_INFO[e.held].short or "Held back") or self.VERDICT_TEXT[e.verdict] or "")
+			r.cells[6]:SetText(e.held and (self.HELD_INFO[e.held] and self.HELD_INFO[e.held].short or L["Held back"]) or self.VERDICT_TEXT[e.verdict] or "")
 			if e.held then r.cells[6]:SetTextColor(1, 0.6, 0.25) else r.cells[6]:SetTextColor(1, 1, 1) end
 			r.chev:Hide(); r.band:Hide(); r.rule:Hide()
 			r.lock:SetShown(e.held ~= nil); r.dot:SetShown(e.held == nil)
@@ -2789,38 +2792,38 @@ function DE:Paint()
 	f.sub:SetShown(not empty)
 	if not known then
 		-- (2.3.0-beta1, the plain-words pass, batch 1 #12)
-		f.sub:SetText("This character can't disenchant. Disenchanting comes with the Enchanting profession.")
+		f.sub:SetText(L["This character can't disenchant. Disenchanting comes with the Enchanting profession."])
 	else
-		f.sub:SetText(("%d %s to consider.%s"):format(#entries, #entries == 1 and "item" or "items", skill and ("  Enchanting skill %d."):format(skill) or ""))
+		f.sub:SetText(ns.LN("%d item to consider.", "%d items to consider.", #entries):format(#entries) .. (skill and ("  " .. L["Enchanting skill %d."]:format(skill)) or ""))
 	end
 	local heldN = self.held and self.held.total or 0
 	f.heldLine:SetShown(heldN > 0 and not empty); f.heldInfo:SetShown(heldN > 0 and not empty)
 	if heldN > 0 then
 		f.heldLine:ClearAllPoints(); f.heldLine:SetPoint("LEFT", f.sub, "LEFT", (f.sub:GetStringWidth() or 120) + 10, 0)
-		f.heldLine:SetText(("%d held back"):format(heldN))
+		f.heldLine:SetText(L["%d held back"]:format(heldN))
 		f.heldInfo:ClearAllPoints(); f.heldInfo:SetPoint("LEFT", f.heldLine, "LEFT", (f.heldLine:GetStringWidth() or 60) + 4, 0)
-		f.heldInfo.title = "Not offered"; f.heldInfo.lines = ns.Why:Lines(self.held)
-		f.empty.heldInfo.title = "Not offered"; f.empty.heldInfo.lines = f.heldInfo.lines
+		f.heldInfo.title = L["Not offered"]; f.heldInfo.lines = ns.Why:Lines(self.held)
+		f.empty.heldInfo.title = L["Not offered"]; f.empty.heldInfo.lines = f.heldInfo.lines
 	end
 	local notes = {}
 	if empty then f.status:SetText(""); f.status:Hide(); return end
 	-- (2.3.0-beta1, the plain-words pass, batch 1 #13)
-	if not ahOn then notes[#notes + 1] = "Without Auctionator, Blackthornes Tradeskills or TradeSkillMaster, the helper only knows vendor prices, so it won't recommend anything." end
+	if not ahOn then notes[#notes + 1] = L["Without Auctionator, Blackthornes Tradeskills or TradeSkillMaster, the helper only knows vendor prices, so it won't recommend anything."] end
 	-- (2.3.0-beta1, the plain-words pass, batch 1 #14)
-	if GetCVar and (GetCVar("autoLootDefault") == "0" or GetCVar("autoLootDefault") == nil) then notes[#notes + 1] = "Auto Loot is off, so take the materials from the loot window after each disenchant." end
+	if GetCVar and (GetCVar("autoLootDefault") == "0" or GetCVar("autoLootDefault") == nil) then notes[#notes + 1] = L["Auto Loot is off, so take the materials from the loot window after each disenchant."] end
 	-- (1.11.0-beta4, Shweep: "can we somehow explain both") this sitting is "just now", since login is "this
 	-- session"; the second is only said when it is more than the first
 	do
 		local just, sess = self:JustNow()
-		if just > 0 and sess > just then notes[#notes + 1] = ("%d disenchanted just now, %d this session."):format(just, sess)
-		elseif sess > 0 then notes[#notes + 1] = ("%d disenchanted this session."):format(sess) end
+		if just > 0 and sess > just then notes[#notes + 1] = L["%d disenchanted just now, %d this session."]:format(just, sess)
+		elseif sess > 0 then notes[#notes + 1] = L["%d disenchanted this session."]:format(sess) end
 	end
 	-- (1.6.0-beta8) while leveling: how far to the next rank, and what that changes
 	do
 		local leveling, rank, cap = self:Leveling()
 		if leveling and ahOn then
-			notes[#notes + 1] = (rank and cap and rank < cap) and ("Leveling Enchanting (%d of %d): disenchanting is favored."):format(rank, cap)
-				or "Leveling Enchanting: disenchanting is favored."   -- (1.6.0-beta10, Shweep's wording)
+			notes[#notes + 1] = (rank and cap and rank < cap) and L["Leveling Enchanting (%d of %d): disenchanting is favored."]:format(rank, cap)
+				or L["Leveling Enchanting: disenchanting is favored."]   -- (1.6.0-beta10, Shweep's wording)
 		end
 	end
 	f.status:SetText(table.concat(notes, "  "))
@@ -2872,12 +2875,12 @@ end
 function DE:Show()
 	-- (2.0.0-beta8) "Settings > Disenchant Helper": the page has been one of its own, under Helpers, since 2.0.0-beta1;
 	-- this still sent the player to Settings > Automations > Disenchant Helper
-	if not (ns.db and ns.db.deEnabled) then ns:Print("Turn on the Disenchant Helper in Settings > Disenchant Helper first."); return end
+	if not (ns.db and ns.db.deEnabled) then ns:Print(L["Turn on the Disenchant Helper in Settings > Disenchant Helper first."]); return end
 	-- (1.5.6) closed in combat as far as the player can tell, and wanted again: it comes back as it was
 	if self.frame and self.frame.bsSoftClosed then self:Restore(); return end
 	-- in combat the game won't let a protected window be shown or moved: it doesn't open (or move) until combat ends
 	if InCombatLockdown() then
-		if not (self.frame and self.frame:IsShown()) then ns:Print("The Disenchant Helper can't open during combat.") end
+		if not (self.frame and self.frame:IsShown()) then ns:Print(L["The Disenchant Helper can't open during combat."]) end
 		return
 	end
 	local f = self:Frame()
@@ -3107,22 +3110,22 @@ function DE:OfferFrame()
 	if f then return f end
 	f = CreateFrame("Frame", "BagSmithDisenchantOffer", UIParent, "BackdropTemplate")
 	f.ctlBack = function() DE:OfferAnswer("later"); return true end   -- (2.5.0-beta14) B is Ask Later, as Escape is
-	f.ctlBackWord = function() return "Ask Later" end   -- (2.5.0-beta19) and its strip says so
+	f.ctlBackWord = function() return L["Ask Later"] end   -- (2.5.0-beta19) and its strip says so
 	if ns.Controller and ns.Controller.WatchWindow then ns.Controller:WatchWindow(f) end   -- (2.5.0-beta14) with a controller: handed over like the other windows
 	f:SetSize(440, 148); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
 	if f.SetToplevel then f:SetToplevel(true) end
 	f:SetMovable(true); f:RegisterForDrag("LeftButton"); f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
-	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", "Ask Later", function() DE:OfferAnswer("later") end)
+	f.closeX = ns.IconButton(f, "Interface\\AddOns\\BagSmith\\Media\\ui-close.tga", L["Ask Later"], function() DE:OfferAnswer("later") end)
 	ns.WindowCloseIcon(f.closeX)   -- (2.0.0-beta19) the larger X every window's close button wears
 	f.closeX:SetSize(18, 18); f.closeX:SetPoint("TOPRIGHT", -10, -10)
-	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 16, -14); f.title:SetText("Disenchant Helper")
+	f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 16, -14); f.title:SetText(L["Disenchant Helper"])
 	-- the icon at the left with a rule beside it, the text to the right
 	f.icon = f:CreateTexture(nil, "ARTWORK"); f.icon:SetSize(40, 40); f.icon:SetPoint("TOPLEFT", 20, -44); f.icon:SetTexture("Interface\\AddOns\\BagSmith\\Media\\ui-disenchant-large.tga")
 	f.rule = f:CreateTexture(nil, "ARTWORK"); f.rule:SetWidth(1); f.rule:SetPoint("TOPLEFT", 74, -42); f.rule:SetPoint("BOTTOMLEFT", 74, 44); f.rule:SetColorTexture(1, 1, 1, 0.15)
 	f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); f.text:SetPoint("TOPLEFT", 86, -42); f.text:SetPoint("TOPRIGHT", -16, -42); f.text:SetJustifyH("LEFT"); f.text:SetWordWrap(true)
 	-- (2.3.0-beta1, the plain-words pass, batch 1 #15 and audit #10)
-	f.text:SetText("This character can disenchant. Want the Disenchant Helper's button on your bags? It lists gear you could disenchant, takes you through it one click at a time, and its estimates get better as you disenchant.")
-	f.add = ns.TextButton(f, "Add Now", 100, function() DE:OfferAnswer("add") end); f.add:SetHeight(22); f.add:SetPoint("BOTTOMRIGHT", -16, 12)
+	f.text:SetText(L["This character can disenchant. Want the Disenchant Helper's button on your bags? It lists gear you could disenchant, takes you through it one click at a time, and its estimates get better as you disenchant."])
+	f.add = ns.TextButton(f, L["Add Now"], 100, function() DE:OfferAnswer("add") end); f.add:SetHeight(22); f.add:SetPoint("BOTTOMRIGHT", -16, 12)
 	f.add.primary = true   -- the one we hope for: drawn in the active (accent) state, in both skins
 	-- the quiet choices: plain muted text at the left of the same row, no button chrome
 	local function link(text, onClick)
@@ -3135,8 +3138,8 @@ function DE:OfferFrame()
 		b.isLink = true
 		return b
 	end
-	f.later = link("Ask Later", function() DE:OfferAnswer("later") end); f.later:SetPoint("BOTTOMLEFT", 86, 12)
-	f.never = link("Don't Ask Again", function() DE:OfferAnswer("never") end); f.never:SetPoint("LEFT", f.later, "RIGHT", 14, 0)
+	f.later = link(L["Ask Later"], function() DE:OfferAnswer("later") end); f.later:SetPoint("BOTTOMLEFT", 86, 12)
+	f.never = link(L["Don't Ask Again"], function() DE:OfferAnswer("never") end); f.never:SetPoint("LEFT", f.later, "RIGHT", 14, 0)
 	f.classicSpec = ns.Classic.DialogSpec(f, { hide = { f.closeX }, close = function() DE:OfferAnswer("later") end, restore = function() ns.Skins:ApplyBackdrop(f); local s = ns.Skins:Current(); f:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1) end })
 	ns.Skins:Register(f, function(fr)
 		ns.Skins:ApplyBackdrop(fr); local s = ns.Skins:Current(); fr:SetBackdropColor(s.bg[1], s.bg[2], s.bg[3], 1)
@@ -3162,7 +3165,7 @@ function DE:Offer()
 end
 function DE:OfferAnswer(what)
 	if self.offer then self.offer:Hide() end
-	if what == "add" then ns:Set("deEnabled", true); ns:Print("The Disenchant Helper is on: its button is beside the Gear Sets shield, and /bs de opens it too.")
+	if what == "add" then ns:Set("deEnabled", true); ns:Print(L["The Disenchant Helper is on: its button is beside the Gear Sets shield, and /bs de opens it too."])
 	elseif what == "never" then if ns.cdb then ns.cdb.deOfferDeclined = true end end
 	self.lastOfferAnswer = what
 end
@@ -3203,4 +3206,4 @@ ns:OnSignal("ADDON_READY", function()
 end)
 
 -- The keybinding clicks the secure button directly (a CLICK binding); its name for the Keybindings page.
-_G["BINDING_NAME_CLICK BagSmithDisenchantButton:LeftButton"] = "Disenchant Next Item"
+_G["BINDING_NAME_CLICK BagSmithDisenchantButton:LeftButton"] = L["Disenchant Next Item"]

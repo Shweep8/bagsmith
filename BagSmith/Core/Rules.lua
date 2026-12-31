@@ -25,19 +25,20 @@
 	know. Rules:Fits takes a third argument, true when a filter asks.
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local R = {}
 ns.Rules = R
 
 R.MAX_ROWS, R.MAX_VALUES = 12, 40
 
-local BIND = { bop = "Soulbound", boe = "Binds when equipped", bou = "Binds when used", none = "No binding" }
-local QUALITY = { [0] = "Poor", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Artifact", "Heirloom" }
+local BIND = { bop = L["Soulbound"], boe = L["Binds when equipped"], bou = L["Binds when used"], none = L["No binding"] }
+local QUALITY = { [0] = L["Poor"], L["Common"], L["Uncommon"], L["Rare"], L["Epic"], L["Legendary"], L["Artifact"], L["Heirloom"] }
 R.BIND_LABEL, R.QUALITY_LABEL = BIND, QUALITY
 
 -- Each key: its name, whether a saved value is sound, and the item's own answers (a list; nil while not known).
 R.KEYS = {
 	type = {
-		label = "Type",
+		label = L["Type"],
 		valid = function(v) return type(v) == "string" and #v <= 12 and (v:match("^%d+:%d+$") ~= nil or v:match("^%d+:%*$") ~= nil) end,
 		of = function(rec)
 			if type(rec.classID) ~= "number" then return nil end
@@ -47,7 +48,7 @@ R.KEYS = {
 		end,
 	},
 	slot = {
-		label = "Slot",
+		label = L["Slot"],
 		valid = function(v) return type(v) == "string" and #v <= 40 and v:match("^INVTYPE_[%u%d_]+$") ~= nil end,
 		of = function(rec)
 			local e = rec.equipLoc
@@ -57,13 +58,13 @@ R.KEYS = {
 		end,
 	},
 	quality = {
-		label = "Rarity",   -- (2.5.0-beta3, Shweep: "Rarity everywhere")
+		label = L["Rarity"],   -- (2.5.0-beta3, Shweep: "Rarity everywhere")
 		valid = function(v) return type(v) == "number" and v >= 0 and v <= 7 and v == math.floor(v) end,
 		-- (1.10.0-beta13, the beta12 audit's F5) a quality filled in for display while the game hasn't said is no answer
 		of = function(rec) if R.QualityKnown(rec) then return { rec.quality } end end,
 	},
 	bind = {
-		label = "Binding",
+		label = L["Binding"],
 		valid = function(v) return BIND[v] ~= nil end,
 		of = function(rec)
 			if rec.isBound then return { "bop" } end
@@ -77,18 +78,18 @@ R.KEYS = {
 -- (1.10.0-beta3) Number rules: one answer (not a list), and a row's two values are the range it must be inside.
 local function wholeTo(top) return function(v) return type(v) == "number" and v >= 0 and v <= top and v == math.floor(v) end end
 R.KEYS.ilvl = {
-	label = "Item Level", number = true, top = 9999, valid = wholeTo(9999),
+	label = L["Item Level"], number = true, top = 9999, valid = wholeTo(9999),
 	of = function(rec) if type(rec.ilvl) == "number" then return rec.ilvl end end,
 }
 -- What a vendor pays for one, in copper (0: it can't be sold). The top is 9999g 99s 99c.
 R.KEYS.price = {
-	label = "Vendor Value", number = true, money = true, top = 99999999, valid = wholeTo(99999999),
+	label = L["Vendor Value"], number = true, money = true, top = 99999999, valid = wholeTo(99999999),
 	of = function(rec) if type(rec.sellPrice) == "number" then return rec.sellPrice end end,
 }
 R.KEY_ORDER = { "type", "slot", "quality", "bind", "ilvl", "price" }
 -- (1.10.0-beta11) Five more facts about the item itself, from the mockup's Add a Rule list.
--- Name: the item's name contains one of the row's words, anywhere in it and whatever the capitals (plain letters;
--- an accented capital isn't folded). The words are what the player typed: never a pattern, never a color code.
+-- Name: the item's name contains one of the row's words, anywhere in it and whatever the capitals (2.8.0-beta1: the
+-- accented ones and the Russian ones too, ns.Lower). The words are what the player typed: never a pattern, never a color code.
 -- (1.10.0-beta13, the beta12 audit's F5) Until the game names an item, its row reads "Item 1234" (Core/Scanner.lua,
 -- which marks it nameUnknown). That is for showing, not a fact about the item: a Name rule answers nothing for it.
 -- (The text is checked too, for a row that was saved and read back without the mark.)
@@ -112,20 +113,20 @@ local function wordsOf(row)
 	local w = lowered[row]
 	if not w then
 		w = {}
-		for _, v in ipairs(row.v) do if type(v) == "string" then w[#w + 1] = v:lower() end end
+		for _, v in ipairs(row.v) do if type(v) == "string" then w[#w + 1] = ns.Lower(v) end end
 		lowered[row] = w
 	end
 	return w
 end
 R.KEYS.name = {
-	label = "Name", text = true, verbs = { "contains", "does not contain" },
+	label = L["Name"], text = true, verbs = { L["contains"], L["does not contain"] },
 	valid = function(v) return type(v) == "string" and #v <= 40 and v:match("%S") ~= nil and not v:find("[%c|]") end,
 	of = function(rec) if R.NameKnown(rec) then return { rec.name } end end,
 	-- true or false; nil while the item has no name yet
 	fits = function(row, rec)
 		local name = rec.name
 		if not R.NameKnown(rec) then return nil end
-		name = name:lower()
+		name = ns.Lower(name)
 		for _, word in ipairs(wordsOf(row)) do if name:find(word, 1, true) then return true end end
 		return false
 	end,
@@ -140,13 +141,13 @@ local function phrasesOf(row)
 	if not w then
 		w = {}
 		local U = ns.Usability
-		for _, v in ipairs(row.v) do if type(v) == "string" then local s = U and U.Words and U.Words(v) or v:lower(); if s ~= "" then w[#w + 1] = s end end end
+		for _, v in ipairs(row.v) do if type(v) == "string" then local s = U and U.Words and U.Words(v) or ns.Lower(v); if s ~= "" then w[#w + 1] = s end end end
 		phrased[row] = w
 	end
 	return w
 end
 R.KEYS.tip = {
-	label = "Tooltip", text = true, verbs = { "contains", "does not contain" },
+	label = L["Tooltip"], text = true, verbs = { L["contains"], L["does not contain"] },
 	valid = function(v) return type(v) == "string" and #v <= 40 and v:match("%S") ~= nil and not v:find("[%c|]") end,
 	of = function() return nil end,   -- (not a fact New Section From This Item offers)
 	fits = function(row, rec)
@@ -175,18 +176,18 @@ local function yesNo(label, answer)
 	}
 end
 -- Quest Item: the game marks it as one (it's needed for a quest, or starts one), as the Quest section reads it.
-R.KEYS.quest = yesNo("Quest Item", function(rec)
+R.KEYS.quest = yesNo(L["Quest Item"], function(rec)
 	if type(rec.classID) ~= "number" then return nil end
 	return (rec.isQuest or rec.classID == 12 or rec.bindType == 4) and true or false
 end)
 -- Crafting Material: the game's own "crafting reagent" mark.
-R.KEYS.mat = yesNo("Crafting Material", function(rec)
+R.KEYS.mat = yesNo(L["Crafting Material"], function(rec)
 	if rec.isCraftingReagent == nil then return nil end
 	return rec.isCraftingReagent and true or false
 end)
 -- Usable by Me: nothing your character can't meet (Core/Usability.lua, which reads the item's tooltip). It is about
 -- your character as well as the item, so the answer can change as you level or learn a skill; sections follow then.
-R.KEYS.usable = yesNo("Usable by Me", function(rec)
+R.KEYS.usable = yesNo(L["Usable by Me"], function(rec)
 	local U = ns.Usability
 	if not (U and U.Usable) then return nil end
 	return U:Usable(rec)
@@ -194,7 +195,7 @@ end)
 -- Food, Drink and Potions: BagSmith's own kinds of consumable (ns.CONS_KINDS, as Split Consumables uses them), which
 -- the game's types don't separate: food and drink share one type there.
 R.KEYS.cons = {
-	label = "Consumable",
+	label = L["Consumable"],
 	valid = function(v) return type(v) == "string" and ns.CONS_ID ~= nil and ns.CONS_ID[v] ~= nil end,
 	of = function(rec)
 		if type(rec.classID) ~= "number" then return nil end
@@ -207,7 +208,7 @@ R.KEYS.cons = {
 R.MORE_KEYS = { "name", "tip", "cons", "quest", "mat", "usable" }   -- (2.5.0-beta22: Tooltip)
 -- (1.10.0-beta4) For filters only: where an item is and how long it has been there. Never a section's.
 R.KEYS.sec = {
-	label = "Section", filterOnly = true,
+	label = L["Section"], filterOnly = true,
 	valid = function(v) return type(v) == "string" and v ~= "" and #v <= 40 end,
 	-- its section, and the section that one is a part of (Potions is part of Consumables)
 	-- (1.10.0-beta5) and, on the tab the filter is for, the section it's in there too: one that only shows on some
@@ -226,13 +227,13 @@ R.KEYS.sec = {
 	end,
 }
 R.KEYS.bag = {
-	label = "Bag", filterOnly = true,
+	label = L["Bag"], filterOnly = true,
 	valid = function(v) return type(v) == "string" and v ~= "" and #v <= 80 end,
 	of = function(rec) return { type(rec.where) == "string" and rec.where or "" } end,
 }
 -- Whole hours, 0 to 99; the item's own answer is exact (2.5 hours), so "at most 2" leaves it out.
 R.KEYS.age = {
-	label = "Time in Bags", number = true, filterOnly = true, top = 99, valid = wholeTo(99), unit = { "hour", "hours" },
+	label = L["Time in Bags"], number = true, filterOnly = true, top = 99, valid = wholeTo(99), unit = { ns.Mark"%d hour", ns.Mark"%d hours", L["hours"] },
 	of = function(rec) if type(rec.firstSeen) == "number" then return (time() - rec.firstSeen) / 3600 end end,
 }
 R.FILTER_KEYS = { "sec", "bag", "age" }
@@ -250,14 +251,14 @@ local function itemTree(label, field)
 		end,
 	}
 end
-R.KEYS.it_prof = itemTree("Used by My Professions", "prof")
-R.KEYS.it_quest = itemTree("Needed for a Quest", "quest")
-R.KEYS.it_upgrade = itemTree("An Upgrade for Me", "upgrade")
-R.KEYS.it_vendor = itemTree("Sold by Vendors", "vendor")
+R.KEYS.it_prof = itemTree(L["Used by My Professions"], "prof")
+R.KEYS.it_quest = itemTree(L["Needed for a Quest"], "quest")
+R.KEYS.it_upgrade = itemTree(L["An Upgrade for Me"], "upgrade")
+R.KEYS.it_vendor = itemTree(L["Sold by Vendors"], "vendor")
 -- Its advice can change with prices and with how many you hold, so it's a filter's rule only: a section never moves
 -- an item about as that changes.
 R.KEYS.it_advice = {
-	label = "ItemTree's Advice", addon = "ItemTree", filterOnly = true,
+	label = L["ItemTree's Advice"], addon = "ItemTree", filterOnly = true,
 	valid = function(v) return type(v) == "string" and #v <= 24 and v:match("^%l+$") ~= nil end,
 	of = function(rec)
 		local e = ns.ItemTree and ns.ItemTree:Facts(rec)
@@ -269,8 +270,8 @@ R.ADDON_KEYS = { "it_prof", "it_quest", "it_upgrade", "it_vendor", "it_advice" }
 -- ItemTree's own words for its advice, as it tags an item (keep, equip and vendor seen in game, 22 Nov; the rest are
 -- the tags its code names).
 R.ADVICE = { "keep", "equip", "use", "open", "auction", "vendor", "disenchant", "worthless" }
-local ADVICE_LABEL = { keep = "Keep", equip = "Equip", use = "Use", open = "Open", auction = "Auction", vendor = "Vendor",
-	disenchant = "Disenchant", worthless = "Worthless", pet = "Pet" }
+local ADVICE_LABEL = { keep = L["Keep"], equip = L["Equip"], use = L["Use"], open = L["Open"], auction = L["Auction"], vendor = L["Vendor"],
+	disenchant = L["Disenchant"], worthless = L["Worthless"], pet = L["Pet"] }
 
 -- A row's values as a set, built once for each row table (never stored in the row: rows are saved data).
 local sets = setmetatable({}, { __mode = "k" })
@@ -403,7 +404,7 @@ function R:TypeLabel(v)
 		if sub then subName = subName or (type(st) == "string" and st ~= "" and st or nil) end
 	end
 	local label
-	if not class then label = sub and ("Type %d:%d"):format(c, sub) or ("Type %d"):format(c)
+	if not class then label = sub and L["Type %d:%d"]:format(c, sub) or L["Type %d"]:format(c)
 	elseif not sub then label = class
 	elseif not subName or subName == class then label = class
 	else label = class .. ": " .. subName end
@@ -420,12 +421,12 @@ function R:ValueLabel(k, v)
 	elseif k == "bind" then return BIND[v] or tostring(v)
 	elseif k == "name" or k == "tip" then return ("\"%s\""):format(tostring(v))   -- (1.10.0-beta11) a word, as typed (2.5.0-beta22: Tooltip too)
 	elseif k == "cons" then
-		if v == "Other" then return "Other" end
+		if v == "Other" then return L["Other"] end
 		return (ns.CONS_LABEL and ns.CONS_LABEL[v]) or tostring(v)
 	elseif k == "it_advice" then
 		return ADVICE_LABEL[v] or (tostring(v):gsub("^%l", string.upper))
 	elseif R.KEYS[k] and R.KEYS[k].yesNo then
-		return v == "yes" and "Yes" or tostring(v)
+		return v == "yes" and L["Yes"] or tostring(v)
 	elseif k == "sec" then
 		-- (1.10.0-beta4) a section by its name: BagSmith's own, or yours (a deleted one keeps its id)
 		local label = (ns.CAT_LABEL and ns.CAT_LABEL[v]) or (ns.Sections and ns.Sections.IsCustom and ns.Sections:IsCustom(v) and ns.Sections:Label(v))
@@ -433,16 +434,16 @@ function R:ValueLabel(k, v)
 	end
 	return tostring(v)
 end
-function R:KeyLabel(k) local def = R.KEYS[k]; return def and def.label or "Another addon's rule" end
+function R:KeyLabel(k) local def = R.KEYS[k]; return def and def.label or L["Another addon's rule"] end
 -- "Type is Trade Goods: Cloth or Trade Goods: Leather", "Binding is not Soulbound"
 -- (1.10.0-beta3) Money in plain words: "1g 50s", "20c". A range in words: "is at least 30", "is between 1s and 5s".
 function R.Money(copper)
 	copper = math.max(0, math.floor(tonumber(copper) or 0))
 	local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
 	local parts = {}
-	if g > 0 then parts[#parts + 1] = ("%dg"):format(g) end
-	if s > 0 then parts[#parts + 1] = ("%ds"):format(s) end
-	if c > 0 or #parts == 0 then parts[#parts + 1] = ("%dc"):format(c) end
+	if g > 0 then parts[#parts + 1] = L["%dg"]:format(g) end
+	if s > 0 then parts[#parts + 1] = L["%ds"]:format(s) end
+	if c > 0 or #parts == 0 then parts[#parts + 1] = L["%dc"]:format(c) end
 	return table.concat(parts, " ")
 end
 function R:RangeText(k, lo, hi)
@@ -451,13 +452,13 @@ function R:RangeText(k, lo, hi)
 	local unit = def and def.unit
 	local function say(n, bare)
 		if def and def.money then return R.Money(n) end
-		if unit and not bare then return ("%d %s"):format(n, n == 1 and unit[1] or unit[2]) end
+		if unit and not bare then return ns.LN(unit[1], unit[2], n):format(n) end
 		return ("%d"):format(n)
 	end
-	if def and hi >= def.top then return "is at least " .. say(lo) end
-	if lo == hi then return "is " .. say(lo) end
-	if lo <= 0 then return "is at most " .. say(hi) end
-	return ("is between %s and %s"):format(say(lo, true), say(hi))
+	if def and hi >= def.top then return L["is at least %s"]:format(say(lo)) end
+	if lo == hi then return L["is %s"]:format(say(lo)) end
+	if lo <= 0 then return L["is at most %s"]:format(say(hi)) end
+	return L["is between %s and %s"]:format(say(lo, true), say(hi))
 end
 function R:RowText(row)
 	if not usable(row) then return "" end
@@ -473,10 +474,10 @@ function R:RowText(row)
 		local name = self:ValueLabel(row.k, v)
 		if not said[name] then said[name] = true; names[#names + 1] = name end
 	end
-	local list = #names <= 2 and table.concat(names, " or ") or (table.concat(names, ", ", 1, #names - 1) .. " or " .. names[#names])
+	local list = ns.OrList(names)
 	-- (1.10.0-beta11) a key with words of its own: "Name contains ..."
 	local verbs = def and def.verbs
-	return ("%s %s %s"):format(self:KeyLabel(row.k), row.n and (verbs and verbs[2] or "is not") or (verbs and verbs[1] or "is"), list)
+	return ("%s %s %s"):format(self:KeyLabel(row.k), row.n and (verbs and verbs[2] or L["is not"]) or (verbs and verbs[1] or L["is"]), list)
 end
 -- One line for a section's rules: "Type is Trade Goods: Cloth"; with more rows, "Fits all: A; B" or "Fits any: A; B".
 function R:Summary(rules)
@@ -484,7 +485,7 @@ function R:Summary(rules)
 	local parts = {}
 	for _, row in ipairs(rules.rows) do if usable(row) then parts[#parts + 1] = self:RowText(row) end end
 	if #parts == 1 then return parts[1] end
-	return (rules.mode == "any" and "Fits any: " or "Fits all: ") .. table.concat(parts, "; ")
+	return (rules.mode == "any" and L["Fits any: %s"] or L["Fits all: %s"]):format(table.concat(parts, "; "))
 end
 
 -- What an item says about itself, for "New Section From This Item": { k, v, label, text } for each fact it has.
@@ -522,19 +523,19 @@ function R:FactsOf(rec)
 		out[#out + 1] = { k = "cons", v = kind[1], label = R.KEYS.cons.label, text = self:ValueLabel("cons", kind[1]) }
 	end
 	for _, k in ipairs({ "quest", "mat" }) do
-		if yes(k) then out[#out + 1] = { k = k, v = "yes", label = R.KEYS[k].label, text = "Yes" } end
+		if yes(k) then out[#out + 1] = { k = k, v = "yes", label = R.KEYS[k].label, text = L["Yes"] } end
 	end
 	if rec.classID == 2 or rec.classID == 4 or rec.classID == 9 then
 		local have = R.KEYS.usable.of(rec)
 		if type(have) == "table" then
 			local usable = have[1] == "yes"
-			out[#out + 1] = { k = "usable", v = "yes", n = (not usable) or nil, label = R.KEYS.usable.label, text = usable and "Yes" or "No" }
+			out[#out + 1] = { k = "usable", v = "yes", n = (not usable) or nil, label = R.KEYS.usable.label, text = usable and L["Yes"] or L["No"] }
 		end
 	end
 	local IT = ns.ItemTree
 	if IT and IT.Enabled and IT:Enabled() then
 		for _, k in ipairs({ "it_prof", "it_quest", "it_upgrade", "it_vendor" }) do
-			if yes(k) then out[#out + 1] = { k = k, v = "yes", label = R.KEYS[k].label, text = "Yes", addon = "ItemTree" } end
+			if yes(k) then out[#out + 1] = { k = k, v = "yes", label = R.KEYS[k].label, text = L["Yes"], addon = "ItemTree" } end
 		end
 	end
 	return out
@@ -626,7 +627,7 @@ function R:Options(k)
 		-- (1.10.0-beta6)
 		for _, word in ipairs(R.ADVICE) do out[#out + 1] = { label = ADVICE_LABEL[word], v = { word } } end
 	elseif R.KEYS[k] and R.KEYS[k].yesNo then
-		out[1] = { label = "Yes", v = { "yes" } }
+		out[1] = { label = L["Yes"], v = { "yes" } }
 	end
 	return out
 end

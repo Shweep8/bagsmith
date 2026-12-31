@@ -53,7 +53,7 @@ end
 do
 	local n, M, pad, N = S.boot({ skin = "modern" })
 	local P = n.SettingsPanel
-	local block = io.open("BagSmith/Frames/SettingsPanel.lua"):read("*a"):match("local PAGES = (%b{})")
+	local block = dofile("tests/plainwords.lua")(io.open("BagSmith/Frames/SettingsPanel.lua"):read("*a")):match("local PAGES = (%b{})")
 	local pages = 0
 	for id, name in block:gmatch('{ "([%w_]+)", "([^"]+)"') do
 		P:Open(id); settle(M)

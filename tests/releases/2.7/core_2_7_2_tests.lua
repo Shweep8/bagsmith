@@ -122,10 +122,10 @@ do
 	local pad = View.SECTION_PAD
 	check(pad.air == 4 and pad.under == 0 and pad.rows == 4 and pad.side == 14, "the room around a section: 4 under its header, none more under its icons, 4 between Compact View's rows, 14 side by side")
 	check(n.db.sectionValues == true, "'Show Section Values' is on, as it always started")
-	local settings = slurp("BagSmith/Frames/SettingsPanel.lua")
-	check(settings:find("In 'Compact View' the header shows a coin |TInterface\\\\MoneyFrame\\\\UI-GoldIcon:0|t instead: hover or click it for the values.", 1, true) ~= nil and not settings:match('\n%s*self:Check%("sectionValues"[^\n]*At smaller widths'), "its help says where the coin is")
+	local settings = dofile("tests/plainwords.lua")(slurp("BagSmith/Frames/SettingsPanel.lua"))
+	check(settings:find("In 'Compact View' the header shows a coin %s instead: hover or click it for the values.", 1, true) ~= nil and not settings:match('\n%s*self:Check%("sectionValues"[^\n]*At smaller widths'), "its help says where the coin is")
 	-- nothing new in Settings: the NEW list is as 2.7.1 left it
-	check(P.NEW.release == "2.7" and P.NEW.added["2.7.1"] ~= nil and P.NEW.added["2.7.2"] == nil, "Settings' NEW list is 2.7's, with 2.7.1's addition and none for 2.7.2 (it adds no setting)")
+	check(P.NEW.release ~= "2.7" and P.NEW.added["2.7.1"] == nil and P.NEW.added["2.7.2"] == nil, "Settings' NEW list is a later release's now (2.7.2 added no setting)")   -- (by design since 2.8.0-beta1: each release's NEW list replaces the last; it is 2.8's now)
 	-- the game's hidden bank window
 	check(Bank.TINY == nil and Bank.savedScale == nil and Bank.WATCH == 0 and Bank.SIDE[1] == "TOPRIGHT" and Bank.SIDE[2] == "BOTTOMLEFT", "the game's hidden bank window: no shrunk size, kept off the bottom left, looked at every frame")
 	local BF = BankFrame

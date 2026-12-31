@@ -11,9 +11,15 @@
 	BagSmith's. A font the client can't load (LibSharedMedia also lists the game's own, not all on every client) isn't
 	offered, and a font that's no longer there falls back to the game's. Changing a font object updates every text made from it, so a change is live; windows lay out again to
 	measure the new widths. The number fonts on item icons stay as they are: they're sized to the icon.
+
+	(2.8.0-beta1) With BagSmith in a language written in letters the game's own language doesn't use (Russian on an
+	English client), the copies are font families: a file for each alphabet, as the game's own fonts are. The chosen face
+	is for the game's letters, and the others come from the game's own files. See "The letters" in Core/Locale.lua.
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
+local Locale = ns.Locale
 local Fonts = {}
 ns.Fonts = Fonts
 
@@ -150,7 +156,7 @@ end
 
 -- The choices for the Font setting: the game's font first, then every font another addon shares, by name.
 function Fonts:Choices()
-	local out = { { key = "", label = "Default Font" } }   -- (1.8.0-beta21, Shweep: was "Game Font")
+	local out = { { key = "", label = L["Default Font"] } }   -- (1.8.0-beta21, Shweep: was "Game Font")
 	local lib = lsm()
 	if lib and lib.List then
 		local ok, list = pcall(lib.List, lib, "font")
@@ -172,19 +178,63 @@ function Fonts:PathOf(key)
 	return path and self:Usable(path) and path or nil
 end
 
+-- (2.8.0-beta1) Whether the copies are families (above): asked once, since the language only changes with a reload.
+local families
+function Fonts:Families()
+	if families == nil then families = (Locale and type(CreateFontFamily) == "function" and Locale:OtherAlphabet() ~= nil) or false end
+	return families
+end
+-- The file and size one of the game's templates has for an alphabet: Chinese letters are drawn larger than the rest.
+local function memberOf(template, alphabet)
+	local game = _G[template]
+	if game and game.GetFontObjectForAlphabet then
+		local ok, own = pcall(game.GetFontObjectForAlphabet, game, alphabet)
+		if ok and own and own.GetFont then
+			local path, size = own:GetFont()
+			if path and size then return path, size end
+		end
+	end
+	return Locale.FILES[alphabet], base[template] and base[template][2] or 12
+end
+-- A new font object under a name: a family with every alphabet in it, or a plain one.
+local function newFont(name, template)
+	if _G[name] then return _G[name] end
+	if Fonts:Families() then
+		local members, b = {}, base[template]
+		for i, alphabet in ipairs(Locale.ALPHABETS) do
+			local path, size = memberOf(template, alphabet)
+			members[i] = { alphabet = alphabet, file = path, height = size, flags = b and b[3] or "" }
+		end
+		local ok, f = pcall(CreateFontFamily, name, members)
+		if ok and f then f.bsFamily = true; return f end
+	end
+	return CreateFont(name)
+end
 -- One of BagSmith's font objects in the chosen face (or the game's) at a size. (1.9.0-beta19, Shweep's /run on Forever) A
 -- font object takes a file the game hasn't drawn yet (SetFont answers nil and reads it back): the texts made from it ask
 -- for the file as they draw. Only a refusal (an error, or false) puts the game's face back.
-local function setFace(f, gamePath, size, flags)
-	local path = Fonts:Path()
+local function setOne(f, path, gamePath, size, flags)
 	local ok, res = pcall(f.SetFont, f, path or gamePath, size, flags or "")
 	if path and (not ok or res == false) then pcall(f.SetFont, f, gamePath, size, flags or "") end   -- (the game's face)
 end
-local function apply(template)
+local function setFace(f, template, scale)
 	local b = base[template]
+	local function px(size) return math.max(6, math.floor(size * scale + 0.5)) end
+	if not (f.bsFamily and f.GetFontObjectForAlphabet) then return setOne(f, Fonts:Path(), b[1], px(b[2]), b[3]) end
+	-- (2.8.0-beta1) a family: each alphabet's own font. The chosen face is for the letters the game itself is in.
+	local own = Locale:Alphabet(Locale.game)
+	for _, alphabet in ipairs(Locale.ALPHABETS) do
+		local ok, member = pcall(f.GetFontObjectForAlphabet, f, alphabet)
+		if ok and member and member.SetFont then
+			local path, size = memberOf(template, alphabet)
+			setOne(member, alphabet == own and Fonts:Path() or nil, path, px(size), b[3])
+		end
+	end
+end
+local function apply(template)
 	local f = _G["BagSmithFont_" .. template]
-	if not (b and f and f.SetFont) then return end
-	setFace(f, b[1], math.max(6, math.floor(b[2] * Fonts:Scale() + 0.5)), b[3])
+	if not (base[template] and f and f.SetFont) then return end
+	setFace(f, template, Fonts:Scale())
 end
 
 -- The BagSmith copy of one of the game's templates, made on first use; the template itself when a copy can't be made.
@@ -196,14 +246,14 @@ function Fonts:Name(template)
 	if not (game and game.GetFont and type(CreateFont) == "function") then return template end
 	local path, size, flags = game:GetFont()
 	if not (path and size) then return template end
-	local f = _G[name] or CreateFont(name)
+	base[template] = { path, size, flags }
+	local f = newFont(name, template)
 	-- (1.8.0-beta19) Built from scratch, never with CopyFontObject: a copy can share the game's own font underneath, so
 	-- sizing the copy resized the game's text everywhere (FlareUI 6.3 hit it on Forever: buff timers, window titles and
 	-- quest text). Only the face, size, color and shadow are taken.
 	if game.GetTextColor and f.SetTextColor then f:SetTextColor(game:GetTextColor()) end
 	if game.GetShadowColor and f.SetShadowColor then f:SetShadowColor(game:GetShadowColor()) end
 	if game.GetShadowOffset and f.SetShadowOffset then f:SetShadowOffset(game:GetShadowOffset()) end
-	base[template] = { path, size, flags }
 	apply(template)
 	return name
 end
@@ -212,27 +262,32 @@ end
 function Fonts:Px(px) return math.max(6, math.floor((px or 10) * self:Scale() + 0.5)) end
 -- A height that holds text: grows with Text Size above 100%, never shrinks below its own size.
 function Fonts:Grow(px) return math.floor((px or 0) * math.max(1, self:Scale()) + 0.5) end
--- The file and flags of a BagSmith copy (for text set to its own size in the same face).
+-- The file and flags of a BagSmith copy (for text set to its own size in the same face). nil while the copies are
+-- families: a text given one file has only that file's letters, so it keeps its font object instead.
 function Fonts:Face(template)
 	local name = self:Name(template)
+	if self:Families() then return nil end
 	local f = _G[name]
 	if f and f.GetFont then local path, _, flags = f:GetFont(); return path, flags end
 	return STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", ""
 end
+-- A template's size for the rows that hold it: the larger of the game's letters and the language's.
+local function sizeOf(template, usual)
+	local size = base[template] and base[template][2] or usual
+	if Fonts:Families() then size = math.max(size, (select(2, memberOf(template, Locale:OtherAlphabet())))) end
+	return size
+end
 -- The height a List row needs for its text: the row font's size and 10 px of air (20 at 100%, under every Row Height).
 function Fonts:RowNeed()
-	local b = base.GameFontHighlightSmall
-	return math.floor((b and b[2] or 10) * self:Scale() + 0.5) + 10
+	return math.floor(sizeOf("GameFontHighlightSmall", 10) * self:Scale() + 0.5) + 10
 end
 -- (2.7.2-beta1) The height a section's header needs for one line: its title's size and 8 of air (20 at 100%).
 function Fonts:LaneNeed()
-	local b = base.GameFontNormal
-	return math.floor((b and b[2] or 12) * self:Scale() + 0.5) + 8
+	return math.floor(sizeOf("GameFontNormal", 12) * self:Scale() + 0.5) + 8
 end
 -- (2.7.2-beta2) The height a line of values takes under a section's name: the small text's size and 4 of air (14 at 100%).
 function Fonts:LaneLineNeed()
-	local b = base.GameFontHighlightSmall
-	return math.floor((b and b[2] or 10) * self:Scale() + 0.5) + 4
+	return math.floor(sizeOf("GameFontHighlightSmall", 10) * self:Scale() + 0.5) + 4
 end
 
 -- (1.9.0-beta8, Shweep: Footer Text Size) the footer's own copies (BagSmithFooterFont_<template>): the same face as
@@ -247,12 +302,12 @@ local function applyFooter(template)
 	local b = base[template]
 	local f = _G["BagSmithFooterFont_" .. template]
 	if not (b and f and f.SetFont) then return end
-	setFace(f, b[1], math.max(6, math.floor(b[2] * Fonts:FooterScale() + 0.5)), b[3])
+	setFace(f, template, Fonts:FooterScale())
 end
 -- A copy of a game template under another name, its color and shadow taken from the game's.
 local function makeCopy(name, template)
 	local game = _G[template]
-	local f = _G[name] or CreateFont(name)
+	local f = newFont(name, template)
 	if game and game.GetTextColor and f.SetTextColor then f:SetTextColor(game:GetTextColor()) end
 	if game and game.GetShadowColor and f.SetShadowColor then f:SetShadowColor(game:GetShadowColor()) end
 	if game and game.GetShadowOffset and f.SetShadowOffset then f:SetShadowOffset(game:GetShadowOffset()) end
@@ -277,7 +332,7 @@ local function applyOwnSize(template)
 	local b = base[template]
 	local f = _G["BagSmithFaceFont_" .. template]
 	if not (b and f and f.SetFont) then return end
-	setFace(f, b[1], b[2], b[3])
+	setFace(f, template, 1)
 end
 function Fonts:FaceName(template)
 	if self:Name(template) == template then return template end   -- (no copy can be made: the game's)

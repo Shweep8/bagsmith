@@ -1,4 +1,5 @@
 local _, ns = ...
+local L = ns.L
 
 -- Icon corners (1.5.0). Each corner of an item icon (Icons view, bag windows, the bank, copies, other characters'
 -- bags) has a priority list of widgets, BagSmith's own and other addons'. Per item, the first widget in the list
@@ -20,7 +21,7 @@ local C = {}
 ns.Corners = C
 
 C.CORNERS = { "top_left", "top_right", "bottom_left", "bottom_right" }
-C.LABEL = { top_left = "Top Left", top_right = "Top Right", bottom_left = "Bottom Left", bottom_right = "Bottom Right" }
+C.LABEL = { top_left = L["Top Left"], top_right = L["Top Right"], bottom_left = L["Bottom Left"], bottom_right = L["Bottom Right"] }
 local POINT = { top_left = "TOPLEFT", top_right = "TOPRIGHT", bottom_left = "BOTTOMLEFT", bottom_right = "BOTTOMRIGHT" }
 local SIGN = { top_left = { 1, -1 }, top_right = { -1, -1 }, bottom_left = { 1, 1 }, bottom_right = { -1, 1 } }
 C.DEFAULTS = { top_left = { "quest_start", "junk" }, top_right = { "item_level" }, bottom_left = { "pawn", "equipment_set" }, bottom_right = { "quantity" } }
@@ -44,18 +45,18 @@ local function builtin(id, label, region, test, inset, extra, insetRow)
 end
 -- (1.5.0-beta6) BagSmith's marks sit flush in their corner (they were 1 px in, plus the art's own empty margin,
 -- which read as pushed toward the middle); other addons' marks keep the usual 2 px.
-builtin("junk", "Junk Coin", function(b) return b.junkCoin end,
+builtin("junk", L["Junk Coin"], function(b) return b.junkCoin end,
 	function(b, rec) return ns.Junk and ns.Junk:IsJunk(rec) and true or false end, { 0, 0 })
 -- (1.5.0-beta6) the item level sits flush in its corner, like the stack count: a number's own text box already
 -- leaves a small gap around the digits (it was 2 px in and 1 px down, which read as pushed toward the middle)
-builtin("item_level", "Item Level", function(b) return b.ilvlText end,
+builtin("item_level", L["Item Level"], function(b) return b.ilvlText end,
 	function(b, rec) return ns.Buttons:ItemLevelShows(b, rec) end, { 0, 0 })
 -- (2.2.0-beta1) the upgrade addon in use's arrow, Pawn's or another's (Core/Pawn.lua); the id stays "pawn"
-builtin("pawn", "Upgrade Arrow", function(b) return b.pawnArrow end,
+builtin("pawn", L["Upgrade Arrow"], function(b) return b.pawnArrow end,
 	function(b) return b.pawnUp and true or false end, { 0, 0 })
-builtin("equipment_set", "Gear Set Shield", function(b) return b.linkMark end,
+builtin("equipment_set", L["Gear Set Shield"], function(b) return b.linkMark end,
 	function(b) return b.linkOn and true or false end, { 0, 0 }, function(b) return b.linkCount end)
-builtin("quantity", "Stack Count", function(b) return b.Count end,
+builtin("quantity", L["Stack Count"], function(b) return b.Count end,
 	function(b, rec) return (rec.count or 0) > 1 and (b.mode ~= "row" or b.countOnIcon) and true or false end, { 0, 0 }, nil, { -2, -1 })
 -- (1.6.0) Quest Starter (a player's request): the game's yellow "available quest" mark on an item that begins a quest you
 -- haven't accepted (Scanner: rec.questStart). BagSmith hides the item template's own quest overlay (Buttons.lua), so
@@ -86,17 +87,17 @@ local function questMark(b)
 end
 local function questShade(b) questMark(b); return b.questShade end
 C.QUEST_ART = QUEST_ART
-builtin("quest_start", "Quest Starter", questMark, function(b, rec) return rec and rec.questStart and true or false end, { 0, 0 }, questShade)
-C.COLUMN_NOTE = { item_level = "In List view the item level shows in its column, so the next mark in this corner takes its place.",
-	quantity = "In List view the stack count shows in the Qty column, so the next mark in this corner takes its place (if you hide that column, it shows here instead)." }
+builtin("quest_start", L["Quest Starter"], questMark, function(b, rec) return rec and rec.questStart and true or false end, { 0, 0 }, questShade)
+C.COLUMN_NOTE = { item_level = L["In List view the item level shows in its column, so the next mark in this corner takes its place."],
+	quantity = L["In List view the stack count shows in the Qty column, so the next mark in this corner takes its place (if you hide that column, it shows here instead)."] }
 
 -- Why a built-in shows nothing, for the Corners settings (nil when it can show).
 function C:BuiltinNote(id)
 	local db = ns.db or {}
-	if id == "item_level" and not db.iconItemLevel then return "Off: turn on Item Level (ilvl) under Marks above" end
+	if id == "item_level" and not db.iconItemLevel then return L["Off: turn on Item Level (ilvl) under Marks above"] end
 	-- (2.2.0-beta1) any upgrade addon (Settings > Addon Sources > Gear Upgrades)
-	if id == "pawn" and not (ns.Pawn and ns.Pawn.Present and ns.Pawn:Present()) then return "Shows when an upgrade addon is installed (see Addon Sources)" end
-	if id == "equipment_set" and db.gearSetSections == false then return "Off: turn on Show Gear Sets as Sections" end
+	if id == "pawn" and not (ns.Pawn and ns.Pawn.Present and ns.Pawn:Present()) then return L["Shows when an upgrade addon is installed (see Addon Sources)"] end
+	if id == "equipment_set" and db.gearSetSections == false then return L["Off: turn on Show Gear Sets as Sections"] end
 	return nil
 end
 
@@ -409,7 +410,7 @@ function C:Failed(id, w, err)
 	if ns.Debug then ns:Debug("Icon corner %s failed: %s", id, tostring(err)) end
 	if w.errors >= C.MAX_ERRORS and not w.broken then
 		w.broken = true
-		ns:Print("The icon corner \"%s\" from another addon kept failing, so it's off until you reload.", w.label)
+		ns:Print(L["The icon corner \"%s\" from another addon kept failing, so it's off until you reload."], w.label)
 	end
 end
 
@@ -580,7 +581,7 @@ end
 -- item). mode: "cell" (Icons view) or "row" (List view: Item Level steps aside, Stack Count unless the Qty column
 -- is hidden).
 ------------------------------------------------------------------------
-C.SAMPLE = { itemID = 0, name = "Sample Item", icon = "Interface\\Icons\\INV_Chest_Cloth_17", quality = 2, count = 20, ilvl = 24,
+C.SAMPLE = { itemID = 0, name = L["Sample Item"], icon = "Interface\\Icons\\INV_Chest_Cloth_17", quality = 2, count = 20, ilvl = 24,
 	classID = 4, subclassID = 1, cached = true, display = true }
 function C:RowCountOnIcon()
 	local cols = ns.db and ns.db.cols
@@ -706,7 +707,7 @@ local function refuse(id, why)
 	if ns.Debug then ns:Debug("RegisterCornerWidget refused: %s", why) end
 	if not refusedSaid[key] and ns.Print then
 		refusedSaid[key] = true
-		ns:Print("An addon's icon mark (%s) couldn't be added to Icon Corners: %s.", type(id) == "string" and id ~= "" and id or "no id", why)
+		ns:Print("An addon's icon mark (%s) couldn't be added to Icon Corners: %s.", type(id) == "string" and id ~= "" and id or "no id", why)   -- english: for that addon's author
 	end
 	return false
 end

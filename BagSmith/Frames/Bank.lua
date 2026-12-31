@@ -13,6 +13,7 @@
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
 local Skins = ns.Skins
 local Bank = {}
 ns.Bank = Bank
@@ -229,22 +230,22 @@ local function slotTooltip(btn)
 		if btn.invID and GetInventoryItemLink("player", btn.invID) then
 			GameTooltip:SetInventoryItem("player", btn.invID)
 		else
-			ns.TipText(GameTooltip, "Empty Bank Bag Slot", 1, 1, 1)
-			ns.TipLine(GameTooltip, "Drop a bag here", 0.6, 0.6, 0.6)
+			ns.TipText(GameTooltip, L["Empty Bank Bag Slot"], 1, 1, 1)
+			ns.TipLine(GameTooltip, L["Drop a bag here"], 0.6, 0.6, 0.6)
 		end
 		-- (2.4.0-beta1, as the bags strip) its free slots, and what a special bag holds
 		local info = btn.bag and ns.bagInfo[btn.bag]
 		if info and (info.size or 0) > 0 then
-			local text = ("%d of %d slots free"):format(info.free or 0, info.size)
+			local text = L["%d of %d slots free"]:format(info.free or 0, info.size)
 			if ns.BagBar then ns.BagBar:InfoLine(text) else ns.TipLine(GameTooltip, text, 0.6, 0.6, 0.6) end   -- (2.4.0-beta4) soft brown
 			if ns.BagBar then ns.BagBar:HoldsLine(btn.bag) end
 		end
 	elseif btn.forSale then
-		ns.TipText(GameTooltip, "Bank Bag Slot for Sale", 1, 1, 1)
-		ns.TipLine(GameTooltip, "Click to buy for " .. (btn.cost and GetMoneyString(btn.cost, true) or "?"), 0.6, 0.6, 0.6)
+		ns.TipText(GameTooltip, L["Bank Bag Slot for Sale"], 1, 1, 1)
+		ns.TipLine(GameTooltip, L["Click to buy for %s"]:format(btn.cost and GetMoneyString(btn.cost, true) or "?"), 0.6, 0.6, 0.6)
 	else
-		ns.TipText(GameTooltip, "Bank Bag Slot", 1, 1, 1)
-		ns.TipLine(GameTooltip, "Buy the earlier slots first", 0.6, 0.6, 0.6)
+		ns.TipText(GameTooltip, L["Bank Bag Slot"], 1, 1, 1)
+		ns.TipLine(GameTooltip, L["Buy the earlier slots first"], 0.6, 0.6, 0.6)
 	end
 	GameTooltip:Show()
 end
@@ -256,7 +257,7 @@ local function slotClick(btn, button)
 		-- player can buy there, and say so.
 		Bank:Reveal()
 		-- (2.3.0-beta1, the plain-words pass, batch 2 #13)
-		ns:Print("Blizzard's bank window is open now. Buy the bank slot there.")
+		ns:Print(L["Blizzard's bank window is open now. Buy the bank slot there."])
 		return
 	end
 	if not btn.invID then return end
@@ -348,9 +349,9 @@ function Bank:FillBar(bar)
 		bar.freeHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	end
 	local purchased, max, cost, canBuy = self:Info()
-	bar.label:SetText("Bank Bags")
+	bar.label:SetText(L["Bank Bags"])
 	bar.label:SetTextColor(Skins:Color("accent"))
-	bar.hint:SetText(("%d of %d slots%s"):format(purchased, max, (canBuy and cost) and (", next " .. GetMoneyString(cost, true)) or ""))
+	bar.hint:SetText((canBuy and cost) and L["%d of %d slots, next %s"]:format(purchased, max, GetMoneyString(cost, true)) or L["%d of %d slots"]:format(purchased, max))
 	bar.hint:SetTextColor(Skins:Color("muted"))
 	bar.label:Show(); bar.hint:Show()
 	local x = math.max(bar.label:GetStringWidth(), bar.hint:GetStringWidth()) + 24

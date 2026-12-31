@@ -17,6 +17,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # Only text, pictures, fonts and sounds belong here: a downloaded package or an archive is a mistake.
+      - name: No stray files
+        run: |
+          if git ls-files | grep -Ei '\.(whl|zip|gz|tgz|7z|rar|exe|dll|so|dmg|pkg|iso)$'; then
+            echo "These files don't belong in the repository."; exit 1
+          fi
+      - name: Check the translations
+        run: |
+          python3 tools/locales.py check
+          python3 tests/tools/test_locales.py
       - name: Install lupa (Lua 5.1 for Python)
         run: pip install "lupa>=2.8,<3"
       - name: Run the suite

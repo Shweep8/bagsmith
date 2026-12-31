@@ -14,11 +14,12 @@
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
 local Inv = {}
 ns.Inventory = Inv
 
 Inv.PLACES = { "bags", "bank", "equipped" }
-Inv.PLACE_LABEL = { bags = "Bags", bank = "Bank", equipped = "Equipped" }
+Inv.PLACE_LABEL = { bags = L["Bags"], bank = L["Bank"], equipped = L["Equipped"] }
 Inv.COUNT_COLOR = { 0.55, 0.78, 1 }   -- the counts' soft blue (as the screenshot Shweep sent)
 
 local others, mine = nil, nil   -- itemID -> { [charKey] = { bags = n, bank = n, equipped = n } }
@@ -136,7 +137,7 @@ function Inv:AddTooltipLines(tip, itemID)
 	local br, bg, bb = unpack(self.COUNT_COLOR)
 	if tip.AddLine then tip:AddLine(" ") end
 	if tip.AddDoubleLine then
-		tip:AddDoubleLine("Inventory", ("Total: %d"):format(total), 1, 0.82, 0, br, bg, bb)
+		tip:AddDoubleLine(L["Inventory"], L["Total: %d"]:format(total), 1, 0.82, 0, br, bg, bb)
 		for _, e in ipairs(list) do
 			local r, g, b = ns.ClassColor(e.class)
 			tip:AddDoubleLine(self.ClassIcon(e.class) .. hex(r, g, b) .. (e.name or "?") .. "|r", self.Places(e), 1, 1, 1, br, bg, bb)
@@ -382,11 +383,11 @@ function Inv:BuildGlobalRecords(all, only)
 		if g.repScore < 3 and g.requery and tonumber(rec.itemID) then waitingIDs[tonumber(rec.itemID)] = true end
 		rec.display, rec.cached, rec.global, rec.maxStack, rec.isNew = true, true, true, 1, nil
 		if #g.charList == 1 then rec.who, rec.whoClass = g.charList[1].name, g.charList[1].class
-		else rec.who = ("%d characters"):format(#g.charList) end
+		else rec.who = L["%d characters"]:format(#g.charList) end
 		local labels = {}
 		for _, p in ipairs(self.PLACES) do if g.places[p] then labels[#labels + 1] = self.PLACE_LABEL[p] end end
 		rec.where = table.concat(labels, ", ")
-		rec.displayWhy = "In Global Inventory: every item on your characters, read only."
+		rec.displayWhy = L["In Global Inventory: every item on your characters, read only."]
 		-- (1.9.0-beta6) its section by BagSmith's defaults: no character's moves, splits or junk marks
 		if ns.Sections then
 			local cat = ns:WithDefaultSections(function() return ns.Sections:OwnCategory(rec) end) or rec.cat
@@ -395,7 +396,7 @@ function Inv:BuildGlobalRecords(all, only)
 		-- (1.9.0-beta3, Shweep) the accordion: an item more than one character has opens into a row per character (their
 		-- class icon and name first, indented; their count and places)
 		if #g.charList > 1 then
-			rec.displayWhy = "Click to see each character's."
+			rec.displayWhy = L["Click to see each character's."]
 			local kids = {}
 			for _, c in ipairs(g.charList) do
 				local pc = g.per[c.key]
@@ -406,7 +407,7 @@ function Inv:BuildGlobalRecords(all, only)
 				local where = {}
 				for _, p in ipairs(self.PLACES) do if pc.places[p] then where[#where + 1] = self.PLACE_LABEL[p] end end
 				kid.where = table.concat(where, ", ")
-				kid.displayWhy = ("%s has %d (%s)."):format(c.name or "?", pc.count, kid.where)
+				kid.displayWhy = L["%s has %d (%s)."]:format(c.name or "?", pc.count, kid.where)
 				kids[#kids + 1] = kid
 			end
 			rec.globalKids = kids
@@ -447,14 +448,14 @@ local function coins(v) return (GetMoneyString and GetMoneyString(v or 0, true))
 function Inv:AddGoldLines(tip)
 	local account = IsShiftKeyDown and IsShiftKeyDown() and true or false
 	local list, total = self:Gold(account)
-	tip:AddDoubleLine(account and "Account-wide gold" or "Realm-wide gold", coins(total), 1, 0.82, 0, 1, 1, 1)
+	tip:AddDoubleLine(account and L["Account-wide gold"] or L["Realm-wide gold"], coins(total), 1, 0.82, 0, 1, 1, 1)
 	for _, e in ipairs(list) do
 		local r, g, b = ns.ClassColor(e.class)
 		tip:AddDoubleLine(self.ClassIcon(e.class) .. hex(r, g, b) .. (e.name or "?") .. "|r", coins(e.gold), 1, 1, 1, 1, 1, 1)
 	end
 	-- (beta2, Shweep) what Shift does, always said, small and dim
 	if not account then
-		tip:AddLine("Shift - See all Rulesets", 0.5, 0.5, 0.5)
+		tip:AddLine(L["Shift - See all Rulesets"], 0.5, 0.5, 0.5)
 		Inv.SmallLine(tip)
 	end
 end

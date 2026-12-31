@@ -5,20 +5,21 @@
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
 local DB_VERSION = 2
 local DEFAULT_PROFILE = "Default"
 
 -- (2.5.0-beta22, Shweep: a built-in "Library Books" section, "yes, and yes 2.5") LibraryBooks: Forever's library
 -- collection books, which the game calls reagents (Core/Classify.lua tells them apart by their tooltip)
 ns.CATS = { "Gear", "Consumables", "Reagents", "LibraryBooks", "TradeGoods", "Recipes", "Quest", "Tokens", "Keys", "Junk", "Other" }
-ns.CAT_LABEL = { Gear = "Gear", Consumables = "Consumables", Reagents = "Reagents", LibraryBooks = "Library Books", TradeGoods = "Trade Goods",
-	Recipes = "Recipes", Quest = "Quest", Tokens = "Tokens", Keys = "Keys", Junk = "Junk", Other = "Other" }
+ns.CAT_LABEL = { Gear = L["Gear"], Consumables = L["Consumables"], Reagents = L["Reagents"], LibraryBooks = L["Library Books"], TradeGoods = L["Trade Goods"],
+	Recipes = L["Recipes"], Quest = L["Quest"], Tokens = L["Tokens"], Keys = L["Keys"], Junk = L["Junk"], Other = L["Other"] }
 -- (1.5.0-beta9) Split Consumables: the sections Consumables can split into, by the game's own consumable types
 -- (Food and Drink share the game's "Food & Drink" type; the item's use spell tells them apart). Each counts as part
 -- of Consumables for the Consumables tab and category filters (ns.PARENT_CAT).
 ns.CONS_KINDS = { "Food", "Drink", "Potion", "Elixir", "Flask", "Scroll", "Bandage", "Enhance", "Other" }
-ns.CONS_LABEL = { Food = "Food", Drink = "Drink", Potion = "Potions", Elixir = "Elixirs", Flask = "Flasks", Scroll = "Scrolls",
-	Bandage = "Bandages", Enhance = "Item Enhancements", Other = "Consumables: Other" }   -- (1.7.0-beta10, Shweep: was "Other Consumables", to match Gear: Other)
+ns.CONS_LABEL = { Food = L["Food"], Drink = L["Drink"], Potion = L["Potions"], Elixir = L["Elixirs"], Flask = L["Flasks"], Scroll = L["Scrolls"],
+	Bandage = L["Bandages"], Enhance = L["Item Enhancements"], Other = L["Consumables: Other"] }   -- (1.7.0-beta10, Shweep: was "Other Consumables", to match Gear: Other)
 ns.CONS_ID, ns.PARENT_CAT = {}, {}
 for _, k in ipairs(ns.CONS_KINDS) do
 	local id = "Cons" .. k
@@ -28,16 +29,16 @@ end
 -- bound since: a BoE you equipped) goes to Gear: Soulbound; bind on equip, not yet bound, to Gear: BoE; binds when used,
 -- or doesn't bind, stays in Gear. Each counts as part of Gear for the Gear tab and category filters (ns.PARENT_CAT).
 ns.GEAR_KINDS = { "Soulbound", "BoE" }
-ns.GEAR_LABEL = { Soulbound = "Gear: Soulbound", BoE = "Gear: BoE" }
+ns.GEAR_LABEL = { Soulbound = L["Gear: Soulbound"], BoE = L["Gear: BoE"] }
 ns.GEAR_ID = {}
 for _, k in ipairs(ns.GEAR_KINDS) do
 	local id = "Gear" .. k
 	ns.GEAR_ID[k] = id; ns.CAT_LABEL[id] = ns.GEAR_LABEL[k]; ns.PARENT_CAT[id] = "Gear"
 end
-ns.COLS = { { "c", "Qty" }, { "il", "iLvl" }, { "rq", "Req lvl" }, { "t", "Type" }, { "sl", "Slot" }, { "bd", "Bind" }, { "v", "Vendor" }, { "w", "Where" }, { "age", "Age" }, { "ah", "AH Price" }, { "fv", "Favorite" }, { "cc", "Currency" }, { "jk", "Junk" } }
+ns.COLS = { { "c", L["Qty"] }, { "il", L["iLvl"] }, { "rq", L["Req lvl"] }, { "t", L["Type"] }, { "sl", L["Slot"] }, { "bd", L["Bind"] }, { "v", L["Vendor"] }, { "w", L["Where"] }, { "age", L["Age"] }, { "ah", L["AH Price"] }, { "fv", L["Favorite"] }, { "cc", L["Currency"] }, { "jk", L["Junk"] } }
 ns.COL_LABEL = {}
 for _, c in ipairs(ns.COLS) do ns.COL_LABEL[c[1]] = c[2] end
-ns.COL_LABEL.who = "Who"   -- (1.9.0-beta2) Global Inventory's own column (not offered in Bag Columns)
+ns.COL_LABEL.who = L["Who"]   -- (1.9.0-beta2) Global Inventory's own column (not offered in Bag Columns)
 -- (1.12.0-beta1) Columns that show another addon's answer about an item (Core/Columns.lua; each is registered by its
 -- own module, which also gives its label). Their keys are saved in the same lists as the columns above, so the load
 -- check below has to know them before any module has registered: listed here. Not in ns.COLS: nothing about them is
@@ -54,7 +55,7 @@ function ns.AddonColKey(key) return type(key) == "string" and #key <= 42 and key
 -- Where and Vendor are fixed; AH Price is one of these, greyed without a price source as in Bag Columns.
 ns.GLOBAL_COLS = { "c", "il", "rq", "t", "sl", "bd", "ah" }
 ns.BASE_TABS = { "All", "Gear", "Consumables", "TradeGoods", "Quest", "Junk", "GearSets", "Bank" }
-ns.TAB_LABEL = { All = "All", Recent = "Recent", Gear = "Gear", GearSets = "Gear Sets", Consumables = "Consumables", TradeGoods = "Trade Goods", Quest = "Quest", Junk = "Junk", Bank = "Bank" }
+ns.TAB_LABEL = { All = L["All"], Recent = L["Recent"], Gear = L["Gear"], GearSets = L["Gear Sets"], Consumables = L["Consumables"], TradeGoods = L["Trade Goods"], Quest = L["Quest"], Junk = L["Junk"], Bank = L["Bank"] }
 -- Tabs the bank window doesn't have (its own Bank tab is the window itself; gear sets are equipped from your bags).
 local NOT_BANK_TABS = { Bank = true, GearSets = true }
 -- (issue #35) BagSmith's tabs that are there only once you turn them on, never in BASE_TABS: Recent (Settings >
@@ -733,19 +734,19 @@ end
 -- each character keeps its own copy, BagSmithCharDB.own[profile][key]; defaults below). The keys
 -- that go together move together: moved items name custom sections; tab order and hidden tabs name sheets.
 ns.PROFILE_PARTS = {
-	{ key = "Favorites", label = "Favorites", help = "The items you've starred.", keys = { "favItems" }, shared = false },
+	{ key = "Favorites", label = L["Favorites"], help = L["The items you've starred."], keys = { "favItems" }, shared = false },
 	-- (1.12.2, Shweep: "please fix that") The next section number, sectionNextId, is no longer one of Custom
 	-- Sections' keys: it stays with the profile, one counter for every character using it, so two characters' own
 	-- sections never get the same number (Section Order, hidden and collapsed sections and sheets name a section by
 	-- its number, and can be shared while the sections are not). It was listed here since 1.8.0, and being a number
 	-- where every other key of a part is a table, it made unticking Custom Sections raise an error in Own:Apply, after
 	-- which BagSmith did not finish loading on any character using that profile.
-	{ key = "Sections", label = "Custom Sections", help = "Your own sections, and the items you've moved from one section to another.", keys = { "customSections", "sectionMoves" } },
-	{ key = "PinnedSections", label = "Pinned Sections", help = "Which sections are pinned to the top.", keys = { "pinnedSections" }, shared = false },
-	{ key = "SectionOrder", label = "Section Order and Hidden Sections", help = "The order of your sections, and the ones you've hidden.", keys = { "laneOrder", "sectionHide" } },
-	{ key = "Currencies", label = "Custom Currencies", help = "The items you track as currencies.", keys = { "customCurrencies" }, shared = false },
-	{ key = "PinnedCurrencies", label = "Pinned Currencies", help = "The currencies pinned to the footer, and the ones you've unpinned.", keys = { "fav", "blizzUnpinned" }, shared = false },
-	{ key = "Sheets", label = "Custom Tabs", help = "The tabs you saved for the bags and the bank, and the order of all your tabs.", keys = { "sheets", "bankSheets", "tabOrder", "hiddenTabs", "bankTabOrder", "bankHiddenTabs", "tabIcons" } },   -- (2.0.0-beta2) tabIcons: the icons of BagSmith's own tabs go with the sheets
+	{ key = "Sections", label = L["Custom Sections"], help = L["Your own sections, and the items you've moved from one section to another."], keys = { "customSections", "sectionMoves" } },
+	{ key = "PinnedSections", label = L["Pinned Sections"], help = L["Which sections are pinned to the top."], keys = { "pinnedSections" }, shared = false },
+	{ key = "SectionOrder", label = L["Section Order and Hidden Sections"], help = L["The order of your sections, and the ones you've hidden."], keys = { "laneOrder", "sectionHide" } },
+	{ key = "Currencies", label = L["Custom Currencies"], help = L["The items you track as currencies."], keys = { "customCurrencies" }, shared = false },
+	{ key = "PinnedCurrencies", label = L["Pinned Currencies"], help = L["The currencies pinned to the footer, and the ones you've unpinned."], keys = { "fav", "blizzUnpinned" }, shared = false },
+	{ key = "Sheets", label = L["Custom Tabs"], help = L["The tabs you saved for the bags and the bank, and the order of all your tabs."], keys = { "sheets", "bankSheets", "tabOrder", "hiddenTabs", "bankTabOrder", "bankHiddenTabs", "tabIcons" } },   -- (2.0.0-beta2) tabIcons: the icons of BagSmith's own tabs go with the sheets
 }
 -- (beta8, Shweep) Favorites, Pinned Sections, Custom Currencies and Pinned Currencies are each character's own unless
 -- the profile shares them; the rest are shared. A profile saved before 1.8 has no choice saved, so it takes these: on
@@ -1206,6 +1207,8 @@ local function loadDB(saved)
 	-- The last What's New version seen, per account. Saved data from before
 	-- What's New existed counts as "seen nothing yet"; no saved data at all
 	-- (a first install) stays empty and is marked seen once loaded.
+	-- (2.8.0-beta1) the language BagSmith is in, for every character (Core/Locale.lua); nil: the game's
+	if type(saved) == "table" and type(saved.language) == "string" and saved.language:find("^%a%a?%a?%a?%a?%a?$") then db.language = saved.language end
 	if type(saved) == "table" then db.whatsNewSeen = type(saved.whatsNewSeen) == "string" and saved.whatsNewSeen or "0.0.0" end
 	-- (2.6.0-beta7, the self-audit, finding 5) The bag finder's record (Frames/BagBar.lua): the game build it last walked the
 	-- item list for, and the bag names that build doesn't know. Dropped here, "not again in this build" lasted a session
@@ -1502,7 +1505,7 @@ local function activate()
 end
 function Profiles:Use(name)
 	name = cleanName(name)
-	if not name then return false, "Profile names must be 1 to 32 characters." end
+	if not name then return false, L["Profile names must be 1 to 32 characters."] end
 	if name ~= self:Active() then ns.ui.collapseReset = true end   -- a real switch
 	if not BagSmithDB.profiles[name] then
 		local fresh = fixTabs(copy(ns.db))
@@ -1517,7 +1520,7 @@ end
 -- Profile Sharing: a decoded code becomes a new profile (never overwrites);
 -- it goes through the same checks as saved settings at login.
 function Profiles:Import(name, data)
-	if type(data) ~= "table" then return nil, "That code is damaged." end
+	if type(data) ~= "table" then return nil, L["That code is damaged."] end
 	name = cleanName(name) or "Imported"
 	local base, n = name, 2
 	while BagSmithDB.profiles[name] do
@@ -1533,8 +1536,8 @@ end
 function Profiles:CopyFrom(name)
 	name = cleanName(name)
 	local src = name and BagSmithDB.profiles[name]
-	if not src then return false, "No profile named " .. tostring(name) .. "." end
-	if name == ns.profileName then return false, "That is already the active profile." end
+	if not src then return false, L["No profile named %s."]:format(tostring(name)) end
+	if name == ns.profileName then return false, L["That is already the active profile."] end
 	Own:Forget(ns.profileName)   -- (beta8) this character's own copies take the copied profile's too
 	BagSmithDB.profiles[ns.profileName] = copy(src)
 	-- (beta16) replaced content is a new identity: every character's own copies start again from it
@@ -1545,8 +1548,8 @@ function Profiles:CopyFrom(name)
 end
 function Profiles:Delete(name)
 	name = cleanName(name)
-	if not name or not BagSmithDB.profiles[name] then return false, "No profile named " .. tostring(name) .. "." end
-	if name == DEFAULT_PROFILE then return false, "The Default profile cannot be deleted." end
+	if not name or not BagSmithDB.profiles[name] then return false, L["No profile named %s."]:format(tostring(name)) end
+	if name == DEFAULT_PROFILE then return false, L["The Default profile cannot be deleted."] end
 	if name == self:Active() then ns.ui.collapseReset = true end   -- this character falls back to Default
 	Own:Forget(name)   -- (beta16) this character's copies of it go; other characters' go at their next login
 	BagSmithDB.profiles[name] = nil
@@ -1556,7 +1559,7 @@ function Profiles:Delete(name)
 end
 function Profiles:Reset(name)
 	name = name or ns.profileName
-	if not BagSmithDB.profiles[name] then return false, "No profile named " .. tostring(name) .. "." end
+	if not BagSmithDB.profiles[name] then return false, L["No profile named %s."]:format(tostring(name)) end
 	if name == self:Active() then ns.ui.collapseReset = true end   -- the active profile is replaced
 	Own:Forget(name)   -- (beta8) and this character's own copies of its parts start again from the reset profile
 	BagSmithDB.profiles[name] = fixTabs(copy(DEFAULTS))
@@ -1592,7 +1595,7 @@ ns:On("ADDON_LOADED", function(name)
 	validateOwn(cdb)   -- (1.8.0-beta7) this character's own copies of parts its profile doesn't share
 	Own:Apply()
 	-- (2.3.0-beta1, the plain-words pass, batch 2 #10)
-	if repaired then ns:Print("Some saved settings weren't valid, so they're back to their defaults.") end
+	if repaired then ns:Print(L["Some saved settings weren't valid, so they're back to their defaults."]) end
 	ns.loaded = true
 	ns:Fire("ADDON_READY")
 	ns:Fire("PROFILE_ACTIVATED")

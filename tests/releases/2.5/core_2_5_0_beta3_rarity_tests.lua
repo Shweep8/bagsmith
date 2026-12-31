@@ -36,7 +36,7 @@ n.Window:Show(); M.runTimers()
 local V = n.Window.main
 check(V.btnSort and V.btnSort.label and (V.btnSort.label.text or ""):find("Rarity", 1, true) ~= nil, "the toolbar's sort button: Rarity (" .. tostring(V.btnSort and V.btnSort.label and V.btnSort.label.text) .. ")")
 check(n.Rules and n.Rules.KEYS and n.Rules.KEYS.quality and n.Rules.KEYS.quality.label == "Rarity", "a custom section's rule field: Rarity")
-check(slurp("BagSmith/Frames/Popups.lua"):find('heading("Rarity")', 1, true) ~= nil, "the Filter panel's heading: Rarity")
+check(dofile("tests/plainwords.lua")(slurp("BagSmith/Frames/Popups.lua")):find('heading("Rarity")', 1, true) ~= nil, "the Filter panel's heading: Rarity")
 -- /bs sort: rarity works, quality still works, the help says rarity
 local function said(text) for _, l in ipairs(M.log) do if l:find(text, 1, true) then return true end end return false end
 n.db.sort = "name"

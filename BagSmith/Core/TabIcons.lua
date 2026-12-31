@@ -20,6 +20,7 @@
 --]]
 local ADDON, ns = ...
 ns.filesRead = ns.filesRead or {}; ns.filesRead["Core/TabIcons.lua"] = true   -- (2.0.0-beta17) this file was read: Core/Init.lua's load check
+local L = ns.L
 local T = {}
 ns.TabIcons = T
 
@@ -62,13 +63,13 @@ function T:For(id, view) return self:Chosen(id, view) or self:Default(id) end
 
 -- Choose a tab's icon; nil puts it back to its default. Returns true, or false and why.
 function T:Set(id, icon, view)
-	if icon ~= nil and not ns.IconOK(icon) then return false, "That isn't an icon." end
+	if icon ~= nil and not ns.IconOK(icon) then return false, L["That isn't an icon."] end
 	if ns.TAB_LABEL[id] then
 		ns.db.tabIcons = ns.db.tabIcons or {}
 		ns.db.tabIcons[id] = icon
 	else
 		local s = sheetRecord(id, view)
-		if not s then return false, "No tab named " .. tostring(id) .. "." end
+		if not s then return false, L["No tab named %s."]:format(tostring(id)) end
 		s.i = icon
 	end
 	if icon then
@@ -204,7 +205,7 @@ local function readItem(id)
 		local k = T.kindAt[key]
 		if not k then
 			-- "Weapon: Daggers"; a kind whose two names are one ("Quest", "Key") says it once
-			local a, b = tostring(itemType or "Other"), tostring(itemSub or "Other")
+			local a, b = tostring(itemType or L["Other"]), tostring(itemSub or L["Other"])
 			k = { class = class, sub = sub, label = (a == b) and a or (a .. ": " .. b), icons = {}, seen = {} }
 			T.kindAt[key] = k
 			T.kinds[#T.kinds + 1] = k
@@ -233,7 +234,7 @@ local function readSpell(id)
 	local icon
 	if C_Spell and C_Spell.GetSpellTexture then icon = C_Spell.GetSpellTexture(id) elseif GetSpellTexture then icon = GetSpellTexture(id) elseif GetSpellInfo then icon = select(3, GetSpellInfo(id)) end
 	if ns.IconOK(icon) then
-		local low = tostring(name):lower()
+		local low = ns.Lower(tostring(name))
 		local had = T.spellNames[icon]
 		if not had then
 			T.spellNames[icon] = low
@@ -328,7 +329,7 @@ function T:Search(text, whenDone)
 	local typed = self:Typed(text)
 	if typed then add(list, seen, typed) end
 	local words = {}
-	for w in tostring(text or ""):lower():gmatch("%S+") do words[#words + 1] = w end
+	for w in ns.Lower(tostring(text or "")):gmatch("%S+") do words[#words + 1] = w end
 	if #words == 0 then return list, true, 1, false end
 	local function has(hay)
 		for _, w in ipairs(words) do if not hay:find(w, 1, true) then return false end end
@@ -336,7 +337,7 @@ function T:Search(text, whenDone)
 	end
 	for _, it in ipairs(self:KnownItems()) do
 		for name in pairs(it.names) do
-			if has(name:lower()) then add(list, seen, it.icon, name) end
+			if has(ns.Lower(name)) then add(list, seen, it.icon, name) end
 		end
 	end
 	local done, at, failed = self:Spells(whenDone)

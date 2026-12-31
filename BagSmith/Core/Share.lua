@@ -15,6 +15,7 @@
 	s<len>:<bytes> = string, n<number>; = number, T / F = true / false.
 --]]
 local ADDON, ns = ...
+local L = ns.L
 local Share = {}
 ns.Share = Share
 
@@ -162,32 +163,32 @@ end
 function Share:Export(name)
 	name = name or ns.profileName
 	local prof = BagSmithDB and BagSmithDB.profiles and BagSmithDB.profiles[name]
-	if not prof then return nil, "No profile named " .. tostring(name) .. "." end
+	if not prof then return nil, L["No profile named %s."]:format(tostring(name)) end
 	local copy = {}
 	for k, v in pairs(prof) do if k ~= "debug" and k ~= "profileId" and k ~= "profileIdLegacy" then copy[k] = v end end   -- a tester's debug switch never travels; (1.8.0-beta16) nor a profile's identity
 	local out = {}
 	local ok, err = pcall(serialize, copy, out, 0)
-	if not ok then return nil, "Couldn't make a code for this profile (" .. tostring(err) .. ")." end
+	if not ok then return nil, L["Couldn't make a code for this profile (%s)."]:format(tostring(err)) end
 	local body = encode(table.concat(out))
 	local code = PREFIX .. body .. ":" .. checksum(body)
-	if #code > MAX_LEN then return nil, "This profile is too large to share as a code." end
+	if #code > MAX_LEN then return nil, L["This profile is too large to share as a code."] end
 	return code
 end
 
 -- Read a code: the profile table, or nil and a plain message.
 function Share:Decode(code)
 	code = tostring(code or ""):gsub("^%s+", ""):gsub("%s+$", "")
-	if code == "" then return nil, "Paste a profile code first." end
-	if #code > MAX_LEN then return nil, "That code is too long to be a BagSmith profile." end
+	if code == "" then return nil, L["Paste a profile code first."] end
+	if #code > MAX_LEN then return nil, L["That code is too long to be a BagSmith profile."] end
 	local ver, body, sum = code:match("^BS(%d+):([%w%+/=%s]+):(%x+)$")
-	if not ver then return nil, "That isn't a BagSmith profile code." end
-	if tonumber(ver) > VERSION then return nil, "That code is from a newer BagSmith. Update BagSmith to import it." end
+	if not ver then return nil, L["That isn't a BagSmith profile code."] end
+	if tonumber(ver) > VERSION then return nil, L["That code is from a newer BagSmith. Update BagSmith to import it."] end
 	body = body:gsub("%s", "")
-	if checksum(body) ~= sum:lower() then return nil, "That code is damaged (it may have been cut off when copied)." end
+	if checksum(body) ~= sum:lower() then return nil, L["That code is damaged (it may have been cut off when copied)."] end
 	local raw = decode(body)
-	if not raw then return nil, "That code is damaged." end
+	if not raw then return nil, L["That code is damaged."] end
 	local ok, data = pcall(parse, raw)
-	if not ok or type(data) ~= "table" then return nil, "That code is damaged." end
+	if not ok or type(data) ~= "table" then return nil, L["That code is damaged."] end
 	return data
 end
 

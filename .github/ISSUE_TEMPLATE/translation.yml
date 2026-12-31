@@ -1,0 +1,54 @@
+name: Translation
+description: Offer a translation, send one, or fix a line that reads badly.
+title: "[Translation] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping with BagSmith in your language. [TRANSLATING.md](https://github.com/Shweep8/bagsmith/blob/dev/TRANSLATING.md) explains how it all works.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - German (deDE)
+        - Spanish (esES)
+        - Latin American Spanish (esMX)
+        - French (frFR)
+        - Korean (koKR)
+        - Brazilian Portuguese (ptBR)
+        - Russian (ruRU)
+        - Simplified Chinese (zhCN)
+        - Traditional Chinese (zhTW)
+        - Another one
+    validations:
+      required: true
+  - type: dropdown
+    id: what
+    attributes:
+      label: What would you like to do?
+      options:
+        - Fix a line that reads badly or is wrong
+        - Send a translation (attach the file below)
+        - Translate a language, or part of it
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: For a line, say what it says now, what it should say, and where you saw it. A screenshot helps. To send a translation, drag the file in here. GitHub takes it as .txt or in a .zip.
+    validations:
+      required: true
+  - type: input
+    id: thanks
+    attributes:
+      label: The name to thank you by
+      description: It goes in the release's notes and in Settings > About & Support. Leave it empty if you'd rather not.
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Before you send it
+      options:
+        - label: This is my own work, and Shweep may use, change and share it as part of BagSmith, as "Licence for contributions" in CONTRIBUTING.md says.
+          required: true

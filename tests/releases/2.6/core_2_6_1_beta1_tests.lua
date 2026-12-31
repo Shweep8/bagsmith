@@ -215,7 +215,7 @@ do
 	local a, c = row("hideBlizzBagBar"), row("hideBlizzBagsBtn")
 	check(a and c, "the card holds Hide the Blizzard's Bags Button, with Hide Blizzard's Bag Bar")
 	check(a and c and -(a.points[1][5]) < -(c.points[1][5]), "after it")
-	local src = readAll("BagSmith/Frames/SettingsPanel.lua")
+	local src = dofile("tests/plainwords.lua")(readAll("BagSmith/Frames/SettingsPanel.lua"))
 	check(src:find([[self:Check("hideBlizzBagsBtn", "Hide the Blizzard's Bags Button", "Hides the 'Blizzard's Bags' button at the top right of your bags.")]], 1, true),   -- (by design since 2.6.1-beta2: Shweep, "the setting description is hard to understand for this": it names the button and where it is)
 		"its label and help, in Settings' words")
 	if c then

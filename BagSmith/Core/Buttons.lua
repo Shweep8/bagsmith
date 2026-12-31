@@ -15,6 +15,7 @@
 --]]
 
 local ADDON, ns = ...
+local L = ns.L
 local Buttons = {}
 ns.Buttons = Buttons
 
@@ -628,8 +629,8 @@ function Buttons:PlaceKebab(b, x)
 			kebabAlpha(self:GetParent())
 			if not ns.HelpTipsOK() then return end
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-			ns.TipText(GameTooltip, "Item menu", 1, 1, 1)
-			ns.TipLine(GameTooltip, "Move to Section, Favorite, Mark as Junk, Track as Currency", 0.8, 0.8, 0.8, true)
+			ns.TipText(GameTooltip, L["Item menu"], 1, 1, 1)
+			ns.TipLine(GameTooltip, L["Move to Section, Favorite, Mark as Junk, Track as Currency"], 0.8, 0.8, 0.8, true)
 			GameTooltip:Show()
 		end)
 		k:SetScript("OnLeave", function(self) GameTooltip:Hide(); kebabAlpha(self:GetParent()) end)
@@ -925,15 +926,15 @@ function Buttons.AddTooltipExtras(tip)
 	-- In more than one gear set: it's one item, shown in each set's section.
 	local sets = ns.GearSets and ns.GearSets:Showing() and ns.GearSets:SetsOf(rec)
 	if sets and #sets > 1 then
-		local names = table.concat(sets, ", ", 1, #sets - 1) .. " and " .. sets[#sets]
-		ns.TipLine(tip, ("In gear sets %s: one item, shown in each set."):format(names), 0.6, 0.85, 1, true)
+		local names = ns.AndList(sets)
+		ns.TipLine(tip, L["In gear sets %s: one item, shown in each set."]:format(names), 0.6, 0.85, 1, true)
 	end
 	-- A live merged row at the bank: right-click moves every stack it shows.
 	-- (Saved rows, other characters' or the saved Bank sheet, can't move anything.)
 	-- (1.7.2, the 1.7.2-beta2 audit's F1) Nor items that never leave the bags (Soul Shards): the same check as the move.
 	if ns.atBank and rec.merged and (rec.stacks or 1) > 1 and not rec.cached and not owner.cached and rec.members and #rec.members > 1
 		and not (ns.CanMoveRest and not ns.CanMoveRest(rec.itemID)) then
-		ns.TipLine(tip, ("Right-click: move all %d stacks"):format(rec.stacks), 0.6, 0.85, 1)
+		ns.TipLine(tip, L["Right-click: move all %d stacks"]:format(rec.stacks), 0.6, 0.85, 1)
 	end
 end
 function Buttons.InstallTooltipHook()
@@ -1068,7 +1069,7 @@ end
 -- began with the Controller UI off (decided once, as Baganator does), so the mouse has the game's magnifying glass and
 -- dressing-room cursor again. The Controller UI turned on later (C:Enable): never again this session, every button's two
 -- fields cleared, and chat says once that a /reload finishes the switch (cleared fields may still count as BagSmith's).
-Buttons.RELOAD_NOTE = "The Controller UI is on now. A /reload finishes getting BagSmith's bags ready for it."
+Buttons.RELOAD_NOTE = L["The Controller UI is on now. A /reload finishes getting BagSmith's bags ready for it."]
 function Buttons.GameFields()
 	if Buttons.gameFields == nil then
 		local IU = InputUtil
@@ -1264,7 +1265,7 @@ local function decorateCached(b)
 			ns:RefreshViews(true)
 		elseif button == "RightButton" then
 			-- (the Gear Sets sheet's display-only rows say where the item is)
-			ns:Print(self.rec and self.rec.displayWhy or "Viewing another character. Log in as them to use items.")
+			ns:Print(self.rec and self.rec.displayWhy or L["Viewing another character. Log in as them to use items."])
 		end
 	end)
 	b:SetScript("OnEnter", function(self)
@@ -1473,7 +1474,7 @@ local function decorateMirror(b)
 	b:SetScript("OnClick", function(self, button)
 		if button == "LeftButton" and IsAltKeyDown() and self.rec and not self.rec.global and ns.Sections then ns.Sections:ItemMenu(self.rec, self) return end
 		if button == "RightButton" then
-			if self.rec then ns:Print("Right-click items in the main window to use them.") end
+			if self.rec then ns:Print(L["Right-click items in the main window to use them."]) end
 			return
 		end
 		-- Shift-click, like the game's own bags (1.4.1): a link into an open chat box; otherwise split the stack.
@@ -1681,7 +1682,7 @@ function Buttons:Fill(b, rec, opts)
 		b.colReq:SetText((rec.minLevel or 0) > 1 and rec.minLevel or "")
 		b.colType:SetText(ns:TypeLabel(rec))
 		b.colSlot:SetText(ns:SlotText(rec))
-		b.colBind:SetText(ns:BindText(rec))
+		b.colBind:SetText(ns:BindLabel(rec))
 		b.colValue:SetText((rec.hasNoValue or not rec.sellPrice) and "" or ns.Money(rec.sellPrice * rec.count))
 		b.colWhere:SetText(rec.where or "")
 		-- (1.9.0-beta2) Global Inventory's Who: a character in their class color, or how many characters

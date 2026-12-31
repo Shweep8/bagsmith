@@ -135,7 +135,7 @@ local function sourceOf(box) return C:SuggestSource(box) end
 local vs = sourceOf(V.search)
 check(vs and vs.recs and #vs.recs >= 5, "the bags' search: the items in the bags")
 check(C.KB_TITLE and V.search.bsTitle() == "Search Your Bags", "its title: Search Your Bags")
-local viewSrc = slurp("BagSmith/Frames/View.lua")
+local viewSrc = dofile("tests/plainwords.lua")(slurp("BagSmith/Frames/View.lua"))
 check(viewSrc:find('self.isBank and "Search Your Bank" or "Search Your Bags"', 1, true) and viewSrc:find("function View:SearchRecords()", 1, true), "the bank's: Search Your Bank, its own items (View:SearchRecords)")
 n.Popups:OpenFilters(V, "browse"); M.runTimers()
 local fsearch = n.Popups.filter and n.Popups.filter.search
