@@ -43,6 +43,7 @@ local function boot(skin, profile, o)
 	_G.BlackthornesTS_API = nil
 	if o.pawn then fakePawn() else noPawn() end
 	local n = M.loadAddon("BagSmith")
+	if n.Locale then n.Locale.Choices = function() return {} end end   -- (by design since 2.8.0-beta1: with a language file there, General starts with the Language card; that card is checked in 2.8's own set, and this page here as it is without it)
 	n.version = "2.0.0-beta7"
 	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
 	local P = n.SettingsPanel

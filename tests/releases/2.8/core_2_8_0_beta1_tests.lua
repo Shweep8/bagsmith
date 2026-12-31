@@ -171,6 +171,24 @@ do
 	P:Refresh(); settle(M)
 	check(shown("Reload to change the language") == nil, "and the note goes")
 	check(P.NEW.release == "2.8" and P.NEW.keys.language == "general", "'Language' wears 2.8's NEW tag")
+	-- the card comes first on the page, and the rest of the page is what it is without it (the older sets hold it to its words)
+	local function drawnRows()
+		local rows = {}
+		local was = {}
+		for _, kind in ipairs({ "Card", "Text", "Caption", "Row", "Check", "Dropdown", "More", "Button", "MiniNote" }) do
+			local real = P[kind]; was[kind] = rawget(P, kind)
+			P[kind] = function(self, a, ...) rows[#rows + 1] = kind .. ":" .. tostring(a); return real(self, a, ...) end
+		end
+		P:Refresh(); settle(M)
+		for kind, f in pairs(was) do P[kind] = f end
+		return rows
+	end
+	local with = drawnRows()
+	local choices = Lo.Choices; Lo.Choices = function() return {} end
+	local without = drawnRows(); Lo.Choices = choices
+	check(with[1] == without[1] and with[2] == "Card:Language" and with[3] == "Dropdown:language" and with[4] == "Card:Opening BagSmith", "the Language card is the page's first (" .. table.concat(with, " | ", 1, 4) .. ")")
+	table.remove(with, 2); table.remove(with, 2)
+	check(#without > 5 and table.concat(with, "|") == table.concat(without, "|"), "and changes nothing else on it")
 	n = boot({ version = "2.8.0-beta1" })
 	local c = n.Locale:Choices()
 	check(#c == 3 and c[3][1] == "test", "a beta offers the Test Language")
