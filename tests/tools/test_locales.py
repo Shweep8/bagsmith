@@ -151,7 +151,16 @@ def main():
         check('L["Language"] = "Язык"' in now and 'L["%d items"] = { "%d предмет", "%d предмета", "%d предметов" }' in now, "keeps what's translated")
         check('-- L["A phrase from last year"] = "Старая фраза"' in now and "never done" not in now, "sets aside a translation no longer used, at the end, and drops an empty one")
         run("update", "ruRU")
-        check('L["Language"] = "Язык"' in text("ruRU"), "and again, the same")
+        check(text("ruRU") == now, "and again, the same: what was set aside is still there")
+        phrase = first[3:-7]                                   # one that BagSmith drops, and goes back to later
+        put("ruRU", fill(now, phrase, '"Как раньше"'))
+        every = list(found[0].items())
+        del found[0][phrase]
+        run("update", "ruRU"); run("update", "ruRU")
+        check('-- L["%s"] = "Как раньше"' % phrase in text("ruRU") and '\nL["%s"]' % phrase not in text("ruRU"), "a phrase BagSmith drops: its translation is set aside, and stays there")
+        found[0].clear(); found[0].update(every)
+        run("update", "ruRU")
+        check('\nL["%s"] = "Как раньше"' % phrase in text("ruRU") and '-- L["%s"]' % phrase not in text("ruRU"), "and it's back in use when the phrase is")
         german = text("deDE")
         gap = german.replace(first + "\n", "", 1)
         put("deDE", gap); put("ruRU", old)

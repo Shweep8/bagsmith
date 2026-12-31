@@ -193,6 +193,24 @@ def read_language(code):
     return head, entries, problems
 
 
+ASIDE = "-- No longer used by BagSmith, kept in case a phrase only changed a little. Safe to delete."
+
+
+def set_aside(code):
+    """The translations an earlier update set aside at the end of the file, { English: Entry }: kept by the next ones,
+    and used again when BagSmith goes back to the phrase."""
+    lines, out = read(os.path.join(FOLDER, code + ".lua")).split("\n"), {}
+    if ASIDE not in lines:
+        return out
+    at = lines.index(ASIDE) + 1
+    for number, raw in enumerate(lines[at:], at + 1):
+        m = LINE.match(raw.strip()[2:].strip()) if raw.strip().startswith("--") else None
+        if m:
+            value = m.group(2)
+            out[unquote(m.group(1))] = Entry(number, [unquote(s) for s in re.findall(STRING, value)] if value.startswith("{") else unquote(value))
+    return out
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Checking
 # ---------------------------------------------------------------------------------------------------------------------
@@ -311,7 +329,7 @@ def write_language(code, head, entries, found):
             out.append("L[%s] = %s" % (quote(key), quote(value)))
     old = [(k, e) for k, e in entries.items() if k not in found and e.done]
     if old:
-        out += ["", "-- No longer used by BagSmith, kept in case a phrase only changed a little. Safe to delete."]
+        out += ["", ASIDE]
         for k, e in old:
             v = "{ %s }" % ", ".join(quote(f) for f in e.value) if isinstance(e.value, list) else quote(e.value)
             out.append("-- L[%s] = %s" % (quote(k), v))
@@ -381,6 +399,9 @@ def main(argv):
                 for p in problems: print("    " + p)
                 failed = 1
                 continue
+            for key, e in set_aside(code).items():
+                if key not in entries or not entries[key].done:
+                    entries[key] = e
             write_language(code, head, entries, found)
             list_file(code)
             _, _, left, whole = check(code, found)
