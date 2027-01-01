@@ -149,6 +149,6 @@ do
 	end)
 	for _, r in ipairs(n.items or {}) do if r.itemID == 7002 then n.Junk:Toggle(r) end end
 	M.fire("MERCHANT_SHOW"); settle(M); M.fire("MERCHANT_CLOSED"); settle(M)
-	report("the helpers", { "Enchanting", "item 10940", "item 10998", "item 10978" }, items)   -- (a material the game hasn't named yet)
+	report("the helpers", { "Enchanting", "item 10940", "item 10998", "item 10978", "item 10939" }, items)   -- (a material the game hasn't named yet; by design since 2.7.5, the sword's Greater Magic too)
 	_G.IsSpellKnown, _G.GetNumSkillLines, _G.GetSkillLineInfo = nil, nil, nil
 end
