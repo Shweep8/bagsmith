@@ -33,7 +33,7 @@
 	_G.GetCVar = function(k) if k == "autoLootDefault" then return "1" end end
 	-- Auctionator with prices for items and materials (copper); some missing on purpose
 	local prices = { [7001] = 1500, [7002] = 1000, [7003] = 9000, [7004] = 400000, [7008] = 20000,
-		[10940] = 120, [10938] = 300, [10939] = 500, [10998] = 700, [10978] = 800, [11083] = 150, [11082] = 900, [11138] = 1200, [11177] = 2500, [20725] = 90000 }
+		[10940] = 120, [10938] = 300, [10939] = 500, [10998] = 700, [10978] = 800, [11083] = 150, [11134] = 900, [11138] = 1200, [11177] = 2500, [20725] = 90000 }
 	_G.Auctionator = { API = { v1 = {
 		GetAuctionPriceByItemLink = function(caller, link) assert(caller == "BagSmith"); local id = tonumber(link:match("item:(%d+)")); return id and prices[id] end,
 		GetAuctionPriceByItemID = function(caller, id) assert(caller == "BagSmith"); return prices[id] end,
@@ -62,7 +62,7 @@
 	local list, key = DE:Expectation(boots)
 	check(key == "2:3:a" and list[1][1] == 10940 and list[1][2] == 0.65 and list[2][1] == 10998 and list[2][2] == 0.25 and list[3][1] == 10978 and list[3][2] == 0.10, "uncommon armor 23: Strange Dust 65%, Lesser Astral Essence 25%, Small Glimmering Shard 10%")   -- (by design since 2.3.0-beta8: Shweep's results on Forever; Lesser Astral priced at 7s above)
 	local wl, wk = DE:Expectation({ quality = 2, ilvl = 33, classID = 2 })
-	check(wk == "2:5:w" and wl[1][2] == 0.20 and wl[2][1] == 11082 and wl[2][2] == 0.75, "uncommon weapon 33: essence favored over dust")
+	check(wk == "2:5:w" and wl[1][2] == 0.20 and wl[2][1] == 11134 and wl[2][2] == 0.75, "uncommon weapon 33: essence favored over dust")   -- (by design since 2.7.5: item level 31 to 35 gives Lesser Mystic, not Greater Astral)
 	check(select(2, DE:Expectation({ quality = 3, ilvl = 45, classID = 4 })) == "3:5" and DE:Expectation({ quality = 3, ilvl = 45, classID = 4 })[1][1] == 11177, "rare 45: a Small Radiant Shard")
 	check(DE:Expectation({ quality = 4, ilvl = 60, classID = 2 })[1][1] == 20725 and DE:Expectation({ quality = 4, ilvl = 50, classID = 2 })[1][1] == 11178, "epic 60: a Nexus Crystal; epic 50: the bracket's shard")
 	check(DE.SkillFor(23) == 25 and DE.SkillFor(60) == 200 and DE.SkillFor(63) == 225 and DE.SkillFor(5) == 1, "skill gates by item level")
@@ -110,10 +110,10 @@
 	check(n.db.deMargin == 2, "the margin is a fraction (0.10 is 10%); a value past the 200% ceiling is held to it")
 	n:Set("deMargin", 0.10); M.runTimers()
 	-- a material with no price: the verdict is unknown and names the material
-	prices[11082] = nil; DE:Refresh()
+	prices[11134] = nil; DE:Refresh()
 	byId = {}; for _, e in ipairs(DE.entries) do byId[e.itemID] = e end
-	check(byId[7002].verdict == "unknown" and byId[7002].missing == 11082 and DE:ValueText(byId[7002].mats, "mats", byId[7002]) == "?" and DE.NoPriceTip("Greater Astral Essence"):find("run an Auctionator scan", 1, true), "a material without a price makes the verdict unknown, names the material, and the tooltip says to scan")   -- (by design since 2.7.3, Shweep: "a simple ? with a tool tip that uses less space is better": ? where it said "no price yet")
-	prices[11082] = 900
+	check(byId[7002].verdict == "unknown" and byId[7002].missing == 11134 and DE:ValueText(byId[7002].mats, "mats", byId[7002]) == "?" and DE.NoPriceTip("Lesser Mystic Essence"):find("run an Auctionator scan", 1, true), "a material without a price makes the verdict unknown, names the material, and the tooltip says to scan")   -- (by design since 2.7.3, Shweep: "a simple ? with a tool tip that uses less space is better": ? where it said "no price yet")
+	prices[11134] = 900
 	-- no Auctionator: dashes, the install note, and "your call" verdicts
 	local savedA = _G.Auctionator; _G.Auctionator = nil; DE:Refresh()
 	byId = {}; for _, e in ipairs(DE.entries) do byId[e.itemID] = e end
@@ -142,10 +142,10 @@
 	local log = DE:Log()["2:5:w"]
 	check(log and log.n == 1 and next(log.mats) == nil and DE.castOpen and DE.castOpen.key == "2:5:w" and DE.done == 1, "the cast succeeding counts it under its bracket at once, with the materials still to come")
 	-- auto-loot: the materials arrive as loot chat lines, matched to the cast within its window
-	M.fire("CHAT_MSG_LOOT", "You receive loot: |cff1eff00|Hitem:11082:0:0:0:0:0:0:0|h[Greater Astral Essence]|h|rx2.")
+	M.fire("CHAT_MSG_LOOT", "You receive loot: |cff1eff00|Hitem:11134:0:0:0:0:0:0:0|h[Lesser Mystic Essence]|h|rx2.")
 	M.fire("CHAT_MSG_LOOT", "You receive loot: |cffffffff|Hitem:11083:0:0:0:0:0:0:0|h[Soul Dust]|h|r.")
-	check(log.mats[11082] == 2 and log.seen[11082] == 1 and log.mats[11083] == 1 and log.n == 1, "the loot chat records each material against the cast (x2 and a single)")
-	check(DE.session and DE.session.done == 1 and DE.session.mats[11082] == 2 and DE.session.mats[11083] == 1, "and the sitting's summary counts them")
+	check(log.mats[11134] == 2 and log.seen[11134] == 1 and log.mats[11083] == 1 and log.n == 1, "the loot chat records each material against the cast (x2 and a single)")
+	check(DE.session and DE.session.done == 1 and DE.session.mats[11134] == 2 and DE.session.mats[11083] == 1, "and the sitting's summary counts them")
 	-- the item leaving its slot moves the list on, with nothing waited for
 	M.bags[0][2] = nil; M.fire("BAG_UPDATE_DELAYED"); M.runTimers(); M.runTimers(); tagSet()
 	check(DE.current and DE.current.itemID ~= 7002, "with the dagger gone the next item is armed")

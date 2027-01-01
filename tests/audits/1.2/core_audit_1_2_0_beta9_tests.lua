@@ -18,7 +18,7 @@
 	_G.GetNumLootItems = function() return #lootNow end
 	_G.GetLootSlotLink = function(i) return lootNow[i] and ("|Hitem:" .. lootNow[i][1] .. ":0|h[m]|h") end
 	_G.GetLootSlotInfo = function(i) return nil, "m", lootNow[i] and lootNow[i][2] or 1 end
-	local MATNAMES = { [10940] = "Strange Dust", [10939] = "Greater Magic Essence", [10978] = "Small Glimmering Shard", [11083] = "Soul Dust", [11082] = "Greater Astral Essence", [11138] = "Small Glowing Shard", [11177] = "Small Radiant Shard" }
+	local MATNAMES = { [10940] = "Strange Dust", [10939] = "Greater Magic Essence", [10978] = "Small Glimmering Shard", [11083] = "Soul Dust", [11134] = "Lesser Mystic Essence", [11138] = "Small Glowing Shard", [11177] = "Small Radiant Shard" }
 	local realInfo = C_Item.GetItemInfo
 	C_Item.GetItemInfo = function(link) local id = tonumber(tostring(link):match("item:(%d+)")) or link; if MATNAMES[id] then return MATNAMES[id] end return realInfo(link) end
 	-- the game's popups, for the prompts finding
@@ -92,9 +92,9 @@
 	local c = DE.castOpen; local key = c.key
 	M.fire("CHAT_MSG_LOOT", "You receive loot: |cff1eff00|Hitem:7004:0:0:0:0:0:0:0|h[Epic Blade]|h|r.")
 	check(DE:Log()[key].mats[7004] == nil and (DE.session.mats[7004] == nil), "a pickup that is not a disenchant material is never attributed to the cast")
-	M.fire("CHAT_MSG_LOOT", "You receive loot: |cff1eff00|Hitem:11082:0:0:0:0:0:0:0|h[Greater Astral Essence]|h|rx2.")
-	lootNow = { { 11082, 2 } }; M.fire("LOOT_OPENED")
-	check(DE:Log()[key].mats[11082] == 2 and DE:Log()[key].seen[11082] == 1 and DE.session.mats[11082] == 2, "the chat then the loot window reporting the same two essences count once, not four")
+	M.fire("CHAT_MSG_LOOT", "You receive loot: |cff1eff00|Hitem:11134:0:0:0:0:0:0:0|h[Lesser Mystic Essence]|h|rx2.")
+	lootNow = { { 11134, 2 } }; M.fire("LOOT_OPENED")
+	check(DE:Log()[key].mats[11134] == 2 and DE:Log()[key].seen[11134] == 1 and DE.session.mats[11134] == 2, "the chat then the loot window reporting the same two essences count once, not four")   -- (by design since 2.7.5: item level 31 to 35 gives Lesser Mystic, not Greater Astral)
 	M.fire("LOOT_CLOSED")
 	check(DE.castOpen == nil, "the loot window closing ends the cast's attribution")
 	M.fire("CHAT_MSG_LOOT", "You receive loot: |cffffffff|Hitem:10940:0:0:0:0:0:0:0|h[Strange Dust]|h|rx5.")
