@@ -88,9 +88,9 @@ do
 	t = odds(18, true)
 	check(is(t, { { MATS.strangeDust, 0.20, 2, 3 }, { MATS.greaterMagic, 0.75, 1, 2 }, { MATS.smallGlimmering, 0.05, 1, 1 } }), "green weapons 16 to 20: classic's odds, as before (" .. says(t) .. ")")
 	t = odds(23, true)
-	check(is(t, { { MATS.strangeDust, 0.20, 4, 6 }, { MATS.lesserAstral, 0.75, 1, 2 }, { MATS.smallGlimmering, 0.05, 1, 1 } }), "green weapons 21 to 25: classic's odds, with the bracket's essence, Lesser Astral (" .. says(t) .. ")")
+	check(is(t, { { MATS.strangeDust, 0.15, 4, 6 }, { MATS.greaterMagic, 0.75, 1, 2 }, { MATS.smallGlimmering, 0.10, 1, 1 } }), "green weapons 21 to 25: the public table's odds, with Greater Magic (" .. says(t) .. ")")   -- (by design since 2.7.5: his one weapon there gave Greater Magic)
 	t = odds(28, false)
-	check(is(t, { { MATS.soulDust, 0.75, 1, 2 }, { MATS.lesserAstral, 0.20, 1, 2 }, { MATS.largeGlimmering, 0.05, 1, 1 } }), "green armor 26 to 30: classic's, as before (" .. says(t) .. ")")
+	check(is(t, { { MATS.soulDust, 0.75, 1, 2 }, { MATS.greaterAstral, 0.20, 1, 2 }, { MATS.largeGlimmering, 0.05, 1, 1 } }), "green armor 26 to 30: classic's, as before (" .. says(t) .. ")")   -- (by design since 2.7.5: Greater Astral, as his eight results had it)
 	-- every bracket's chances add up to one
 	local bad = {}
 	for i in ipairs(DE.UNCOMMON) do

@@ -62,19 +62,25 @@ for key, id in pairs(M) do
 end
 
 -- Uncommon brackets: dust (min, max), essence (min, max), shard. Armor favors dust, weapons favor essence.
--- Chances: the favored one 75%, the other 20%, the shard 5%.
+-- Chances: the favored one 75%, the other 20%, the shard 5%, where DE.UNCOMMON_CHANCES has no others.
+-- (2.7.5, Shweep, with two public tables for Forever: "I want to make sure we are improving our table for all levels
+-- not just what we've already seen") Every row checked against them, and against the results there are. The essences
+-- from item level 26 to 60 were one step too low, since 1.5.0. weapon = the essence of the bracket's weapons where
+-- it isn't the armor's: item level 21 to 30 gives weapons Greater Magic (a weapon of Shweep's at 21 to 25 and
+-- another player's at 26 to 30 did, and Classic players have reported the same). From 61 up, two or three Greater
+-- Eternal.
 DE.UNCOMMON = {
 	{ 5, 15, M.strangeDust, 1, 2, M.lesserMagic, 1, 2, M.smallGlimmering },
 	{ 16, 20, M.strangeDust, 2, 3, M.greaterMagic, 1, 2, M.smallGlimmering },
-	{ 21, 25, M.strangeDust, 4, 6, M.lesserAstral, 1, 2, M.smallGlimmering },   -- (2.3.0-beta8: Lesser Astral on Forever, below)
-	{ 26, 30, M.soulDust, 1, 2, M.lesserAstral, 1, 2, M.largeGlimmering },
-	{ 31, 35, M.soulDust, 2, 5, M.greaterAstral, 1, 2, M.smallGlowing },
-	{ 36, 40, M.visionDust, 1, 2, M.lesserMystic, 1, 2, M.largeGlowing },
-	{ 41, 45, M.visionDust, 2, 5, M.greaterMystic, 1, 2, M.smallRadiant },
-	{ 46, 50, M.dreamDust, 1, 2, M.lesserNether, 1, 2, M.largeRadiant },
-	{ 51, 55, M.dreamDust, 2, 5, M.greaterNether, 1, 2, M.smallBrilliant },
-	{ 56, 60, M.illusionDust, 1, 2, M.lesserEternal, 1, 2, M.largeBrilliant },
-	{ 61, 99, M.illusionDust, 2, 5, M.greaterEternal, 1, 2, M.largeBrilliant },
+	{ 21, 25, M.strangeDust, 4, 6, M.lesserAstral, 1, 2, M.smallGlimmering, weapon = M.greaterMagic },   -- (Lesser Astral since 2.3.0-beta8, below)
+	{ 26, 30, M.soulDust, 1, 2, M.greaterAstral, 1, 2, M.largeGlimmering, weapon = M.greaterMagic },
+	{ 31, 35, M.soulDust, 2, 5, M.lesserMystic, 1, 2, M.smallGlowing },
+	{ 36, 40, M.visionDust, 1, 2, M.greaterMystic, 1, 2, M.largeGlowing },
+	{ 41, 45, M.visionDust, 2, 5, M.lesserNether, 1, 2, M.smallRadiant },
+	{ 46, 50, M.dreamDust, 1, 2, M.greaterNether, 1, 2, M.largeRadiant },
+	{ 51, 55, M.dreamDust, 2, 5, M.lesserEternal, 1, 2, M.smallBrilliant },
+	{ 56, 60, M.illusionDust, 1, 2, M.greaterEternal, 1, 2, M.largeBrilliant },
+	{ 61, 99, M.illusionDust, 2, 5, M.greaterEternal, 2, 3, M.largeBrilliant },
 }
 -- (1.9.0-beta1) Item level 5 to 15 on Forever, from a player's 60 disenchants of green armor: Strange Dust 63%, Lesser
 -- Magic Essence 37%, never a shard (classic's own tables give no shard below 16 either). Armor 65/35, weapons 20/80 (no
@@ -83,27 +89,38 @@ DE.UNCOMMON = {
 -- shared log, 6 Dec; the private repository keeps it), each bracket with at least 15 results takes his odds: armor 5 to
 -- 15 (67 results) dust 81%, Lesser Magic 19%; weapons 5 to 15 (16) Lesser Magic 94%, dust 6%; armor 16 to 20 (31) dust
 -- 68%, Greater Magic 26%, a Small Glimmering Shard 6%; armor 21 to 25 (20) dust 65%, essence 25%, the shard 10%, and that
--- essence was Lesser Astral every time (classic gives Greater Magic there), 1 or 2 of them, so the bracket's essence is
--- Lesser Astral (DE.UNCOMMON). Brackets with fewer results keep classic's odds: weapons above 15 (one to seven results
--- each), everything from 26 (eight). The amounts matched the table's ranges. A player's own results still take over at
--- CALIBRATE_AT casts.
+-- essence was Lesser Astral every time, 1 or 2 of them, so the bracket's essence is Lesser Astral (DE.UNCOMMON; the
+-- Greater Magic it had was a mistake of the table, not classic's: 2.7.5). Brackets with fewer results keep classic's
+-- odds: weapons above 15 (one to seven results each), everything from 26 (eight). The amounts matched the table's
+-- ranges. A player's own results still take over at CALIBRATE_AT casts.
+-- (2.7.5) The public tables' odds for the rest: weapons 21 to 25 essence 75%, dust 15%, the shard 10%; from item
+-- level 51 the shard is rarer (3%), and the less likely of dust and essence 22%. Shweep's measured brackets stay
+-- his.
 DE.UNCOMMON_CHANCES = {
 	[1] = { a = { 0.81, 0.19, 0 }, w = { 0.06, 0.94, 0 } },
 	[2] = { a = { 0.68, 0.26, 0.06 } },
-	[3] = { a = { 0.65, 0.25, 0.10 } },
+	[3] = { a = { 0.65, 0.25, 0.10 }, w = { 0.15, 0.75, 0.10 } },
+	[9] = { a = { 0.75, 0.22, 0.03 }, w = { 0.22, 0.75, 0.03 } },
+	[10] = { a = { 0.75, 0.22, 0.03 }, w = { 0.22, 0.75, 0.03 } },
+	[11] = { a = { 0.75, 0.22, 0.03 }, w = { 0.22, 0.75, 0.03 } },
 }
--- Rare: one shard. Epic: the bracket's shard below 56, a Nexus Crystal from 56.
+-- Rare: one shard (low ones aside, below). Epic: shards below 56 (DE.EPIC_SHARD), a Nexus Crystal from 56.
 DE.SHARD = {
 	{ 5, 25, M.smallGlimmering }, { 26, 30, M.largeGlimmering }, { 31, 35, M.smallGlowing }, { 36, 40, M.largeGlowing },
 	{ 41, 45, M.smallRadiant }, { 46, 50, M.largeRadiant }, { 51, 55, M.smallBrilliant }, { 56, 99, M.largeBrilliant },
 }
 DE.EPIC_CRYSTAL_FROM = 56
--- (1.8.0-beta10, Shweep's results on Forever, 15 Nov) Low blues don't always give a shard there: his three gave Strange
--- Dust x3, Greater Magic Essence x3 and a Small Glimmering Shard (classic gives the shard every time). Until there are
--- more results, rare items up to this level count a third each: the shard, 3 dust, 3 of the bracket's essence
--- (Lesser Magic to item level 15, Greater Magic above, as for greens). The Likely results say it's an early estimate;
--- a player's own results take over at CALIBRATE_AT casts, as everywhere. Improve as data comes in.
-DE.FOREVER_RARE_TO = 25
+-- (2.7.5) An epic below 56 gives two to four shards, and never one below a Small Radiant Shard. From 56 one crystal;
+-- what a raid's epics give besides (Malleable Essence of Nature from two of Forever's first raids) is not in the
+-- table: Shweep, "not sure if we should generalize that", as the next raids may have another.
+DE.EPIC_SHARD = { { 5, 45, M.smallRadiant, 2, 4 }, { 46, 50, M.largeRadiant, 2, 4 }, { 51, 55, M.smallBrilliant, 2, 4 } }
+-- (1.8.0-beta10, Shweep's results on Forever, 15 Nov) Low blues don't always give a shard there: his three gave
+-- Strange Dust x3, Greater Magic Essence x3 and a Small Glimmering Shard. (2.7.5) They go as greens do, with one
+-- dust or essence more, up to item level 20, and above it always give the shard: a public table for Forever has it
+-- so, and his five results fit it (until then the shard, 3 dust and 3 essence counted a third each, to item level
+-- 25). The Likely results say it's an early estimate; a player's own results take over at CALIBRATE_AT casts, as
+-- everywhere.
+DE.FOREVER_RARE_TO = 20
 -- Enchanting skill needed to disenchant, by item level.
 DE.SKILL = { { 20, 1 }, { 25, 25 }, { 30, 50 }, { 35, 75 }, { 40, 100 }, { 45, 125 }, { 50, 150 }, { 55, 175 }, { 60, 200 }, { 99, 225 } }
 
@@ -143,7 +160,7 @@ function DE:Expectation(rec)
 		odds = odds and odds[weapon and "w" or "a"] or (weapon and { 0.20, 0.75, 0.05 } or { 0.75, 0.20, 0.05 })
 		local out = {
 			{ b[3], odds[1], b[4], b[5] },   -- dust
-			{ b[6], odds[2], b[7], b[8] },   -- essence
+			{ weapon and b.weapon or b[6], odds[2], b[7], b[8] },   -- essence
 		}
 		if odds[3] > 0 then out[#out + 1] = { b[9], odds[3], 1, 1 } end   -- shard (none below item level 16)
 		return out, ("2:%d:%s"):format(i, weapon and "w" or "a")
@@ -151,16 +168,21 @@ function DE:Expectation(rec)
 		local i, b = bracket(self.SHARD, ilvl)
 		if not b then return nil, self:FallbackKey(rec) end
 		if ilvl <= self.FOREVER_RARE_TO then
-			local third = 1 / 3
-			local essence = ilvl <= 15 and M.lesserMagic or M.greaterMagic
-			return { { b[3], third, 1, 1 }, { M.strangeDust, third, 3, 3 }, { essence, third, 3, 3 }, early = true }, ("3:%d"):format(i)
+			-- as a green of its level, one dust or essence more (the shard stays one)
+			local out = { early = true }
+			for _, m in ipairs(self:Expectation({ quality = 2, ilvl = ilvl, classID = rec.classID }) or {}) do
+				local more = m[1] == b[3] and 0 or 1
+				out[#out + 1] = { m[1], m[2], m[3] + more, m[4] + more }
+			end
+			return out, ("3:%d"):format(i)
 		end
 		return { { b[3], 1, 1, 1 } }, ("3:%d"):format(i)
 	elseif q == 4 then
 		if ilvl >= self.EPIC_CRYSTAL_FROM then return { { M.nexusCrystal, 1, 1, 1 } }, "4:crystal" end
 		local i, b = bracket(self.SHARD, ilvl)
-		if not b then return nil, self:FallbackKey(rec) end
-		return { { b[3], 1, 1, 1 } }, ("4:%d"):format(i)
+		local _, e = bracket(self.EPIC_SHARD, ilvl)
+		if not (b and e) then return nil, self:FallbackKey(rec) end
+		return { { e[3], 1, e[4], e[5] } }, ("4:%d"):format(i)
 	end
 	return nil
 end

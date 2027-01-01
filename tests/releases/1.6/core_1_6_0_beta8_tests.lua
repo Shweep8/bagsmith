@@ -195,7 +195,7 @@ end)()
 	_G.GetCVar = function(k) if k == "autoLootDefault" then return "1" end end
 	-- the dagger: 11s on the AH (10s 45c after the cut, over 20% more than the vendor's 8s); its materials come to a
 	-- little more at full value, short of 10% more after the cut
-	local prices = { [7002] = 1100, [10940] = 120, [10938] = 300, [10939] = 500, [10978] = 800, [11083] = 150, [11082] = 800, [11138] = 1200 }
+	local prices = { [7002] = 1100, [10940] = 120, [10938] = 300, [10939] = 500, [10978] = 800, [11083] = 150, [11134] = 800, [11138] = 1200 }   -- (by design since 2.7.5: item level 31 to 35 gives Lesser Mystic, not Greater Astral)
 	_G.Auctionator = { API = { v1 = {
 		GetAuctionPriceByItemLink = function(_, link) local id = tonumber(link:match("item:(%d+)")); return id and prices[id] end,
 		GetAuctionPriceByItemID = function(_, id) return prices[id] end,
