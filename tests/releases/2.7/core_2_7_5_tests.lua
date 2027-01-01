@@ -11,7 +11,11 @@
 -- weapons' essence, DE.UNCOMMON_CHANCES, DE.FOREVER_RARE_TO, DE.EPIC_SHARD.
 --   1. The first fix: a hidden line is left alone, a readable one still opens the Loot Helper.
 --   2. The second: every range's materials and amounts, and what an item is worth with them.
---   3. The release: the version, the changelog's section as shipped, the card, and what someone updating finds.
+-- The third, Shweep, 1 Jan, of a blue at Vendor 69s 86c with materials of 79s 95c: "curious, why for first item does it
+-- suggest to Vendor?", "I feel like it is not obvious", "how would we fit more lang for players?", and of the drawing of
+-- it, "let's update 2.7.5". Core/Disenchant.lua: DE:NearMiss, DE:WhyLine, DE:WhyTip, f.cur.why; the margin's help text.
+--   3. The third: when it is said, what it says, and that it never disagrees with the recommendation.
+--   4. The release: the version, the changelog's section as shipped, the card, and what someone updating finds.
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 
 ------------------------------------------------------------------------
@@ -171,7 +175,130 @@ do
 end
 
 ------------------------------------------------------------------------
--- 3. The release
+-- 3. Why it suggests selling, when disenchanting would pay a little more
+------------------------------------------------------------------------
+do
+	local BLUE = { id = 7201, name = "Curio Necklace", q = 3, count = 1, class = 4, subclass = 0, price = 6986, ilvl = 28, equip = "INVTYPE_NECK" }
+	local CHEAP = { id = 7202, name = "Silk Boots", q = 3, count = 1, class = 4, subclass = 1, price = 9000, ilvl = 28, equip = "INVTYPE_FEET" }
+	package.loaded.mock = nil
+	M = require("mock")
+	M.put(0, 1, BLUE); M.put(0, 2, CHEAP)
+	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
+	_G.BagSmithDB = { version = 2, chars = {}, cache = {}, profiles = { Default = { skin = "modern", deEnabled = true, deLeveling = "never" } }, whatsNewSeen = "9.9.9", quickOffered = true }
+	_G.IsSpellKnown = function(id) return id == 13262 end
+	_G.GetNumSkillLines = function() return 2 end
+	_G.GetSkillLineInfo = function(i) if i == 1 then return "Professions", true end return "Enchanting", false, nil, 150 end
+	_G.GetSpellInfo = function(id) if id == 13262 then return "Disenchant" end end
+	_G.RegisterStateDriver, _G.UnregisterStateDriver = function() end, function() end
+	local shard = 7995
+	_G.Auctionator = { API = { v1 = {
+		GetAuctionPriceByItemLink = function(_, link) local id = tonumber(link:match("item:(%d+)")); if id ~= 7201 and id ~= 7202 then return shard end end,
+		GetAuctionPriceByItemID = function(_, id) if id ~= 7201 and id ~= 7202 then return shard end end,
+		GetAuctionAgeByItemLink = function() return nil end,
+	} } }
+	GameTooltip.ClearLines = GameTooltip.ClearLines or function(self) self.lines = {} end
+	n = M.loadAddon("BagSmith")
+	M.fire("ADDON_LOADED", "BagSmith"); M.fire("PLAYER_ENTERING_WORLD"); M.runTimers(); M.runTimers()
+	local DE = n.Disenchant
+	DE:Show(); M.runTimers(); M.runTimers()
+	local f = DE.frame
+	local byID = {}
+	for _, r in ipairs(f.rows or {}) do if r:IsShown() and r.entry then byID[r.entry.itemID] = r end end
+	local blue, cheap = byID[7201] and byID[7201].entry, byID[7202] and byID[7202].entry
+	check(blue and cheap and blue.vendor == 6986 and blue.mats == 7995 and blue.verdict == "vendor" and cheap.verdict == "vendor", "(setup) his item, 69s 86c at the vendor and 79s 95c of materials, and one the vendor pays more for")
+	local money, line = DE.Money, "Disenchanting pays 9% more. You ask for 10%."
+	local function tip() return table.concat(GameTooltip.lines or {}, "\n") end
+	-- the item's panel: one line under the recommendation, in the muted color, only for the near miss
+	DE:Select(blue); M.runTimers()
+	check(f.cur.verdict.text:find("^Vendor") and f.cur.why.text == line, "his item: Vendor, and under it " .. tostring(f.cur.why.text))
+	local p = f.cur.why.points and f.cur.why.points[1] or {}
+	check(p[1] == "TOPLEFT" and p[2] == f.cur.verdict and p[3] == "BOTTOMLEFT", "right under the recommendation")
+	check(f.cur.why.width == f.cur.verdict.width and (f.cur.why.width or 0) > 200, "as wide as the lines above it: it stays left of the likely results")
+	check(f.cur.name.text == "Curio Necklace" and f.cur.values.text:find(money(7995), 1, true) ~= nil and byID[7201].cells[6].text == "Vendor", "the values and the list's one word, as before")
+	-- the tooltip: the two prices compared, and the same words; on the row and on the panel
+	local want = "Why Vendor:\nVendor " .. money(6986) .. "\nIts materials, after the auction house's 5% cut " .. money(7595) .. "\n" .. line
+	byID[7201]:GetScript("OnEnter")(byID[7201])
+	local row = tip()
+	check(GameTooltip.shown and row:find(want, 1, true) ~= nil, "its tooltip: what the vendor pays, what the materials bring after the cut, how much more that is (" .. row .. ")")
+	local a, b = row:find("Why Vendor:", 1, true), row:find("Likely results", 1, true)
+	check(a and b and a < b, "before the likely results")
+	GameTooltip:Hide(); f.cur.hover:GetScript("OnEnter")(f.cur.hover)
+	check(tip() == row, "the same on the item's own lines at the top")
+	GameTooltip:Hide()
+	local bottom
+	for _, pt in ipairs(f.cur.hover.points or {}) do if pt[1] == "BOTTOMLEFT" then bottom = pt end end
+	check(bottom and bottom[2] == f.cur.icon and bottom[5] == -14, "pointing at the new line shows it too, and the area ends above the buttons")
+	DE:Select(cheap); M.runTimers()
+	check(f.cur.why.text == "", "an item the vendor pays more for: nothing under its recommendation")
+	byID[7202]:GetScript("OnEnter")(byID[7202])
+	check(not tip():find("Why ", 1, true), "nor in its tooltip")
+	GameTooltip:Hide()
+	-- a recommendation that took two lines leaves no room: the tooltip still has it
+	f.cur.verdict.GetNumLines = function() return 2 end
+	DE:Select(blue); M.runTimers()
+	check(f.cur.why.text == "", "a recommendation over two lines: not on top of the buttons")
+	f.cur.verdict.GetNumLines = function() return 1 end
+	DE:Select(cheap); DE:Select(blue); M.runTimers()
+	check(f.cur.why.text == line, "over one line: there again")
+	-- the margin lowered to what it is over by: Disenchant, and nothing to explain
+	n.db.deMargin = 0.05; DE:Refresh(); M.runTimers()
+	check(DE:Verdict(blue) == "de" and (f.cur.why.text == "" or DE.current ~= blue), "at 5% it suggests Disenchant, with no such line")
+	n.db.deMargin = 0.10; DE:Refresh(); M.runTimers()
+
+	-- every mix of prices and margins: said exactly when disenchanting pays more than the best sale and isn't suggested
+	local wrong, said, seen = {}, 0, {}
+	for _, margin in ipairs({ 0, 0.01, 0.05, 0.10, 0.25, 1 }) do for _, ahMargin in ipairs({ 0, 0.05, 0.20, 0.50 }) do
+		n.db.deMargin, n.db.deAhMargin = margin, ahMargin
+		for _, vendor in ipairs({ 0, 1, 100, 6986, 10000 }) do for _, ah in ipairs({ 0, 1, 7000, 10600, 12100, 20000 }) do for _, mats in ipairs({ 0, 1, 106, 7400, 7995, 8088, 8089, 10527, 12600, 30000 }) do for _, bound in ipairs({ true, false }) do
+			local e = { vendor = vendor, ah = ah > 0 and ah or nil, mats = mats, bound = bound }
+			e.verdict = DE:Verdict(e)
+			local m = DE:NearMiss(e)
+			local sale, net = math.max(vendor, bound and 0 or ah * 0.95), mats * 0.95
+			local should = e.verdict ~= "de" and sale > 0 and net > sale + 1e-6
+			if (m ~= nil) ~= should then wrong[#wrong + 1] = ("%s/%s/%s %s"):format(vendor, ah, mats, e.verdict) end
+			if m then
+				said = said + 1; seen[e.verdict .. (m.overAH and "+ah" or "")] = true
+				local pct = tonumber(m.more:match("^(%d+)%%$")) or 0
+				if pct >= m.margin or (pct == 0) ~= (m.more == "less than 1%") or math.abs(pct - (net / sale - 1) * 100) > 1.01 then wrong[#wrong + 1] = "more " .. m.more .. " of " .. m.margin end
+				if m.overAH ~= (e.verdict == "vendor" and not bound and ah * 0.95 > vendor) then wrong[#wrong + 1] = "overAH" end
+				if (m.ah > 0) ~= (not bound and math.floor(ah * 0.95 + 0.5) > 0) then wrong[#wrong + 1] = "AH price" end
+			elseif DE:WhyLine(e) ~= "" then wrong[#wrong + 1] = "a line for nothing" end
+		end end end end
+	end end
+	check(#wrong == 0 and said > 200 and seen.vendor and seen.ah and seen["vendor+ah"], ("the reason and the recommendation agree in every mix (%d said, %d wrong: %s)"):format(said, #wrong, tostring(wrong[1])))
+	n.db.deMargin, n.db.deAhMargin = 0.10, 0.20
+	-- just under the margin never rounds up to it
+	local e = { vendor = 10000, mats = 11570, bound = true }; e.verdict = DE:Verdict(e)
+	check(e.verdict == "vendor" and DE:WhyLine(e) == line, "9.9% more reads 9%, never 10% of 10%: " .. DE:WhyLine(e))
+	e = { vendor = 10000, mats = 10530, bound = true }; e.verdict = DE:Verdict(e)
+	check(DE:WhyLine(e) == "Disenchanting pays less than 1% more. You ask for 10%.", "a hair more: " .. DE:WhyLine(e))
+	-- the best sale is the AH's: against the AH it is, and why the vendor and not the AH
+	local function whyTip(x) GameTooltip.lines = {}; DE:WhyTip(GameTooltip, x); return tip() end
+	e = { vendor = 10000, ah = 15000, mats = 15600 }; e.verdict = DE:Verdict(e)
+	check(e.verdict == "ah" and DE:WhyLine(e) == "Disenchanting pays 4% more. You ask for 10%.", "Sell at AH, with the materials a little over it: " .. DE:WhyLine(e))
+	check(whyTip(e) == "Why Sell at AH:\nVendor " .. money(10000) .. "\nThe item, after the auction house's 5% cut " .. money(14250) .. "\nIts materials, after the auction house's 5% cut " .. money(14820) .. "\nDisenchanting pays 4% more. You ask for 10%.\n ", "its three prices: " .. tip())
+	e = { vendor = 10000, ah = 12100, mats = 12600 }; e.verdict = DE:Verdict(e)
+	check(e.verdict == "vendor" and DE:WhyLine(e) == "Disenchanting beats the AH by 4%. You ask for 10%.", "Vendor, with the AH and the materials both over it: " .. DE:WhyLine(e))
+	check(whyTip(e):find("\nDisenchanting beats the AH by 4%. You ask for 10%.\nThe AH beats the vendor by 15%. You ask for 20%.\n", 1, true) ~= nil, "both reasons: " .. tip())
+	e.vendor = 0; e.ah, e.mats, e.verdict = 12100, 12600, DE:Verdict({ vendor = 0, ah = 12100, mats = 12600 })
+	check(not whyTip(e):find("Vendor ", 1, true), "nothing a vendor pays: no vendor price")
+	-- where there is nothing to say: held back, no price, no auction addon, while leveling
+	e = { vendor = 6986, mats = 7995, bound = true, verdict = "vendor" }
+	check(DE:NearMiss(e) ~= nil and DE:NearMiss({ vendor = 6986, mats = 7995, bound = true, verdict = "vendor", held = "itemtree" }) == nil, "a held-back item says why it is held back instead")
+	check(DE:NearMiss({ vendor = 6986, verdict = "unknown" }) == nil and DE:NearMiss(nil) == nil, "no materials' price, or no item: nothing")
+	n.db.deLeveling = "always"
+	check(DE:Verdict(e) == "de" and DE:NearMiss(e) == nil, "while leveling it suggests Disenchant there")
+	n.db.deLeveling = "never"
+	local avail = n.AH.Available
+	n.AH.Available = function() return false end
+	check(DE:NearMiss(e) == nil and DE:WhyLine(e) == "", "without an auction addon: nothing")
+	n.AH.Available = avail
+	check((n.errors or 0) == 0, "no errors")
+	DE:Close(); M.runTimers()
+end
+
+------------------------------------------------------------------------
+-- 4. The release
 ------------------------------------------------------------------------
 local ver = slurp("BagSmith/BagSmith.toc"):match("\n## Version: ([^\n]+)\n") or ""
 check(ver == "2.7.5" or ver:find("^2%.7%.[6-9]%d*$") or ver:find("^2%.7%.[6-9]%d*%-beta%d+$") or ver:find("^2%.7%.%d%d+") or ver:find("^2%.[8-9]") or ver:find("^2%.%d%d") or ver:find("^[3-9]%."),
@@ -179,12 +306,16 @@ check(ver == "2.7.5" or ver:find("^2%.7%.[6-9]%d*$") or ver:find("^2%.7%.[6-9]%d
 local top = ("\n" .. slurp("BagSmith/CHANGELOG.md")):match("\n## 2%.7%.5\n(.-)\n## 2%.7%.4\n")
 check(top ~= nil, "one 2.7.5 section, right above 2.7.4")
 top = "\n" .. (top or "")
-check(top:gsub("\n  ", " "):gsub("%s+$", "") == "\n\nChanged:\n- What's New has a card for this update, on its own button under the 2.7 tab.\n\nFixed:\n"
+check(top:gsub("\n  ", " "):gsub("%s+$", "") == "\n\nChanged:\n"
+	.. "- The Disenchant Helper now says why it suggests selling an item that would pay more disenchanted, when the difference is less than 'Disenchant Must Beat Selling By' asks for. "
+	.. "The difference is under its suggestion, and the item's tooltip has the prices behind it. "
+	.. "The auction house's 5% cut is taken off the materials first, as before, and that setting's help text now says so.\n"
+	.. "- What's New has a card for this update, on its own button under the 2.7 tab.\n\nFixed:\n"
 	.. "- The Disenchant Helper's table of what items disenchant into was wrong in places, so the value it showed could be too high or too low. "
 	.. "Every item level has been checked and corrected: green items from item level 21, blue items up to item level 25, and epics below item level 56. "
 	.. "Its advice may change for items you already have, most of all for green weapons. Your own results still take over after 20 disenchants in a range.\n"
 	.. "- In dungeons, raids and PvP matches, BagSmith could show \"Error in CHAT_MSG_SYSTEM\" in chat. "
-	.. "The game hides some chat messages from addons there, and the Loot Helper tried to read one. It was harmless, and it no longer happens.", "one changed, two fixed, word for word")
+	.. "The game hides some chat messages from addons there, and the Loot Helper tried to read one. It was harmless, and it no longer happens.", "two changed, two fixed, word for word")
 local long, dash = false, false
 for line in (top .. "\n"):gmatch("(.-)\n") do
 	if #line > 116 then long = true end
@@ -206,9 +337,10 @@ do
 	local WN = n.WhatsNew
 	local card = { items = {} }
 	for _, x in ipairs(WN.ENTRIES) do if x.v == "2.7.5" then card = x end end
-	check(card.heading == "BagSmith 2.7.5" and #card.items == 2 and card.opens == nil and card.note == nil and card.art == nil, "the 2.7.5 card: two items, no note, no picture, and it does not open by itself")
+	check(card.heading == "BagSmith 2.7.5" and #card.items == 3 and card.opens == nil and card.note == nil and card.art == nil, "the 2.7.5 card: three items, no note, no picture, and it does not open by itself")
 	check(card.items[1] == "|cfffac775Better Disenchant Values:|r some of what the Disenchant Helper expected from your items was wrong, so the value it showed could be too high or too low. Every item level has been checked and corrected, so its advice may change for items you already have, most of all for green weapons. Your own results still take over after 20 disenchants in a range."
-		and card.items[2] == "|cfffac775No More Error in Dungeons:|r in dungeons, raids and PvP matches, BagSmith could show an error in chat. It was harmless, and it no longer happens.", "its items, as shipped")
+		and card.items[2] == "|cfffac775Why It Suggests Selling:|r when disenchanting would pay more, but by less than you ask for in Settings, the Disenchant Helper now says so under its suggestion. Hover the item to see the prices behind it."
+		and card.items[3] == "|cfffac775No More Error in Dungeons:|r in dungeons, raids and PvP matches, BagSmith could show an error in chat. It was harmless, and it no longer happens.", "its items, as shipped")
 	local tabs = WN:Tabs()
 	local at
 	for _, tab in ipairs(tabs) do

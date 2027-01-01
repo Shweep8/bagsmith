@@ -10,6 +10,8 @@ GetNumSkillLines=function()return 1 end;GetSkillLineInfo=function()return 'Encha
 local n=M.loadAddon(AUDIT_CORE);M.fire('ADDON_LOADED','BagSmith');M.fire('PLAYER_ENTERING_WORLD');M.runTimers();M.runTimers()
 local whole
 for i=1,30 do local name,fn=debug.getupvalue(n.Disenchant.Verdict,i);if name=='wholePct' then whole=fn end end
+-- (by design since 2.7.5: the sums sit in a function of their own, which DE:Verdict and DE:NearMiss share)
+for i=1,30 do local name,sums=debug.getupvalue(n.Disenchant.Verdict,i);if name=='sums' then for j=1,30 do local inner,fn=debug.getupvalue(sums,j);if inner=='wholePct' then whole=fn end end end end
 assert(whole,'actual candidate margin helper')
 for pct=0,199 do
  for _,side in ipairs({-1,0,1})do
