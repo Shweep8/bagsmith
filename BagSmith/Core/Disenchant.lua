@@ -61,19 +61,25 @@ for key, id in pairs(M) do
 end
 
 -- Uncommon brackets: dust (min, max), essence (min, max), shard. Armor favors dust, weapons favor essence.
--- Chances: the favored one 75%, the other 20%, the shard 5%.
+-- Chances: the favored one 75%, the other 20%, the shard 5%, where DE.UNCOMMON_CHANCES has no others.
+-- (2.7.5, Shweep, with two public tables for Forever: "I want to make sure we are improving our table for all levels
+-- not just what we've already seen") Every row checked against them, and against the results there are. The essences
+-- from item level 26 to 60 were one step too low, since 1.5.0. weapon = the essence of the bracket's weapons where
+-- it isn't the armor's: item level 21 to 30 gives weapons Greater Magic (a weapon of Shweep's at 21 to 25 and
+-- another player's at 26 to 30 did, and Classic players have reported the same). From 61 up, two or three Greater
+-- Eternal.
 DE.UNCOMMON = {
 	{ 5, 15, M.strangeDust, 1, 2, M.lesserMagic, 1, 2, M.smallGlimmering },
 	{ 16, 20, M.strangeDust, 2, 3, M.greaterMagic, 1, 2, M.smallGlimmering },
-	{ 21, 25, M.strangeDust, 4, 6, M.lesserAstral, 1, 2, M.smallGlimmering },   -- (2.3.0-beta8: Lesser Astral on Forever, below)
-	{ 26, 30, M.soulDust, 1, 2, M.lesserAstral, 1, 2, M.largeGlimmering },
-	{ 31, 35, M.soulDust, 2, 5, M.greaterAstral, 1, 2, M.smallGlowing },
-	{ 36, 40, M.visionDust, 1, 2, M.lesserMystic, 1, 2, M.largeGlowing },
-	{ 41, 45, M.visionDust, 2, 5, M.greaterMystic, 1, 2, M.smallRadiant },
-	{ 46, 50, M.dreamDust, 1, 2, M.lesserNether, 1, 2, M.largeRadiant },
-	{ 51, 55, M.dreamDust, 2, 5, M.greaterNether, 1, 2, M.smallBrilliant },
-	{ 56, 60, M.illusionDust, 1, 2, M.lesserEternal, 1, 2, M.largeBrilliant },
-	{ 61, 99, M.illusionDust, 2, 5, M.greaterEternal, 1, 2, M.largeBrilliant },
+	{ 21, 25, M.strangeDust, 4, 6, M.lesserAstral, 1, 2, M.smallGlimmering, weapon = M.greaterMagic },   -- (Lesser Astral since 2.3.0-beta8, below)
+	{ 26, 30, M.soulDust, 1, 2, M.greaterAstral, 1, 2, M.largeGlimmering, weapon = M.greaterMagic },
+	{ 31, 35, M.soulDust, 2, 5, M.lesserMystic, 1, 2, M.smallGlowing },
+	{ 36, 40, M.visionDust, 1, 2, M.greaterMystic, 1, 2, M.largeGlowing },
+	{ 41, 45, M.visionDust, 2, 5, M.lesserNether, 1, 2, M.smallRadiant },
+	{ 46, 50, M.dreamDust, 1, 2, M.greaterNether, 1, 2, M.largeRadiant },
+	{ 51, 55, M.dreamDust, 2, 5, M.lesserEternal, 1, 2, M.smallBrilliant },
+	{ 56, 60, M.illusionDust, 1, 2, M.greaterEternal, 1, 2, M.largeBrilliant },
+	{ 61, 99, M.illusionDust, 2, 5, M.greaterEternal, 2, 3, M.largeBrilliant },
 }
 -- (1.9.0-beta1) Item level 5 to 15 on Forever, from a player's 60 disenchants of green armor: Strange Dust 63%, Lesser
 -- Magic Essence 37%, never a shard (classic's own tables give no shard below 16 either). Armor 65/35, weapons 20/80 (no
@@ -82,27 +88,38 @@ DE.UNCOMMON = {
 -- shared log, 6 Dec; the private repository keeps it), each bracket with at least 15 results takes his odds: armor 5 to
 -- 15 (67 results) dust 81%, Lesser Magic 19%; weapons 5 to 15 (16) Lesser Magic 94%, dust 6%; armor 16 to 20 (31) dust
 -- 68%, Greater Magic 26%, a Small Glimmering Shard 6%; armor 21 to 25 (20) dust 65%, essence 25%, the shard 10%, and that
--- essence was Lesser Astral every time (classic gives Greater Magic there), 1 or 2 of them, so the bracket's essence is
--- Lesser Astral (DE.UNCOMMON). Brackets with fewer results keep classic's odds: weapons above 15 (one to seven results
--- each), everything from 26 (eight). The amounts matched the table's ranges. A player's own results still take over at
--- CALIBRATE_AT casts.
+-- essence was Lesser Astral every time, 1 or 2 of them, so the bracket's essence is Lesser Astral (DE.UNCOMMON; the
+-- Greater Magic it had was a mistake of the table, not classic's: 2.7.5). Brackets with fewer results keep classic's
+-- odds: weapons above 15 (one to seven results each), everything from 26 (eight). The amounts matched the table's
+-- ranges. A player's own results still take over at CALIBRATE_AT casts.
+-- (2.7.5) The public tables' odds for the rest: weapons 21 to 25 essence 75%, dust 15%, the shard 10%; from item
+-- level 51 the shard is rarer (3%), and the less likely of dust and essence 22%. Shweep's measured brackets stay
+-- his.
 DE.UNCOMMON_CHANCES = {
 	[1] = { a = { 0.81, 0.19, 0 }, w = { 0.06, 0.94, 0 } },
 	[2] = { a = { 0.68, 0.26, 0.06 } },
-	[3] = { a = { 0.65, 0.25, 0.10 } },
+	[3] = { a = { 0.65, 0.25, 0.10 }, w = { 0.15, 0.75, 0.10 } },
+	[9] = { a = { 0.75, 0.22, 0.03 }, w = { 0.22, 0.75, 0.03 } },
+	[10] = { a = { 0.75, 0.22, 0.03 }, w = { 0.22, 0.75, 0.03 } },
+	[11] = { a = { 0.75, 0.22, 0.03 }, w = { 0.22, 0.75, 0.03 } },
 }
--- Rare: one shard. Epic: the bracket's shard below 56, a Nexus Crystal from 56.
+-- Rare: one shard (low ones aside, below). Epic: shards below 56 (DE.EPIC_SHARD), a Nexus Crystal from 56.
 DE.SHARD = {
 	{ 5, 25, M.smallGlimmering }, { 26, 30, M.largeGlimmering }, { 31, 35, M.smallGlowing }, { 36, 40, M.largeGlowing },
 	{ 41, 45, M.smallRadiant }, { 46, 50, M.largeRadiant }, { 51, 55, M.smallBrilliant }, { 56, 99, M.largeBrilliant },
 }
 DE.EPIC_CRYSTAL_FROM = 56
--- (1.8.0-beta10, Shweep's results on Forever, 15 Nov) Low blues don't always give a shard there: his three gave Strange
--- Dust x3, Greater Magic Essence x3 and a Small Glimmering Shard (classic gives the shard every time). Until there are
--- more results, rare items up to this level count a third each: the shard, 3 dust, 3 of the bracket's essence
--- (Lesser Magic to item level 15, Greater Magic above, as for greens). The Likely results say it's an early estimate;
--- a player's own results take over at CALIBRATE_AT casts, as everywhere. Improve as data comes in.
-DE.FOREVER_RARE_TO = 25
+-- (2.7.5) An epic below 56 gives two to four shards, and never one below a Small Radiant Shard. From 56 one crystal;
+-- what a raid's epics give besides (Malleable Essence of Nature from two of Forever's first raids) is not in the
+-- table: Shweep, "not sure if we should generalize that", as the next raids may have another.
+DE.EPIC_SHARD = { { 5, 45, M.smallRadiant, 2, 4 }, { 46, 50, M.largeRadiant, 2, 4 }, { 51, 55, M.smallBrilliant, 2, 4 } }
+-- (1.8.0-beta10, Shweep's results on Forever, 15 Nov) Low blues don't always give a shard there: his three gave
+-- Strange Dust x3, Greater Magic Essence x3 and a Small Glimmering Shard. (2.7.5) They go as greens do, with one
+-- dust or essence more, up to item level 20, and above it always give the shard: a public table for Forever has it
+-- so, and his five results fit it (until then the shard, 3 dust and 3 essence counted a third each, to item level
+-- 25). The Likely results say it's an early estimate; a player's own results take over at CALIBRATE_AT casts, as
+-- everywhere.
+DE.FOREVER_RARE_TO = 20
 -- Enchanting skill needed to disenchant, by item level.
 DE.SKILL = { { 20, 1 }, { 25, 25 }, { 30, 50 }, { 35, 75 }, { 40, 100 }, { 45, 125 }, { 50, 150 }, { 55, 175 }, { 60, 200 }, { 99, 225 } }
 
@@ -142,7 +159,7 @@ function DE:Expectation(rec)
 		odds = odds and odds[weapon and "w" or "a"] or (weapon and { 0.20, 0.75, 0.05 } or { 0.75, 0.20, 0.05 })
 		local out = {
 			{ b[3], odds[1], b[4], b[5] },   -- dust
-			{ b[6], odds[2], b[7], b[8] },   -- essence
+			{ weapon and b.weapon or b[6], odds[2], b[7], b[8] },   -- essence
 		}
 		if odds[3] > 0 then out[#out + 1] = { b[9], odds[3], 1, 1 } end   -- shard (none below item level 16)
 		return out, ("2:%d:%s"):format(i, weapon and "w" or "a")
@@ -150,16 +167,21 @@ function DE:Expectation(rec)
 		local i, b = bracket(self.SHARD, ilvl)
 		if not b then return nil, self:FallbackKey(rec) end
 		if ilvl <= self.FOREVER_RARE_TO then
-			local third = 1 / 3
-			local essence = ilvl <= 15 and M.lesserMagic or M.greaterMagic
-			return { { b[3], third, 1, 1 }, { M.strangeDust, third, 3, 3 }, { essence, third, 3, 3 }, early = true }, ("3:%d"):format(i)
+			-- as a green of its level, one dust or essence more (the shard stays one)
+			local out = { early = true }
+			for _, m in ipairs(self:Expectation({ quality = 2, ilvl = ilvl, classID = rec.classID }) or {}) do
+				local more = m[1] == b[3] and 0 or 1
+				out[#out + 1] = { m[1], m[2], m[3] + more, m[4] + more }
+			end
+			return out, ("3:%d"):format(i)
 		end
 		return { { b[3], 1, 1, 1 } }, ("3:%d"):format(i)
 	elseif q == 4 then
 		if ilvl >= self.EPIC_CRYSTAL_FROM then return { { M.nexusCrystal, 1, 1, 1 } }, "4:crystal" end
 		local i, b = bracket(self.SHARD, ilvl)
-		if not b then return nil, self:FallbackKey(rec) end
-		return { { b[3], 1, 1, 1 } }, ("4:%d"):format(i)
+		local _, e = bracket(self.EPIC_SHARD, ilvl)
+		if not (b and e) then return nil, self:FallbackKey(rec) end
+		return { { e[3], 1, e[4], e[5] } }, ("4:%d"):format(i)
 	end
 	return nil
 end
@@ -596,20 +618,65 @@ local function hundredths(v)
 	if v == nil or v ~= v then return 0 end
 	return decimalHundredths(v)
 end
-function DE:Verdict(entry)
+-- (2.7.5) The sums behind it, in ten-thousandths of a copper: the vendor's price, the AH's after its cut, the materials
+-- (after the cut too, in full while leveling), the best sale, and the two margins. DE:NearMiss tells the player from
+-- these, so what it says is what was compared.
+local function sums(self, entry)
 	local db = ns.db or {}
-	if not (ns.AH and ns.AH:Available()) then return "call" end
-	if entry.mats == nil then return "unknown" end
 	local keep = 100 - wholePct(DE.AH_CUT, 0.05)          -- 95
 	local leveling = self:Leveling()
 	local margin = leveling and -DE.LEVELING_LEEWAY or wholePct(db.deMargin, 0.10)
 	local vendor, ahNet = hundredths(entry.vendor) * 100, (entry.bound and 0 or hundredths(entry.ah)) * keep   -- (bound: no AH sale)
 	local mats = hundredths(entry.mats) * (leveling and 100 or keep)
-	local best = math.max(vendor, ahNet)
+	return vendor, ahNet, mats, math.max(vendor, ahNet), margin, wholePct(db.deAhMargin, 0.20)
+end
+function DE:Verdict(entry)
+	if not (ns.AH and ns.AH:Available()) then return "call" end
+	if entry.mats == nil then return "unknown" end
+	local vendor, ahNet, mats, best, margin, ahMargin = sums(self, entry)
 	if mats > 0 and mats * 100 >= best * (100 + margin) then return "de" end
-	local ahMargin = wholePct(db.deAhMargin, 0.20)
 	if ahNet > vendor and ahNet * 100 >= vendor * (100 + ahMargin) then return "ah" end
 	return "vendor"
+end
+-- (2.7.5, Shweep, of a blue at Vendor 69s 86c with materials of 79s 95c: "curious, why for first item does it suggest to
+-- Vendor?", "I feel like it is not obvious") Disenchanting would pay more than the best sale, by less than 'Disenchant Must
+-- Beat Selling By' asks: nil when that isn't so, else what the player is told. more: how much, a whole percent, never the
+-- margin itself (9.6% under a margin of 10 is 9%). overAH: the best sale is the AH's, itself short of its own margin, so
+-- the suggestion is the vendor; ahMore is how much the AH pays over the vendor. Money in copper.
+function DE:NearMiss(entry)
+	if type(entry) ~= "table" or entry.held or entry.mats == nil or not (ns.AH and ns.AH:Available()) then return nil end
+	if entry.verdict ~= "vendor" and entry.verdict ~= "ah" then return nil end
+	local vendor, ahNet, mats, best, margin, ahMargin = sums(self, entry)
+	-- (past the margin too: a setting or the Enchanting skill changed since the list was worked out, and Disenchant is next)
+	if best <= 0 or mats <= best or mats * 100 >= best * (100 + margin) then return nil end
+	local function pct(a, b, under)
+		local v = math.min(math.floor((a / b - 1) * 100 + 0.5), under - 1)
+		return v >= 1 and ("%d%%"):format(v) or "less than 1%"
+	end
+	local function copper(v) return math.floor(v / 10000 + 0.5) end
+	local overAH = entry.verdict == "vendor" and ahNet > vendor
+	return { more = pct(mats, best, margin), margin = margin, overAH = overAH, ahMore = overAH and vendor > 0 and pct(ahNet, vendor, ahMargin) or nil,
+		ahMargin = ahMargin, vendor = copper(vendor), ah = copper(ahNet), mats = copper(mats) }
+end
+-- The one short line under the recommendation; the sums are in the item's tooltip (DE:WhyTip).
+function DE:WhyLine(entry)
+	local m = self:NearMiss(entry)
+	if not m then return "" end
+	if m.overAH then return ("Disenchanting beats the AH by %s. You ask for %d%%."):format(m.more, m.margin) end
+	return ("Disenchanting pays %s more. You ask for %d%%."):format(m.more, m.margin)
+end
+function DE:WhyTip(tt, entry)
+	local m = self:NearMiss(entry)
+	if not m then return end
+	ns.TipLine(tt, ("Why %s:"):format(self.VERDICT_TEXT[entry.verdict]), 1, 0.82, 0)
+	if m.vendor > 0 then tt:AddDoubleLine("Vendor", self.Money(m.vendor), 0.9, 0.9, 0.9, 1, 1, 1) end
+	if m.ah > 0 then tt:AddDoubleLine("The item, after the auction house's 5% cut", self.Money(m.ah), 0.9, 0.9, 0.9, 1, 1, 1) end
+	tt:AddDoubleLine("Its materials, after the auction house's 5% cut", self.Money(m.mats), 0.9, 0.9, 0.9, 1, 1, 1)
+	if m.overAH then
+		ns.TipLine(tt, ("Disenchanting beats the AH by %s. You ask for %d%%."):format(m.more, m.margin), 0.9, 0.9, 0.9, true)
+		if m.ahMore then ns.TipLine(tt, ("The AH beats the vendor by %s. You ask for %d%%."):format(m.ahMore, m.ahMargin), 0.9, 0.9, 0.9, true) end
+	else ns.TipLine(tt, ("Disenchanting pays %s more. You ask for %d%%."):format(m.more, m.margin), 0.9, 0.9, 0.9, true) end
+	ns.TipLine(tt, " ")
 end
 -- (2.7.3, Shweep, of the helper with no auction prices yet: "all this text shows up about no price yet, that looks
 -- terrible ... a simple ? with a tool tip that uses less space is better") A price not known yet is DE.NO_PRICE in the
@@ -1779,6 +1846,8 @@ function DE:Frame()
 	f.cur.name = f.cur:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontNormal")); f.cur.name:SetPoint("TOPLEFT", f.cur.icon, "TOPRIGHT", 8, 0); f.cur.name:SetPoint("RIGHT", f.cur, "RIGHT", 0, 0); f.cur.name:SetJustifyH("LEFT")
 	f.cur.values = f.cur:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.cur.values:SetPoint("TOPLEFT", f.cur.name, "BOTTOMLEFT", 0, -3); f.cur.values:SetPoint("RIGHT", f.cur, "RIGHT", 0, 0); f.cur.values:SetJustifyH("LEFT")
 	f.cur.verdict = f.cur:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.cur.verdict:SetPoint("TOPLEFT", f.cur.values, "BOTTOMLEFT", 0, -3); f.cur.verdict:SetPoint("RIGHT", f.cur, "RIGHT", 0, 0); f.cur.verdict:SetJustifyH("LEFT")
+	-- (2.7.5) the near miss, said (DE:WhyLine): one line in the room there is above the buttons, never wrapped
+	f.cur.why = f.cur:CreateFontString(nil, "OVERLAY", ns.Fonts:Name("GameFontHighlightSmall")); f.cur.why:SetPoint("TOPLEFT", f.cur.verdict, "BOTTOMLEFT", 0, -3); f.cur.why:SetJustifyH("LEFT"); f.cur.why:SetWordWrap(false)
 	-- the right half: the likely results, a thin rule between the halves
 	f.cur.rule = f.cur:CreateTexture(nil, "ARTWORK"); f.cur.rule:SetWidth(1); f.cur.rule:SetPoint("TOP", f.cur, "TOP", 0, 0); f.cur.rule:SetPoint("BOTTOM", f.cur, "BOTTOM", 0, 0); f.cur.rule:SetColorTexture(1, 1, 1, 0.15)
 	-- (2.3.0-beta3, Shweep: "a tooltip on item in header of DE helper not just for items moused over in the list below")
@@ -1786,7 +1855,7 @@ function DE:Frame()
 	-- info button on the right): the same tooltip as its row in the list (DE:RowTip), for the item shown there
 	f.cur.hover = CreateFrame("Frame", nil, f.cur)
 	f.cur.hover:SetPoint("TOPLEFT", f.cur.icon, "TOPLEFT", 0, 0)
-	f.cur.hover:SetPoint("BOTTOMLEFT", f.cur.icon, "BOTTOMLEFT", 0, 0)
+	f.cur.hover:SetPoint("BOTTOMLEFT", f.cur.icon, "BOTTOMLEFT", 0, -14)   -- (2.7.5) over the near miss's line too; the buttons start 4 lower
 	f.cur.hover:SetPoint("RIGHT", f.cur.rule, "LEFT", -6, 0)
 	f.cur.hover:EnableMouse(true)
 	f.cur.hover:SetScript("OnEnter", function(self) if self.entry then DE:RowTip(self) end end)
@@ -1909,7 +1978,7 @@ function DE:Frame()
 		do local ar, ag, ab = ns.Skins:Accent(); fr.empty.icon:SetVertexColor(ar, ag, ab) end   -- the art, tinted with the accent
 		fr.empty.count:SetTextColor(unpack(s.text)); fr.empty.haul:SetTextColor(unpack(s.muted)); fr.empty.value:SetTextColor(unpack(s.heading))
 		fr.empty.session:SetTextColor(unpack(s.text))
-		fr.cur.likelyHead:SetTextColor(unpack(s.heading)); fr.cur.likely:SetTextColor(unpack(s.muted)); fr.cur.basis:SetTextColor(unpack(s.muted))
+		fr.cur.likelyHead:SetTextColor(unpack(s.heading)); fr.cur.likely:SetTextColor(unpack(s.muted)); fr.cur.basis:SetTextColor(unpack(s.muted)); fr.cur.why:SetTextColor(unpack(s.muted))
 		for _, h in ipairs(fr.heads) do h:SetTextColor(unpack(s.heading)) end
 		ns.Classic:Dress(fr, fr.classicSpec, ns.Classic.IsOn())
 		if ns.Classic.DressScrollBar then ns.Classic:DressScrollBar(fr.scroll, ns.Classic.IsOn()); ns.Classic:DressScrollBar(fr.results.scroll, ns.Classic.IsOn()) end
@@ -2043,7 +2112,7 @@ function DE:Layout()
 	-- the rule splits the item panel: the left half holds the item and its buttons (at least 330 px), the right the likely results
 	local leftW = math.max(330, math.floor((width - 24) * 0.55))
 	f.cur.rule:ClearAllPoints(); f.cur.rule:SetPoint("TOP", f.cur, "TOPLEFT", leftW, 0); f.cur.rule:SetPoint("BOTTOM", f.cur, "BOTTOMLEFT", leftW, 0)
-	f.cur.name:SetWidth(leftW - 48 - 8); f.cur.values:SetWidth(leftW - 48 - 8); f.cur.verdict:SetWidth(leftW - 48 - 8)
+	f.cur.name:SetWidth(leftW - 48 - 8); f.cur.values:SetWidth(leftW - 48 - 8); f.cur.verdict:SetWidth(leftW - 48 - 8); f.cur.why:SetWidth(leftW - 48 - 8)
 	f.status:SetWidth(width - 24)
 	local cols = self:Columns(width)
 	f.cols = cols
@@ -2194,6 +2263,7 @@ function DE:RowTip(r)
 			for _, t in ipairs(missing) do ns.TipLine(GameTooltip, t, 0.8, 0.8, 0.8, true) end
 		end
 	end
+	self:WhyTip(GameTooltip, e)   -- (2.7.5)
 	local lines, head = self:LikelyLines(e.rec)
 	if lines then
 		ns.TipLine(GameTooltip, ("Likely results (%s):"):format(head), 1, 0.82, 0)
@@ -2721,6 +2791,9 @@ function DE:Paint()
 			vt = (base ~= "" and base .. "  " or "") .. ("(offered by you: %s)"):format(cur.offered)
 		end
 		f.cur.verdict:SetText(vt)
+		-- (2.7.5) under it, why it isn't Disenchant when that would pay more; not when the line above took two (the tooltip has it)
+		local two = f.cur.verdict.GetNumLines and (f.cur.verdict:GetNumLines() or 1) > 1
+		f.cur.why:SetText(two and "" or self:WhyLine(cur))
 		local b = self:Button()
 		f.offer:SetShown(isHeld); f.unoffer:SetShown(not isHeld and cur.offered ~= nil); f.never:SetShown(not isHeld and cur.offered == nil)
 		f.skip:ClearAllPoints(); f.skip:SetPoint("LEFT", isHeld and f.offer or b, "RIGHT", 6, 0)

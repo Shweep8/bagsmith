@@ -1,3 +1,20 @@
+## 2.7.5
+
+Changed:
+- The Disenchant Helper now says why it suggests selling an item that would pay more disenchanted, when the
+  difference is less than 'Disenchant Must Beat Selling By' asks for. The difference is under its suggestion, and
+  the item's tooltip has the prices behind it. The auction house's 5% cut is taken off the materials first, as
+  before, and that setting's help text now says so.
+- What's New has a card for this update, on its own button under the 2.7 tab.
+
+Fixed:
+- The Disenchant Helper's table of what items disenchant into was wrong in places, so the value it showed could be
+  too high or too low. Every item level has been checked and corrected: green items from item level 21, blue items
+  up to item level 25, and epics below item level 56. Its advice may change for items you already have, most of all
+  for green weapons. Your own results still take over after 20 disenchants in a range.
+- In dungeons, raids and PvP matches, BagSmith could show "Error in CHAT_MSG_SYSTEM" in chat. The game hides some
+  chat messages from addons there, and the Loot Helper tried to read one. It was harmless, and it no longer happens.
+
 ## 2.7.4
 
 Changed:

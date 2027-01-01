@@ -328,6 +328,19 @@ end
 -- Events and signals
 ------------------------------------------------------------------------
 local frame = CreateFrame("Frame")
+-- (2.7.5) Whether BagSmith may read a value the game handed over. In dungeons, raids and PvP matches the game keeps some of
+-- them from addons, system chat lines among them: type() still says "string", and reading one is an error. The game is
+-- asked from BagSmith's own function (canaccessvalue answers for whoever calls it), and a question refused is a no.
+local function readable(v)
+	local hidden, can = rawget(_G, "issecretvalue"), rawget(_G, "canaccessvalue")
+	if type(hidden) == "function" and hidden(v) then return false end
+	if type(can) == "function" and not can(v) then return false end
+	return true
+end
+function ns.Readable(v)
+	local ok, yes = pcall(readable, v)
+	return ok and yes == true
+end
 local handlers, signals = {}, {}
 -- Handlers are wrapped: one failing handler must never stop the others, and
 -- the first error of each kind is reported so a silent failure is impossible.

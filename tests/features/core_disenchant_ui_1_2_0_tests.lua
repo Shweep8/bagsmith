@@ -21,7 +21,7 @@
 	local realInfo = C_Item.GetItemInfo
 	C_Item.GetItemInfo = function(link) local id = tonumber(tostring(link):match("item:(%d+)")) or link; if MATNAMES[id] then return MATNAMES[id] end return realInfo(link) end
 	-- Auctionator with prices, so the mats values and tags appear
-	local prices = { [7001] = 1500, [7002] = 1000, [10940] = 120, [10939] = 500, [10978] = 800, [11083] = 150, [11082] = 900, [11138] = 1200 }
+	local prices = { [7001] = 1500, [7002] = 1000, [10940] = 120, [10939] = 500, [10978] = 800, [11083] = 150, [11134] = 900, [11138] = 1200 }   -- (by design since 2.7.5: item level 31 to 35 gives Lesser Mystic, not Greater Astral)
 	_G.Auctionator = { API = { v1 = {
 		GetAuctionPriceByItemLink = function(caller, link) local id = tonumber(link:match("item:(%d+)")); return id and prices[id] end,
 		GetAuctionPriceByItemID = function(caller, id) return prices[id] end,

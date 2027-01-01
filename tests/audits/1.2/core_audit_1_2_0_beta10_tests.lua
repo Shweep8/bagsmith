@@ -75,8 +75,8 @@
 	local key = DE.castOpen.key
 	M.fire("CHAT_MSG_LOOT", "You receive loot: |cffa335ee|Hitem:20725:0:0:0:0:0:0:0|h[Nexus Crystal]|h|rx9.")
 	check(DE:Log()[key].mats[20725] == nil, "a material the bracket cannot produce (Nexus Crystals on a low uncommon weapon) is not attributed")
-	lootNow = { { 11082, 1 }, { 11082, 2 } }; M.fire("LOOT_OPENED")
-	check(DE:Log()[key].mats[11082] == 3 and DE:Log()[key].seen[11082] == 1, "two loot slots of one material count three, once")
+	lootNow = { { 11134, 1 }, { 11134, 2 } }; M.fire("LOOT_OPENED")
+	check(DE:Log()[key].mats[11134] == 3 and DE:Log()[key].seen[11134] == 1, "two loot slots of one material count three, once")   -- (by design since 2.7.5: item level 31 to 35 gives Lesser Mystic, not Greater Astral)
 	M.fire("LOOT_CLOSED")
 	-- ---- prompts: the same frame and words with other data, under Shift at its showing, released before the click
 	n:Set("autoConfirm", true)

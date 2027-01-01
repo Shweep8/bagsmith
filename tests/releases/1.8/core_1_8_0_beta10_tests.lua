@@ -27,7 +27,8 @@
 end)()
 
 ;(function()
-	-- (1.8.0-beta10, Shweep's results on Forever) low blues: a third each, the shard, 3 dust, 3 essences; an early estimate
+	-- (1.8.0-beta10, Shweep's results on Forever) low blues: the shard, dust or essence; an early estimate. (By design since
+	-- 2.7.5: as a green of their level, one dust or essence more, up to item level 20; it was a third each, 3 of them, to 25)
 	package.loaded.mock = nil
 	local M = require("mock")
 	_G.BagSmithCharDB = { version = 1, firstSeen = {} }
@@ -39,9 +40,9 @@ end)()
 	local by = {}
 	for _, m in ipairs(list) do by[m[1]] = m end
 	check(key == "3:1" and #list == 3, "a level 20 blue: three results, the same bracket key as before (3:1)")
-	check(by[MATS.smallGlimmering] and math.abs(by[MATS.smallGlimmering][2] - 1/3) < 1e-9 and by[MATS.smallGlimmering][3] == 1, "a Small Glimmering Shard, a third of the time")
-	check(by[MATS.strangeDust] and by[MATS.strangeDust][3] == 3 and by[MATS.strangeDust][4] == 3, "Strange Dust x3, a third")
-	check(by[MATS.greaterMagic] and by[MATS.greaterMagic][3] == 3, "Greater Magic Essence x3, a third (item level 16 to 25)")
+	check(by[MATS.smallGlimmering] and math.abs(by[MATS.smallGlimmering][2] - 0.06) < 1e-9 and by[MATS.smallGlimmering][3] == 1, "a Small Glimmering Shard, one, 6% of the time")
+	check(by[MATS.strangeDust] and by[MATS.strangeDust][3] == 3 and by[MATS.strangeDust][4] == 4, "Strange Dust, 3 to 4")
+	check(by[MATS.greaterMagic] and by[MATS.greaterMagic][3] == 2 and by[MATS.greaterMagic][4] == 3, "Greater Magic Essence, 2 to 3 (item level 16 to 20)")
 	list = DE:Expectation({ quality = 3, ilvl = 12, classID = 2 })
 	local lesser = false
 	for _, m in ipairs(list) do if m[1] == MATS.lesserMagic then lesser = true end end
