@@ -214,7 +214,7 @@ local LH_CARD = "check:makeRoom > seg:makeRoomValue > check:makeRoomAsk > check:
 -- the Disenchant Helper's words
 local DE_OPENING = "Lists the gear in your bags you could disenchant, with what each is worth, and takes you through it one click at a time. It never disenchants on its own."   -- (by design since 2.3.0-beta1: the plain-words pass, batch 6 #3)
 local DE_HELP = "Adds the Disenchant Helper button by the Gear Sets shield. /bs de and its keybinding open it too."
-local MARGIN_HELP = "Disenchanting is only recommended when the materials are worth this much more than selling."
+local MARGIN_HELP = "Disenchanting is only recommended when the materials, after the auction house's 5% cut, are worth this much more than selling."   -- (by design since 2.7.5: the cut is said)
 local AH_HELP = "Selling at the AH is only recommended when, after the auction house's 5% cut, it pays this much more than the vendor."
 -- (Shweep: "yes update DE helper lang too") "is suggested": it said "disenchanting wins even when"
 local LEVEL_HELP = "While you're leveling, materials count at full value and disenchanting is suggested even when it's worth up to 10% less than selling. Automatic does this until your Enchanting reaches its current cap."
@@ -1024,8 +1024,8 @@ for _, skin in ipairs(SKINS) do
 	check(settings() == "deMargin", skin .. ": by its help")
 	k = find("selling at the ah must")
 	check(settings() == "deAhMargin" and heads(P) == SUGGESTS, skin .. ": Selling at the AH Must Beat the Vendor By, by its name: " .. settings())
-	k = find("5% cut")
-	check(settings() == "deAhMargin", skin .. ": by its help")
+	k = find("than the vendor")
+	check(settings() == "deAhMargin", skin .. ": by its help")   -- (by design since 2.7.5: "5% cut" is in both helps)
 	k = find("leveling enchanting")
 	check(settings() == "deLeveling" and heads(P) == SUGGESTS and seg(row(P, "seg", "deLeveling")) == "auto=Automatic*,always=Always,never=Never", skin .. ": Leveling Enchanting, by its name: " .. settings())
 	k = find("is suggested even when")

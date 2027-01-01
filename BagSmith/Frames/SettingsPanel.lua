@@ -4691,7 +4691,7 @@ pages.dehelper = function(self, db)
 	self:Button(L["Open Disenchant Helper"], function() if ns.Disenchant then ns.Disenchant:Show() end end)
 	self:Caption(L["More"])
 	self:More(L["What It Suggests"], L["Disenchanting must beat selling by %d%%"]:format(pct(db.deMargin or 0)), function()
-		self:Step("deMargin", L["Disenchant Must Beat Selling By"], 0.05, "%d%%", L["Disenchanting is only recommended when the materials are worth this much more than selling."])
+		self:Step("deMargin", L["Disenchant Must Beat Selling By"], 0.05, "%d%%", L["Disenchanting is only recommended when the materials, after the auction house's 5% cut, are worth this much more than selling."])
 		-- (1.6.0-beta8, Shweep) the AH has to earn it; and leveling Enchanting
 		self:Step("deAhMargin", L["Selling at the AH Must Beat the Vendor By"], 0.05, "%d%%", L["Selling at the AH is only recommended when, after the auction house's 5% cut, it pays this much more than the vendor."])
 		-- (2.0.0-beta8, Shweep: "yes update DE helper lang too") "is suggested"; it said "disenchanting wins even when"

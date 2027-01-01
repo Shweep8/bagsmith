@@ -27,10 +27,11 @@ ns.WhatsNew = WN
 -- Newest first. Only notable releases get an entry; keep a handful of short
 -- bullets that say what it is and where to turn it on.
 WN.ENTRIES = {
-	-- (2.7.5) 2.7.5's card, its two fixes, the one players will see first (the values, and the advice with them). An
+	-- (2.7.5) 2.7.5's card: the better values, the reason for a suggestion to sell, the error in dungeons. An
 	-- update's card, as 2.7.4's: a button under 2.7's tab; it does not open by itself.
 	{ v = "2.7.5", heading = "BagSmith 2.7.5", items = {
 		"|cfffac775Better Disenchant Values:|r some of what the Disenchant Helper expected from your items was wrong, so the value it showed could be too high or too low. Every item level has been checked and corrected, so its advice may change for items you already have, most of all for green weapons. Your own results still take over after 20 disenchants in a range.",
+		"|cfffac775Why It Suggests Selling:|r when disenchanting would pay more, but by less than you ask for in Settings, the Disenchant Helper now says so under its suggestion. Hover the item to see the prices behind it.",
 		"|cfffac775No More Error in Dungeons:|r in dungeons, raids and PvP matches, BagSmith could show an error in chat. It was harmless, and it no longer happens.",
 	} },
 	-- (2.7.4-beta1) 2.7.4's card, its one fix (RULES: a release a player can notice gets an entry, patches included). An

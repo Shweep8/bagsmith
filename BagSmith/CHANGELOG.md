@@ -14,6 +14,10 @@ Changed:
 ## 2.7.5
 
 Changed:
+- The Disenchant Helper now says why it suggests selling an item that would pay more disenchanted, when the
+  difference is less than 'Disenchant Must Beat Selling By' asks for. The difference is under its suggestion, and
+  the item's tooltip has the prices behind it. The auction house's 5% cut is taken off the materials first, as
+  before, and that setting's help text now says so.
 - What's New has a card for this update, on its own button under the 2.7 tab.
 
 Fixed:
