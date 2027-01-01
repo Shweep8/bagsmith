@@ -2258,9 +2258,11 @@ function MR:Install()
 		end
 		return failPattern
 	end
+	-- (2.7.5, a player's report: "attempt to index local 'msg' (a secret string value)") in a dungeon, a raid or a PvP
+	-- match the game hides its system lines from addons; the red "Inventory is full." above still comes through
 	ns:On("CHAT_MSG_SYSTEM", function(msg)
 		local failPattern = pattern()
-		if not (failPattern and ns.db and ns.db.makeRoom and type(msg) == "string") then return end
+		if not (failPattern and ns.db and ns.db.makeRoom and type(msg) == "string" and ns.Readable(msg)) then return end
 		local t = msg:match(failPattern)
 		if t and not (MR.frame and MR.frame:IsShown() and MR.mode == "quest") then questFull(t) end
 	end)

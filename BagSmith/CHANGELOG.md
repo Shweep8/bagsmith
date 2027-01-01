@@ -11,6 +11,12 @@ Changed:
 - Searching ignores capital letters with accents and in Russian too, so "épée" finds "Épée".
 - Some messages, tooltips and help lines are worded a little differently, so they can be said in any language.
 
+## 2.7.5
+
+Fixed:
+- In dungeons, raids and PvP matches, BagSmith could show "Error in CHAT_MSG_SYSTEM" in chat. The game hides some
+  chat messages from addons there, and the Loot Helper tried to read one. It was harmless, and it no longer happens.
+
 ## 2.7.4
 
 Changed:
