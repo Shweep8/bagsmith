@@ -1,3 +1,9 @@
+## 2.7.5
+
+Fixed:
+- In dungeons, raids and PvP matches, BagSmith could show "Error in CHAT_MSG_SYSTEM" in chat. The game hides some
+  chat messages from addons there, and the Loot Helper tried to read one. It was harmless, and it no longer happens.
+
 ## 2.7.4
 
 Changed:
